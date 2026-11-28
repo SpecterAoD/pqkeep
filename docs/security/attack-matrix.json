@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "matrix_version": "1.9.0",
+  "matrix_version": "1.10.0",
   "reviewed_source_commit": "ab65cd0cf736366acf2d6fad8569fe76b291c2da",
   "cases": [
     {
@@ -3246,8 +3246,9 @@
       "id": "QA1-REC-003",
       "category": "Recovery",
       "component_paths": [
+        "src/cli/context_child.rs",
         "src/files/output.rs",
-        "src/cli/context_child.rs"
+        "src/fsutil.rs"
       ],
       "scenario": {
         "de": "SIGKILL, Panic-Abort, Stromausfall vor/nach Publish",
@@ -3282,6 +3283,12 @@
           "symbol": "killed_decrypt_never_publishes_the_target",
           "kind": "rust-integration",
           "stage": "existing"
+        },
+        {
+          "path": "src/files/race_tests.rs",
+          "symbol": "unnamed_temp_leaves_no_name_after_failure",
+          "kind": "rust-unit",
+          "stage": "existing"
         }
       ],
       "ci_refs": [
@@ -3306,12 +3313,12 @@
       "v2_ids": [],
       "evidence_refs": [],
       "gap": {
-        "de": "Nach SIGKILL kann temporärer Klartext (versteckter Name, 0600) bleiben; Stromausfall/Dauerhaftigkeit nicht belegbar; Windows-Kill nicht automatisiert.",
-        "en": "After SIGKILL temporary plaintext (hidden name, 0600) may remain; power loss/durability cannot be proven; Windows kill not automated."
+        "de": "Linux: Datei-/Stromziele namenlos (O_TMPFILE), nach Kill kein Rest (Test). Offen: Ordnerziele, Windows, Dateisysteme ohne O_TMPFILE, physische Reste nach Stromausfall.",
+        "en": "Linux: file/stream targets unnamed (O_TMPFILE), no leftover after a kill (tested). Open: directory targets, Windows, file systems without O_TMPFILE, physical remnants after power loss."
       },
       "next_evidence": {
-        "de": "#338: namenlose Temporärdatei (O_TMPFILE + linkat) bzw. Windows „beim Schließen löschen“; Vollverschlüsselung empfohlen.",
-        "en": "#338: unnamed temporary file (O_TMPFILE + linkat) or Windows delete-on-close; full-disk encryption recommended."
+        "de": "#338: Windows „beim Schließen löschen“, Reste von Ordnern beim nächsten Lauf mit Rückfrage; Vollverschlüsselung empfohlen.",
+        "en": "#338: Windows delete-on-close, directory leftovers on the next run with confirmation; full-disk encryption recommended."
       },
       "retired": false,
       "replacement": null

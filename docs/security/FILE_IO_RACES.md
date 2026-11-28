@@ -28,7 +28,7 @@ Reihenfolge freigegeben: Veröffentlichung Linux → Windows → Quellen → Res
 | Quellen öffnen | Durchlauf prüft mit `symlink_metadata`, später `File::open` folgt Symlinks | **Lücke** (1): ein dazwischen gesetzter Symlink lässt eine andere, für den Nutzer lesbare Datei verschlüsseln | `source_swapped_for_symlink_is_never_read` (ignoriert bis PR 4) |
 | Pfade der Elternordner | Operationen über Pfade, nicht über Verzeichnis-Handles | Restrisiko: Austausch eines Elternordners gegen einen Symlink | PR 4 (Durchlauf über Handles) |
 | Temporärausgabe nach dem Anlegen | Linux: Ordner ohne Symlink-Folgen geöffnet (Eigentümer, 0700 geprüft) und über `/proc/self/fd/N` beschrieben; Dateien über den Deskriptor veröffentlicht; Aufräumen nur des eigenen Objekts | **behoben** (Linux, GHSA-9vh5-2vch-2r68); **Windows noch offen** – dort nur vertrauenswürdige Zielordner | `swapped_temp_dir_cannot_redirect_writes`, `swapped_temp_file_is_never_published` |
-| Rest nach Kill | benannte Temporärdatei kann bleiben (Audit #335, L1) | Restrisiko (5) | `tests/integrity_kill.rs` |
+| Rest nach Kill | Linux: Datei- und Stromziele namenlos (`O_TMPFILE`), Veröffentlichen per `linkat`; Rückfall auf benannte Datei, wo das Dateisystem es nicht kann | **behoben** für Datei/Strom (Linux); offen: Ordner, Windows | `tests/integrity_kill.rs`, `unnamed_temp_leaves_no_name_after_failure` |
 
 Die ersten drei Lücken waren bereits in [FILE_FORMAT.md](../FILE_FORMAT.md) unter „Grenzen“
 dokumentiert. Der Austausch der Temporärausgabe in fremd beschreibbaren Zielordnern ohne

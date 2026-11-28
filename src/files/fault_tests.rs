@@ -79,6 +79,8 @@ fn rec007_publication_failures_leave_complete_valid_archive() {
 
 #[test]
 fn rec007_hardlink_failure_and_rename_fallback_are_distinct() {
+    // DE: Benannte Temporärdatei erzwingen (FAT-/Aufräumfall). EN: Force a named temp (FAT/cleanup case).
+    let _named = crate::fsutil::named_temps_only();
     let case = ArchiveCase::new(false, false, 1);
     let unsupported = plan(
         Point::BeforeHardLink,

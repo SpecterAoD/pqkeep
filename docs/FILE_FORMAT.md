@@ -145,11 +145,12 @@ sehen nur „signiert, Absender verborgen“; wer entschlüsseln kann, prüft de
 - Unter Linux wird jede Ausgabe über Handles geschrieben und ohne Ersetzen veröffentlicht
   (GHSA-9vh5-2vch-2r68); unter Windows bis zum eigenen Schritt nur in vertrauenswürdige Zielordner
   entschlüsseln (Ordner, in die nur Sie schreiben).
-- Wird PQKeep beim Entschlüsseln hart beendet (Kill, Absturz, Stromausfall), kann eine
-  **temporäre Klartextdatei** mit verstecktem Namen (`.name.tmp-…`, Linux 0600) liegen bleiben; unter
-  dem Zielnamen erscheint nie etwas Ungeprüftes. Gegen Reste auf dem Datenträger hilft nur eine
-  **Vollverschlüsselung** (LUKS, BitLocker); namenlose Temporärdateien sind in #338 geplant
-  ([Audit](security/CONTAINER_INTEGRITY_AUDIT.md)).
+- Wird PQKeep beim Entschlüsseln hart beendet (Kill, Absturz, Stromausfall), erscheint unter dem
+  Zielnamen nie etwas Ungeprüftes. Unter Linux sind Datei- und Stromziele **namenlos** (`O_TMPFILE`),
+  nach einem Kill bleibt kein benannter Rest; bei Ordnern, unter Windows und auf Dateisystemen ohne
+  `O_TMPFILE` kann eine **temporäre Klartextdatei** mit verstecktem Namen (`.name.tmp-…`, Linux 0600)
+  bleiben. Gegen Reste auf dem Datenträger (z. B. nach Stromausfall) hilft nur eine
+  **Vollverschlüsselung** (LUKS, BitLocker) ([Audit](security/CONTAINER_INTEGRITY_AUDIT.md)).
 - Speicherbedarf konstant (etwa zwei Blöcke), unabhängig von der Dateigröße.
 
 ---
@@ -235,10 +236,11 @@ decrypting, but before any output. The file grows by about 7 KB.
 originals are not deleted; a local attacker with write access to the source directory could swap a
 file for a symlink between check and open (TOCTOU; remedy planned in #338, [file races](security/FILE_IO_RACES.md)); on Linux every output is written via handles and published without replacing
 (GHSA-9vh5-2vch-2r68); on Windows, until its own step, decrypt into trusted target directories only; memory use
-is constant; if PQKeep is killed while decrypting (kill, crash, power loss) a **temporary plaintext
-file** with a hidden name (`.name.tmp-…`, Linux 0600) may remain – nothing unverified ever appears under
-the target name; against leftovers on the medium only **full-disk encryption** (LUKS, BitLocker) helps;
-unnamed temporary files are planned in #338 ([audit](security/CONTAINER_INTEGRITY_AUDIT.md)).
+is constant; if PQKeep is killed while decrypting (kill, crash, power loss) nothing unverified ever appears under the
+target name; on Linux file and stream targets are **unnamed** (`O_TMPFILE`), so no named leftover remains
+after a kill; for directories, on Windows and on file systems without `O_TMPFILE` a **temporary plaintext
+file** with a hidden name (`.name.tmp-…`, Linux 0600) may remain; against leftovers on the medium (e.g.
+after power loss) only **full-disk encryption** (LUKS, BitLocker) helps ([audit](security/CONTAINER_INTEGRITY_AUDIT.md)).
 
 
 ## Archivliste / Archive listing (#117)
