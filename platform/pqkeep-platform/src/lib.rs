@@ -12,7 +12,8 @@ mod windows_fs;
 pub use windows::{current_wer_flags, is_console, suppress_wer_heap_reporting, write_console};
 #[cfg(windows)]
 pub use windows_fs::{
-    create_private_dir, delete_on_close, file_id, is_private_own, rename_no_replace, rename_replace,
+    create_private_dir, delete_on_close, file_id, is_private_own, persistent_acls,
+    rename_no_replace, rename_replace,
 };
 #[cfg(windows)]
 mod console_input;

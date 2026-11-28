@@ -24,7 +24,8 @@ use windows_sys::Win32::Security::{
 };
 use windows_sys::Win32::Storage::FileSystem::{
     BY_HANDLE_FILE_INFORMATION, CreateDirectoryW, FILE_DISPOSITION_INFO, FILE_RENAME_INFO,
-    FileDispositionInfo, FileRenameInfo, GetFileInformationByHandle, SetFileInformationByHandle,
+    FileDispositionInfo, FileRenameInfo, GetFileInformationByHandle, GetVolumeInformationByHandleW,
+    SetFileInformationByHandle,
 };
 use windows_sys::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
 
@@ -155,6 +156,32 @@ pub fn create_private_dir(path: &Path) -> io::Result<()> {
     // SAFETY: `descriptor` was allocated by ConvertStringSecurityDescriptor… and is freed once.
     unsafe { LocalFree(descriptor) };
     result
+}
+
+/// DE/EN: `FILE_PERSISTENT_ACLS` (Win32 `SystemServices`).
+const FILE_PERSISTENT_ACLS: u32 = 0x8;
+
+/// DE: Speichert der Datenträger des offenen Objekts Zugriffslisten dauerhaft (NTFS ja, FAT nein)?
+/// EN: Does the volume of the open object store access lists persistently (NTFS yes, FAT no)?
+/// # Errors
+/// DE/EN: Win32-Fehler / Win32 error.
+pub fn persistent_acls(file: &File) -> io::Result<bool> {
+    let mut flags = 0u32;
+    // SAFETY: Valid handle owned by `file`; all string buffers are NULL with size 0 and only the
+    // flags output is requested.
+    check(unsafe {
+        GetVolumeInformationByHandleW(
+            file.as_raw_handle(),
+            std::ptr::null_mut(),
+            0,
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+            &raw mut flags,
+            std::ptr::null_mut(),
+            0,
+        )
+    })?;
+    Ok(flags & FILE_PERSISTENT_ACLS != 0)
 }
 
 /// DE: Gehört das offene Objekt dem Standard-Eigentümer dieses Prozesses, und ist seine

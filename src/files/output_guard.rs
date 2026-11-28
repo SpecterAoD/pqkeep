@@ -71,10 +71,15 @@ impl Guard {
             .open(temp)?;
         let meta = handle.metadata()?;
         // DE/EN: FILE_ATTRIBUTE_REPARSE_POINT
-        // DE: Und wirklich der eigene, geschützte Ordner (nicht dazwischen ersetzt).
-        // EN: And really our own protected directory (not replaced in between).
+        // DE: Und wirklich der eigene, geschützte Ordner (nicht dazwischen ersetzt). Ohne dauerhafte
+        //     Zugriffslisten (FAT) gibt es weder Rechte noch Junctions – dort nur die übrigen
+        //     Prüfungen (Codex-Fund #362).
+        // EN: And really our own protected directory (not replaced in between). Without persistent
+        //     access lists (FAT) there are neither rights nor junctions – only the other checks
+        //     there (Codex finding #362).
         let reparse = meta.file_attributes() & 0x400 != 0;
-        if !meta.is_dir() || reparse || !pqkeep_platform::is_private_own(&handle)? {
+        let acls = pqkeep_platform::persistent_acls(&handle)?;
+        if !meta.is_dir() || reparse || (acls && !pqkeep_platform::is_private_own(&handle)?) {
             return Err(crate::fs_identity::replaced().into());
         }
         let id = Identity::of(&handle)?;

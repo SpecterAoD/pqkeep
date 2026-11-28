@@ -59,6 +59,8 @@ fn private_dir_is_created_once() {
             .unwrap()
     };
     assert!(is_private_own(&open_dir(&path)).unwrap());
+    // DE: Testordner liegt auf NTFS. EN: The test directory is on NTFS.
+    assert!(persistent_acls(&open_dir(&path)).unwrap());
     // DE: Gewöhnlicher Ordner (geerbte Rechte) gilt nicht als eigener privater.
     // EN: A plain directory (inherited rights) does not count as our private one.
     let plain = dir.path().join("normal");
