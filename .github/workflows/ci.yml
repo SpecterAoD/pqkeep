@@ -58,6 +58,17 @@ jobs:
       # DE/EN: Isolierte Plattform-FFI nativ mit denselben strengen Regeln prüfen.
       # EN: Check isolated platform FFI natively under the same strict rules.
       - run: cargo fmt --check -p pqkeep-platform
+      # DE: Pfadsemantik vor langen Suiten nativ prüfen; alle bisherigen Gates bleiben erhalten.
+      # EN: Check native path semantics before long suites; retain every existing gate.
+      - name: Windows-Pfadorakel / Windows path oracle
+        if: matrix.os == 'windows-latest'
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustc -vV
+          cargo test --locked --no-default-features --lib \
+            files::native_path::windows::tests::protected_join_matches_std_drive_unc_verbatim_and_unpaired_units \
+            -- --exact --nocapture --test-threads=1
       - run: cargo clippy --all-targets --all-features --locked -p pqkeep-platform -- -D warnings
       - run: cargo test --all-features --locked -p pqkeep-platform
       - run: cargo clippy --all-targets --locked -- -D warnings

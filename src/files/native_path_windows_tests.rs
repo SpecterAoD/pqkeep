@@ -156,6 +156,7 @@ fn protected_join_matches_std_drive_unc_verbatim_and_unpaired_units() {
         ffi::OsString,
         os::windows::ffi::{OsStrExt, OsStringExt},
     };
+    let mut mismatches = Vec::new();
     for parent in public_join_parents() {
         for name in [OsString::from("ä😀"), OsString::from_wide(&[0xdc00])] {
             let reference = Path::new(&parent).join(&name);
@@ -164,10 +165,19 @@ fn protected_join_matches_std_drive_unc_verbatim_and_unpaired_units() {
             let result = NativePath::joined(&left, &right).unwrap();
             let expected: Vec<_> = reference.as_os_str().encode_wide().chain([0]).collect();
             let equal = result.encoded().unwrap() == expected;
-            assert!(equal, "public fixture mismatch: {parent:?}");
+            if !equal {
+                // DE: Ausschließlich öffentliche Fixture-Einheiten, keine Nutzerpfade/Adressen.
+                // EN: Public fixture units only; never user paths or memory addresses.
+                mismatches.push(format!(
+                    "fixture={parent:?}; actual={:?}; expected={expected:?}; components={:?}",
+                    result.encoded().unwrap(),
+                    Path::new(&parent).components()
+                ));
+            }
             crate::locked_owner_test_support::locked(result.encoded().unwrap());
         }
     }
+    assert!(mismatches.is_empty(), "public fixtures: {mismatches:?}");
 }
 
 #[test]

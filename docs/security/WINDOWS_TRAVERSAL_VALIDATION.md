@@ -106,3 +106,14 @@ EN: Remove the incorrect protected drive flag; retain the exact failing std
 oracle and all other cases unchanged. No weaker assertion, removed fixture,
 new unsafe, fallback or privilege change. Original complete failure log retained;
 corrected source-bound cross-lints and full native rerun remain required.
+
+
+DE: Native Wiederholung c03f8fd bestätigt barem Verbatim-C:-Fix, zeigt jedoch
+weiteren unveränderten Oracle-Fehler bei öffentlicher Fixture mit Slash nach dem
+Verbatim-Laufwerk. Alle300 anderen Librarytests bestehen; keine Gesamtfreigabe.
+EN: Collect all mismatching public fixtures with actual/expected UTF16 units and
+std components, preserving exactly the same equality requirement and every
+fixture. Only synthetic public data is formatted in this cfg(test) diagnostic.
+Run this native oracle early in the existing Windows CI job, retain all prior
+checks, readonly permissions and pinned checkout, and print actual rustc version.
+No test success or production correction is claimed from diagnostic changes.
