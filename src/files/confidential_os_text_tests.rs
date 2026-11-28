@@ -5,6 +5,12 @@ use super::*;
 
 fn check(name: &OsStr) {
     let expected = format!("prefix/{}", name.to_string_lossy());
+    let disclosed = ConfidentialText::from_os_lossy(name).unwrap();
+    disclosed.assert_owner_locked();
+    assert_eq!(disclosed.expose().unwrap(), name.to_string_lossy());
+    let joined = joined_lossy("prefix/", name).unwrap();
+    joined.assert_owner_locked();
+    assert_eq!(joined.expose().unwrap(), expected);
     #[cfg(not(windows))]
     let actual = joined_lossy("prefix/", name).unwrap();
     #[cfg(windows)]

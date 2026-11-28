@@ -13,6 +13,11 @@
 > no `Default`. Prepare the report before producer output; lock refusal is an error.
 > Ordinary CLI/JSON/transport buffers remain open. [Evidence and migration](security/PROTECTED_REPORT_VALIDATION.md).
 
+> R8 listing JSON: prelock actual borrow cursor, number/escape/output state before
+> private population; no ordinary Summary/Value/Serialize records in this success
+> caller. Convert the source lossily directly into protected storage. Text/other
+> CLI/API paths remain open; [scope and acceptance](security/PROTECTED_LIST_OUTPUT_VALIDATION.md).
+
 > R8 follow-up in PR355: hidden signing-key construction, encoding and verification
 > use prelocked workspaces including identity-derived matrices and SHAKE128 scratch,
 > without ordinary Signature/cache copies in these paths. Implemented in the joint draft;

@@ -94,10 +94,16 @@ pub fn run_json(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult {
         Err(error) => return super::json_out::failed("list", &error),
     };
     let source = super::files_cmd::source(m);
+    let source = files::ConfidentialText::from_os_lossy(source.as_os_str())
+        .map_err(|e| Failure::from_error(&e, lang))?;
     let mut out =
         super::secret_input::stdout_file().map_err(|e| Failure::from_error(&e.into(), lang))?;
-    super::list_json::write(&mut out, &listing, &source.to_string_lossy())
-        .map_err(|_| Failure::new(code::ERROR, "Ausgabe fehlgeschlagen / output failed"))
+    super::list_json::write(
+        &mut out,
+        &listing,
+        source.expose().map_err(|e| Failure::from_error(&e, lang))?,
+    )
+    .map_err(|_| Failure::new(code::ERROR, "Ausgabe fehlgeschlagen / output failed"))
 }
 
 /// DE: Fallible Ausgabe auch für frühe JSON-Fehler. EN: Fallible output for early JSON errors too.

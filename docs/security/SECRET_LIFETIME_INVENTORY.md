@@ -159,4 +159,12 @@ skip/sender presence before population. Fallible construction precedes output;
 explicit getters replace public fields/Default. CLI context and ordinary Summary,
 Value, formatting and transport buffers remain open; protecting a source does
 not protect its recipient. See [report evidence](PROTECTED_REPORT_VALIDATION.md).
+
+DE: Erfolgreiches Listing-JSON verwendet nun den vorab gesperrten tatsächlichen
+Borrow-Cursor sowie Zahlen-/Escape-/Ausgabestatus statt gewöhnlicher Summary-/
+Serialize-Records und privatem itoa-/Escape-Scratch. Quellname direkt geschützt
+verlustbehaftet konvertieren; gemeinsamer R7/R8-Draft, native Abnahme ausstehend.
+EN: Successful listing JSON borrows protected records directly through a prelocked
+cursor and encoder, with no ordinary result collection. Text/other CLI/API paths
+and outer listing ownership remain open; [scope](PROTECTED_LIST_OUTPUT_VALIDATION.md).
 Source-race338 and complete process/helper/host contracts remain open.

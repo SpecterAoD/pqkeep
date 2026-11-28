@@ -3,6 +3,10 @@
 use super::{ConfidentialText, Error, Position, Result, SecretState, output};
 use crate::files::locked_wide::LockedWide;
 
+pub(super) fn wide_lossy(prefix: &str, source: &std::ffi::OsStr) -> Result<ConfidentialText> {
+    wide_source(prefix, LockedWide::new(source)?)
+}
+
 pub(super) fn wide_lossy_units(prefix: &str, units: &[u16]) -> Result<ConfidentialText> {
     wide_source(prefix, LockedWide::from_units(units)?)
 }

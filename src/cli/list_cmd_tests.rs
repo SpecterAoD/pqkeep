@@ -90,3 +90,134 @@ fn text_quotes_names_and_json_is_one_line() {
         "ä/b"
     );
 }
+
+#[test]
+fn locked_listing_json_matches_exact_schema_bytes_for_null_maxima_and_controls() {
+    let path = "line\0\n\t\"\\\u{202e}😀";
+    let source = "public\nsource";
+    let listing = Listing {
+        entries: vec![
+            files::ListEntry {
+                path: files::ConfidentialText::from_text("directory").unwrap(),
+                kind: EntryKind::Directory,
+                bytes: None,
+            },
+            files::ListEntry {
+                path: files::ConfidentialText::from_text(path).unwrap(),
+                kind: EntryKind::File,
+                bytes: Some(u64::MAX),
+            },
+        ]
+        .try_into()
+        .unwrap(),
+        report: files::Report::with_counts(u64::MAX, u64::MAX, u64::MAX).unwrap(),
+    };
+    let value = json!({
+        "authentication":"container_integrity", "command":"list", "exit_code":0,
+        "ok":true, "schema":SCHEMA, "source":source,
+        "entries":[{"bytes":null,"kind":"directory","path":"directory"},
+                   {"bytes":u64::MAX,"kind":"file","path":path}],
+        "summary":{"bytes":u64::MAX,"directories":u64::MAX,"files":u64::MAX}
+    });
+    let mut expected = serde_json::to_vec(&value).unwrap();
+    expected.push(b'\n');
+    let mut actual = Vec::new();
+    super::super::list_json::write(&mut actual, &listing, source).unwrap();
+    assert_eq!(actual, expected);
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn actual_listing_output_lock_denial_runs_bounded_and_preserves_parent_limit() {
+    use rustix::process::{Resource, getrlimit};
+    use std::{
+        process::{Command, Stdio},
+        time::{Duration, Instant},
+    };
+    let before = getrlimit(Resource::Memlock);
+    let mut child = Command::new(std::env::current_exe().unwrap())
+        .args([
+            "--exact",
+            "cli::list_cmd::tests::locked_list_denial_child",
+            "--ignored",
+            "--test-threads=1",
+        ])
+        .env("PQKEEP_LOCKED_LIST_DENIAL_CHILD", "1")
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let deadline = Instant::now() + Duration::from_secs(30);
+    loop {
+        if let Some(status) = child.try_wait().unwrap() {
+            assert!(status.success());
+            let output = child.wait_with_output().unwrap();
+            assert!(String::from_utf8_lossy(&output.stdout).contains("1 passed"));
+            break;
+        }
+        if Instant::now() >= deadline {
+            child.kill().unwrap();
+            child.wait().unwrap();
+            assert!(
+                Instant::now() < deadline,
+                "own listing denial child timed out"
+            );
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    assert_eq!(getrlimit(Resource::Memlock), before);
+}
+
+#[cfg(target_os = "linux")]
+#[derive(Default)]
+struct Untouched(usize);
+#[cfg(target_os = "linux")]
+impl Write for Untouched {
+    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        self.0 += 1;
+        Ok(bytes.len())
+    }
+    fn flush(&mut self) -> std::io::Result<()> {
+        self.0 += 1;
+        Ok(())
+    }
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+#[ignore = "DE/EN: Nur begrenztes eigenes Kind / bounded own child only"]
+fn locked_list_denial_child() {
+    use rustix::process::{Resource, getrlimit, setrlimit};
+    assert_eq!(
+        std::env::var("PQKEEP_LOCKED_LIST_DENIAL_CHILD").unwrap(),
+        "1"
+    );
+    let listing = Listing {
+        entries: files::ConfidentialEntries::default(),
+        report: files::Report::with_counts(3, 5, 7).unwrap(),
+    };
+    let mut retained = Vec::with_capacity(4096);
+    let mut output = Untouched::default();
+    drop(listing.entries.try_iter().unwrap());
+    let baseline = pqkeep::hardening::memlock::stats().locked_pages;
+    let mut limit = getrlimit(Resource::Memlock);
+    limit.current = Some(0);
+    setrlimit(Resource::Memlock, limit).unwrap();
+    let mut denied = false;
+    for _ in 0..4096 {
+        match listing.entries.try_iter() {
+            Ok(iter) => retained.push(iter),
+            Err(error) => {
+                assert_eq!(error, pqkeep::Error::MemoryLock);
+                denied = true;
+                break;
+            }
+        }
+    }
+    assert!(denied);
+    assert!(super::super::list_json::write(&mut output, &listing, "public fixture").is_err());
+    assert_eq!(output.0, 0);
+    assert_eq!(listing.report.bytes(), 7);
+    drop(retained);
+    assert_eq!(pqkeep::hardening::memlock::stats().locked_pages, baseline);
+}

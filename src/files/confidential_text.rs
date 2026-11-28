@@ -47,6 +47,14 @@ impl ConfidentialText {
         Ok(out)
     }
 
+    /// DE: OS-Text verlustbehaftet direkt gesperrt konvertieren, ohne Cow/String-Kopie.
+    /// EN: Convert OS text lossily directly in locked storage, without Cow/String staging.
+    /// # Errors
+    /// DE/EN: [`Error::MemoryLock`] bei Sperrverweigerung / on lock refusal.
+    pub fn from_os_lossy(source: &std::ffi::OsStr) -> Result<Self> {
+        super::confidential_os_text::joined_lossy("", source)
+    }
+
     pub(crate) fn from_locked(bytes: SecretBytes) -> Result<Self> {
         let mut out = Self::prepare()?;
         *out.0.get_mut() = bytes;

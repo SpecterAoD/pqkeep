@@ -13,6 +13,11 @@
 > Bericht vor Produzentenausgabe vorbereiten; Speicherverweigerung ist ein Fehler.
 > Gewöhnliche CLI-/JSON-/Transportpuffer bleiben offen. [Nachweise und Migration](security/PROTECTED_REPORT_VALIDATION.md).
 
+> R8-Listing-JSON: Tatsächlichen Borrow-Cursor, Zahlen-/Escape-/Ausgabestatus vor
+> privater Befüllung sperren; keine gewöhnlichen Summary-/Value-/Serialize-
+> Records in diesem erfolgreichen Aufrufer. Quelle direkt gesperrt verlustbehaftet
+> konvertieren. Text-/übrige CLI-/API-Pfade bleiben offen; [Umfang und Abnahme](security/PROTECTED_LIST_OUTPUT_VALIDATION.md).
+
 > R8-Folgebaustein in PR355: Verborgener Signierschlüssel-Aufbau, Kodierung und
 > Verifikation verwenden vorab gesperrte Arbeitsflächen einschließlich Identitäts-
 > matrix und SHAKE128-Scratch; keine gewöhnlichen Signature-/Cache-Kopien in

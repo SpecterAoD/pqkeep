@@ -87,10 +87,9 @@ jobs:
         run: |
           if command -v python3 >/dev/null; then py=python3; else py=python; fi
           "$py" scripts/ci_locked_exec.py test
-      # DE: Laufzeit ohne API auf je einer nativen Linux-/Windows-Plattform (#151).
-      # EN: Runtime without API on one native Linux/Windows platform each (#151).
+      # DE: Ohne API ebenfalls auf allen vier nativen Plattformen prüfen (#147, #151).
+      # EN: Also test without API on all four native platforms (#147, #151).
       - name: Tests ohne API / tests without API
-        if: matrix.os == 'ubuntu-latest' || matrix.os == 'windows-latest'
         shell: bash
         run: |
           if command -v python3 >/dev/null; then py=python3; else py=python; fi

@@ -82,7 +82,7 @@ use std::path::Path;
 
 pub use crate::fsutil::set_temp_tag;
 pub use check::{check, check_with};
-pub use confidential_entries::ConfidentialEntries;
+pub use confidential_entries::{ConfidentialEntries, ConfidentialIter};
 pub use confidential_text::ConfidentialText;
 pub use decrypt::{decrypt, decrypt_with};
 pub use encrypt::{
