@@ -266,3 +266,81 @@ fn unnamed_temp_leaves_no_name_after_failure() {
     names.sort();
     assert_eq!(names, ["archive.pqkf", "src"]);
 }
+
+/// DE: Ergebnis des Umbenennversuchs im Hook (Windows). EN: Outcome of the rename attempt (Windows).
+#[cfg(windows)]
+static RENAMED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// DE: Angreifer versucht, den Temporärordner umzubenennen (Haltepunkt in einer Datei darin).
+/// EN: Attacker tries to rename the temporary directory (checkpoint in a file inside it).
+#[cfg(windows)]
+fn try_rename_temp_dir(file: &Path) {
+    let temp = file
+        .ancestors()
+        .find(|p| {
+            p.file_name()
+                .is_some_and(|n| n.to_string_lossy().contains(".tmp-"))
+        })
+        .unwrap();
+    let ok = std::fs::rename(temp, temp.parent().unwrap().join("weg")).is_ok();
+    RENAMED.store(ok, std::sync::atomic::Ordering::SeqCst);
+}
+
+/// DE: Angreifer versucht, die Temporärdatei umzubenennen. EN: Attacker tries to rename the temp file.
+#[cfg(windows)]
+fn try_rename_temp_file(temp: &Path) {
+    let ok = std::fs::rename(temp, temp.parent().unwrap().join("weg")).is_ok();
+    RENAMED.store(ok, std::sync::atomic::Ordering::SeqCst);
+}
+
+/// DE: Angreifer ersetzt den Ordner zwischen Anlegen und Öffnen. EN: Replaced between create and open.
+#[cfg(windows)]
+fn replace_temp_dir(temp: &Path) {
+    std::fs::rename(temp, temp.parent().unwrap().join("weg")).unwrap();
+    std::fs::create_dir(temp).unwrap();
+}
+
+#[test]
+#[cfg(windows)]
+fn windows_open_temp_output_cannot_be_renamed() {
+    for (tree, point, run) in [
+        (
+            true,
+            Point::BeforeFileSync,
+            try_rename_temp_dir as fn(&Path),
+        ),
+        (false, Point::BeforePublish, try_rename_temp_file),
+    ] {
+        RENAMED.store(true, std::sync::atomic::Ordering::SeqCst);
+        let root = tempfile::tempdir().unwrap();
+        let pass = pass();
+        let archive = sealed(root.path(), tree, &pass);
+        let out = root.path().join("out");
+        let scope = Scope::new(root.path(), plan(point, Action::Run(run)));
+        files::decrypt(&archive, &out, &Unlock::Passphrase(pass.as_ref())).unwrap();
+        scope.finish();
+        let renamed = RENAMED.load(std::sync::atomic::Ordering::SeqCst);
+        assert!(
+            !renamed,
+            "Umbenennen gelang / rename succeeded (tree={tree})"
+        );
+        assert!(!root.path().join("weg").exists());
+        let content = if tree { out.join("a") } else { out.clone() };
+        assert_eq!(std::fs::read(content).unwrap(), b"inhalt / content");
+    }
+}
+
+#[test]
+#[cfg(windows)]
+fn windows_replaced_temp_dir_is_rejected() {
+    let root = tempfile::tempdir().unwrap();
+    let pass = pass();
+    let archive = sealed(root.path(), true, &pass);
+    let out = root.path().join("out");
+    let run = Action::Run(replace_temp_dir);
+    let scope = Scope::new(root.path(), plan(Point::AfterTempCreate, run));
+    let result = files::decrypt(&archive, &out, &Unlock::Passphrase(pass.as_ref()));
+    scope.finish();
+    assert!(result.is_err(), "{result:?}");
+    assert!(!out.exists());
+}

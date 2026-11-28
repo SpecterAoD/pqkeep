@@ -16,7 +16,7 @@ use std::path::Path;
 
 use super::keyfile::{KeyFile, MAX_FILE_BYTES};
 use super::public::PublicKeyFile;
-use crate::fs_identity::{Identity, is_own, replaced, verify};
+use crate::fs_identity::{Identity, is_own, rename_handle, replaced, verify};
 use crate::fsutil::{
     OutputFile, handle_of, open_new, publish_no_overwrite, publish_no_overwrite_strict, sync_dir,
     temp_path,
@@ -209,7 +209,7 @@ fn write_and_publish(
             if !is_own(temp, id) {
                 return Err(replaced().into());
             }
-            fs::rename(temp, path)?;
+            rename_handle(&handle, temp, path, true)?;
             #[cfg(test)]
             checkpoint(path, Point::AfterPublish)?;
             verify(path, id)?;
