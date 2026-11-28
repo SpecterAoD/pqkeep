@@ -27,7 +27,7 @@ Reihenfolge freigegeben: Veröffentlichung Linux → Windows → Quellen → Res
 | Ordnerziel veröffentlichen | Linux: `renameat2(RENAME_NOREPLACE)`, danach Prüfung von Gerät/Inode | **behoben** (Linux) | `directory_target_created_before_rename_is_not_replaced` |
 | Quellen öffnen | Durchlauf prüft mit `symlink_metadata`, später `File::open` folgt Symlinks | **Lücke** (1): ein dazwischen gesetzter Symlink lässt eine andere, für den Nutzer lesbare Datei verschlüsseln | `source_swapped_for_symlink_is_never_read` (ignoriert bis PR 4) |
 | Pfade der Elternordner | Operationen über Pfade, nicht über Verzeichnis-Handles | Restrisiko: Austausch eines Elternordners gegen einen Symlink | PR 4 (Durchlauf über Handles) |
-| Temporärausgabe nach dem Anlegen | Linux: Ordner ohne Symlink-Folgen geöffnet (Eigentümer, 0700 geprüft) und über `/proc/self/fd/N` beschrieben; Dateien über den Deskriptor veröffentlicht; Aufräumen nur des eigenen Objekts | **behoben** (Linux, GHSA-9vh5-2vch-2r68); **Windows noch offen** – dort nur vertrauenswürdige Zielordner | `swapped_temp_dir_cannot_redirect_writes`, `swapped_temp_file_is_never_published` |
+| Temporärausgabe nach dem Anlegen | Linux: Ordner ohne Symlink-Folgen geöffnet (Eigentümer, 0700 geprüft) und über `/proc/self/fd/N` beschrieben; Dateien über den Deskriptor veröffentlicht; Aufräumen nur des eigenen Objekts | **behoben** (Linux und Windows, GHSA-9vh5-2vch-2r68). Windows: Ausgabe ohne „Löschen teilen“ geöffnet (nicht umbenennbar), Temporärordner mit geschützter Zugriffsliste (nur Eigentümer, SYSTEM) und Eigentümerprüfung nach dem Öffnen, Veröffentlichen/Überschreiben per Handle, Identität über Datenträger + Datei-Index | `swapped_temp_dir_cannot_redirect_writes`, `swapped_temp_file_is_never_published`, `windows_open_temp_output_cannot_be_renamed`, `windows_replaced_temp_dir_is_rejected` |
 | Rest nach Kill | Linux: Datei- und Stromziele namenlos (`O_TMPFILE`), Veröffentlichen per `linkat`; Rückfall auf benannte Datei, wo das Dateisystem es nicht kann | **behoben** für Datei/Strom (Linux); offen: Ordner, Windows | `tests/integrity_kill.rs`, `unnamed_temp_leaves_no_name_after_failure` |
 
 Die ersten drei Lücken waren bereits in [FILE_FORMAT.md](../FILE_FORMAT.md) unter „Grenzen“
@@ -40,9 +40,9 @@ noch `source_swapped_for_symlink_is_never_read` (PR 4).
 
 ## Geplante Abhilfe
 
-- **Erledigt (Linux):** Ausgabe über Handles statt Pfade, Veröffentlichen ohne Ersetzen, Prüfung
-  des veröffentlichten Objekts (auch Schlüssel- und Faktordateien). **Offen:** Windows (Handles im
-  Plattform-Crate).
+- **Erledigt (Linux und Windows):** Ausgabe über Handles statt Pfade, Veröffentlichen ohne Ersetzen,
+  Prüfung des veröffentlichten Objekts (auch Schlüssel- und Faktordateien); Windows über
+  `pqkeep-platform` (`windows_fs.rs`).
 - **PR 2 (Linux):** Datei-, Strom- und `.pqkf`-Ziele als namenlose Datei (`O_TMPFILE`) im
   Zielordner, Veröffentlichung per `linkat` (scheitert bei vorhandenem Ziel; zuerst
   `AT_EMPTY_PATH`, sonst `/proc/self/fd`); Ordner per `renameat2(RENAME_NOREPLACE)`; Rückfall auf
@@ -88,9 +88,11 @@ directories only (owner-only or sticky). `src/files/race_tests.rs` reproduces th
 replacement and the fallback replacement are fixed – handle-based output (directories opened
 without following symlinks, owner/0700 checked, written via `/proc/self/fd/N`; files linked via the
 open descriptor), publication without replacing (`renameat2(RENAME_NOREPLACE)`) and device/inode
-verification, also for key and factor files; **Windows is still open** (trusted target
-directories only). Only `source_swapped_for_symlink_is_never_read` stays ignored (PR 4).
-**Planned remedy:** Windows handle-based output; PR 2 Linux – unnamed `O_TMPFILE` outputs published with `linkat` (fails if the
+verification, also for key and factor files; on **Windows** the output is opened without delete
+sharing (others cannot rename it), temporary directories get a protected access list (owner,
+SYSTEM) with an owner check after opening, publication/overwrite go via the handle and identity is
+volume + file index. Only `source_swapped_for_symlink_is_never_read` stays ignored (PR 4).
+**Planned remedy:** PR 2 Linux – unnamed `O_TMPFILE` outputs published with `linkat` (fails if the
 target exists; `AT_EMPTY_PATH` first, else `/proc/self/fd`), directories via
 `renameat2(RENAME_NOREPLACE)`, fallback to today's path only where the file system cannot – never
 weaker than today; PR 3 Windows – delete-pending file, handle-based rename without replace; PR 4

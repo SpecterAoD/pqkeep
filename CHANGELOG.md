@@ -6,6 +6,15 @@ German release notes: see `docs/releases/`.
 
 ## [Unreleased]
 
+- DE: **Sicherheit (GHSA-9vh5-2vch-2r68, Windows):** Auch unter Windows wird die Temporärausgabe jetzt
+  über Handles geschützt: ohne „Löschen teilen“ geöffnet (andere können sie nicht umbenennen oder
+  ersetzen), Temporärordner mit geschützter Zugriffsliste (nur Eigentümer, SYSTEM) und
+  Eigentümerprüfung, Veröffentlichen und Überschreiben per Handle ohne Ersetzen, danach Prüfung.
+  EN: **Security (GHSA-9vh5-2vch-2r68, Windows):** the temporary output is now protected via handles on
+  Windows too: opened without delete sharing (others cannot rename or replace it), temporary
+  directories with a protected access list (owner, SYSTEM) and an owner check, publication and
+  overwrite via the handle without replacing, verified afterwards.
+
 - DE: **Kein benannter Rest nach Kill** (#338, Linux): Datei- und Stromziele (`decrypt`, `encrypt`
   als `.pqkf`) entstehen als namenlose Datei (`O_TMPFILE`) und bekommen ihren Namen erst nach voller
   Prüfung; wird PQKeep vorher beendet, bleibt nichts im Zielordner. Rückfall auf den bisherigen Weg,
