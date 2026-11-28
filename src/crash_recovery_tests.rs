@@ -224,7 +224,12 @@ fn rec010_011_factor_crashes_leave_absent_or_valid_target() {
             .map(|e| e.unwrap().path())
             .filter(|p| p.file_name().unwrap().to_string_lossy().contains(".tmp-"))
             .collect();
-        assert_eq!(stale_names.len(), usize::from(point != Point::BeforeOpen));
+        // DE: Windows veröffentlicht per Umbenennen über das Handle (#338): nach dem Veröffentlichen
+        //     bleibt kein Temporärname. EN: Windows publishes by renaming via the handle (#338): no
+        //     temporary name remains after publishing.
+        let renamed = cfg!(windows) && point == Point::AfterPublish;
+        let expected = usize::from(point != Point::BeforeOpen && !renamed);
+        assert_eq!(stale_names.len(), expected);
         if point == Point::Write {
             assert_eq!(std::fs::metadata(&stale_names[0]).unwrap().len(), 1);
         }

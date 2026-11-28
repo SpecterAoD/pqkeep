@@ -13,7 +13,9 @@ use std::sync::OnceLock;
 
 use crate::crypto::rng;
 use crate::envelope::hex_encode;
-use crate::fs_identity::{Identity, is_own, link_handle, rename_noreplace, replaced, verify};
+use crate::fs_identity::{
+    Identity, is_own, link_handle, release_name, rename_handle, replaced, verify,
+};
 use crate::{Error, Result};
 
 // DE: Nur Lib-Tests erhalten einen Wrapper. EN: Only lib tests receive a wrapper.
@@ -77,6 +79,18 @@ pub(crate) fn open_new(path: &Path) -> std::io::Result<OutputFile> {
     {
         use std::os::unix::fs::OpenOptionsExt;
         options.mode(0o600);
+    }
+    // DE: Windows: ohne „Löschen teilen“ → andere können die Datei nicht umbenennen oder ersetzen;
+    //     DELETE-Recht für das eigene Umbenennen per Handle (#338).
+    // EN: Windows: without delete sharing → others cannot rename or replace the file; DELETE
+    //     access for our own rename via the handle (#338).
+    #[cfg(windows)]
+    {
+        use crate::fs_identity::windows::{DELETE, GENERIC_WRITE, SHARE_NO_DELETE};
+        use std::os::windows::fs::OpenOptionsExt;
+        options
+            .access_mode(GENERIC_WRITE | DELETE)
+            .share_mode(SHARE_NO_DELETE);
     }
     let file = options.open(path)?;
     #[cfg(test)]
@@ -209,7 +223,7 @@ fn publish(
             checkpoint(temp, Point::BeforeRemoveFile)?;
             // DE: Nur den eigenen Temporärnamen entfernen. EN: Only remove our own temporary name.
             if is_own(temp, id) {
-                fs::remove_file(temp)?;
+                release_name(temp, handle)?;
             }
             Ok(())
         }
@@ -224,7 +238,7 @@ fn publish(
             if !is_own(temp, id) {
                 return Err(replaced());
             }
-            rename_noreplace(temp, path)?;
+            rename_handle(handle, temp, path, false)?;
             #[cfg(test)]
             checkpoint(path, Point::AfterPublish)?;
             verify(path, id)

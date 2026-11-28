@@ -13,8 +13,8 @@ use std::fs::{self, DirBuilder};
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
-use super::output_guard::{Guard, cleanup};
-use crate::fs_identity::{is_own, rename_noreplace, replaced, verify};
+use super::output_guard::{Guard, cleanup, make_temp_dir};
+use crate::fs_identity::{is_own, rename_handle, rename_noreplace, replaced, verify};
 use crate::fsutil::{
     OutputFile, open_new, open_unnamed, publish_no_overwrite, sync_dir, temp_path,
 };
@@ -90,13 +90,18 @@ impl TempOutput {
     pub fn dir(target: &Path) -> Result<Self> {
         ensure_absent(target)?;
         let temp = temp_path(target)?;
-        let mut builder = dir_builder();
-        builder.recursive(false);
-        builder.create(&temp)?;
+        make_temp_dir(&temp)?;
         let mut output = Self::new(temp, target, true, None);
         #[cfg(test)]
         checkpoint(&output.temp, Point::AfterTempCreate)?;
-        output.guard = Guard::dir(&output.temp)?;
+        output.guard = match Guard::dir(&output.temp) {
+            Ok(guard) => guard,
+            Err(error) => {
+                // DE: Nicht nachweislich unser Ordner: nichts aufräumen. EN: Not provably ours: no cleanup.
+                output.published = true;
+                return Err(error);
+            }
+        };
         Ok(output)
     }
 
@@ -106,11 +111,16 @@ impl TempOutput {
     /// while extracting, #315); published with [`Self::publish_child`].
     pub fn scratch_dir(base: &Path) -> Result<Self> {
         let temp = temp_path(base)?;
-        let mut builder = dir_builder();
-        builder.recursive(false);
-        builder.create(&temp)?;
+        make_temp_dir(&temp)?;
         let mut output = Self::new(temp, base, true, None);
-        output.guard = Guard::dir(&output.temp)?;
+        output.guard = match Guard::dir(&output.temp) {
+            Ok(guard) => guard,
+            Err(error) => {
+                // DE: Nicht nachweislich unser Ordner: nichts aufräumen. EN: Not provably ours: no cleanup.
+                output.published = true;
+                return Err(error);
+            }
+        };
         Ok(output)
     }
 
@@ -127,7 +137,8 @@ impl TempOutput {
         verify(target, id)?;
         sync_dir(target);
         self.published = true;
-        if self.guard.as_ref().is_none_or(|g| is_own(&self.temp, g.id)) {
+        // DE: Handle schließen (Windows: sonst kein Entfernen möglich). EN: Close the handle first.
+        if self.guard.take().is_none_or(|g| is_own(&self.temp, g.id)) {
             let _ = fs::remove_dir(&self.temp);
         }
         Ok(())
@@ -171,7 +182,10 @@ impl TempOutput {
             if id.is_some_and(|id| !is_own(&self.temp, id)) {
                 return Err(replaced().into());
             }
-            rename_noreplace(&self.temp, &self.target)?;
+            match &self.guard {
+                Some(g) => rename_handle(&g.handle, &self.temp, &self.target, false)?,
+                None => rename_noreplace(&self.temp, &self.target)?,
+            }
             #[cfg(test)]
             checkpoint(&self.target, Point::AfterPublish)?;
             if let Some(id) = id {
@@ -207,7 +221,7 @@ impl Drop for TempOutput {
         {
             return;
         }
-        cleanup(&self.temp, &self.target, self.is_dir, self.guard.as_ref());
+        cleanup(&self.temp, &self.target, self.is_dir, self.guard.take());
     }
 }
 
