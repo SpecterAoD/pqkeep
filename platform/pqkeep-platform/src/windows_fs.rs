@@ -206,8 +206,8 @@ fn protected_and_owned(descriptor: PSECURITY_DESCRIPTOR, owner: PSID) -> io::Res
     with_process_owner(|own| unsafe { EqualSid(owner, own) } != 0)
 }
 
-/// DE: Ruft `f` mit dem Standard-Eigentümer (TokenOwner) des eigenen Prozesses auf.
-/// EN: Calls `f` with this process's default owner (TokenOwner).
+/// DE: Ruft `f` mit dem Standard-Eigentümer (`TokenOwner`) des eigenen Prozesses auf.
+/// EN: Calls `f` with this process's default owner (`TokenOwner`).
 fn with_process_owner<T>(f: impl FnOnce(PSID) -> T) -> io::Result<T> {
     let mut token: HANDLE = std::ptr::null_mut();
     // SAFETY: Pseudo-handle of the current process; `token` receives a handle closed below.
