@@ -27,7 +27,7 @@ Reihenfolge freigegeben: Veröffentlichung Linux → Windows → Quellen → Res
 | Ordnerziel veröffentlichen | Linux: `renameat2(RENAME_NOREPLACE)`, danach Prüfung von Gerät/Inode | **behoben** (Linux) | `directory_target_created_before_rename_is_not_replaced` |
 | Quellen öffnen | Durchlauf prüft mit `symlink_metadata`, später `File::open` folgt Symlinks | **Lücke** (1): ein dazwischen gesetzter Symlink lässt eine andere, für den Nutzer lesbare Datei verschlüsseln | `source_swapped_for_symlink_is_never_read` (ignoriert bis PR 4) |
 | Pfade der Elternordner | Operationen über Pfade, nicht über Verzeichnis-Handles | Restrisiko: Austausch eines Elternordners gegen einen Symlink | PR 4 (Durchlauf über Handles) |
-| Temporärausgabe nach dem Anlegen | Linux: Ordner ohne Symlink-Folgen geöffnet (Eigentümer, 0700 geprüft) und über `/proc/self/fd/N` beschrieben; Dateien über den Deskriptor veröffentlicht; Aufräumen nur des eigenen Objekts | **behoben** (Linux und Windows, GHSA-9vh5-2vch-2r68). Windows: Ausgabe ohne „Löschen teilen“ geöffnet (nicht umbenennbar), Temporärordner mit geschützter Zugriffsliste (nur Eigentümer, SYSTEM) und Eigentümerprüfung nach dem Öffnen, Veröffentlichen/Überschreiben per Handle, Identität über Datenträger + Datei-Index | `swapped_temp_dir_cannot_redirect_writes`, `swapped_temp_file_is_never_published`, `windows_open_temp_output_cannot_be_renamed`, `windows_replaced_temp_dir_is_rejected` |
+| Temporärausgabe nach dem Anlegen | Linux: Ordner ohne Symlink-Folgen geöffnet (Eigentümer, 0700 geprüft) und über `/proc/self/fd/N` beschrieben; Dateien über den Deskriptor veröffentlicht; Aufräumen nur des eigenen Objekts | **behoben** (Linux und Windows, GHSA-9vh5-2vch-2r68). Windows: Ausgabe ohne „Löschen teilen“ geöffnet (nicht umbenennbar), Temporärordner mit geschützter Zugriffsliste (nur Eigentümer, SYSTEM) und Eigentümerprüfung nach dem Öffnen (nur auf Datenträgern mit Zugriffslisten; FAT kennt weder Rechte noch Junctions), Veröffentlichen/Überschreiben per Handle, Identität über Datenträger + Datei-Index | `swapped_temp_dir_cannot_redirect_writes`, `swapped_temp_file_is_never_published`, `windows_open_temp_output_cannot_be_renamed`, `windows_replaced_temp_dir_is_rejected` |
 | Rest nach Kill | Linux: Datei- und Stromziele namenlos (`O_TMPFILE`), Veröffentlichen per `linkat`; Rückfall auf benannte Datei, wo das Dateisystem es nicht kann | **behoben** für Datei/Strom (Linux); offen: Ordner, Windows | `tests/integrity_kill.rs`, `unnamed_temp_leaves_no_name_after_failure` |
 
 Die ersten drei Lücken waren bereits in [FILE_FORMAT.md](../FILE_FORMAT.md) unter „Grenzen“
@@ -90,7 +90,8 @@ without following symlinks, owner/0700 checked, written via `/proc/self/fd/N`; f
 open descriptor), publication without replacing (`renameat2(RENAME_NOREPLACE)`) and device/inode
 verification, also for key and factor files; on **Windows** the output is opened without delete
 sharing (others cannot rename it), temporary directories get a protected access list (owner,
-SYSTEM) with an owner check after opening, publication/overwrite go via the handle and identity is
+SYSTEM) with an owner check after opening (only on volumes with access lists; FAT has neither
+rights nor junctions), publication/overwrite go via the handle and identity is
 volume + file index. Only `source_swapped_for_symlink_is_never_read` stays ignored (PR 4).
 **Planned remedy:** PR 2 Linux – unnamed `O_TMPFILE` outputs published with `linkat` (fails if the
 target exists; `AT_EMPTY_PATH` first, else `/proc/self/fd`), directories via
