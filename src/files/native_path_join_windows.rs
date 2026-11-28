@@ -11,7 +11,6 @@ struct Cursor {
     read: usize,
     write: usize,
     start: usize,
-    drive: bool,
     separator: bool,
 }
 impl Drop for Cursor {
@@ -19,7 +18,6 @@ impl Drop for Cursor {
         self.read.zeroize();
         self.write.zeroize();
         self.start.zeroize();
-        self.drive.zeroize();
         self.separator.zeroize();
     }
 }
@@ -51,7 +49,6 @@ impl Cursor {
             && base.get(5) == Some(&COLON)
             && base.get(6).is_none_or(|unit| [SEP, ALT].contains(unit))
         {
-            self.drive = true;
             self.read = 6;
         } else {
             while self.read < base.len() && base[self.read] != SEP {
@@ -59,7 +56,9 @@ impl Cursor {
             }
         }
         self.write = self.read;
-        self.separator = !self.drive;
+        // DE: std::Prefix::is_drive meint nur Disk, NICHT VerbatimDisk.
+        // EN: std::Prefix::is_drive matches Disk only, NOT VerbatimDisk.
+        self.separator = true;
     }
 
     fn rebuild(&mut self, base: &[u16], target: &mut [u16]) {

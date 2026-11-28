@@ -92,3 +92,17 @@ Sources / Quellen:
 - Existing pinned windows-sys0.61.2 FileNamesInformation/NtQueryDirectoryFile declarations.
 - Rust std `path.rs::_push`, `sys/path/windows_prefix.rs`, WTF8 OsString representation;
   local toolchain sources reviewed, native/MSRV checks still required.
+
+
+## Native correction / Native Korrektur
+
+DE: Erster nativer Windows-Lauf am8913f5c:300 Tests bestanden, ein echter
+std-Referenzvergleich fehlgeschlagen. Konkreter Fehler: bare `\\?\C:` wurde wie
+gewöhnliches laufwerksrelatives `C:` behandelt. std::Prefix::is_drive gilt jedoch
+nur für Disk, nicht VerbatimDisk. Verbatim-Rekonstruktion braucht deshalb nach
+jedem Präfix ohne folgenden physischen Root-Trenner einen Trenner. Ungültige
+Compiler-/Cross-Abnahme nicht als native Vollabnahme gezählt.
+EN: Remove the incorrect protected drive flag; retain the exact failing std
+oracle and all other cases unchanged. No weaker assertion, removed fixture,
+new unsafe, fallback or privilege change. Original complete failure log retained;
+corrected source-bound cross-lints and full native rerun remain required.
