@@ -4,6 +4,8 @@
 //! `get_long_path(prefer_verbatim=true)`, MIT OR Apache-2.0; no cryptographic changes.
 
 use super::{Error, NativePath, Result};
+use crate::crypto::secret_state::SecretState;
+use zeroize::{Zeroize, ZeroizeOnDrop};
 
 const SEP: u16 = 92;
 const ALT: u16 = 47;
@@ -76,3 +78,67 @@ fn with_prefix(absolute: &NativePath) -> Result<NativePath> {
     target[prefix.len()..len].copy_from_slice(tail);
     Ok(out)
 }
+
+#[derive(Default)]
+struct CopyPosition {
+    base: usize,
+    count: usize,
+    read: usize,
+}
+impl Drop for CopyPosition {
+    fn drop(&mut self) {
+        self.base.zeroize();
+        self.count.zeroize();
+        self.read.zeroize();
+    }
+}
+impl ZeroizeOnDrop for CopyPosition {}
+
+impl NativePath {
+    pub(in crate::files) fn directory_into(
+        &self,
+        output: &mut pqkeep_platform::DirectoryRead,
+    ) -> Result<()> {
+        let normalized = for_open(self)?;
+        output.open_into(normalized.as_ref().unwrap_or(self).encoded()?)?;
+        Ok(())
+    }
+
+    pub(in crate::files) fn copy_words(
+        &mut self,
+        words: &[u32],
+        base: usize,
+        count: usize,
+    ) -> Result<()> {
+        let mut position = SecretState::new(CopyPosition::default())?;
+        let state = position.get_mut();
+        state.base = base;
+        state.count = count;
+        let needed = count.checked_add(1).ok_or(Error::MemoryLock)? / 2;
+        if base.checked_add(needed).is_none_or(|end| end > words.len()) {
+            return Err(Error::Crypto);
+        }
+        self.allocate(count)?;
+        while state.read < state.count {
+            let word = words[state.base + state.read / 2];
+            let unit = u16::try_from((word >> (16 * (state.read % 2))) & 0xffff)
+                .map_err(|_| Error::Crypto)?;
+            if unit == 0 {
+                return Err(Error::InvalidInput { field: "path" });
+            }
+            self.0.get_mut().0.expose_mut()[state.read] = unit;
+            state.read += 1;
+        }
+        Ok(())
+    }
+
+    pub(in crate::files) fn joined(parent: &Self, leaf: &Self) -> Result<Self> {
+        let base = parent.encoded()?;
+        let name = leaf.encoded()?;
+        let (base, name) = (&base[..base.len() - 1], &name[..name.len() - 1]);
+        joining::joined(base, name)
+    }
+}
+
+#[path = "native_path_join_windows.rs"]
+mod joining;

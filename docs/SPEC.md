@@ -610,3 +610,6 @@ EN: Actual Linux source traversal in protected storage; remaining platform, outp
 
 DE: Für die folgende Windows-Quelltraversierung steht ein direkter synchroner NT-Verzeichniscaller mit vorab gesperrtem tatsächlichem SDK-Status-/Ausgabespeicher in Prüfung. Private Handle-Konstruktion verbietet fremde/asynchrone Handles; Teilantworten/Overflow nicht als EOF akzeptieren. Produktionswalker noch nicht migriert; kein Gesamtabschluss. Scope/Abnahme: security/WINDOWS_DIRECTORY_CALLER_VALIDATION.md.
 EN: Native fixtures and full Windows production traversal acceptance remain required.
+
+DE: Folgeimplementierung bindet den geschützten NT-Caller im produktiven Windows-Walker an. Native Namens-/Sortierarenen, UTF16-Pfade und direkt gesperrte WTF8-Schlüssel erhalten std-Reihenfolge einschließlich einzelner Surrogate; direkte fallible Quellslot-Kopien ohne PathBuf-Zwischencontainer. Gemeinsamer Linux-/Windows-Walker erhält Skip-/Tiefengrenzen. Geprüfte NT-Recordgrenzen und Verbatim-Pfadaufbau ohne Root-unsafe. Tatsächliche Abnahme und verbleibende Grenzen: security/WINDOWS_TRAVERSAL_VALIDATION.md.
+EN: Production traversal implementation; full native acceptance and remaining R7/R8 contracts still required.

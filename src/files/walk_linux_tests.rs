@@ -1,7 +1,11 @@
 //! DE: Echte Bäume, Sortier-/Skip-Vertrag und maximale erlaubte Rekursion.
 //! EN: Actual trees, sorting/skip contract and maximum permitted recursion.
 #![allow(clippy::unwrap_used)]
-use super::*;
+use crate::{
+    Error,
+    files::{SkipReason, paths},
+};
+use std::path::Path;
 use std::{
     ffi::OsStr,
     os::unix::{ffi::OsStrExt, fs::symlink},

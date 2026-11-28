@@ -603,3 +603,6 @@ DE: Echte Linux-Traversierung gesperrt; übrige Plattform-/Ziel-/Report-/Helper-
 
 EN: A direct synchronous NT directory caller with prelocked actual SDK status/output storage is under verification for upcoming Windows source traversal. Private handle construction rejects foreign/asynchronous handles; partial responses/overflow never mean EOF. Production walker remains unmigrated; no overall closure. Scope: security/WINDOWS_DIRECTORY_CALLER_VALIDATION.md.
 DE: Native Fixtures und vollständige Windows-Produktionscaller noch abnehmen.
+
+EN: Follow-up production Windows traversal uses the protected NT caller. Native name/sort arenas, UTF16 paths and directly protected WTF8 keys preserve std ordering, including unpaired surrogates; fallible direct source-slot copies avoid intermediate PathBuf containers. The shared Linux/Windows walker preserves skip/depth rules. Checked NT record boundaries and verbatim path reconstruction add no root unsafe. Actual acceptance and remaining boundaries: security/WINDOWS_TRAVERSAL_VALIDATION.md.
+DE: Produktionsimplementierung; vollständige native Abnahme und übrige R7/R8-Verträge weiterhin erforderlich.

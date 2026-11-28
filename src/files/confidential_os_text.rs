@@ -5,6 +5,7 @@ use crate::{
     Error, Result,
     crypto::{SecretBytes, secret_state::SecretState},
 };
+#[cfg(any(not(windows), test))]
 use std::ffi::OsStr;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
@@ -27,6 +28,7 @@ impl Drop for Position {
 }
 impl ZeroizeOnDrop for Position {}
 
+#[cfg(not(windows))]
 pub(super) fn joined_lossy(prefix: &str, name: &OsStr) -> Result<ConfidentialText> {
     if let Some(valid) = name.to_str() {
         return ConfidentialText::joined(prefix, valid);
@@ -38,6 +40,11 @@ pub(super) fn joined_lossy(prefix: &str, name: &OsStr) -> Result<ConfidentialTex
     }
     #[cfg(windows)]
     windows::wide_lossy(prefix, name)
+}
+
+#[cfg(windows)]
+pub(super) fn joined_lossy_units(prefix: &str, units: &[u16]) -> Result<ConfidentialText> {
+    windows::wide_lossy_units(prefix, units)
 }
 
 fn output(prefix: &str, units: usize) -> Result<SecretBytes> {

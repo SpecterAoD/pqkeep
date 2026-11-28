@@ -111,3 +111,69 @@ fn native_adapters_reject_unterminated_and_interior_nul_input() {
         std::io::ErrorKind::InvalidInput
     );
 }
+
+fn public_join_parents() -> Vec<std::ffi::OsString> {
+    use std::{ffi::OsString, os::windows::ffi::OsStringExt};
+    let mut parents: Vec<OsString> = [
+        "",
+        "C:",
+        "c:",
+        "1:",
+        "C:\\",
+        "relative",
+        "relative/",
+        ".",
+        "..",
+        "//host/share",
+        "\\\\host\\share\\",
+        "\\\\?\\C:",
+        "\\\\?\\C:\\",
+        "\\\\?\\C:\\a\\\\b\\",
+        "\\\\?\\C:\\a\\.\\..\\b\\",
+        "\\\\?\\C:/a/b/",
+        "\\\\?\\UNC\\host\\share\\a\\\\b",
+        "\\\\?\\UNC\\host\\share",
+        "\\\\?\\UNC/host\\share\\",
+        "\\\\?\\UNC\\host\\",
+        "\\\\?\\UNC\\\\share",
+        "\\\\?\\device\\a\\\\b/",
+        "\\\\?\\",
+        "\\\\?\\C:relative",
+        r"\??\C:\a",
+    ]
+    .into_iter()
+    .map(OsString::from)
+    .collect();
+    parents.push(OsString::from_wide(&[
+        92, 92, 63, 92, 67, 58, 92, 0xd800, 92, 92,
+    ]));
+    parents
+}
+
+#[test]
+fn protected_join_matches_std_drive_unc_verbatim_and_unpaired_units() {
+    use std::{
+        ffi::OsString,
+        os::windows::ffi::{OsStrExt, OsStringExt},
+    };
+    for parent in public_join_parents() {
+        for name in [OsString::from("ä😀"), OsString::from_wide(&[0xdc00])] {
+            let reference = Path::new(&parent).join(&name);
+            let left = NativePath::from_path(Path::new(&parent)).unwrap();
+            let right = NativePath::from_path(Path::new(&name)).unwrap();
+            let result = NativePath::joined(&left, &right).unwrap();
+            let expected: Vec<_> = reference.as_os_str().encode_wide().chain([0]).collect();
+            let equal = result.encoded().unwrap() == expected;
+            assert!(equal, "public fixture mismatch: {parent:?}");
+            crate::locked_owner_test_support::locked(result.encoded().unwrap());
+        }
+    }
+}
+
+#[test]
+fn protected_join_refuses_non_leaf_inputs_instead_of_changing_roots() {
+    let parent = owned("C:\\public");
+    for name in ["", ".", "..", "C:", "root/leaf", "root\\leaf"] {
+        assert!(NativePath::joined(&parent, &owned(name)).is_err());
+    }
+}

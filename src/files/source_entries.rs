@@ -78,10 +78,32 @@ impl SourceEntries {
         directory: bool,
         bytes: u64,
     ) -> Result<()> {
+        self.push_with(rel, directory, bytes, || {
+            super::native_path::NativePath::from_path(abs)
+        })
+    }
+
+    pub(super) fn push_native(
+        &mut self,
+        rel: &str,
+        abs: &super::native_path::NativePath,
+        directory: bool,
+        bytes: u64,
+    ) -> Result<()> {
+        self.push_with(rel, directory, bytes, || abs.try_duplicate())
+    }
+
+    fn push_with(
+        &mut self,
+        rel: &str,
+        directory: bool,
+        bytes: u64,
+        path: impl FnOnce() -> Result<super::native_path::NativePath>,
+    ) -> Result<()> {
         let state = self.0.get_mut();
         state.reserve()?;
         let slot = &mut state.records.expose_mut()[state.used];
-        if let Err(error) = slot.fill(rel, abs, directory, bytes) {
+        if let Err(error) = slot.fill_with(rel, path, directory, bytes) {
             slot.zeroize();
             return Err(error);
         }

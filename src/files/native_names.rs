@@ -1,6 +1,9 @@
 //! DE: Native Verzeichnisnamen und Traversierungszustand in gesperrten Arenen.
 //! EN: Native directory names and traversal state in protected arenas.
-use super::{native_path::NativePath, paths::MAX_ENTRIES};
+use super::{
+    native_path::{NativePath, Unit},
+    paths::MAX_ENTRIES,
+};
 use crate::{
     Error, Result,
     crypto::{secret_state::SecretState, secret_workspace::SecretWorkspace},
@@ -11,11 +14,17 @@ use zeroize::{Zeroize, ZeroizeOnDrop};
 struct Name {
     path: Option<NativePath>,
     directory: bool,
+    #[cfg(windows)]
+    key: Option<super::native_wtf8::Key>,
 }
 impl Zeroize for Name {
     fn zeroize(&mut self) {
         self.path = None;
         self.directory.zeroize();
+        #[cfg(windows)]
+        {
+            self.key = None;
+        }
     }
 }
 impl Drop for Name {
@@ -66,6 +75,16 @@ pub(super) struct NativeNames(SecretState<State>);
 mod sorting;
 
 impl NativeNames {
+    pub(super) fn read(root: &NativePath) -> Result<Self> {
+        let mut out = Self::prepare()?;
+        #[cfg(target_os = "linux")]
+        super::native_directory::visit(root, |name| out.push(name.to_bytes()))?;
+        #[cfg(windows)]
+        super::native_directory_windows::visit(root, |name| out.push(name))?;
+        out.sort()?;
+        Ok(out)
+    }
+
     pub(super) fn prepare() -> Result<Self> {
         Ok(Self(SecretState::new(State {
             records: SecretWorkspace::zeroed(0)?,
@@ -76,13 +95,17 @@ impl NativeNames {
             sort: Sort::default(),
         })?))
     }
-    pub(super) fn push(&mut self, bytes: &[u8]) -> Result<()> {
-        if bytes.is_empty() || bytes.contains(&b'/') {
+    pub(super) fn push(&mut self, bytes: &[Unit]) -> Result<()> {
+        if bytes.is_empty() || bytes.contains(&Unit::from(b'/')) {
             return Err(Error::InvalidInput { field: "path" });
         }
         let state = self.0.get_mut();
         state.reserve()?;
-        state.records.expose_mut()[state.used].path = Some(NativePath::from_native(bytes)?);
+        let slot = &mut state.records.expose_mut()[state.used];
+        if let Err(error) = slot.fill(bytes) {
+            slot.zeroize();
+            return Err(error);
+        }
         state.order.expose_mut()[state.used] = state.used;
         state.used += 1;
         Ok(())
@@ -94,6 +117,41 @@ impl NativeNames {
         }
         state.name(state.position).map(Some)
     }
+    pub(super) fn current_text(&self) -> Result<Option<&str>> {
+        let state = self.0.get();
+        let record = state.record(state.position)?;
+        #[cfg(target_os = "linux")]
+        {
+            Ok(record
+                .path
+                .as_ref()
+                .ok_or(Error::Crypto)?
+                .c_str()?
+                .to_str()
+                .ok())
+        }
+        #[cfg(windows)]
+        {
+            record.key.as_ref().ok_or(Error::Crypto)?.text()
+        }
+    }
+    pub(super) fn current_lossy(&self, prefix: &str) -> Result<super::ConfidentialText> {
+        let name = self.current()?.ok_or(Error::Crypto)?;
+        #[cfg(target_os = "linux")]
+        {
+            use std::os::unix::ffi::OsStrExt;
+            super::confidential_os_text::joined_lossy(
+                prefix,
+                std::ffi::OsStr::from_bytes(name.c_str()?.to_bytes()),
+            )
+        }
+        #[cfg(windows)]
+        {
+            let units = name.encoded()?;
+            super::confidential_os_text::joined_lossy_units(prefix, &units[..units.len() - 1])
+        }
+    }
+
     pub(super) fn advance(&mut self) -> Result<()> {
         let state = self.0.get_mut();
         if state.position >= state.used {
@@ -159,14 +217,7 @@ impl State {
         let mut order = SecretWorkspace::<usize>::zeroed(capacity)?;
         self.scan = 0;
         while self.scan < self.used {
-            records.expose_mut()[self.scan].path = Some(
-                self.records.expose()[self.scan]
-                    .path
-                    .as_ref()
-                    .ok_or(Error::Crypto)?
-                    .try_duplicate()?,
-            );
-            records.expose_mut()[self.scan].directory = self.records.expose()[self.scan].directory;
+            records.expose_mut()[self.scan].copy_from(&self.records.expose()[self.scan])?;
             order.expose_mut()[self.scan] = self.order.expose()[self.scan];
             self.scan += 1;
         }
@@ -177,6 +228,50 @@ impl State {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, target_os = "linux"))]
 #[path = "native_names_tests.rs"]
 mod tests;
+
+impl Name {
+    fn fill(&mut self, units: &[Unit]) -> Result<()> {
+        if self.path.is_some() {
+            return Err(Error::Crypto);
+        }
+        self.path = Some(NativePath::from_native(units)?);
+        #[cfg(windows)]
+        {
+            self.key = Some(super::native_wtf8::Key::from_units(units)?);
+        }
+        Ok(())
+    }
+    fn copy_from(&mut self, source: &Self) -> Result<()> {
+        if self.path.is_some() {
+            return Err(Error::Crypto);
+        }
+        self.path = Some(source.path.as_ref().ok_or(Error::Crypto)?.try_duplicate()?);
+        #[cfg(windows)]
+        {
+            self.key = Some(source.key.as_ref().ok_or(Error::Crypto)?.try_duplicate()?);
+        }
+        self.directory = source.directory;
+        Ok(())
+    }
+    fn key(&self) -> Result<&[u8]> {
+        #[cfg(target_os = "linux")]
+        {
+            self.path
+                .as_ref()
+                .ok_or(Error::Crypto)?
+                .c_str()
+                .map(std::ffi::CStr::to_bytes)
+        }
+        #[cfg(windows)]
+        {
+            Ok(self.key.as_ref().ok_or(Error::Crypto)?.bytes())
+        }
+    }
+}
+
+#[cfg(all(test, windows))]
+#[path = "native_names_windows_tests.rs"]
+mod windows_tests;

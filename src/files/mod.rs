@@ -22,6 +22,8 @@ mod confidential_path_index;
 mod confidential_text;
 mod decrypt;
 mod decrypt_v2;
+#[cfg(any(test, windows))]
+mod directory_records;
 mod encrypt;
 mod encrypt_header;
 mod encrypt_v2;
@@ -36,9 +38,13 @@ mod locked_owner_tests;
 mod locked_wide;
 #[cfg(target_os = "linux")]
 mod native_directory;
-#[cfg(target_os = "linux")]
+#[cfg(windows)]
+mod native_directory_windows;
+#[cfg(any(target_os = "linux", windows))]
 mod native_names;
 mod native_path;
+#[cfg(windows)]
+mod native_wtf8;
 mod original;
 mod output;
 mod output_guard;
@@ -67,6 +73,8 @@ mod unicode_fold;
 mod walk;
 #[cfg(target_os = "linux")]
 mod walk_linux;
+#[cfg(any(target_os = "linux", windows))]
+mod walk_native;
 
 use std::io::BufReader;
 use std::path::Path;
@@ -222,3 +230,7 @@ pub fn inspect_v2(source: &Path) -> Result<HeaderV2> {
 #[cfg(all(test, windows))]
 #[path = "windows_directory_adapter_tests.rs"]
 mod windows_directory_adapter_tests;
+
+#[cfg(all(test, windows))]
+#[path = "walk_windows_tests.rs"]
+mod walk_windows_tests;

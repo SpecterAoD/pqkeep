@@ -16,6 +16,11 @@ impl Metadata {
         path.metadata_into(output.0.get_mut())?;
         Ok(output)
     }
+    pub(super) fn read_native(path: &NativePath) -> Result<Self> {
+        let mut output = Self(SecretState::new(pqkeep_platform::SourceMetadata::empty())?);
+        path.metadata_into(output.0.get_mut())?;
+        Ok(output)
+    }
     pub(super) fn is_file(&self) -> bool {
         self.0.get().is_file()
     }

@@ -3,7 +3,6 @@
 
 use super::{ConfidentialText, native_path::NativePath, paths};
 use crate::{Error, Result, crypto::SecretBytes};
-use std::path::Path;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
 #[derive(Default)]
@@ -32,10 +31,10 @@ impl ZeroizeOnDrop for SourceEntry {}
 impl SourceEntry {
     // DE: Nur bereits gesperrte Arenaslots befüllen; keine privaten Record-Rückgaben.
     // EN: Populate only prelocked arena slots; no private record return values.
-    pub(super) fn fill(
+    pub(super) fn fill_with(
         &mut self,
         rel: &str,
-        abs: &Path,
+        path: impl FnOnce() -> Result<NativePath>,
         directory: bool,
         bytes: u64,
     ) -> Result<()> {
@@ -43,7 +42,7 @@ impl SourceEntry {
             return Err(Error::Crypto);
         }
         self.rel = Some(ConfidentialText::from_text(rel)?);
-        self.abs = Some(NativePath::from_path(abs)?);
+        self.abs = Some(path()?);
         self.directory = directory;
         self.bytes = bytes;
         Ok(())

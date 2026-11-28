@@ -1,10 +1,13 @@
 //! DE: UTF16-Ersatzzeichen ohne privaten decode_utf16-Zwischeniterator.
 //! EN: UTF16 replacement without a private `decode_utf16` intermediate iterator.
-use super::{ConfidentialText, Error, OsStr, Position, Result, SecretState, output};
+use super::{ConfidentialText, Error, Position, Result, SecretState, output};
 use crate::files::locked_wide::LockedWide;
 
-pub(super) fn wide_lossy(prefix: &str, name: &OsStr) -> Result<ConfidentialText> {
-    let mut source = LockedWide::new(name)?;
+pub(super) fn wide_lossy_units(prefix: &str, units: &[u16]) -> Result<ConfidentialText> {
+    wide_source(prefix, LockedWide::from_units(units)?)
+}
+
+fn wide_source(prefix: &str, mut source: LockedWide<'_>) -> Result<ConfidentialText> {
     let mut position = SecretState::new(Position::default())?;
     let state = position.get_mut();
     let mut out = output(prefix, source.len())?;

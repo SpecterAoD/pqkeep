@@ -1,0 +1,94 @@
+# Protected Windows traversal / Geschützte Windows-Traversierung
+
+DE: M1/M2/M3-Teil im gemeinsamen Draft355. Der produktive Windows-Walker nutzt
+jetzt den zuvor separat nativ abgenommenen synchronen NT-Caller. Dieser Schritt
+schließt nicht die übrigen R7/R8-Verträge. Cross-Clippy allein ist keine native
+Abnahme; den tatsächlichen Stand unten anhand des exakten Heads prüfen.
+EN: Reuse the existing protected native-name arena and shared Linux/Windows
+walker. No new dependency, platform FFI or root unsafe block. Existing R6 and
+Linux sandbox behavior remain required.
+
+## Ownership and semantics / Eigentum und Semantik
+
+DE: Tatsächlicher SDK-Reader, IO-Status, ausgerichteter u32-Kernelpuffer samt
+Descriptor, NT-Recordgeometrie und aktueller UTF16-Name liegen vor Befüllung in
+gesperrten Ownern. Record-Header auf Überlauf, Ausrichtung, Nichtleerheit, gerade
+UTF16-Länge, Puffergrenzen, überlappende Folgeoffsets und vollständige Folgeheader
+prüfen. Keine unsichere Slice-Umdeutung und kein privates Zwischenarray. Nur
+nachgeprüfte Recordbytes übernehmen; abgeschnittene oder fehlerhafte Records
+beenden die Operation mit Fehler. Punktnamen des Kernels ausfiltern.
+EN: The previously verified SDK reader owns only its private synchronous
+non-inherited handle. No pending asynchronous request may outlive a borrowed
+output. Native error/overflow is never accepted as EOF or a partial directory.
+
+DE: Native Namensrecords, Verzeichnisflags, Permutation, Wachstums-/Sortiercursor
+und tatsächlicher Traversierungscursor verwenden die vorhandenen geschützten
+Arenen. Für Windows kommt ein direkt gesperrt erzeugter WTF8-Schlüssel hinzu:
+gültige Surrogatpaare zusammenfassen, einzelne Surrogate als WTF8 erhalten und
+als Nicht-UTF8 markieren. Nicht nach UTF16 oder Ersatzzeichen sortieren:
+OsString vergleicht seine WTF8-Bytes; sonst ändern sich Reihenfolge und
+Gleichheit ungültiger Namen. Stabile Gleichnamensortierung über Originalindizes.
+EN: Growth copies native paths and keys fallibly between already protected
+destinations; clear partially populated slots on failure. Keep the original
+collection intact if copying fails. Valid names borrow UTF8 directly from the
+protected key, invalid names use the protected UTF16 replacement writer.
+
+DE: Blattnamen direkt an gesperrte native UTF16-Pfade anfügen. Laufwerksrelative
+Pfade, UNC und Verbatim-Präfixe behalten die std-Semantik. Verbatim-Parent-
+Komponenten wie std beim Anfügen neu zusammensetzen: mehrfache Backslashes
+entfallen, bestehende Punktkomponenten bleiben erhalten. Kein gewöhnlicher
+privater Komponenten-Vec oder PathBuf. Konkreter Aufbau-/Kopiercursor vor
+privater Geometrie gesperrt; terminierendes NUL ausdrücklich schreiben.
+EN: Source collectors copy protected native paths directly through the same
+fallible slot initializer. Actual no-follow metadata is queried into protected
+records. Process all direct children before alphabetical directory descent,
+preserving portable validation, maximum depth and global source ordering.
+
+## Tests and acceptance / Tests und Abnahme
+
+DE: Öffentliche native Fixtures prüfen rohe UTF16-Ausgabe gegen std, einschließlich
+einzelner Surrogate. Physische Windows-Seitensperren von tatsächlichem Reader,
+Kernelpuffer, aktuellem Namen, Namensarenen, Schlüsseln und Cursor beobachten.
+65 Einträge erzwingen Arena-Wachstum; Vergleich mit stabiler std-WTF8-Sortierung,
+Verzeichnisflags, rewind, abgewiesene Namen und Erhalt alter Records.
+EN: All65536 single UTF16 units plus paired/unpaired/random public sequences
+are checked against std OsString encoding and UTF8 validity. Protected path
+joining is compared with std drive/UNC/verbatim/unpaired-unit fixtures.
+
+DE: Echter vollständiger Windows-Baum mit gültigen Dateien/Unterverzeichnissen,
+Nicht-UTF8-Namen und zwei portabel ungültigen Unicode-Namen prüft Dateigrößen,
+globale Reihenfolge und Skip-Gründe/-Reihenfolge. Tiefengrenze verhindert den
+Abstieg in das nächste unzulässige Verzeichnis. Begrenztes eigenes Kind prüft
+Erfolg, Consumer-Fehler, Unwind und fehlende/falsche Quelle; danach exakt eigene
+Handle-Zahl und registrierte gesperrte Seiten wie vorher. Kein fremder Prozess,
+kein Speicherlesen und keine Rechte-/Token-/Hoständerung für diese Tests.
+EN: Three malformed NT-parser groups also execute locally on Linux, exercising
+real protected cursor/output ownership rather than only a type name. Existing
+Linux actual mid-read/growth denial and cleanup cases remain mandatory.
+
+DE: Vollständiger lokaler Quellencheckpoint windows-traversal-v1 bestanden:
+918 unveränderte Rust-/Manifest-Hashes über16 erfolgreiche Kommandos, sechs
+strenge Lints, je110 Dateigruppen mit/ohne API und69 Integrationsfälle. Tatsächliche
+Linux-Verweigerungs-/Unwindkinder ausgeführt;14 explizite Kind-/Race-Einstiege
+bleiben sichtbar ignoriert. Native Windows-Produktionsabnahme steht noch aus. Der vorherige
+Adapter-Head aae9a ist separat abgenommen: alle25 Checks; Linux22/ARM je988,
+latest1897, Windows1708 erfolgreiche Tests. Seine sechs tatsächlichen Windows-
+SDK-Elternfälle liefen in beiden Featurekonfigurationen; das ersetzt nicht die
+Abnahme des hier angebundenen Produktionswalkers.
+EN: Full logs, exact source hashes and native results must be retained before
+claiming acceptance. Root stays forbid(unsafe_code).
+
+## Remaining boundaries / Verbleibende Grenzen
+
+DE: Quelle-Race338 bleibt offen: no-follow am Verzeichnisblatt allein bindet
+nicht jeden Vorfahren und späteren Datei-Open. Ziel-/Temp-/Cleanup-/Handle-/
+Identitätsrecords, Reports/CLI/Transport und vollständige Prozess-/native
+Passworthelper-/Bibliothekshost-Verträge sind weiterhin erforderlich. OS-
+Namensraum und Compiler-/Registerskalare sind explizite Grenzen; gewöhnliche
+interne App-Puffer werden dadurch nicht nachträglich zu Caller-Speicher erklärt.
+EN: No whole R7/R8 closure, partial Main merge, wire/JSON change or weakened gate.
+
+Sources / Quellen:
+- Existing pinned windows-sys0.61.2 FileNamesInformation/NtQueryDirectoryFile declarations.
+- Rust std `path.rs::_push`, `sys/path/windows_prefix.rs`, WTF8 OsString representation;
+  local toolchain sources reviewed, native/MSRV checks still required.

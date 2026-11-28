@@ -5,7 +5,14 @@ use super::*;
 
 fn check(name: &OsStr) {
     let expected = format!("prefix/{}", name.to_string_lossy());
+    #[cfg(not(windows))]
     let actual = joined_lossy("prefix/", name).unwrap();
+    #[cfg(windows)]
+    let actual = {
+        use std::os::windows::ffi::OsStrExt;
+        let units: Vec<_> = name.encode_wide().collect();
+        joined_lossy_units("prefix/", &units).unwrap()
+    };
     actual.assert_owner_locked();
     let equal = actual.expose().unwrap() == expected;
     assert!(equal);

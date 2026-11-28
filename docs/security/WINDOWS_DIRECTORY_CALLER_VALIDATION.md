@@ -2,7 +2,8 @@
 
 DE: Weiterer M1/M3-Teil im gemeinsamen Draft355; zunächst eigenständiger
 Plattformadapter und tatsächliche Root-Caller-Fixtures. Der produktive Windows-
-Walker ist hier NOCH NICHT migriert. Cross-Kompilierung ist keine native Abnahme.
+Walker war am Adapter-Head aae9a noch nicht migriert. Die Folgeimplementierung
+steht in WINDOWS_TRAVERSAL_VALIDATION.md. Cross-Kompilierung ist keine native Abnahme.
 EN: Existing windows-sys0.61.2 features extended, no package version/source or
 new provider changed. Native Linux traversal and prior acceptance retained.
 
@@ -73,5 +74,8 @@ Fmt/Dateilimits/Provider-/Angriffsmatrix-/Diff-Gates unverändert bestanden.
 EN: All168 locked package entries and full Cargo.lock are byte-identical to8ca6fb7.
 Actual opened-handle metadata reuses the previously verified protected SDK query,
 with no extra FFI block or second path open. Directory access requests only
-LIST_DIRECTORY|SYNCHRONIZE. Native Windows fixture execution remains pending;
-no production traversal or whole R7/R8 acceptance is claimed.
+LIST_DIRECTORY|SYNCHRONIZE. Native aae9a full logs pass: Linux22/ARM988 tests each,
+latest1897 and Windows1708, zero failures. All six actual Windows SDK parent
+cases execute in both feature configurations; all25 checks pass. Production
+traversal is a separate follow-up: WINDOWS_TRAVERSAL_VALIDATION.md. No whole
+R7/R8 acceptance is claimed.

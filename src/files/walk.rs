@@ -8,10 +8,12 @@
 
 #[cfg(target_os = "linux")]
 use super::walk_linux::collect_tree;
-#[cfg(not(target_os = "linux"))]
+#[cfg(windows)]
+use super::walk_native::collect_tree;
+#[cfg(not(any(target_os = "linux", windows)))]
 use std::fs;
 use std::path::Path;
-#[cfg(not(target_os = "linux"))]
+#[cfg(not(any(target_os = "linux", windows)))]
 use std::path::PathBuf;
 
 use super::paths::{self, MAX_ENTRIES};
@@ -122,7 +124,7 @@ pub(crate) fn collect_under(
 }
 
 /// DE: Inhalt von `root` mit Präfix `base` anhängen. EN: Append the content of `root` with prefix `base`.
-#[cfg(not(target_os = "linux"))]
+#[cfg(not(any(target_os = "linux", windows)))]
 fn collect_tree(
     root: &Path,
     base: &str,
@@ -150,7 +152,7 @@ fn collect_tree(
     Ok(())
 }
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(not(any(target_os = "linux", windows)))]
 fn visit(
     child: &fs::DirEntry,
     prefix: &str,

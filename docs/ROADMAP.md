@@ -224,3 +224,6 @@ EN: No partial Main merge or overall R7/R8 closure; Windows traversal/output/rep
 
 DE: R7/R8 weiter In progress in genau Draft355. Linux-Traversierung8ca6fb7 lokal vollständig geprüft und veröffentlicht, native Gesamtabnahme läuft. Windows-NT-Caller/echte gesperrte SDK-Fixtures lokal in Prüfung; keine vorgezogene Windows-Walker-/Helper-/Host-Abnahme.
 EN: Same joint PR, no partial Main merge or scope closure.
+
+DE: R7/R8 weiter In progress: Windows-NT-Adapter aae9a vollständig nativ abgenommen, alle25 Checks erfolgreich. Produktive Windows-Traversierung mit geschützten WTF8-/UTF16-/Namensarenen lokal angebunden; vollständiger lokaler Quellencheckpoint mit16 Kommandos/918 unveränderten Quellen bestanden; native Produktionsabnahme ausstehend. Verbindlicher Stand und offene Gesamtverträge: security/WINDOWS_TRAVERSAL_VALIDATION.md.
+EN: Same Draft355; native production acceptance pending, no whole R7/R8 closure.

@@ -30,9 +30,9 @@ impl State {
         // DE: Originalindex erhält auch bei gleichen Pfaden die bisherige stabile Reihenfolge.
         // EN: Original indices retain the previous stable order even for equal paths.
         Ok(self
-            .name(a)?
-            .encoded()?
-            .cmp(self.name(b)?.encoded()?)
+            .record(a)?
+            .key()?
+            .cmp(self.record(b)?.key()?)
             .then(self.order.expose()[a].cmp(&self.order.expose()[b])))
     }
 

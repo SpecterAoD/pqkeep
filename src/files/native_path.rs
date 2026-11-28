@@ -10,9 +10,9 @@ type Units = crate::crypto::SecretBytes;
 #[cfg(windows)]
 type Units = crate::crypto::secret_workspace::SecretWorkspace<u16>;
 #[cfg(unix)]
-type Unit = u8;
+pub(super) type Unit = u8;
 #[cfg(windows)]
-type Unit = u16;
+pub(super) type Unit = u16;
 
 struct State(Units);
 
@@ -110,14 +110,6 @@ impl NativePath {
             output.capture(converted.as_ref().unwrap_or(self).encoded()?)?;
         }
         Ok(())
-    }
-
-    #[cfg(target_os = "linux")]
-    pub(super) fn as_path(&self) -> Result<&Path> {
-        use std::os::unix::ffi::OsStrExt;
-        Ok(Path::new(std::ffi::OsStr::from_bytes(
-            self.c_str()?.to_bytes(),
-        )))
     }
 
     #[cfg(target_os = "linux")]
