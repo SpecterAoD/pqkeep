@@ -15,7 +15,9 @@ use std::path::{Path, PathBuf};
 
 use super::output_guard::{Guard, cleanup};
 use crate::fs_identity::{is_own, rename_noreplace, replaced, verify};
-use crate::fsutil::{OutputFile, open_new, publish_no_overwrite, sync_dir, temp_path};
+use crate::fsutil::{
+    OutputFile, open_new, open_unnamed, publish_no_overwrite, sync_dir, temp_path,
+};
 use crate::{Error, Result};
 
 #[cfg(test)]
@@ -29,6 +31,14 @@ pub(crate) struct TempOutput {
     published: bool,
     /// DE: Eigenes offenes Objekt (#338). EN: Own open object (#338).
     guard: Option<Guard>,
+}
+
+/// DE: Temporärdatei: unter Linux namenlos, sonst benannt (#338). EN: Unnamed on Linux, else named.
+fn new_file(temp: &Path) -> Result<OutputFile> {
+    match open_unnamed(temp)? {
+        Some(file) => Ok(file),
+        None => Ok(open_new(temp)?),
+    }
 }
 
 fn ensure_absent(target: &Path) -> Result<()> {
@@ -54,7 +64,7 @@ impl TempOutput {
     pub fn file(target: &Path) -> Result<(Self, OutputFile)> {
         ensure_absent(target)?;
         let temp = temp_path(target)?;
-        let file = open_new(&temp)?;
+        let file = new_file(&temp)?;
         let output = Self::new(temp, target, false, Some(Guard::file(&file)?));
         #[cfg(test)]
         if let Err(error) = checkpoint(&output.temp, Point::AfterTempCreate) {
@@ -71,7 +81,7 @@ impl TempOutput {
     pub fn file_near(base: &Path, target: &Path) -> Result<(Self, OutputFile)> {
         ensure_absent(target)?;
         let temp = temp_path(base)?;
-        let file = open_new(&temp)?;
+        let file = new_file(&temp)?;
         let guard = Guard::file(&file)?;
         Ok((Self::new(temp, target, false, Some(guard)), file))
     }

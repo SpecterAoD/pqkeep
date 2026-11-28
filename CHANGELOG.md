@@ -6,6 +6,49 @@ German release notes: see `docs/releases/`.
 
 ## [Unreleased]
 
+- DE: **Kein benannter Rest nach Kill** (#338, Linux): Datei- und Stromziele (`decrypt`, `encrypt`
+  als `.pqkf`) entstehen als namenlose Datei (`O_TMPFILE`) und bekommen ihren Namen erst nach voller
+  Prüfung; wird PQKeep vorher beendet, bleibt nichts im Zielordner. Rückfall auf den bisherigen Weg,
+  wo das Dateisystem es nicht kann.
+  EN: **No named leftover after a kill** (#338, Linux): file and stream targets (`decrypt`, `encrypt`
+  to `.pqkf`) are created as an unnamed file (`O_TMPFILE`) and get their name only after full
+  verification; if PQKeep is stopped before, nothing remains in the target directory. Falls back to
+  the previous way where the file system cannot.
+
+## [0.1.0-beta.6] – 2026-11-28
+
+Fifth published beta (`v0.1.0-beta.5` was tagged but never released: the Debian packaging step
+stopped because the same crate version came from two sources – fixed below). **Not audited, not FIPS 140 validated – do not use for secrets you cannot afford to lose.**
+
+### Release tooling
+- DE: Lizenzdatei des Debian-Pakets: dieselbe Crate-Version aus zwei Quellen (Vendor-Kopie und crates.io,
+  hier `base64ct 1.8.3`) wird einmal aufgeführt, nur bei gleicher Lizenz und gleichen Lizenzdateien;
+  sonst Abbruch wie bisher. EN: Debian license file: the same crate version from two sources (vendored
+  copy and crates.io, here `base64ct 1.8.3`) is listed once, only with the same license and license
+  files; otherwise it aborts as before.
+
+### Security
+- **GHSA-9vh5-2vch-2r68 (Linux/Unix fixed, Windows still affected):** in a target directory other users
+  may write to (no sticky bit), the temporary output of `decrypt` could be swapped. Fixed on Linux by
+  handle-based output (see the first entry below). On **Windows** decrypt only into directories that
+  only you can write to until the Windows fix follows (#338).
+
+### Known limitations
+- No external audit; cryptographic crates are 0.x versions.
+- **Format v4** (streams, padding, anonymous recipients, hidden sender, `--privacy high`) cannot be
+  opened by beta.1 to beta.4 (they report "unsupported"). Without these options files are written as
+  before (v1–v3).
+- **Anonymous recipients are EXPERIMENTAL** (#340): anonymity of ML-KEM is proven for Kyber round 3 but
+  not yet established for FIPS 203. `--privacy high` includes them (ML-KEM-1024 only) with a warning;
+  deselect with `--no-anonymous-recipients` or via the question in menu and context menu.
+- Windows: no sandbox, no own ACL; binary not yet Authenticode-signed (SmartScreen may warn); window
+  and context menu flows not hand-tested on Windows (#259).
+- Locked memory is mandatory (up to 1 GiB); see `docs/INSTALL.md` ("Locked memory").
+- After a kill or power loss a temporary plaintext file with a hidden name may remain; full-disk
+  encryption is recommended (`docs/security/CONTAINER_INTEGRITY_AUDIT.md`, #338).
+- ARM64 with 64 KiB pages is untested (#163).
+- See `docs/SECURITY_REVIEW.md` and `docs/THREAT_MODEL.md`.
+
 - DE: **Sicherheit (GHSA-9vh5-2vch-2r68, Linux):** In einem Zielordner, in den andere Nutzer schreiben
   dürfen (ohne Sticky-Bit), konnte die Temporärausgabe beim Entschlüsseln ausgetauscht werden –
   Klartext konnte in einem anderen Ordner landen oder fremder Inhalt als geprüftes Ergebnis
@@ -39,27 +82,27 @@ German release notes: see `docs/releases/`.
 - DE: **Verborgener Absender** (#316): `encrypt --sign-with KEY --hide-sender` legt Absenderschlüssel und
   Signatur in den verschlüsselten Teil – Außenstehende sehen nur „signiert, Absender verborgen“, Empfänger
   prüfen den Absender beim Entschlüsseln (auch mit `--signer`). Die Stufe „Privatsphäre hoch“ verbirgt den
-  Absender, wenn signiert wird. Format v4, lesbar ab beta.5.
+  Absender, wenn signiert wird. Format v4, lesbar ab beta.6.
   EN: **Hidden sender** (#316): `encrypt --sign-with KEY --hide-sender` puts sender key and signature into
   the encrypted part – outsiders only see "signed, sender hidden", recipients verify the sender when
   decrypting (also with `--signer`). The level "privacy high" hides the sender when signing. Format v4,
-  readable from beta.5.
+  readable from beta.6.
 
 - DE: **Anonyme Empfänger – EXPERIMENTELL** (#316, Recherche #340): `encrypt --anonymous-recipients --to …`
-  schreibt Zugänge ohne Empfänger-ID (nur ML-KEM-1024, Format v4, lesbar ab beta.5); Öffnen probiert alle
+  schreibt Zugänge ohne Empfänger-ID (nur ML-KEM-1024, Format v4, lesbar ab beta.6); Öffnen probiert alle
   Zugänge. Die Anonymität ist für FIPS 203 noch nicht formal belegt – Warnung bei jeder Nutzung (Teil von
   „Privatsphäre hoch“ siehe oben).
   EN: **Anonymous recipients – EXPERIMENTAL** (#316, research #340): `encrypt --anonymous-recipients --to …`
-  writes slots without recipient ID (ML-KEM-1024 only, format v4, readable from beta.5); opening tries all
+  writes slots without recipient ID (ML-KEM-1024 only, format v4, readable from beta.6); opening tries all
   slots. Anonymity is not yet formally established for FIPS 203 – warning on every use (part of "privacy
   high", see above).
 
 - DE: **Füllung** (#316): `encrypt --pad` verbirgt die genaue Größe (PADMÉ, höchstens ~12 %, meist < 3 %
-  größer; Format v4, lesbar ab beta.5), auch mit `--stdin`; die Stufe „Privatsphäre hoch“ (`--privacy
+  größer; Format v4, lesbar ab beta.6), auch mit `--stdin`; die Stufe „Privatsphäre hoch“ (`--privacy
   high`, Menü, Kontextmenü) setzt jetzt zufälligen Namen **und** Füllung. `inspect` zeigt „Größe
   verborgen“ (JSON: `padded`). Ohne Option bleiben v1–v3 unverändert.
   EN: **Padding** (#316): `encrypt --pad` hides the exact size (PADMÉ, at most ~12 %, usually < 3 % larger;
-  format v4, readable from beta.5), also with `--stdin`; the level "privacy high" (`--privacy high`, menu,
+  format v4, readable from beta.6), also with `--stdin`; the level "privacy high" (`--privacy high`, menu,
   context menu) now sets a random name **and** padding. `inspect` shows "size hidden" (JSON: `padded`).
   Without the option v1–v3 stay unchanged.
 
@@ -531,6 +574,7 @@ First public beta. **Not audited, not FIPS 140 validated – do not use for secr
 - Windows: no sandbox, no own ACL; binary not yet Authenticode-signed (SmartScreen may warn).
 - See `docs/SECURITY_REVIEW.md` and `docs/THREAT_MODEL.md`.
 
+[0.1.0-beta.6]: https://github.com/SpecterAoD/pqkeep/releases/tag/v0.1.0-beta.6
 [0.1.0-beta.4]: https://github.com/SpecterAoD/pqkeep/releases/tag/v0.1.0-beta.4
 [0.1.0-beta.3]: https://github.com/SpecterAoD/pqkeep/releases/tag/v0.1.0-beta.3
 [0.1.0-beta.2]: https://github.com/SpecterAoD/pqkeep/releases/tag/v0.1.0-beta.2

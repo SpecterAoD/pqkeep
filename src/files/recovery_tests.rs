@@ -91,6 +91,8 @@ fn rec008_directory_rename_failure_and_postpublish_error() {
 
 #[test]
 fn rec009_decrypt_primary_error_survives_cleanup_failure() {
+    // DE: Benannte Temporärdatei erzwingen (FAT-/Aufräumfall). EN: Force a named temp (FAT/cleanup case).
+    let _named = crate::fsutil::named_temps_only();
     for tree in [false, true] {
         let case = ArchiveCase::new(true, tree, 65_537);
         case.encrypt().unwrap();
@@ -144,6 +146,8 @@ fn rec009_decrypt_primary_error_survives_cleanup_failure() {
 
 #[test]
 fn rec008_late_authentication_failure_never_reaches_publish() {
+    // DE: Benannte Temporärdatei erzwingen (FAT-/Aufräumfall). EN: Force a named temp (FAT/cleanup case).
+    let _named = crate::fsutil::named_temps_only();
     for v2 in [false, true] {
         for tree in [false, true] {
             let case = ArchiveCase::new(v2, tree, 3 * 65_536 + 7);
@@ -195,6 +199,8 @@ fn own_temps(root: &std::path::Path) -> Vec<std::path::PathBuf> {
 
 #[test]
 fn rec009_encrypt_primary_error_survives_cleanup_failure() {
+    // DE: Benannte Temporärdatei erzwingen (FAT-/Aufräumfall). EN: Force a named temp (FAT/cleanup case).
+    let _named = crate::fsutil::named_temps_only();
     let case = ArchiveCase::new(true, false, 65_537);
     let before = tree_bytes(&case.source);
     let scope = Scope::sequence(

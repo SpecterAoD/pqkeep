@@ -12,7 +12,7 @@
 
 [English](#english) | [Deutsch](#deutsch)
 
-> **Status: beta (`v0.1.0-beta.4`) – not audited, not FIPS 140 validated.**
+> **Status: beta (`v0.1.0-beta.6`) – not audited, not FIPS 140 validated.**
 > File formats and options may still change before 1.0. Please do not use PQKeep to protect
 > secrets you cannot afford to lose. See [Status and limitations](#status-and-limitations).
 
@@ -79,7 +79,7 @@ today's common public-key encryption ("harvest now, decrypt later").
   ([`docs/V3_SIGNED.md`](docs/V3_SIGNED.md)).
 - **Random outer file names** (since beta.4): `encrypt --random-name` / `--privacy high` hides the
   original name; `decrypt` restores it from the archive ([`docs/FILE_FORMAT.md`](docs/FILE_FORMAT.md)).
-- **More privacy** (from beta.5, format v4): `--pad` hides the exact size, `--hide-sender` moves the
+- **More privacy** (from beta.6, format v4): `--pad` hides the exact size, `--hide-sender` moves the
   sender signature into the encrypted part, `--stdin` encrypts from a pipe; **experimental** anonymous
   recipients (`--anonymous-recipients`, ML-KEM-1024, #340). `--privacy high` (also menu and context menu)
   combines everything; anonymous recipients come with a warning and can be deselected
@@ -148,7 +148,7 @@ arguments – only a hidden prompt, `--passphrase-stdin` or `--passphrase-file` 
 
 ### Status and limitations
 
-- **Development status:** fourth beta (`v0.1.0-beta.4`), active development. Formats and options
+- **Development status:** fifth published beta (`v0.1.0-beta.6`; `v0.1.0-beta.5` was tagged but not released), active development. Formats and options
   may change before 1.0. Changes: [`CHANGELOG.md`](CHANGELOG.md).
 - **Audit status:** no external security audit has been performed. An independent review is
   planned before 1.0.
@@ -298,7 +298,7 @@ sammeln, später entschlüsseln“).
   ([`docs/V3_SIGNED.md`](docs/V3_SIGNED.md)).
 - **Zufällige äußere Dateinamen** (seit beta.4): `encrypt --random-name` / `--privacy high` verbirgt
   den Originalnamen; `decrypt` stellt ihn aus dem Archiv her ([`docs/FILE_FORMAT.md`](docs/FILE_FORMAT.md)).
-- **Mehr Privatsphäre** (ab beta.5, Format v4): `--pad` verbirgt die genaue Größe, `--hide-sender` legt
+- **Mehr Privatsphäre** (ab beta.6, Format v4): `--pad` verbirgt die genaue Größe, `--hide-sender` legt
   die Absender-Signatur in den verschlüsselten Teil, `--stdin` verschlüsselt aus einer Pipe;
   **experimentell** anonyme Empfänger (`--anonymous-recipients`, ML-KEM-1024, #340). `--privacy high`
   (auch Menü und Kontextmenü) fasst alles zusammen; anonyme Empfänger mit Warnung und abwählbar
@@ -369,7 +369,7 @@ verwenden; `--passphrase-file` wird nicht unterstützt. Siehe [`docs/REKEY.md`](
 
 ### Stand und Grenzen
 
-- **Entwicklungsstand:** vierte Beta (`v0.1.0-beta.4`), aktive Entwicklung. Formate und Optionen
+- **Entwicklungsstand:** fünfte veröffentlichte Beta (`v0.1.0-beta.6`; `v0.1.0-beta.5` wurde getaggt, aber nicht veröffentlicht), aktive Entwicklung. Formate und Optionen
   können sich bis 1.0 ändern. Änderungen: [`CHANGELOG.md`](CHANGELOG.md).
 - **Audit:** Es gab noch kein externes Sicherheitsaudit; eine unabhängige Prüfung ist vor 1.0
   geplant.

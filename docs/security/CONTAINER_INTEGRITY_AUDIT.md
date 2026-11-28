@@ -85,7 +85,9 @@ QA1-FMT-003 abgedeckt, QA1-REC-003 teilweise (Grenze L1), neu QA1-FMT-015.
 
 - **L1** Nach Kill, Absturz oder Stromausfall kann **temporärer Klartext** (versteckter Name,
   Linux 0600) bleiben; es gibt keine sichere Löschung. Er wird nie unter dem Zielnamen
-  veröffentlicht.
+  veröffentlicht. **Stand #338:** Datei- und Stromziele sind unter Linux namenlos (`O_TMPFILE`) –
+  nach Kill kein benannter Rest (`tests/integrity_kill.rs`); offen bleiben Ordnerziele, Windows,
+  Dateisysteme ohne `O_TMPFILE` und physische Reste nach Stromausfall.
 - **L2** Veröffentlichung von Ordnern sowie der Weg ohne Hardlinks (z. B. FAT) sind „prüfen und
   umbenennen“, nicht atomar → #338.
 - **L3** Ältere, schon veröffentlichte Programmversionen werden nicht ausgeführt (QA1-FMT-008);
@@ -139,7 +141,9 @@ uses it); an overflow needs 2^64 bytes actually read and is unreachable; alignin
 needs its own approval.
 
 **Limits:** L1 after kill, crash or power loss **temporary plaintext** (hidden name, Linux 0600)
-may remain – no secure deletion, never published under the target name; L2 directory
+may remain – no secure deletion, never published under the target name (status #338: file and
+stream targets are unnamed on Linux via `O_TMPFILE`, no named leftover after a kill; directories,
+Windows, file systems without `O_TMPFILE` and physical remnants after power loss remain); L2 directory
 publication and the path without hard links (e.g. FAT) are check-and-rename, not atomic → #338;
 L3 already released old versions are not executed (QA1-FMT-008); by code they report new formats
 as "unsupported".

@@ -82,6 +82,33 @@ def crate_notice(package: dict) -> tuple[str, dict]:
     return stanza, record
 
 
+def select_packages(packages: list[dict], selected: set[tuple[str, str]]) -> list[dict]:
+    """Pakete aus `cargo tree` (Name, Version) wählen. Dieselbe Version aus zwei Quellen (z. B.
+    Vendor-Kopie und crates.io) wird einmal aufgeführt, aber nur bei gleicher Lizenz und gleichen
+    Lizenzdateien; sonst Abbruch. / Select packages from `cargo tree` (name, version). The same
+    version from two sources (e.g. vendored copy and crates.io) is listed once, but only with the
+    same license and license files; otherwise abort."""
+    chosen: dict[tuple[str, str], dict] = {}
+    for package in packages:
+        key = (package["name"], "v" + package["version"])
+        if package["name"] == "pqkeep" or key not in selected:
+            continue
+        first = chosen.setdefault(key, package)
+        if first is not package and license_fingerprint(first) != license_fingerprint(package):
+            raise ValueError(f"Gleiche Version mit abweichender Lizenz: {package['name']}")
+    if len(chosen) + 1 != len(selected):
+        raise ValueError("Abhängigkeitsbaum und Cargo-Metadaten stimmen nicht überein")
+    return list(chosen.values())
+
+
+def license_fingerprint(package: dict) -> tuple[str, list[tuple[str, str]]]:
+    """Lizenzausdruck und SHA-256 aller Lizenzdateien. / License expression and file hashes."""
+    directory = Path(package["manifest_path"]).parent
+    files = [(p.relative_to(directory).as_posix(), hashlib.sha256(p.read_bytes()).hexdigest())
+             for p in license_files(directory)]
+    return package["license"], files
+
+
 def write_licenses(root: Path, target: str, doc: Path) -> None:
     """Zielabhängige Crates und Lizenzinformationen der tatsächlich benutzten Toolchain."""
     before = (root / "Cargo.lock").read_bytes()
@@ -91,10 +118,7 @@ def write_licenses(root: Path, target: str, doc: Path) -> None:
     metadata = json.loads(cargo(root, "metadata", "--format-version", "1",
                                 "--filter-platform", target))
     features = {node["id"]: node["features"] for node in metadata["resolve"]["nodes"]}
-    packages = [p for p in metadata["packages"] if p["name"] != "pqkeep"
-                and (p["name"], "v" + p["version"]) in selected]
-    if len(packages) + 1 != len(selected):
-        raise ValueError("Abhängigkeitsbaum und Cargo-Metadaten stimmen nicht überein")
+    packages = select_packages(metadata["packages"], selected)
     text = (root / "packaging/debian/copyright").read_text(encoding="utf-8")
     text += indented((root / "data/wordlists/LICENSES.md").read_text(encoding="utf-8") + "\n"
                      + (root / "packaging/debian/CC-BY-4.0").read_text(encoding="utf-8")) + "\n"

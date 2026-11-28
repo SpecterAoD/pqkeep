@@ -96,6 +96,8 @@ fn file_target_created_before_publish_is_never_overwritten() {
 
 #[test]
 fn fallback_without_hard_links_never_overwrites() {
+    // DE: Benannte Temporärdatei erzwingen (FAT-/Aufräumfall). EN: Force a named temp (FAT/cleanup case).
+    let _named = crate::fsutil::named_temps_only();
     let root = tempfile::tempdir().unwrap();
     let pass = pass();
     let archive = sealed(root.path(), false, &pass);
@@ -176,7 +178,8 @@ fn swap_temp_dir_for_symlink(temp: &Path) {
 #[cfg(unix)]
 fn swap_temp_file_for_symlink(temp: &Path) {
     let root = temp.parent().unwrap();
-    std::fs::rename(temp, root.join("weg")).unwrap();
+    // DE: Namenlose Temporärdatei: nichts umzubenennen. EN: Unnamed temp: nothing to rename.
+    let _ = std::fs::rename(temp, root.join("weg"));
     std::fs::write(root.join("fake"), FOREIGN).unwrap();
     std::os::unix::fs::symlink(root.join("fake"), temp).unwrap();
 }
@@ -185,7 +188,7 @@ fn swap_temp_file_for_symlink(temp: &Path) {
 #[cfg(unix)]
 fn swap_temp_file_for_file(temp: &Path) {
     let root = temp.parent().unwrap();
-    std::fs::rename(temp, root.join("weg")).unwrap();
+    let _ = std::fs::rename(temp, root.join("weg"));
     std::fs::write(temp, FOREIGN).unwrap();
 }
 
@@ -240,4 +243,26 @@ fn swapped_temp_file_is_never_published() {
         let link = std::fs::symlink_metadata(&out).is_ok_and(|m| m.file_type().is_symlink());
         assert!(!link, "Ziel ist ein Symlink / target is a symlink");
     }
+}
+
+#[test]
+#[cfg(target_os = "linux")]
+fn unnamed_temp_leaves_no_name_after_failure() {
+    let root = tempfile::tempdir().unwrap();
+    let pass = pass();
+    let archive = sealed(root.path(), false, &pass);
+    let out = root.path().join("out");
+    let fail = Action::Fail(Failure::Kind(ErrorKind::StorageFull));
+    let scope = Scope::new(root.path(), plan(Point::BeforeFileSync, fail));
+    let result = files::decrypt(&archive, &out, &Unlock::Passphrase(pass.as_ref()));
+    scope.finish();
+    assert_eq!(result, Err(Error::Io(ErrorKind::StorageFull)));
+    assert!(!out.exists());
+    // DE: Weder benannter Rest noch sonst ein neuer Eintrag. EN: No named leftover or other entry.
+    let mut names: Vec<_> = std::fs::read_dir(root.path())
+        .unwrap()
+        .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+        .collect();
+    names.sort();
+    assert_eq!(names, ["archive.pqkf", "src"]);
 }

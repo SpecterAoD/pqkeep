@@ -32,10 +32,10 @@ pub const ANONYMOUS: &str = "anonymous-recipients";
 pub fn anonymous_help(lang: Lang) -> &'static str {
     match lang {
         Lang::De => {
-            "EXPERIMENTELL: Empfänger ohne sichtbare Schlüssel-ID (nur ML-KEM-1024, Format v4, lesbar ab beta.5); Anonymität für FIPS 203 noch nicht belegt (#340)"
+            "EXPERIMENTELL: Empfänger ohne sichtbare Schlüssel-ID (nur ML-KEM-1024, Format v4, lesbar ab beta.6); Anonymität für FIPS 203 noch nicht belegt (#340)"
         }
         Lang::En => {
-            "EXPERIMENTAL: recipients without visible key ID (ML-KEM-1024 only, format v4, readable from beta.5); anonymity not yet established for FIPS 203 (#340)"
+            "EXPERIMENTAL: recipients without visible key ID (ML-KEM-1024 only, format v4, readable from beta.6); anonymity not yet established for FIPS 203 (#340)"
         }
     }
 }

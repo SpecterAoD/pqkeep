@@ -114,14 +114,14 @@ Kommandozeile: `encrypt --stdin --out …` bzw. `--stdout` ([SERVER.md](SERVER.m
 
 `encrypt --pad` (auch Teil von `--privacy high`) verbirgt die genaue Größe: Nach den Daten folgen Nullbytes
 bis zur nächsten PADMÉ-Stufe (höchstens ~12 %, meist < 3 % mehr), z. B. 1001 und 1050 Byte ergeben gleich
-große Dateien. Geschrieben wird dafür Format v4 (lesbar ab beta.5), auch für Dateien und Ordner. Die
+große Dateien. Geschrieben wird dafür Format v4 (lesbar ab beta.6), auch für Dateien und Ordner. Die
 Füllung ist authentisiert und wird beim Entschlüsseln geprüft (nur Nullbytes, exakte Länge) und nie
 ausgegeben. Sichtbar bleiben Größenordnung, Anzahl und Zeitpunkt der Dateien.
 
 ## Anonyme Empfänger (experimentell, #316/#340)
 
 `encrypt --anonymous-recipients --to …` schreibt Zugänge **ohne Empfänger-ID** (nur ML-KEM-1024, Format v4,
-lesbar ab beta.5); Außenstehende sehen nicht, für wen die Datei ist, wohl aber die Anzahl der Empfänger.
+lesbar ab beta.6); Außenstehende sehen nicht, für wen die Datei ist, wohl aber die Anzahl der Empfänger.
 Zum Öffnen probiert PQKeep alle Zugänge. **Experimentell**: Die Anonymität ist für die Norm FIPS 203 noch nicht
 formal belegt (Details [CRYPTO.md](CRYPTO.md), #340); PQKeep warnt bei jeder Nutzung. Die Stufe `--privacy high`
 nimmt sie mit, wenn alle Empfänger ML-KEM-1024 haben; abwählbar mit `--no-anonymous-recipients` bzw. per
@@ -130,7 +130,7 @@ Rückfrage in Menü und Kontextmenü.
 ## Verborgener Absender (#316)
 
 `encrypt --sign-with KEY --hide-sender` (auch Teil von `--privacy high`, wenn signiert wird) legt
-Absenderschlüssel und Signatur in den verschlüsselten Teil (Format v4, lesbar ab beta.5). Außenstehende
+Absenderschlüssel und Signatur in den verschlüsselten Teil (Format v4, lesbar ab beta.6). Außenstehende
 sehen nur „signiert, Absender verborgen“; wer entschlüsseln kann, prüft den Absender (auch gegen
 `--signer`) – erst nach dem Entschlüsseln, aber vor jeder Ausgabe. Die Datei wird etwa 7 KB größer.
 
@@ -145,11 +145,12 @@ sehen nur „signiert, Absender verborgen“; wer entschlüsseln kann, prüft de
 - Unter Linux wird jede Ausgabe über Handles geschrieben und ohne Ersetzen veröffentlicht
   (GHSA-9vh5-2vch-2r68); unter Windows bis zum eigenen Schritt nur in vertrauenswürdige Zielordner
   entschlüsseln (Ordner, in die nur Sie schreiben).
-- Wird PQKeep beim Entschlüsseln hart beendet (Kill, Absturz, Stromausfall), kann eine
-  **temporäre Klartextdatei** mit verstecktem Namen (`.name.tmp-…`, Linux 0600) liegen bleiben; unter
-  dem Zielnamen erscheint nie etwas Ungeprüftes. Gegen Reste auf dem Datenträger hilft nur eine
-  **Vollverschlüsselung** (LUKS, BitLocker); namenlose Temporärdateien sind in #338 geplant
-  ([Audit](security/CONTAINER_INTEGRITY_AUDIT.md)).
+- Wird PQKeep beim Entschlüsseln hart beendet (Kill, Absturz, Stromausfall), erscheint unter dem
+  Zielnamen nie etwas Ungeprüftes. Unter Linux sind Datei- und Stromziele **namenlos** (`O_TMPFILE`),
+  nach einem Kill bleibt kein benannter Rest; bei Ordnern, unter Windows und auf Dateisystemen ohne
+  `O_TMPFILE` kann eine **temporäre Klartextdatei** mit verstecktem Namen (`.name.tmp-…`, Linux 0600)
+  bleiben. Gegen Reste auf dem Datenträger (z. B. nach Stromausfall) hilft nur eine
+  **Vollverschlüsselung** (LUKS, BitLocker) ([Audit](security/CONTAINER_INTEGRITY_AUDIT.md)).
 - Speicherbedarf konstant (etwa zwei Blöcke), unabhängig von der Dateigröße.
 
 ---
@@ -215,19 +216,19 @@ detected; decryption goes into a file only; older versions report "unsupported".
 
 **Padding (format v4, #316):** `encrypt --pad` (also part of `--privacy high`) hides the exact size: zero
 bytes follow the data up to the next PADMÉ step (at most ~12 %, usually < 3 % more), e.g. 1001 and 1050 bytes
-give equally large files. This writes format v4 (readable from beta.5), also for files and directories; the
+give equally large files. This writes format v4 (readable from beta.6), also for files and directories; the
 padding is authenticated, checked when decrypting (zero bytes only, exact length) and never output. The
 order of magnitude, number and timing of files stay visible.
 
 **Anonymous recipients (experimental, #316/#340):** `encrypt --anonymous-recipients --to …` writes slots
-**without recipient ID** (ML-KEM-1024 only, format v4, readable from beta.5); outsiders cannot see for whom the
+**without recipient ID** (ML-KEM-1024 only, format v4, readable from beta.6); outsiders cannot see for whom the
 file is, only how many recipients there are; PQKeep tries all slots to open it. **Experimental**: anonymity is
 not yet formally established for FIPS 203 (see [CRYPTO.md](CRYPTO.md), #340); PQKeep warns on every use. The level
 `--privacy high` includes them when all recipients use ML-KEM-1024; deselect with `--no-anonymous-recipients`
 or via the question in menu and context menu.
 
 **Hidden sender (#316):** `encrypt --sign-with KEY --hide-sender` (also part of `--privacy high` when signing)
-puts sender key and signature into the encrypted part (format v4, readable from beta.5). Outsiders only see
+puts sender key and signature into the encrypted part (format v4, readable from beta.6). Outsiders only see
 "signed, sender hidden"; whoever can decrypt verifies the sender (also against `--signer`) – only after
 decrypting, but before any output. The file grows by about 7 KB.
 
@@ -235,10 +236,11 @@ decrypting, but before any output. The file grows by about 7 KB.
 originals are not deleted; a local attacker with write access to the source directory could swap a
 file for a symlink between check and open (TOCTOU; remedy planned in #338, [file races](security/FILE_IO_RACES.md)); on Linux every output is written via handles and published without replacing
 (GHSA-9vh5-2vch-2r68); on Windows, until its own step, decrypt into trusted target directories only; memory use
-is constant; if PQKeep is killed while decrypting (kill, crash, power loss) a **temporary plaintext
-file** with a hidden name (`.name.tmp-…`, Linux 0600) may remain – nothing unverified ever appears under
-the target name; against leftovers on the medium only **full-disk encryption** (LUKS, BitLocker) helps;
-unnamed temporary files are planned in #338 ([audit](security/CONTAINER_INTEGRITY_AUDIT.md)).
+is constant; if PQKeep is killed while decrypting (kill, crash, power loss) nothing unverified ever appears under the
+target name; on Linux file and stream targets are **unnamed** (`O_TMPFILE`), so no named leftover remains
+after a kill; for directories, on Windows and on file systems without `O_TMPFILE` a **temporary plaintext
+file** with a hidden name (`.name.tmp-…`, Linux 0600) may remain; against leftovers on the medium (e.g.
+after power loss) only **full-disk encryption** (LUKS, BitLocker) helps ([audit](security/CONTAINER_INTEGRITY_AUDIT.md)).
 
 
 ## Archivliste / Archive listing (#117)
