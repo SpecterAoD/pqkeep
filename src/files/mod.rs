@@ -34,6 +34,10 @@ mod list;
 mod locked_owner_tests;
 #[cfg(windows)]
 mod locked_wide;
+#[cfg(target_os = "linux")]
+mod native_directory;
+#[cfg(target_os = "linux")]
+mod native_names;
 mod native_path;
 mod original;
 mod output;
@@ -61,6 +65,8 @@ mod tail_v4;
 mod tail_v4_drain;
 mod unicode_fold;
 mod walk;
+#[cfg(target_os = "linux")]
+mod walk_linux;
 
 use std::io::BufReader;
 use std::path::Path;

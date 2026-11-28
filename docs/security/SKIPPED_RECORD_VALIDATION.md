@@ -43,6 +43,9 @@ EN: Public std oracles cover every byte, malformed/truncated UTF8, deterministic
 mixed byte sequences, all unpaired UTF16 surrogate units and actual pairs.
 Source-bound skipped-records-v1:16 commands and899 unchanged Rust/manifest hashes
 pass. Four strict root and two platform lints;97 file groups per feature config,
-69 actual selected integration cases. Native acceptance remains pending; no new unsafe or
+69 actual selected integration cases. Nativebd8dfc5 full logs pass: Linux22/ARM978 tests each, latest1877,
+Windows1696. Actual physical owner/arena/cursor/pending-surrogate and every
+unpaired-surrogate oracle execute. All25 checks pass, including8 fuzz targets
+and own reduced Windows access probe. No new unsafe or
 package dependency. Mandatory root-forbid, authentication-before-output,
 resource limits and previous accepted provider behavior stay intact.

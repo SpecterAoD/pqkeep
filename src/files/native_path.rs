@@ -112,6 +112,35 @@ impl NativePath {
         Ok(())
     }
 
+    #[cfg(target_os = "linux")]
+    pub(super) fn as_path(&self) -> Result<&Path> {
+        use std::os::unix::ffi::OsStrExt;
+        Ok(Path::new(std::ffi::OsStr::from_bytes(
+            self.c_str()?.to_bytes(),
+        )))
+    }
+
+    #[cfg(target_os = "linux")]
+    pub(super) fn joined(parent: &Self, leaf: &Self) -> Result<Self> {
+        let base = parent.c_str()?.to_bytes();
+        let name = leaf.c_str()?.to_bytes();
+        if name.is_empty() || name.contains(&b'/') {
+            return Err(Error::InvalidInput { field: "path" });
+        }
+        let separator = usize::from(!base.is_empty() && !base.ends_with(b"/"));
+        let head = base.len().checked_add(separator).ok_or(Error::MemoryLock)?;
+        let len = head.checked_add(name.len()).ok_or(Error::MemoryLock)?;
+        let mut out = Self::prepare()?;
+        out.allocate(len)?;
+        let units = out.0.get_mut().0.expose_mut();
+        units[..base.len()].copy_from_slice(base);
+        if separator != 0 {
+            units[base.len()] = b'/';
+        }
+        units[head..len].copy_from_slice(name);
+        Ok(out)
+    }
+
     pub(super) fn try_duplicate(&self) -> Result<Self> {
         let units = self.encoded()?;
         Self::from_native(&units[..units.len() - 1])

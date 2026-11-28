@@ -216,3 +216,7 @@ normal startup passed; integrierte/native Abnahme läuft / acceptance running.
 
 DE: R7/R8 weiterhin In progress in Draft355: native Quellmetadaten8ea8 und Linux-Startgatefc26 vollständig nativ geprüft. Ausdrücklich freigegebene reduzierte Windows-CI-Probed564 erfolgreich, keine vollständige Prozessgarantie. Nächster Teil schützt Skip-Records/UTF-Namenskonvertierung; komplette native Traversierung, Ziel-/Report-/Helper-/Host-Verträge bleiben offen.
 EN: Same joint PR, no partial Main merge or whole-issue closure; skipped-record source-bound/native acceptance pending.
+
+
+DE: Draft355/R7/R8 In progress: Skip-Records bd8dfc5 mit allen25 Checks und vollständigen vier nativen Rust-Logs abgenommen. Linux-native Traversierung anschließend lokal implementiert; echte Namens-/Sortier-/Verweigerungs-/Kernel-/Handle-/Unwind- und Tiefengrenzfälle gezielt bestanden, integrierter Quellencheckpoint/nativ noch offen.
+EN: No partial Main merge or overall R7/R8 closure; Windows traversal/output/report/helper/host contracts remain open.

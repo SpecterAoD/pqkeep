@@ -602,3 +602,7 @@ Windows-/Host-/Helper-Abnahme offen: security/LINUX_STARTUP_CAPABILITY.md.
 
 DE: R8-Skip-Records verwenden eine vor Befüllung gesperrte Arena samt Wachstum und konkretem Iterator statt Vec<Skipped>/String. path()/reason()/try_iter() sind fallible Borrow-APIs; Debug von Skipped/Report bleibt redigiert. Verlustbehaftete OS-Namen direkt gesperrt konvertieren, unter Windows auch den konkreten UTF16-Iterator vor Nutzung sperren. Aktuelle Grenzen und Abnahme: security/SKIPPED_RECORD_VALIDATION.md.
 EN: Protected skipped-record retention and explicit fallible disclosure; file/CLI compatibility and all remaining R7/R8 obligations remain required.
+
+
+DE: Linux-Quelltraversierung verwendet vorhandenes rustix::RawDir mit vorab gesperrtem Caller-Puffer, tatsächlichem Iterator/Record, Namens-/Permutations-/Sortierarena und Cursor. Keine gewöhnlichen read_dir-/DirEntry-/file_name-/PathBuf-Traversierungscontainer in diesem Linux-Pfad. Borrowed native Pfade und bounded depth-first Rekursion erhalten Reihenfolge und Skip-Semantik. Keine eigene neue unsafe-Grenze; Windows-Traversierung und Quelle-Race338 bleiben offen. Abnahme: security/LINUX_DIRECTORY_VALIDATION.md.
+EN: Actual Linux source traversal in protected storage; remaining platform, output/report/helper/host contracts remain required.

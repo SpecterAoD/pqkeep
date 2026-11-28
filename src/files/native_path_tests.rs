@@ -33,6 +33,13 @@ fn assert_owner(path: &NativePath) {
     }
 }
 
+#[cfg(target_os = "linux")]
+impl NativePath {
+    pub(crate) fn assert_owner_locked(&self) {
+        assert_owner(self);
+    }
+}
+
 #[test]
 fn native_open_preserves_the_std_invalid_nul_error_class() {
     assert!(matches!(

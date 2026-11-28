@@ -6,8 +6,13 @@
 //! reproducible). Symlinks are never followed. Symlinks, devices/pipes, names
 //! without valid UTF-8 and non-portable names are skipped and reported.
 
+#[cfg(target_os = "linux")]
+use super::walk_linux::collect_tree;
+#[cfg(not(target_os = "linux"))]
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
+#[cfg(not(target_os = "linux"))]
+use std::path::PathBuf;
 
 use super::paths::{self, MAX_ENTRIES};
 use super::source_entries::SourceEntries;
@@ -117,6 +122,7 @@ pub(crate) fn collect_under(
 }
 
 /// DE: Inhalt von `root` mit Präfix `base` anhängen. EN: Append the content of `root` with prefix `base`.
+#[cfg(not(target_os = "linux"))]
 fn collect_tree(
     root: &Path,
     base: &str,
@@ -144,6 +150,7 @@ fn collect_tree(
     Ok(())
 }
 
+#[cfg(not(target_os = "linux"))]
 fn visit(
     child: &fs::DirEntry,
     prefix: &str,
