@@ -27,7 +27,9 @@ impl Cursor {
     fn prefix(&mut self, base: &[u16]) {
         self.read = 4;
         if base.get(4..7) == Some(&[85, 78, 67])
-            && base.get(7).is_some_and(|unit| [SEP, ALT].contains(unit))
+            && base
+                .get(7)
+                .is_some_and(|unit| *unit == SEP || *unit == ALT && slash_unc())
         {
             self.read = 8;
             while self.read < base.len() && base[self.read] != SEP {
@@ -47,7 +49,9 @@ impl Cursor {
             .get(4)
             .is_some_and(|unit| (65..=90).contains(unit) || (97..=122).contains(unit))
             && base.get(5) == Some(&COLON)
-            && base.get(6).is_none_or(|unit| [SEP, ALT].contains(unit))
+            && base
+                .get(6)
+                .is_none_or(|unit| *unit == SEP || *unit == ALT && slash_drive())
         {
             self.read = 6;
         } else {
@@ -131,4 +135,20 @@ pub(super) fn joined(base: &[u16], name: &[u16]) -> Result<NativePath> {
     target[state.write] = 0;
     output.0.get_mut().0.truncate(state.write + 1);
     Ok(output)
+}
+
+// DE: Nur öffentliche Konstanten an std geben; nie private Pfade/UTF16-Zwischenowner.
+// EN: Pass only public constants to std; never private paths or intermediate UTF16 owners.
+// DE: Rust1.100 erkennt C:/ im Verbatim-Präfix anders als MSRV1.88/1.99.
+// EN: Rust1.100 interprets C:/ in a verbatim prefix differently from MSRV1.88/1.99.
+fn slash_drive() -> bool {
+    use std::path::{Component, Path, Prefix};
+    matches!(Path::new(r"\\?\C:/").components().next(),
+        Some(Component::Prefix(prefix)) if matches!(prefix.kind(), Prefix::VerbatimDisk(_)))
+}
+
+fn slash_unc() -> bool {
+    use std::path::{Component, Path, Prefix};
+    matches!(Path::new(r"\\?\UNC/host\share").components().next(),
+        Some(Component::Prefix(prefix)) if matches!(prefix.kind(), Prefix::VerbatimUNC(_, _)))
 }

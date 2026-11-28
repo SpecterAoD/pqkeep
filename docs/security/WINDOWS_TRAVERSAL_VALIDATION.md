@@ -117,3 +117,23 @@ fixture. Only synthetic public data is formatted in this cfg(test) diagnostic.
 Run this native oracle early in the existing Windows CI job, retain all prior
 checks, readonly permissions and pinned checkout, and print actual rustc version.
 No test success or production correction is claimed from diagnostic changes.
+
+
+DE: Vollständige öffentliche Diagnose am13f2cb4 zeigt genau zwei Abweichungen
+(dieselbe Slash-Parent-Fixture mit zwei Blattnamen). Tatsächliches MSVC rustc
+1.100.0/0ef1bc386 behandelt C:/a/b/ als ganzes Verbatim-Präfix; MSRV1.88 und
+lokales1.99 erkennen dort noch einen Verbatim-Datenträger. Daher keine private
+Pfadkopie an std und kein starres Versionsraten: zwei öffentliche konstante
+Präfixproben lesen die tatsächlich eingebundene std-Semantik. Native UTF16-
+Parser verwenden ausschließlich diese öffentlichen Laufzeitregeln; private
+Einheiten/Recordowner bleiben vor Befüllung gesperrt.
+EN: Public-only std component probes adapt drive/UNC slash recognition across
+supported compiler versions. No private data enters std components/PathBuf;
+no unsafe, new dependency, OS call, policy/privilege change or weakened oracle.
+Exact original fixtures and equality requirement remain. Source-bound cross-
+checks and corrected full native acceptance still required.
+
+
+Versioned primary sources / Versionierte Primärquellen:
+- https://github.com/rust-lang/rust/blob/1.88.0/library/std/src/sys/path/windows.rs
+- https://github.com/rust-lang/rust/blob/1.100.0/library/std/src/sys/path/windows_prefix.rs
