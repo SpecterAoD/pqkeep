@@ -304,11 +304,7 @@ fn replace_temp_dir(temp: &Path) {
 #[cfg(windows)]
 fn windows_open_temp_output_cannot_be_renamed() {
     for (tree, point, run) in [
-        (
-            true,
-            Point::BeforeFileSync,
-            try_rename_temp_dir as fn(&Path),
-        ),
+        (true, Point::BeforePublish, try_rename_temp_dir as fn(&Path)),
         (false, Point::BeforePublish, try_rename_temp_file),
     ] {
         RENAMED.store(true, std::sync::atomic::Ordering::SeqCst);
