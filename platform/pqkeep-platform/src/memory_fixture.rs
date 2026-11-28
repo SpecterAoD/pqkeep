@@ -4,7 +4,7 @@
 use std::io;
 use windows_sys::Win32::System::{
     ProcessStatus::{K32QueryWorkingSetEx, PSAPI_WORKING_SET_EX_INFORMATION},
-    Threading::GetCurrentProcess,
+    Threading::{GetCurrentProcess, GetProcessHandleCount},
 };
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
@@ -71,3 +71,18 @@ impl Drop for MemoryLockQuery {
     }
 }
 impl ZeroizeOnDrop for MemoryLockQuery {}
+
+/// DE: Nur die öffentliche Handle-Zahl des eigenen Testprozesses lesen.
+/// EN: Read only the public handle count of the own test process.
+/// # Errors
+/// DE/EN: Native Verweigerung / native refusal.
+pub fn own_handle_count() -> io::Result<u32> {
+    let mut count = 0;
+    // DE: Nur eigene öffentliche Zählung im exklusiven DWORD, keine Speicherinhalte.
+    // SAFETY: Borrowed current-process pseudo handle and exclusive initialized
+    // DWORD output. Read-only count, no handle creation/duplication or memory read.
+    if unsafe { GetProcessHandleCount(GetCurrentProcess(), &raw mut count) } == 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(count)
+}

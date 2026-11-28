@@ -57,7 +57,9 @@ Source-bound linux-directory-v1:16 commands and906 unchanged Rust/manifest
 hashes pass; four strict root/two platform lints,107 file groups per feature
 configuration and69 selected integration cases. All actual own-child calls
 execute through their parents;14 explicit child/race entries remain ignored.
-Root/platform fmt, limits, vendor/matrix and diff pass. Native acceptance pending.
+Root/platform fmt, limits, vendor/matrix and diff pass. Native8ca6fb7 full Rust logs pass: Linux22/ARM988 tests each, latest1897,
+Windows1696; zero failures. Actual new Linux parents/depth cases run on both
+architectures; Windows is compatibility-only. Complete hashed logs retained.
 
 Sources / Quellen:
 - Existing pinned rustix1.1.6 src/fs/raw_dir.rs and backend getdents implementation.

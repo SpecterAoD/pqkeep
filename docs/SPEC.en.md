@@ -599,3 +599,7 @@ DE: Gesperrte Skip-Retention und explizite fallible Ausgabe; übrige R7/R8-Vertr
 
 EN: Linux source traversal reuses rustix::RawDir with prelocked caller buffer, actual iterator/record, name/permutation/sort arenas and cursor. Its actual Linux path no longer uses ordinary read_dir/DirEntry/file_name/PathBuf traversal containers. Borrow native paths and retain bounded depth-first ordering/skip behavior. No new own unsafe boundary; Windows traversal and full source-race338 remain open. Acceptance: security/LINUX_DIRECTORY_VALIDATION.md.
 DE: Echte Linux-Traversierung gesperrt; übrige Plattform-/Ziel-/Report-/Helper-/Host-Verträge weiterhin erforderlich.
+
+
+EN: A direct synchronous NT directory caller with prelocked actual SDK status/output storage is under verification for upcoming Windows source traversal. Private handle construction rejects foreign/asynchronous handles; partial responses/overflow never mean EOF. Production walker remains unmigrated; no overall closure. Scope: security/WINDOWS_DIRECTORY_CALLER_VALIDATION.md.
+DE: Native Fixtures und vollständige Windows-Produktionscaller noch abnehmen.

@@ -606,3 +606,7 @@ EN: Protected skipped-record retention and explicit fallible disclosure; file/CL
 
 DE: Linux-Quelltraversierung verwendet vorhandenes rustix::RawDir mit vorab gesperrtem Caller-Puffer, tatsächlichem Iterator/Record, Namens-/Permutations-/Sortierarena und Cursor. Keine gewöhnlichen read_dir-/DirEntry-/file_name-/PathBuf-Traversierungscontainer in diesem Linux-Pfad. Borrowed native Pfade und bounded depth-first Rekursion erhalten Reihenfolge und Skip-Semantik. Keine eigene neue unsafe-Grenze; Windows-Traversierung und Quelle-Race338 bleiben offen. Abnahme: security/LINUX_DIRECTORY_VALIDATION.md.
 EN: Actual Linux source traversal in protected storage; remaining platform, output/report/helper/host contracts remain required.
+
+
+DE: Für die folgende Windows-Quelltraversierung steht ein direkter synchroner NT-Verzeichniscaller mit vorab gesperrtem tatsächlichem SDK-Status-/Ausgabespeicher in Prüfung. Private Handle-Konstruktion verbietet fremde/asynchrone Handles; Teilantworten/Overflow nicht als EOF akzeptieren. Produktionswalker noch nicht migriert; kein Gesamtabschluss. Scope/Abnahme: security/WINDOWS_DIRECTORY_CALLER_VALIDATION.md.
+EN: Native fixtures and full Windows production traversal acceptance remain required.

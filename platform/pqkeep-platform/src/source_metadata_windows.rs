@@ -62,6 +62,13 @@ impl SourceMetadata {
             }
             Err(error) => return Err(error),
         };
+        self.capture_file(&file)
+    }
+
+    // DE: Bereits besessenen Handle prüfen, statt einen Pfad erneut zu öffnen.
+    // EN: Query an already owned handle rather than reopen a path.
+    pub(crate) fn capture_file(&mut self, file: &File) -> io::Result<()> {
+        self.zeroize();
         // DE: Echtes SDK-Ziel ist ausgerichtet und exklusiv; API behält keinen Pointer.
         // SAFETY: File owns a valid handle through this synchronous call; native
         // is aligned and writable for the actual BY_HANDLE_FILE_INFORMATION type.
@@ -71,7 +78,7 @@ impl SourceMetadata {
         // DE/EN: Initialisiertes SDK-Ziel ausschließlich leihen / borrow the initialized SDK target.
         let native = &self.native;
         if native.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT != 0 {
-            self.symlink = capture_tag(&file, &mut self.tag)?;
+            self.symlink = capture_tag(file, &mut self.tag)?;
         }
         self.file = !self.symlink && native.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY == 0;
         self.directory = !self.symlink && native.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY != 0;

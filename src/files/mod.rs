@@ -218,3 +218,7 @@ pub fn inspect_v2(source: &Path) -> Result<HeaderV2> {
     let mut reader = BufReader::new(native_path::open_file(source)?);
     HeaderV2::read(&mut reader)
 }
+
+#[cfg(all(test, windows))]
+#[path = "windows_directory_adapter_tests.rs"]
+mod windows_directory_adapter_tests;

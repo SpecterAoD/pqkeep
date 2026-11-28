@@ -220,3 +220,7 @@ EN: Same joint PR, no partial Main merge or whole-issue closure; skipped-record 
 
 DE: Draft355/R7/R8 In progress: Skip-Records bd8dfc5 mit allen25 Checks und vollständigen vier nativen Rust-Logs abgenommen. Linux-native Traversierung anschließend lokal implementiert; echte Namens-/Sortier-/Verweigerungs-/Kernel-/Handle-/Unwind- und Tiefengrenzfälle gezielt bestanden, integrierter Quellencheckpoint/nativ noch offen.
 EN: No partial Main merge or overall R7/R8 closure; Windows traversal/output/report/helper/host contracts remain open.
+
+
+DE: R7/R8 weiter In progress in genau Draft355. Linux-Traversierung8ca6fb7 lokal vollständig geprüft und veröffentlicht, native Gesamtabnahme läuft. Windows-NT-Caller/echte gesperrte SDK-Fixtures lokal in Prüfung; keine vorgezogene Windows-Walker-/Helper-/Host-Abnahme.
+EN: Same joint PR, no partial Main merge or scope closure.

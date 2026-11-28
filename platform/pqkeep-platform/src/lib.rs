@@ -41,3 +41,8 @@ pub use source_metadata::SourceMetadata;
 mod core_limits_linux;
 #[cfg(target_os = "linux")]
 pub use core_limits_linux::core_limits_disabled;
+
+#[cfg(windows)]
+mod directory_windows;
+#[cfg(windows)]
+pub use directory_windows::DirectoryRead;

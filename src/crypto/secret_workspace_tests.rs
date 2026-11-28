@@ -55,6 +55,7 @@ fn concrete_primitive_descriptors_are_locked_and_stable() {
     primitive(17usize);
     primitive(true);
     primitive(0xd834u16);
+    primitive(0xa5a5_1234u32);
 }
 
 #[test]
