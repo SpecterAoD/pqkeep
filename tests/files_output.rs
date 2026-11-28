@@ -112,8 +112,12 @@ fn permissions_and_skipped_entries() {
     assert_eq!((report.files, report.directories), (1, 1));
     let mut reasons: Vec<_> = report
         .skipped
-        .iter()
-        .map(|s| (s.path.clone(), s.reason))
+        .try_iter()
+        .unwrap()
+        .map(|s| {
+            let s = s.unwrap();
+            (s.path().unwrap().to_owned(), s.reason().unwrap())
+        })
         .collect();
     reasons.sort_by(|a, b| a.0.cmp(&b.0));
     assert_eq!(

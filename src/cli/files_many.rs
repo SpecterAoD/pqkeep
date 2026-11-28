@@ -58,8 +58,12 @@ impl<'a> Tally<'a> {
         self.total += 1;
         match r {
             Ok((verb, report)) => {
+                if let Err(failure) = print_report(t, lang, verb, out, &report) {
+                    eprintln!("{}: {}", self.s.failed, failure.message);
+                    self.first_error.get_or_insert(failure.code);
+                    return;
+                }
                 self.ok += 1;
-                print_report(t, lang, verb, out, &report);
                 if self.progress.is_some()
                     && let Some(name) = out.file_name()
                 {
@@ -105,7 +109,7 @@ pub fn encrypt(t: &Texts, lang: Lang, m: &ArgMatches, sources: &[PathBuf]) -> Cl
                 protection.encrypt_many(&list, out).map_err(fail)?,
             )
         };
-        print_report(t, lang, t.msg_encrypted, &out, &report);
+        print_report(t, lang, t.msg_encrypted, &out, &report)?;
         return Ok(());
     }
     super::privacy::check_out(m, false, lang)?;

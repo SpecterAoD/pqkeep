@@ -106,7 +106,7 @@ fn selected_symlink_is_skipped_and_reported() {
         files::encrypt_many(&refs(&sources), &dir.path().join("y.pqkf"), &protection).unwrap();
     assert_eq!(report.files, 1);
     assert_eq!(report.skipped.len(), 1);
-    assert_eq!(report.skipped[0].path, "link");
+    assert_eq!(report.skipped.get(0).unwrap().path().unwrap(), "link");
 }
 
 #[test]

@@ -8,7 +8,7 @@ use clap::ArgMatches;
 use pqkeep::crypto::factor::Factor;
 use pqkeep::crypto::kdf::{KdfParams, KdfProfile};
 use pqkeep::envelope;
-use pqkeep::files::{self, PassphraseAccess, Protection, Report, SkipReason};
+use pqkeep::files::{self, PassphraseAccess, Protection, Report};
 use pqkeep::security::{Lang, StrongPassphrase};
 
 use super::io::{CliResult, Failure, code, read_confirmed_stdin, read_passphrase};
@@ -206,23 +206,7 @@ pub(super) fn shown(path: &Path) -> String {
     out
 }
 
-pub(super) fn print_report(t: &Texts, lang: Lang, verb: &str, out: &Path, report: &Report) {
-    println!("{verb}: {}", shown(out));
-    println!(
-        "{}: {} / {} / {}",
-        t.msg_summary, report.files, report.directories, report.bytes
-    );
-    for skipped in &report.skipped {
-        let reason = match skipped.reason {
-            SkipReason::Symlink => t.skip_symlink,
-            SkipReason::Special => t.skip_special,
-            SkipReason::NonUtf8Name => t.skip_non_utf8,
-            _ => t.skip_invalid,
-        };
-        eprintln!("{}: {} ({reason})", t.msg_skipped, skipped.path);
-    }
-    super::signing::print(lang, report.signer.as_ref());
-}
+pub(super) use super::report::print_report;
 
 /// DE: Verstecktes `--temp-tag` (vom Kontextmenü) an die Bibliothek geben.
 /// EN: Pass the hidden `--temp-tag` (from the context menu) to the library.
@@ -256,7 +240,7 @@ pub fn encrypt(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult {
             t.msg_encrypted,
             out.as_deref().unwrap_or(&src),
             &report,
-        );
+        )?;
         return Ok(());
     }
     let out = target(t, m, default_for(m, default_encrypted(&src)))?;
@@ -264,7 +248,7 @@ pub fn encrypt(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult {
     let report = protection
         .encrypt(&src, &out)
         .map_err(|e| Failure::from_error(&e, lang))?;
-    print_report(t, lang, t.msg_encrypted, &out, &report);
+    print_report(t, lang, t.msg_encrypted, &out, &report)?;
     Ok(())
 }
 
@@ -295,6 +279,6 @@ pub fn decrypt(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult {
         (out.unwrap_or_default(), r.map_err(fail)?)
     };
     drop(opened);
-    print_report(t, lang, t.msg_decrypted, &out, &report);
+    print_report(t, lang, t.msg_decrypted, &out, &report)?;
     Ok(())
 }

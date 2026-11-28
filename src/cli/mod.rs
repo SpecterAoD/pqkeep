@@ -47,6 +47,7 @@ mod recipients_ui;
 mod rekey_cmd;
 mod rekey_input;
 mod rekey_text;
+mod report;
 mod sandbox;
 mod secret_input;
 #[cfg(feature = "api")]

@@ -46,6 +46,8 @@ DE: Finaler integrierter Checkpoint linux-cli-gate-v3:888 Rust-/Manifest-Hashes
 API/ohne API), zwei Plattform-Lints sowie je22 CLI-/Hardening-Integrationstests
 pro Featurekonfiguration bestanden. Alle drei echten Verweigerungen ausgeführt.
 EN: Native metadata integration is included. Format, source limits and unchanged
-provider inventory/matrix gates pass. Native Linux/ARM startup acceptance pending. Library-host capability contracts, verified Windows process support,
+provider inventory/matrix gates pass. Nativefc26cc9 accepted: Linux22/ARM973tests each, latest1867, Windows1686,
+zero failures. Actual pre-ingress denial parent runs in both Linux architectures;
+full logs and source hashes retained. Windows is a compatibility result only. Library-host capability contracts, verified Windows process support,
 native password helpers and all remaining R8 metadata remain open. No complete
 P1–P5/R7/R8/147 acceptance and no partial Main merge.

@@ -17,6 +17,7 @@ mod archive;
 mod check;
 mod confidential_entries;
 mod confidential_framing;
+mod confidential_os_text;
 mod confidential_path_index;
 mod confidential_text;
 mod decrypt;
@@ -31,6 +32,8 @@ mod hidden_result;
 mod list;
 #[cfg(test)]
 mod locked_owner_tests;
+#[cfg(windows)]
+mod locked_wide;
 mod native_path;
 mod original;
 mod output;
@@ -47,6 +50,8 @@ mod scan;
 mod signed_by;
 mod signed_io;
 mod signer_v3;
+mod skipped;
+mod skipped_entries;
 mod slot_v2;
 mod source_entries;
 mod source_entry;
@@ -76,9 +81,11 @@ pub use original::{ChooseTarget, decrypt_original};
 pub use random_name::{is_random_name, random_name, random_target};
 pub use signed_by::SignedBy;
 pub use signer_v3::Signer;
+pub use skipped::Skipped;
+pub use skipped_entries::{SkippedEntries, SkippedIter};
 pub use slot_v2::MAX_RECIPIENTS;
 pub use stream_v4::{encrypt_stream, encrypt_stream_to};
-pub use walk::{SkipReason, Skipped};
+pub use walk::SkipReason;
 
 use crate::Result;
 use crate::crypto::factor::Factor;
@@ -161,7 +168,7 @@ pub enum Unlock<'a> {
 }
 
 /// DE: Bericht über einen Vorgang. EN: Report of an operation.
-#[derive(Debug, Default, PartialEq, Eq)]
+#[derive(Default, PartialEq, Eq)]
 pub struct Report {
     /// DE: Anzahl Dateien. EN: Number of files.
     pub files: u64,
@@ -170,10 +177,16 @@ pub struct Report {
     /// DE: Summe der Dateigrößen. EN: Total size of files.
     pub bytes: u64,
     /// DE: Übersprungene Einträge (nur beim Verschlüsseln). EN: Skipped entries (encrypting only).
-    pub skipped: Vec<Skipped>,
+    pub skipped: SkippedEntries,
     /// DE: Geprüfter Absender (nur Format v3, beim Entschlüsseln/Prüfen).
     /// EN: Verified sender (format v3 only, when decrypting/checking).
     pub signer: Option<SignedBy>,
+}
+
+impl std::fmt::Debug for Report {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Report([REDACTED])")
+    }
 }
 
 /// DE: Liest nur den Header (ohne Schlüssel): Inhaltstyp, Schutzart, KDF-Parameter

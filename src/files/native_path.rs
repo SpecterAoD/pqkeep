@@ -51,18 +51,14 @@ impl NativePath {
         }
         #[cfg(windows)]
         {
-            use std::os::windows::ffi::OsStrExt;
+            let mut source = super::locked_wide::LockedWide::new(path.as_os_str())?;
             let mut out = Self::prepare()?;
-            let len = path.as_os_str().encode_wide().count();
-            out.allocate(len)?;
-            for (slot, unit) in out.0.get_mut().0.expose_mut()[..len]
-                .iter_mut()
-                .zip(path.as_os_str().encode_wide())
-            {
+            out.allocate(source.len())?;
+            while let Some(unit) = source.next_unit()? {
                 if unit == 0 {
                     return Err(Error::InvalidInput { field: "path" });
                 }
-                *slot = unit;
+                out.0.get_mut().0.expose_mut()[source.position() - 1] = unit;
             }
             Ok(out)
         }

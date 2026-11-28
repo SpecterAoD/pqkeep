@@ -212,3 +212,7 @@ Startprüfung vor argv lokal implementiert / fallible Linux core readback and
 mandatory pre-argv CLI startup check locally implemented. Echte drei negative
 Syscall-Pfade und normaler Start bestanden / three actual refusal paths and
 normal startup passed; integrierte/native Abnahme läuft / acceptance running.
+
+
+DE: R7/R8 weiterhin In progress in Draft355: native Quellmetadaten8ea8 und Linux-Startgatefc26 vollständig nativ geprüft. Ausdrücklich freigegebene reduzierte Windows-CI-Probed564 erfolgreich, keine vollständige Prozessgarantie. Nächster Teil schützt Skip-Records/UTF-Namenskonvertierung; komplette native Traversierung, Ziel-/Report-/Helper-/Host-Verträge bleiben offen.
+EN: Same joint PR, no partial Main merge or whole-issue closure; skipped-record source-bound/native acceptance pending.

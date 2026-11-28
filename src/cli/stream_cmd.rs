@@ -134,7 +134,7 @@ pub fn encrypt(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult {
     let protection = read_protection(t, lang, m)?;
     let (out, report) = run(&protection, m).map_err(|e| Failure::from_error(&e, lang))?;
     match out {
-        Some(out) => print_report(t, lang, t.msg_encrypted, &out, &report),
+        Some(out) => print_report(t, lang, t.msg_encrypted, &out, &report)?,
         None => report_stderr(t.msg_encrypted, t.msg_summary, &report),
     }
     Ok(())

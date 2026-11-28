@@ -61,7 +61,7 @@ fn directory_with_passphrase() {
     let enc = dir.path().join("quelle.pqkf");
     let report = files::encrypt(&src, &enc, &protection).unwrap();
     assert_eq!((report.files, report.directories), (5, 4));
-    assert_eq!(report.skipped, vec![]);
+    assert_eq!(report.skipped, files::SkippedEntries::default());
 
     let out = dir.path().join("ziel");
     let back = files::decrypt(&enc, &out, &Unlock::Passphrase(pass.as_ref())).unwrap();

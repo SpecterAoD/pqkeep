@@ -591,3 +591,7 @@ EN: R7 Linux CLI must establish/read back core limits and dumpability before
 argv/secret ingress. Native core readback is fallible; unknown/refused queries
 confirm no capability. Static bilingual startup failure replaces panic.
 Windows/host/helper acceptance remains open: security/LINUX_STARTUP_CAPABILITY.md.
+
+
+EN: R8 skipped records use a prelocked arena, growth state and concrete iterator instead of Vec<Skipped>/String. path()/reason()/try_iter() are fallible borrow APIs; Skipped/Report Debug is redacted. Lossy OS-name conversion writes directly to locked output, including prelocked concrete Windows UTF16 iterator state. Scope and acceptance: security/SKIPPED_RECORD_VALIDATION.md.
+DE: Gesperrte Skip-Retention und explizite fallible Ausgabe; übrige R7/R8-Verträge bleiben erforderlich.

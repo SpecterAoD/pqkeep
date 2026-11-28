@@ -52,14 +52,16 @@ Dangling-Link, Fehlerklassen, konkrete Owner-/Windows-Seitenbeobachtung und
 begrenztes eigenes Speicherfehler-/Unwind-Kind mit unverändertem Elternlimit.
 Windows-Fälle für Datei-/Verzeichnis-/Dangling-Links, exklusiven Öffner und
 echten direkten Find-Aufruf in vorab gesperrtes Caller-Ziel sind cross-kompiliert;
-die tatsächliche native Ausführung steht noch aus.
+die tatsächliche native Ausführung ist am signierten8ea8d76 bestanden.
 DE: Lokaler source-metadata-v1-Checkpoint:886 unveränderte Rust-/Manifest-Hashes,
 16 erfolgreiche Kommandos. Plattform-All-Feature-Lints auf Linux/Windows-GNU,
 acht Plattformtests, vier strenge Root-Lints mit/ohne API auf beiden Zielen,
 je92 Dateigruppen mit/ohne API,57 Integrationen. Elf ignorierte Kind-/Race-
 Einstiege bleiben sichtbar; tatsächlicher Metadaten-Fehlerkindaufruf bestanden.
 EN: Root/platform formatting, limits, strict vendor/matrix and diff checks pass.
-Native Windows/ARM64 and usual final gates remain required. No complete metadata,
+Native8ea8d76 full Rust logs pass: Linux22/ARM972tests each, latest1865,
+Windows1686; zero failures. Actual SDK/Find/sharing/symlink cases execute;
+source-bound logs/hashes retained. Final integrated gates remain required. No complete metadata,
 M1/M3, R7/R8 or147 acceptance is claimed by this document.
 
 Sources / Quellen:

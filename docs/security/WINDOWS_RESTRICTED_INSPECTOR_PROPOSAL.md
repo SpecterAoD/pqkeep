@@ -4,7 +4,7 @@ DE: Konkreter Folgeversuch zu P2 des freigegebenen gemeinsamen R7/R8-Plans.
 Am28.11.2026 ausdrücklich für diese eigene reduzierte Windows-CI-Probe freigegeben.
 Die frühere DACL-Freigabe wurde dabei nicht pauschal auf Tokenänderungen erweitert.
 EN: Explicit scoped owner approval recorded; implementation/cross-checks pass,
-native execution is still required. This is a test, not production protection.
+native Windows job141011002581 passes atd5642d9. This is a test, not production protection.
 
 ## Observed failure / Beobachteter Fehler
 
@@ -69,3 +69,15 @@ Sources / Quellen:
 - https://learn.microsoft.com/en-us/windows/win32/api/securitybaseapi/nf-securitybaseapi-duplicatetokenex
 - https://learn.microsoft.com/en-us/windows/win32/api/securitybaseapi/nf-securitybaseapi-adjusttokenprivileges
 - https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-setthreadtoken
+
+## Actual acceptance / Tatsächliche Abnahme
+
+DE: Genehmigter Windows-Job am signiertend5642d9 erfolgreich: privilegierter
+VM_READ-Kontrollhandle geöffnet und sofort geschlossen; effektives Threadtoken
+hat keine aktivierten Privilegien. Alle sieben unveränderten sensiblen Rechte
+verweigert, LimitedQuery/Synchronize erlaubt. Sämtliche ursprünglichen Primär-
+privileg-IDs/-Flags unverändert; beide eigenen Kinder beendet. Kein Speicherlesen.
+EN: Exact head and five control/success markers verified in the complete hashed
+native log. Both strict platform lints and format/limits/diff pass. The historical
+privileged bypass is preserved. This does not establish protection from admin,
+thread objects, inherited handles, local dump policy, or complete P2/R7 support.

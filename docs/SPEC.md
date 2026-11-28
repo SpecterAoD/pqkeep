@@ -598,3 +598,7 @@ DE: R7-Linux-CLI setzt/prüft Core-Limits und Dumpable vor argv-/Secret-Eintritt
 zwingend. Native Core-Rücklesung ist fallibel, unbekannte/verweigerte Abfragen
 bestätigen keine Fähigkeit; statischer zweisprachiger Startfehler statt Panic.
 Windows-/Host-/Helper-Abnahme offen: security/LINUX_STARTUP_CAPABILITY.md.
+
+
+DE: R8-Skip-Records verwenden eine vor Befüllung gesperrte Arena samt Wachstum und konkretem Iterator statt Vec<Skipped>/String. path()/reason()/try_iter() sind fallible Borrow-APIs; Debug von Skipped/Report bleibt redigiert. Verlustbehaftete OS-Namen direkt gesperrt konvertieren, unter Windows auch den konkreten UTF16-Iterator vor Nutzung sperren. Aktuelle Grenzen und Abnahme: security/SKIPPED_RECORD_VALIDATION.md.
+EN: Protected skipped-record retention and explicit fallible disclosure; file/CLI compatibility and all remaining R7/R8 obligations remain required.

@@ -9,9 +9,9 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use super::ConfidentialText;
 use super::paths::{self, MAX_ENTRIES};
 use super::source_entries::SourceEntries;
+use super::{ConfidentialText, SkippedEntries};
 use crate::{Error, Result};
 
 /// DE: Grund für das Überspringen. EN: Reason for skipping.
@@ -27,15 +27,6 @@ pub enum SkipReason {
     /// DE: Name nicht portabel (z. B. „CON“, „a:b“, zu lang/tief).
     /// EN: Name not portable (e.g. "CON", "a:b", too long/deep).
     InvalidName,
-}
-
-/// DE: Übersprungener Eintrag. EN: Skipped entry.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Skipped {
-    /// DE: Relativer Pfad (verlustbehaftet dargestellt). EN: Relative path (lossy).
-    pub path: String,
-    /// DE: Grund. EN: Reason.
-    pub reason: SkipReason,
 }
 
 /// DE: Einzeldatei als einziger Eintrag (Name muss portabel sein).
@@ -61,8 +52,8 @@ fn collect_file_into(path: &Path, entries: &mut SourceEntries) -> Result<()> {
 
 /// DE: Ordner rekursiv; der Ordner selbst ist nicht Teil des Archivs.
 /// EN: Directory recursively; the directory itself is not part of the archive.
-pub(crate) fn collect_dir(root: &Path) -> Result<(SourceEntries, Vec<Skipped>)> {
-    let (mut entries, mut skipped) = (SourceEntries::prepare()?, Vec::new());
+pub(crate) fn collect_dir(root: &Path) -> Result<(SourceEntries, SkippedEntries)> {
+    let (mut entries, mut skipped) = (SourceEntries::prepare()?, SkippedEntries::default());
     collect_tree(root, "", &mut entries, &mut skipped)?;
     entries.sort()?;
     Ok((entries, skipped))
@@ -74,11 +65,11 @@ pub(crate) fn collect_dir(root: &Path) -> Result<(SourceEntries, Vec<Skipped>)> 
 /// EN: Several sources as one archive (multi-selection): each source becomes a top-level entry,
 /// directories with their content. Equal names (ignoring case) → abort; a selected symlink is
 /// skipped and reported.
-pub(crate) fn collect_many(sources: &[&Path]) -> Result<(SourceEntries, Vec<Skipped>)> {
+pub(crate) fn collect_many(sources: &[&Path]) -> Result<(SourceEntries, SkippedEntries)> {
     if sources.is_empty() || sources.len() as u64 > MAX_ENTRIES {
         return Err(Error::InvalidInput { field: "source" });
     }
-    let (mut entries, mut skipped) = (SourceEntries::prepare()?, Vec::new());
+    let (mut entries, mut skipped) = (SourceEntries::prepare()?, SkippedEntries::default());
     let mut names = paths::PathSet::default();
     for src in sources {
         let name = src
@@ -94,10 +85,7 @@ pub(crate) fn collect_many(sources: &[&Path]) -> Result<(SourceEntries, Vec<Skip
         }
         let kind = super::source_metadata::Metadata::read(src)?;
         if kind.is_symlink() {
-            skipped.push(Skipped {
-                path: name.to_owned(),
-                reason: SkipReason::Symlink,
-            });
+            skipped.push(ConfidentialText::from_text(name)?, SkipReason::Symlink)?;
         } else if kind.is_dir() {
             entries.push(name, src, true, 0)?;
             let prefix = ConfidentialText::joined(name, "/")?;
@@ -117,7 +105,7 @@ pub(crate) fn collect_many(sources: &[&Path]) -> Result<(SourceEntries, Vec<Skip
 pub(crate) fn collect_under(
     sources: &[&Path],
     root: &str,
-) -> Result<(SourceEntries, Vec<Skipped>)> {
+) -> Result<(SourceEntries, SkippedEntries)> {
     if paths::validate(root)?.len() != 1 {
         return Err(Error::InvalidInput { field: "path" });
     }
@@ -133,7 +121,7 @@ fn collect_tree(
     root: &Path,
     base: &str,
     entries: &mut SourceEntries,
-    skipped: &mut Vec<Skipped>,
+    skipped: &mut SkippedEntries,
 ) -> Result<()> {
     if !super::source_metadata::Metadata::read(root)?.is_dir() {
         return Err(Error::InvalidInput { field: "source" });
@@ -160,15 +148,15 @@ fn visit(
     child: &fs::DirEntry,
     prefix: &str,
     entries: &mut SourceEntries,
-    skipped: &mut Vec<Skipped>,
+    skipped: &mut SkippedEntries,
     subdirs: &mut Vec<(PathBuf, ConfidentialText)>,
 ) -> Result<()> {
     let name = child.file_name();
     let mut skip = |reason| {
-        skipped.push(Skipped {
-            path: format!("{prefix}{}", name.to_string_lossy()),
+        skipped.push(
+            super::confidential_os_text::joined_lossy(prefix, &name)?,
             reason,
-        });
+        )?;
         Ok(())
     };
     let Some(name) = name.to_str() else {

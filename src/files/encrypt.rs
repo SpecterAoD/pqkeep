@@ -84,7 +84,11 @@ fn encrypt_with(
         let (e, s) = walk::collect_dir(source)?;
         (e, s, Content::Directory)
     } else {
-        (walk::collect_file(source)?, Vec::new(), Content::File)
+        (
+            walk::collect_file(source)?,
+            super::SkippedEntries::default(),
+            Content::File,
+        )
     };
     let job = Job {
         target,
@@ -205,7 +209,7 @@ pub fn encrypt_many_under(
 
 fn write_archive(
     entries: &SourceEntries,
-    skipped: Vec<super::Skipped>,
+    skipped: super::SkippedEntries,
     content: Content,
     job: &Job<'_>,
 ) -> Result<Report> {
