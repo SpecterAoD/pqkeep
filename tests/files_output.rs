@@ -109,9 +109,9 @@ fn permissions_and_skipped_entries() {
         &Protection::Recipient(&key_file.public_part().unwrap()),
     )
     .unwrap();
-    assert_eq!((report.files, report.directories), (1, 1));
+    assert_eq!((report.files(), report.directories()), (1, 1));
     let mut reasons: Vec<_> = report
-        .skipped
+        .skipped()
         .try_iter()
         .unwrap()
         .map(|s| {

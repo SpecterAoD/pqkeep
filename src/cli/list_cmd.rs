@@ -79,9 +79,9 @@ fn write_text(out: &mut impl Write, listing: &Listing, lang: Lang) -> std::io::R
         out,
         "{}: {} / {} / {}",
         super::text::texts(lang).msg_summary,
-        r.files,
-        r.directories,
-        r.bytes
+        r.files(),
+        r.directories(),
+        r.bytes()
     )?;
     out.flush()
 }

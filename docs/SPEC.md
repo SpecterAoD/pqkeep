@@ -7,6 +7,12 @@
 > Finale Prozess-/Helper- und übrige Metadatenabnahme weiter offen.
 > Details: [vertrauliche Absenderidentität](security/CONFIDENTIAL_SENDER_IDENTITY.md).
 
+> R8-Berichtsrecord: Zähler, Rechenscratch und Skip-/Absenderpräsenz gemeinsam vor
+> Befüllung sperren. `Report::empty()`/`with_counts()` sind fallibel; Felder durch
+> `files()`/`directories()`/`bytes()`/`skipped()`/`signer()` ersetzen, kein `Default`.
+> Bericht vor Produzentenausgabe vorbereiten; Speicherverweigerung ist ein Fehler.
+> Gewöhnliche CLI-/JSON-/Transportpuffer bleiben offen. [Nachweise und Migration](security/PROTECTED_REPORT_VALIDATION.md).
+
 > R8-Folgebaustein in PR355: Verborgener Signierschlüssel-Aufbau, Kodierung und
 > Verifikation verwenden vorab gesperrte Arbeitsflächen einschließlich Identitäts-
 > matrix und SHAKE128-Scratch; keine gewöhnlichen Signature-/Cache-Kopien in

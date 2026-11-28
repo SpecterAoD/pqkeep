@@ -63,7 +63,7 @@ fn c02_independent_file_opens() {
     };
     let report = files::decrypt(&input, &out, &unlock).unwrap();
     assert_eq!(std::fs::read(&out).unwrap(), bytes(&vector, "plain_hex"));
-    assert_eq!((report.files, report.directories), (1, 0));
+    assert_eq!((report.files(), report.directories()), (1, 0));
 
     // DE: Anderer Faktor oder andere Passphrase öffnen nicht. EN: Other factor/passphrase fail.
     let other = Factor::from_bytes(&[0x5a; 32]).unwrap();

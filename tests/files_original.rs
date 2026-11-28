@@ -47,7 +47,7 @@ fn file_name_restored_from_archive() {
     let (target, report) = files::decrypt_original(&enc, &out, &unlock, None, &same).unwrap();
     assert_eq!(target, out.join("steuer-2026.pdf"));
     assert_eq!(std::fs::read(&target).unwrap(), b"geheim");
-    assert_eq!(report.files, 1);
+    assert_eq!(report.files(), 1);
     // DE: Zweites Mal: Ziel existiert, nichts überschrieben, keine Reste.
     // EN: Second time: target exists, nothing overwritten, no leftovers.
     let again = files::decrypt_original(&enc, &out, &unlock, None, &same);
@@ -87,7 +87,7 @@ fn directory_and_container_restored() {
     let (target, report) = files::decrypt_original(&enc2, &out, &unlock, None, &same).unwrap();
     assert_eq!(target, out.join("Auswahl"));
     assert_eq!(std::fs::read(target.join("notiz.txt")).unwrap(), b"n");
-    assert_eq!(report.files, 6);
+    assert_eq!(report.files(), 6);
     assert_eq!(common::dir_names(&out), vec!["Auswahl", "Urlaub 2026"]);
     // DE: Ungültiger Containername. EN: Invalid container name.
     for bad in ["a/b", "..", "CON", ""] {

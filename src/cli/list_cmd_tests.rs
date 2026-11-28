@@ -26,7 +26,7 @@ impl Write for FailedWriter {
 fn text_and_json_propagate_write_and_flush_errors() {
     let listing = Listing {
         entries: files::ConfidentialEntries::default(),
-        report: files::Report::default(),
+        report: files::Report::empty().unwrap(),
     };
     for flush in [false, true] {
         let mut writer = FailedWriter { flush };
@@ -48,12 +48,7 @@ fn borrowed_list_output_preserves_the_existing_envelope() {
         }]
         .try_into()
         .unwrap(),
-        report: files::Report {
-            files: 1,
-            directories: 0,
-            bytes: 17,
-            ..files::Report::default()
-        },
+        report: files::Report::with_counts(1, 0, 17).unwrap(),
     };
     let mut out = Vec::new();
     super::super::list_json::write(&mut out, &listing, "source.pqkf").unwrap();
@@ -81,7 +76,7 @@ fn text_quotes_names_and_json_is_one_line() {
         }]
         .try_into()
         .unwrap(),
-        report: files::Report::default(),
+        report: files::Report::empty().unwrap(),
     };
     let mut out = Vec::new();
     write_text(&mut out, &listing, Lang::En).unwrap();

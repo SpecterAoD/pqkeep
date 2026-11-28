@@ -17,19 +17,16 @@ pub(super) fn read(
     signer: Option<&PublicKeyFile>,
     mut visit: impl FnMut(&Entry) -> Result<()>,
 ) -> Result<Report> {
+    let mut report = Report::empty()?;
     let (archive, content, check) = decrypt::open(source, unlock, signer)?;
-    let mut report = match content {
-        Content::File => file(archive, &mut visit)?,
-        Content::Directory => directory(archive, &mut visit)?,
-        Content::Stream => Report {
-            files: 1,
-            bytes: {
-                let (dec, tail) = archive.into_stream();
-                super::tail_v4::copy_payload(dec, &mut sink(), &tail)?.0
-            },
-            ..Report::default()
-        },
-    };
+    match content {
+        Content::File => file(archive, &mut visit, &mut report)?,
+        Content::Directory => directory(archive, &mut visit, &mut report)?,
+        Content::Stream => {
+            let (dec, tail) = archive.into_stream();
+            report.add_file(super::tail_v4::copy_payload(dec, &mut sink(), &tail)?.0)?;
+        }
+    }
     decrypt::verify(check, &mut report)?;
     Ok(report)
 }
@@ -37,7 +34,8 @@ pub(super) fn read(
 fn file<R: Read>(
     mut archive: ArchiveReader<R>,
     visit: &mut impl FnMut(&Entry) -> Result<()>,
-) -> Result<Report> {
+    report: &mut Report,
+) -> Result<()> {
     let entry = archive
         .next_entry()?
         .ok_or(Error::InvalidInput { field: "archive" })?;
@@ -52,19 +50,16 @@ fn file<R: Read>(
         return Err(Error::InvalidInput { field: "archive" });
     }
     archive.finish()?;
-    Ok(Report {
-        files: 1,
-        bytes: size,
-        ..Report::default()
-    })
+    report.add_file(size)?;
+    Ok(())
 }
 
 fn directory<R: Read>(
     mut archive: ArchiveReader<R>,
     visit: &mut impl FnMut(&Entry) -> Result<()>,
-) -> Result<Report> {
+    report: &mut Report,
+) -> Result<()> {
     let mut seen = PathSet::default();
-    let mut report = Report::default();
     while let Some(entry) = archive.next_entry()? {
         // DE: List-Budget vor PathSet/Kopien prüfen; kein öffentlicher Callback.
         // EN: Check listing budget before PathSet/copies; no public callback.
@@ -72,15 +67,11 @@ fn directory<R: Read>(
         seen.insert_components(paths::components(entry.path()?.expose()?)?, entry.is_file())?;
         if entry.is_file() {
             archive.copy_file(entry.size(), &mut sink())?;
-            report.files += 1;
-            report.bytes = report
-                .bytes
-                .checked_add(entry.size())
-                .ok_or(Error::InvalidInput { field: "archive" })?;
+            report.add_file(entry.size())?;
         } else {
-            report.directories += 1;
+            report.add_directory()?;
         }
     }
     archive.finish()?;
-    Ok(report)
+    Ok(())
 }

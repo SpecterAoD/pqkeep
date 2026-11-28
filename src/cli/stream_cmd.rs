@@ -125,7 +125,12 @@ pub fn run(p: &OwnedProtection, m: &ArgMatches) -> pqkeep::Result<(Option<PathBu
 /// EN: Message with `--stdout`: stderr only so stdout stays clean.
 pub fn report_stderr(verb: &str, summary: &str, r: &Report) {
     eprintln!("{verb}: stdout");
-    eprintln!("{summary}: {} / {} / {}", r.files, r.directories, r.bytes);
+    eprintln!(
+        "{summary}: {} / {} / {}",
+        r.files(),
+        r.directories(),
+        r.bytes()
+    );
 }
 
 /// DE: `encrypt --stdin` (Text-Ausgabe). EN: `encrypt --stdin` (text output).

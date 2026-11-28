@@ -213,6 +213,8 @@ fn write_archive(
     content: Content,
     job: &Job<'_>,
 ) -> Result<Report> {
+    let mut report = Report::empty()?;
+    report.set_skipped(skipped);
     let hidden = super::stream_v4::hidden_signer(job.signer, job.options)?;
     let file_key = aead::generate_key()?;
     let prefix = rng::array::<PREFIX_LEN>()?;
@@ -240,10 +242,6 @@ fn write_archive(
         enc.start_hash()?;
     }
     let mut archive = ArchiveWriter::new(enc)?;
-    let mut report = Report {
-        skipped,
-        ..Report::default()
-    };
     for entry in entries.try_iter()? {
         write_entry(&mut archive, entry?, &mut report)?;
     }
@@ -275,12 +273,11 @@ fn write_entry<W: Write>(
 ) -> Result<()> {
     if entry.is_directory() {
         archive.dir(entry.path()?)?;
-        report.directories += 1;
+        report.add_directory()?;
     } else {
         let mut reader = entry.open()?;
         archive.file(entry.path()?, &mut reader, entry.size())?;
-        report.files += 1;
-        report.bytes += entry.size();
+        report.add_file(entry.size())?;
     }
     Ok(())
 }

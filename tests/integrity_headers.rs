@@ -74,7 +74,7 @@ fn unchanged_files_open_on_every_path() {
         assert_eq!(
             pqkeep::files::check(&input, &keys.unlock(kind))
                 .unwrap()
-                .bytes,
+                .bytes(),
             2
         );
         std::fs::remove_file(&input).unwrap();

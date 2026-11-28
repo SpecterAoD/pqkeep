@@ -43,7 +43,7 @@ fn sealed(dir: &Path, plain: &[u8], p: &Protection<'_>, signer: Option<&Unlocked
         files::EncryptOptions::default(),
     )
     .unwrap();
-    assert_eq!(report.bytes, plain.len() as u64);
+    assert_eq!(report.bytes(), plain.len() as u64);
     enc
 }
 
@@ -76,7 +76,7 @@ fn passphrase_roundtrip_at_chunk_boundaries() {
             plain,
             "Länge / length {len}"
         );
-        assert_eq!(files::check(&enc, &unlock).unwrap().bytes, len as u64);
+        assert_eq!(files::check(&enc, &unlock).unwrap().bytes(), len as u64);
     }
 }
 
@@ -106,7 +106,7 @@ fn recipients_and_signature_roundtrip() {
         assert_eq!(opened(&enc, &Unlock::Key(&unlocked)).unwrap(), plain);
     }
     let report = files::check(&enc, &Unlock::Passphrase(own.as_ref())).unwrap();
-    assert!(report.signer.is_some());
+    assert!(report.signer().is_some());
     let other = files::check_with(
         &enc,
         &Unlock::Passphrase(own.as_ref()),

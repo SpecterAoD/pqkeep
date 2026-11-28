@@ -31,8 +31,8 @@ type Outcome = Result<Report, Failure>;
 fn entry(source: &Value, out: Option<&Path>, r: &Outcome) -> Value {
     let target = out.map(|p| p.to_string_lossy().into_owned());
     match r {
-        Ok(r) => json!({ "source": source, "target": target, "ok": true, "files": r.files,
-            "directories": r.directories, "bytes": r.bytes, "skipped": r.skipped.len(),
+        Ok(r) => json!({ "source": source, "target": target, "ok": true, "files": r.files(),
+            "directories": r.directories(), "bytes": r.bytes(), "skipped": r.skipped().len(),
             "signer": signer(r) }),
         Err(f) => json!({ "source": source, "target": target, "ok": false,
             "error": super::json_out::error(f) }),
@@ -63,7 +63,7 @@ fn body(entries: &[(Value, Option<PathBuf>, Outcome)]) -> (Map<String, Value>, u
 /// DE: Geprüfter Absender als Schlüssel-ID (hex) oder `null` (#44). EN: Verified sender as key ID
 /// (hex) or `null` (#44).
 pub(super) fn signer(r: &Report) -> Value {
-    r.signer.as_ref().map_or(Value::Null, |s| {
+    r.signer().map_or(Value::Null, |s| {
         pqkeep::envelope::hex_encode(s.key_id()).into()
     })
 }

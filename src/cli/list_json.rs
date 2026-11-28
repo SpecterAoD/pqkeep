@@ -66,9 +66,9 @@ pub(super) fn write(out: &mut impl Write, listing: &Listing, source: &str) -> io
         schema: super::list_cmd::SCHEMA,
         source,
         summary: Summary {
-            bytes: report.bytes,
-            directories: report.directories,
-            files: report.files,
+            bytes: report.bytes(),
+            directories: report.directories(),
+            files: report.files(),
         },
     };
     serde_json::to_writer(&mut *out, &envelope).map_err(io::Error::other)?;

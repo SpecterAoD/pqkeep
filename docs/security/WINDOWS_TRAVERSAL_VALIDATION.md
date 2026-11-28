@@ -137,3 +137,22 @@ checks and corrected full native acceptance still required.
 Versioned primary sources / Versionierte Primärquellen:
 - https://github.com/rust-lang/rust/blob/1.88.0/library/std/src/sys/path/windows.rs
 - https://github.com/rust-lang/rust/blob/1.100.0/library/std/src/sys/path/windows_prefix.rs
+
+## Integrated native acceptance / Integrierte native Abnahme
+
+DE: Korrigierter Windows-Produktionswalker einschließlich Main359–361 am signierten
+feb4e2ea53430f27f1fdab066c50661e233dac95 vollständig abgenommen. Alle25 Checks
+erfolgreich, einschließlich acht Fuzz-Zielen, MSRV, Audit-/Historienprüfung und
+genehmigter eigener Windows-Zugriffsprobe. Vier vollständige native Rust-Logs
+mit exaktem Job-Head und SHA-256 geprüft: Linux22/ARM je992 Tests/121 Gruppen,
+latest1905/240, Windows1733/243, null Fehler. Windows-Zahl enthält das zusätzliche
+frühe Pfadorakel; Kind-Einstiege bleiben sichtbar ignoriert und zählen nicht als
+erfolgreiche Tests. Tatsächliche UTF16/WTF8-/Namens-/Pfad-/NT-/Walkerfälle und
+begrenztes Cleanup-/Unwind-Kind in beiden Featurekonfigurationen ausgeführt.
+EN: Original failures remain evidence. Public-only prefix policy preserves the
+unchanged native std oracle under Rust1.100; no private path passed to std prefix
+parsing. Exact integrated source has six strict lints and local17-command Main
+acceptance plus five final policy checks. This accepts production traversal,
+not all M1/M3 or process/helper/host/transport rows; source-race338 remains open.
+Evidence: windows-main361-feb4-native-summary, four complete logs/job manifests,
+final-checks and independent bundle restore/full strict fsck/tree/blob-mode proof.

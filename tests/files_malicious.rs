@@ -52,7 +52,10 @@ fn control_case_is_accepted() {
     let plain = [dir_entry("a"), file_entry("a/b.txt", b"hi", true), end(2)].concat();
     build(&key, Content::Directory, &plain, &enc);
     let report = files::check(&enc, &Unlock::Key(&key.unlocked)).unwrap();
-    assert_eq!((report.files, report.directories, report.bytes), (1, 1, 2));
+    assert_eq!(
+        (report.files(), report.directories(), report.bytes()),
+        (1, 1, 2)
+    );
     let listed = files::list(&enc, &Unlock::Key(&key.unlocked)).unwrap();
     assert_eq!(listed.report, report);
     assert_eq!(listed.entries.len(), 2);

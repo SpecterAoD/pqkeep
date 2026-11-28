@@ -19,7 +19,7 @@ pub(super) fn print_report(
     report: &Report,
 ) -> CliResult {
     let fail = |error: pqkeep::Error| Failure::from_error(&error, lang);
-    let mut entries = report.skipped.try_iter().map_err(fail)?;
+    let mut entries = report.skipped().try_iter().map_err(fail)?;
     // DE: Alle Records vor der ersten Berichtsausgabe prüfen; Cursor ohne Allokation zurücksetzen.
     // EN: Validate every record before the first report output; rewind without allocating.
     for entry in entries.by_ref() {
@@ -31,7 +31,10 @@ pub(super) fn print_report(
     println!("{verb}: {}", shown(out));
     println!(
         "{}: {} / {} / {}",
-        t.msg_summary, report.files, report.directories, report.bytes
+        t.msg_summary,
+        report.files(),
+        report.directories(),
+        report.bytes()
     );
     for skipped in entries {
         let skipped = skipped.map_err(fail)?;
@@ -47,6 +50,6 @@ pub(super) fn print_report(
             skipped.path().map_err(fail)?
         );
     }
-    super::signing::print(lang, report.signer.as_ref());
+    super::signing::print(lang, report.signer());
     Ok(())
 }

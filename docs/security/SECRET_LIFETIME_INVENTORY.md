@@ -148,4 +148,15 @@ Quellslot-Kopien wird in WINDOWS_TRAVERSAL_VALIDATION.md separat abgenommen.
 EN: Do not infer whole M1/M2/M3 closure from directory enumeration. Top-level
 std::Path component scanning, API/CLI-owned ingress, output/temporary/original
 paths, cleanup/identity/handle records and report/transport remain in scope.
+
+DE: Der vollständige Report-Record hält Zähler, Rechenscratch und konkrete Skip-/
+Absenderpräsenz vor Befüllung gemeinsam gesperrt. Fallible Konstruktion vor Ausgabe;
+explizite Getter statt öffentlicher Felder/Default. CLI-Kontext, gewöhnliche Summary-/
+Value-/Format-/Transportpuffer bleiben offen; geschützte Quelle ersetzt keinen
+geschützten Empfänger. Nachweise: [Report](PROTECTED_REPORT_VALIDATION.md).
+EN: The complete report record prelocks counts, arithmetic scratch and actual
+skip/sender presence before population. Fallible construction precedes output;
+explicit getters replace public fields/Default. CLI context and ordinary Summary,
+Value, formatting and transport buffers remain open; protecting a source does
+not protect its recipient. See [report evidence](PROTECTED_REPORT_VALIDATION.md).
 Source-race338 and complete process/helper/host contracts remain open.

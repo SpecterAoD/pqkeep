@@ -56,6 +56,7 @@ pub mod random_name;
 #[cfg(test)]
 #[path = "recovery_v4_tests.rs"]
 mod recovery_v4_tests;
+mod report;
 mod scan;
 mod signed_by;
 mod signed_io;
@@ -93,6 +94,7 @@ pub use format_v2::{HeaderV2, Slot};
 pub use list::{EntryKind, ListEntry, Listing, MAX_LIST_ENTRIES, MAX_LIST_PATH_BYTES, list};
 pub use original::{ChooseTarget, decrypt_original};
 pub use random_name::{is_random_name, random_name, random_target};
+pub use report::Report;
 pub use signed_by::SignedBy;
 pub use signer_v3::Signer;
 pub use skipped::Skipped;
@@ -179,28 +181,6 @@ pub enum Unlock<'a> {
     },
     /// DE: Entsperrter ML-KEM-Schlüssel. EN: Unlocked ML-KEM key.
     Key(&'a UnlockedKey),
-}
-
-/// DE: Bericht über einen Vorgang. EN: Report of an operation.
-#[derive(Default, PartialEq, Eq)]
-pub struct Report {
-    /// DE: Anzahl Dateien. EN: Number of files.
-    pub files: u64,
-    /// DE: Anzahl Ordner. EN: Number of directories.
-    pub directories: u64,
-    /// DE: Summe der Dateigrößen. EN: Total size of files.
-    pub bytes: u64,
-    /// DE: Übersprungene Einträge (nur beim Verschlüsseln). EN: Skipped entries (encrypting only).
-    pub skipped: SkippedEntries,
-    /// DE: Geprüfter Absender (nur Format v3, beim Entschlüsseln/Prüfen).
-    /// EN: Verified sender (format v3 only, when decrypting/checking).
-    pub signer: Option<SignedBy>,
-}
-
-impl std::fmt::Debug for Report {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str("Report([REDACTED])")
-    }
 }
 
 /// DE: Liest nur den Header (ohne Schlüssel): Inhaltstyp, Schutzart, KDF-Parameter

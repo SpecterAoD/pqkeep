@@ -42,7 +42,7 @@ fn container_roundtrip_with_passphrase() {
     };
     let enc = dir.path().join("auswahl.pqkf");
     let report = files::encrypt_many(&refs(&sources), &enc, &protection).unwrap();
-    assert_eq!((report.files, report.directories), (7, 5));
+    assert_eq!((report.files(), report.directories()), (7, 5));
     assert_eq!(files::inspect(&enc).unwrap().content, Content::Directory);
     let out = dir.path().join("zurück");
     files::decrypt(&enc, &out, &Unlock::Passphrase(pass.as_ref())).unwrap();
@@ -104,9 +104,9 @@ fn selected_symlink_is_skipped_and_reported() {
     };
     let report =
         files::encrypt_many(&refs(&sources), &dir.path().join("y.pqkf"), &protection).unwrap();
-    assert_eq!(report.files, 1);
-    assert_eq!(report.skipped.len(), 1);
-    assert_eq!(report.skipped.get(0).unwrap().path().unwrap(), "link");
+    assert_eq!(report.files(), 1);
+    assert_eq!(report.skipped().len(), 1);
+    assert_eq!(report.skipped().get(0).unwrap().path().unwrap(), "link");
 }
 
 #[test]

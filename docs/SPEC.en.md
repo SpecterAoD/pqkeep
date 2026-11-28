@@ -7,6 +7,12 @@
 > process/helper and other metadata acceptance remains open. See
 > [confidential sender identity](security/CONFIDENTIAL_SENDER_IDENTITY.md).
 
+> R8 report record: prelock counts, arithmetic scratch and skip/sender presence
+> together before population. `Report::empty()`/`with_counts()` are fallible;
+> replace fields with `files()`/`directories()`/`bytes()`/`skipped()`/`signer()`;
+> no `Default`. Prepare the report before producer output; lock refusal is an error.
+> Ordinary CLI/JSON/transport buffers remain open. [Evidence and migration](security/PROTECTED_REPORT_VALIDATION.md).
+
 > R8 follow-up in PR355: hidden signing-key construction, encoding and verification
 > use prelocked workspaces including identity-derived matrices and SHAKE128 scratch,
 > without ordinary Signature/cache copies in these paths. Implemented in the joint draft;
