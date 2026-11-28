@@ -6,6 +6,15 @@ German release notes: see `docs/releases/`.
 
 ## [Unreleased]
 
+- DE: **Kein benannter Rest nach Kill** (#338, Linux): Datei- und Stromziele (`decrypt`, `encrypt`
+  als `.pqkf`) entstehen als namenlose Datei (`O_TMPFILE`) und bekommen ihren Namen erst nach voller
+  Prüfung; wird PQKeep vorher beendet, bleibt nichts im Zielordner. Rückfall auf den bisherigen Weg,
+  wo das Dateisystem es nicht kann.
+  EN: **No named leftover after a kill** (#338, Linux): file and stream targets (`decrypt`, `encrypt`
+  to `.pqkf`) are created as an unnamed file (`O_TMPFILE`) and get their name only after full
+  verification; if PQKeep is stopped before, nothing remains in the target directory. Falls back to
+  the previous way where the file system cannot.
+
 ## [0.1.0-beta.6] – 2026-11-28
 
 Fifth published beta (`v0.1.0-beta.5` was tagged but never released: the Debian packaging step

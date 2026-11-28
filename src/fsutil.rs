@@ -84,6 +84,68 @@ pub(crate) fn open_new(path: &Path) -> std::io::Result<OutputFile> {
     Ok(file)
 }
 
+/// DE: Linux: namenlose Datei (`O_TMPFILE`) im Ordner von `pseudo` – nach Kill oder Absturz bleibt
+/// kein benannter Rest (#338). `Ok(None)`, wenn das Dateisystem es nicht kann oder die Datei nicht
+/// über ihren Deskriptor veröffentlicht werden könnte; dann nimmt der Aufrufer [`open_new`].
+/// `pseudo` (der Temporärname) dient nur Tests und Meldungen.
+/// EN: Linux: unnamed file (`O_TMPFILE`) in the directory of `pseudo` – no named leftover after a
+/// kill or crash (#338). `Ok(None)` if the file system cannot or the file could not be published
+/// via its descriptor; the caller then uses [`open_new`]. `pseudo` (the temporary name) only serves
+/// tests and messages.
+#[cfg(target_os = "linux")]
+#[allow(clippy::unnecessary_wraps)] // DE/EN: Fehler nur über Test-Haltepunkte / errors only via test checkpoints
+pub(crate) fn open_unnamed(pseudo: &Path) -> std::io::Result<Option<OutputFile>> {
+    use rustix::fs::{CWD, Mode, OFlags, openat};
+    #[cfg(test)]
+    if NAMED_ONLY.with(std::cell::Cell::get) {
+        return Ok(None);
+    }
+    #[cfg(test)]
+    checkpoint(pseudo, Point::BeforeOpen)?;
+    let dir = pseudo
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or(Path::new("."));
+    let flags = OFlags::TMPFILE | OFlags::WRONLY | OFlags::CLOEXEC;
+    let Ok(fd) = openat(CWD, dir, flags, Mode::from_raw_mode(0o600)) else {
+        return Ok(None);
+    };
+    let file = fs::File::from(fd);
+    if crate::fs_identity::handle_path(&file).is_none() {
+        return Ok(None);
+    }
+    #[cfg(test)]
+    let file = OutputFile::new(file, pseudo);
+    Ok(Some(file))
+}
+
+#[cfg(test)]
+thread_local! {
+    static NAMED_ONLY: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// DE: Nur Tests: benannte Temporärdateien erzwingen (wie auf Dateisystemen ohne `O_TMPFILE`),
+/// solange der Rückgabewert lebt. EN: Tests only: force named temporary files (as on file systems
+/// without `O_TMPFILE`) while the returned value lives.
+#[cfg(test)]
+pub(crate) fn named_temps_only() -> impl Drop {
+    struct Reset;
+    impl Drop for Reset {
+        fn drop(&mut self) {
+            NAMED_ONLY.with(|f| f.set(false));
+        }
+    }
+    NAMED_ONLY.with(|f| f.set(true));
+    Reset
+}
+
+/// DE: Außer Linux keine namenlosen Dateien. EN: No unnamed files outside Linux.
+#[cfg(not(target_os = "linux"))]
+#[allow(clippy::unnecessary_wraps)] // DE/EN: gleiche Signatur wie unter Linux / same signature as on Linux
+pub(crate) fn open_unnamed(_pseudo: &Path) -> std::io::Result<Option<OutputFile>> {
+    Ok(None)
+}
+
 /// DE: Zweites Handle auf die geschriebene Datei, um sie unabhängig vom Namen zu veröffentlichen
 /// und zu prüfen (#338). EN: Second handle to the written file to publish and verify it
 /// independent of its name (#338).
