@@ -19,10 +19,10 @@ pub const HIDE_SENDER: &str = "hide-sender";
 pub fn arg(lang: Lang) -> Arg {
     let help = match lang {
         Lang::De => {
-            "Absender verbergen: Schlüssel und Signatur nur im verschlüsselten Teil (nur mit --sign-with; Format v4, lesbar ab beta.5)"
+            "Absender verbergen: Schlüssel und Signatur nur im verschlüsselten Teil (nur mit --sign-with; Format v4, lesbar ab beta.6)"
         }
         Lang::En => {
-            "Hide the sender: key and signature only inside the encrypted part (only with --sign-with; format v4, readable from beta.5)"
+            "Hide the sender: key and signature only inside the encrypted part (only with --sign-with; format v4, readable from beta.6)"
         }
     };
     super::args::flag(HIDE_SENDER, help)

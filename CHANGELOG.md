@@ -6,9 +6,17 @@ German release notes: see `docs/releases/`.
 
 ## [Unreleased]
 
-## [0.1.0-beta.5] – 2026-11-28
+## [0.1.0-beta.6] – 2026-11-28
 
-Fifth public beta. **Not audited, not FIPS 140 validated – do not use for secrets you cannot afford to lose.**
+Fifth published beta (`v0.1.0-beta.5` was tagged but never released: the Debian packaging step
+stopped because the same crate version came from two sources – fixed below). **Not audited, not FIPS 140 validated – do not use for secrets you cannot afford to lose.**
+
+### Release tooling
+- DE: Lizenzdatei des Debian-Pakets: dieselbe Crate-Version aus zwei Quellen (Vendor-Kopie und crates.io,
+  hier `base64ct 1.8.3`) wird einmal aufgeführt, nur bei gleicher Lizenz und gleichen Lizenzdateien;
+  sonst Abbruch wie bisher. EN: Debian license file: the same crate version from two sources (vendored
+  copy and crates.io, here `base64ct 1.8.3`) is listed once, only with the same license and license
+  files; otherwise it aborts as before.
 
 ### Security
 - **GHSA-9vh5-2vch-2r68 (Linux/Unix fixed, Windows still affected):** in a target directory other users
@@ -65,27 +73,27 @@ Fifth public beta. **Not audited, not FIPS 140 validated – do not use for secr
 - DE: **Verborgener Absender** (#316): `encrypt --sign-with KEY --hide-sender` legt Absenderschlüssel und
   Signatur in den verschlüsselten Teil – Außenstehende sehen nur „signiert, Absender verborgen“, Empfänger
   prüfen den Absender beim Entschlüsseln (auch mit `--signer`). Die Stufe „Privatsphäre hoch“ verbirgt den
-  Absender, wenn signiert wird. Format v4, lesbar ab beta.5.
+  Absender, wenn signiert wird. Format v4, lesbar ab beta.6.
   EN: **Hidden sender** (#316): `encrypt --sign-with KEY --hide-sender` puts sender key and signature into
   the encrypted part – outsiders only see "signed, sender hidden", recipients verify the sender when
   decrypting (also with `--signer`). The level "privacy high" hides the sender when signing. Format v4,
-  readable from beta.5.
+  readable from beta.6.
 
 - DE: **Anonyme Empfänger – EXPERIMENTELL** (#316, Recherche #340): `encrypt --anonymous-recipients --to …`
-  schreibt Zugänge ohne Empfänger-ID (nur ML-KEM-1024, Format v4, lesbar ab beta.5); Öffnen probiert alle
+  schreibt Zugänge ohne Empfänger-ID (nur ML-KEM-1024, Format v4, lesbar ab beta.6); Öffnen probiert alle
   Zugänge. Die Anonymität ist für FIPS 203 noch nicht formal belegt – Warnung bei jeder Nutzung (Teil von
   „Privatsphäre hoch“ siehe oben).
   EN: **Anonymous recipients – EXPERIMENTAL** (#316, research #340): `encrypt --anonymous-recipients --to …`
-  writes slots without recipient ID (ML-KEM-1024 only, format v4, readable from beta.5); opening tries all
+  writes slots without recipient ID (ML-KEM-1024 only, format v4, readable from beta.6); opening tries all
   slots. Anonymity is not yet formally established for FIPS 203 – warning on every use (part of "privacy
   high", see above).
 
 - DE: **Füllung** (#316): `encrypt --pad` verbirgt die genaue Größe (PADMÉ, höchstens ~12 %, meist < 3 %
-  größer; Format v4, lesbar ab beta.5), auch mit `--stdin`; die Stufe „Privatsphäre hoch“ (`--privacy
+  größer; Format v4, lesbar ab beta.6), auch mit `--stdin`; die Stufe „Privatsphäre hoch“ (`--privacy
   high`, Menü, Kontextmenü) setzt jetzt zufälligen Namen **und** Füllung. `inspect` zeigt „Größe
   verborgen“ (JSON: `padded`). Ohne Option bleiben v1–v3 unverändert.
   EN: **Padding** (#316): `encrypt --pad` hides the exact size (PADMÉ, at most ~12 %, usually < 3 % larger;
-  format v4, readable from beta.5), also with `--stdin`; the level "privacy high" (`--privacy high`, menu,
+  format v4, readable from beta.6), also with `--stdin`; the level "privacy high" (`--privacy high`, menu,
   context menu) now sets a random name **and** padding. `inspect` shows "size hidden" (JSON: `padded`).
   Without the option v1–v3 stay unchanged.
 
@@ -557,7 +565,7 @@ First public beta. **Not audited, not FIPS 140 validated – do not use for secr
 - Windows: no sandbox, no own ACL; binary not yet Authenticode-signed (SmartScreen may warn).
 - See `docs/SECURITY_REVIEW.md` and `docs/THREAT_MODEL.md`.
 
-[0.1.0-beta.5]: https://github.com/SpecterAoD/pqkeep/releases/tag/v0.1.0-beta.5
+[0.1.0-beta.6]: https://github.com/SpecterAoD/pqkeep/releases/tag/v0.1.0-beta.6
 [0.1.0-beta.4]: https://github.com/SpecterAoD/pqkeep/releases/tag/v0.1.0-beta.4
 [0.1.0-beta.3]: https://github.com/SpecterAoD/pqkeep/releases/tag/v0.1.0-beta.3
 [0.1.0-beta.2]: https://github.com/SpecterAoD/pqkeep/releases/tag/v0.1.0-beta.2

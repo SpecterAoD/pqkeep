@@ -114,14 +114,14 @@ Kommandozeile: `encrypt --stdin --out …` bzw. `--stdout` ([SERVER.md](SERVER.m
 
 `encrypt --pad` (auch Teil von `--privacy high`) verbirgt die genaue Größe: Nach den Daten folgen Nullbytes
 bis zur nächsten PADMÉ-Stufe (höchstens ~12 %, meist < 3 % mehr), z. B. 1001 und 1050 Byte ergeben gleich
-große Dateien. Geschrieben wird dafür Format v4 (lesbar ab beta.5), auch für Dateien und Ordner. Die
+große Dateien. Geschrieben wird dafür Format v4 (lesbar ab beta.6), auch für Dateien und Ordner. Die
 Füllung ist authentisiert und wird beim Entschlüsseln geprüft (nur Nullbytes, exakte Länge) und nie
 ausgegeben. Sichtbar bleiben Größenordnung, Anzahl und Zeitpunkt der Dateien.
 
 ## Anonyme Empfänger (experimentell, #316/#340)
 
 `encrypt --anonymous-recipients --to …` schreibt Zugänge **ohne Empfänger-ID** (nur ML-KEM-1024, Format v4,
-lesbar ab beta.5); Außenstehende sehen nicht, für wen die Datei ist, wohl aber die Anzahl der Empfänger.
+lesbar ab beta.6); Außenstehende sehen nicht, für wen die Datei ist, wohl aber die Anzahl der Empfänger.
 Zum Öffnen probiert PQKeep alle Zugänge. **Experimentell**: Die Anonymität ist für die Norm FIPS 203 noch nicht
 formal belegt (Details [CRYPTO.md](CRYPTO.md), #340); PQKeep warnt bei jeder Nutzung. Die Stufe `--privacy high`
 nimmt sie mit, wenn alle Empfänger ML-KEM-1024 haben; abwählbar mit `--no-anonymous-recipients` bzw. per
@@ -130,7 +130,7 @@ Rückfrage in Menü und Kontextmenü.
 ## Verborgener Absender (#316)
 
 `encrypt --sign-with KEY --hide-sender` (auch Teil von `--privacy high`, wenn signiert wird) legt
-Absenderschlüssel und Signatur in den verschlüsselten Teil (Format v4, lesbar ab beta.5). Außenstehende
+Absenderschlüssel und Signatur in den verschlüsselten Teil (Format v4, lesbar ab beta.6). Außenstehende
 sehen nur „signiert, Absender verborgen“; wer entschlüsseln kann, prüft den Absender (auch gegen
 `--signer`) – erst nach dem Entschlüsseln, aber vor jeder Ausgabe. Die Datei wird etwa 7 KB größer.
 
@@ -215,19 +215,19 @@ detected; decryption goes into a file only; older versions report "unsupported".
 
 **Padding (format v4, #316):** `encrypt --pad` (also part of `--privacy high`) hides the exact size: zero
 bytes follow the data up to the next PADMÉ step (at most ~12 %, usually < 3 % more), e.g. 1001 and 1050 bytes
-give equally large files. This writes format v4 (readable from beta.5), also for files and directories; the
+give equally large files. This writes format v4 (readable from beta.6), also for files and directories; the
 padding is authenticated, checked when decrypting (zero bytes only, exact length) and never output. The
 order of magnitude, number and timing of files stay visible.
 
 **Anonymous recipients (experimental, #316/#340):** `encrypt --anonymous-recipients --to …` writes slots
-**without recipient ID** (ML-KEM-1024 only, format v4, readable from beta.5); outsiders cannot see for whom the
+**without recipient ID** (ML-KEM-1024 only, format v4, readable from beta.6); outsiders cannot see for whom the
 file is, only how many recipients there are; PQKeep tries all slots to open it. **Experimental**: anonymity is
 not yet formally established for FIPS 203 (see [CRYPTO.md](CRYPTO.md), #340); PQKeep warns on every use. The level
 `--privacy high` includes them when all recipients use ML-KEM-1024; deselect with `--no-anonymous-recipients`
 or via the question in menu and context menu.
 
 **Hidden sender (#316):** `encrypt --sign-with KEY --hide-sender` (also part of `--privacy high` when signing)
-puts sender key and signature into the encrypted part (format v4, readable from beta.5). Outsiders only see
+puts sender key and signature into the encrypted part (format v4, readable from beta.6). Outsiders only see
 "signed, sender hidden"; whoever can decrypt verifies the sender (also against `--signer`) – only after
 decrypting, but before any output. The file grows by about 7 KB.
 

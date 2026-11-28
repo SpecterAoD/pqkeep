@@ -38,10 +38,10 @@ pub fn encrypt_args(lang: Lang) -> [Arg; 3] {
     };
     let pad = match lang {
         Lang::De => {
-            "Genaue Größe verbergen: Füllung nach PADMÉ (höchstens ~12 %, meist < 3 % größer); schreibt Format v4 (lesbar ab beta.5)"
+            "Genaue Größe verbergen: Füllung nach PADMÉ (höchstens ~12 %, meist < 3 % größer); schreibt Format v4 (lesbar ab beta.6)"
         }
         Lang::En => {
-            "Hide the exact size: PADMÉ padding (at most ~12 %, usually < 3 % larger); writes format v4 (readable from beta.5)"
+            "Hide the exact size: PADMÉ padding (at most ~12 %, usually < 3 % larger); writes format v4 (readable from beta.6)"
         }
     };
     [
@@ -68,10 +68,10 @@ pub fn decrypt_arg(lang: Lang) -> Arg {
 pub fn menu_question(lang: Lang) -> &'static str {
     match lang {
         Lang::De => {
-            "Privatsphäre hoch (zufälliger Dateiname, verborgene Größe und Empfänger, Absender verborgen beim Signieren; lesbar ab beta.5)?"
+            "Privatsphäre hoch (zufälliger Dateiname, verborgene Größe und Empfänger, Absender verborgen beim Signieren; lesbar ab beta.6)?"
         }
         Lang::En => {
-            "Privacy high (random file name, hidden size and recipients, sender hidden when signing; readable from beta.5)?"
+            "Privacy high (random file name, hidden size and recipients, sender hidden when signing; readable from beta.6)?"
         }
     }
 }
@@ -197,10 +197,10 @@ pub const ANY_RANDOM: &str = ".pqkeep-any-random-name";
 pub fn context_question(lang: Lang) -> &'static str {
     match lang {
         Lang::De => {
-            "Privatsphäre hoch? Zufälliger Dateiname, verborgene genaue Größe und Empfänger, beim Signieren verborgener Absender; lesbar erst ab PQKeep beta.5."
+            "Privatsphäre hoch? Zufälliger Dateiname, verborgene genaue Größe und Empfänger, beim Signieren verborgener Absender; lesbar erst ab PQKeep beta.6."
         }
         Lang::En => {
-            "Privacy high? Random file name, hidden exact size and recipients, hidden sender when signing; readable only from PQKeep beta.5."
+            "Privacy high? Random file name, hidden exact size and recipients, hidden sender when signing; readable only from PQKeep beta.6."
         }
     }
 }
