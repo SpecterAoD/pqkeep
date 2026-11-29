@@ -22,13 +22,13 @@ use super::child_reader::{Pipe, Reader};
 use super::child_worker::{Worker, capture};
 use super::dialog::Dialog;
 use super::io::{CliResult, Failure, code};
-use super::owned_child::OwnedChild;
+use super::owned_child::{OwnedChild, WaitStatus};
 
-pub(super) fn password_ready(
+pub(super) fn password_wait(
     helper: &mut OwnedChild,
     receiver: &mut OwnedChild,
     lang: Lang,
-) -> CliResult<bool> {
+) -> CliResult<WaitStatus> {
     helper
         .wait_with_peer(receiver, OwnedChild::INPUT_LIMIT)
         .map_err(|error| Failure::from_error(&error.into(), lang))

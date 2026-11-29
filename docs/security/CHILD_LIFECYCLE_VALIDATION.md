@@ -26,6 +26,18 @@ output uses the same child/reader ownership with a15-minute input deadline;
 the Windows backend probe/shortcut script has a30-second deadline. Whitespace
 in selected paths and the existing first-output-line rule remain unchanged.
 
+DE: Native22a49b8-Abnahme fand eine echte Race Condition: Der Empfaenger kann
+eine schwache Passphrase ablehnen, waehrend der erfolgreiche Helfer noch lebt.
+Empfaengerende ist deshalb ein eigener Zustand, kein Benutzerabbruch. Der
+Helfer wird eingesammelt, dann wird das tatsaechliche Empfaengerergebnis samt
+Warnungen/Exitcode ausgewertet. Auch im Zwei-Passwort-Ablauf keine zweite
+Eingabe nach Empfaengerende. Kein Sleep zum Verdecken der Race Condition.
+EN: Retain the failed Ubuntu-latest log and original expectations. The actual
+weak-password retry integration now deliberately keeps the helper alive after
+writing its answer; rejection must still offer retry, wrong passwords must not.
+The own-child unit test separately verifies PeerExited preserves real exit2.
+Fresh corrected-head native acceptance is required;22a49b8 is not a full pass.
+
 ## Reader termination / Beenden der Leser
 
 DE: Eigene Worker stoppen den einzigen Pipe-Leser auch bei Fehler oder Unwind

@@ -1,6 +1,6 @@
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
-use super::OwnedChild;
+use super::{OwnedChild, WaitStatus};
 use std::io::{Read, Write};
 use std::process::{Command, Stdio};
 use std::sync::mpsc::{self, Receiver};
@@ -204,7 +204,7 @@ fn stalled_password_deadline_reaps_both_children() {
 }
 
 #[test]
-fn receiver_exit_cancels_still_open_password_window() {
+fn receiver_exit_preserves_real_status_with_helper_still_open() {
     let mut helper = fixture();
     let mut receiver = fixture();
     receiver
@@ -214,12 +214,14 @@ fn receiver_exit_cancels_still_open_password_window() {
         .unwrap()
         .write_all(b"F")
         .unwrap();
-    assert!(
-        !helper
+    assert_eq!(
+        helper
             .child
             .wait_with_peer(&mut receiver.child, DEADLINE)
-            .unwrap()
+            .unwrap(),
+        WaitStatus::PeerExited,
     );
+    assert_eq!(receiver.child.wait().unwrap().code(), Some(2));
     reap(helper);
     reap(receiver);
 }
@@ -241,7 +243,11 @@ fn helper_success_and_cancel_preserve_receiver_ownership() {
                 .child
                 .wait_with_peer(&mut receiver.child, DEADLINE)
                 .unwrap(),
-            command == b'E',
+            if command == b'E' {
+                WaitStatus::Success
+            } else {
+                WaitStatus::Failed
+            },
         );
         assert!(receiver.child.try_wait().unwrap().is_none());
         reap(helper);

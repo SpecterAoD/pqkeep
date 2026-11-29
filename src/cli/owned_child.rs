@@ -9,6 +9,13 @@ use std::time::{Duration, Instant};
 /// EN: Terminates and reaps the own child on errors and unwinding as well.
 pub(super) struct OwnedChild(Child);
 
+#[derive(Debug, PartialEq, Eq)]
+pub(super) enum WaitStatus {
+    Success,
+    Failed,
+    PeerExited,
+}
+
 impl OwnedChild {
     /// DE/EN: Pro Eingabefenster / per input window.
     pub(super) const INPUT_LIMIT: Duration = Duration::from_secs(15 * 60);
@@ -39,14 +46,18 @@ impl OwnedChild {
         &mut self,
         peer: &mut Self,
         limit: Duration,
-    ) -> std::io::Result<bool> {
+    ) -> std::io::Result<WaitStatus> {
         let started = Instant::now();
         loop {
             if let Some(status) = self.try_wait()? {
-                return Ok(status.success());
+                return Ok(if status.success() {
+                    WaitStatus::Success
+                } else {
+                    WaitStatus::Failed
+                });
             }
             if peer.try_wait()?.is_some() {
-                return Ok(false);
+                return Ok(WaitStatus::PeerExited);
             }
             if started.elapsed() >= limit {
                 return Err(std::io::Error::new(

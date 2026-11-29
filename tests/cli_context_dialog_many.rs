@@ -163,6 +163,9 @@ fn cancel_midway_leaves_no_temporary_files() {
 #[test]
 fn weak_passphrase_may_be_retried_but_wrong_one_not() {
     let e = Env::new("zenity");
+    // DE: Sofortige Ablehnung bei noch lebendem Helfer ist kein Benutzerabbruch.
+    // EN: Immediate rejection while the helper is still alive is not user cancellation.
+    e.delay_password_exit("0.4");
     let src = files(&e, &["a.txt", "b.txt"]);
     let p = pass();
     e.answer(&[

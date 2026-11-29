@@ -14,7 +14,7 @@ use pqkeep::files;
 use pqkeep::security::Lang;
 
 use super::context::utf8;
-use super::context_child::{Outcome, Watch, finish, new_tag, password_ready, spawn, with_tag};
+use super::context_child::{Outcome, Watch, finish, new_tag, password_wait, spawn, with_tag};
 use super::context_sign::{SignChoice, two_passphrases};
 use super::dialog::Dialog;
 use super::dialog_text::{DialogTexts, dialog_texts};
@@ -93,7 +93,9 @@ impl Ui<'_> {
         args.push("--");
         args.extend_from_slice(paths);
         let mut child = spawn(self.lang, &args, Stdio::from(pipe))?;
-        if !password_ready(&mut tool, &mut child, self.lang)? {
+        let waited = password_wait(&mut tool, &mut child, self.lang)?;
+        drop(tool);
+        if waited == super::owned_child::WaitStatus::Failed {
             return Ok(Outcome::Cancelled { started: false });
         }
         finish(

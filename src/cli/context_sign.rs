@@ -14,11 +14,11 @@
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 
-use super::context_child::{Outcome, finish, new_tag, password_ready, spawn, with_tag};
+use super::context_child::{Outcome, finish, new_tag, password_wait, spawn, with_tag};
 use super::context_dialog::Ui;
 use super::factor_ui::Ask;
 use super::io::{CliResult, Failure, code};
-use super::owned_child::OwnedChild;
+use super::owned_child::{OwnedChild, WaitStatus};
 use super::signing::{SIGN_FACTOR, SIGN_PASS_NEXT, SIGN_WITH, texts};
 
 /// DE: Gewählter Signaturschlüssel. EN: Chosen signing key.
@@ -116,10 +116,12 @@ pub(super) fn two_passphrases(
     args.extend([next.as_str(), "--"]);
     args.extend_from_slice(paths);
     let mut child = spawn(ui.lang, &args, Stdio::from(reader))?;
-    if !password_ready(&mut tool, &mut child, ui.lang)? {
+    let waited = password_wait(&mut tool, &mut child, ui.lang)?;
+    drop(tool);
+    if waited == WaitStatus::Failed {
         return Ok(stop(child));
     }
-    if !second_password(ui, writer, &mut child)? {
+    if second_password(ui, writer, &mut child)? == WaitStatus::Failed {
         return Ok(stop(child));
     }
     finish(
@@ -138,19 +140,19 @@ fn second_password(
     ui: &Ui<'_>,
     writer: std::io::PipeWriter,
     child: &mut OwnedChild,
-) -> CliResult<bool> {
+) -> CliResult<WaitStatus> {
     if child
         .try_wait()
         .map_err(|e| Failure::from_error(&e.into(), ui.lang))?
         .is_some()
     {
-        return Ok(true);
+        return Ok(WaitStatus::PeerExited);
     }
     let (mut tool, _) = ui
         .dlg
         .password_into(texts(ui.lang).prompt, None, writer)
         .ok_or_else(|| Failure::new(code::ERROR, ui.d.no_tool))?;
-    password_ready(&mut tool, child, ui.lang)
+    password_wait(&mut tool, child, ui.lang)
 }
 
 /// DE: Bricht den Kindprozess vor jeder Arbeit ab (er wartete noch auf Passphrasen).
