@@ -22,6 +22,9 @@ erzwungen).
 | `security-policy.yml` | Push/Pull Request bei Workflow-Änderungen, manuell | keine | keine |
 | `dependency-review.yml` | Pull Request | keine | keine |
 | `scorecard.yml` | Push auf `main`, wöchentlich, Änderung am Branch-Schutz, manuell – **nie** Pull Request | Job: `security-events: write`, `id-token: write`, `actions: read` | keine |
+| `build.yml` | nur aufgerufen (`workflow_call`) von `release.yml` und `preview.yml` | keine (nur Lesen) | keine |
+| `preview.yml` | wöchentlich (Sonntag), manuell | Job `publish`: `contents: write`, `id-token: write`, `attestations: write` (Pre-Release, Sigstore) | keine |
+| `windows-repro.yml` | manuell, Pull Request bei Änderung an `build.yml`/`windows-repro.yml` | keine | keine |
 | `release.yml` | Tag `v*`, manuell, Pull Request (Pfadfilter, ohne `publish`/`draft`) | `publish`: OIDC/Attestationsrechte, `contents: read`; `verify`: Lesen; nur `draft`: `contents: write` | keine (Signatur schlüssellos über OIDC) |
 
 Pull Requests aus Forks laufen mit Lesetoken und ohne Secrets. Code aus einem Pull Request
@@ -37,6 +40,7 @@ für Pull Requests.
 | actionlint, zizmor (offline, mit Prüfsummen installiert) | `security-policy.yml` | Syntax, Shell-Fehler, Injection über `${{ }}`, Rechte |
 | Dependency Review | `dependency-review.yml` | neue/geänderte Abhängigkeiten je PR mit bekannten Schwachstellen (ab „moderate“) |
 | OpenSSF Scorecard | `scorecard.yml` | Messgröße für die Lieferkette; Ergebnis öffentlich und als Kennzeichen in der README |
+| Reproduzierbarkeit Windows | `windows-repro.yml` | Zwei unabhängige Release-Builds desselben Commits (`pqkeep.exe`, `pqkeepw.exe`) müssen Byte für Byte gleich sein, ohne Normalisierung |
 | CodeQL (Rust, Python, Actions) | `codeql.yml` | statische Analyse |
 | gitleaks (Archiv mit SHA-256 geprüft) | `ci.yml` | Geheimnisse in der Historie |
 | cargo-deny, wöchentliches Advisory-Audit | `ci.yml`, `audit.yml` | Lizenzen, Quellen, bekannte Schwachstellen im ganzen Baum |
@@ -147,6 +151,9 @@ permission is "read" as well. All actions are pinned to full commit SHAs (enforc
 | `security-policy.yml` | push/pull request on workflow changes, manual | none | none |
 | `dependency-review.yml` | pull request | none | none |
 | `scorecard.yml` | push to `main`, weekly, branch protection change, manual – **never** pull requests | job: `security-events: write`, `id-token: write`, `actions: read` | none |
+| `build.yml` | called only (`workflow_call`) by `release.yml` and `preview.yml` | none (read only) | none |
+| `preview.yml` | weekly (Sunday), manual | job `publish`: `contents: write`, `id-token: write`, `attestations: write` (pre-release, Sigstore) | none |
+| `windows-repro.yml` | manual, pull request on changes to `build.yml`/`windows-repro.yml` | none | none |
 | `release.yml` | tag `v*`, manual, pull request (path filter, without `publish`/`draft`) | `publish`: OIDC/attestations, `contents: read`; `verify`: read; only `draft`: `contents: write` | none (keyless signing via OIDC) |
 
 Pull requests from forks run with a read token and without secrets. Code from a pull request
@@ -161,6 +168,7 @@ workflows with write permissions do not run for pull requests.
 | actionlint, zizmor (offline, installed with hashes) | `security-policy.yml` | syntax, shell errors, injection via `${{ }}`, permissions |
 | Dependency Review | `dependency-review.yml` | new/changed dependencies per PR with known vulnerabilities (from "moderate") |
 | OpenSSF Scorecard | `scorecard.yml` | measure for the supply chain; result public and as a README badge |
+| Windows reproducibility | `windows-repro.yml` | Two independent release builds of one commit (`pqkeep.exe`, `pqkeepw.exe`) must be byte-identical, without normalization |
 | CodeQL (Rust, Python, Actions) | `codeql.yml` | static analysis |
 | gitleaks (archive verified by SHA-256) | `ci.yml` | secrets in history |
 | cargo-deny, weekly advisory audit | `ci.yml`, `audit.yml` | licences, sources, known vulnerabilities in the whole tree |

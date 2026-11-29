@@ -70,6 +70,26 @@ CI-Versionen wie `0.1.0~beta.2-1~ci.<UTC-Zeit>.<Commit>` sortieren vor der entsp
 Release-Version. `pqkeep --version` zeigt die Upstream-Version aus Cargo an. Paket- und
 Programmversion haben unterschiedliche Zwecke.
 
+### Archive (Linux und Windows)
+
+Neben den Paketen enthalten Releases Archive: `pqkeep-<Version>-x86_64-unknown-linux-gnu.tar.gz`,
+`pqkeep-<Version>-aarch64-unknown-linux-gnu.tar.gz` und `pqkeep-<Version>-x86_64-pc-windows-msvc.zip`.
+Sie enthalten das Programm (Windows: `pqkeep.exe` und `pqkeepw.exe`), `LICENSE`, `NOTICE`,
+`LICENSES-wordlists.md` und die README. Vor dem Entpacken Prüfsumme, Attestation und Signatur wie im
+[README](../README.md#release-prüfen) beschrieben prüfen.
+
+```sh
+tar xzf pqkeep-<Version>-x86_64-unknown-linux-gnu.tar.gz
+./pqkeep-<Version>-x86_64-unknown-linux-gnu/pqkeep --version
+```
+
+Windows (PowerShell): `Expand-Archive pqkeep-<Version>-x86_64-pc-windows-msvc.zip .`, danach
+`.\pqkeep-<Version>-x86_64-pc-windows-msvc\pqkeep.exe --version`. Ein Archiv installiert nichts: Das
+Programm in einen Ordner im Suchpfad kopieren (für das Kontextmenü `pqkeepw.exe` daneben, siehe
+[INTEGRATION.md](INTEGRATION.md)). Das Windows-Programm ist nicht signiert, SmartScreen kann beim
+ersten Start warnen ([Signaturrichtlinie](../CODE_SIGNING_POLICY.md)). Die Linux-Archive bringen weder
+Manpages noch die Fähigkeit `CAP_IPC_LOCK` mit; zum gesperrten Speicher siehe den nächsten Abschnitt.
+
 ### Gesperrter Speicher (memlock)
 
 PQKeep sperrt Geheimnisse und den Argon2id-Arbeitsspeicher im RAM, damit nichts in die
@@ -172,6 +192,26 @@ user-created keys and files untouched: there are no conffiles, and the only main
 Context menus created manually with `pqkeep integrate` remain user data and can become
 stale; remove them explicitly with the existing CLI beforehand if desired. Packaging
 never invokes integration commands automatically.
+
+### Archives (Linux and Windows)
+
+Besides the packages, releases include archives: `pqkeep-<version>-x86_64-unknown-linux-gnu.tar.gz`,
+`pqkeep-<version>-aarch64-unknown-linux-gnu.tar.gz` and `pqkeep-<version>-x86_64-pc-windows-msvc.zip`.
+They contain the program (Windows: `pqkeep.exe` and `pqkeepw.exe`), `LICENSE`, `NOTICE`,
+`LICENSES-wordlists.md` and the README. Before unpacking, verify checksum, attestation and signature as
+described in the [README](../README.md#verifying-a-release).
+
+```sh
+tar xzf pqkeep-<version>-x86_64-unknown-linux-gnu.tar.gz
+./pqkeep-<version>-x86_64-unknown-linux-gnu/pqkeep --version
+```
+
+Windows (PowerShell): `Expand-Archive pqkeep-<version>-x86_64-pc-windows-msvc.zip .`, then
+`.\pqkeep-<version>-x86_64-pc-windows-msvc\pqkeep.exe --version`. An archive installs nothing: copy the
+program into a folder on your search path (for the context menu put `pqkeepw.exe` next to it, see
+[INTEGRATION.md](INTEGRATION.md)). The Windows program is not signed, so SmartScreen may warn on the
+first start ([signing policy](../CODE_SIGNING_POLICY.md)). The Linux archives bring neither man pages nor
+the `CAP_IPC_LOCK` capability; for locked memory see the next section.
 
 ### Locked memory (memlock)
 

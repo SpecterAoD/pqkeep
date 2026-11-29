@@ -2,7 +2,8 @@
 
 **DE** | [EN](#english)
 
-Stand: 18.11.2026. Geprüft
+Stand: 18.11.2026 (die genannten Belege beziehen sich auf einen Kandidaten von `0.1.0~beta.2`;
+Erneuerung gegen die aktuelle Beta steht aus). Geprüft
 werden die CI-Kandidaten `pqkeep_<Version>_amd64.deb` und `pqkeep_<Version>_arm64.deb`; die
 Release-Pakete `pqkeep-<Version>-<Architektur>.deb` sind dieselben Dateien unter anderem Namen.
 
@@ -102,7 +103,7 @@ Linux (rolling, Kernel 6.12, glibc 2.43, 4-KiB-Seiten):
 
 ## English
 
-As of 2026-11-18. Tested are the CI candidates `pqkeep_<version>_amd64.deb` and
+As of 2026-11-18 (the evidence cited refers to a `0.1.0~beta.2` candidate; renewal against the current beta is pending). Tested are the CI candidates `pqkeep_<version>_amd64.deb` and
 `pqkeep_<version>_arm64.deb`; the release packages `pqkeep-<version>-<architecture>.deb` are the
 same files under a different name.
 

@@ -76,7 +76,7 @@ overflow handling and successful-prefix cleanup. Wiping owned fields after relea
 does not close shared-registry or stack/compiler boundaries.
 System-/Compilergrenzen bleiben: Die Maßnahmen garantieren nicht, dass
 Geheimnisse nie außerhalb des Arbeitsspeichers landen. Der Anwendungscode behält `#![forbid(unsafe_code)]`; der dokumentierte region-Provider enthält
-eine begrenzte Windows-FFI-Erweiterung. Genutzt werden `region` (Speichersperre) und `rustix`
+eine begrenzte Windows-FFI-Erweiterung. Genutzt werden [`pqkeep-region`](https://crates.io/crates/pqkeep-region) (Speichersperre; angepasste Kopie von `region`) und `rustix`
 (Linux-Prozessrechte).
 
 ## 1. Speichersperre (kein Swap)

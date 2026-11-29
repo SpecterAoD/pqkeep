@@ -29,8 +29,10 @@
 
 ## Passphrase ändern
 
-Eine eigene Funktion gibt es noch nicht. Vorgehen: neuen Schlüssel erzeugen (siehe Rotation) oder
-abwarten – ein Befehl zum Neu-Verschlüsseln der Schlüsseldatei ist als Update denkbar.
+`pqkeep rekey DATEI --out NEU` ändert den Schutz einer Schlüsseldatei, ohne Schlüssel oder
+Schlüssel-ID zu ändern. Ein bestätigter Austausch an Ort und Stelle braucht eine neue exakte
+verschlüsselte Sicherung; v2-Faktor und KDF bleiben standardmäßig gleich. Alte Kopien der
+Schlüsseldatei werden nicht widerrufen. [Anleitung und Grenzen](REKEY.md).
 
 ## Rotation und Ablauf
 
@@ -77,7 +79,10 @@ your own machine. Files and keys with a factor file (format v2) cannot be opened
 versions. The menu ("Create factor file"), the guided flows and the context menu offer it too and
 ask for it when decrypting or signing only if the file or the key requires it.
 
-**Changing the passphrase:** no dedicated command yet; create a new key (see rotation).
+**Changing the passphrase:** `pqkeep rekey FILE --out NEW` changes the protection of a key file
+without changing the key or its ID. A confirmed in-place replacement requires a new exact encrypted
+backup; the v2 factor and KDF stay the same by default. Old copies of the key file are not revoked.
+[Instructions and limits](REKEY.md).
 
 **Rotation and expiry:** keys carry a creation date but no expiry. Replace encryption keys (ML-KEM)
 roughly every 1–2 years or immediately on suspected compromise: create a new key, share the new
@@ -89,13 +94,3 @@ principle is encryption instead of deletion; PQKeep deliberately does not delete
 
 **Fingerprints:** confirm a recipient's fingerprint (`pqkeep inspect anna.pub.json`) over a second
 channel before encrypting for them.
-
-## Key file passphrase / Passphrase der Schlüsseldatei
-
-EN: `pqkeep rekey FILE --out NEW` changes protection without changing key material or identity.
-Confirmed in-place replacement requires a new exact encrypted backup. The same v2 factor and
-default KDF remain; old copies are not revoked. [Instructions and limits](REKEY.md).
-
-DE: `pqkeep rekey FILE --out NEW` ändert den Schutz ohne Schlüssel-/Identitätswechsel.
-Bestätigter Austausch braucht eine neue exakte verschlüsselte Sicherung. v2-Faktor und KDF
-bleiben standardmäßig gleich; alte Kopien werden nicht widerrufen. [Anleitung und Grenzen](REKEY.md).
