@@ -125,7 +125,12 @@ pub fn run(p: &OwnedProtection, m: &ArgMatches) -> pqkeep::Result<(Option<PathBu
 /// EN: Message with `--stdout`: stderr only so stdout stays clean.
 pub fn report_stderr(verb: &str, summary: &str, r: &Report) {
     eprintln!("{verb}: stdout");
-    eprintln!("{summary}: {} / {} / {}", r.files, r.directories, r.bytes);
+    eprintln!(
+        "{summary}: {} / {} / {}",
+        r.files(),
+        r.directories(),
+        r.bytes()
+    );
 }
 
 /// DE: `encrypt --stdin` (Text-Ausgabe). EN: `encrypt --stdin` (text output).
@@ -134,7 +139,7 @@ pub fn encrypt(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult {
     let protection = read_protection(t, lang, m)?;
     let (out, report) = run(&protection, m).map_err(|e| Failure::from_error(&e, lang))?;
     match out {
-        Some(out) => print_report(t, lang, t.msg_encrypted, &out, &report),
+        Some(out) => print_report(t, lang, t.msg_encrypted, &out, &report)?,
         None => report_stderr(t.msg_encrypted, t.msg_summary, &report),
     }
     Ok(())

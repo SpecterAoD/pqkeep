@@ -24,6 +24,9 @@ for a in "$@"; do printf '%s\037' "$a"; done >> "$d/record"
 printf '\036' >> "$d/record"
 n=$(cat "$d/next"); echo $((n+1)) > "$d/next"
 [ -f "$d/$n.out" ] && cat "$d/$n.out"
+case " $* " in *" --password "*)
+  if [ -f "$d/password-delay" ]; then sleep "$(cat "$d/password-delay")"; fi;;
+esac
 exit "$(cat "$d/$n.code" 2>/dev/null || echo 1)"
 "#;
 
@@ -87,6 +90,12 @@ impl Env {
     /// DE: Fortschrittsfenster bricht nach `secs` Sekunden ab. EN: Progress window cancels after `secs`.
     pub fn cancel_after(&self, secs: &str) {
         fs::write(self.answers.join("cancel"), secs).unwrap();
+    }
+
+    /// DE: Antwort vor Helferende liefern, um Empfaengerende zuerst zu erzwingen.
+    /// EN: Emit the answer before helper exit to force receiver-first termination.
+    pub fn delay_password_exit(&self, secs: &str) {
+        fs::write(self.answers.join("password-delay"), secs).unwrap();
     }
 
     /// DE: Was das Fortschrittsfenster über stdin erhielt. EN: What the progress window got via stdin.

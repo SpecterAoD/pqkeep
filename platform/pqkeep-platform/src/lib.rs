@@ -2,6 +2,11 @@
 //! EN: Isolated platform FFI; root retains ownership of protected secret storage.
 #![deny(unsafe_op_in_unsafe_fn)]
 
+#[cfg(windows)]
+mod pipe_windows;
+#[cfg(windows)]
+pub use pipe_windows::pipe_read_ready;
+
 mod wer;
 pub use wer::WerFlags;
 #[cfg(windows)]
@@ -30,3 +35,26 @@ pub use console_input_record::CONSOLE_INPUT_STORAGE;
 
 #[cfg(all(windows, feature = "native-input-fixture"))]
 pub mod input_fixture;
+
+#[cfg(all(windows, feature = "native-memory-fixture"))]
+pub mod memory_fixture;
+
+#[cfg(windows)]
+mod path_windows;
+#[cfg(windows)]
+pub use path_windows::{absolute_path_into, open_file_read};
+
+#[cfg(any(target_os = "linux", windows))]
+mod source_metadata;
+#[cfg(any(target_os = "linux", windows))]
+pub use source_metadata::SourceMetadata;
+
+#[cfg(target_os = "linux")]
+mod core_limits_linux;
+#[cfg(target_os = "linux")]
+pub use core_limits_linux::core_limits_disabled;
+
+#[cfg(windows)]
+mod directory_windows;
+#[cfg(windows)]
+pub use directory_windows::DirectoryRead;

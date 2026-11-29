@@ -14,10 +14,11 @@
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 
-use super::context_child::{Outcome, finish, new_tag, spawn, with_tag};
+use super::context_child::{Outcome, finish, new_tag, password_wait, spawn, with_tag};
 use super::context_dialog::Ui;
 use super::factor_ui::Ask;
 use super::io::{CliResult, Failure, code};
+use super::owned_child::{OwnedChild, WaitStatus};
 use super::signing::{SIGN_FACTOR, SIGN_PASS_NEXT, SIGN_WITH, texts};
 
 /// DE: Gewählter Signaturschlüssel. EN: Chosen signing key.
@@ -95,6 +96,7 @@ pub(super) fn two_passphrases(
 ) -> CliResult<Outcome> {
     let no_tool = || Failure::new(code::ERROR, ui.d.no_tool);
     let io = |e: std::io::Error| Failure::from_error(&e.into(), ui.lang);
+    let tag = new_tag(ui.lang)?;
     let (reader, writer) = std::io::pipe().map_err(io)?;
     let confirm = Some((ui.d.first, ui.d.second));
     let first = writer.try_clone().map_err(io)?;
@@ -105,7 +107,6 @@ pub(super) fn two_passphrases(
     // DE: Der Kindprozess liest von Anfang an mit (Codex-Befund): Ein volles Pipe-Puffer kann so
     //     kein Passwortfenster blockieren. EN: The child reads from the start (Codex finding): a
     //     full pipe buffer can thus not block a password window.
-    let tag = new_tag(ui.lang)?;
     let next = format!("--{SIGN_PASS_NEXT}");
     let mut args = with_tag(cmd, &tag);
     args.push("--passphrase-stdin");
@@ -115,22 +116,13 @@ pub(super) fn two_passphrases(
     args.extend([next.as_str(), "--"]);
     args.extend_from_slice(paths);
     let mut child = spawn(ui.lang, &args, Stdio::from(reader))?;
-    if !tool.wait().is_ok_and(|s| s.success()) {
+    let waited = password_wait(&mut tool, &mut child, ui.lang)?;
+    drop(tool);
+    if waited == WaitStatus::Failed {
         return Ok(stop(child));
     }
-    // DE: Hat der Kindprozess schon aufgegeben (z. B. ungleiche Wiederholung), entfällt das zweite
-    //     Fenster. `writer` wandert ins zweite Fenster; danach hält dieser Prozess kein Schreibende.
-    // EN: If the child already gave up (e.g. mismatching repeat), the second window is skipped.
-    //     `writer` moves into the second window; afterwards this process holds no write end.
-    if matches!(child.try_wait(), Ok(None)) {
-        let prompt = texts(ui.lang).prompt;
-        let Some((mut tool, _)) = ui.dlg.password_into(prompt, None, writer) else {
-            let _ = stop(child);
-            return Err(no_tool());
-        };
-        if !tool.wait().is_ok_and(|s| s.success()) {
-            return Ok(stop(child));
-        }
+    if second_password(ui, writer, &mut child)? == WaitStatus::Failed {
+        return Ok(stop(child));
     }
     finish(
         &ui.dlg,
@@ -142,11 +134,31 @@ pub(super) fn two_passphrases(
     )
 }
 
+/// DE: Nur bei lebendem Empfaenger; das eigene Schreibende wandert ins zweite Fenster.
+/// EN: Only for a live receiver; our write end moves into the second window.
+fn second_password(
+    ui: &Ui<'_>,
+    writer: std::io::PipeWriter,
+    child: &mut OwnedChild,
+) -> CliResult<WaitStatus> {
+    if child
+        .try_wait()
+        .map_err(|e| Failure::from_error(&e.into(), ui.lang))?
+        .is_some()
+    {
+        return Ok(WaitStatus::PeerExited);
+    }
+    let (mut tool, _) = ui
+        .dlg
+        .password_into(texts(ui.lang).prompt, None, writer)
+        .ok_or_else(|| Failure::new(code::ERROR, ui.d.no_tool))?;
+    password_wait(&mut tool, child, ui.lang)
+}
+
 /// DE: Bricht den Kindprozess vor jeder Arbeit ab (er wartete noch auf Passphrasen).
 /// EN: Stops the child before any work (it was still waiting for passphrases).
-fn stop(mut child: std::process::Child) -> Outcome {
-    let _ = child.kill();
-    let _ = child.wait();
+fn stop(child: OwnedChild) -> Outcome {
+    drop(child);
     Outcome::Cancelled { started: false }
 }
 

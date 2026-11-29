@@ -40,9 +40,9 @@ fn single_file_sizes_with_passphrase() {
         let out = dir.path().join(format!("out-{size}.bin"));
         std::fs::write(&src, &data).unwrap();
         let report = files::encrypt(&src, &enc, &protection).unwrap();
-        assert_eq!((report.files, report.bytes), (1, size as u64));
+        assert_eq!((report.files(), report.bytes()), (1, size as u64));
         let report = files::decrypt(&enc, &out, &Unlock::Passphrase(pass.as_ref())).unwrap();
-        assert_eq!(report.bytes, size as u64);
+        assert_eq!(report.bytes(), size as u64);
         assert_eq!(std::fs::read(&out).unwrap(), data, "size {size}");
     }
 }
@@ -60,14 +60,14 @@ fn directory_with_passphrase() {
     };
     let enc = dir.path().join("quelle.pqkf");
     let report = files::encrypt(&src, &enc, &protection).unwrap();
-    assert_eq!((report.files, report.directories), (5, 4));
-    assert_eq!(report.skipped, vec![]);
+    assert_eq!((report.files(), report.directories()), (5, 4));
+    assert_eq!(report.skipped(), &files::SkippedEntries::default());
 
     let out = dir.path().join("ziel");
     let back = files::decrypt(&enc, &out, &Unlock::Passphrase(pass.as_ref())).unwrap();
     assert_eq!(
-        (back.files, back.directories, back.bytes),
-        (5, 4, report.bytes)
+        (back.files(), back.directories(), back.bytes()),
+        (5, 4, report.bytes())
     );
     assert_eq!(common::read_tree(&out), common::read_tree(&src));
 }
@@ -139,7 +139,7 @@ fn empty_directory_roundtrip() {
     files::encrypt(&src, &enc, &protection).unwrap();
     let out = dir.path().join("leer-zurück");
     let report = files::decrypt(&enc, &out, &Unlock::Passphrase(pass.as_ref())).unwrap();
-    assert_eq!((report.files, report.directories), (0, 0));
+    assert_eq!((report.files(), report.directories()), (0, 0));
     assert!(out.is_dir());
     assert_eq!(common::read_tree(&out).len(), 0);
 }

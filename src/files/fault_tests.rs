@@ -112,7 +112,7 @@ fn rec007_boundary_sizes_roundtrip_without_faults() {
         for size in [0, 1, 65_535, 65_536, 65_537] {
             let case = ArchiveCase::new(v2, false, size);
             let report = case.encrypt().unwrap();
-            assert_eq!(report.bytes, size as u64);
+            assert_eq!(report.bytes(), size as u64);
             case.assert_valid(&case.root.path().join("valid"));
             assert_no_temps(case.root.path());
         }

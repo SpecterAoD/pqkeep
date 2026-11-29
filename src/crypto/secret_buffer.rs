@@ -134,6 +134,7 @@ impl ZeroizeOnDrop for SecretBuffer<char> {}
 impl ZeroizeOnDrop for SecretBuffer<usize> {}
 impl ZeroizeOnDrop for SecretBuffer<bool> {}
 impl ZeroizeOnDrop for SecretBuffer<u16> {}
+impl ZeroizeOnDrop for SecretBuffer<u32> {}
 
 impl<T: Zeroize> Zeroize for SecretBuffer<T> {
     fn zeroize(&mut self) {

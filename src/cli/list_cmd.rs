@@ -7,6 +7,7 @@ use std::path::PathBuf;
 use clap::{ArgMatches, Command, value_parser};
 use pqkeep::files::{self, EntryKind, Listing};
 use pqkeep::security::Lang;
+use pqkeep::security::output::DisclosureWriter;
 use serde_json::Value;
 
 use super::args::{base, flag, opt, path};
@@ -59,31 +60,54 @@ pub fn run(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult {
 
 fn write_text(out: &mut impl Write, listing: &Listing, lang: Lang) -> std::io::Result<()> {
     let s = texts(lang);
-    writeln!(out, "{}", s.verified)?;
-    for entry in &listing.entries {
-        let kind = match entry.kind {
-            EntryKind::File => s.file,
-            EntryKind::Directory => s.directory,
-        };
-        let size = entry.bytes.map_or_else(|| "-".into(), |v| v.to_string());
-        // DE: Namen zitieren/escapen statt als Terminal-Steuerung interpretieren.
-        // EN: Quote/escape names rather than interpreting them as terminal control.
-        let path = entry
-            .path
-            .expose()
-            .map_err(|_| std::io::Error::other("invalid protected archive path"))?;
-        writeln!(out, "{kind}\t{size}\t{path:?}")?;
+    let mut entries = listing
+        .entries()
+        .try_iter()
+        .map_err(|_| protected_output_error())?;
+    for entry in entries.by_ref() {
+        entry.path.expose().map_err(|_| protected_output_error())?;
     }
-    let r = &listing.report;
-    writeln!(
-        out,
-        "{}: {} / {} / {}",
-        super::text::texts(lang).msg_summary,
-        r.files,
-        r.directories,
-        r.bytes
-    )?;
+    entries.rewind();
+    let mut out = DisclosureWriter::new(out).map_err(|_| protected_output_error())?;
+    out.write_text(s.verified)?;
+    out.write_text("\n")?;
+    for entry in entries {
+        text_entry(&mut out, entry, s.file, s.directory)?;
+    }
+    out.write_text(super::text::texts(lang).msg_summary)?;
+    out.write_text(": ")?;
+    let r = listing.report();
+    out.write_u64(r.files())?;
+    out.write_text(" / ")?;
+    out.write_u64(r.directories())?;
+    out.write_text(" / ")?;
+    out.write_u64(r.bytes())?;
+    out.write_text("\n")?;
     out.flush()
+}
+
+fn protected_output_error() -> std::io::Error {
+    std::io::Error::other("protected listing output unavailable")
+}
+
+fn text_entry<'a, W: Write>(
+    out: &mut DisclosureWriter<'a, W>,
+    entry: &'a files::ListEntry,
+    file: &str,
+    directory: &str,
+) -> std::io::Result<()> {
+    out.write_text(match entry.kind {
+        EntryKind::File => file,
+        EntryKind::Directory => directory,
+    })?;
+    out.write_text("\t")?;
+    match entry.bytes {
+        Some(bytes) => out.write_u64(bytes)?,
+        None => out.write_text("-")?,
+    }
+    out.write_text("\t")?;
+    out.write_debug_string(entry.path.expose().map_err(|_| protected_output_error())?)?;
+    out.write_text("\n")
 }
 
 /// DE: Nur geprüfte Metadaten, keine Nutzdaten oder Absenderzusage.
@@ -94,10 +118,16 @@ pub fn run_json(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult {
         Err(error) => return super::json_out::failed("list", &error),
     };
     let source = super::files_cmd::source(m);
+    let source = files::ConfidentialText::from_os_lossy(source.as_os_str())
+        .map_err(|e| Failure::from_error(&e, lang))?;
     let mut out =
         super::secret_input::stdout_file().map_err(|e| Failure::from_error(&e.into(), lang))?;
-    super::list_json::write(&mut out, &listing, &source.to_string_lossy())
-        .map_err(|_| Failure::new(code::ERROR, "Ausgabe fehlgeschlagen / output failed"))
+    super::list_json::write(
+        &mut out,
+        &listing,
+        source.expose().map_err(|e| Failure::from_error(&e, lang))?,
+    )
+    .map_err(|_| Failure::new(code::ERROR, "Ausgabe fehlgeschlagen / output failed"))
 }
 
 /// DE: Fallible Ausgabe auch für frühe JSON-Fehler. EN: Fallible output for early JSON errors too.

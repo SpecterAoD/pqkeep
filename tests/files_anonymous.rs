@@ -141,5 +141,5 @@ fn combines_with_passphrase_signature_and_padding() {
     let (file, pass, _) = &all[2];
     assert_eq!(opens(&enc, file, pass).unwrap(), plain);
     let report = files::check(&enc, &Unlock::Passphrase(own.as_ref())).unwrap();
-    assert!(report.signer.is_some());
+    assert!(report.signer().is_some());
 }

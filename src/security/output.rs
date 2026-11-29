@@ -3,6 +3,10 @@
 
 use std::{fs::File, io};
 
+#[path = "output_metadata.rs"]
+mod metadata;
+pub use metadata::DisclosureWriter;
+
 #[cfg(any(windows, test))]
 #[path = "output_unicode.rs"]
 mod unicode;

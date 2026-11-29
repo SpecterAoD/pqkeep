@@ -123,11 +123,11 @@ fn print_line(
                 c.ok,
                 src.display(),
                 t.msg_summary,
-                r.files,
-                r.directories,
-                r.bytes
+                r.files(),
+                r.directories(),
+                r.bytes()
             );
-            super::signing::print(lang, r.signer.as_ref());
+            super::signing::print(lang, r.signer());
         }
         Err(f) => eprintln!("{}: {}: {}", c.failed, src.display(), f.message),
     }
@@ -173,8 +173,8 @@ pub fn json(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult<(Map<String, Val
         .map(|(src, r)| {
             let source = src.to_string_lossy();
             match r {
-                Ok(r) => json!({ "source": source, "ok": true, "files": r.files,
-                    "directories": r.directories, "bytes": r.bytes,
+                Ok(r) => json!({ "source": source, "ok": true, "files": r.files(),
+                    "directories": r.directories(), "bytes": r.bytes(),
                     "signer": super::files_json::signer(r) }),
                 Err(f) => json!({ "source": source, "ok": false,
                     "error": super::json_out::error(f) }),

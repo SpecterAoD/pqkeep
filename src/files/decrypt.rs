@@ -70,7 +70,7 @@ pub(super) type Source = Body<Chain<Cursor<Vec<u8>>, BufReader<File>>>;
 /// EN: Verifies the signature (if any) – call before publishing.
 pub(super) fn verify(check: Option<SignatureCheck>, report: &mut Report) -> Result<()> {
     if let Some(check) = check {
-        report.signer = Some(check.verify()?);
+        report.set_signer(check.verify()?);
     }
     Ok(())
 }
@@ -84,7 +84,7 @@ pub(super) fn open(
     unlock: &Unlock<'_>,
     signer: Option<&PublicKeyFile>,
 ) -> Result<(ArchiveReader<Source>, Content, Option<SignatureCheck>)> {
-    let mut file = BufReader::new(File::open(source)?);
+    let mut file = BufReader::new(super::native_path::open_file(source)?);
     let file_len = file.get_ref().metadata()?.len();
     // DE: Magic und Version vorab lesen und dem passenden Parser wieder voranstellen.
     // EN: Read magic and version up front and put them back in front of the matching parser.
@@ -215,6 +215,7 @@ pub(super) fn write_file<R: Read>(
     (temp, mut out): (TempOutput, crate::fsutil::OutputFile),
     check: Option<SignatureCheck>,
 ) -> Result<Report> {
+    let mut report = Report::empty()?;
     let size = entry.size();
     archive.copy_file(size, &mut out)?;
     if archive.next_entry()?.is_some() {
@@ -222,11 +223,7 @@ pub(super) fn write_file<R: Read>(
     }
     finish_file(out)?;
     archive.finish()?;
-    let mut report = Report {
-        files: 1,
-        bytes: size,
-        ..Report::default()
-    };
+    report.add_file(size)?;
     verify(check, &mut report)?;
     temp.publish()?;
     Ok(report)
@@ -254,7 +251,7 @@ pub(super) fn fill_dir<R: Read>(
     mut each: impl FnMut(&str, bool) -> Result<()>,
 ) -> Result<Report> {
     let mut seen = PathSet::default();
-    let mut report = Report::default();
+    let mut report = Report::empty()?;
     while let Some(entry) = archive.next_entry()? {
         let path = entry.path()?.expose()?;
         let parts = paths::components(path)?;
@@ -264,11 +261,10 @@ pub(super) fn fill_dir<R: Read>(
             let mut out = output::create_file(root, parts)?;
             archive.copy_file(entry.size(), &mut out)?;
             finish_file(out)?;
-            report.files += 1;
-            report.bytes += entry.size();
+            report.add_file(entry.size())?;
         } else {
             output::create_dir(root, parts)?;
-            report.directories += 1;
+            report.add_directory()?;
         }
     }
     archive.finish()?;

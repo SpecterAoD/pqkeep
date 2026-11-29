@@ -53,7 +53,7 @@ fn padded_stream_size_follows_padme_and_hides_small_differences() {
         let out = dir.path().join(format!("s{len}.bin"));
         files::decrypt(&enc, &out, &unlock).unwrap();
         assert_eq!(std::fs::read(&out).unwrap(), plain);
-        assert_eq!(files::check(&enc, &unlock).unwrap().bytes, len as u64);
+        assert_eq!(files::check(&enc, &unlock).unwrap().bytes(), len as u64);
     }
     // DE: 1001 und 1050 Byte liegen in derselben PADMÉ-Stufe (1088). EN: same PADMÉ bucket.
     assert_eq!(sizes[0], sizes[1]);

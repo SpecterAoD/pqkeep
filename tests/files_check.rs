@@ -41,7 +41,7 @@ fn v1_file_and_directory_pass_and_nothing_is_written() {
     let before = listing(&w.work);
     let unlock = Unlock::Passphrase(pass.as_ref());
     let report = files::check(&enc, &unlock).unwrap();
-    assert_eq!((report.files, report.bytes), (1, CONTENT.len() as u64));
+    assert_eq!((report.files(), report.bytes()), (1, CONTENT.len() as u64));
     let decrypted = files::decrypt(&enc_dir, &w.dir.path().join("zurueck"), &unlock).unwrap();
     let checked = files::check(&enc_dir, &unlock).unwrap();
     assert_eq!(checked, decrypted);
@@ -79,7 +79,7 @@ fn v2_factor_and_several_recipients() {
         factor: &f,
     };
     for unlock in [with_factor, Unlock::Key(&anna_key), Unlock::Key(&ben_key)] {
-        assert_eq!(files::check(&enc, &unlock).unwrap().files, 1);
+        assert_eq!(files::check(&enc, &unlock).unwrap().files(), 1);
     }
     let without = files::check(&enc, &Unlock::Passphrase(pass.as_ref())).unwrap_err();
     assert_eq!(

@@ -1,5 +1,57 @@
 # MASTER-PROJEKT-SPEZIFIKATION v2.23: PQKeep (Core, CLI & API)
 
+> R7/R8-Arbeitsstand (#147, gemeinsamer PR #355): Geprüfte Absenderidentität wird
+> fallibel in gesperrtem Speicher gehalten; Rust-API `SignedBy::key_id()` statt
+> öffentlichem Vec-Feld, `try_duplicate()` statt `Clone`; `Report` ohne `Clone`.
+> CLI-/JSON-/Formatverträge bleiben erhalten. Teilbehebung, kein Gesamtabschluss;
+> Finale Prozess-/Helper- und übrige Metadatenabnahme weiter offen.
+> Details: [vertrauliche Absenderidentität](security/CONFIDENTIAL_SENDER_IDENTITY.md).
+
+> R8-Berichtsrecord: Zähler, Rechenscratch und Skip-/Absenderpräsenz gemeinsam vor
+> Befüllung sperren. `Report::empty()`/`with_counts()` sind fallibel; Felder durch
+> `files()`/`directories()`/`bytes()`/`skipped()`/`signer()` ersetzen, kein `Default`.
+> Bericht vor Produzentenausgabe vorbereiten; Speicherverweigerung ist ein Fehler.
+> Gewöhnliche CLI-/JSON-/Transportpuffer bleiben offen. [Nachweise und Migration](security/PROTECTED_REPORT_VALIDATION.md).
+
+> R8-Listing-JSON: Tatsächlichen Borrow-Cursor, Zahlen-/Escape-/Ausgabestatus vor
+> privater Befüllung sperren; keine gewöhnlichen Summary-/Value-/Serialize-
+> Records in diesem erfolgreichen Aufrufer. Quelle direkt gesperrt verlustbehaftet
+> konvertieren. Übrige CLI-/API-Pfade bleiben offen; [Umfang und Abnahme](security/PROTECTED_LIST_OUTPUT_VALIDATION.md).
+
+> R8-Originalname: Den behaltenen obersten Ordnernamen samt Praesenz vor
+> Archivzugriff gemeinsam sperren; keine gewoehnliche Option<String>-Kopie.
+> Zielpfad-/Temp-/Cleanup-Owner bleiben offen; [Nachweise und Grenzen](security/PROTECTED_ORIGINAL_NAME_VALIDATION.md).
+
+> R8-Listing-Owner: Sammlung, Bericht und kumuliertes Pfadbytebudget samt
+> Rechenscratch vor Quellzugriff gemeinsam sperren. Fallible `Listing::empty()`/
+> `from_parts()` und ausdrueckliche `entries()`/`report()`-Borrows ersetzen
+> oeffentliche Felder; [Migration und offene Abnahme](security/PROTECTED_LISTING_VALIDATION.md).
+
+> R8-Listing-Text: Gleichen gesperrten Cursor/Encoder nutzen, Zahlen direkt kodieren;
+> private Debug-Expansionsarrays durch öffentliche Build-Unicodebereiche und
+> gesperrten konkreten Zeicheniterator/Hex-Scratch ersetzen. Bisherige Textbytes
+> erhalten; [Nachweise und native Abnahme](security/PROTECTED_LIST_TEXT_VALIDATION.md).
+
+> R8-Folgebaustein in PR355: Verborgener Signierschlüssel-Aufbau, Kodierung und
+> Verifikation verwenden vorab gesperrte Arbeitsflächen einschließlich Identitäts-
+> matrix und SHAKE128-Scratch; keine gewöhnlichen Signature-/Cache-Kopien in
+> diesen Pfaden. Umsetzung im gemeinsamen Draft, finale native Abnahme noch offen.
+> [Prüfumfang und Grenzen](security/HIDDEN_SIGNATURE_VALIDATION.md).
+
+> R8-Framing in PR355: Private Trailer-/Signaturnachricht-Bytes direkt in vorab
+> gesperrte SecretBytes kodieren; laufende STREAM-/Rückhalte-Zähler vor Klartext-
+> eingang sperren und vor Freigabe löschen. Rust-API `format_v4::trailer` liefert
+> jetzt `Result<SecretBytes>`; mit `?` behandeln und Bytes mit `expose()` ausleihen.
+> Wire-Format unverändert; Berichte/Transport und weitere R7/R8-Pfade bleiben offen.
+> [Umfang und API-Migration](security/CONFIDENTIAL_FRAMING_VALIDATION.md).
+
+> R8-Sperrregister in PR355: Getrennte Kontroll-/Node-Arenen vor Adress- und
+> Referenzeintritt sperren; Wachstum zwischen gesperrten Zielen, Wipe vor Unlock.
+> Keine gewöhnlichen BTree-Records und keine rekursive Secret-Sperre im Bootstrap.
+> Root-forbid erhalten; zwei unsafe Send/Sync-Impls entfallen. Eng geprüfte reine
+> Windows-Testabfrage getrennt vom Produktionsfeature. Gesamtabnahme noch offen.
+> [Registervertrag und Prüfumfang](security/LOCK_REGISTRY_VALIDATION.md).
+
 > **English translation:** [`SPEC.en.md`](SPEC.en.md) – beide Fassungen werden im selben Pull Request gemeinsam geändert; bei Widersprüchen gilt bis zur Korrektur die deutsche. / Both versions are changed together in the same pull request; in case of contradiction the German one applies until fixed.
 
 > Änderung v2.19 (22.11.2026, Eigentümerauftrag zur autonomen Sicherheitsbehebung bis main): Secret-Speicher einschließlich KDF-/HKDF-Arbeitspuffern zwingend sperren; Fehler statt ungesperrtem Fallback, begrenzte Eingaben und sichere Freigabe. Keine Änderung von Format-/Ableitungsbytes. Details: [LOCKED_SECRETS.md](security/LOCKED_SECRETS.md).
@@ -543,3 +595,56 @@ Sponge-Konvertierungsarrays oder neuen unsafe-Casts. Auf ARM kann diese geschüt
 Variante Hardwarebeschleunigung kosten. KEM-PKE nutzt ebenfalls vollständig geliehene vorab gesperrte Operationsflächen,
 einschließlich vertraulichem internem Vergleichs-Chiffrat. Native Abnahme und
 DSA-/AES-/Argon2-Nachweise bleiben offen; kein R6-Gesamtabschluss.
+
+R7/R8-Arbeitsstand: Native Konvertierung der Archiv-/Quelldatei-Leseeingänge
+verwendet vor Befüllung gesperrte UTF8-/UTF16-Ziele. Root-forbid bleibt erhalten;
+notwendige native Windows-Aufrufe bleiben im schmalen Plattformadapter. Übrige
+Traversal-/Ziel-/Temppfad- und Prozess-/Helper-Lücken bleiben offen; siehe
+[Nativer Pfadumfang](security/NATIVE_PATH_VALIDATION.md).
+
+R7/R8-Arbeitsstand: Tatsächliche Quellsammler und Archivschreiber verwenden vorab
+gesperrte Quelleinträge, Belegung, Sortierindizes und Iteratorzustände. Fallibles
+Wachstum kopiert nur zwischen gesperrten Zielen; stabile Reihenfolge ohne
+gewöhnlichen Record-Sortierscratch. Native Traversierung, Skip-/FS-Zwischenwerte
+und übrige R7/R8-Flächen bleiben offen; siehe
+[Quellsammlung](security/SOURCE_RECORD_VALIDATION.md).
+
+DE: R7/R8 Top-Level-Namensprüfung verwendet denselben geschützten PathSet wie der
+Archivleser. Öffentliche Buildzeit-Unicode-Tabelle ersetzt private Laufzeit-
+Expansionsarrays; Originalnamen/Wire erhalten, Sigma-Konflikte bereits beim
+Schreiben abweisen. Details: security/CONFIDENTIAL_NAME_FOLDING.md.
+
+DE: R7/R8-Quellsammlung erfasst native Metadaten direkt in vorab gesperrten
+libc-/SDK-Records, ohne privaten std::fs::Metadata-Rückgabewert. No-Follow-
+Semantik und Windows-Reparse-/Sharing-Vertrag bleiben explizit. Lokale/native
+Vollabnahme offen; security/SOURCE_METADATA_VALIDATION.md beschreibt die Grenze.
+
+DE: R7-Linux-CLI setzt/prüft Core-Limits und Dumpable vor argv-/Secret-Eintritt
+zwingend. Native Core-Rücklesung ist fallibel, unbekannte/verweigerte Abfragen
+bestätigen keine Fähigkeit; statischer zweisprachiger Startfehler statt Panic.
+Windows-/Host-/Helper-Abnahme offen: security/LINUX_STARTUP_CAPABILITY.md.
+
+
+DE: R8-Skip-Records verwenden eine vor Befüllung gesperrte Arena samt Wachstum und konkretem Iterator statt Vec<Skipped>/String. path()/reason()/try_iter() sind fallible Borrow-APIs; Debug von Skipped/Report bleibt redigiert. Verlustbehaftete OS-Namen direkt gesperrt konvertieren, unter Windows auch den konkreten UTF16-Iterator vor Nutzung sperren. Aktuelle Grenzen und Abnahme: security/SKIPPED_RECORD_VALIDATION.md.
+EN: Protected skipped-record retention and explicit fallible disclosure; file/CLI compatibility and all remaining R7/R8 obligations remain required.
+
+
+DE: Linux-Quelltraversierung verwendet vorhandenes rustix::RawDir mit vorab gesperrtem Caller-Puffer, tatsächlichem Iterator/Record, Namens-/Permutations-/Sortierarena und Cursor. Keine gewöhnlichen read_dir-/DirEntry-/file_name-/PathBuf-Traversierungscontainer in diesem Linux-Pfad. Borrowed native Pfade und bounded depth-first Rekursion erhalten Reihenfolge und Skip-Semantik. Keine eigene neue unsafe-Grenze; Windows-Traversierung und Quelle-Race338 bleiben offen. Abnahme: security/LINUX_DIRECTORY_VALIDATION.md.
+EN: Actual Linux source traversal in protected storage; remaining platform, output/report/helper/host contracts remain required.
+
+
+DE: Für die folgende Windows-Quelltraversierung steht ein direkter synchroner NT-Verzeichniscaller mit vorab gesperrtem tatsächlichem SDK-Status-/Ausgabespeicher in Prüfung. Private Handle-Konstruktion verbietet fremde/asynchrone Handles; Teilantworten/Overflow nicht als EOF akzeptieren. Produktionswalker noch nicht migriert; kein Gesamtabschluss. Scope/Abnahme: security/WINDOWS_DIRECTORY_CALLER_VALIDATION.md.
+EN: Native fixtures and full Windows production traversal acceptance remain required.
+
+DE: Folgeimplementierung bindet den geschützten NT-Caller im produktiven Windows-Walker an. Native Namens-/Sortierarenen, UTF16-Pfade und direkt gesperrte WTF8-Schlüssel erhalten std-Reihenfolge einschließlich einzelner Surrogate; direkte fallible Quellslot-Kopien ohne PathBuf-Zwischencontainer. Gemeinsamer Linux-/Windows-Walker erhält Skip-/Tiefengrenzen. Geprüfte NT-Recordgrenzen und Verbatim-Pfadaufbau ohne Root-unsafe. Tatsächliche Abnahme und verbleibende Grenzen: security/WINDOWS_TRAVERSAL_VALIDATION.md.
+EN: Production traversal implementation; full native acceptance and remaining R7/R8 contracts still required.
+
+DE: R7/P5-Folgeimplementierung haelt eigene Dialog-/Passwort-/Empfaengerkinder
+bis zum Einsammeln unter einem Drop-Guard. Fehler/Unwind verlassen keine eigenen
+laufenden Kinder; Passwortfenster pruefen das Empfaengerende und haben15 Minuten
+Eingabefrist. Eigene Pipe-Lesethreads werden bei Abbruch gestoppt/eingesammelt;
+EOF-Drain nach Kindende hat fuenf Sekunden Frist je Reader. IO-/Threadfehler
+werden keine erfolgreichen leeren Ausgaben. Eng begrenzte Windows-Bereitschafts-
+FFI und tatsaechliche Abnahme: security/CHILD_LIFECYCLE_VALIDATION.md.
+EN: Verified native helper memory, full process/host policy and protected context
+output retention remain required in the same joint PR; no overall R7/R8 closure.

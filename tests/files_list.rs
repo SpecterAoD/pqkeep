@@ -53,7 +53,7 @@ fn factor_checks(
     assert_eq!(
         files::list(enc, &pass_unlock(pass, Some(factor)))
             .unwrap()
-            .entries[0]
+            .entries()[0]
             .path
             .expose()
             .unwrap(),
@@ -85,10 +85,10 @@ fn v1_and_v2_directory_metadata_matches_extraction_and_check_without_writes() {
         let unlock = pass_unlock(&pass, factor);
         let before = common::read_tree(w.dir.path());
         let listed = files::list(&enc, &unlock).unwrap();
-        assert_eq!(listed.report, files::check(&enc, &unlock).unwrap());
+        assert_eq!(*listed.report(), files::check(&enc, &unlock).unwrap());
         assert_eq!(listed, files::list(&enc, &unlock).unwrap());
         let actual = listed
-            .entries
+            .entries()
             .into_iter()
             .map(|e| {
                 assert_eq!(e.kind == EntryKind::File, e.bytes.is_some());
@@ -127,7 +127,7 @@ fn all_kem_accesses_and_factor_errors_follow_existing_unlock_rules() {
             assert_eq!(
                 files::list(&enc, &Unlock::Key(&secret))
                     .unwrap()
-                    .entries
+                    .entries()
                     .len(),
                 1
             );

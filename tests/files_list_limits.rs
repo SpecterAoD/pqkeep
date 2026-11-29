@@ -32,14 +32,14 @@ fn ten_thousand_entries_are_valid_but_the_next_is_listing_only_error() {
     build(&key, Content::Directory, &valid, &enc);
     let unlock = Unlock::Key(&key.unlocked);
     assert_eq!(
-        files::list(&enc, &unlock).unwrap().entries.len(),
+        files::list(&enc, &unlock).unwrap().entries().len(),
         MAX_LIST_ENTRIES
     );
     raw.extend(dir_entry("extra"));
     raw.extend(end(MAX_LIST_ENTRIES as u64 + 1));
     build(&key, Content::Directory, &raw, &enc);
     expect_limit(&files::list(&enc, &unlock));
-    assert_eq!(files::check(&enc, &unlock).unwrap().directories, 10_001);
+    assert_eq!(files::check(&enc, &unlock).unwrap().directories(), 10_001);
     assert_eq!(common::dir_names(dir.path()), ["input.pqkf"]);
 }
 
@@ -65,13 +65,13 @@ fn sixteen_mib_path_bytes_are_valid_but_one_more_byte_is_rejected() {
     valid.extend(end(count as u64));
     build(&key, Content::Directory, &valid, &enc);
     let unlock = Unlock::Key(&key.unlocked);
-    assert_eq!(files::list(&enc, &unlock).unwrap().entries.len(), count);
+    assert_eq!(files::list(&enc, &unlock).unwrap().entries().len(), count);
     raw.extend(dir_entry("x"));
     raw.extend(end(count as u64 + 1));
     build(&key, Content::Directory, &raw, &enc);
     expect_limit(&files::list(&enc, &unlock));
     assert_eq!(
-        files::check(&enc, &unlock).unwrap().directories,
+        files::check(&enc, &unlock).unwrap().directories(),
         count as u64 + 1
     );
 }
@@ -83,6 +83,6 @@ fn empty_directory_is_a_valid_empty_listing() {
     let enc = dir.path().join("empty.pqkf");
     build(&key, Content::Directory, &end(0), &enc);
     let listing = files::list(&enc, &Unlock::Key(&key.unlocked)).unwrap();
-    assert!(listing.entries.is_empty());
-    assert_eq!(listing.report, files::Report::default());
+    assert!(listing.entries().is_empty());
+    assert_eq!(*listing.report(), files::Report::empty().unwrap());
 }

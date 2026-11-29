@@ -138,3 +138,42 @@ DE: Aktueller R6-Gesamtstand: [Provider-Abnahmematrix](PROVIDER_LIFETIME_VALIDAT
 Frühere OPEN-/Teilnachweise hier sind historische Zwischenstände.
 EN: The current complete matrix supersedes earlier scoped provider status,
 without asserting complete R7/R8 or whole-issue147 remediation.
+
+## Current joint traversal follow-up / Aktuelle gemeinsame Traversierungsnacharbeit
+
+DE: Linux-native Traversierung8ca6fb7 und Windows-NT-Caller aae9a sind getrennt
+nativ abgenommen. Der produktive gemeinsame Linux-/Windows-Walker mit
+geschützten nativen Namensarenen, WTF8-Schlüsseln, NT-Parser und direkten
+Quellslot-Kopien wird in WINDOWS_TRAVERSAL_VALIDATION.md separat abgenommen.
+EN: Do not infer whole M1/M2/M3 closure from directory enumeration. Top-level
+std::Path component scanning, API/CLI-owned ingress, output/temporary/original
+paths, cleanup/identity/handle records and report/transport remain in scope.
+
+DE: Der vollständige Report-Record hält Zähler, Rechenscratch und konkrete Skip-/
+Absenderpräsenz vor Befüllung gemeinsam gesperrt. Fallible Konstruktion vor Ausgabe;
+explizite Getter statt öffentlicher Felder/Default. CLI-Kontext, gewöhnliche Summary-/
+Value-/Format-/Transportpuffer bleiben offen; geschützte Quelle ersetzt keinen
+geschützten Empfänger. Nachweise: [Report](PROTECTED_REPORT_VALIDATION.md).
+EN: The complete report record prelocks counts, arithmetic scratch and actual
+skip/sender presence before population. Fallible construction precedes output;
+explicit getters replace public fields/Default. CLI context and ordinary Summary,
+Value, formatting and transport buffers remain open; protecting a source does
+not protect its recipient. See [report evidence](PROTECTED_REPORT_VALIDATION.md).
+
+DE: Erfolgreiches Listing-JSON verwendet nun den vorab gesperrten tatsächlichen
+Borrow-Cursor sowie Zahlen-/Escape-/Ausgabestatus statt gewöhnlicher Summary-/
+Serialize-Records und privatem itoa-/Escape-Scratch. Quellname direkt geschützt
+verlustbehaftet konvertieren; gemeinsamer R7/R8-Draft, native Abnahme ausstehend.
+EN: Successful listing JSON borrows protected records directly through a prelocked
+cursor and encoder, with no ordinary result collection. Text/other CLI/API paths
+and outer listing ownership remain open; [scope](PROTECTED_LIST_OUTPUT_VALIDATION.md).
+Source-race338 and complete process/helper/host contracts remain open.
+
+
+DE: Listing-Text und JSON an595112a nativ in beiden Konfigurationen auf allen
+vier Plattformen abgenommen. Der aeussere Listing-Owner samt kumuliertem
+Pfadbudget wird im gleichen Draft weiter migriert; Umsetzung und native
+Abnahme unterscheiden, siehe PROTECTED_LISTING_VALIDATION.
+EN: Protect collection/report presence and budget before actual list source
+ingress. Explicit fallible Rust API migration; other M3/M5/M7 and P2-P5 rows
+remain open, no whole R7/R8 completion or partial Main merge.

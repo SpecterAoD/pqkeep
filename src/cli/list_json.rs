@@ -1,77 +1,66 @@
-//! DE: Geprüfte Pfade als Borrowed Views direkt serialisieren, ohne Value-Kopien.
-//! EN: Serialize verified paths as borrowed views directly, without Value copies.
-
-use pqkeep::files::{EntryKind, ListEntry, Listing};
-use serde::{Serialize, Serializer, ser::SerializeSeq};
+//! DE: Geprüfte Metadaten ohne gewöhnliche Summary-/Value-/Zahlen-/Escape-Records ausgeben.
+//! EN: Disclose verified metadata without ordinary summary/value/number/escape records.
+use pqkeep::{
+    files::{EntryKind, ListEntry, Listing, Report},
+    security::output::DisclosureWriter,
+};
 use std::io::{self, Write};
 
-struct Entries<'a>(&'a [ListEntry]);
-
-#[derive(Serialize)]
-struct Entry<'a> {
-    bytes: Option<u64>,
-    kind: &'static str,
-    path: &'a str,
+fn unavailable() -> io::Error {
+    io::Error::other("protected listing output unavailable")
 }
 
-impl Serialize for Entries<'_> {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        let mut sequence = serializer.serialize_seq(Some(self.0.len()))?;
-        for entry in self.0 {
-            let path = entry
-                .path
-                .expose()
-                .map_err(|_| serde::ser::Error::custom("invalid protected archive path"))?;
-            let kind = match entry.kind {
-                EntryKind::File => "file",
-                EntryKind::Directory => "directory",
-            };
-            sequence.serialize_element(&Entry {
-                bytes: entry.bytes,
-                kind,
-                path,
-            })?;
-        }
-        sequence.end()
+fn entry<W: Write>(out: &mut DisclosureWriter<'_, W>, entry: &ListEntry) -> io::Result<()> {
+    out.write_text("{\"bytes\":")?;
+    match entry.bytes {
+        Some(bytes) => out.write_u64(bytes)?,
+        None => out.write_text("null")?,
     }
+    out.write_text(",\"kind\":")?;
+    out.write_json_string(match entry.kind {
+        EntryKind::File => "file",
+        EntryKind::Directory => "directory",
+    })?;
+    out.write_text(",\"path\":")?;
+    out.write_json_string(entry.path.expose().map_err(|_| unavailable())?)?;
+    out.write_text("}")
 }
 
-#[derive(Serialize)]
-struct Summary {
-    bytes: u64,
-    directories: u64,
-    files: u64,
-}
-
-#[derive(Serialize)]
-struct Envelope<'a> {
-    authentication: &'static str,
-    command: &'static str,
-    entries: Entries<'a>,
-    exit_code: u8,
-    ok: bool,
-    schema: &'static str,
-    source: &'a str,
-    summary: Summary,
+fn summary<W: Write>(out: &mut DisclosureWriter<'_, W>, report: &Report) -> io::Result<()> {
+    out.write_text("{\"bytes\":")?;
+    out.write_u64(report.bytes())?;
+    out.write_text(",\"directories\":")?;
+    out.write_u64(report.directories())?;
+    out.write_text(",\"files\":")?;
+    out.write_u64(report.files())?;
+    out.write_text("}")
 }
 
 pub(super) fn write(out: &mut impl Write, listing: &Listing, source: &str) -> io::Result<()> {
-    let report = &listing.report;
-    let envelope = Envelope {
-        authentication: "container_integrity",
-        command: "list",
-        entries: Entries(&listing.entries),
-        exit_code: 0,
-        ok: true,
-        schema: super::list_cmd::SCHEMA,
-        source,
-        summary: Summary {
-            bytes: report.bytes,
-            directories: report.directories,
-            files: report.files,
-        },
-    };
-    serde_json::to_writer(&mut *out, &envelope).map_err(io::Error::other)?;
-    out.write_all(b"\n")?;
+    // DE: Cursor und Encoder vor Ausgabe sperren, alle Pfad-Borrows vorab prüfen.
+    // EN: Lock cursor/encoder before output and validate every path borrow first.
+    let mut entries = listing.entries().try_iter().map_err(|_| unavailable())?;
+    for entry in entries.by_ref() {
+        entry.path.expose().map_err(|_| unavailable())?;
+    }
+    entries.rewind();
+    let mut out = DisclosureWriter::new(out).map_err(|_| unavailable())?;
+    out.write_text(
+        "{\"authentication\":\"container_integrity\",\"command\":\"list\",\"entries\":[",
+    )?;
+    if let Some(first) = entries.next() {
+        entry(&mut out, first)?;
+        for item in entries {
+            out.write_text(",")?;
+            entry(&mut out, item)?;
+        }
+    }
+    out.write_text("],\"exit_code\":0,\"ok\":true,\"schema\":")?;
+    out.write_json_string(super::list_cmd::SCHEMA)?;
+    out.write_text(",\"source\":")?;
+    out.write_json_string(source)?;
+    out.write_text(",\"summary\":")?;
+    summary(&mut out, listing.report())?;
+    out.write_text("}\n")?;
     out.flush()
 }

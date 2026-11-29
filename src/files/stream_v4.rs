@@ -41,6 +41,8 @@ pub fn encrypt_stream<W: Write>(
     signer: Option<&UnlockedKey>,
     options: EncryptOptions,
 ) -> Result<Report> {
+    let mut report = Report::empty()?;
+    report.add_file(0)?;
     if let Some(key) = signer {
         check_signing_key(key)?;
     }
@@ -63,7 +65,6 @@ pub fn encrypt_stream<W: Write>(
         enc.start_hash()?;
     }
     let mut buf = SecretBytes::zeroed(CHUNK_SIZE)?;
-    let mut total = 0u64;
     loop {
         let n = match source.read(buf.expose_mut()) {
             Ok(0) => break,
@@ -72,7 +73,7 @@ pub fn encrypt_stream<W: Write>(
             Err(e) => return Err(e.into()),
         };
         enc.push(&buf.expose()[..n])?;
-        total = total.checked_add(n as u64).ok_or(Error::Crypto)?;
+        report.add_bytes(n as u64)?;
     }
     let tail = TailWrite {
         padded: options.pad,
@@ -85,11 +86,7 @@ pub fn encrypt_stream<W: Write>(
         _ => body.into_inner(),
     };
     out.flush()?;
-    Ok(Report {
-        files: 1,
-        bytes: total,
-        ..Report::default()
-    })
+    Ok(report)
 }
 
 /// DE: Signaturschlüssel für den verborgenen Absender; `hide_sender` ohne Schlüssel ist ein Fehler.
@@ -134,6 +131,7 @@ pub(super) fn extract<R: Read>(
     target: &Path,
     check: Option<SignatureCheck>,
 ) -> Result<Report> {
+    let mut report = Report::empty()?;
     let (temp, file) = TempOutput::file(target)?;
     let mut out = file;
     let (bytes, written) = copy_payload(dec, &mut out, &tail)?;
@@ -142,11 +140,7 @@ pub(super) fn extract<R: Read>(
         out.set_len(bytes)?;
     }
     finish_file(out)?;
-    let mut report = Report {
-        files: 1,
-        bytes,
-        ..Report::default()
-    };
+    report.add_file(bytes)?;
     verify(check, &mut report)?;
     temp.publish()?;
     Ok(report)

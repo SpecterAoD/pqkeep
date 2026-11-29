@@ -1,5 +1,57 @@
 # MASTER PROJECT SPECIFICATION v2.23: PQKeep (Core, CLI & API) – English translation
 
+> R7/R8 work in progress (#147, joint PR #355): verified sender identities use
+> fallible locked ownership. Rust API: `SignedBy::key_id()` replaces the public
+> Vec field, `try_duplicate()` replaces `Clone`; `Report` no longer implements `Clone`.
+> CLI/JSON/format contracts remain unchanged. Partial remediation only; final
+> process/helper and other metadata acceptance remains open. See
+> [confidential sender identity](security/CONFIDENTIAL_SENDER_IDENTITY.md).
+
+> R8 report record: prelock counts, arithmetic scratch and skip/sender presence
+> together before population. `Report::empty()`/`with_counts()` are fallible;
+> replace fields with `files()`/`directories()`/`bytes()`/`skipped()`/`signer()`;
+> no `Default`. Prepare the report before producer output; lock refusal is an error.
+> Ordinary CLI/JSON/transport buffers remain open. [Evidence and migration](security/PROTECTED_REPORT_VALIDATION.md).
+
+> R8 listing JSON: prelock actual borrow cursor, number/escape/output state before
+> private population; no ordinary Summary/Value/Serialize records in this success
+> caller. Convert the source lossily directly into protected storage. Other
+> CLI/API paths remain open; [scope and acceptance](security/PROTECTED_LIST_OUTPUT_VALIDATION.md).
+
+> R8 original name: prelock retained top-level directory name and presence
+> together before archive access; remove ordinary Option<String> retention.
+> Target/temp/cleanup owners remain open; [evidence and limits](security/PROTECTED_ORIGINAL_NAME_VALIDATION.md).
+
+> R8 listing owner: prelock collection/report presence and cumulative path-byte
+> budget plus arithmetic scratch before source access. Fallible `Listing::empty()`/
+> `from_parts()` and explicit `entries()`/`report()` borrows replace public fields;
+> [migration and pending acceptance](security/PROTECTED_LISTING_VALIDATION.md).
+
+> R8 listing text: use the same prelocked cursor/encoder and direct number encoding;
+> replace private debug expansion arrays with public build Unicode ranges and a
+> prelocked actual character iterator/hex scratch. Preserve existing text bytes;
+> [evidence and native acceptance](security/PROTECTED_LIST_TEXT_VALIDATION.md).
+
+> R8 follow-up in PR355: hidden signing-key construction, encoding and verification
+> use prelocked workspaces including identity-derived matrices and SHAKE128 scratch,
+> without ordinary Signature/cache copies in these paths. Implemented in the joint draft;
+> final joint native acceptance remains pending. See
+> [validation scope and limits](security/HIDDEN_SIGNATURE_VALIDATION.md).
+
+> R8 framing in PR355: encode private trailer/signature-message bytes directly
+> into prelocked SecretBytes; lock retained STREAM/holdback counters before plaintext
+> ingress and wipe before release. Rust API `format_v4::trailer` now returns
+> `Result<SecretBytes>`; propagate with `?` and borrow bytes through `expose()`.
+> Wire format unchanged; reports/transport and other R7/R8 paths remain open.
+> [Scope and API migration](security/CONFIDENTIAL_FRAMING_VALIDATION.md).
+
+> R8 lock registry in PR355: separate control/node arenas locked before address/
+> reference ingress; growth between locked targets, wipe before unlock. No ordinary
+> BTree records or recursive secret-lock bootstrap. Preserve root forbid; remove
+> two unsafe Send/Sync impls. Narrow reviewed read-only Windows test observer is
+> separate from production features. Final acceptance remains pending.
+> [Registry contract and validation scope](security/LOCK_REGISTRY_VALIDATION.md).
+
 > **Translation note:** This is the English translation of [`SPEC.md`](SPEC.md) (German), version
 > 2.22. Both versions are maintained together; every change to one is made to the other in the
 > same pull request. If they ever contradict each other, the German version applies until the
@@ -537,3 +589,56 @@ without private return values. No private sponge conversion arrays or new unsafe
 casts. This protected mode may lose ARM SHA3 acceleration. KEM PKE also uses complete
 borrowed prelocked operation storage, including confidential recomputed candidate
 ciphertext. Native acceptance and DSA/AES/Argon2 proofs stay open; no full R6 closure.
+
+R7/R8 work in progress: actual archive/source read ingress converts native paths
+into prelocked UTF8/UTF16 destinations. Root forbid remains; necessary native
+Windows calls stay in the narrow platform adapter. Other traversal/target/temp
+paths and process/helper gaps remain open; see
+[native path scope](security/NATIVE_PATH_VALIDATION.md).
+
+R7/R8 work in progress: actual source collectors and archive writers use prelocked
+source records, occupancy, sort indices and iterator state. Fallible growth copies
+only between protected targets; stable ordering without ordinary record sorting
+scratch. Native traversal, skip/filesystem intermediates and other R7/R8 gaps
+remain open; see [source collection](security/SOURCE_RECORD_VALIDATION.md).
+
+EN: R7/R8 top-level names share the protected archive-reader PathSet. A public
+build-time Unicode table replaces private runtime expansion arrays; original
+name/wire bytes stay intact, sigma conflicts are rejected before writing.
+See security/CONFIDENTIAL_NAME_FOLDING.md.
+
+EN: R7/R8 source collection captures native metadata directly in prelocked
+libc/SDK records without private std::fs::Metadata return values. No-follow and
+Windows reparse/sharing semantics stay explicit. Full local/native acceptance
+pending; see security/SOURCE_METADATA_VALIDATION.md for the actual boundary.
+
+EN: R7 Linux CLI must establish/read back core limits and dumpability before
+argv/secret ingress. Native core readback is fallible; unknown/refused queries
+confirm no capability. Static bilingual startup failure replaces panic.
+Windows/host/helper acceptance remains open: security/LINUX_STARTUP_CAPABILITY.md.
+
+
+EN: R8 skipped records use a prelocked arena, growth state and concrete iterator instead of Vec<Skipped>/String. path()/reason()/try_iter() are fallible borrow APIs; Skipped/Report Debug is redacted. Lossy OS-name conversion writes directly to locked output, including prelocked concrete Windows UTF16 iterator state. Scope and acceptance: security/SKIPPED_RECORD_VALIDATION.md.
+DE: Gesperrte Skip-Retention und explizite fallible Ausgabe; übrige R7/R8-Verträge bleiben erforderlich.
+
+
+EN: Linux source traversal reuses rustix::RawDir with prelocked caller buffer, actual iterator/record, name/permutation/sort arenas and cursor. Its actual Linux path no longer uses ordinary read_dir/DirEntry/file_name/PathBuf traversal containers. Borrow native paths and retain bounded depth-first ordering/skip behavior. No new own unsafe boundary; Windows traversal and full source-race338 remain open. Acceptance: security/LINUX_DIRECTORY_VALIDATION.md.
+DE: Echte Linux-Traversierung gesperrt; übrige Plattform-/Ziel-/Report-/Helper-/Host-Verträge weiterhin erforderlich.
+
+
+EN: A direct synchronous NT directory caller with prelocked actual SDK status/output storage is under verification for upcoming Windows source traversal. Private handle construction rejects foreign/asynchronous handles; partial responses/overflow never mean EOF. Production walker remains unmigrated; no overall closure. Scope: security/WINDOWS_DIRECTORY_CALLER_VALIDATION.md.
+DE: Native Fixtures und vollständige Windows-Produktionscaller noch abnehmen.
+
+EN: Follow-up production Windows traversal uses the protected NT caller. Native name/sort arenas, UTF16 paths and directly protected WTF8 keys preserve std ordering, including unpaired surrogates; fallible direct source-slot copies avoid intermediate PathBuf containers. The shared Linux/Windows walker preserves skip/depth rules. Checked NT record boundaries and verbatim path reconstruction add no root unsafe. Actual acceptance and remaining boundaries: security/WINDOWS_TRAVERSAL_VALIDATION.md.
+DE: Produktionsimplementierung; vollständige native Abnahme und übrige R7/R8-Verträge weiterhin erforderlich.
+
+EN: R7/P5 follow-up keeps own dialog/password/receiver children under a drop
+guard until reaped, including errors/unwind. Password windows check receiver
+exit and have a15-minute input deadline. Own pipe reader threads are stopped
+and joined on cancellation; EOF draining after child exit has a five-second
+deadline per reader. IO/thread errors never become successful empty output.
+Narrow Windows readiness FFI and actual acceptance:
+security/CHILD_LIFECYCLE_VALIDATION.md.
+DE: Verifizierte native Helper-Speicher, vollstaendige Prozess-/Host-Policy und
+geschuetzte Kontextausgabe bleiben im selben gemeinsamen PR erforderlich;
+kein Gesamtabschluss von R7/R8.

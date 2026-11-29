@@ -125,6 +125,14 @@ vor Ausgabe erhalten. Keine globale JSON-/Pfadtypänderung ohne gesonderten Komp
 EN: Define a reviewed confidential-metadata contract; preserve current authenticated listing
 and opt-in disclosure. A key-material wrapper alone does not settle metadata policy.
 
+DE: Gemeinsamer genehmigter Plan: PROCESS_METADATA_COMPLETION_PLAN. Tatsächlicher
+Report-Record an dd36dc5 mit vier vollständigen nativen Läufen abgenommen; neue
+Listing-JSON-Arbeit schützt konkreten Cursor sowie Zahlen-/Escape-/Ausgabestatus
+und entfernt gewöhnliche Summary-/Serialize-Records in diesem Aufrufer.
+EN: See PROTECTED_REPORT_VALIDATION and PROTECTED_LIST_OUTPUT_VALIDATION for
+exact sources, caller/denial evidence and remaining boundaries. Text/other CLI,
+API/transport and outer listing ownership remain open; no whole R8 closure.
+
 ## Release gates and rollback / Abnahme und Rückweg
 
 DE: Für jede Laufzeitnacharbeit: fmt, beide Clippy-/Feature-Konfigurationen, echte native

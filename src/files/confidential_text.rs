@@ -17,6 +17,17 @@ impl Zeroize for ConfidentialText {
 }
 
 impl ConfidentialText {
+    pub(crate) fn joined(left: &str, right: &str) -> Result<Self> {
+        let len = left
+            .len()
+            .checked_add(right.len())
+            .ok_or(Error::MemoryLock)?;
+        let mut bytes = SecretBytes::zeroed(len)?;
+        bytes.expose_mut()[..left.len()].copy_from_slice(left.as_bytes());
+        bytes.expose_mut()[left.len()..].copy_from_slice(right.as_bytes());
+        Self::from_locked(bytes)
+    }
+
     pub(crate) fn prepare() -> Result<Self> {
         Ok(Self(SecretState::new(SecretBytes::zeroed(0)?)?))
     }
@@ -34,6 +45,14 @@ impl ConfidentialText {
         let mut out = Self::prepare()?;
         *out.0.get_mut() = SecretBytes::from_slice(text.as_bytes())?;
         Ok(out)
+    }
+
+    /// DE: OS-Text verlustbehaftet direkt gesperrt konvertieren, ohne Cow/String-Kopie.
+    /// EN: Convert OS text lossily directly in locked storage, without Cow/String staging.
+    /// # Errors
+    /// DE/EN: [`Error::MemoryLock`] bei Sperrverweigerung / on lock refusal.
+    pub fn from_os_lossy(source: &std::ffi::OsStr) -> Result<Self> {
+        super::confidential_os_text::joined_lossy("", source)
     }
 
     pub(crate) fn from_locked(bytes: SecretBytes) -> Result<Self> {

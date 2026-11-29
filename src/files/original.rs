@@ -18,15 +18,13 @@ use super::{Report, Unlock, paths};
 use crate::envelope::PublicKeyFile;
 use crate::{Error, Result};
 
+#[path = "original_root.rs"]
+mod root;
+use root::{Root, invalid as not_restorable};
+
 /// DE: Wählt aus dem vorgeschlagenen Ziel das tatsächliche (z. B. freien Namen); `None` = keins.
 /// EN: Picks the actual target from the proposed one (e.g. a free name); `None` = none.
 pub type ChooseTarget<'a> = &'a dyn Fn(&Path) -> Option<PathBuf>;
-
-fn not_restorable() -> Error {
-    Error::InvalidInput {
-        field: "original_name",
-    }
-}
 
 /// DE: Entschlüsselt `source` in den Ordner `dir` unter dem im Archiv gespeicherten Namen.
 /// `choose` bestimmt das endgültige Ziel (z. B. nummeriert bei `--rename`). Liefert Ziel und
@@ -46,6 +44,7 @@ pub fn decrypt_original(
     signer: Option<&PublicKeyFile>,
     choose: ChooseTarget<'_>,
 ) -> Result<(PathBuf, Report)> {
+    let mut root = Root::empty()?;
     let (mut archive, content, check) = open(source, unlock, signer)?;
     // DE: Temporärausgaben heißen nach der Quelle. EN: Temporary output is named after the source.
     let base = dir.join(
@@ -71,33 +70,13 @@ pub fn decrypt_original(
         }
         Content::Directory => {
             let temp = TempOutput::scratch_dir(&base)?;
-            let mut root: Option<String> = None;
             let report = fill_dir(archive, temp.path(), check, |path, is_file| {
-                single_root(&mut root, path, is_file)
+                root.observe(path, is_file)
             })?;
-            let root = root.ok_or_else(not_restorable)?;
-            let target = pick(&root)?;
-            temp.publish_child(&root, &target)?;
+            let name = root.name()?;
+            let target = pick(name)?;
+            temp.publish_child(name, &target)?;
             Ok((target, report))
         }
-    }
-}
-
-/// DE: Erster Eintrag = oberster Ordner; alle weiteren müssen darunter liegen.
-/// EN: First entry = top-level directory; all others must lie below it.
-fn single_root(root: &mut Option<String>, path: &str, is_file: bool) -> Result<()> {
-    match root {
-        None if !is_file && !path.contains('/') => {
-            *root = Some(path.to_owned());
-            Ok(())
-        }
-        Some(r)
-            if path
-                .strip_prefix(r.as_str())
-                .is_some_and(|rest| rest.starts_with('/')) =>
-        {
-            Ok(())
-        }
-        _ => Err(not_restorable()),
     }
 }

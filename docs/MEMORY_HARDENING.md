@@ -2,6 +2,16 @@
 
 **DE** | [EN](#english)
 
+DE: PR355 ersetzt die gewöhnlichen gemeinsamen Seiten-/Referenz-/Guard-Records
+durch vorab gesperrte Kontroll- und Node-Arenen. Zusätzlicher Registerspeicher
+gehört zum nativen Sperrbedarf; die bestehende Statistik zählt weiterhin Seiten
+lebender Secret-Bereiche. Nach dem letzten Owner sämtliche Arena-/Kontrollsperren
+freigeben; kein permanenter Bootstrap. Reale native Gesamtabnahme noch offen.
+EN: No unprotected registry fallback or recursive bootstrap. Preserve overlap,
+partial denial and exact final kernel baseline. Two unsafe Send/Sync impls removed;
+the narrow native Windows observer is test-only. See
+[registry lifetime and FFI review](security/LOCK_REGISTRY_VALIDATION.md).
+
 DE: Feste HKDF/HMAC-Zustände und -Scratch sowie Archiv-Framing/Eintragsdatensätze
 verwenden SecretWorkspace: Der innere Pufferdescriptor wird vor Allokation und
 privater Befüllung stabil gesperrt. Hashausgabe, HKDF-PRK und -Ergebnis entstehen
@@ -125,8 +135,9 @@ Festplattenverschlüsselung nutzen.
 ## 2. Core-Dump-Sperre
 
 Die CLI ruft `hardening::harden_process()` früh auf, auch vor `serve`. Direkte Library-/Router-
-Aufrufer müssen ihre Prozesspolicy selbst festlegen. Ein unvollständiger Bericht erzwingt
-derzeit keinen Abbruch; die Ausgabe erfolgt mit `--verbose` (Audit A8).
+Aufrufer müssen ihre Prozesspolicy selbst festlegen. Unter Linux verweigert die CLI
+bei fehlgeschlagener Setzung oder Ruecklesung vor argv-, Dialog- und Secret-Eintritt;
+der getrennte Windows-NOHEAP-Bericht ist kein vollstaendiger Prozessnachweis.
 
 - **Linux:** `RLIMIT_CORE` = 0 (keine Core-Dateien) und `PR_SET_DUMPABLE` = 0. Letzteres verhindert
   zusätzlich, dass andere Prozesse desselben Benutzers ohne root-Rechte den Speicher per `ptrace`
@@ -212,8 +223,8 @@ System/compiler limits are distinct from the enforced lock policy. See [LOCKED_S
    capacity and fails if denied. Temporary provider stack/register copies remain outside this guarantee;
    open upstream-copy findings are not approved unlocked fallbacks. Hibernation can persist locked RAM. Recommendation: encrypted swap/page file,
    avoid hibernation or use full-disk encryption.
-2. **Core dumps:** CLI startup, including `serve`, attempts `RLIMIT_CORE` = 0 and
-   `PR_SET_DUMPABLE` = 0 on Linux. Failed process hardening does not currently gate execution;
+2. **Core dumps:** CLI startup, including `serve`, sets and reads back `RLIMIT_CORE` = 0 and
+   `PR_SET_DUMPABLE` = 0 on Linux. Failed setting/readback refuses before argv/dialog/secret ingress;
    direct library/router callers own their process policy (audit A8). Windows dump policies
    remain externally managed. An explicit harden_process() call adds and verifies current-process
    WER NOHEAP while preserving existing flags; wer_heap_reporting_disabled reports only this

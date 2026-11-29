@@ -339,7 +339,7 @@ fn directory_and_several_sources_with_slots() {
     files::encrypt_many(&[&tree, &extra], &many, &protection).unwrap();
     let out = dir.path().join("mehrere");
     let report = files::decrypt(&many, &out, &Unlock::Key(&unlocked)).unwrap();
-    assert_eq!(report.files, 6);
+    assert_eq!(report.files(), 6);
     assert_eq!(
         std::fs::read(out.join("einzeln.txt")).unwrap(),
         b"einzeln / single"

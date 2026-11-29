@@ -6,7 +6,8 @@ use super::*;
 
 #[test]
 fn entry_cap_accepts_exactly_then_rejects_without_mutation() {
-    let mut pending = Pending::default();
+    let mut listing = Listing::empty().unwrap();
+    let pending = listing.0.get_mut();
     for _ in 0..MAX_LIST_ENTRIES {
         pending
             .push(&Entry::fixture(ConfidentialText::from_text("d").unwrap(), None).unwrap())
@@ -24,10 +25,9 @@ fn entry_cap_accepts_exactly_then_rejects_without_mutation() {
 
 #[test]
 fn utf8_byte_budget_accepts_exactly_and_rejects_one_byte_more() {
-    let mut pending = Pending {
-        path_bytes: MAX_LIST_PATH_BYTES - 2,
-        ..Pending::default()
-    };
+    let mut listing = Listing::empty().unwrap();
+    let pending = listing.0.get_mut();
+    pending.path_bytes = MAX_LIST_PATH_BYTES - 2;
     pending
         .push(&Entry::fixture(ConfidentialText::from_text("ä").unwrap(), None).unwrap())
         .unwrap();
@@ -42,10 +42,9 @@ fn utf8_byte_budget_accepts_exactly_and_rejects_one_byte_more() {
 
 #[test]
 fn overflow_fails_without_collecting_metadata() {
-    let mut pending = Pending {
-        path_bytes: usize::MAX,
-        ..Pending::default()
-    };
+    let mut listing = Listing::empty().unwrap();
+    let pending = listing.0.get_mut();
+    pending.path_bytes = usize::MAX;
     assert_eq!(
         pending.push(
             &Entry::fixture(ConfidentialText::from_text("a").unwrap(), Some(u64::MAX)).unwrap()
@@ -61,7 +60,8 @@ fn overflow_fails_without_collecting_metadata() {
 #[test]
 fn listing_record_arena_is_locked_before_private_collection_and_never_moves() {
     use crate::hardening::memlock;
-    let mut pending = Pending::default();
+    let mut listing = Listing::empty().unwrap();
+    let pending = listing.0.get_mut();
     pending.entries.prepare().unwrap();
     let base = pending.entries.as_ptr().addr();
     let end = base + MAX_LIST_ENTRIES * size_of::<ListEntry>() - 1;

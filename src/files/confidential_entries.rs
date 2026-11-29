@@ -5,6 +5,10 @@ use super::{ConfidentialText, EntryKind, ListEntry, MAX_LIST_ENTRIES, archive::E
 use crate::{Error, Result, crypto::secret_workspace::SecretWorkspace};
 use std::{fmt, ops::Deref, slice};
 
+#[path = "confidential_entries_iter.rs"]
+mod iterator;
+pub use iterator::ConfidentialIter;
+
 /// DE: Vertrauliche Listeneinträge; Ausleihen ist eine bewusste Ausgabegrenze.
 /// EN: Confidential listing records; borrowing is an explicit disclosure boundary.
 #[derive(Default)]

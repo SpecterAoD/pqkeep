@@ -16,18 +16,35 @@ mod anon_v4;
 mod archive;
 mod check;
 mod confidential_entries;
+mod confidential_framing;
+mod confidential_os_text;
+mod confidential_path_index;
 mod confidential_text;
 mod decrypt;
 mod decrypt_v2;
+#[cfg(any(test, windows))]
+mod directory_records;
 mod encrypt;
 mod encrypt_header;
 mod encrypt_v2;
 pub mod format;
 pub mod format_v2;
 pub mod format_v4;
+mod hidden_result;
 mod list;
 #[cfg(test)]
 mod locked_owner_tests;
+#[cfg(windows)]
+mod locked_wide;
+#[cfg(target_os = "linux")]
+mod native_directory;
+#[cfg(windows)]
+mod native_directory_windows;
+#[cfg(any(target_os = "linux", windows))]
+mod native_names;
+mod native_path;
+#[cfg(windows)]
+mod native_wtf8;
 mod original;
 mod output;
 mod output_guard;
@@ -39,21 +56,33 @@ pub mod random_name;
 #[cfg(test)]
 #[path = "recovery_v4_tests.rs"]
 mod recovery_v4_tests;
+mod report;
 mod scan;
+mod signed_by;
 mod signed_io;
 mod signer_v3;
+mod skipped;
+mod skipped_entries;
 mod slot_v2;
+mod source_entries;
+mod source_entry;
+mod source_metadata;
 mod stream_v4;
 mod tail_v4;
+mod tail_v4_drain;
+mod unicode_fold;
 mod walk;
+#[cfg(target_os = "linux")]
+mod walk_linux;
+#[cfg(any(target_os = "linux", windows))]
+mod walk_native;
 
-use std::fs::File;
 use std::io::BufReader;
 use std::path::Path;
 
 pub use crate::fsutil::set_temp_tag;
 pub use check::{check, check_with};
-pub use confidential_entries::ConfidentialEntries;
+pub use confidential_entries::{ConfidentialEntries, ConfidentialIter};
 pub use confidential_text::ConfidentialText;
 pub use decrypt::{decrypt, decrypt_with};
 pub use encrypt::{
@@ -65,11 +94,14 @@ pub use format_v2::{HeaderV2, Slot};
 pub use list::{EntryKind, ListEntry, Listing, MAX_LIST_ENTRIES, MAX_LIST_PATH_BYTES, list};
 pub use original::{ChooseTarget, decrypt_original};
 pub use random_name::{is_random_name, random_name, random_target};
-pub use signed_io::SignedBy;
+pub use report::Report;
+pub use signed_by::SignedBy;
 pub use signer_v3::Signer;
+pub use skipped::Skipped;
+pub use skipped_entries::{SkippedEntries, SkippedIter};
 pub use slot_v2::MAX_RECIPIENTS;
 pub use stream_v4::{encrypt_stream, encrypt_stream_to};
-pub use walk::{SkipReason, Skipped};
+pub use walk::SkipReason;
 
 use crate::Result;
 use crate::crypto::factor::Factor;
@@ -151,22 +183,6 @@ pub enum Unlock<'a> {
     Key(&'a UnlockedKey),
 }
 
-/// DE: Bericht über einen Vorgang. EN: Report of an operation.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct Report {
-    /// DE: Anzahl Dateien. EN: Number of files.
-    pub files: u64,
-    /// DE: Anzahl Ordner. EN: Number of directories.
-    pub directories: u64,
-    /// DE: Summe der Dateigrößen. EN: Total size of files.
-    pub bytes: u64,
-    /// DE: Übersprungene Einträge (nur beim Verschlüsseln). EN: Skipped entries (encrypting only).
-    pub skipped: Vec<Skipped>,
-    /// DE: Geprüfter Absender (nur Format v3, beim Entschlüsseln/Prüfen).
-    /// EN: Verified sender (format v3 only, when decrypting/checking).
-    pub signer: Option<SignedBy>,
-}
-
 /// DE: Liest nur den Header (ohne Schlüssel): Inhaltstyp, Schutzart, KDF-Parameter
 /// bzw. Empfänger-ID – hilft, den richtigen Schlüssel zu finden. Nur v1; für v2 siehe
 /// [`inspect_v2`].
@@ -175,9 +191,9 @@ pub struct Report {
 ///
 /// # Errors
 /// DE/EN: [`crate::Error::Io`], [`crate::Error::InvalidInput`], [`crate::Error::Unsupported`],
-/// [`crate::Error::KdfParams`].
+/// [`crate::Error::KdfParams`], [`crate::Error::MemoryLock`].
 pub fn inspect(source: &Path) -> Result<FileHeader> {
-    let mut reader = BufReader::new(File::open(source)?);
+    let mut reader = BufReader::new(native_path::open_file(source)?);
     FileHeader::read(&mut reader)
 }
 
@@ -187,6 +203,14 @@ pub fn inspect(source: &Path) -> Result<FileHeader> {
 /// # Errors
 /// DE/EN: wie [`inspect`]; [`crate::Error::Unsupported`] auch für v1-Dateien / also for v1 files.
 pub fn inspect_v2(source: &Path) -> Result<HeaderV2> {
-    let mut reader = BufReader::new(File::open(source)?);
+    let mut reader = BufReader::new(native_path::open_file(source)?);
     HeaderV2::read(&mut reader)
 }
+
+#[cfg(all(test, windows))]
+#[path = "windows_directory_adapter_tests.rs"]
+mod windows_directory_adapter_tests;
+
+#[cfg(all(test, windows))]
+#[path = "walk_windows_tests.rs"]
+mod walk_windows_tests;

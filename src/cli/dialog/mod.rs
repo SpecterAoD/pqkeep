@@ -9,9 +9,12 @@
 
 mod args;
 mod powershell;
+mod process;
 
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
+use std::process::{Command, Stdio};
+
+use super::owned_child::OwnedChild;
 
 pub use args::{Kind, Request};
 
@@ -108,9 +111,8 @@ pub fn run_powershell(script: &str) -> bool {
     cmd.args(powershell::args(script))
         .stdin(Stdio::null())
         .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status()
-        .is_ok_and(|s| s.success())
+        .stderr(Stdio::null());
+    process::status(cmd, std::time::Duration::from_secs(30)).is_ok_and(|s| s.success())
 }
 
 impl Dialog {
@@ -142,12 +144,14 @@ impl Dialog {
 
     /// DE: Startet und liefert (Erfolg, erste Ausgabezeile). EN: Runs and returns (success, first line).
     fn ask(&self, req: &Request<'_>) -> (bool, String) {
-        let Some(out) = self.command(req).and_then(|mut c| c.output().ok()) else {
+        let Some(command) = self.command(req) else {
             return (false, String::new());
         };
-        let text = String::from_utf8_lossy(&out.stdout);
+        let Ok((status, text)) = process::output(command, OwnedChild::INPUT_LIMIT) else {
+            return (false, String::new());
+        };
         let line = text.lines().next().unwrap_or_default().to_owned();
-        (out.status.success(), line)
+        (status.success(), line)
     }
 
     /// DE: Auswahl; `None` bei Abbruch. EN: Choice; `None` on cancel.
@@ -201,7 +205,11 @@ impl Dialog {
     /// zweimal. Liefert den Prozess und ob der Empfänger zwei Zeilen vergleichen muss.
     /// EN: Starts the password window with output into a pipe. `confirm` = new passphrase twice.
     /// Returns the process and whether the receiver must compare two lines.
-    pub fn password(&self, text: &str, confirm: Option<(&str, &str)>) -> Option<(Child, bool)> {
+    pub fn password(
+        &self,
+        text: &str,
+        confirm: Option<(&str, &str)>,
+    ) -> Option<(OwnedChild, bool)> {
         self.password_into(text, confirm, Stdio::piped())
     }
 
@@ -213,7 +221,7 @@ impl Dialog {
         text: &str,
         confirm: Option<(&str, &str)>,
         out: impl Into<Stdio>,
-    ) -> Option<(Child, bool)> {
+    ) -> Option<(OwnedChild, bool)> {
         let req = match confirm {
             Some((first, second)) => Request::NewPassword {
                 text,
@@ -224,7 +232,7 @@ impl Dialog {
         };
         let two_lines = confirm.is_some() && !self.kind.confirms_itself();
         let child = self.command(&req)?.stdout(out).spawn().ok()?;
-        Some((child, two_lines))
+        Some((OwnedChild::new(child), two_lines))
     }
 
     /// DE: Texteingabe mit Vorgabe; `None` bei Abbruch. EN: Text input with default; `None` on cancel.
@@ -245,7 +253,8 @@ impl Dialog {
         };
         let child = self
             .command(&req)
-            .and_then(|mut c| c.stdin(Stdio::piped()).stdout(Stdio::null()).spawn().ok());
+            .and_then(|mut c| c.stdin(Stdio::piped()).stdout(Stdio::null()).spawn().ok())
+            .map(OwnedChild::new);
         Progress {
             child,
             kind: self.kind,
@@ -256,7 +265,7 @@ impl Dialog {
 /// DE: Laufendes Fortschrittsfenster; wird beim Drop geschlossen.
 /// EN: Running progress window; closed on drop.
 pub struct Progress {
-    child: Option<Child>,
+    child: Option<OwnedChild>,
     kind: Kind,
 }
 
@@ -265,7 +274,7 @@ impl Progress {
     pub fn closed(&mut self) -> bool {
         self.child
             .as_mut()
-            .is_some_and(|c| c.try_wait().ok().flatten().is_some())
+            .is_some_and(|c| !matches!(c.try_wait(), Ok(None)))
     }
 
     /// DE: Stand setzen (0–99 %, nie 100: zenity würde sich sonst schließen) und Text.
@@ -281,15 +290,6 @@ impl Progress {
         if let Some(stdin) = self.child.as_mut().and_then(|c| c.stdin.as_mut()) {
             let _ = stdin.write_all(line.as_bytes());
             let _ = stdin.flush();
-        }
-    }
-}
-
-impl Drop for Progress {
-    fn drop(&mut self) {
-        if let Some(child) = &mut self.child {
-            let _ = child.kill();
-            let _ = child.wait();
         }
     }
 }
