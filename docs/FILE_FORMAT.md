@@ -143,7 +143,7 @@ sehen nur „signiert, Absender verborgen“; wer entschlüsseln kann, prüft de
   tauschen (TOCTOU); das betrifft nur Angreifer mit Schreibrechten im Quellordner. Abhilfe geplant in #338
   ([Datei-Races](security/FILE_IO_RACES.md)).
 - Jede Ausgabe wird über Handles geschrieben und ohne Ersetzen veröffentlicht (GHSA-9vh5-2vch-2r68;
-  Linux seit beta.6, Windows ab der nächsten Version); ältere Windows-Versionen nur in
+  Linux seit beta.6, Windows seit beta.7); ältere Windows-Versionen nur in
   vertrauenswürdige Zielordner entschlüsseln (Ordner, in die nur Sie schreiben).
 - Wird PQKeep beim Entschlüsseln hart beendet (Kill, Absturz, Stromausfall), erscheint unter dem
   Zielnamen nie etwas Ungeprüftes. Unter Linux sind Datei- und Stromziele **namenlos** (`O_TMPFILE`),
@@ -235,7 +235,7 @@ decrypting, but before any output. The file grows by about 7 KB.
 **Limitations:** approximate total size is visible; timestamps/ownership/permissions are not kept;
 originals are not deleted; a local attacker with write access to the source directory could swap a
 file for a symlink between check and open (TOCTOU; remedy planned in #338, [file races](security/FILE_IO_RACES.md)); every output is written via handles and published without replacing
-(GHSA-9vh5-2vch-2r68; Linux since beta.6, Windows from the next version); with older Windows versions decrypt into trusted target directories only; memory use
+(GHSA-9vh5-2vch-2r68; Linux since beta.6, Windows since beta.7); with older Windows versions decrypt into trusted target directories only; memory use
 is constant; if PQKeep is killed while decrypting (kill, crash, power loss) nothing unverified ever appears under the
 target name; on Linux file and stream targets are **unnamed** (`O_TMPFILE`), so no named leftover remains
 after a kill; for directories, on Windows and on file systems without `O_TMPFILE` a **temporary plaintext
