@@ -102,11 +102,20 @@ impl Failure {
                 .or_else(|| super::list_cmd::message(field))
                 .or_else(|| super::privacy::message(field))
                 .or_else(|| super::hidden_sender::message(field))
+                .or_else(|| source_message(field))
                 .map_or_else(|| err.to_string(), str::to_owned),
             other => other.to_string(),
         };
         Self::new(code, localize(&text, lang))
     }
+}
+
+/// DE: Meldung zu einer während des Verschlüsselns geänderten Quelle (#338).
+/// EN: Message for a source that changed while encrypting (#338).
+fn source_message(field: &str) -> Option<&'static str> {
+    (field == "source_changed").then_some(
+        "Eine Quelle hat sich während des Verschlüsselns geändert (z. B. gegen einen Symlink getauscht) – abgebrochen, nichts geschrieben / a source changed while encrypting (e.g. swapped for a symlink) – aborted, nothing written",
+    )
 }
 
 /// DE: Wählt aus „Deutsch / English“ den passenden Teil. EN: Picks the matching part.

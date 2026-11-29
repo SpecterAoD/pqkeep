@@ -86,8 +86,9 @@ pub(crate) mod windows {
     }
 }
 
+/// DE: Identität aus Metadaten (Unix, ohne Folgen ermittelt). EN: Identity from metadata (Unix).
 #[cfg(unix)]
-fn from(meta: &fs::Metadata) -> Identity {
+pub(crate) fn from(meta: &fs::Metadata) -> Identity {
     use std::os::unix::fs::MetadataExt;
     Identity {
         dev: meta.dev(),

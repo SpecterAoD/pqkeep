@@ -22,13 +22,17 @@ use crate::{Error, Result};
 
 const FOREIGN: &[u8] = b"fremd / foreign";
 #[cfg(unix)]
-const SECRET: &[u8] = b"geheim, nie verschluesseln / secret, never encrypt";
+pub(super) const SECRET: &[u8] = b"geheim, nie verschluesseln / secret, never encrypt";
 
-fn pass() -> StrongPassphrase {
+pub(super) fn pass() -> StrongPassphrase {
     generator::generate(&generator::Options::default()).unwrap()
 }
 
-fn encrypt(source: &Path, target: &Path, pass: &StrongPassphrase) -> Result<files::Report> {
+pub(super) fn encrypt(
+    source: &Path,
+    target: &Path,
+    pass: &StrongPassphrase,
+) -> Result<files::Report> {
     let params = kdf::KdfParams {
         memory_kib: kdf::MIN_MEMORY_KIB,
         iterations: kdf::MIN_ITERATIONS,
@@ -138,7 +142,6 @@ fn directory_target_created_before_rename_is_not_replaced() {
 
 #[test]
 #[cfg(unix)]
-#[ignore = "bekannte Lücke / known gap #338 PR 4: Quelle folgt Symlink nach dem Durchlauf / follows"]
 fn source_swapped_for_symlink_is_never_read() {
     let root = tempfile::tempdir().unwrap();
     let pass = pass();

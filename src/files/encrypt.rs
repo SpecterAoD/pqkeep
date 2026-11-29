@@ -3,7 +3,7 @@
 //! EN: Encrypting a file or directory into `target` (atomic, no overwriting).
 //! Fresh file key and nonce prefix for every operation.
 
-use std::fs::{self, File};
+use std::fs;
 use std::io::{BufWriter, Write};
 use std::path::Path;
 
@@ -275,7 +275,10 @@ fn write_entry<W: Write>(
             report.directories += 1;
         }
         SourceKind::File(size) => {
-            let mut reader = File::open(&entry.abs)?;
+            // DE: Ohne Folgen öffnen, Identität und Größe wie beim Durchlauf (#338).
+            // EN: Open without following, identity and size as during the walk (#338).
+            let id = entry.id.ok_or_else(super::source_open::changed)?;
+            let mut reader = super::source_open::open_file(&entry.abs, id, size)?;
             archive.file(&entry.rel, &mut reader, size)?;
             report.files += 1;
             report.bytes += size;

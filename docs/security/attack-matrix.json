@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "matrix_version": "1.11.0",
+  "matrix_version": "1.12.0",
   "reviewed_source_commit": "ab65cd0cf736366acf2d6fad8569fe76b291c2da",
   "cases": [
     {
@@ -2163,6 +2163,8 @@
         "src/files/output_guard.rs",
         "src/files/paths.rs",
         "src/files/race_tests.rs",
+        "src/files/source_open.rs",
+        "src/files/walk.rs",
         "src/fs_identity.rs",
         "src/fsutil.rs"
       ],
@@ -2179,7 +2181,7 @@
         "en": "Documented TOCTOU/publication/FAT boundaries; no deterministic race test."
       },
       "implementation_state": "implemented",
-      "coverage_status": "partial",
+      "coverage_status": "covered",
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
@@ -2242,6 +2244,18 @@
           "symbol": "windows_replaced_temp_dir_is_rejected",
           "kind": "rust-unit",
           "stage": "existing"
+        },
+        {
+          "path": "src/files/race_source_tests.rs",
+          "symbol": "swapped_parent_directory_is_never_read",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "src/files/race_source_tests.rs",
+          "symbol": "replaced_source_file_is_detected_on_every_platform",
+          "kind": "rust-unit",
+          "stage": "existing"
         }
       ],
       "ci_refs": [
@@ -2267,14 +2281,8 @@
       ],
       "v2_ids": [],
       "evidence_refs": [],
-      "gap": {
-        "de": "Linux und Windows behoben (handlebasierte Ausgabe, Veröffentlichen ohne Ersetzen, Prüfung; GHSA-9vh5-2vch-2r68). Offen: Quellen folgen nach dem Durchlauf einem Symlink (Test ignoriert, #338 PR 4).",
-        "en": "Fixed on Linux and Windows (handle-based output, publication without replacing, verification; GHSA-9vh5-2vch-2r68). Open: sources following a symlink after the walk (test ignored, #338 PR 4)."
-      },
-      "next_evidence": {
-        "de": "#338 PR 4: Quellen mit O_NOFOLLOW + fstat und Verzeichnis-Handles (Windows: Reparse-Punkte abweisen); Test scharf schalten.",
-        "en": "#338 PR 4: sources with O_NOFOLLOW + fstat and directory handles (Windows: reject reparse points); enforce the test."
-      },
+      "gap": null,
+      "next_evidence": null,
       "retired": false,
       "replacement": null
     },
