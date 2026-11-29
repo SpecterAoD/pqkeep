@@ -17,10 +17,10 @@ use pqkeep::security::Lang;
 use serde_json::{Map, Value, json};
 
 use super::files_cmd::{
-    apply_temp_tag, default_decrypted, default_encrypted, default_for, read_protection, source,
-    sources, target,
+    default_decrypted, default_encrypted, default_for, read_protection, source, sources, target,
 };
 use super::io::{CliResult, Failure, code};
+use super::temps::apply_temp_tag;
 use super::text::Texts;
 
 /// DE: Ergebnis je Ziel. EN: Result per target.

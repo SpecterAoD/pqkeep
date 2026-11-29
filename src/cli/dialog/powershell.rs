@@ -79,16 +79,23 @@ fn message(text: &str, icon: &str) -> String {
     )
 }
 
+/// DE: Ja/Nein; `default` = `""` (Ja) oder `", 'Button2'"` (Nein).
+/// EN: Yes/no; `default` = `""` (yes) or `", 'Button2'"` (no).
+fn question(text: &str, default: &str) -> String {
+    format!(
+        "$r = [System.Windows.Forms.MessageBox]::Show({}, $t, 'YesNo', 'Question'{default})\n\
+         if ($r -eq 'Yes') {{ exit 0 }}; exit 1",
+        quote(text)
+    )
+}
+
 fn body(req: &Request<'_>) -> String {
     match *req {
         Request::Info { text } => message(text, "Information"),
         Request::Warning { text } => message(text, "Warning"),
         Request::Error { text } => message(text, "Error"),
-        Request::Question { text } => format!(
-            "$r = [System.Windows.Forms.MessageBox]::Show({}, $t, 'YesNo', 'Question')\n\
-             if ($r -eq 'Yes') {{ exit 0 }}; exit 1",
-            quote(text)
-        ),
+        Request::Question { text } => question(text, ""),
+        Request::QuestionNo { text } => question(text, ", 'Button2'"),
         Request::OpenFile {
             prompt,
             start,

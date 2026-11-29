@@ -1,0 +1,89 @@
+//! DE: Tests für die Reste-Erkennung (#338 PR 5). EN: Tests for leftover detection (#338 PR 5).
+#![allow(clippy::unwrap_used)]
+
+use std::fs::{self, File};
+use std::path::Path;
+use std::time::{Duration, SystemTime};
+
+use super::{find, is_temp_name, remove};
+
+const HEX16: &str = "0123456789abcdef";
+
+fn age(path: &Path, secs: u64) {
+    let when = SystemTime::now() - Duration::from_secs(secs);
+    let mut options = File::options();
+    options.write(true);
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        // DE/EN: FILE_FLAG_BACKUP_SEMANTICS (Ordner öffnen / open directories)
+        options.custom_flags(0x0200_0000);
+    }
+    let file = options.open(path).or_else(|_| File::open(path)).unwrap();
+    file.set_modified(when).unwrap();
+}
+
+fn old_file(dir: &Path, name: &str) -> std::path::PathBuf {
+    let path = dir.join(name);
+    fs::write(&path, b"klartext").unwrap();
+    age(&path, 3600);
+    path
+}
+
+#[test]
+fn temp_names_match_only_own_pattern() {
+    assert!(is_temp_name(&format!(".a.txt.tmp-{HEX16}"), "a.txt"));
+    assert!(is_temp_name(&format!(".a.txt.tmp-{HEX16}{HEX16}"), "a.txt"));
+    assert!(!is_temp_name(&format!(".b.txt.tmp-{HEX16}"), "a.txt"));
+    assert!(!is_temp_name(&format!("a.txt.tmp-{HEX16}"), "a.txt"));
+    assert!(!is_temp_name(".a.txt.tmp-0123456789ABCDEF", "a.txt"));
+    assert!(!is_temp_name(".a.txt.tmp-0123", "a.txt"));
+    assert!(!is_temp_name(&format!(".a.txt.tmp-{HEX16}x"), "a.txt"));
+}
+
+#[test]
+fn finds_only_old_matching_leftovers() {
+    let dir = tempfile::tempdir().unwrap();
+    let target = dir.path().join("a.txt");
+    let old = old_file(dir.path(), &format!(".a.txt.tmp-{HEX16}"));
+    // DE/EN: zu jung, fremder Name / too young, other name
+    fs::write(
+        dir.path().join(format!(".a.txt.tmp-{}", "f".repeat(16))),
+        b"x",
+    )
+    .unwrap();
+    old_file(dir.path(), &format!(".b.txt.tmp-{HEX16}"));
+    old_file(dir.path(), "a.txt.bak");
+    assert_eq!(find(&target), vec![old]);
+}
+
+#[test]
+fn finds_old_directory_and_removes_it() {
+    let dir = tempfile::tempdir().unwrap();
+    let leftover = dir.path().join(format!(".tree.tmp-{HEX16}"));
+    fs::create_dir_all(leftover.join("sub")).unwrap();
+    fs::write(leftover.join("sub/f"), b"x").unwrap();
+    age(&leftover, 3600);
+    let found = find(&dir.path().join("tree"));
+    assert_eq!(found, vec![leftover.clone()]);
+    remove(&leftover).unwrap();
+    assert!(!leftover.exists());
+}
+
+#[cfg(unix)]
+#[test]
+fn symlinks_are_never_leftovers() {
+    let dir = tempfile::tempdir().unwrap();
+    let elsewhere = old_file(dir.path(), "wichtig");
+    let link = dir.path().join(format!(".a.txt.tmp-{HEX16}"));
+    std::os::unix::fs::symlink(&elsewhere, &link).unwrap();
+    assert_eq!(
+        find(&dir.path().join("a.txt")),
+        Vec::<std::path::PathBuf>::new()
+    );
+}
+
+#[test]
+fn target_without_name_finds_nothing() {
+    assert_eq!(find(Path::new("/")), Vec::<std::path::PathBuf>::new());
+}

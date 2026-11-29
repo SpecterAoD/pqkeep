@@ -48,8 +48,11 @@ Test-Haltepunkte (nur `cfg(test)`, kein produktiver Hook) deterministisch nach; 
 - **PR 3 (Windows):** Datei mit „Löschen ausstehend“, Veröffentlichen per Handle ohne Ersetzen.
 - **PR 4 (Quellen):** `O_NOFOLLOW` + `fstat` mit Abgleich von Gerät/Inode/Größe, Durchlauf über
   Verzeichnis-Handles; Windows: Reparse-Punkte abweisen, Datei-ID vergleichen.
-- **PR 5 (Reste):** eigene Reste beim nächsten Lauf erkennen; interaktiv mit Rückfrage
-  entfernen, mit `--batch` nur Hinweis.
+- **PR 5 (Reste, erledigt):** Nach einem erfolgreichen Vorgang sucht die Kommandozeile neben dem
+  Ziel nach Resten früherer Läufe (`.<ziel>.tmp-<16|32 Hex>`, kein Symlink, unter Unix eigener
+  Benutzer, älter als zehn Minuten – laufende Vorgänge bleiben unberührt). Interaktiv folgt eine
+  Rückfrage (Vorauswahl Nein), mit `--batch` oder ohne Terminal nur ein Hinweis auf stderr; im
+  Kontextmenü fragt ein Dialog (Vorauswahl Nein). Ohne Zustimmung wird nichts entfernt.
 - **Bleibt:** Stromausfall – Klartextblöcke können physisch auf dem Datenträger bleiben;
   Vollverschlüsselung empfohlen.
 
@@ -96,6 +99,10 @@ target exists; `AT_EMPTY_PATH` first, else `/proc/self/fd`), directories via
 `renameat2(RENAME_NOREPLACE)`, fallback to today's path only where the file system cannot – never
 weaker than today; PR 3 Windows – delete-pending file, handle-based rename without replace; PR 4
 sources – `O_NOFOLLOW` + `fstat` matching device/inode/size, walking via directory handles,
-Windows: reject reparse points, compare file IDs; PR 5 leftovers – detect own leftovers on the next
-run, remove after confirmation interactively, notice only with `--batch`. Remaining: power loss –
+Windows: reject reparse points, compare file IDs; PR 5 leftovers (done) – after a successful
+operation the command line looks next to the target for leftovers of earlier runs
+(`.<target>.tmp-<16|32 hex>`, no symlink, own user on Unix, older than ten minutes – running
+operations stay untouched); interactively a question follows (default no), with `--batch` or
+without a terminal only a notice on stderr; the context menu asks in a dialog (default no). Nothing
+is removed without consent. Remaining: power loss –
 plaintext blocks may physically remain; full-disk encryption recommended.

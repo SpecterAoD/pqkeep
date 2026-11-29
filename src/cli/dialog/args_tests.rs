@@ -20,6 +20,7 @@ fn zenity_messages_are_literal() {
         Request::Warning { text },
         Request::Error { text },
         Request::Question { text },
+        Request::QuestionNo { text },
     ] {
         let a = z(&req);
         assert_eq!(a[0], "--title=PQKeep");
@@ -169,4 +170,13 @@ fn progress_with_steps_is_not_pulsating() {
         steps: true,
     });
     assert!(!p.contains(&"--pulsate".to_owned()) && p.contains(&"--progress".to_owned()));
+}
+
+#[test]
+fn question_no_defaults_to_no() {
+    let text = "Reste entfernen?";
+    let a = z(&Request::QuestionNo { text });
+    assert!(a.contains(&"--question".to_owned()), "{a:?}");
+    assert!(a.contains(&"--default-cancel".to_owned()), "{a:?}");
+    assert!(k(&Request::QuestionNo { text }).contains(&"--warningyesno".to_owned()));
 }
