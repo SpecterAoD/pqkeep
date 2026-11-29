@@ -18,6 +18,11 @@
 > Records in diesem erfolgreichen Aufrufer. Quelle direkt gesperrt verlustbehaftet
 > konvertieren. Text-/übrige CLI-/API-Pfade bleiben offen; [Umfang und Abnahme](security/PROTECTED_LIST_OUTPUT_VALIDATION.md).
 
+> R8-Listing-Text: Gleichen gesperrten Cursor/Encoder nutzen, Zahlen direkt kodieren;
+> private Debug-Expansionsarrays durch öffentliche Build-Unicodebereiche und
+> gesperrten konkreten Zeicheniterator/Hex-Scratch ersetzen. Bisherige Textbytes
+> erhalten; [Nachweise und offene native Abnahme](security/PROTECTED_LIST_TEXT_VALIDATION.md).
+
 > R8-Folgebaustein in PR355: Verborgener Signierschlüssel-Aufbau, Kodierung und
 > Verifikation verwenden vorab gesperrte Arbeitsflächen einschließlich Identitäts-
 > matrix und SHAKE128-Scratch; keine gewöhnlichen Signature-/Cache-Kopien in

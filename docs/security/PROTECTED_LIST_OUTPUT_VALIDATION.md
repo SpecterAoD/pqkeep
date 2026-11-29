@@ -101,3 +101,23 @@ quellgebundene Prüfungen; erster falscher Python-Importaufruf erhalten und
 durch den vorgesehenen Discovery-Aufruf ersetzt, keine Code-/Regelabschwächung.
 EN: Full native acceptance now requires both feature configurations on Ubuntu22,
 ARM64, latest and Windows; keep the scoped own Linux-CI2GiB memlock allowance.
+
+## Native JSON acceptance / Native JSON-Abnahme
+
+DE: Signierter968684f311fd5645f78ad90bd5aac96700c4ba7c besteht alle25 Checks.
+Vier vollständige native Rust-Logs mit tatsächlichem Job-Head/Hash geprüft:
+Linux22/ARM/latest je1937 Tests/240 Gruppen, Windows1757/243, null Fehler.
+API- und No-API-Schritt auf jeder Plattform tatsächlich erfolgreich, nicht
+übersprungen. Pro Linux-Log zwölf Encoder-/sechs Cursorfälle, Windows zehn/vier;
+tatsächliche CLI-Ausgabe-/Null-/Max-/Schema-/Write-/Flushfälle geprüft. Echte
+Linux-Verweigerung und eigene begrenzte Kinder laufen über ihre Eltern; ignorierte
+Kind-Einstiege zählen nicht als erfolgreiche Tests. Acht Fuzz-Ziele erfolgreich.
+EN: Exact full source/tree/signature/parent proofs retained. Independent complete
+bundle restore, strict fsck, all blob/mode comparisons and isolated reverse index
+restore exact Main361 tree9959b2be. No working file or branch deleted.
+Evidence: protected-list-9686-native-summary/final-checks, four full logs/manifests,
+protected-list-9686-independent-proof and retained reverse patch.
+
+DE/EN: A subsequent local text implementation is described separately in
+PROTECTED_LIST_TEXT_VALIDATION; JSON native acceptance does not retroactively
+accept the changed formatter layout or text caller. Whole M5/R7/R8 stays open.

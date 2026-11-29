@@ -7,6 +7,9 @@ use crate::{Result, crypto::secret_state::SecretState};
 
 const HEX: &[u8; 16] = b"0123456789abcdef";
 
+#[path = "output_metadata_debug.rs"]
+mod debug;
+
 struct State<'a, W: Write> {
     output: Option<&'a mut W>,
     number: u64,
@@ -15,6 +18,7 @@ struct State<'a, W: Write> {
     digits: [u8; 20],
     escape: [u8; 6],
     poisoned: bool,
+    debug: debug::State<'a>,
 }
 
 impl<W: Write> Zeroize for State<'_, W> {
@@ -26,6 +30,7 @@ impl<W: Write> Zeroize for State<'_, W> {
         self.digits.zeroize();
         self.escape.zeroize();
         self.poisoned.zeroize();
+        self.debug.zeroize();
     }
 }
 impl<W: Write> Drop for State<'_, W> {
@@ -58,6 +63,7 @@ impl<'a, W: Write> DisclosureWriter<'a, W> {
             digits: [0; 20],
             escape: [0; 6],
             poisoned: false,
+            debug: debug::State::empty(),
         })?;
         state.get_mut().output = Some(output);
         Ok(Self(state))
@@ -85,6 +91,21 @@ impl<'a, W: Write> DisclosureWriter<'a, W> {
     /// DE/EN: Ausgabe- oder vergifteter Zustand / output failure or poisoned state.
     pub fn write_json_string(&mut self, value: &str) -> io::Result<()> {
         self.0.get_mut().json(value.as_bytes())
+    }
+
+    /// DE: Wie str-Debug zitieren; Quelle/Cursor/Hex-Scratch vor Nutzung gesperrt.
+    /// EN: Quote like str Debug with source/cursor/hex scratch locked before use.
+    /// DE: Quellowner bis nach Writer-Drop behalten, auch nach einem Fehler.
+    /// EN: Retain the source owner until after writer drop, including on error.
+    /// # Errors
+    /// DE/EN: Ausgabe- oder vergifteter Zustand / output failure or poisoned state.
+    pub fn write_debug_string(&mut self, value: &'a str) -> io::Result<()> {
+        let state = self.0.get_mut();
+        let result = state.debug_string(value);
+        if result.is_err() {
+            state.poisoned = true;
+        }
+        result
     }
 
     /// DE: Ziel flushen; nach jedem Fehler weitere Ausgabe verweigern.

@@ -95,23 +95,7 @@ fn text_quotes_names_and_json_is_one_line() {
 fn locked_listing_json_matches_exact_schema_bytes_for_null_maxima_and_controls() {
     let path = "line\0\n\t\"\\\u{202e}😀";
     let source = "public\nsource";
-    let listing = Listing {
-        entries: vec![
-            files::ListEntry {
-                path: files::ConfidentialText::from_text("directory").unwrap(),
-                kind: EntryKind::Directory,
-                bytes: None,
-            },
-            files::ListEntry {
-                path: files::ConfidentialText::from_text(path).unwrap(),
-                kind: EntryKind::File,
-                bytes: Some(u64::MAX),
-            },
-        ]
-        .try_into()
-        .unwrap(),
-        report: files::Report::with_counts(u64::MAX, u64::MAX, u64::MAX).unwrap(),
-    };
+    let listing = maximum_listing(path);
     let value = json!({
         "authentication":"container_integrity", "command":"list", "exit_code":0,
         "ok":true, "schema":SCHEMA, "source":source,
@@ -130,11 +114,19 @@ fn locked_listing_json_matches_exact_schema_bytes_for_null_maxima_and_controls()
 #[test]
 fn actual_listing_output_lock_denial_runs_bounded_and_preserves_parent_limit() {
     use rustix::process::{Resource, getrlimit};
+    let before = getrlimit(Resource::Memlock);
+    for format in ["json", "text"] {
+        denial_process(format);
+    }
+    assert_eq!(getrlimit(Resource::Memlock), before);
+}
+
+#[cfg(target_os = "linux")]
+fn denial_process(format: &str) {
     use std::{
         process::{Command, Stdio},
         time::{Duration, Instant},
     };
-    let before = getrlimit(Resource::Memlock);
     let mut child = Command::new(std::env::current_exe().unwrap())
         .args([
             "--exact",
@@ -143,6 +135,7 @@ fn actual_listing_output_lock_denial_runs_bounded_and_preserves_parent_limit() {
             "--test-threads=1",
         ])
         .env("PQKEEP_LOCKED_LIST_DENIAL_CHILD", "1")
+        .env("PQKEEP_LOCKED_LIST_DENIAL_FORMAT", format)
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
@@ -165,7 +158,6 @@ fn actual_listing_output_lock_denial_runs_bounded_and_preserves_parent_limit() {
         }
         std::thread::sleep(Duration::from_millis(10));
     }
-    assert_eq!(getrlimit(Resource::Memlock), before);
 }
 
 #[cfg(target_os = "linux")]
@@ -192,6 +184,8 @@ fn locked_list_denial_child() {
         std::env::var("PQKEEP_LOCKED_LIST_DENIAL_CHILD").unwrap(),
         "1"
     );
+    let format = std::env::var("PQKEEP_LOCKED_LIST_DENIAL_FORMAT").unwrap();
+    assert!(matches!(format.as_str(), "json" | "text"));
     let listing = Listing {
         entries: files::ConfidentialEntries::default(),
         report: files::Report::with_counts(3, 5, 7).unwrap(),
@@ -215,9 +209,60 @@ fn locked_list_denial_child() {
         }
     }
     assert!(denied);
-    assert!(super::super::list_json::write(&mut output, &listing, "public fixture").is_err());
+    let result = if format == "json" {
+        super::super::list_json::write(&mut output, &listing, "public fixture")
+    } else {
+        write_text(&mut output, &listing, Lang::En)
+    };
+    assert!(result.is_err());
     assert_eq!(output.0, 0);
     assert_eq!(listing.report.bytes(), 7);
     drop(retained);
     assert_eq!(pqkeep::hardening::memlock::stats().locked_pages, baseline);
+}
+
+// DE: Nur öffentliche Referenzdaten. EN: Public oracle fixtures only.
+fn maximum_listing(path: &str) -> Listing {
+    Listing {
+        entries: vec![
+            files::ListEntry {
+                path: files::ConfidentialText::from_text("directory").unwrap(),
+                kind: EntryKind::Directory,
+                bytes: None,
+            },
+            files::ListEntry {
+                path: files::ConfidentialText::from_text(path).unwrap(),
+                kind: EntryKind::File,
+                bytes: Some(u64::MAX),
+            },
+        ]
+        .try_into()
+        .unwrap(),
+        report: files::Report::with_counts(u64::MAX, u64::MAX, u64::MAX).unwrap(),
+    }
+}
+
+#[test]
+fn locked_listing_text_matches_exact_std_debug_bytes_in_both_languages() {
+    let path = "line\0\n\t\"\\\u{202e}😀";
+    let listing = maximum_listing(path);
+    for lang in [Lang::De, Lang::En] {
+        let s = texts(lang);
+        let expected = format!(
+            "{}\n{}\t-\t{:?}\n{}\t{}\t{:?}\n{}: {} / {} / {}\n",
+            s.verified,
+            s.directory,
+            "directory",
+            s.file,
+            u64::MAX,
+            path,
+            super::super::text::texts(lang).msg_summary,
+            u64::MAX,
+            u64::MAX,
+            u64::MAX
+        );
+        let mut actual = Vec::new();
+        write_text(&mut actual, &listing, lang).unwrap();
+        assert_eq!(actual, expected.as_bytes());
+    }
 }

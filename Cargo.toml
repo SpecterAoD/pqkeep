@@ -16,6 +16,7 @@ categories = ["cryptography", "command-line-utilities"]
 include = [
     "/src/**",
     "/build.rs",
+    "/build_debug_escape.rs",
     "/data/wordlists/**",
     "/Cargo.toml",
     "/Cargo.lock",
