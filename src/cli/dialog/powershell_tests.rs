@@ -46,6 +46,7 @@ fn all_requests() -> Vec<Request<'static>> {
             text: "Name des Containers",
             default: "Steuer 2026.pqkf",
         },
+        Request::QuestionNo { text: "Entfernen?" },
     ]
 }
 
@@ -157,4 +158,20 @@ fn scripts_parse_in_windows_powershell() {
             String::from_utf8_lossy(&out.stdout)
         );
     }
+}
+
+#[test]
+fn question_no_preselects_second_button() {
+    let no = script(
+        "PQKeep",
+        "Abbrechen",
+        &Request::QuestionNo { text: "Entfernen?" },
+    );
+    let yes = script(
+        "PQKeep",
+        "Abbrechen",
+        &Request::Question { text: "Weiter?" },
+    );
+    assert!(no.contains("'Question', 'Button2')"), "{no}");
+    assert!(!yes.contains("Button2"), "{yes}");
 }

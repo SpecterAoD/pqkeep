@@ -6,6 +6,13 @@ German release notes: see `docs/releases/`.
 
 ## [Unreleased]
 
+- DE: **Reste abgebrochener Läufe** (#338): Nach einem erfolgreichen Ver- oder Entschlüsseln meldet
+  PQKeep ältere temporäre Reste neben dem Ziel (z. B. nach Absturz oder Stromausfall) und entfernt sie
+  nach Rückfrage (Vorauswahl Nein); mit `--batch` nur ein Hinweis, im Kontextmenü als Dialog.
+  EN: **Leftovers of aborted runs** (#338): after a successful encryption or decryption PQKeep reports
+  older temporary leftovers next to the target (e.g. after a crash or power loss) and removes them on
+  request (default no); with `--batch` only a notice, in the context menu as a dialog.
+
 - DE: **Quellen race-sicher lesen** (#338): Beim Verschlüsseln wird die Identität jeder Datei und jedes
   Ordners festgehalten; Ordner werden über ihr Handle aufgelistet, Dateien ohne Symlink-Folgen geöffnet
   und geprüft. Wird eine Quelle zwischendurch gegen einen Symlink getauscht oder ersetzt, bricht PQKeep ab

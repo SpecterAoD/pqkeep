@@ -196,6 +196,9 @@ pub(super) fn finish(
         thread::sleep(Duration::from_millis(100));
     };
     drop(progress);
+    if status.success() {
+        super::temps::ask_dialog(dlg, lang, targets);
+    }
     let warn = err.join().unwrap_or_default();
     Ok(outcome(status, out.join().unwrap_or_default(), warn))
 }

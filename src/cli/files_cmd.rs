@@ -12,6 +12,7 @@ use pqkeep::files::{self, PassphraseAccess, Protection, Report, SkipReason};
 use pqkeep::security::{Lang, StrongPassphrase};
 
 use super::io::{CliResult, Failure, code, read_confirmed_stdin, read_passphrase};
+use super::temps::apply_temp_tag;
 use super::text::Texts;
 use super::validate::print_rejection;
 
@@ -222,15 +223,7 @@ pub(super) fn print_report(t: &Texts, lang: Lang, verb: &str, out: &Path, report
         eprintln!("{}: {} ({reason})", t.msg_skipped, skipped.path);
     }
     super::signing::print(lang, report.signer.as_ref());
-}
-
-/// DE: Verstecktes `--temp-tag` (vom Kontextmenü) an die Bibliothek geben.
-/// EN: Pass the hidden `--temp-tag` (from the context menu) to the library.
-pub(super) fn apply_temp_tag(m: &ArgMatches, lang: Lang) -> CliResult {
-    match m.get_one::<String>("temp-tag") {
-        Some(tag) => files::set_temp_tag(tag).map_err(|e| Failure::from_error(&e, lang)),
-        None => Ok(()),
-    }
+    super::temps::check(lang, out);
 }
 
 /// DE: `pqkeep encrypt`. EN: `pqkeep encrypt`.

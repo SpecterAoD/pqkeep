@@ -280,15 +280,16 @@ pub fn decrypt_original(
     unlock: &Unlock<'_>,
     expected: Option<&PublicKeyFile>,
 ) -> (Option<PathBuf>, pqkeep::Result<Report>) {
-    let rename = m.get_flag("rename");
     let choose = |p: &Path| {
-        if rename {
+        if m.get_flag("rename") {
             free_target(p)
         } else {
             Some(p.to_path_buf())
         }
     };
-    match files::decrypt_original(src, &dir_of(src), unlock, expected, &choose) {
+    let result = files::decrypt_original(src, &dir_of(src), unlock, expected, &choose);
+    super::temps::also(src);
+    match result {
         Ok((out, report)) => (Some(out), Ok(report)),
         Err(e) => (None, Err(e)),
     }
