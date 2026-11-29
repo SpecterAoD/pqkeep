@@ -235,7 +235,7 @@ pqkeep/
 ├─ scripts/  check_limits.sh  (line limits, no #[test] in production files)
 ├─ docs/  THREAT_MODEL.md  FORMAT.md  FILE_FORMAT.md  CRYPTO.md
 ├─ README.md (DE/EN)  SECURITY.md  CONTRIBUTING.md  CODE_SIGNING_POLICY.md
-├─ LICENSE (Apache-2.0)  NOTICE  CLAUDE.md  docs/ROADMAP.md  docs/CHECKLIST.md
+├─ LICENSE (Apache-2.0)  NOTICE  CLAUDE.md  docs/ROADMAP.md
 └─ .github/workflows/ci.yml  dependabot.yml
 ```
 
@@ -345,6 +345,7 @@ All features are **optional and off by default**; without an option formats and 
 
 ## 8. Definition of Done (per step)
 
+- [ ] Plan presented and approved
 - [ ] Production files ≤ 300 lines, functions ≤ 50, test files ≤ 400; tests only in separate files
 - [ ] Comments/docs/help texts bilingual (DE/EN)
 - [ ] `fmt`, `clippy -D warnings`, `cargo test --locked` green on Linux **and** Windows

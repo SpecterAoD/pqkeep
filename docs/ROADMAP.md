@@ -1,6 +1,6 @@
 # Fahrplan / Roadmap
 
-Details zu jedem Schritt: [`SPEC.md`](SPEC.md), Abschnitt 7. Jeder Schritt braucht Plan-Freigabe, grüne Tests und die [Checkliste](CHECKLIST.md).
+Details zu jedem Schritt: [`SPEC.md`](SPEC.md), Abschnitt 7. Jeder Schritt braucht Plan-Freigabe, grüne Tests und die Definition of Done ([SPEC](SPEC.md), Abschnitt 8).
 
 **Stand / status (29.11.2026):** Schritte 0–7 abgeschlossen, Betas [`v0.1.0-beta.1`](https://github.com/SpecterAoD/pqkeep/releases/tag/v0.1.0-beta.1) bis [`v0.1.0-beta.6`](https://github.com/SpecterAoD/pqkeep/releases/tag/v0.1.0-beta.6) veröffentlicht (`v0.1.0-beta.5` getaggt, nicht veröffentlicht), `v0.1.0-beta.7` in Vorbereitung; U0, U1 (mit Absender-Signatur in `.pqkf`, #44), U2 und U4 umgesetzt, U5 Format v4 umgesetzt (Strom #83, Füllung, anonyme Empfänger experimentell, verborgener Absender, Stufe „Privatsphäre hoch“; #316); Container-Audit #335; Datei-Races #338 (Sicherheitsbehebung GHSA-9vh5-2vch-2r68). / Steps 0–7 done, five betas published (beta.5 tagged, not released), beta.7 in preparation; U0, U1 (including the sender signature in `.pqkf`, #44), U2 and U4 implemented, U5 format v4 implemented (stream #83, padding, experimental anonymous recipients, hidden sender, level "privacy high"; #316); container audit #335; file races #338 (security fix GHSA-9vh5-2vch-2r68).
 

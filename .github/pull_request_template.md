@@ -10,6 +10,7 @@ Relates to / Bezug: #
 ## Checklist / Checkliste
 
 - [ ] Issue linked / Issue verlinkt
+- [ ] Commits signed / Commits signiert
 - [ ] `fmt`, `clippy -D warnings`, `cargo test --locked` green / grün
 - [ ] File limits met, tests in separate files / Dateilimits eingehalten, Tests in eigenen Dateien
 - [ ] Comments and docs in EN and DE – or EN only and marked "needs translation" / Kommentare und Doku DE/EN – oder nur EN mit Hinweis „needs translation“
