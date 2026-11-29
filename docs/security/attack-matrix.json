@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "matrix_version": "1.10.0",
+  "matrix_version": "1.11.0",
   "reviewed_source_commit": "ab65cd0cf736366acf2d6fad8569fe76b291c2da",
   "cases": [
     {
@@ -2158,6 +2158,7 @@
       "category": "Filesystem",
       "component_paths": [
         "docs/security/FILE_IO_RACES.md",
+        "platform/pqkeep-platform/src/windows_fs.rs",
         "src/files/output.rs",
         "src/files/output_guard.rs",
         "src/files/paths.rs",
@@ -2229,6 +2230,18 @@
           "symbol": "swapped_temp_file_is_never_published",
           "kind": "rust-unit",
           "stage": "existing"
+        },
+        {
+          "path": "src/files/race_tests.rs",
+          "symbol": "windows_open_temp_output_cannot_be_renamed",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "src/files/race_tests.rs",
+          "symbol": "windows_replaced_temp_dir_is_rejected",
+          "kind": "rust-unit",
+          "stage": "existing"
         }
       ],
       "ci_refs": [
@@ -2255,12 +2268,12 @@
       "v2_ids": [],
       "evidence_refs": [],
       "gap": {
-        "de": "Linux behoben (handlebasierte Ausgabe, Veröffentlichen ohne Ersetzen, Prüfung; GHSA-9vh5-2vch-2r68). Offen: Windows (Handles im Plattform-Crate) und Quellen folgen nach dem Durchlauf einem Symlink (Test ignoriert).",
-        "en": "Fixed on Linux (handle-based output, publication without replacing, verification; GHSA-9vh5-2vch-2r68). Open: Windows (handles in the platform crate) and sources following a symlink after the walk (test ignored)."
+        "de": "Linux und Windows behoben (handlebasierte Ausgabe, Veröffentlichen ohne Ersetzen, Prüfung; GHSA-9vh5-2vch-2r68). Offen: Quellen folgen nach dem Durchlauf einem Symlink (Test ignoriert, #338 PR 4).",
+        "en": "Fixed on Linux and Windows (handle-based output, publication without replacing, verification; GHSA-9vh5-2vch-2r68). Open: sources following a symlink after the walk (test ignored, #338 PR 4)."
       },
       "next_evidence": {
-        "de": "#338: Windows-Ausgabe per Handle, dann Quellen mit O_NOFOLLOW + fstat und Verzeichnis-Handles; Test scharf schalten.",
-        "en": "#338: Windows handle-based output, then sources with O_NOFOLLOW + fstat and directory handles; enforce the test."
+        "de": "#338 PR 4: Quellen mit O_NOFOLLOW + fstat und Verzeichnis-Handles (Windows: Reparse-Punkte abweisen); Test scharf schalten.",
+        "en": "#338 PR 4: sources with O_NOFOLLOW + fstat and directory handles (Windows: reject reparse points); enforce the test."
       },
       "retired": false,
       "replacement": null

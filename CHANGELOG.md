@@ -6,6 +6,34 @@ German release notes: see `docs/releases/`.
 
 ## [Unreleased]
 
+## [0.1.0-beta.7] – 2026-11-29
+
+Sixth published beta. **Not audited, not FIPS 140 validated – do not use for secrets you cannot afford to lose.**
+
+### Security
+- **GHSA-9vh5-2vch-2r68 – now also fixed on Windows** (Linux was fixed in beta.6): the temporary output of
+  `decrypt` can no longer be swapped in a target directory other users may write to.
+
+### Known limitations
+- No external audit; cryptographic crates are 0.x versions.
+- Format v4 files cannot be opened by beta.1 to beta.4; anonymous recipients are EXPERIMENTAL (#340).
+- Windows: no sandbox; binary not yet Authenticode-signed; window and context menu flows not hand-tested (#259).
+- After a kill on Windows, for directory targets or on file systems without `O_TMPFILE` a temporary file with
+  a hidden name may remain; full-disk encryption is recommended.
+- Sources are still checked by path before opening; a symlink swapped in by an attacker with write access to
+  the source directory is a documented limit until #338 PR 4.
+- ARM64 with 64 KiB pages is untested (#163).
+- See `docs/SECURITY_REVIEW.md` and `docs/THREAT_MODEL.md`.
+
+- DE: **Sicherheit (GHSA-9vh5-2vch-2r68, Windows):** Auch unter Windows wird die Temporärausgabe jetzt
+  über Handles geschützt: ohne „Löschen teilen“ geöffnet (andere können sie nicht umbenennen oder
+  ersetzen), Temporärordner mit geschützter Zugriffsliste (nur Eigentümer, SYSTEM) und
+  Eigentümerprüfung, Veröffentlichen und Überschreiben per Handle ohne Ersetzen, danach Prüfung.
+  EN: **Security (GHSA-9vh5-2vch-2r68, Windows):** the temporary output is now protected via handles on
+  Windows too: opened without delete sharing (others cannot rename or replace it), temporary
+  directories with a protected access list (owner, SYSTEM) and an owner check, publication and
+  overwrite via the handle without replacing, verified afterwards.
+
 - DE: **Kein benannter Rest nach Kill** (#338, Linux): Datei- und Stromziele (`decrypt`, `encrypt`
   als `.pqkf`) entstehen als namenlose Datei (`O_TMPFILE`) und bekommen ihren Namen erst nach voller
   Prüfung; wird PQKeep vorher beendet, bleibt nichts im Zielordner. Rückfall auf den bisherigen Weg,
@@ -574,6 +602,7 @@ First public beta. **Not audited, not FIPS 140 validated – do not use for secr
 - Windows: no sandbox, no own ACL; binary not yet Authenticode-signed (SmartScreen may warn).
 - See `docs/SECURITY_REVIEW.md` and `docs/THREAT_MODEL.md`.
 
+[0.1.0-beta.7]: https://github.com/SpecterAoD/pqkeep/releases/tag/v0.1.0-beta.7
 [0.1.0-beta.6]: https://github.com/SpecterAoD/pqkeep/releases/tag/v0.1.0-beta.6
 [0.1.0-beta.4]: https://github.com/SpecterAoD/pqkeep/releases/tag/v0.1.0-beta.4
 [0.1.0-beta.3]: https://github.com/SpecterAoD/pqkeep/releases/tag/v0.1.0-beta.3

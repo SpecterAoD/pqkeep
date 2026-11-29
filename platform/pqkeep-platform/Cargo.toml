@@ -7,18 +7,12 @@ license = "Apache-2.0"
 publish = false
 description = "Narrow synchronous platform adapters for PQKeep"
 
-[target.'cfg(target_os = "linux")'.dependencies]
-libc = "=0.2.191"
-
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_System_Console", "Win32_System_ErrorReporting", "Win32_System_Threading", "Win32_System_ProcessStatus", "Win32_Storage_FileSystem", "Wdk_Storage_FileSystem", "Win32_System_IO", "Win32_Security", "Win32_UI_Input_KeyboardAndMouse"] }
-
-[dependencies.zeroize]
-version = "1.9.1"
-default-features = false
+windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_Storage_FileSystem", "Win32_System_Console", "Win32_System_ErrorReporting", "Win32_System_Threading", "Win32_UI_Input_KeyboardAndMouse"] }
 
 [target.'cfg(windows)'.dev-dependencies]
-windows-sys = { version = "=0.61.2", features = ["Win32_Security", "Win32_Security_Authorization"] }
+windows-sys = { version = "=0.61.2", features = ["Win32_Security"] }
+tempfile = "3.27.0"
 
 [features]
 # DE/EN: Ausschließlich feste öffentliche Testereignisse / fixed public test events only.
@@ -44,3 +38,14 @@ undocumented_unsafe_blocks = "deny"
 unwrap_used = "deny"
 expect_used = "deny"
 panic = "deny"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "=0.2.191"
+
+[dependencies.zeroize]
+version = "1.9.1"
+default-features = false
+
+# DE/EN: Beide Windows-Cfgs gelten gleichzeitig / both Windows cfgs match together.
+[target.'cfg(target_os = "windows")'.dependencies]
+windows-sys = { version = "=0.61.2", features = ["Win32_System_ProcessStatus", "Wdk_Storage_FileSystem", "Win32_System_IO"] }

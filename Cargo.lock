@@ -890,7 +890,7 @@ dependencies = [
 
 [[package]]
 name = "pqkeep"
-version = "0.1.0-beta.6"
+version = "0.1.0-beta.7"
 dependencies = [
  "aes-gcm",
  "argon2",
@@ -938,8 +938,9 @@ dependencies = [
 name = "pqkeep-platform"
 version = "0.1.0"
 dependencies = [
- "libc",
+ "tempfile",
  "windows-sys",
+ "libc",
  "zeroize",
 ]
 
