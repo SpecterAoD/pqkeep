@@ -227,3 +227,14 @@ EN: Same joint PR, no partial Main merge or scope closure.
 
 DE: R7/R8 weiter In progress in genau Draft355: produktive Windows-Traversierung samt Main361 an feb4e2e und vollständiger gesperrter Report-Record an dd36dc5 jeweils mit allen25 Checks und vier vollständigen nativen Rust-Logs abgenommen. Listing-JSON und -Text an595112a nativ in beiden Konfigurationen auf allen vier Plattformen und mit allen25 Checks abgenommen. Main362/363 signiert integriert. Aeusserer Listing-Owner samt Budget an4ffcd05 mit allen25 Checks und vier nativen Vollprotokollen in beiden Konfigurationen abgenommen. Behaltener Original-Wurzelname samt Praesenz lokal geschuetzt und17 Quellenpruefungen erfolgreich, noch keine native Abnahme. Aktuelle Teilnachweise: security/WINDOWS_TRAVERSAL_VALIDATION.md, PROTECTED_REPORT_VALIDATION.md und PROTECTED_LIST_OUTPUT_VALIDATION.md.
 EN: Same joint Draft355, no partial Main merge or whole R7/R8 closure. Other CLI/API/outer listing, target/temp/identity, verified platform/native-helper/host contracts and source-race338 remain open. Expand existing no-API native runtime checks to all four platforms; unchanged permissions and approved own-CI lock budget.
+
+DE: Aktueller Folgecheckpoint29.11.: Original-Wurzelname an8f313fd mit allen25
+Checks und vier vollstaendigen nativen Logs in beiden Konfigurationen abgenommen.
+Gemeinsame P5-Umsetzung fuer echte Helfer-/Empfaenger-/Fortschrittskinder und
+Lesethreads entwickelt: Fehler/Unwind einsammeln, Empfaengerende pruefen,
+Passwort-/Dialogfristen und begrenztes EOF-Drain statt endlosem Join.
+EN: Same joint PR355; [lifecycle evidence](security/CHILD_LIFECYCLE_VALIDATION.md)
+distinguishes local tests, the narrow Windows FFI contract and pending native
+acceptance. Verified native password helpers/full platform/host policy and
+remaining target/temp/identity/context/CLI/API confidential ownership still
+require implementation; no whole R7/R8 closure or partial Main merge.

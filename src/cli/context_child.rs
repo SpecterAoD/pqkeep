@@ -9,17 +9,30 @@
 //! writes into every temporary name (`.<target>.tmp-<tag><16 hex>`, also for free names
 //! `target (n)`); finished targets stay.
 
-use std::io::{BufRead, BufReader, Read};
+use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, ExitStatus, Stdio};
+use std::process::{Command, ExitStatus, Stdio};
 use std::sync::mpsc::{self, Sender};
-use std::thread::{self, JoinHandle};
+use std::thread;
 use std::time::Duration;
 
 use pqkeep::security::Lang;
 
+use super::child_reader::{Pipe, Reader};
+use super::child_worker::{Worker, capture};
 use super::dialog::Dialog;
 use super::io::{CliResult, Failure, code};
+use super::owned_child::OwnedChild;
+
+pub(super) fn password_ready(
+    helper: &mut OwnedChild,
+    receiver: &mut OwnedChild,
+    lang: Lang,
+) -> CliResult<bool> {
+    helper
+        .wait_with_peer(receiver, OwnedChild::INPUT_LIMIT)
+        .map_err(|error| Failure::from_error(&error.into(), lang))
+}
 
 /// DE: Ergebnis eines Kindprozesses. EN: Result of a child process.
 pub(super) enum Outcome {
@@ -63,7 +76,7 @@ pub(super) fn with_tag<'a>(args: &[&'a str], tag: &'a str) -> Vec<&'a str> {
 }
 
 /// DE: Startet `pqkeep --lang <x> <args…>`. EN: Starts `pqkeep --lang <x> <args…>`.
-pub(super) fn spawn(lang: Lang, args: &[&str], stdin: Stdio) -> CliResult<Child> {
+pub(super) fn spawn(lang: Lang, args: &[&str], stdin: Stdio) -> CliResult<OwnedChild> {
     let fail = |e: std::io::Error| Failure::from_error(&e.into(), lang);
     let exe = std::env::current_exe().map_err(fail)?;
     let code = if lang == Lang::De { "de" } else { "en" };
@@ -76,17 +89,8 @@ pub(super) fn spawn(lang: Lang, args: &[&str], stdin: Stdio) -> CliResult<Child>
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
+        .map(OwnedChild::new)
         .map_err(fail)
-}
-
-fn drain(pipe: Option<impl Read + Send + 'static>) -> thread::JoinHandle<String> {
-    thread::spawn(move || {
-        let mut buf = Vec::new();
-        if let Some(mut p) = pipe {
-            let _ = p.read_to_end(&mut buf);
-        }
-        String::from_utf8_lossy(&buf).trim().to_owned()
-    })
 }
 
 /// DE: Normale Ausgabe, fertige Ziele, geprüfte Absender. EN: Normal output, finished targets,
@@ -104,13 +108,15 @@ fn signer_id(rest: &str) -> Option<String> {
 
 /// DE: Liest stdout zeilenweise: `@@progress i n` → Kanal, `@@done name` → Liste, Rest → Text.
 /// EN: Reads stdout line by line: `@@progress i n` → channel, `@@done name` → list, rest → text.
-fn lines(pipe: Option<impl Read + Send + 'static>, tx: Sender<(u32, u32)>) -> JoinHandle<Lines> {
-    thread::spawn(move || {
+fn lines(pipe: Option<impl Pipe>, tx: Sender<(u32, u32)>) -> std::io::Result<Worker<Lines>> {
+    Worker::spawn(move |control| {
         let (mut text, mut done, mut signers) = (Vec::new(), Vec::new(), Vec::new());
         let Some(pipe) = pipe else {
-            return (String::new(), done, signers);
+            return Ok((String::new(), done, signers));
         };
-        for line in BufReader::new(pipe).lines().map_while(Result::ok) {
+        let pipe = Reader::new(pipe, control);
+        for line in BufReader::new(pipe).lines() {
+            let line = line?;
             if let Some(rest) = line.strip_prefix("@@progress ") {
                 let mut nums = rest.split(' ').filter_map(|x| x.parse().ok());
                 if let (Some(i), Some(n)) = (nums.next(), nums.next()) {
@@ -124,7 +130,7 @@ fn lines(pipe: Option<impl Read + Send + 'static>, tx: Sender<(u32, u32)>) -> Jo
                 text.push(line);
             }
         }
-        (text.join("\n").trim().to_owned(), done, signers)
+        Ok((text.join("\n").trim().to_owned(), done, signers))
     })
 }
 
@@ -162,14 +168,14 @@ pub(super) fn finish(
     dlg: &Dialog,
     watch: &Watch<'_>,
     lang: Lang,
-    mut child: Child,
+    mut child: OwnedChild,
     targets: &[PathBuf],
     tag: Option<&str>,
 ) -> CliResult<Outcome> {
     let fail = |e: std::io::Error| Failure::from_error(&e.into(), lang);
     let (tx, rx) = mpsc::channel();
-    let out = lines(child.stdout.take(), tx);
-    let err = drain(child.stderr.take());
+    let out = lines(child.stdout.take(), tx).map_err(fail)?;
+    let err = capture(child.stderr.take()).map_err(fail)?;
     let mut progress = dlg.progress(watch.working, true, watch.step.is_some());
     let status = loop {
         if let Some(status) = child.try_wait().map_err(fail)? {
@@ -178,7 +184,7 @@ pub(super) fn finish(
         if progress.closed() {
             let _ = child.kill();
             let _ = child.wait();
-            let _ = (out.join(), err.join());
+            drop((out, err));
             if let Some(tag) = tag {
                 clean_temps(targets, tag);
             }
@@ -196,8 +202,8 @@ pub(super) fn finish(
         thread::sleep(Duration::from_millis(100));
     };
     drop(progress);
-    let warn = err.join().unwrap_or_default();
-    Ok(outcome(status, out.join().unwrap_or_default(), warn))
+    let warn = err.finish().map_err(fail)?.trim().to_owned();
+    Ok(outcome(status, out.finish().map_err(fail)?, warn))
 }
 
 /// DE: Ist `name` eine Temporärausgabe mit Kennung `tag` für `base` oder einen freien Namen davon?

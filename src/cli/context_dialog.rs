@@ -14,7 +14,7 @@ use pqkeep::files;
 use pqkeep::security::Lang;
 
 use super::context::utf8;
-use super::context_child::{Outcome, Watch, finish, new_tag, spawn, with_tag};
+use super::context_child::{Outcome, Watch, finish, new_tag, password_ready, spawn, with_tag};
 use super::context_sign::{SignChoice, two_passphrases};
 use super::dialog::Dialog;
 use super::dialog_text::{DialogTexts, dialog_texts};
@@ -82,9 +82,9 @@ impl Ui<'_> {
     ) -> CliResult<Outcome> {
         let confirm = new.then_some((self.d.first, self.d.second));
         let no_tool = || Failure::new(code::ERROR, self.d.no_tool);
+        let tag = new_tag(self.lang)?;
         let (mut tool, two_lines) = self.dlg.password(prompt, confirm).ok_or_else(no_tool)?;
         let pipe = tool.stdout.take().ok_or_else(no_tool)?;
-        let tag = new_tag(self.lang)?;
         let mut args = with_tag(cmd, &tag);
         args.push("--passphrase-stdin");
         if two_lines {
@@ -93,9 +93,7 @@ impl Ui<'_> {
         args.push("--");
         args.extend_from_slice(paths);
         let mut child = spawn(self.lang, &args, Stdio::from(pipe))?;
-        if !tool.wait().is_ok_and(|s| s.success()) {
-            let _ = child.kill();
-            let _ = child.wait();
+        if !password_ready(&mut tool, &mut child, self.lang)? {
             return Ok(Outcome::Cancelled { started: false });
         }
         finish(

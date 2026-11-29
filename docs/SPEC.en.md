@@ -631,3 +631,14 @@ DE: Native Fixtures und vollständige Windows-Produktionscaller noch abnehmen.
 
 EN: Follow-up production Windows traversal uses the protected NT caller. Native name/sort arenas, UTF16 paths and directly protected WTF8 keys preserve std ordering, including unpaired surrogates; fallible direct source-slot copies avoid intermediate PathBuf containers. The shared Linux/Windows walker preserves skip/depth rules. Checked NT record boundaries and verbatim path reconstruction add no root unsafe. Actual acceptance and remaining boundaries: security/WINDOWS_TRAVERSAL_VALIDATION.md.
 DE: Produktionsimplementierung; vollständige native Abnahme und übrige R7/R8-Verträge weiterhin erforderlich.
+
+EN: R7/P5 follow-up keeps own dialog/password/receiver children under a drop
+guard until reaped, including errors/unwind. Password windows check receiver
+exit and have a15-minute input deadline. Own pipe reader threads are stopped
+and joined on cancellation; EOF draining after child exit has a five-second
+deadline per reader. IO/thread errors never become successful empty output.
+Narrow Windows readiness FFI and actual acceptance:
+security/CHILD_LIFECYCLE_VALIDATION.md.
+DE: Verifizierte native Helper-Speicher, vollstaendige Prozess-/Host-Policy und
+geschuetzte Kontextausgabe bleiben im selben gemeinsamen PR erforderlich;
+kein Gesamtabschluss von R7/R8.

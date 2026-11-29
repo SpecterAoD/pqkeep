@@ -638,3 +638,13 @@ EN: Native fixtures and full Windows production traversal acceptance remain requ
 
 DE: Folgeimplementierung bindet den geschützten NT-Caller im produktiven Windows-Walker an. Native Namens-/Sortierarenen, UTF16-Pfade und direkt gesperrte WTF8-Schlüssel erhalten std-Reihenfolge einschließlich einzelner Surrogate; direkte fallible Quellslot-Kopien ohne PathBuf-Zwischencontainer. Gemeinsamer Linux-/Windows-Walker erhält Skip-/Tiefengrenzen. Geprüfte NT-Recordgrenzen und Verbatim-Pfadaufbau ohne Root-unsafe. Tatsächliche Abnahme und verbleibende Grenzen: security/WINDOWS_TRAVERSAL_VALIDATION.md.
 EN: Production traversal implementation; full native acceptance and remaining R7/R8 contracts still required.
+
+DE: R7/P5-Folgeimplementierung haelt eigene Dialog-/Passwort-/Empfaengerkinder
+bis zum Einsammeln unter einem Drop-Guard. Fehler/Unwind verlassen keine eigenen
+laufenden Kinder; Passwortfenster pruefen das Empfaengerende und haben15 Minuten
+Eingabefrist. Eigene Pipe-Lesethreads werden bei Abbruch gestoppt/eingesammelt;
+EOF-Drain nach Kindende hat fuenf Sekunden Frist je Reader. IO-/Threadfehler
+werden keine erfolgreichen leeren Ausgaben. Eng begrenzte Windows-Bereitschafts-
+FFI und tatsaechliche Abnahme: security/CHILD_LIFECYCLE_VALIDATION.md.
+EN: Verified native helper memory, full process/host policy and protected context
+output retention remain required in the same joint PR; no overall R7/R8 closure.

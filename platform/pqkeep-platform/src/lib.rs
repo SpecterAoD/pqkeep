@@ -2,6 +2,11 @@
 //! EN: Isolated platform FFI; root retains ownership of protected secret storage.
 #![deny(unsafe_op_in_unsafe_fn)]
 
+#[cfg(windows)]
+mod pipe_windows;
+#[cfg(windows)]
+pub use pipe_windows::pipe_read_ready;
+
 mod wer;
 pub use wer::WerFlags;
 #[cfg(windows)]

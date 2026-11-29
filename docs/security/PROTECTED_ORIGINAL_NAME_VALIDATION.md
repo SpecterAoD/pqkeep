@@ -46,5 +46,12 @@ Hashes besteht: vier strenge Linux/Windows-Lints mit/ohne API, sechs CLI-
 gruppen, zehn Encoder- und127 Dateigruppen je Featurekonfiguration,24
 Listing-/Malicious-/Originalname-Integrationen in sechs Gruppen. Fmt/Limits/
 Vendor/Matrix/Diff und echte Paketmitgliedschaft der neuen Module erfolgreich.
-EN: Exact source/index/signature and native final-head acceptance remain
-mandatory; the local source-bound checkpoint does not claim whole M3/R7/R8 closure.
+EN: Native acceptance at 8f313fd2972990964c5f400ad8705744a67ae87b is complete:
+all25 checks, Linux22/ARM/latest1963 tests each and Windows1786, both feature
+configurations on all four platforms, zero failures. Actual original-root cases
+execute eight times per Linux platform and six on Windows; ignored child entry
+points are not counted as passes. Full logs bind job/head/hash; independent bundle
+restore, strict fsck and exact Main363 reverse-tree restoration pass.
+DE: Diese Abnahme betrifft den behaltenen Wurzelnamen. Gewoehnliche Ziel-/Join-/
+ChooseTarget-/Temp-Puffer werden dadurch nicht nachtraeglich geschuetzt und
+bleiben Teil des gemeinsamen Abschlussauftrags.
