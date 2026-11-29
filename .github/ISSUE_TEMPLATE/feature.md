@@ -21,4 +21,4 @@ labels: ["type:feature"]
 
 ## Out of scope / Nicht Teil davon
 
-Definition of Done: see / siehe [`docs/CHECKLIST.md`](../../docs/CHECKLIST.md).
+Definition of Done: see / siehe [`docs/SPEC.en.md`](../../docs/SPEC.en.md), section / Abschnitt 8.

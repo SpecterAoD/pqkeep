@@ -232,7 +232,7 @@ pqkeep/
 ├─ scripts/  check_limits.sh  (Zeilenlimits, keine #[test] in Produktionsdateien)
 ├─ docs/  THREAT_MODEL.md  FORMAT.md  FILE_FORMAT.md  CRYPTO.md
 ├─ README.md (DE/EN)  SECURITY.md  CONTRIBUTING.md  CODE_SIGNING_POLICY.md
-├─ LICENSE (Apache-2.0)  NOTICE  CLAUDE.md  docs/ROADMAP.md  docs/CHECKLIST.md
+├─ LICENSE (Apache-2.0)  NOTICE  CLAUDE.md  docs/ROADMAP.md
 └─ .github/workflows/ci.yml  dependabot.yml
 ```
 
@@ -343,6 +343,7 @@ Alle Funktionen sind **optional und standardmäßig aus**; ohne Option bleiben F
 
 ## 8. Definition of Done (pro Schritt)
 
+- [ ] Plan wurde vorgelegt und freigegeben
 - [ ] Produktionsdateien ≤ 300 Zeilen, Funktionen ≤ 50, Testdateien ≤ 400; Tests ausschließlich in eigenen Dateien
 - [ ] Kommentare/Doku/Hilfetexte zweisprachig (DE/EN)
 - [ ] `fmt`, `clippy -D warnings`, `cargo test --locked` grün auf Linux **und** Windows
