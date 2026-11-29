@@ -81,3 +81,60 @@ fn replaced_source_file_is_detected_on_every_platform() {
     );
     assert!(!archive.exists());
 }
+
+/// DE: Angreifer ersetzt `src/a` bzw. `src/sub` durch ein FIFO (Codex-Fund #365).
+/// EN: Attacker replaces `src/a` or `src/sub` with a FIFO (Codex finding #365).
+#[cfg(target_os = "linux")]
+fn fifo_instead(target: &Path) {
+    let moved = target.with_extension("alt");
+    std::fs::rename(target, moved).unwrap();
+    let status = std::process::Command::new("mkfifo")
+        .arg(target)
+        .status()
+        .unwrap();
+    assert!(status.success());
+}
+
+#[cfg(target_os = "linux")]
+fn fifo_file(temp: &Path) {
+    fifo_instead(&temp.parent().unwrap().join("src/a"));
+}
+
+#[cfg(target_os = "linux")]
+fn fifo_dir(temp: &Path) {
+    fifo_instead(&temp.parent().unwrap().join("src/sub"));
+}
+
+#[test]
+#[cfg(target_os = "linux")]
+fn fifo_instead_of_source_aborts_without_hanging() {
+    for (run, what) in [
+        (fifo_file as fn(&Path), "Datei / file"),
+        (fifo_dir, "Ordner / dir"),
+    ] {
+        let root = tempfile::tempdir().unwrap();
+        let src = root.path().join("src");
+        std::fs::create_dir_all(src.join("sub")).unwrap();
+        std::fs::write(src.join("a"), b"inhalt").unwrap();
+        std::fs::write(src.join("sub/b"), b"inhalt").unwrap();
+        let (dir, archive) = (root.path().to_path_buf(), root.path().join("archive.pqkf"));
+        let (tx, rx) = std::sync::mpsc::channel();
+        let worker = std::thread::spawn(move || {
+            let pass = pass();
+            let scope = Scope::new(&dir, plan(Point::AfterTempCreate, Action::Run(run)));
+            let result = encrypt(&dir.join("src"), &dir.join("archive.pqkf"), &pass);
+            scope.finish();
+            tx.send(result).unwrap();
+        });
+        // DE: Darf nie blockieren. EN: Must never block.
+        let result = rx
+            .recv_timeout(std::time::Duration::from_secs(60))
+            .expect(what);
+        worker.join().unwrap();
+        let expected = Error::InvalidInput {
+            field: "source_changed",
+        };
+        assert_eq!(result.unwrap_err(), expected, "{what}");
+        assert!(!archive.exists());
+    }
+}

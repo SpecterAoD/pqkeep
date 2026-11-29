@@ -24,14 +24,25 @@ pub(crate) fn changed() -> Error {
     }
 }
 
-fn options() -> OpenOptions {
+/// DE: Linux: Ordner mit `O_DIRECTORY`, Dateien mit `O_NONBLOCK` – ein dazwischen gesetztes FIFO
+/// blockiert nie beim Öffnen und wird danach als „keine reguläre Datei“ abgewiesen (Codex-Fund #365).
+/// EN: Linux: directories with `O_DIRECTORY`, files with `O_NONBLOCK` – a FIFO swapped in never
+/// blocks on open and is then rejected as "not a regular file" (Codex finding #365).
+fn options(dir: bool) -> OpenOptions {
     let mut options = OpenOptions::new();
     options.read(true);
     #[cfg(target_os = "linux")]
     {
         use std::os::unix::fs::OpenOptionsExt;
-        options.custom_flags(libc::O_NOFOLLOW | libc::O_CLOEXEC);
+        let kind = if dir {
+            libc::O_DIRECTORY
+        } else {
+            libc::O_NONBLOCK
+        };
+        options.custom_flags(libc::O_NOFOLLOW | libc::O_CLOEXEC | kind);
     }
+    #[cfg(not(target_os = "linux"))]
+    let _ = dir;
     #[cfg(windows)]
     {
         use std::os::windows::fs::OpenOptionsExt;
@@ -43,11 +54,11 @@ fn options() -> OpenOptions {
 
 /// DE: Öffnen ohne Folgen; ein Symlink am Ende wird zu `source_changed`.
 /// EN: Open without following; a symlink at the end becomes `source_changed`.
-fn open_nofollow(path: &Path) -> Result<File> {
-    let file = options().open(path).map_err(|e| {
-        // DE/EN: ELOOP = Symlink trotz O_NOFOLLOW / symlink despite O_NOFOLLOW
+fn open_nofollow(path: &Path, dir: bool) -> Result<File> {
+    let file = options(dir).open(path).map_err(|e| {
+        // DE/EN: ELOOP = Symlink, ENOTDIR = kein Ordner / symlink, not a directory
         #[cfg(target_os = "linux")]
-        if e.raw_os_error() == Some(libc::ELOOP) {
+        if matches!(e.raw_os_error(), Some(libc::ELOOP | libc::ENOTDIR)) {
             return changed();
         }
         Error::from(e)
@@ -78,12 +89,12 @@ pub(crate) fn list_dir(dir: &Path, expected: Identity) -> Result<(Vec<fs::DirEnt
     #[cfg(windows)]
     let handle = {
         use std::os::windows::fs::OpenOptionsExt;
-        let mut options = options();
+        let mut options = options(true);
         options.share_mode(crate::fs_identity::windows::SHARE_NO_DELETE);
         options.open(dir)?
     };
     #[cfg(not(windows))]
-    let handle = open_nofollow(dir)?;
+    let handle = open_nofollow(dir, true)?;
     if !handle.metadata()?.is_dir() || Identity::of(&handle)? != expected {
         return Err(changed());
     }
@@ -116,7 +127,7 @@ pub(crate) fn entry_identity(child: &fs::DirEntry, abs: &Path) -> Result<(Identi
 /// DE: Quelldatei öffnen: reguläre Datei, gleiche Identität und Größe wie beim Durchlauf.
 /// EN: Open a source file: regular file, same identity and size as during the walk.
 pub(crate) fn open_file(path: &Path, expected: Identity, size: u64) -> Result<File> {
-    let file = open_nofollow(path)?;
+    let file = open_nofollow(path, false)?;
     let meta = file.metadata()?;
     if !meta.is_file() || meta.len() != size || Identity::of(&file)? != expected {
         return Err(changed());
