@@ -10,7 +10,9 @@ use std::path::Path;
 use super::race_tests::SECRET;
 use super::race_tests::{encrypt, pass};
 use crate::Error;
-use crate::fault_fixture_tests::{assert_no_temps, plan};
+#[cfg(unix)]
+use crate::fault_fixture_tests::assert_no_temps;
+use crate::fault_fixture_tests::plan;
 use crate::fault_io_tests::{Action, Point, Scope};
 /// DE: Angreifer tauscht den Unterordner `src/sub` gegen einen Symlink auf `koeder` mit
 /// gleichnamiger fremder Datei. EN: Attacker swaps `src/sub` for a symlink to `koeder` holding a

@@ -29,6 +29,7 @@ follows with the next baseline run.
 1.9.0: QA1-FS-008 – Linux fixed (GHSA-9vh5-2vch-2r68, handle-based output); Windows and sources open: 65 cases.
 1.10.0: QA1-REC-003 – Linux file/stream targets unnamed (O_TMPFILE), no leftover after a kill: 65 cases.
 1.11.0: QA1-FS-008 – Windows fixed too (GHSA-9vh5-2vch-2r68, handle-based output); sources open: 65 cases.
+1.12.0: QA1-FS-008 covered – sources race-safe too (#338 PR 4): 65 cases.
 [Execution evidence](FAULT_RECOVERY_EVIDENCE.md) pins signed source/CI; broad original gaps stay open.
 
 ### Files, status and execution
@@ -199,6 +200,7 @@ CI-Nachweis folgt mit dem nächsten Baseline-Lauf.
 1.9.0: QA1-FS-008 – Linux behoben (GHSA-9vh5-2vch-2r68, handlebasierte Ausgabe); Windows und Quellen offen: 65 Fälle.
 1.10.0: QA1-REC-003 – Linux: Datei-/Stromziele namenlos (O_TMPFILE), kein Rest nach Kill: 65 Fälle.
 1.11.0: QA1-FS-008 – auch Windows behoben (GHSA-9vh5-2vch-2r68, handlebasierte Ausgabe); Quellen offen: 65 Fälle.
+1.12.0: QA1-FS-008 abgedeckt – auch Quellen race-sicher (#338 PR 4): 65 Fälle.
 [Ausführungsnachweise](FAULT_RECOVERY_EVIDENCE.md) verknüpfen Quelle/CI; breite Altlücken bleiben offen.
 
 ### Dateien, Status und Ausführung

@@ -6,6 +6,15 @@ German release notes: see `docs/releases/`.
 
 ## [Unreleased]
 
+- DE: **Quellen race-sicher lesen** (#338): Beim Verschlüsseln wird die Identität jeder Datei und jedes
+  Ordners festgehalten; Ordner werden über ihr Handle aufgelistet, Dateien ohne Symlink-Folgen geöffnet
+  und geprüft. Wird eine Quelle zwischendurch gegen einen Symlink getauscht oder ersetzt, bricht PQKeep ab
+  („Quelle geändert“) und schreibt nichts.
+  EN: **Race-safe reading of sources** (#338): encryption records the identity of every file and
+  directory; directories are listed via their handle, files opened without following symlinks and
+  checked. If a source is swapped for a symlink or replaced in between, PQKeep aborts ("source changed")
+  and writes nothing.
+
 ## [0.1.0-beta.7] – 2026-11-29
 
 Sixth published beta. **Not audited, not FIPS 140 validated – do not use for secrets you cannot afford to lose.**

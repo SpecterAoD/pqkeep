@@ -139,9 +139,10 @@ sehen nur „signiert, Absender verborgen“; wer entschlüsseln kann, prüft de
 - Die ungefähre Gesamtgröße ist sichtbar (Größe der `.pqkf`-Datei).
 - Zeitstempel, Eigentümer und Rechte werden nicht übernommen, nur Inhalt und Struktur.
 - Originale werden nicht gelöscht (sicheres Löschen ist auf SSDs unzuverlässig).
-- Zwischen Prüfen und Öffnen einer Quelldatei könnte ein lokaler Angreifer sie gegen einen Symlink
-  tauschen (TOCTOU); das betrifft nur Angreifer mit Schreibrechten im Quellordner. Abhilfe geplant in #338
-  ([Datei-Races](security/FILE_IO_RACES.md)).
+- Quellen werden race-sicher gelesen: Wird eine Datei oder ein Ordner zwischen Durchlauf und Öffnen
+  gegen einen Symlink getauscht oder ersetzt, bricht PQKeep ab („Quelle geändert“) und schreibt nichts
+  (#338, [Datei-Races](security/FILE_IO_RACES.md)). Den **Inhalt** einer Datei kann ein Angreifer mit
+  Schreibrecht im Quellordner natürlich weiterhin ändern.
 - Jede Ausgabe wird über Handles geschrieben und ohne Ersetzen veröffentlicht (GHSA-9vh5-2vch-2r68;
   Linux seit beta.6, Windows seit beta.7); ältere Windows-Versionen nur in
   vertrauenswürdige Zielordner entschlüsseln (Ordner, in die nur Sie schreiben).
@@ -234,7 +235,7 @@ decrypting, but before any output. The file grows by about 7 KB.
 
 **Limitations:** approximate total size is visible; timestamps/ownership/permissions are not kept;
 originals are not deleted; a local attacker with write access to the source directory could swap a
-file for a symlink between check and open (TOCTOU; remedy planned in #338, [file races](security/FILE_IO_RACES.md)); every output is written via handles and published without replacing
+file for a symlink or replace it between walk and open – PQKeep then aborts ("source changed") and writes nothing (#338, [file races](security/FILE_IO_RACES.md)); such an attacker can of course still change a file's content; every output is written via handles and published without replacing
 (GHSA-9vh5-2vch-2r68; Linux since beta.6, Windows since beta.7); with older Windows versions decrypt into trusted target directories only; memory use
 is constant; if PQKeep is killed while decrypting (kill, crash, power loss) nothing unverified ever appears under the
 target name; on Linux file and stream targets are **unnamed** (`O_TMPFILE`), so no named leftover remains
