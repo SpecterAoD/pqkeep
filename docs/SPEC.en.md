@@ -18,6 +18,10 @@
 > caller. Convert the source lossily directly into protected storage. Other
 > CLI/API paths remain open; [scope and acceptance](security/PROTECTED_LIST_OUTPUT_VALIDATION.md).
 
+> R8 original name: prelock retained top-level directory name and presence
+> together before archive access; remove ordinary Option<String> retention.
+> Target/temp/cleanup owners remain open; [evidence and limits](security/PROTECTED_ORIGINAL_NAME_VALIDATION.md).
+
 > R8 listing owner: prelock collection/report presence and cumulative path-byte
 > budget plus arithmetic scratch before source access. Fallible `Listing::empty()`/
 > `from_parts()` and explicit `entries()`/`report()` borrows replace public fields;

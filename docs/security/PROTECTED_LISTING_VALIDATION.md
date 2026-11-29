@@ -62,3 +62,15 @@ target/temp/cleanup/identity, full verified process/native password helpers
 and explicit library-host contracts remain OPEN. ConfidentialEntries supplied
 independently by external callers still has an explicit source-owner contract.
 Source-race338 remains open; no partial Main merge or host/Registry/account change.
+
+## Native checkpoint4ffcd05 / Nativer Checkpoint4ffcd05
+
+DE: Alle25 Checks erfolgreich. Vollstaendige vier native Rust-Protokolle mit
+Job-Head/Hash geprueft: Linux22/ARM/latest je1955 Tests/240 Gruppen,
+Windows1780/243, null Fehler. Beide Featurekonfigurationen ueberall erfolgreich;
+tatsaechliche Listing-Owner-Faelle achtmal je Linux-Plattform und sechsmal auf
+Windows ausgefuehrt, ignorierte Kind-Einstiege nicht als Pass gezaehlt.
+EN: Full independent bundle restore, strict fsck/all blobs/modes and isolated
+reverse index restore exact Main363 tree. Evidence protected-listing-owner-4ffc-
+native-summary, full logs/job manifests/final-checks and independent-proof.
+Other M3/M5/M7 and full process/helper/host rows remain open; no joint closure.

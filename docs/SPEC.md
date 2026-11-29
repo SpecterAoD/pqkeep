@@ -18,6 +18,10 @@
 > Records in diesem erfolgreichen Aufrufer. Quelle direkt gesperrt verlustbehaftet
 > konvertieren. Übrige CLI-/API-Pfade bleiben offen; [Umfang und Abnahme](security/PROTECTED_LIST_OUTPUT_VALIDATION.md).
 
+> R8-Originalname: Den behaltenen obersten Ordnernamen samt Praesenz vor
+> Archivzugriff gemeinsam sperren; keine gewoehnliche Option<String>-Kopie.
+> Zielpfad-/Temp-/Cleanup-Owner bleiben offen; [Nachweise und Grenzen](security/PROTECTED_ORIGINAL_NAME_VALIDATION.md).
+
 > R8-Listing-Owner: Sammlung, Bericht und kumuliertes Pfadbytebudget samt
 > Rechenscratch vor Quellzugriff gemeinsam sperren. Fallible `Listing::empty()`/
 > `from_parts()` und ausdrueckliche `entries()`/`report()`-Borrows ersetzen
