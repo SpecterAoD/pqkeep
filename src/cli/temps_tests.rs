@@ -63,7 +63,13 @@ fn finds_old_directory_and_removes_it() {
     let leftover = dir.path().join(format!(".tree.tmp-{HEX16}"));
     fs::create_dir_all(leftover.join("sub")).unwrap();
     fs::write(leftover.join("sub/f"), b"x").unwrap();
-    age(&leftover, 3600);
+    for path in [
+        leftover.join("sub/f"),
+        leftover.join("sub"),
+        leftover.clone(),
+    ] {
+        age(&path, 3600);
+    }
     let found = find(&dir.path().join("tree"));
     assert_eq!(found, vec![leftover.clone()]);
     remove(&leftover).unwrap();
@@ -86,4 +92,43 @@ fn symlinks_are_never_leftovers() {
 #[test]
 fn target_without_name_finds_nothing() {
     assert_eq!(find(Path::new("/")), Vec::<std::path::PathBuf>::new());
+}
+
+#[test]
+fn directory_with_recent_entry_counts_as_active() {
+    // DE: Laufendes Entpacken: Wurzel alt, darunter frisch geschrieben (Codex-Fund #366).
+    // EN: Running extraction: old root, freshly written below (Codex finding #366).
+    let dir = tempfile::tempdir().unwrap();
+    let active = dir.path().join(format!(".tree.tmp-{HEX16}"));
+    fs::create_dir_all(active.join("sub")).unwrap();
+    fs::write(active.join("sub/neu"), b"x").unwrap();
+    for path in [active.join("sub"), active.clone()] {
+        age(&path, 3600);
+    }
+    assert_eq!(
+        find(&dir.path().join("tree")),
+        Vec::<std::path::PathBuf>::new()
+    );
+}
+
+#[test]
+fn random_names_match_any_earlier_random_name() {
+    let (a, b) = ("a".repeat(26), "b".repeat(26));
+    let earlier = format!(".{b}.pqkf.tmp-{HEX16}");
+    assert!(is_temp_name(&earlier, &format!("{a}.pqkf")));
+    assert!(!is_temp_name(&earlier, "bericht.pdf.pqkf"));
+    assert!(!is_temp_name(
+        &format!(".x.pqkf.tmp-{HEX16}"),
+        &format!("{a}.pqkf")
+    ));
+}
+
+#[test]
+fn also_adds_the_source_based_name_once() {
+    let dir = tempfile::tempdir().unwrap();
+    let leftover = old_file(dir.path(), &format!(".c.pqkf.tmp-{HEX16}"));
+    super::also(&dir.path().join("c.pqkf"));
+    let found = super::ALSO.lock().unwrap().take().map(|base| find(&base));
+    assert_eq!(found, Some(vec![leftover]));
+    assert!(super::ALSO.lock().unwrap().is_none());
 }

@@ -50,7 +50,9 @@ Test-Haltepunkte (nur `cfg(test)`, kein produktiver Hook) deterministisch nach; 
   Verzeichnis-Handles; Windows: Reparse-Punkte abweisen, Datei-ID vergleichen.
 - **PR 5 (Reste, erledigt):** Nach einem erfolgreichen Vorgang sucht die Kommandozeile neben dem
   Ziel nach Resten früherer Läufe (`.<ziel>.tmp-<16|32 Hex>`, kein Symlink, unter Unix eigener
-  Benutzer, älter als zehn Minuten – laufende Vorgänge bleiben unberührt). Interaktiv folgt eine
+  Benutzer, älter als zehn Minuten, bei Ordnern auch jeder Eintrag darin – laufende Vorgänge bleiben
+  unberührt; bei `--original-name` auch neben dem Containernamen, bei Zufallsnamen jeder frühere
+  Zufallsname; Pfade maskiert). Interaktiv folgt eine
   Rückfrage (Vorauswahl Nein), mit `--batch` oder ohne Terminal nur ein Hinweis auf stderr; im
   Kontextmenü fragt ein Dialog (Vorauswahl Nein). Ohne Zustimmung wird nichts entfernt.
 - **Bleibt:** Stromausfall – Klartextblöcke können physisch auf dem Datenträger bleiben;
@@ -101,8 +103,9 @@ weaker than today; PR 3 Windows – delete-pending file, handle-based rename wit
 sources – `O_NOFOLLOW` + `fstat` matching device/inode/size, walking via directory handles,
 Windows: reject reparse points, compare file IDs; PR 5 leftovers (done) – after a successful
 operation the command line looks next to the target for leftovers of earlier runs
-(`.<target>.tmp-<16|32 hex>`, no symlink, own user on Unix, older than ten minutes – running
-operations stay untouched); interactively a question follows (default no), with `--batch` or
+(`.<target>.tmp-<16|32 hex>`, no symlink, own user on Unix, older than ten minutes, for directories
+every entry inside as well – running operations stay untouched; with `--original-name` also next to
+the container name, for random names any earlier random name; paths escaped); interactively a question follows (default no), with `--batch` or
 without a terminal only a notice on stderr; the context menu asks in a dialog (default no). Nothing
 is removed without consent. Remaining: power loss –
 plaintext blocks may physically remain; full-disk encryption recommended.

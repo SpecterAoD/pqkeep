@@ -11,6 +11,7 @@
 
 use std::io::IsTerminal;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, SystemTime};
 
@@ -29,6 +30,18 @@ const MIN_AGE: Duration = Duration::from_secs(600);
 /// stderr would otherwise be shown as an "incomplete" warning.
 static DIALOG_CHILD: AtomicBool = AtomicBool::new(false);
 
+/// DE: Weiterer Name, nach dem dieser Vorgang Temporärausgaben benannt hat (`--original-name`:
+/// nach der Quelle statt dem Ziel). EN: Further name this operation named temporary output after
+/// (`--original-name`: after the source instead of the target).
+static ALSO: Mutex<Option<PathBuf>> = Mutex::new(None);
+
+/// DE: Beim nächsten [`check`] auch neben `base` suchen. EN: Also look next to `base` at the next [`check`].
+pub(super) fn also(base: &Path) {
+    if let Ok(mut slot) = ALSO.lock() {
+        *slot = Some(base.to_path_buf());
+    }
+}
+
 /// DE: Verstecktes `--temp-tag` (vom Kontextmenü) an die Bibliothek geben.
 /// EN: Pass the hidden `--temp-tag` (from the context menu) to the library.
 pub(super) fn apply_temp_tag(m: &ArgMatches, lang: Lang) -> CliResult {
@@ -41,27 +54,60 @@ pub(super) fn apply_temp_tag(m: &ArgMatches, lang: Lang) -> CliResult {
     }
 }
 
-/// DE: Name einer PQKeep-Temporärausgabe für `base`? EN: Name of a PQKeep temporary output for `base`?
+/// DE: Name einer PQKeep-Temporärausgabe für `base`? Bei zufälligen Containernamen (#315) zählt
+/// jeder zufällige Name, denn der Rest eines früheren Laufs trägt einen anderen.
+/// EN: Name of a PQKeep temporary output for `base`? For random container names (#315) any random
+/// name counts, since an earlier run's leftover carries a different one.
 pub(super) fn is_temp_name(name: &str, base: &str) -> bool {
-    let Some(hex) = name
+    let Some((middle, hex)) = name
         .strip_prefix('.')
-        .and_then(|rest| rest.strip_prefix(base))
-        .and_then(|rest| rest.strip_prefix(".tmp-"))
+        .and_then(|rest| rest.rsplit_once(".tmp-"))
     else {
         return false;
     };
-    matches!(hex.len(), 16 | 32)
+    let same = middle == base || (files::is_random_name(base) && files::is_random_name(middle));
+    same && matches!(hex.len(), 16 | 32)
         && hex
             .bytes()
             .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
-fn old_enough(meta: &std::fs::Metadata) -> bool {
-    let age = meta
-        .modified()
-        .ok()
-        .and_then(|t| SystemTime::now().duration_since(t).ok());
-    age.is_some_and(|age| age >= MIN_AGE)
+/// DE: Höchstzahl geprüfter Einträge je Rest. EN: Maximum number of entries checked per leftover.
+const MAX_ENTRIES: usize = 100_000;
+
+/// DE: Seit mindestens `MIN_AGE` unverändert – bei Ordnern **jeder** Eintrag darin (ein laufendes
+/// Entpacken schreibt unterhalb, ohne die Zeit des Wurzelordners zu ändern; Codex-Fund #366).
+/// Fehler oder zu viele Einträge gelten als „aktiv“ – im Zweifel wird nichts angeboten.
+/// EN: Unchanged for at least `MIN_AGE` – for directories **every** entry inside (a running
+/// extraction writes below without touching the root's time; Codex finding #366). Errors or too
+/// many entries count as "active" – when in doubt nothing is offered.
+fn old_enough(path: &Path, meta: &std::fs::Metadata) -> bool {
+    let mut stack = vec![(path.to_path_buf(), meta.clone())];
+    let mut seen = 0;
+    while let Some((path, meta)) = stack.pop() {
+        seen += 1;
+        let age = meta
+            .modified()
+            .ok()
+            .and_then(|t| SystemTime::now().duration_since(t).ok());
+        if seen > MAX_ENTRIES || age.is_none_or(|age| age < MIN_AGE) {
+            return false;
+        }
+        if meta.file_type().is_dir() {
+            let Ok(list) = std::fs::read_dir(&path) else {
+                return false;
+            };
+            for entry in list {
+                let Ok(child) =
+                    entry.and_then(|e| std::fs::symlink_metadata(e.path()).map(|m| (e.path(), m)))
+                else {
+                    return false;
+                };
+                stack.push(child);
+            }
+        }
+    }
+    true
 }
 
 #[cfg(unix)]
@@ -95,8 +141,9 @@ pub(super) fn find(target: &Path) -> Vec<PathBuf> {
                 .is_some_and(|n| is_temp_name(n, base))
         })
         .filter(|e| {
-            std::fs::symlink_metadata(e.path())
-                .is_ok_and(|meta| !meta.file_type().is_symlink() && own(&meta) && old_enough(&meta))
+            std::fs::symlink_metadata(e.path()).is_ok_and(|meta| {
+                !meta.file_type().is_symlink() && own(&meta) && old_enough(&e.path(), &meta)
+            })
         })
         .map(|e| dir.join(e.file_name()))
         .collect();
@@ -117,11 +164,18 @@ pub(super) fn remove(path: &Path) -> std::io::Result<()> {
 /// DE: Nach erfolgreichem Vorgang: Reste neben `target` melden bzw. nach Rückfrage entfernen.
 /// EN: After a successful operation: report leftovers next to `target` or remove them on request.
 pub(super) fn check(lang: Lang, target: &Path) {
-    let found = find(target);
+    let mut found = find(target);
+    if let Some(base) = ALSO.lock().ok().and_then(|mut slot| slot.take()) {
+        found.extend(find(&base));
+        found.sort();
+        found.dedup();
+    }
     if found.is_empty() || DIALOG_CHILD.load(Ordering::Relaxed) {
         return;
     }
-    let names: Vec<String> = found.iter().map(|p| p.display().to_string()).collect();
+    // DE: Maskiert – Steuerzeichen im Namen dürfen das Terminal nicht steuern (Codex-Fund #366).
+    // EN: Escaped – control characters in names must not drive the terminal (Codex finding #366).
+    let names: Vec<String> = found.iter().map(|p| super::files_cmd::shown(p)).collect();
     let header = localize(
         "Reste früherer abgebrochener Läufe gefunden (temporäre, evtl. unverschlüsselte Daten) / leftovers of earlier aborted runs found (temporary, possibly unencrypted data)",
         lang,

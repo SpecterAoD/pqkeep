@@ -54,6 +54,43 @@ fn without_terminal_only_a_notice_is_shown() {
     assert!(old.exists() && young.exists());
 }
 
+#[test]
+fn original_name_looks_next_to_the_source_name() {
+    // DE: Mit `--original-name` heißen Temporärausgaben nach dem Container (Codex-Fund #366).
+    // EN: With `--original-name` temporary output is named after the container (Codex finding #366).
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(dir.path().join("bericht.txt"), b"Inhalt").unwrap();
+    let p = format!("{}\n", pass());
+    let enc = [
+        "--lang",
+        "en",
+        "encrypt",
+        "bericht.txt",
+        "--out",
+        "c.pqkf",
+        "--passphrase-stdin",
+    ];
+    assert_eq!(common::pqkeep(&enc, &p, dir.path()).0, 0);
+    fs::rename(dir.path().join("bericht.txt"), dir.path().join("alt.txt")).unwrap();
+    let old = dir.path().join(".c.pqkf.tmp-0123456789abcdef");
+    fs::write(&old, b"klartext-rest").unwrap();
+    let hour_ago = SystemTime::now() - Duration::from_secs(3600);
+    let file = File::options().write(true).open(&old).unwrap();
+    file.set_modified(hour_ago).unwrap();
+    let dec = [
+        "--lang",
+        "en",
+        "decrypt",
+        "c.pqkf",
+        "--original-name",
+        "--passphrase-stdin",
+    ];
+    let (code, _, err) = common::pqkeep(&dec, &p, dir.path());
+    assert_eq!(code, 0, "{err}");
+    assert!(err.contains(".c.pqkf.tmp-0123456789abcdef"), "{err}");
+    assert!(old.exists());
+}
+
 #[cfg(target_os = "linux")]
 mod dialog {
     use super::*;
