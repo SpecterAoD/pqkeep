@@ -39,7 +39,7 @@ fn summary<W: Write>(out: &mut DisclosureWriter<'_, W>, report: &Report) -> io::
 pub(super) fn write(out: &mut impl Write, listing: &Listing, source: &str) -> io::Result<()> {
     // DE: Cursor und Encoder vor Ausgabe sperren, alle Pfad-Borrows vorab prüfen.
     // EN: Lock cursor/encoder before output and validate every path borrow first.
-    let mut entries = listing.entries.try_iter().map_err(|_| unavailable())?;
+    let mut entries = listing.entries().try_iter().map_err(|_| unavailable())?;
     for entry in entries.by_ref() {
         entry.path.expose().map_err(|_| unavailable())?;
     }
@@ -60,7 +60,7 @@ pub(super) fn write(out: &mut impl Write, listing: &Listing, source: &str) -> io
     out.write_text(",\"source\":")?;
     out.write_json_string(source)?;
     out.write_text(",\"summary\":")?;
-    summary(&mut out, &listing.report)?;
+    summary(&mut out, listing.report())?;
     out.write_text("}\n")?;
     out.flush()
 }

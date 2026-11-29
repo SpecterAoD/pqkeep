@@ -61,7 +61,7 @@ pub fn run(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult {
 fn write_text(out: &mut impl Write, listing: &Listing, lang: Lang) -> std::io::Result<()> {
     let s = texts(lang);
     let mut entries = listing
-        .entries
+        .entries()
         .try_iter()
         .map_err(|_| protected_output_error())?;
     for entry in entries.by_ref() {
@@ -76,7 +76,7 @@ fn write_text(out: &mut impl Write, listing: &Listing, lang: Lang) -> std::io::R
     }
     out.write_text(super::text::texts(lang).msg_summary)?;
     out.write_text(": ")?;
-    let r = &listing.report;
+    let r = listing.report();
     out.write_u64(r.files())?;
     out.write_text(" / ")?;
     out.write_u64(r.directories())?;

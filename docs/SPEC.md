@@ -16,12 +16,17 @@
 > R8-Listing-JSON: Tatsächlichen Borrow-Cursor, Zahlen-/Escape-/Ausgabestatus vor
 > privater Befüllung sperren; keine gewöhnlichen Summary-/Value-/Serialize-
 > Records in diesem erfolgreichen Aufrufer. Quelle direkt gesperrt verlustbehaftet
-> konvertieren. Text-/übrige CLI-/API-Pfade bleiben offen; [Umfang und Abnahme](security/PROTECTED_LIST_OUTPUT_VALIDATION.md).
+> konvertieren. Übrige CLI-/API-Pfade bleiben offen; [Umfang und Abnahme](security/PROTECTED_LIST_OUTPUT_VALIDATION.md).
+
+> R8-Listing-Owner: Sammlung, Bericht und kumuliertes Pfadbytebudget samt
+> Rechenscratch vor Quellzugriff gemeinsam sperren. Fallible `Listing::empty()`/
+> `from_parts()` und ausdrueckliche `entries()`/`report()`-Borrows ersetzen
+> oeffentliche Felder; [Migration und offene Abnahme](security/PROTECTED_LISTING_VALIDATION.md).
 
 > R8-Listing-Text: Gleichen gesperrten Cursor/Encoder nutzen, Zahlen direkt kodieren;
 > private Debug-Expansionsarrays durch öffentliche Build-Unicodebereiche und
 > gesperrten konkreten Zeicheniterator/Hex-Scratch ersetzen. Bisherige Textbytes
-> erhalten; [Nachweise und offene native Abnahme](security/PROTECTED_LIST_TEXT_VALIDATION.md).
+> erhalten; [Nachweise und native Abnahme](security/PROTECTED_LIST_TEXT_VALIDATION.md).
 
 > R8-Folgebaustein in PR355: Verborgener Signierschlüssel-Aufbau, Kodierung und
 > Verifikation verwenden vorab gesperrte Arbeitsflächen einschließlich Identitäts-

@@ -168,3 +168,12 @@ EN: Successful listing JSON borrows protected records directly through a prelock
 cursor and encoder, with no ordinary result collection. Text/other CLI/API paths
 and outer listing ownership remain open; [scope](PROTECTED_LIST_OUTPUT_VALIDATION.md).
 Source-race338 and complete process/helper/host contracts remain open.
+
+
+DE: Listing-Text und JSON an595112a nativ in beiden Konfigurationen auf allen
+vier Plattformen abgenommen. Der aeussere Listing-Owner samt kumuliertem
+Pfadbudget wird im gleichen Draft weiter migriert; Umsetzung und native
+Abnahme unterscheiden, siehe PROTECTED_LISTING_VALIDATION.
+EN: Protect collection/report presence and budget before actual list source
+ingress. Explicit fallible Rust API migration; other M3/M5/M7 and P2-P5 rows
+remain open, no whole R7/R8 completion or partial Main merge.

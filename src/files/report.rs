@@ -93,6 +93,9 @@ impl Report {
     pub(super) fn set_skipped(&mut self, skipped: SkippedEntries) {
         self.0.get_mut().skipped = skipped;
     }
+    pub(super) fn clear(&mut self) {
+        self.0.get_mut().zeroize();
+    }
     pub(super) fn set_signer(&mut self, signer: SignedBy) {
         self.0.get_mut().signer = Some(signer);
     }

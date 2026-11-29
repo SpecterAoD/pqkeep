@@ -57,8 +57,8 @@ fn control_case_is_accepted() {
         (1, 1, 2)
     );
     let listed = files::list(&enc, &Unlock::Key(&key.unlocked)).unwrap();
-    assert_eq!(listed.report, report);
-    assert_eq!(listed.entries.len(), 2);
+    assert_eq!(*listed.report(), report);
+    assert_eq!(listed.entries().len(), 2);
     let out = dir.path().join("ok");
     files::decrypt(&enc, &out, &Unlock::Key(&key.unlocked)).unwrap();
     assert_eq!(std::fs::read(out.join("a").join("b.txt")).unwrap(), b"hi");

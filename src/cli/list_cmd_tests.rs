@@ -24,10 +24,11 @@ impl Write for FailedWriter {
 
 #[test]
 fn text_and_json_propagate_write_and_flush_errors() {
-    let listing = Listing {
-        entries: files::ConfidentialEntries::default(),
-        report: files::Report::empty().unwrap(),
-    };
+    let listing = Listing::from_parts(
+        files::ConfidentialEntries::default(),
+        files::Report::empty().unwrap(),
+    )
+    .unwrap();
     for flush in [false, true] {
         let mut writer = FailedWriter { flush };
         assert!(write_text(&mut writer, &listing, Lang::En).is_err());
@@ -40,16 +41,17 @@ fn text_and_json_propagate_write_and_flush_errors() {
 /// EN: Borrowed output preserves the schema and escaping without a Value path copy.
 #[test]
 fn borrowed_list_output_preserves_the_existing_envelope() {
-    let listing = Listing {
-        entries: vec![files::ListEntry {
+    let listing = Listing::from_parts(
+        vec![files::ListEntry {
             path: files::ConfidentialText::from_text("ä/b\u{202e}").unwrap(),
             kind: EntryKind::File,
             bytes: Some(17),
         }]
         .try_into()
         .unwrap(),
-        report: files::Report::with_counts(1, 0, 17).unwrap(),
-    };
+        files::Report::with_counts(1, 0, 17).unwrap(),
+    )
+    .unwrap();
     let mut out = Vec::new();
     super::super::list_json::write(&mut out, &listing, "source.pqkf").unwrap();
     assert_eq!(out.last(), Some(&b'\n'));
@@ -68,16 +70,17 @@ fn borrowed_list_output_preserves_the_existing_envelope() {
 
 #[test]
 fn text_quotes_names_and_json_is_one_line() {
-    let listing = Listing {
-        entries: vec![files::ListEntry {
+    let listing = Listing::from_parts(
+        vec![files::ListEntry {
             path: files::ConfidentialText::from_text("a\u{202e}b").unwrap(),
             kind: EntryKind::File,
             bytes: Some(0),
         }]
         .try_into()
         .unwrap(),
-        report: files::Report::empty().unwrap(),
-    };
+        files::Report::empty().unwrap(),
+    )
+    .unwrap();
     let mut out = Vec::new();
     write_text(&mut out, &listing, Lang::En).unwrap();
     let text = String::from_utf8(out).unwrap();
@@ -186,20 +189,21 @@ fn locked_list_denial_child() {
     );
     let format = std::env::var("PQKEEP_LOCKED_LIST_DENIAL_FORMAT").unwrap();
     assert!(matches!(format.as_str(), "json" | "text"));
-    let listing = Listing {
-        entries: files::ConfidentialEntries::default(),
-        report: files::Report::with_counts(3, 5, 7).unwrap(),
-    };
+    let listing = Listing::from_parts(
+        files::ConfidentialEntries::default(),
+        files::Report::with_counts(3, 5, 7).unwrap(),
+    )
+    .unwrap();
     let mut retained = Vec::with_capacity(4096);
     let mut output = Untouched::default();
-    drop(listing.entries.try_iter().unwrap());
+    drop(listing.entries().try_iter().unwrap());
     let baseline = pqkeep::hardening::memlock::stats().locked_pages;
     let mut limit = getrlimit(Resource::Memlock);
     limit.current = Some(0);
     setrlimit(Resource::Memlock, limit).unwrap();
     let mut denied = false;
     for _ in 0..4096 {
-        match listing.entries.try_iter() {
+        match listing.entries().try_iter() {
             Ok(iter) => retained.push(iter),
             Err(error) => {
                 assert_eq!(error, pqkeep::Error::MemoryLock);
@@ -216,15 +220,15 @@ fn locked_list_denial_child() {
     };
     assert!(result.is_err());
     assert_eq!(output.0, 0);
-    assert_eq!(listing.report.bytes(), 7);
+    assert_eq!(listing.report().bytes(), 7);
     drop(retained);
     assert_eq!(pqkeep::hardening::memlock::stats().locked_pages, baseline);
 }
 
 // DE: Nur öffentliche Referenzdaten. EN: Public oracle fixtures only.
 fn maximum_listing(path: &str) -> Listing {
-    Listing {
-        entries: vec![
+    Listing::from_parts(
+        vec![
             files::ListEntry {
                 path: files::ConfidentialText::from_text("directory").unwrap(),
                 kind: EntryKind::Directory,
@@ -238,8 +242,9 @@ fn maximum_listing(path: &str) -> Listing {
         ]
         .try_into()
         .unwrap(),
-        report: files::Report::with_counts(u64::MAX, u64::MAX, u64::MAX).unwrap(),
-    }
+        files::Report::with_counts(u64::MAX, u64::MAX, u64::MAX).unwrap(),
+    )
+    .unwrap()
 }
 
 #[test]

@@ -15,13 +15,18 @@
 
 > R8 listing JSON: prelock actual borrow cursor, number/escape/output state before
 > private population; no ordinary Summary/Value/Serialize records in this success
-> caller. Convert the source lossily directly into protected storage. Text/other
+> caller. Convert the source lossily directly into protected storage. Other
 > CLI/API paths remain open; [scope and acceptance](security/PROTECTED_LIST_OUTPUT_VALIDATION.md).
+
+> R8 listing owner: prelock collection/report presence and cumulative path-byte
+> budget plus arithmetic scratch before source access. Fallible `Listing::empty()`/
+> `from_parts()` and explicit `entries()`/`report()` borrows replace public fields;
+> [migration and pending acceptance](security/PROTECTED_LISTING_VALIDATION.md).
 
 > R8 listing text: use the same prelocked cursor/encoder and direct number encoding;
 > replace private debug expansion arrays with public build Unicode ranges and a
 > prelocked actual character iterator/hex scratch. Preserve existing text bytes;
-> [evidence and pending native acceptance](security/PROTECTED_LIST_TEXT_VALIDATION.md).
+> [evidence and native acceptance](security/PROTECTED_LIST_TEXT_VALIDATION.md).
 
 > R8 follow-up in PR355: hidden signing-key construction, encoding and verification
 > use prelocked workspaces including identity-derived matrices and SHAKE128 scratch,

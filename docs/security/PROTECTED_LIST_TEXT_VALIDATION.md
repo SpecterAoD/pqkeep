@@ -78,3 +78,14 @@ context/progress, API serialization/transport, target/temp/cleanup/identity and
 full verified process/native-helper/library-host contracts remain open. Preserve
 source-race338 and whole R7/R8 status; no partial Main merge, release, installation,
 branch/file deletion or host/Registry/account change.
+
+## Native checkpoint595112a / Nativer Checkpoint595112a
+
+DE: Alle25 Checks erfolgreich. Vier vollstaendige native Rust-Protokolle mit
+Job-Head/Hash geprueft: Linux22/ARM/latest je1947 Tests/240 Gruppen,
+Windows1774/243, null Fehler. Beide Featurekonfigurationen ueberall erfolgreich;
+tatsaechliche Unicode-/Text-/Physik-/Fehler-/Verweigerungsfaelle ausgefuehrt.
+EN: Ignored child entry points are not counted as passed tests. Complete bundle
+independently restored; strict fsck/all blobs/modes and isolated reverse index
+restore exact Main363 tree. Evidence protected-list-text-5951-native-summary,
+full logs/job manifests/final-checks and independent-proof. Whole R7/R8 remains open.
