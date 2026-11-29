@@ -1,4 +1,4 @@
-# Formatentwurf v2: Faktordatei und mehrere Empfänger / Format draft v2: factor file and several recipients
+# Format v2: Faktordatei und mehrere Empfänger / Format v2: factor file and several recipients
 
 **DE** | [EN](#english)
 

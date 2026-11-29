@@ -1,7 +1,7 @@
 # Container-Format (Schlüsseldatei) / Container format (key file)
 
-> DE: Format v2 ist im Rust-Core umgesetzt. Über die Kommandozeile ist davon die **Faktordatei** nutzbar (`--factor-file`) sowie mehrere Empfänger (`--to` mehrfach, `--with-passphrase`); nur dann entsteht v2. Dieses Dokument beschreibt v1. Siehe [V2_DRAFT.md](V2_DRAFT.md).
-> EN: Format v2 is implemented in the Rust core. From the command line the **factor file** is usable (`--factor-file`) as well as several recipients (repeated `--to`, `--with-passphrase`); only then v2 is written. This document describes v1. See [V2_DRAFT.md](V2_DRAFT.md).
+> DE: Dieses Dokument beschreibt die **Schlüsseldatei** (`*.key.json`, Version 1). Mit einer Faktordatei entsteht Version 2 der Schlüsseldatei ([V2_DRAFT.md](V2_DRAFT.md)). Verschlüsselte Dateien (`.pqkf`): [FILE_FORMAT.md](FILE_FORMAT.md).
+> EN: This document describes the **key file** (`*.key.json`, version 1). With a factor file, key file version 2 is written ([V2_DRAFT.md](V2_DRAFT.md)). Encrypted files (`.pqkf`): [FILE_FORMAT.md](FILE_FORMAT.md).
 
 **DE** | [EN](#english)
 
