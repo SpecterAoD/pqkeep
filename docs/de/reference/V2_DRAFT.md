@@ -111,6 +111,5 @@ AAD    = "PQKeep/key/v2\0" ‖ "aad/key\0" ‖ L64(Algorithmus) ‖ U32(m) U32(t
 ## Folgeschritte
 
 Umsetzung: #40 (U0-2 Core), #41 (U0-3 CLI/Sandbox), #46 (U2-2 Core), #47 (U2-3
-CLI `--to` mehrfach) mit eigenen Plänen; Testkatalog: [V2_TESTS.md](V2_TESTS.md).
-
----
+CLI `--to` mehrfach) mit eigenen Plänen; Testkatalog: [V2_TESTS.md](V2_TESTS.md). Format v3 (#44) ergänzt v2 um eine
+optionale Absender-Signatur: [V3_SIGNED.md](V3_SIGNED.md).

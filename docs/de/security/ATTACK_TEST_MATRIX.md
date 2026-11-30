@@ -95,7 +95,7 @@ Bereinigte Auszüge/Hashes bei Bedarf außerhalb Git sichern; keine erzeugten Sc
 rohen Korpora oder Secret-Logs einchecken. Ein reiner Berichtscommit darf auf den geprüften Commit
 folgen: beide Stände nachvollziehen und relevante Code-/Test-/Workflowpfade auf Gleichheit prüfen.
 
-Die Befehle im englischen Abschnitt gelten unverändert; vollständige lokale Checks siehe
+Die Befehle der [englischen Fassung](../../en/security/ATTACK_TEST_MATRIX.md) gelten unverändert; vollständige lokale Checks siehe
 [DEVELOPMENT.md](../development/DEVELOPMENT.md). Neue Tests verwenden bestehende Helfer, Laufzeit-Schlüssel und
 kleine synthetische Dateien. Linux-Sandbox-Nachweise benötigen Kernel-/Landlock-Fähigkeiten und
 Prüfung bedingter Auslassungen; Helper kapseln Ausgabe teils auch mit `--nocapture`. Keine Schutzmaßnahmen

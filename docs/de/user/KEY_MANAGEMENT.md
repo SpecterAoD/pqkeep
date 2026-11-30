@@ -58,5 +58,3 @@ Originale nach dem Verschlüsseln bewusst nicht.
 Bevor man für jemanden verschlüsselt, den Fingerabdruck seines öffentlichen Schlüssels
 (`pqkeep inspect anna.pub.json`) über einen zweiten Kanal bestätigen (Telefon, persönlich).
 Sonst kann ein untergeschobener Schlüssel unbemerkt bleiben.
-
----

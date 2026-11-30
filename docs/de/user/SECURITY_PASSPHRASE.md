@@ -87,5 +87,3 @@ Geburtstage) kann sie nicht erkennen. Die sicherste Wahl ist der eingebaute Gene
   werden (`protect`). Zum Öffnen reicht eine normalisierte `Passphrase` (`unprotect`), damit
   vorhandene Daten auch bei geänderten Regeln lesbar bleiben.
 - Eingabe nie über Kommandozeilenargumente oder Umgebungsvariablen (umgesetzt in der CLI, Schritt 4).
-
----

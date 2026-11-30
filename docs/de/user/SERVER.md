@@ -213,5 +213,3 @@ Einbindung in cron, systemd oder Aufgabenplanung separat prüfen; hier wird kein
 - Release-Programme gibt es für x86_64 (Linux, Windows); andere Architekturen (z. B. ARM-Server,
   Raspberry Pi) aus dem Quelltext bauen.
 - Backups regelmäßig mit `pqkeep check` prüfen (siehe oben) und gelegentlich wirklich wiederherstellen.
-
----

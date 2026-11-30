@@ -52,4 +52,39 @@ System/compiler limits are distinct from the enforced lock policy. See [LOCKED_S
    ASLR, DEP and Control Flow Guard (Windows). `strip` mostly reduces size; for open source it hardly
    hinders reverse engineering.
 
+## Further protected paths
+
+- **HKDF/HMAC and archive framing:** fixed HKDF/HMAC states and scratch as well as archive framing and
+  entry records use `SecretWorkspace`: the inner buffer descriptor is locked stably before allocation
+  and private population. Hash output, HKDF PRK and result are created directly in exactly sized
+  `SecretBytes` through a checked mutable output view; there is no additional typed output `Vec` and no
+  private copy-back. Concrete drop markers stay tied to reviewed payload types. No unlocked fallback.
+- **Seeds:** fixed typed 32/64-byte caller seeds are used only as a checked borrowed view of
+  pre-locked `SecretBytes`. The exact length is checked before construction; descriptor and payload are
+  locked before any private copy. The payload was already locked; additional inner seed-`Vec`
+  descriptors are gone. No unlocked substitute on failure.
+- **Paths and normalisation:** internal path checks use fully pre-validated borrowed iterators instead
+  of ordinary path-part reference lists. Normalised keys stay locked; public `validate()` results still
+  belong to the caller. Source/output paths, tree/scalar metadata and stack/compiler copies remain open.
+- **Terminal passwords:** on Linux they are read directly with `rustix` into locked `SecretBytes`; no
+  buffered stdin reader or console key/escape `Vec` is involved in the private read path. On Windows,
+  records, UTF-16 state and UTF-8 scratch are locked before the first read. The FFI selects an aligned,
+  size-checked byte region without a reference transmute; the whole record including padding is wiped
+  volatilely before safe byte access or return, also on error/unwind. No private record is returned by
+  value. Mode control uses its own read/write handle; both handles are re-checked. Only a successful
+  native read with exactly one record yields a borrowed initialised view; its exclusive guard borrow
+  prevents overwriting; `EventType` is checked before the key union is read and ordinary fields are read
+  safely. Native calls, union accesses and the volatile padding wipe remain justified.
+- **Lock ranges:** fixed lock-range records replace the extra ordinary page-address list per range.
+  Overflows refuse complete locks; partial locks are released precisely; own range fields are zeroised
+  after release. The shared registry and temporary stack/compiler copies remain open, see the
+  [partial plan](../security/archive/LOCK_RANGE_PLAN.md).
+
+## Tests
+
+`tests/hardening_*.rs` and `src/hardening/memlock_tests.rs`: locking and releasing (on Linux also via
+`VmLck` in `/proc/self/status`), shared pages with the counter, rejection when locking is forbidden
+(`RLIMIT_MEMLOCK` = 0), core dump limit and "not dumpable" after start. The
+[audit probes](../security/SECRET_LIFETIME_TESTS.md) separate measured remaining copies from fixed paths.
+
 The working notes of the secret-lifetime audit (#147: workspaces, owners, borrowed codecs) are kept in the [archive](../security/archive/MEMORY_HARDENING_147_NOTES.md).

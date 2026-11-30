@@ -58,5 +58,3 @@ Test-Haltepunkte (nur `cfg(test)`, kein produktiver Hook) deterministisch nach; 
   Kontextmenü fragt ein Dialog (Vorauswahl Nein). Ohne Zustimmung wird nichts entfernt.
 - **Bleibt:** Stromausfall – Klartextblöcke können physisch auf dem Datenträger bleiben;
   Vollverschlüsselung empfohlen.
-
----
