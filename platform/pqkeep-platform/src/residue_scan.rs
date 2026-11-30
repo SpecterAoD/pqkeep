@@ -205,7 +205,10 @@ mod tests {
         chunk[14..18].copy_from_slice(&needle);
         assert_eq!(find_starts(&chunk, 16, &inv(&needle)), vec![14]);
         // DE: Im nächsten Abschnitt (beginnt bei 16) liegt der Treffer vor dessen Anfang und zählt nicht erneut.
-        assert!(find_starts(&chunk[16..], 16, &inv(&needle)).is_empty());
+        assert_eq!(
+            find_starts(&chunk[16..], 16, &inv(&needle)),
+            Vec::<usize>::new()
+        );
     }
 
     #[test]
@@ -213,6 +216,6 @@ mod tests {
         let needle = [9u8, 8, 7];
         let mut chunk = vec![0u8; 18];
         chunk[16..].copy_from_slice(&needle[..2]);
-        assert!(find_starts(&chunk, 16, &inv(&needle)).is_empty());
+        assert_eq!(find_starts(&chunk, 16, &inv(&needle)), Vec::<usize>::new());
     }
 }
