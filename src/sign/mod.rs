@@ -2,13 +2,13 @@
 //! SHA3-512 einer Datei. Die Signatur beweist, dass die Datei unverändert ist und vom
 //! Inhaber des privaten Schlüssels signiert wurde. Wer das ist, muss über den
 //! Fingerabdruck (Schlüssel-ID) auf einem zweiten Weg bestätigt werden. Keine
-//! qualifizierte elektronische Signatur nach eIDAS. Format: `docs/SIGNATURE_FORMAT.md`.
+//! qualifizierte elektronische Signatur nach eIDAS. Format: `docs/en/reference/SIGNATURE_FORMAT.md`.
 //!
 //! EN: Detached signatures (specification section 9, U1) with ML-DSA-87 over the
 //! SHA3-512 of a file. The signature proves that the file is unchanged and was signed
 //! by the holder of the private key. Who that is must be confirmed via the fingerprint
 //! (key ID) through a second channel. Not a qualified electronic signature under
-//! eIDAS. Format: `docs/SIGNATURE_FORMAT.md`.
+//! eIDAS. Format: `docs/en/reference/SIGNATURE_FORMAT.md`.
 
 mod format;
 mod hash;

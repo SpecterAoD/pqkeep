@@ -1,11 +1,11 @@
 //! DE: Windows-Umsetzung von `integrate`: Einträge unter `HKCU\Software\Classes` schreiben, prüfen
 //! oder entfernen – nur für den aktuellen Benutzer, ohne Administratorrechte. Wie unter Linux
 //! werden nur eigene, unveränderte Einträge ersetzt oder entfernt (Prüfsumme im Manifest
-//! `%APPDATA%\PQKeep\integration.json`). Keine Sandbox unter Windows (siehe `docs/SANDBOX.md`).
+//! `%APPDATA%\PQKeep\integration.json`). Keine Sandbox unter Windows (siehe `docs/en/user/SANDBOX.md`).
 //! EN: Windows implementation of `integrate`: write, check or remove entries below
 //! `HKCU\Software\Classes` – current user only, without administrator rights. As on Linux, only
 //! own unchanged entries are replaced or removed (checksum in the manifest
-//! `%APPDATA%\PQKeep\integration.json`). No sandbox on Windows (see `docs/SANDBOX.md`).
+//! `%APPDATA%\PQKeep\integration.json`). No sandbox on Windows (see `docs/en/user/SANDBOX.md`).
 
 use std::fs;
 use std::io::ErrorKind;

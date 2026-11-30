@@ -164,8 +164,8 @@ pub fn run(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult {
     }
 }
 
-/// DE: `pqkeep check --json`: Ergebnisse je Datei und Zusammenfassung (`docs/JSON.md`).
-/// EN: `pqkeep check --json`: results per file and summary (`docs/JSON.md`).
+/// DE: `pqkeep check --json`: Ergebnisse je Datei und Zusammenfassung (`docs/en/user/JSON.md`).
+/// EN: `pqkeep check --json`: results per file and summary (`docs/en/user/JSON.md`).
 pub fn json(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult<(Map<String, Value>, u8)> {
     let all = check_all(t, lang, m)?;
     let results: Vec<Value> = all

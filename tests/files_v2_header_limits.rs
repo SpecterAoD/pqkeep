@@ -1,8 +1,8 @@
-//! DE: Begrenzter Header-v2-Parser (C05 aus `docs/V2_TESTS.md`): Kürzen an jeder Position, jedes
+//! DE: Begrenzter Header-v2-Parser (C05 aus `docs/en/reference/V2_TESTS.md`): Kürzen an jeder Position, jedes
 //! einzelne veränderte Byte, Längen- und Zahlenfelder bis zum Höchstwert, Lesebudget. Der Parser
 //! darf nie in Panik geraten, nie mehr als den größten zulässigen Header lesen und nimmt nur an,
 //! was sich bytegleich wieder kodieren lässt.
-//! EN: Bounded header v2 parser (C05 in `docs/V2_TESTS.md`): truncation at every position, every
+//! EN: Bounded header v2 parser (C05 in `docs/en/reference/V2_TESTS.md`): truncation at every position, every
 //! single changed byte, length and number fields up to their maximum, read budget. The parser
 //! must never panic, never read more than the largest valid header, and only accepts what
 //! re-encodes to the same bytes.

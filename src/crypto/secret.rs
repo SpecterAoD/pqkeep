@@ -1,13 +1,13 @@
 //! DE: Container für geheime Bytes (Seeds, abgeleitete Schlüssel, Passphrasen).
 //! Die Speicherseiten werden gesperrt (kein ungesperrter Fallback) und der Inhalt
 //! beim Freigeben überschrieben. Reihenfolge: nullen → entsperren → freigeben.
-//! Siehe `docs/MEMORY_HARDENING.md`.
+//! Siehe `docs/en/reference/MEMORY_HARDENING.md`.
 //! Bewusst **kein** `Debug`, `Display`, `Clone` oder `Serialize`.
 //!
 //! EN: Container for secret bytes (seeds, derived keys, passphrases).
 //! The memory pages are locked (no unlocked fallback) and the content is
 //! overwritten on drop. Order: zero → unlock → free.
-//! See `docs/MEMORY_HARDENING.md`.
+//! See `docs/en/reference/MEMORY_HARDENING.md`.
 //! Deliberately **no** `Debug`, `Display`, `Clone` or `Serialize`.
 
 use zeroize::{Zeroize, ZeroizeOnDrop};

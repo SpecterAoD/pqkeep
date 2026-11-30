@@ -1,9 +1,9 @@
-//! DE: Schlüsseldatei Version 2 (`docs/V2_DRAFT.md`): der private Schlüssel ist mit Passphrase
+//! DE: Schlüsseldatei Version 2 (`docs/en/reference/V2_DRAFT.md`): der private Schlüssel ist mit Passphrase
 //! **und** Faktordatei geschützt. Version 2 gibt es nur mit Faktordatei (D3); ohne sie bleibt
 //! es bei Version 1. Die Faktordatei wird nie stillschweigend ignoriert: eine Datei der
 //! Version 1 mit Faktor zu öffnen ist ein Fehler, ebenso Version 2 ohne Faktor.
 //!
-//! EN: Key file version 2 (`docs/V2_DRAFT.md`): the private key is protected with passphrase
+//! EN: Key file version 2 (`docs/en/reference/V2_DRAFT.md`): the private key is protected with passphrase
 //! **and** factor file. Version 2 only exists with a factor file (D3); without one it stays
 //! version 1. The factor file is never silently ignored: opening a version 1 file with a
 //! factor is an error, as is version 2 without one.

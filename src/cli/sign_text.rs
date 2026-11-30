@@ -28,7 +28,7 @@ pub struct SignTexts {
 
 static DE: SignTexts = SignTexts {
     sign_about: "Datei signieren (ML-DSA-87, abgesetzte Signatur .pqsig)",
-    sign_after: "Beispiel:\n  pqkeep sign --key anna.key.json vertrag.pdf      (→ vertrag.pdf.pqsig)\n\nSigniert wird der SHA3-512 der Datei (gestreamt); der Dateiname gehört nicht dazu.\nNur ML-DSA-87-Schlüssel (pqkeep generate -a ml-dsa-87). Keine qualifizierte\nelektronische Signatur nach eIDAS. Format: docs/SIGNATURE_FORMAT.md",
+    sign_after: "Beispiel:\n  pqkeep sign --key anna.key.json vertrag.pdf      (→ vertrag.pdf.pqsig)\n\nSigniert wird der SHA3-512 der Datei (gestreamt); der Dateiname gehört nicht dazu.\nNur ML-DSA-87-Schlüssel (pqkeep generate -a ml-dsa-87). Keine qualifizierte\nelektronische Signatur nach eIDAS. Format: docs/en/reference/SIGNATURE_FORMAT.md",
     verify_about: "Signatur einer Datei prüfen ([VERIFIED] oder [INVALID])",
     verify_after: "Beispiel:\n  pqkeep verify --pub anna.pub.json vertrag.pdf     (liest vertrag.pdf.pqsig)\n\nExit-Code 0 = gültig, 7 = ungültig. Gültig heißt: Datei unverändert und vom Inhaber des\nprivaten Schlüssels signiert. WER das ist, nur über den Fingerabdruck auf einem zweiten Weg\nbestätigen. Der Zeitpunkt ist eine Angabe des Signierers. Keine eIDAS-Signatur.",
     arg_file: "Datei",
@@ -50,7 +50,7 @@ static DE: SignTexts = SignTexts {
 
 static EN: SignTexts = SignTexts {
     sign_about: "Sign a file (ML-DSA-87, detached signature .pqsig)",
-    sign_after: "Example:\n  pqkeep sign --key anna.key.json contract.pdf      (→ contract.pdf.pqsig)\n\nThe SHA3-512 of the file is signed (streamed); the file name is not part of it.\nML-DSA-87 keys only (pqkeep generate -a ml-dsa-87). Not a qualified electronic\nsignature under eIDAS. Format: docs/SIGNATURE_FORMAT.md",
+    sign_after: "Example:\n  pqkeep sign --key anna.key.json contract.pdf      (→ contract.pdf.pqsig)\n\nThe SHA3-512 of the file is signed (streamed); the file name is not part of it.\nML-DSA-87 keys only (pqkeep generate -a ml-dsa-87). Not a qualified electronic\nsignature under eIDAS. Format: docs/en/reference/SIGNATURE_FORMAT.md",
     verify_about: "Verify a file's signature ([VERIFIED] or [INVALID])",
     verify_after: "Example:\n  pqkeep verify --pub anna.pub.json contract.pdf    (reads contract.pdf.pqsig)\n\nExit code 0 = valid, 7 = invalid. Valid means: file unchanged and signed by the holder of\nthe private key. WHO that is must be confirmed via the fingerprint through a second channel.\nThe time is the signer's claim. Not an eIDAS signature.",
     arg_file: "File",

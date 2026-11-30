@@ -1,7 +1,7 @@
-//! DE: Faktordatei (C03 aus `docs/V2_TESTS.md`): Erzeugen ohne Überschreiben, Lesen nur von
+//! DE: Faktordatei (C03 aus `docs/en/reference/V2_TESTS.md`): Erzeugen ohne Überschreiben, Lesen nur von
 //! regulären Dateien mit genau 32 Bytes; fehlende, falsche, zu große Dateien, Links, Geräte und
 //! zu offene Rechte (D4) werden abgelehnt – und nie wird dabei eine Datei neu erzeugt.
-//! EN: Factor file (C03 in `docs/V2_TESTS.md`): creation without overwriting, reading only regular
+//! EN: Factor file (C03 in `docs/en/reference/V2_TESTS.md`): creation without overwriting, reading only regular
 //! files with exactly 32 bytes; missing, wrong, oversized files, links, devices and too open
 //! permissions (D4) are rejected – and no file is ever created along the way.
 

@@ -1,5 +1,5 @@
 //! DE: REST-API (Feature `api`, Standard an). Endpunkte: `GET /v1/health` (ohne
-//! Anmeldung), `POST /v1/validate` und `POST /v1/generate` (Token); siehe `docs/API.md`.
+//! Anmeldung), `POST /v1/validate` und `POST /v1/generate` (Token); siehe `docs/en/user/API.md`.
 //! Härtung: Bind standardmäßig nur auf 127.0.0.1 (Prüfung in der CLI), Token nur als
 //! Hash gespeichert, Rate-Limit und Sperre je Client, Größen- und Zeitlimits,
 //! Speicherbudget für Argon2, generische Fehler, keine Inhalts-Logs,
@@ -7,7 +7,7 @@
 //! TLS ist nicht eingebaut (Reverse Proxy).
 //!
 //! EN: REST API (feature `api`, on by default). Endpoints: `GET /v1/health` (no
-//! authentication), `POST /v1/validate` and `POST /v1/generate` (token); see `docs/API.md`.
+//! authentication), `POST /v1/validate` and `POST /v1/generate` (token); see `docs/en/user/API.md`.
 //! Hardening: bind to 127.0.0.1 only by default (checked in the CLI), token stored as
 //! hash only, per-client rate limit and lockout, size and time limits, memory budget
 //! for Argon2, generic errors, no content logs, security headers, no CORS, browser requests

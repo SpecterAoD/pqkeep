@@ -1,5 +1,5 @@
 //! DE: Schutz eines privaten Schlüssels (Seed) mit Passphrase **und Faktordatei** für die
-//! Schlüsseldatei v2 (`docs/V2_DRAFT.md`): `Wpass` aus [`v2::passphrase_kek`] mit der Domäne
+//! Schlüsseldatei v2 (`docs/en/reference/V2_DRAFT.md`): `Wpass` aus [`v2::passphrase_kek`] mit der Domäne
 //! `PQKeep/key/v2\0` → AES-256-GCM. Pro Vorgang neuer Salt und neue Nonce.
 //!
 //! ```text
@@ -10,7 +10,7 @@
 //! andere, damit sich AAD und Schlüssel beider Versionen nie decken.
 //!
 //! EN: Protection of a private key (seed) with passphrase **and factor file** for key file v2
-//! (`docs/V2_DRAFT.md`): `Wpass` from [`v2::passphrase_kek`] with domain `PQKeep/key/v2\0` →
+//! (`docs/en/reference/V2_DRAFT.md`): `Wpass` from [`v2::passphrase_kek`] with domain `PQKeep/key/v2\0` →
 //! AES-256-GCM. Fresh salt and nonce every time. AAD as above; `L(x)` = U64 length (little
 //! endian) and bytes as in version 1; only the domain differs so that AAD and key of the two
 //! versions never coincide.

@@ -1,4 +1,4 @@
-//! DE: Schlüsselableitung für Format v2 (`docs/V2_DRAFT.md`). Jede Ableitung trägt eine Domäne
+//! DE: Schlüsselableitung für Format v2 (`docs/en/reference/V2_DRAFT.md`). Jede Ableitung trägt eine Domäne
 //! (`PQKeep/file/v2\0` bzw. `PQKeep/key/v2\0`), damit Schlüssel aus Dateiverschlüsselung und
 //! Schlüsseldatei nie zusammenfallen.
 //!
@@ -11,7 +11,7 @@
 //! `F` ist der Inhalt der Faktordatei oder leer. Ohne Faktordatei ist das Ergebnis trotzdem
 //! ein anderes als in v1 (Domäne und HKDF-Schritt).
 //!
-//! EN: Key derivation for format v2 (`docs/V2_DRAFT.md`). Every derivation carries a domain
+//! EN: Key derivation for format v2 (`docs/en/reference/V2_DRAFT.md`). Every derivation carries a domain
 //! (`PQKeep/file/v2\0` or `PQKeep/key/v2\0`) so that keys from file encryption and key files
 //! never coincide. `F` is the content of the factor file or empty. Without a factor file the
 //! result still differs from v1 (domain and HKDF step). Formulas: see above.

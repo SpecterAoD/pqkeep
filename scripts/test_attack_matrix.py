@@ -22,12 +22,12 @@ class AttackMatrixTests(unittest.TestCase):
             'scripts/test_sample.py': 'def test_assertion(): pass\n',
             'fuzz/sample.rs': 'fuzz_target!(|data: &[u8]| {});\n',
             '.github/workflows/ci.yml': 'jobs:\n  test:\n    runs-on: ubuntu-latest\n  other:\n    runs-on: windows-latest\n',
-            'docs/V2_TESTS.md': '| C01 | assertion |\n',
+            'docs/en/reference/V2_TESTS.md': '| C01 | assertion |\n',
         }.items():
             path = self.root / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text, encoding='utf-8')
-        original = checker.load(checker.ROOT / 'docs/security/attack-matrix.json')['cases'][0]
+        original = checker.load(checker.ROOT / 'docs/en/security/attack-matrix.json')['cases'][0]
         self.cases = []
         for category in ('CRY', 'FMT', 'FS', 'MEM', 'ISO', 'REC', 'API', 'PLT'):
             item = copy.deepcopy(original)
@@ -40,7 +40,7 @@ class AttackMatrixTests(unittest.TestCase):
             self.cases.append(item)
         self.matrix = {'schema_version': 1, 'matrix_version': '1.0.0',
                        'reviewed_source_commit': 'a' * 40, 'cases': self.cases}
-        record = copy.deepcopy(checker.load(checker.ROOT / 'docs/security/attack-baseline.json')['evidence'][0])
+        record = copy.deepcopy(checker.load(checker.ROOT / 'docs/en/security/attack-baseline.json')['evidence'][0])
         record.update(id='proof', source_commit='a' * 40, platform='linux-x86_64',
                       scope=[{'case_id': self.cases[0]['id'], 'test_refs': copy.deepcopy(self.cases[0]['test_refs'])}])
         self.cases[0]['evidence_refs'] = ['proof']
@@ -55,8 +55,8 @@ class AttackMatrixTests(unittest.TestCase):
             self.validate()
 
     def test_repository_catalogue(self):
-        matrix = checker.load(checker.ROOT / 'docs/security/attack-matrix.json')
-        baseline = checker.load(checker.ROOT / 'docs/security/attack-baseline.json')
+        matrix = checker.load(checker.ROOT / 'docs/en/security/attack-matrix.json')
+        baseline = checker.load(checker.ROOT / 'docs/en/security/attack-baseline.json')
         result = checker.validate(checker.ROOT, matrix, baseline)
         self.assertEqual(len(matrix['cases']), sum(result.values()))
 

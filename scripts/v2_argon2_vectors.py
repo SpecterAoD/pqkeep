@@ -3,7 +3,7 @@
 
 DE: Erzeugt `tests/kat/v2_argon2id.json` mit `argon2pure` (reines Python, unabhängig von der
     Rust-Crate) bei den echten Mindestparametern (64 MiB, t = 3) samt Secret (Faktordatei) und
-    Associated Data nach docs/V2_DRAFT.md; der HKDF-Schritt kommt aus `v2_reference.py`
+    Associated Data nach docs/en/reference/V2_DRAFT.md; der HKDF-Schritt kommt aus `v2_reference.py`
     (hashlib/hmac). Vor dem Rechnen wird `argon2pure` gegen RFC 9106, Abschnitt 5.3 geprüft.
     Nur öffentliche Testbytes, keine echten Geheimnisse. Läuft einige Minuten und gehört nicht
     zur CI; die Rust-Tests lesen nur die erzeugte Datei. Überschreibt nie.
@@ -11,7 +11,7 @@ DE: Erzeugt `tests/kat/v2_argon2id.json` mit `argon2pure` (reines Python, unabh�
       .venv/bin/python scripts/v2_argon2_vectors.py tests/kat/v2_argon2id.json [--dry-run]
 EN: Creates `tests/kat/v2_argon2id.json` with `argon2pure` (pure Python, independent of the Rust
     crate) at the real minimum parameters (64 MiB, t = 3) including secret (factor file) and
-    associated data per docs/V2_DRAFT.md; the HKDF step comes from `v2_reference.py`. Before
+    associated data per docs/en/reference/V2_DRAFT.md; the HKDF step comes from `v2_reference.py`. Before
     computing, `argon2pure` is checked against RFC 9106, section 5.3. Public test bytes only, no
     real secrets. Takes several minutes and is not part of CI; the Rust tests only read the
     generated file. Never overwrites. Usage: see above.

@@ -1,7 +1,7 @@
-//! DE: Manipulierte v2-Dateien (C04 aus `docs/V2_TESTS.md`): jedes Header- und Hüllenbyte,
+//! DE: Manipulierte v2-Dateien (C04 aus `docs/en/reference/V2_TESTS.md`): jedes Header- und Hüllenbyte,
 //! Strombytes, Kürzen und Anhängen, entfernte oder vertauschte Zugänge und Hüllen. Immer Fehler,
 //! nie eine Ausgabe, nie Panik – auch wenn der veränderte Zugang nicht der eigene ist.
-//! EN: Tampered v2 files (C04 in `docs/V2_TESTS.md`): every header and wrap byte, stream bytes,
+//! EN: Tampered v2 files (C04 in `docs/en/reference/V2_TESTS.md`): every header and wrap byte, stream bytes,
 //! truncation and appending, removed or swapped slots and wraps. Always an error, never any
 //! output, never a panic – even if the changed slot is not one's own.
 

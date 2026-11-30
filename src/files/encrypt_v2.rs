@@ -1,10 +1,10 @@
-//! DE: Header für Format v2 beim Verschlüsseln (`docs/V2_DRAFT.md`): ein Dateischlüssel, je
+//! DE: Header für Format v2 beim Verschlüsseln (`docs/en/reference/V2_DRAFT.md`): ein Dateischlüssel, je
 //! Zugang (Passphrase mit optionaler Faktordatei, ML-KEM-Empfänger) einmal eingepackt. Erst
 //! stehen alle öffentlichen Zugangsdaten fest (`M`), dann wird jede Hülle mit
 //! `WrapAAD(i)` = Domäne ‖ ganzes `M` ‖ Index erzeugt. Empfänger werden nach ID sortiert
 //! (kanonische Reihenfolge); Doppel sind ein Fehler.
 //!
-//! EN: Header for format v2 when encrypting (`docs/V2_DRAFT.md`): one file key, wrapped once per
+//! EN: Header for format v2 when encrypting (`docs/en/reference/V2_DRAFT.md`): one file key, wrapped once per
 //! slot (passphrase with optional factor file, ML-KEM recipient). First all public slot data is
 //! fixed (`M`), then every wrap is created with `WrapAAD(i)` = domain ‖ complete `M` ‖ index.
 //! Recipients are sorted by ID (canonical order); duplicates are an error.
@@ -129,9 +129,9 @@ fn ciphertext(slot: &Slot) -> &[u8] {
 }
 
 /// DE: Baut den vollständigen v2-Header für `file_key`; mit `signer` (öffentlicher ML-DSA-87-
-/// Schlüssel des Absenders) Format v3 samt Schlüsselbindung (`docs/V3_SIGNED.md`).
+/// Schlüssel des Absenders) Format v3 samt Schlüsselbindung (`docs/en/reference/V3_SIGNED.md`).
 /// EN: Builds the complete v2 header for `file_key`; with `signer` (sender's public ML-DSA-87 key)
-/// format v3 including the key commitment (`docs/V3_SIGNED.md`).
+/// format v3 including the key commitment (`docs/en/reference/V3_SIGNED.md`).
 ///
 /// # Errors
 /// DE/EN: [`Error::InvalidInput`] (`recipient`, `duplicate`, `file_key`, `header`),

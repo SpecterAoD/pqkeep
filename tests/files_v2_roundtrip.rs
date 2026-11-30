@@ -1,10 +1,10 @@
-//! DE: Ver- und Entschlüsseln mit mehreren Zugängen (C06, C08 aus `docs/V2_TESTS.md`). C06: v1
+//! DE: Ver- und Entschlüsseln mit mehreren Zugängen (C06, C08 aus `docs/en/reference/V2_TESTS.md`). C06: v1
 //! wird geschrieben, solange ein einzelner Zugang ohne Faktordatei genügt (D3), sonst v2; v1 und
 //! v2 werden gelesen; die Faktordatei wird nie still ignoriert und fehlt sie, scheitert es vor der
 //! Ableitung; falsche Geheimnisse scheitern einheitlich; Downgrade-Versuche und unbekannte
 //! Versionen/Zugangstypen werden abgelehnt. C08: 1, 2 und 64 Empfänger gemischter KEM-Stufen –
 //! jeder öffnet mit dem eigenen Schlüssel, ein fremder Schlüssel bekommt eine klare Meldung.
-//! EN: Encrypting and decrypting with several slots (C06, C08 in `docs/V2_TESTS.md`). C06: v1 is
+//! EN: Encrypting and decrypting with several slots (C06, C08 in `docs/en/reference/V2_TESTS.md`). C06: v1 is
 //! written while a single slot without factor file suffices (D3), else v2; v1 and v2 are read;
 //! the factor file is never silently ignored and if it is missing this fails before deriving;
 //! wrong secrets fail uniformly; downgrade attempts and unknown versions/slot types are

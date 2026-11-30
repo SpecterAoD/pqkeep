@@ -1,4 +1,4 @@
-//! DE: Abschluss-Block (Trailer) des Formats v4 (`docs/V4_DRAFT.md`): Füllung nach PADMÉ (`PAD`),
+//! DE: Abschluss-Block (Trailer) des Formats v4 (`docs/en/reference/V4_DRAFT.md`): Füllung nach PADMÉ (`PAD`),
 //! optional verborgener Absender (`HIDDEN_SENDER`) und `U64 Nutzlänge ‖ U64 Füllung ‖ PQKFEND`.
 //! Beim Schreiben werden Füllung, ggf. Absenderblock und Trailer angehängt; beim Lesen hält der Leser
 //! die Trailer-Bytes im gesperrten Puffer zurück, prüft Füllung (nur Nullbytes, kanonische Länge),

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# DE: Backup-Monitoring; Aufruf und Voraussetzungen: docs/SERVER.md.
-# EN: Backup monitoring; usage and prerequisites: docs/SERVER.md.
+# DE: Backup-Monitoring; Aufruf und Voraussetzungen: docs/en/user/SERVER.md.
+# EN: Backup monitoring; usage and prerequisites: docs/en/user/SERVER.md.
 set -euo pipefail
 
 fail() {

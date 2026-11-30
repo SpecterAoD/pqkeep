@@ -28,7 +28,8 @@ on:
       - "scripts/check_binary.py"
       - "tests/hardening_memlock.rs"
       - "packaging/debian/**"
-      - "docs/INSTALL.md"
+      - "docs/en/user/INSTALL.md"
+      - "docs/de/user/INSTALL.md"
 
 permissions:
   contents: read

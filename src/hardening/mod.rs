@@ -36,10 +36,10 @@ impl HardeningReport {
 
 /// DE: Sperrt Core Dumps für diesen Prozess (Linux). Unter Windows lässt sich die
 /// Fehlerberichterstattung (WER) nicht zuverlässig vom Programm abschalten; siehe
-/// `docs/MEMORY_HARDENING.md`. NOHEAP wird separat ergänzt und nachgeprüft.
+/// `docs/en/reference/MEMORY_HARDENING.md`. NOHEAP wird separat ergänzt und nachgeprüft.
 /// Mehrfacher Aufruf ist unschädlich; beim Start vor anderen Policy-Änderungen aufrufen.
 /// EN: Disables core dumps for this process (Linux). On Windows, error reporting
-/// (WER) cannot be reliably disabled by the program; see `docs/MEMORY_HARDENING.md`.
+/// (WER) cannot be reliably disabled by the program; see `docs/en/reference/MEMORY_HARDENING.md`.
 /// NOHEAP is added and verified separately. Repeated calls are harmless; invoke during
 /// startup before other host policy changes. Direct library calls do not harden implicitly.
 #[must_use]

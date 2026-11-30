@@ -2,12 +2,12 @@
 //! versioniertem Schema (`pqkeep-json/1`). Feldnamen und `kind` sind englisch und stabil, nur
 //! `message` folgt `--lang`. Auch wenn ein Befehl scheitert, steht ein gültiges Objekt mit
 //! `"ok": false` und `error` da; nur Fehler in den Argumenten selbst (clap) bleiben Text (Exit 2).
-//! Keine Geheimnisse, keine Pfade aus dem Archivinhalt. Beschreibung: `docs/JSON.md`.
+//! Keine Geheimnisse, keine Pfade aus dem Archivinhalt. Beschreibung: `docs/en/user/JSON.md`.
 //! EN: Machine-readable output (`--json`, #85): exactly one JSON object on stdout with a stable,
 //! versioned schema (`pqkeep-json/1`). Field names and `kind` are English and stable, only
 //! `message` follows `--lang`. Even when a command fails a valid object with `"ok": false` and
 //! `error` is printed; only errors in the arguments themselves (clap) stay text (exit 2). No
-//! secrets, no paths from archive contents. Description: `docs/JSON.md`.
+//! secrets, no paths from archive contents. Description: `docs/en/user/JSON.md`.
 
 // DE: Nur list nutzt pqkeep-list/1 für ausdrücklich angeforderte Archivpfade.
 // EN: Only list uses pqkeep-list/1 for explicitly requested archive paths.
@@ -25,8 +25,10 @@ pub const SCHEMA: &str = "pqkeep-json/1";
 /// DE: Option `--json`. EN: Option `--json`.
 pub fn arg(lang: Lang) -> Arg {
     let help = match lang {
-        Lang::De => "Ergebnis als JSON auf stdout (Schema pqkeep-json/1, siehe docs/JSON.md)",
-        Lang::En => "Result as JSON on stdout (schema pqkeep-json/1, see docs/JSON.md)",
+        Lang::De => {
+            "Ergebnis als JSON auf stdout (Schema pqkeep-json/1, siehe docs/en/user/JSON.md)"
+        }
+        Lang::En => "Result as JSON on stdout (schema pqkeep-json/1, see docs/en/user/JSON.md)",
     };
     super::args::flag("json", help)
 }

@@ -1,6 +1,6 @@
 # CLAUDE.md – Arbeitsregeln für Claude Code / Rules for Claude Code
 
-Verbindliche Grundlage: [`docs/SPEC.md`](docs/SPEC.md) (englisch / English: [`docs/SPEC.en.md`](docs/SPEC.en.md), im selben PR mitpflegen / update in the same PR). Fahrplan: [`docs/ROADMAP.md`](docs/ROADMAP.md). Definition of Done: [`docs/SPEC.md`](docs/SPEC.md), Abschnitt 8.
+Verbindliche Grundlage: [`docs/en/reference/SPEC.md`](docs/en/reference/SPEC.md) (Englisch ist maßgeblich; deutsche Übersetzung: [`docs/de/reference/SPEC.md`](docs/de/reference/SPEC.md), im selben PR mitpflegen oder Übersetzungs-Issue anlegen / English is authoritative; German translation: update in the same PR or open a translation issue). Fahrplan: [`docs/en/development/ROADMAP.md`](docs/en/development/ROADMAP.md). Definition of Done: [`docs/en/reference/SPEC.md`](docs/en/reference/SPEC.md), Abschnitt 8.
 
 1. **Plan vor Code:** Pro Roadmap-Schritt zuerst einen kurzen Plan (Dateien, Crates, Tests) vorlegen und auf Freigabe warten. / Present a short plan per roadmap step and wait for approval.
 2. **Ein Schritt nach dem anderen.** Ein Schritt ist fertig, wenn `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` und `cargo test --locked` grün sind und die Definition of Done erfüllt ist.

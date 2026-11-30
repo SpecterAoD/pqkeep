@@ -31,9 +31,9 @@ pub fn encrypt(source: &Path, target: &Path, protection: &Protection<'_>) -> Res
 }
 
 /// DE: Wie [`encrypt`], zusätzlich mit der Absender-Signatur von `signer` (ML-DSA-87; Format v3,
-/// `docs/V3_SIGNED.md`).
+/// `docs/en/reference/V3_SIGNED.md`).
 /// EN: Like [`encrypt`], additionally with the sender signature of `signer` (ML-DSA-87; format
-/// v3, `docs/V3_SIGNED.md`).
+/// v3, `docs/en/reference/V3_SIGNED.md`).
 ///
 /// # Errors
 /// DE/EN: wie [`encrypt`]; [`Error::Unsupported`] (kein ML-DSA-87-Schlüssel / not ML-DSA-87),

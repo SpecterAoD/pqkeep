@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""V07: HKDF-SHA3-256-Sollwerte für docs/V2_DRAFT.md / HKDF-SHA3-256 expected values.
+"""V07: HKDF-SHA3-256-Sollwerte für docs/en/reference/V2_DRAFT.md / HKDF-SHA3-256 expected values.
 
 DE: Unabhängig am 08.11.2026 mit `cryptography` 41.0.7 (HKDF, SHA3_256) berechnet; der Test selbst
     nutzt nur hashlib/hmac. Öffentliche Testbytes: B=0..31, S=32..63, ss=64..95, ID=96..127,

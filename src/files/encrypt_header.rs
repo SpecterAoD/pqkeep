@@ -1,7 +1,7 @@
 //! DE: Header beim Verschlüsseln: v1, wenn ein einzelner Zugang ohne Faktordatei genügt (ältere
-//! Versionen bleiben lesefähig), sonst v2; mit Absender immer v3 (`docs/V3_SIGNED.md`).
+//! Versionen bleiben lesefähig), sonst v2; mit Absender immer v3 (`docs/en/reference/V3_SIGNED.md`).
 //! EN: Header when encrypting: v1 if a single slot without factor file suffices (older versions
-//! can still read it), else v2; with a sender always v3 (`docs/V3_SIGNED.md`).
+//! can still read it), else v2; with a sender always v3 (`docs/en/reference/V3_SIGNED.md`).
 
 use super::encrypt_v2;
 use super::format::{Content, FileHeader, HeaderMode};

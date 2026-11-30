@@ -1,4 +1,4 @@
-//! DE: Format v4 (`docs/V4_DRAFT.md`, #316/#83): v2-Header mit Version 4, U16-Optionsbits nach dem
+//! DE: Format v4 (`docs/en/reference/V4_DRAFT.md`, #316/#83): v2-Header mit Version 4, U16-Optionsbits nach dem
 //! Nonce-Präfix und einer Schlüsselbindung `commit` in jeder v4-Datei; neuer Inhaltstyp 3 „Strom“.
 //! Der Klartext eines Stroms endet mit einem Abschluss-Block (Trailer):
 //!
@@ -14,7 +14,7 @@
 //! und „nicht unterstützt“, ebenso unbekannte Bits. v4 wird nur geschrieben, wenn eine Option es
 //! verlangt (Inhalt 3, `PAD` oder `ANON`); sonst ist v4 ungültig (D3 bleibt kanonisch).
 //!
-//! EN: Format v4 (`docs/V4_DRAFT.md`, #316/#83): v2 header with version 4, U16 option bits after
+//! EN: Format v4 (`docs/en/reference/V4_DRAFT.md`, #316/#83): v2 header with version 4, U16 option bits after
 //! the nonce prefix and a key commitment `commit` in every v4 file; new content type 3 "stream". A
 //! stream's plaintext ends with a trailer (layout above). `SIGNED`, `PAD` (PADMÉ padding, zero bytes
 //! only, canonical length) and `ANON` (anonymous ML-KEM-1024 recipients, **experimental**, #340) are

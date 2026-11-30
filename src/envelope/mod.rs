@@ -1,11 +1,11 @@
 //! DE: Container-Format (Spezifikation Abschnitt 4): JSON mit Magic und Version,
 //! Klartext-Metadaten (über AAD authentifiziert, **nicht verschlüsselt**),
 //! öffentlichem Schlüssel und dem mit Passphrase geschützten Seed bzw. AES-Schlüssel.
-//! Format-Doku: `docs/FORMAT.md`.
+//! Format-Doku: `docs/en/reference/FORMAT.md`.
 //!
 //! EN: Container format (specification section 4): JSON with magic and version,
 //! plaintext metadata (authenticated via AAD, **not encrypted**), public key and
-//! the passphrase-protected seed or AES key. Format docs: `docs/FORMAT.md`.
+//! the passphrase-protected seed or AES key. Format docs: `docs/en/reference/FORMAT.md`.
 
 mod encoding;
 mod format;

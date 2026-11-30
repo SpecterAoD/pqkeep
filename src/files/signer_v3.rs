@@ -1,4 +1,4 @@
-//! DE: Absenderblock des Formats v3 (`docs/V3_SIGNED.md`, #44): öffentlicher ML-DSA-87-Schlüssel
+//! DE: Absenderblock des Formats v3 (`docs/en/reference/V3_SIGNED.md`, #44): öffentlicher ML-DSA-87-Schlüssel
 //! des Absenders und Schlüsselbindung (`commit`) im Header, Signatur am Dateiende.
 //!
 //! ```text
@@ -10,7 +10,7 @@
 //! Dieses Modul kodiert, prüft und rechnet nur; Lesen und Schreiben der Datei liegt in
 //! `signed_io`.
 //!
-//! EN: Sender block of format v3 (`docs/V3_SIGNED.md`, #44): the sender's public ML-DSA-87 key and
+//! EN: Sender block of format v3 (`docs/en/reference/V3_SIGNED.md`, #44): the sender's public ML-DSA-87 key and
 //! the key commitment in the header, the signature at the end of the file (layout above). This
 //! module only encodes, validates and computes; reading and writing the file is in `signed_io`.
 
