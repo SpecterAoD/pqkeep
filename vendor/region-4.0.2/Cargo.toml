@@ -13,7 +13,7 @@
 edition = "2024"
 rust-version = "1.85"
 name = "region"
-version = "4.0.1"
+version = "4.0.2"
 authors = ["Elliott Linder <elliott.darfink@gmail.com>"]
 build = false
 autolib = false

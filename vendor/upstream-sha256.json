@@ -67,90 +67,90 @@
       "path": "src/errors.rs"
     }
   ],
-  "region-4.0.1": [
+  "region-4.0.2": [
+    {
+      "sha256": "9df18d116b2c1afa85487a5b6c8aae7c000304759ad93542cd62aa7bcc70638d",
+      "path": "Cargo.toml"
+    },
     {
       "sha256": "e2a8a2f43d6926ab9cfc47cffd7f78f8fced21d23e7b1896067b74036fd3bf2c",
       "path": "LICENSE"
     },
     {
-      "sha256": "16fed5b54f639c9b58a1d32cb5dbbfcc11911c16c815168bc055d0565134a79b",
-      "path": "Cargo.toml"
-    },
-    {
-      "sha256": "bdbcf5992a22a2b3c57a717e43f66ac3ace141fa7689071a11845045611c06db",
+      "sha256": "949603e1b8f4b455c69b2e571e806ea04ba22f044562575fc13eb31101d5f07c",
       "path": "README.md"
     },
     {
-      "sha256": "d8de0c1bc761c06f30a441dbbdf44fc06b091f7c7c33cf70d5845814eb76c714",
-      "path": "src/lock.rs"
-    },
-    {
-      "sha256": "91afed7ef7cc7ff96cc65849b166e0c7efc95c3b78af2a7fc40a00286c3038e3",
-      "path": "src/protect.rs"
-    },
-    {
-      "sha256": "d7fc67994a42bd8f19191d76412520eb75cd160516f5c558c78697b8670b98d5",
+      "sha256": "49c15456c66c87ad5ebb7c99e6fbb399356accde9f94e06c8dc2e60d699f53a5",
       "path": "src/allocation.rs"
     },
     {
-      "sha256": "878b283dbcab0d323518706ccc5cb491547eb15303e27da9e28bd39d972d690e",
-      "path": "src/lib.rs"
-    },
-    {
-      "sha256": "227a7c9335316a044aa36a699e4b11f6bd938d764bf3737ef7f7d880bcd73824",
+      "sha256": "f48f92742a0a6ec5048a089b3e962287b56d5ee40e8bb92b7850ec42d1965907",
       "path": "src/error.rs"
     },
     {
-      "sha256": "0261915d2060fe1d7de8ac3feb15ba7418cc71b3f9fef61527ea56b373ac5daa",
-      "path": "src/page.rs"
+      "sha256": "b7ddfe7c4d20016251f7da204b87d524bcb55016d5b3cef032a2bd96317fcd3b",
+      "path": "src/lib.rs"
     },
     {
-      "sha256": "4fa716590921c084ea2d1b703ff4a84d7be6e05411a62fc7db8d2c563a1552a2",
-      "path": "src/query.rs"
+      "sha256": "17854f2e0f0d57efd20c21f2e6f152aaee28a7ac4b16162c09856b2f86288fd3",
+      "path": "src/lock.rs"
     },
     {
-      "sha256": "c28cecd824f006ded25b0798772751202169afcf7d7c52be0b10d03de3510af9",
-      "path": "src/util.rs"
+      "sha256": "4152dc22f6bfd05c2c3b2f3b22b920157920cd4236222487482c280354b1e8cc",
+      "path": "src/os/freebsd.rs"
     },
     {
-      "sha256": "e8e00570a666f8bcda6ff32bcf06d79ef68595ab220d2a58333e3c291a836632",
-      "path": "src/os/linux.rs"
-    },
-    {
-      "sha256": "ba8683aa278df8dbe8ac2cc541668e8efc92a653ca1440271168ab5174fc5fae",
+      "sha256": "d2721ec825cb5878fe9027a39a1ab613c062527210b62d6e656947824eb919af",
       "path": "src/os/illumos.rs"
     },
     {
-      "sha256": "335bc221a2960b6f9ca274bf840fc44690a4b78d94bc16427df2c66f4e5d80b2",
-      "path": "src/os/mod.rs"
-    },
-    {
-      "sha256": "5add68fceaec92d817b378ab9e924664d05414c872fa26183406c3d851408330",
-      "path": "src/os/windows.rs"
+      "sha256": "416ed0c716714d5e3eff241d34bdf3870462bf9dd56905e6357d9eb2a8524da7",
+      "path": "src/os/linux.rs"
     },
     {
       "sha256": "ffe7d8791613dd1ee475a377ae1f85028d4568d16b7f97a776ed2ce4b14ccfa7",
       "path": "src/os/macos.rs"
     },
     {
+      "sha256": "335bc221a2960b6f9ca274bf840fc44690a4b78d94bc16427df2c66f4e5d80b2",
+      "path": "src/os/mod.rs"
+    },
+    {
       "sha256": "074487fef983ea651acaf316d7b0f179a010fba9b8fa14aa111a98be37b28ebe",
       "path": "src/os/netbsd.rs"
+    },
+    {
+      "sha256": "b960d9208a1cf48ccc9364b4c35877d0e0b06e57bc154087974bf8feeff06cf4",
+      "path": "src/os/openbsd.rs"
     },
     {
       "sha256": "afd3828db650f3e383e702615c40d0516742126512e74fa439e2f4cb31382dce",
       "path": "src/os/redox.rs"
     },
     {
-      "sha256": "0327b66b1bed20aec168e3dcade5057430b584d08a4cafedc6738fa460ddaa80",
-      "path": "src/os/openbsd.rs"
-    },
-    {
-      "sha256": "af38e37c2c5b8563b09f925042c0d21c435d6dc2a05438bcef7f424cc5155725",
+      "sha256": "1c627617818f1d3d8675d08f30670ce626b41f92657dd06d1ec7ee4fd4e3363e",
       "path": "src/os/unix.rs"
     },
     {
-      "sha256": "0c5ca45a90a40ce40b4cb1d2cde3751d8de3fb95e32b0c472076c6f6924d5bdb",
-      "path": "src/os/freebsd.rs"
+      "sha256": "5add68fceaec92d817b378ab9e924664d05414c872fa26183406c3d851408330",
+      "path": "src/os/windows.rs"
+    },
+    {
+      "sha256": "9f9105c1f9e2c9d7327676ecf66e4f8eeea360a9019662af0d606d355eca16be",
+      "path": "src/page.rs"
+    },
+    {
+      "sha256": "bad3a02e9360458c45a7cda72dff9722413fc2adb39e9152a77515f3956a826a",
+      "path": "src/protect.rs"
+    },
+    {
+      "sha256": "5f19685027e2e8c23926a9f26f2a270e6f8bf814f85d919b23e1d6e3563e1de1",
+      "path": "src/query.rs"
+    },
+    {
+      "sha256": "c28cecd824f006ded25b0798772751202169afcf7d7c52be0b10d03de3510af9",
+      "path": "src/util.rs"
     }
   ],
   "hyper-1.12.0": [
