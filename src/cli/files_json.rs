@@ -51,6 +51,10 @@ fn body(entries: &[(Value, Option<PathBuf>, Outcome)]) -> (Map<String, Value>, u
         .iter()
         .map(|(s, out, r)| entry(s, out.as_deref(), r))
         .collect();
+    finish_body(results, total, ok, exit)
+}
+
+fn finish_body(results: Vec<Value>, total: usize, ok: usize, exit: u8) -> (Map<String, Value>, u8) {
     let mut map = Map::new();
     map.insert("results".into(), results.into());
     map.insert(
@@ -58,6 +62,19 @@ fn body(entries: &[(Value, Option<PathBuf>, Outcome)]) -> (Map<String, Value>, u
         json!({ "total": total, "ok": ok, "failed": total - ok }),
     );
     (map, exit)
+}
+
+// DE: Geschuetzte Originalziele direkt ausleihen, nicht in normale Pfadbesitzer umwandeln.
+// EN: Borrow protected original targets directly; never convert them to ordinary path owners.
+fn body_values(entries: Vec<(Value, Outcome)>) -> (Map<String, Value>, u8) {
+    let ok = entries.iter().filter(|(_, result)| result.is_ok()).count();
+    let total = entries.len();
+    let exit = entries
+        .iter()
+        .find_map(|(_, result)| result.as_ref().err().map(|failure| failure.code))
+        .unwrap_or(code::OK);
+    let results = entries.into_iter().map(|(value, _)| value).collect();
+    finish_body(results, total, ok, exit)
 }
 
 /// DE: Geprüfter Absender als Schlüssel-ID (hex) oder `null` (#44). EN: Verified sender as key ID
@@ -191,7 +208,13 @@ pub fn decrypt(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult<(Map<String, 
         .map(|src| {
             if super::privacy::restore(m, src) {
                 let (out, r) = super::privacy::decrypt_original(m, src, &unlock, expected.as_ref());
-                return (path_value(src), out, r.map_err(fail));
+                let result = r.map_err(fail);
+                let value = entry(
+                    &path_value(src),
+                    out.as_ref().map(files::ConfidentialPath::expose),
+                    &result,
+                );
+                return (value, result);
             }
             let out = default_for(m, default_decrypted(src));
             let r = match &out {
@@ -200,8 +223,8 @@ pub fn decrypt(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult<(Map<String, 
                 }
                 None => Err(Failure::new(code::EXISTS, "")),
             };
-            (path_value(src), out, r)
+            (entry(&path_value(src), out.as_deref(), &r), r)
         })
         .collect();
-    Ok(body(&entries))
+    Ok(body_values(entries))
 }

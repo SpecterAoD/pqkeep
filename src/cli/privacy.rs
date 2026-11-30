@@ -18,7 +18,7 @@ use pqkeep::files::{self, Report, Unlock};
 use pqkeep::security::Lang;
 
 use super::args::{flag, opt};
-use super::files_cmd::{OwnedProtection, free_target};
+use super::files_cmd::OwnedProtection;
 use super::io::{CliResult, Failure, code, localize};
 
 /// DE: Name des Schalters beim Entschlüsseln. EN: Name of the decrypt switch.

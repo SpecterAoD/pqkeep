@@ -49,7 +49,10 @@ pub(crate) mod native_path;
 pub(crate) mod native_publish;
 #[cfg(windows)]
 mod native_wtf8;
+mod numbered_target_name;
 mod original;
+mod target_selection;
+pub use target_selection::choose_free_target;
 mod output;
 mod output_directory;
 mod output_guard;

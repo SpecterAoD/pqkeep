@@ -9,15 +9,18 @@
 
 | Zweck | Verfahren | Crate (Version) |
 |---|---|---|
-| Schlüsselaustausch | ML-KEM-512/768/1024 (FIPS 203), Standard ML-KEM-768 | `ml-kem` 0.3.4 |
-| Signaturen | ML-DSA-44/65/87 (FIPS 204), Standard ML-DSA-65, „hedged“ (randomisiert) | `ml-dsa` 0.1.2 |
-| Symmetrisch | AES-256 (Schlüsselerzeugung), AES-256-GCM (Schutz privater Schlüssel) | `aes-gcm` 0.11.1 |
-| Schlüsselableitung | Argon2id (RFC 9106), Version 0x13, mehrere Kerne (`parallel`) | `argon2` 0.6.0 |
+| Schlüsselaustausch | ML-KEM-512/768/1024 (FIPS 203), Standard ML-KEM-768 | [`pqkeep-ml-kem`](https://crates.io/crates/pqkeep-ml-kem) 0.3.4 |
+| Signaturen | ML-DSA-44/65/87 (FIPS 204), Standard ML-DSA-65, „hedged“ (randomisiert) | [`pqkeep-ml-dsa`](https://crates.io/crates/pqkeep-ml-dsa) 0.1.2 |
+| Symmetrisch | AES-256 (Schlüsselerzeugung), AES-256-GCM (Schutz privater Schlüssel) | [`pqkeep-aes-gcm`](https://crates.io/crates/pqkeep-aes-gcm) 0.11.1 |
+| Schlüsselableitung | Argon2id (RFC 9106), Version 0x13, mehrere Kerne (`parallel`) | [`pqkeep-argon2`](https://crates.io/crates/pqkeep-argon2) 0.6.0 |
 | Zufall | ausschließlich OS-CSPRNG | `getrandom` 0.4.3 |
-| Streaming (Dateien) | STREAM-Konstruktion mit AES-256-GCM, 64-KiB-Blöcke, Nonce = 7 Byte Präfix ‖ Zähler ‖ Endmarke | `aes-gcm` 0.11.1 |
-| Schlüssel einpacken (Dateien) | Passphrase: Argon2id; Empfänger: ML-KEM → HKDF-SHA3-256 (Salt = KEM-Chiffrat, Info = Domäne ‖ Empfänger-ID) | `hkdf` 0.13.0, `sha3` 0.12.0 |
-| Dateisignaturen (`.pqsig`) | ML-DSA-87 über SHA3-512 der Datei (gestreamt), Kontext `PQKeep/sig/v1` ([SIGNATURE_FORMAT.md](SIGNATURE_FORMAT.md)) | `ml-dsa` 0.1.2, `sha3` 0.12.0 |
+| Streaming (Dateien) | STREAM-Konstruktion mit AES-256-GCM, 64-KiB-Blöcke, Nonce = 7 Byte Präfix ‖ Zähler ‖ Endmarke | [`pqkeep-aes-gcm`](https://crates.io/crates/pqkeep-aes-gcm) 0.11.1 |
+| Schlüssel einpacken (Dateien) | Passphrase: Argon2id; Empfänger: ML-KEM → HKDF-SHA3-256 (Salt = KEM-Chiffrat, Info = Domäne ‖ Empfänger-ID) | [`pqkeep-hkdf`](https://crates.io/crates/pqkeep-hkdf) 0.13.0, [`pqkeep-sha3`](https://crates.io/crates/pqkeep-sha3) 0.12.0 |
+| Dateisignaturen (`.pqsig`) | ML-DSA-87 über SHA3-512 der Datei (gestreamt), Kontext `PQKeep/sig/v1` ([SIGNATURE_FORMAT.md](SIGNATURE_FORMAT.md)) | [`pqkeep-ml-dsa`](https://crates.io/crates/pqkeep-ml-dsa) 0.1.2, [`pqkeep-sha3`](https://crates.io/crates/pqkeep-sha3) 0.12.0 |
 | Löschen von Geheimnissen | `Zeroize`/`ZeroizeOnDrop` | `zeroize` 1.9.1 |
+
+Die `pqkeep-…`-Crates sind eng angepasste Kopien der RustCrypto-Originale (Speicherhärtung;
+Algorithmen, Konstanten und Ausgabebytes unverändert). Quellen und Änderungen: [`vendor/README.md`](../vendor/README.md).
 
 ## Begründung der Crate-Wahl
 
@@ -32,7 +35,7 @@ crates.io und RustSec-Datenbank).
 - **`libcrux` nicht gewählt:** formal verifiziert, aber Version 0.0.x und 2026 vier RustSec-Meldungen
   zu ML-DSA (u. a. fehlerhafte Prüfung bei der Verifikation), alle inzwischen behoben.
   Ein späterer Wechsel bleibt möglich, da Kryptologik nur in `src/crypto/` liegt.
-- **MSRV 1.88:** `ml-kem` 0.3.4 und `ml-dsa` 0.1.2 verlangen 1.87; 1.88 wegen `proptest` (Tests sollen mit der MSRV laufen).
+- **MSRV 1.88:** [`pqkeep-ml-kem`](https://crates.io/crates/pqkeep-ml-kem) 0.3.4 und [`pqkeep-ml-dsa`](https://crates.io/crates/pqkeep-ml-dsa) 0.1.2 verlangen 1.87; 1.88 wegen `proptest` (Tests sollen mit der MSRV laufen).
 
 ## Speicherung privater Schlüssel
 
@@ -126,9 +129,12 @@ Seed-basierte Fälle, darunter Prüfungen der impliziten Ablehnung nach FIPS 203
 
 ## English
 
-**Algorithms:** ML-KEM-512/768/1024 (FIPS 203, default 768) via `ml-kem` 0.3.4; ML-DSA-44/65/87
-(FIPS 204, default 65, hedged signing) via `ml-dsa` 0.1.2; AES-256 key generation and AES-256-GCM via
-`aes-gcm` 0.11.1; Argon2id (RFC 9106, multi-core) via `argon2` 0.6.0; OS CSPRNG only via `getrandom`;
+The `pqkeep-…` crates are narrowly patched copies of the RustCrypto originals (memory hardening;
+algorithms, constants and output bytes unchanged). Sources and changes: [`vendor/README.md`](../vendor/README.md).
+
+**Algorithms:** ML-KEM-512/768/1024 (FIPS 203, default 768) via [`pqkeep-ml-kem`](https://crates.io/crates/pqkeep-ml-kem) 0.3.4; ML-DSA-44/65/87
+(FIPS 204, default 65, hedged signing) via [`pqkeep-ml-dsa`](https://crates.io/crates/pqkeep-ml-dsa) 0.1.2; AES-256 key generation and AES-256-GCM via
+[`pqkeep-aes-gcm`](https://crates.io/crates/pqkeep-aes-gcm) 0.11.1; Argon2id (RFC 9106, multi-core) via [`pqkeep-argon2`](https://crates.io/crates/pqkeep-argon2) 0.6.0; OS CSPRNG only via `getrandom`;
 `zeroize` for secrets. Detached file signatures (`.pqsig`): ML-DSA-87 over the streamed SHA3-512 of the
 file, context `PQKeep/sig/v1` (see SIGNATURE_FORMAT.md).
 

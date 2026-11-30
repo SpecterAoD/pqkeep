@@ -163,6 +163,9 @@ Es öffnet sich ein Terminal- bzw. Konsolenfenster (Fenster-Modus: siehe oben) m
   fertige Dateien bleiben, angefangene werden entfernt. Entfernt wird nur, was dieser Vorgang angelegt
   hat: Der Kindprozess bekommt eine zufällige Kennung (`--temp-tag`), die in jedem Temporärnamen steht
   (`.<ziel>.tmp-<kennung>…`) – parallele Vorgänge mit gleichem Ziel bleiben unberührt.
+- **Reste früherer Abbrüche (Absturz, Stromausfall):** Nach einem erfolgreichen Vorgang fragt ein
+  Fenster (Vorauswahl „Nein“), ob gefundene Reste (`.<ziel>.tmp-…`, älter als zehn Minuten, eigene
+  Dateien, bei Ordnern auch alle Einträge darin) entfernt werden sollen. Ohne Zustimmung bleibt alles.
 - „Erneut versuchen“ nur, solange noch nichts geschrieben wurde (zu schwache oder ungleiche Passphrase).
 - Höchstens 1000 Einträge pro Aufruf; mehr ergibt eine Meldung im Fenster (kein stiller Abbruch).
 - **Windows „Senden an“:** Die Befehlszeile ist auf ca. 32.000 Zeichen begrenzt – je nach Pfadlänge
@@ -272,7 +275,7 @@ up to 20 files, failures always with reason. More than 1000 entries give a messa
 **Windows "Send to"** is limited by the ~32,000-character command line (a few hundred files depending
 on path length); beyond that Explorer does not start PQKeep – select the parent folder instead. **Cancel** in the progress window keeps finished files and removes unfinished ones – only those
 of this operation: the child gets a random tag (`--temp-tag`) that is part of every temporary name, so
-parallel operations with the same target stay untouched. Retry only while nothing has been written yet. At most 1000 entries.
+parallel operations with the same target stay untouched. **Leftovers of earlier aborted runs (crash, power loss):** after a successful operation a window asks (default "No") whether leftovers found (`.<target>.tmp-…`, older than ten minutes, own files, for directories every entry inside as well) should be removed; without consent everything stays. Retry only while nothing has been written yet. At most 1000 entries.
 
 **Security:** file names are passed after `--` as one argument each, never through a shell (tested
 with hostile names). The helper process handles no

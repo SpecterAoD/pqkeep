@@ -148,3 +148,14 @@ Quellhandle-Wachstumstests bestanden bereits im fehlgeschlagenen541c-Lauf.
 Das ersetzt nicht die noch ausstehende gesamte Windows-Abnahme in beiden
 Featurekonfigurationen.
 EN: [Retained failing native job](https://github.com/SpecterAoD/pqkeep/actions/runs/46329693819/job/141556407797).
+
+## Native acceptance d02153c / Native Abnahme d02153c
+
+DE: Der VerbatimDisk-Joinfehler541cceb ist am signierten d02153c korrigiert.
+Vier vollstaendige native Rust-Protokolle: beide Featurekonfigurationen auf
+Linux22/ARM/latest und Windows erfolgreich, null Fehler. Acht tatsaechliche
+Fuzz-Ziele je601s erfolgreich; CodeQL/eigene freigegebene Prozessprobe ebenfalls.
+EN: Exact head-source CI46364237861 and fuzz46364550640 accepted. PR graph and
+PR-only final security/dependency reviews remain pending; no whole R7/R8 closure.
+New original-target selection scope and separate acceptance:
+[CONFIDENTIAL_TARGET_SELECTION.md](CONFIDENTIAL_TARGET_SELECTION.md).

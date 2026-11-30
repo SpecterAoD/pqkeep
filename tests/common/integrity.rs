@@ -158,7 +158,7 @@ pub fn must_fail(dir: &Path, bytes: &[u8], unlock: &Unlock<'_>, path: Path4, wha
         Path4::Check => files::check(&input, unlock).map(|_| ()),
         Path4::List => files::list(&input, unlock).map(|_| ()),
         Path4::Original => {
-            let choose = |_: &Path| Some(restored.clone());
+            let choose = |_: &Path| files::ConfidentialPath::from_path(&restored).map(Some);
             files::decrypt_original(&input, dir, unlock, None, &choose).map(|_| ())
         }
     };

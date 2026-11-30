@@ -1,15 +1,23 @@
 # Format verschlüsselter Dateien (`.pqkf`) / Encrypted file format (`.pqkf`)
 
-> DE: Format v2 ist im Rust-Core umgesetzt. Über die Kommandozeile ist davon die **Faktordatei** nutzbar (`--factor-file`) sowie mehrere Empfänger (`--to` mehrfach, `--with-passphrase`); nur dann entsteht v2. Dieses Dokument beschreibt v1. Siehe [V2_DRAFT.md](V2_DRAFT.md).
-> EN: Format v2 is implemented in the Rust core. From the command line the **factor file** is usable (`--factor-file`) as well as several recipients (repeated `--to`, `--with-passphrase`); only then v2 is written. This document describes v1. See [V2_DRAFT.md](V2_DRAFT.md).
-> DE: Mit `--sign-with` entsteht Format **v3** (v2 plus Absender-Signatur, #44): [V3_SIGNED.md](V3_SIGNED.md).
-> EN: With `--sign-with` format **v3** is written (v2 plus sender signature, #44): [V3_SIGNED.md](V3_SIGNED.md).
-
 **DE** | [EN](#english)
 
 Eine `.pqkf`-Datei enthält immer ein kleines Archiv: **Einzeldatei** = Archiv mit genau einem
 Eintrag, **Ordner** = Archiv mit allen Einträgen. So gibt es nur ein Format und einen Parser.
 Datei- und Ordnerverschlüsselung ist bewusst **nicht** über die REST-API verfügbar.
+
+## Versionen im Überblick
+
+| Version | Entsteht bei | Neu | Beschreibung |
+|---|---|---|---|
+| v1 | Standard (Passphrase oder ein Empfänger) | Grundformat: Archiv mit STREAM-AEAD | dieses Dokument |
+| v2 | `--factor-file`, mehrere Empfänger (`--to` mehrfach), `--with-passphrase` | Zugriffs-Slots, Faktordatei (lesbar ab beta.3) | [V2_DRAFT.md](V2_DRAFT.md) |
+| v3 | `--sign-with` | Absender-Signatur im Container (ab beta.4) | [V3_SIGNED.md](V3_SIGNED.md) |
+| v4 | `--pad`, `--hide-sender`, `--anonymous-recipients` (experimentell), `--stdin`, Stufe `--privacy high` | Füllung, verborgener Absender, anonyme Empfänger, Strom-Modus (ab beta.6) | [V4_DRAFT.md](V4_DRAFT.md) |
+
+Ohne diese Optionen schreibt PQKeep weiter v1; ältere Programmversionen melden neuere Formate als
+„nicht unterstützt“. Getrennte Signaturen (`.pqsig`): [SIGNATURE_FORMAT.md](SIGNATURE_FORMAT.md);
+Schlüsseldateien: [FORMAT.md](FORMAT.md).
 
 ## Aufbau
 
@@ -160,6 +168,19 @@ sehen nur „signiert, Absender verborgen“; wer entschlüsseln kann, prüft de
 
 A `.pqkf` file always contains a small archive (single file = one entry, directory = all entries).
 Not available via the REST API.
+
+### Versions at a glance
+
+| Version | Written when | New | Description |
+|---|---|---|---|
+| v1 | default (passphrase or one recipient) | base format: archive with STREAM AEAD | this document |
+| v2 | `--factor-file`, several recipients (repeated `--to`), `--with-passphrase` | access slots, factor file (readable from beta.3) | [V2_DRAFT.md](V2_DRAFT.md) |
+| v3 | `--sign-with` | sender signature in the container (from beta.4) | [V3_SIGNED.md](V3_SIGNED.md) |
+| v4 | `--pad`, `--hide-sender`, `--anonymous-recipients` (experimental), `--stdin`, level `--privacy high` | padding, hidden sender, anonymous recipients, stream mode (from beta.6) | [V4_DRAFT.md](V4_DRAFT.md) |
+
+Without these options PQKeep still writes v1; older program versions report newer formats as
+"unsupported". Detached signatures (`.pqsig`): [SIGNATURE_FORMAT.md](SIGNATURE_FORMAT.md); key files:
+[FORMAT.md](FORMAT.md).
 
 **Layout:** plaintext header (magic `PQKFENC\0`, version 1, content type, mode, chunk size 65536,
 7-byte nonce prefix, mode data — Argon2id parameters and salt, or ML-KEM set, recipient ID and KEM

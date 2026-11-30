@@ -263,14 +263,17 @@ pub fn decrypt(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult {
     let use_key = access.use_key(m.get_one::<PathBuf>("key").is_some());
     let expected = super::signing::load_expected(lang, m)?;
     let opened = super::unlock::for_decrypt(t, lang, m, use_key, access.passphrase)?;
-    let (out, report) = if let Some(out) = out {
-        let r = files::decrypt_with(&src, &out, &opened.get(), expected.as_ref());
-        (out, r.map_err(fail)?)
+    if let Some(out) = out {
+        let report =
+            files::decrypt_with(&src, &out, &opened.get(), expected.as_ref()).map_err(fail)?;
+        drop(opened);
+        print_report(t, lang, t.msg_decrypted, &out, &report)?;
     } else {
         let (out, r) = super::privacy::decrypt_original(m, &src, &opened.get(), expected.as_ref());
-        (out.unwrap_or_default(), r.map_err(fail)?)
-    };
-    drop(opened);
-    print_report(t, lang, t.msg_decrypted, &out, &report)?;
+        let report = r.map_err(fail)?;
+        let out = out.ok_or_else(|| fail(pqkeep::Error::Crypto))?;
+        drop(opened);
+        print_report(t, lang, t.msg_decrypted, out.expose(), &report)?;
+    }
     Ok(())
 }

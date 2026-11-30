@@ -183,8 +183,10 @@ pub fn decrypt(t: &Texts, lang: Lang, m: &ArgMatches, sources: &[PathBuf]) -> Cl
         tally.begin();
         if super::privacy::restore(m, src) {
             let (out, r) = super::privacy::decrypt_original(m, src, &unlock, expected.as_ref());
-            let out = out.unwrap_or_else(|| src.clone());
-            tally.record(t, lang, src, &out, r.map(|r| (t.msg_decrypted, r)));
+            let path = out
+                .as_ref()
+                .map_or(src.as_path(), files::ConfidentialPath::expose);
+            tally.record(t, lang, src, path, r.map(|r| (t.msg_decrypted, r)));
             continue;
         }
         let Some(out) = default_for(m, default_decrypted(src)) else {

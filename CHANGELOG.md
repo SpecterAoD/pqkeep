@@ -6,6 +6,13 @@ German release notes: see `docs/releases/`.
 
 ## [Unreleased]
 
+- DE: #147 (gemeinsamer Draft): geschuetzte Originalziel-/Callback-/nummerierte
+  Zielwahl ohne normale Pfadkopien; Sperr-/IO-Fehler werden weitergereicht.
+  Rust-API: ChooseTarget wird fallibel, decrypt_original liefert ConfidentialPath.
+  EN: #147 (joint draft): protected original-target callbacks and numbered free
+  selection; lock/IO errors propagate. Fallible ChooseTarget and ConfidentialPath
+  return require the migration in docs/security/CONFIDENTIAL_TARGET_SELECTION.md.
+
 - DE: #147 (gemeinsamer Draft): gesperrte native Ausgabe-/Identitaetspuffer und
   Linux-Publish-Adapter; fehlendes atomares No-replace bricht ab, statt nach einer
   rennenden Existenzpruefung ein Ziel zu ersetzen. Plattform-Gesamtabnahme offen.

@@ -1,4 +1,4 @@
-# MASTER PROJECT SPECIFICATION v2.23: PQKeep (Core, CLI & API) – English translation
+# MASTER PROJECT SPECIFICATION v2.23: PQKeep (Core, CLI & API)
 
 > R7/R8 work in progress (#147, joint PR #355): verified sender identities use
 > fallible locked ownership. Rust API: `SignedBy::key_id()` replaces the public
@@ -52,13 +52,14 @@
 > separate from production features. Final acceptance remains pending.
 > [Registry contract and validation scope](security/LOCK_REGISTRY_VALIDATION.md).
 
-> **Translation note:** This is the English translation of [`SPEC.md`](SPEC.md) (German), version
-> 2.22. Both versions are maintained together; every change to one is made to the other in the
-> same pull request. If they ever contradict each other, the German version applies until the
-> difference is fixed – please report it as an issue.
+> **Language note:** This English version is the authoritative one (version 2.23). The German
+> version [`SPEC.md`](SPEC.md) is a translation and may lag behind; if they contradict each other,
+> the English version applies. Outstanding translation updates are tracked as issues (label
+> `needs translation`).
 >
-> **Übersetzungshinweis:** Englische Übersetzung von [`SPEC.md`](SPEC.md), Version 2.22. Beide
-> Fassungen werden gemeinsam gepflegt; bei Widersprüchen gilt bis zur Korrektur die deutsche.
+> **Sprachhinweis:** Diese englische Fassung (Version 2.23) ist maßgeblich. [`SPEC.md`](SPEC.md) ist
+> die Übersetzung und kann zeitlich nachhinken; bei Widersprüchen gilt die englische Fassung.
+> Offene Übersetzungen werden als Issues geführt (Label `needs translation`).
 
 > Change v2.19 (2026-11-22, owner-authorized autonomous security fix through main): mandatory secret locking including KDF/HKDF workspaces; fail on unavailable locks, bounded input, wipe before release. Format/derivation bytes unchanged. See [LOCKED_SECRETS.md](security/LOCKED_SECRETS.md).
 
@@ -664,3 +665,10 @@ and UTF16 path; retained original source names use ConfidentialPath. Native/full
 acceptance and remaining buffers are still required.
 DE: Draft-Push-CI prueft denselben Umfang; offene Git-Abstammung und gemeinsame
 R7/R8-Abnahme verhindern weiterhin einen Main-Merge.
+
+EN: Original-target selection prelocks actual target/search/format records and
+uses ConfidentialPath instead of retained PathBuf values. ChooseTarget is
+fallible; decrypt_original returns a protected owner, borrowed by CLI consumers.
+Lock/IO failure never becomes a free candidate. Rust migration and tests:
+security/CONFIDENTIAL_TARGET_SELECTION.md.
+DE: Uebrige Prozess-/Helper-/Transportzeilen und Gesamtabnahme bleiben offen.

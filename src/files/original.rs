@@ -9,22 +9,25 @@
 //! path rules still apply; nothing is overwritten; publishing happens only after full
 //! verification.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use super::decrypt::{fill_dir, first_file, open, write_file};
 use super::format::Content;
 use super::output::TempOutput;
-use super::{Report, Unlock, paths};
+use super::{ConfidentialPath, Report, Unlock, paths};
+use crate::Result;
 use crate::envelope::PublicKeyFile;
-use crate::{Error, Result};
 
 #[path = "original_root.rs"]
 mod root;
 use root::{Root, invalid as not_restorable};
+#[path = "original_paths.rs"]
+mod targets;
+use targets::Targets;
 
 /// DE: Wählt aus dem vorgeschlagenen Ziel das tatsächliche (z. B. freien Namen); `None` = keins.
 /// EN: Picks the actual target from the proposed one (e.g. a free name); `None` = none.
-pub type ChooseTarget<'a> = &'a dyn Fn(&Path) -> Option<PathBuf>;
+pub type ChooseTarget<'a> = &'a dyn Fn(&Path) -> Result<Option<ConfidentialPath>>;
 
 /// DE: Entschlüsselt `source` in den Ordner `dir` unter dem im Archiv gespeicherten Namen.
 /// `choose` bestimmt das endgültige Ziel (z. B. nummeriert bei `--rename`). Liefert Ziel und
@@ -34,48 +37,44 @@ pub type ChooseTarget<'a> = &'a dyn Fn(&Path) -> Option<PathBuf>;
 /// Signature check as [`super::decrypt_with`].
 ///
 /// # Errors
-/// DE/EN: wie [`super::decrypt_with`] / as [`super::decrypt_with`]; [`Error::InvalidInput`]
+/// DE/EN: wie [`super::decrypt_with`] / as [`super::decrypt_with`]; [`crate::Error::InvalidInput`]
 /// `original_name` (kein einzelner Originalname im Archiv / no single original name in the
-/// archive); [`Error::Io`] `AlreadyExists` (kein freies Ziel / no free target).
+/// archive); [`crate::Error::Io`] `AlreadyExists` (kein freies Ziel / no free target).
 pub fn decrypt_original(
     source: &Path,
     dir: &Path,
     unlock: &Unlock<'_>,
     signer: Option<&PublicKeyFile>,
     choose: ChooseTarget<'_>,
-) -> Result<(PathBuf, Report)> {
+) -> Result<(ConfidentialPath, Report)> {
     let mut root = Root::empty()?;
+    let mut targets = Targets::empty()?;
     let (mut archive, content, check) = open(source, unlock, signer)?;
     // DE: Temporärausgaben heißen nach der Quelle. EN: Temporary output is named after the source.
-    let base = dir.join(
-        source
-            .file_name()
-            .ok_or(Error::InvalidInput { field: "path" })?,
-    );
-    let pick =
-        |name: &str| choose(&dir.join(name)).ok_or(Error::Io(std::io::ErrorKind::AlreadyExists));
+    targets.prepare(source, dir, choose)?;
     match content {
         // DE: Ein Strom trägt keinen Namen. EN: A stream carries no name.
         Content::Stream => Err(not_restorable()),
         Content::File => {
             let entry = first_file(&mut archive)?;
             let name = entry.path()?.expose()?;
-            if paths::validate(name)?.len() != 1 {
+            paths::validate_only(name)?;
+            if name.contains('/') {
                 return Err(not_restorable());
             }
-            let target = pick(name)?;
-            let output = TempOutput::file_near(&base, &target)?;
+            let target = targets.pick(name)?;
+            let output = TempOutput::file_near(targets.base()?, target.expose())?;
             let report = write_file(&entry, archive, output, check)?;
             Ok((target, report))
         }
         Content::Directory => {
-            let temp = TempOutput::scratch_dir(&base)?;
+            let temp = TempOutput::scratch_dir(targets.base()?)?;
             let report = fill_dir(archive, temp.path(), check, |path, is_file| {
                 root.observe(path, is_file)
             })?;
             let name = root.name()?;
-            let target = pick(name)?;
-            temp.publish_child(name, &target)?;
+            let target = targets.pick(name)?;
+            temp.publish_child(name, target.expose())?;
             Ok((target, report))
         }
     }

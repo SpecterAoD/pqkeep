@@ -11,9 +11,10 @@ linked documents; the binding requirements are in the specification
 
 ### Big picture
 
-PQKeep is **one Rust crate** with a library (`src/lib.rs`) and two binaries. All cryptography,
-formats and file handling live in the library; the binaries only parse input, ask for secrets and
-call the library.
+PQKeep is **one Rust crate** with a library (`src/lib.rs`) and two binaries, plus the small
+platform crate `platform/pqkeep-platform` and patched copies of dependencies in `vendor/`. All
+cryptography, formats and file handling live in the library; the binaries only parse input, ask for
+secrets and call the library.
 
 ```mermaid
 flowchart TD
@@ -49,7 +50,9 @@ flowchart TD
 | `src/hardening/` | Memory locking, core dump block, Linux sandbox (Landlock + seccomp profiles and system call lists) | `mod.rs`, `sandbox/mod.rs` |
 | `src/api/` | REST API (`pqkeep serve`, feature `api`): token, rate limit, guards, handlers | `mod.rs` |
 | `src/cli/` | Everything user-facing: argument definitions, commands, interactive menu, guided flows (`guide/`), context menu and windows (`context*`, `dialog/`), `integrate` (file manager entries), texts DE/EN, `--json` | `mod.rs`, `args.rs`, `files_cmd.rs` |
-| `src/fsutil.rs`, `src/error.rs` | Atomic writing; central error type without secrets | |
+| `src/fsutil.rs`, `src/fs_identity.rs`, `src/error.rs` | Handle-based writing and publishing without replacing (Linux `O_TMPFILE`/`linkat`, Windows handle rename), file identity checks for sources and outputs; central error type without secrets | `fsutil.rs` |
+| `platform/pqkeep-platform/` | The only place with Windows FFI (console, file identity, rename/delete by handle, protected directories); every `unsafe` block has a `SAFETY` comment, the main crate stays `forbid(unsafe_code)` | `src/lib.rs` |
+| `vendor/` | 21 narrowly patched copies of upstream crates (RustCrypto, hyper, axum, serde_json, region) for memory hardening; algorithms unchanged. Published on crates.io as `pqkeep-<name>` ([all forks](https://crates.io/users/SpecterAoD)) | `vendor/README.md` |
 | `tests/` | Integration tests, grouped by prefix: `crypto_*`, `envelope_*`, `files_*`, `sign_*`, `security_*`, `hardening_*`, `sandbox_*`, `api_*`, `cli_*`; known-answer vectors in `tests/kat/` | `tests/common/mod.rs` |
 | `fuzz/` | `cargo-fuzz` targets for all parsers (key files, public keys, `.pqkf` headers v1/v2, archive paths, stream tampering, passphrases, API requests) | |
 | `scripts/` | Line-limit check, workflow policy, release packaging and checks, v2 reference implementation in Python | `check_limits.sh` |
@@ -156,9 +159,10 @@ den verlinkten Dokumenten; verbindlich ist die Spezifikation ([DE](docs/SPEC.md)
 
 ### Überblick
 
-PQKeep ist **eine Rust-Crate** mit einer Bibliothek (`src/lib.rs`) und zwei Programmen. Alle
-Kryptografie, Formate und Dateiverarbeitung liegen in der Bibliothek; die Programme lesen nur
-Eingaben, fragen Geheimnisse ab und rufen die Bibliothek auf (Diagramm im englischen Teil).
+PQKeep ist **eine Rust-Crate** mit einer Bibliothek (`src/lib.rs`) und zwei Programmen, dazu die
+kleine Plattform-Crate `platform/pqkeep-platform` und angepasste Kopien von Abhängigkeiten in
+`vendor/`. Alle Kryptografie, Formate und Dateiverarbeitung liegen in der Bibliothek; die Programme
+lesen nur Eingaben, fragen Geheimnisse ab und rufen die Bibliothek auf (Diagramm im englischen Teil).
 
 ### Was liegt wo
 
@@ -172,7 +176,9 @@ Eingaben, fragen Geheimnisse ab und rufen die Bibliothek auf (Diagramm im englis
 | `src/hardening/` | Speichersperre, Core-Dump-Sperre, Linux-Sandbox (Landlock + Seccomp, Profile und Systemaufruf-Listen) | `mod.rs`, `sandbox/mod.rs` |
 | `src/api/` | REST-API (`pqkeep serve`, Feature `api`): Token, Rate-Limit, Schutzschichten, Endpunkte | `mod.rs` |
 | `src/cli/` | Alles, was Nutzer sehen: Argumente, Befehle, Menü, geführte Abläufe (`guide/`), Kontextmenü und Fenster (`context*`, `dialog/`), `integrate` (Dateimanager-Einträge), Texte DE/EN, `--json` | `mod.rs`, `args.rs`, `files_cmd.rs` |
-| `src/fsutil.rs`, `src/error.rs` | Atomares Schreiben; zentraler Fehlertyp ohne Geheimnisse | |
+| `src/fsutil.rs`, `src/fs_identity.rs`, `src/error.rs` | Schreiben und Veröffentlichen über Handles ohne Ersetzen (Linux `O_TMPFILE`/`linkat`, Windows Umbenennen per Handle), Identitätsprüfung für Quellen und Ausgaben; zentraler Fehlertyp ohne Geheimnisse | `fsutil.rs` |
+| `platform/pqkeep-platform/` | Einziger Ort mit Windows-FFI (Konsole, Dateiidentität, Umbenennen/Löschen per Handle, geschützte Ordner); jeder `unsafe`-Block hat einen `SAFETY`-Kommentar, die Hauptcrate bleibt `forbid(unsafe_code)` | `src/lib.rs` |
+| `vendor/` | 21 eng angepasste Kopien fremder Crates (RustCrypto, hyper, axum, serde_json, region) für Speicherhärtung; Algorithmen unverändert. Auf crates.io als `pqkeep-<Name>` veröffentlicht ([alle Forks](https://crates.io/users/SpecterAoD)) | `vendor/README.md` |
 | `tests/` | Integrationstests nach Präfix: `crypto_*`, `envelope_*`, `files_*`, `sign_*`, `security_*`, `hardening_*`, `sandbox_*`, `api_*`, `cli_*`; Testvektoren in `tests/kat/` | `tests/common/mod.rs` |
 | `fuzz/` | `cargo-fuzz`-Ziele für alle Parser (Schlüsseldateien, öffentliche Schlüssel, `.pqkf`-Header v1/v2, Archivpfade, Stream-Manipulation, Passphrasen, API-Anfragen) | |
 | `scripts/` | Zeilenlimit-Prüfung, Workflow-Regeln, Release-Pakete und -Prüfungen, v2-Referenz in Python | `check_limits.sh` |

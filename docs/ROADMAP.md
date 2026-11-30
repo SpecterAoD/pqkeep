@@ -2,7 +2,7 @@
 
 Details zu jedem Schritt: [`SPEC.md`](SPEC.md), Abschnitt 7. Jeder Schritt braucht Plan-Freigabe, grüne Tests und die Definition of Done ([SPEC](SPEC.md), Abschnitt 8).
 
-**Stand / status (29.11.2026):** Schritte 0–7 abgeschlossen, Betas [`v0.1.0-beta.1`](https://github.com/SpecterAoD/pqkeep/releases/tag/v0.1.0-beta.1) bis [`v0.1.0-beta.6`](https://github.com/SpecterAoD/pqkeep/releases/tag/v0.1.0-beta.6) veröffentlicht (`v0.1.0-beta.5` getaggt, nicht veröffentlicht), `v0.1.0-beta.7` in Vorbereitung; U0, U1 (mit Absender-Signatur in `.pqkf`, #44), U2 und U4 umgesetzt, U5 Format v4 umgesetzt (Strom #83, Füllung, anonyme Empfänger experimentell, verborgener Absender, Stufe „Privatsphäre hoch“; #316); Container-Audit #335; Datei-Races #338 (Sicherheitsbehebung GHSA-9vh5-2vch-2r68). / Steps 0–7 done, five betas published (beta.5 tagged, not released), beta.7 in preparation; U0, U1 (including the sender signature in `.pqkf`, #44), U2 and U4 implemented, U5 format v4 implemented (stream #83, padding, experimental anonymous recipients, hidden sender, level "privacy high"; #316); container audit #335; file races #338 (security fix GHSA-9vh5-2vch-2r68).
+**Stand / status (29.11.2026):** Schritte 0–7 abgeschlossen, Betas [`v0.1.0-beta.1`](https://github.com/SpecterAoD/pqkeep/releases/tag/v0.1.0-beta.1) bis [`v0.1.0-beta.7`](https://github.com/SpecterAoD/pqkeep/releases/tag/v0.1.0-beta.7) veröffentlicht (`v0.1.0-beta.5` getaggt, nicht veröffentlicht); U0, U1 (mit Absender-Signatur in `.pqkf`, #44), U2 und U4 umgesetzt, U5 Format v4 umgesetzt (Strom #83, Füllung, anonyme Empfänger experimentell, verborgener Absender, Stufe „Privatsphäre hoch“; #316); Container-Audit #335; Datei-Races #338 abgeschlossen (Sicherheitsbehebung GHSA-9vh5-2vch-2r68 in beta.7, danach race-sichere Quellen und Reste-Erkennung). / Steps 0–7 done, six betas published up to beta.7 (beta.5 tagged, not released); U0, U1 (including the sender signature in `.pqkf`, #44), U2 and U4 implemented, U5 format v4 implemented (stream #83, padding, experimental anonymous recipients, hidden sender, level "privacy high"; #316); container audit #335; file races #338 completed (security fix GHSA-9vh5-2vch-2r68 in beta.7, then race-safe sources and leftover detection).
 
 **Aktuelle Planung / current planning:** [Meilensteine M0–M7 / milestones](https://github.com/SpecterAoD/pqkeep/milestones) und [Project-Board](https://github.com/users/SpecterAoD/projects/1). Diese Datei zeigt den bisherigen Weg. / This file shows the way so far.
 
@@ -265,3 +265,11 @@ Jobs erfolgreich; Windows findet echten VerbatimDisk-Joinfehler. Produktions-
 Praefixlogik korrigiert, urspruengliches Orakel unveraendert und expliziten
 Wurzel-Regressionsfall ergaenzt. Neue native Gesamtabnahme steht aus.
 EN: Preserve the failed log; no rerun or weakened assertion counts as a fix.
+
+DE: M3-Ausgabe-/Identitaetsstandd02153c besteht vier vollstaendige native
+Protokolle in beiden Featurekonfigurationen sowie acht echte601s-Fuzz-Laeufe.
+Naechster Baustein Originalziel-/Callback-/nummerierte freie Wahl lokal
+implementiert: gesperrte Records/Payloads, fallible Rust-API und alle Caller
+gemeinsam migriert. Aktuelle neue Quellen-/native Abnahme separat erforderlich.
+EN: Same joint Draft355/In progress; no partial Main merge. Scope/migration:
+security/CONFIDENTIAL_TARGET_SELECTION.md. Remaining R7/R8 rows stay open.

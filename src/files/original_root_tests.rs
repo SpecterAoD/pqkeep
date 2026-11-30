@@ -172,11 +172,11 @@ fn refusal_before_choice(passphrase: &crate::security::StrongPassphrase) {
     let calls = Cell::new(0);
     let choose = |_: &Path| {
         calls.set(calls.get() + 1);
-        None
+        Ok(None)
     };
     let unlock = crate::files::Unlock::Passphrase(passphrase.as_ref());
     let result =
         super::super::decrypt_original(Path::new(""), Path::new(""), &unlock, None, &choose);
-    assert_eq!(result, Err(Error::MemoryLock));
+    assert!(matches!(result, Err(Error::MemoryLock)));
     assert_eq!(calls.get(), 0);
 }

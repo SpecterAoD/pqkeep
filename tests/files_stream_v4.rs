@@ -185,7 +185,7 @@ fn older_v1_reader_and_original_name_refuse_streams() {
     let pass = common::random_passphrase();
     let enc = sealed(dir.path(), b"x", &pass_protection(&pass), None);
     assert_eq!(files::inspect(&enc), Err(Error::Unsupported));
-    let same = |p: &Path| Some(p.to_path_buf());
+    let same = |p: &Path| files::ConfidentialPath::from_path(p).map(Some);
     let r = files::decrypt_original(
         &enc,
         dir.path(),
