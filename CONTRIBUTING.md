@@ -27,17 +27,20 @@ Code map: [`ARCHITECTURE.md`](ARCHITECTURE.md).
 
 ### Languages
 
-PQKeep is bilingual: documentation, comments and help texts exist in **English and German**, and
-both are maintained as equals.
+English is the leading language of the documentation (`README.md`, `docs/en/`). German translations
+(`README.de.md`, `docs/de/`) may lag behind, and further languages are welcome (`docs/<language>/`
+with the same layout as `docs/en/`, and `X.<language>.md` next to the root files).
 
-- **English alone is enough for your contribution.** You do not have to write German. Mark your
-  pull request with "needs translation"; the German part is added by the maintainer or by another
-  contributor.
-- **Translations are welcome as contributions of their own** – also improvements to existing
-  texts in either language (issues labelled `needs translation`).
-- CLI messages live in `src/cli/text_en.rs` and `src/cli/text_de.rs`, and the compiler requires
-  both. If you only write English, put the English text into both files and say so in the pull
-  request.
+- **English alone is enough for your contribution.** You do not have to write German. If you change the
+  English documentation substantively and the German version lags behind, a workflow opens an issue
+  "Update German translation: …" (label `needs translation`) after the merge; you may update the
+  translation in the same pull request instead. For changes without translation impact (typos, links) add
+  the line `Translation: not needed` to the commit message.
+- **Translations are welcome as contributions of their own** – a new language folder or improvements to
+  existing translations (issues labelled `needs translation`; there is an issue template).
+- Code comments and CLI help texts stay bilingual. CLI messages live in `src/cli/text_en.rs` and
+  `src/cli/text_de.rs`, and the compiler requires both. If you only write English, put the English text
+  into both files and say so in the pull request.
 - Issue and pull request titles are in English; descriptions may be English, German or both.
 - Code identifiers are English.
 

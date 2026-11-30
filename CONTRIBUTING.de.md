@@ -27,16 +27,20 @@ Wegweiser durch den Code: [`ARCHITECTURE.md`](ARCHITECTURE.de.md).
 
 ### Sprachen
 
-PQKeep ist zweisprachig: Dokumentation, Kommentare und Hilfetexte gibt es auf **Deutsch und
-Englisch**, beide werden gleichwertig gepflegt.
+Englisch ist die führende Sprache der Dokumentation (`README.md`, `docs/en/`). Deutsche Übersetzungen
+(`README.de.md`, `docs/de/`) dürfen nachlaufen; weitere Sprachen sind willkommen (`docs/<Sprache>/` mit
+derselben Gliederung wie `docs/en/` und `X.<Sprache>.md` neben den Dateien im Wurzelordner).
 
-- **Für deinen Beitrag genügt Englisch.** Deutsch ist keine Pflicht. Den Pull Request mit „needs
-  translation“ kennzeichnen; den deutschen Teil ergänzt der Maintainer oder jemand anderes.
-- **Übersetzungen sind als eigene Beiträge willkommen** – auch Verbesserungen bestehender Texte in
-  beiden Sprachen (Issues mit `needs translation`).
-- CLI-Meldungen stehen in `src/cli/text_de.rs` und `src/cli/text_en.rs`; der Compiler verlangt
-  beide. Wer nur Englisch schreibt, trägt den englischen Text in beide Dateien ein und erwähnt das
-  im Pull Request.
+- **Für deinen Beitrag genügt Englisch.** Deutsch ist keine Pflicht. Ändert dein Beitrag die englische
+  Doku inhaltlich und hinkt die deutsche Fassung hinterher, legt nach dem Merge ein Workflow ein Issue
+  „Update German translation: …“ an (Label `needs translation`); du kannst die Übersetzung auch im
+  selben Pull Request anpassen. Für Änderungen ohne Übersetzungsbedarf (Tippfehler, Links) die Zeile
+  `Translation: not needed` in die Commit-Nachricht schreiben.
+- **Übersetzungen sind als eigene Beiträge willkommen** – ein neuer Sprachordner oder Verbesserungen
+  bestehender Übersetzungen (Issues mit `needs translation`; es gibt eine Issue-Vorlage).
+- Code-Kommentare und CLI-Hilfetexte bleiben zweisprachig. CLI-Meldungen stehen in
+  `src/cli/text_de.rs` und `src/cli/text_en.rs`; der Compiler verlangt beide. Wer nur Englisch
+  schreibt, trägt den englischen Text in beide Dateien ein und erwähnt das im Pull Request.
 - Titel von Issues und Pull Requests auf Englisch; Beschreibung auf Englisch, Deutsch oder beidem.
 - Bezeichner im Code auf Englisch.
 
