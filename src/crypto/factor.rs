@@ -95,7 +95,10 @@ impl Factor {
         }
         let bytes = rng::secret(FACTOR_LEN)?;
         let temp = temp_path(path)?;
-        let result = write_and_publish(&temp, path, bytes.expose());
+        // DE: Nur nach eigenem Anlegen aufräumen; eine fremde Kollision gehört uns nicht.
+        // EN: Clean up only after own creation; a foreign collision is not ours.
+        let file = open_new(&temp)?;
+        let result = write_and_publish(file, &temp, path, bytes.expose());
         if result.is_err() {
             // DE: Aufräumen; Fehler hier sind zweitrangig. EN: Clean up; errors here are secondary.
             #[cfg(test)]
@@ -113,8 +116,12 @@ impl Factor {
     }
 }
 
-fn write_and_publish(temp: &Path, path: &Path, data: &[u8]) -> Result<()> {
-    let mut file = open_new(temp)?;
+fn write_and_publish(
+    mut file: crate::fsutil::OutputFile,
+    temp: &Path,
+    path: &Path,
+    data: &[u8],
+) -> Result<()> {
     #[cfg(test)]
     checkpoint(temp, Point::AfterTempCreate)?;
     file.write_all(data)?;
@@ -155,3 +162,7 @@ fn permissions_ok(meta: &Metadata) -> bool {
 fn permissions_ok(_meta: &Metadata) -> bool {
     true
 }
+
+#[cfg(test)]
+#[path = "factor_cleanup_owner_tests.rs"]
+mod cleanup_owner_tests;
