@@ -92,5 +92,3 @@ QA1-FMT-003 abgedeckt, QA1-REC-003 teilweise (Grenze L1), neu QA1-FMT-015.
   umbenennen“, nicht atomar → #338.
 - **L3** Ältere, schon veröffentlichte Programmversionen werden nicht ausgeführt (QA1-FMT-008);
   sie melden neue Formate laut Code als „nicht unterstützt“.
-
----

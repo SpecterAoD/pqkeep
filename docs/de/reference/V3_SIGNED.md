@@ -101,5 +101,3 @@ Entschlüsseln.
   schreiben beide Passwortfenster nacheinander in dieselbe Pipe zum Kindprozess – der
   Kontextmenü-Prozess sieht keine Passphrase.
 - Die REST-API bietet die Signatur nicht an (dort bewusst keine Dateiverschlüsselung).
-
----

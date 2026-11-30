@@ -228,5 +228,3 @@ Je eigener Plan und PR, Reihenfolge **vor #98** (versionierte Core-API; dort Opt
 5. Verborgener Absender (HIDDEN_SENDER) – Kern + `--hide-sender`.
 6. Stufe `--privacy high` vollständig (Menü und Kontextmenü fragen die Stufe seit #315 bereits ab),
    Doku, CHANGELOG.
-
----

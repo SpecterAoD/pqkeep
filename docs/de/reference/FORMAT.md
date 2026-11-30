@@ -90,7 +90,8 @@ Zum Weitergeben (z. B. damit andere Dateien für Sie verschlüsseln): `magic` = 
 `format_version`, `algorithm` (nur ML-KEM/ML-DSA), `key_id`, `created_utc`, `metadata`,
 `public_key`. Enthält **nichts Geheimes** (kein `kdf`, kein `cipher`). Die Datei ist **nicht
 signiert**: Ob der Schlüssel wirklich der genannten Person gehört, muss über den Fingerabdruck
-(`pqkeep inspect`) auf einem zweiten Weg bestätigt werden. Signaturen folgen mit Update U1.
+(`pqkeep inspect`) auf einem zweiten Weg bestätigt werden. Die Datei enthält keine Signatur; sie lässt
+sich aber wie jede Datei mit `pqkeep sign` signieren.
 
 ---
 

@@ -6,6 +6,9 @@ Selbstreview vor `v0.1.0-beta.1` (SPEC Schritt 7), Stand 07.11.2026, Commit-Basi
 Schritt 6. **Kein externes Audit** – dieser Bericht dokumentiert, was der Maintainer (mit
 KI-Unterstützung) geprüft hat, wie, und mit welchem Ergebnis. Er ersetzt kein unabhängiges Review.
 
+Dies ist eine Momentaufnahme vor der ersten Beta. Spätere Entwicklungen, z. B. der optionale zweite
+Faktor (seit beta.3), stehen im [Änderungsprotokoll](../../../CHANGELOG.md) (Englisch).
+
 ## Ergebnis in Kürze
 
 Keine offenen Befunde mit Sicherheitsrelevanz. Zwei Maßnahmen aus SPEC 5b sind bewusst auf spätere
@@ -53,5 +56,3 @@ ersetzt (TLS über Reverse Proxy statt rustls). Bekannte Grenzen stehen unten un
 - Windows: keine Sandbox, keine eigene ACL, keine Admin-Warnung, Fehlerberichte (WER) nicht abschaltbar.
 - Datei-Verschlüsselung: Größe sichtbar, Zeitstempel/Rechte nicht übernommen, TOCTOU beim Lesen der Quelle.
 - Bitgenaue Reproduzierbarkeit der Builds ist angestrebt, aber nicht nachgewiesen.
-
----
