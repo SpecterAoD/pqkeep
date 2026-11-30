@@ -35,3 +35,6 @@ pub mod input_fixture;
 mod core_limits_linux;
 #[cfg(target_os = "linux")]
 pub use core_limits_linux::core_limits_disabled;
+
+#[cfg(all(windows, feature = "residue-scan"))]
+pub mod residue_scan;
