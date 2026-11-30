@@ -82,6 +82,16 @@ System/compiler limits are distinct from the enforced lock policy. See [LOCKED_S
   after release. The shared registry and temporary stack/compiler copies remain open, see the
   [partial plan](../security/archive/LOCK_RANGE_PLAN.md).
 
+## Secret stack (#383, not wired in yet)
+
+`pqkeep-platform` has a feature `secret-stack` with `secret_stack::run(size_kib, f)`: it runs `f` on its own stack
+(guard page below, locked against swapping, excluded from dumps), overwrites the whole stack afterwards and keeps a
+pooled stack per thread. Linux uses `mmap` with `psm::on_stack`, Windows a fiber with a committed, locked stack. A
+panic in `f` is caught on the foreign stack and re-raised after switching back; an overflow ends abruptly at the guard
+page. Measured depths and the recommended sizes are in `secret_stack::sizes`. Not covered: registers (#384), heap
+memory used by the call, kernel copies. Nothing calls it yet; it is wired in step by step under #382/#386 and only
+where `tests/memory_residue.rs` and `tests/secret_stack.rs` stay green.
+
 ## Tests
 
 `tests/hardening_*.rs` and `src/hardening/memlock_tests.rs`: locking and releasing (on Linux also via

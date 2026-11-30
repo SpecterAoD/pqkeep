@@ -38,3 +38,6 @@ pub use core_limits_linux::core_limits_disabled;
 
 #[cfg(all(windows, feature = "residue-scan"))]
 pub mod residue_scan;
+
+#[cfg(all(any(target_os = "linux", windows), feature = "secret-stack"))]
+pub mod secret_stack;

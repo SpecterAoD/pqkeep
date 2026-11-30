@@ -139,6 +139,17 @@ ausführbarer Stack; Windows ASLR (High Entropy), DEP und Control Flow Guard
 (`.cargo/config.toml`). Hinweis: `strip` entfernt Symbole und verkleinert die Datei; bei einem
 Open-Source-Projekt erschwert das Reverse Engineering kaum, da der Quelltext öffentlich ist.
 
+## Geheimstack (#383, noch nicht eingebaut)
+
+`pqkeep-platform` hat ein Feature `secret-stack` mit `secret_stack::run(size_kib, f)`: Es führt `f` auf einem eigenen Stack
+aus (Guard-Page darunter, gegen Auslagerung gesperrt, aus Speicherabzügen ausgenommen), überschreibt danach den ganzen
+Stack und hält je Thread einen wiederverwendeten Stack. Linux nutzt `mmap` mit `psm::on_stack`, Windows einen Fiber mit
+eingeblendetem, gesperrtem Stack. Ein Panic in `f` wird auf dem fremden Stack abgefangen und nach dem Zurückwechseln
+weitergereicht; ein Überlauf endet abrupt an der Guard-Page. Gemessene Tiefen und empfohlene Größen stehen in
+`secret_stack::sizes`. Nicht abgedeckt: Register (#384), Heap-Speicher des Aufrufs, Kopien im Kernel. Bisher ruft es
+nichts auf; der Einbau erfolgt schrittweise unter #382/#386 und nur dort, wo `tests/memory_residue.rs` und
+`tests/secret_stack.rs` grün bleiben.
+
 ## Tests
 
 `tests/hardening_*.rs` und `src/hardening/memlock_tests.rs`: Sperren und Freigeben (Linux zusätzlich

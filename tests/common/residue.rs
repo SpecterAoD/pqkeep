@@ -151,3 +151,68 @@ pub fn scan(needles: &[&[u8]]) -> Vec<Hits> {
         })
         .collect()
 }
+
+/// DE: Sucht gezielt im Stack des aufrufenden Threads (auch unterhalb des Stackzeigers). Bereichsgrenzen und Puffer
+/// werden früh angelegt, damit die Suche selbst den Stack kaum benutzt.
+/// EN: Searches the calling thread's stack (also below the stack pointer). Bounds and buffer are set up early so the
+/// search itself barely uses the stack.
+#[cfg(target_os = "linux")]
+pub struct StackProbe {
+    start: u64,
+    end: u64,
+    mem: std::fs::File,
+    buf: Vec<u8>,
+}
+
+#[cfg(target_os = "linux")]
+impl StackProbe {
+    pub fn new() -> Self {
+        let marker = 0u8;
+        let here = std::hint::black_box(&raw const marker) as usize as u64;
+        let r = regions()
+            .into_iter()
+            .find(|r| r.start <= here && here < r.end)
+            .unwrap();
+        Self {
+            start: r.start,
+            end: r.end,
+            mem: std::fs::File::open("/proc/self/mem").unwrap(),
+            buf: vec![0u8; 1 << 20],
+        }
+    }
+
+    pub fn count(&mut self, inverted: &[u8]) -> usize {
+        use std::os::unix::fs::FileExt;
+        let (mut found, mut at) = (0usize, self.start);
+        while at < self.end {
+            let n = ((self.end - at) as usize).min(self.buf.len());
+            if self.mem.read_exact_at(&mut self.buf[..n], at).is_err() {
+                break;
+            }
+            found += self.buf[..n]
+                .windows(inverted.len())
+                .filter(|w| matches(w, inverted))
+                .count();
+            zeroize::Zeroize::zeroize(&mut self.buf[..n]);
+            if at + n as u64 >= self.end {
+                break;
+            }
+            at += (n - (inverted.len() - 1)) as u64;
+        }
+        found
+    }
+}
+
+#[cfg(windows)]
+pub struct StackProbe(pqkeep_platform::residue_scan::StackProbe);
+
+#[cfg(windows)]
+impl StackProbe {
+    pub fn new() -> Self {
+        Self(pqkeep_platform::residue_scan::StackProbe::new())
+    }
+
+    pub fn count(&mut self, inverted: &[u8]) -> usize {
+        self.0.count(inverted)
+    }
+}
