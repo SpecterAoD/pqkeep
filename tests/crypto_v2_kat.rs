@@ -1,10 +1,10 @@
-//! DE: Known-Answer-Tests für die v2-Schlüsselableitung (C01, C02 aus `docs/V2_TESTS.md`).
+//! DE: Known-Answer-Tests für die v2-Schlüsselableitung (C01, C02 aus `docs/en/reference/V2_TESTS.md`).
 //! C01: vollständige Kette Argon2id (Secret = Faktordatei, AD = Domäne) → HKDF-SHA3-256 bei den
 //! echten Mindestparametern gegen `tests/kat/v2_argon2id.json` (erzeugt mit `argon2pure`, siehe
 //! `tests/kat/README.md`). C02: eine mit Python `cryptography` 41.0.7 unabhängig erzeugte
 //! AES-256-GCM-Hülle öffnet sich mit dem abgeleiteten Schlüssel. Nur öffentliche Testbytes.
 //!
-//! EN: Known-answer tests for the v2 key derivation (C01, C02 in `docs/V2_TESTS.md`).
+//! EN: Known-answer tests for the v2 key derivation (C01, C02 in `docs/en/reference/V2_TESTS.md`).
 //! C01: full chain Argon2id (secret = factor file, AD = domain) → HKDF-SHA3-256 at the real
 //! minimum parameters against `tests/kat/v2_argon2id.json` (generated with `argon2pure`, see
 //! `tests/kat/README.md`). C02: an AES-256-GCM wrap created independently with Python

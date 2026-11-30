@@ -1,10 +1,10 @@
-//! DE: Dateischlüssel aus einem v2-Header gewinnen (`docs/V2_DRAFT.md`). Der eigene Zugang wird
+//! DE: Dateischlüssel aus einem v2-Header gewinnen (`docs/en/reference/V2_DRAFT.md`). Der eigene Zugang wird
 //! über öffentliche Daten gefunden (Passphrase-Zugang an erster Stelle bzw. sichtbare
 //! Empfänger-ID, D1). Alles, was ohne Geheimnis prüfbar ist, wird **vor** der Ableitung
 //! geprüft: Faktordatei verlangt, aber nicht angegeben (oder umgekehrt); eigener Schlüssel
 //! nicht unter den Empfängern. Danach gibt es nur noch einheitlich [`Error::Decrypt`].
 //!
-//! EN: Obtaining the file key from a v2 header (`docs/V2_DRAFT.md`). The own slot is found via
+//! EN: Obtaining the file key from a v2 header (`docs/en/reference/V2_DRAFT.md`). The own slot is found via
 //! public data (passphrase slot in first place or visible recipient ID, D1). Everything that can
 //! be checked without a secret is checked **before** deriving: factor file required but not
 //! given (or vice versa); own key not among the recipients. After that there is only the

@@ -160,7 +160,7 @@ def case(root, item):
     sequence(item['issues'], 1)
     require(all(type(n) is int and n > 0 for n in item['issues']), 'Issue / issue')
     strings(item['v2_ids'])
-    v2 = (root / 'docs/V2_TESTS.md').read_text(encoding='utf-8')
+    v2 = (root / 'docs/en/reference/V2_TESTS.md').read_text(encoding='utf-8')
     for ident in item['v2_ids']:
         require(re.search(r'^\| ' + re.escape(ident) + r' \|', v2, re.M), 'v2-ID fehlt / missing v2 ID')
     strings(item['evidence_refs'])
@@ -252,8 +252,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--summary', action='store_true', help='DE/EN: Fallübersicht / case summary')
     args = parser.parse_args()
-    matrix = load(ROOT / 'docs/security/attack-matrix.json')
-    baseline = load(ROOT / 'docs/security/attack-baseline.json')
+    matrix = load(ROOT / 'docs/en/security/attack-matrix.json')
+    baseline = load(ROOT / 'docs/en/security/attack-baseline.json')
     counts = validate(ROOT, matrix, baseline)
     print('OK: Angriffsmatrix / attack matrix:', dict(sorted(counts.items())))
     if args.summary:

@@ -5,7 +5,7 @@ DE: Erzeugt `tests/kat/v2_content.json`: eine vollständige `.pqkf` im Format v2
     mit Faktordatei, Inhalt = eine kleine Datei), gebaut ohne den Rust-Code: Header aus
     `v2_reference.py`, Packschlüssel aus `tests/kat/v2_argon2id.json` (argon2pure, erster Fall),
     AES-256-GCM für Hülle und Inhalt aus Python `cryptography`, Archiv und STREAM-Nonce
-    (Präfix ‖ Zähler ‖ Endmarke) nach docs/FILE_FORMAT.md hier nachgebaut. Der Rust-Test
+    (Präfix ‖ Zähler ‖ Endmarke) nach docs/en/reference/FILE_FORMAT.md hier nachgebaut. Der Rust-Test
     `tests/files_v2_kat.rs` muss diese Datei öffnen. Nur öffentliche Testbytes, keine echten
     Geheimnisse. Gehört nicht zur CI (braucht `cryptography`); überschreibt nie.
     Aufruf (einmalig): python3 scripts/v2_content_vector.py tests/kat/v2_content.json [--dry-run]
@@ -13,7 +13,7 @@ EN: Creates `tests/kat/v2_content.json`: a complete `.pqkf` in format v2 (passph
     factor file, content = one small file), built without the Rust code: header from
     `v2_reference.py`, wrapping key from `tests/kat/v2_argon2id.json` (argon2pure, first case),
     AES-256-GCM for wrap and content from Python `cryptography`, archive and STREAM nonce
-    (prefix ‖ counter ‖ last flag) rebuilt here per docs/FILE_FORMAT.md. The Rust test
+    (prefix ‖ counter ‖ last flag) rebuilt here per docs/en/reference/FILE_FORMAT.md. The Rust test
     `tests/files_v2_kat.rs` must open this file. Public test bytes only, no real secrets. Not
     part of CI (needs `cryptography`); never overwrites. Usage: see above.
 """

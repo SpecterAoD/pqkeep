@@ -57,7 +57,7 @@ pub struct IntegrateTexts {
 
 static DE: IntegrateTexts = IntegrateTexts {
     about: "Kontextmenü im Dateimanager einrichten, entfernen oder prüfen (Linux: Nemo, Nautilus, Dolphin, Thunar; Windows: Explorer)",
-    after: "Beispiele:\n  pqkeep integrate install\n  pqkeep integrate status\n  pqkeep integrate uninstall\n\nNur für den aktuellen Benutzer, ohne Administratorrechte. Eingetragen wird der aktuelle\nPfad dieses Programms; nach dem Verschieben erneut „install“ ausführen. Details: docs/INTEGRATION.md",
+    after: "Beispiele:\n  pqkeep integrate install\n  pqkeep integrate status\n  pqkeep integrate uninstall\n\nNur für den aktuellen Benutzer, ohne Administratorrechte. Eingetragen wird der aktuelle\nPfad dieses Programms; nach dem Verschieben erneut „install“ ausführen. Details: docs/en/user/INTEGRATION.md",
     arg_action: "install (einrichten), uninstall (entfernen) oder status",
     arg_all: "Für alle unterstützten Dateimanager einrichten, nicht nur für gefundene",
     arg_dry_run: "Nur anzeigen, was geschehen würde",
@@ -105,7 +105,7 @@ static DE: IntegrateTexts = IntegrateTexts {
 
 static EN: IntegrateTexts = IntegrateTexts {
     about: "Set up, remove or check the file manager context menu (Linux: Nemo, Nautilus, Dolphin, Thunar; Windows: Explorer)",
-    after: "Examples:\n  pqkeep integrate install\n  pqkeep integrate status\n  pqkeep integrate uninstall\n\nFor the current user only, no administrator rights. The current path of this program is\nregistered; run \"install\" again after moving it. Details: docs/INTEGRATION.md",
+    after: "Examples:\n  pqkeep integrate install\n  pqkeep integrate status\n  pqkeep integrate uninstall\n\nFor the current user only, no administrator rights. The current path of this program is\nregistered; run \"install\" again after moving it. Details: docs/en/user/INTEGRATION.md",
     arg_action: "install, uninstall or status",
     arg_all: "Set up for all supported file managers, not only those found",
     arg_dry_run: "Only show what would happen",

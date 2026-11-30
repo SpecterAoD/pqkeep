@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Referenz für den v2-Formatentwurf / reference for the v2 format draft (docs/V2_DRAFT.md).
+"""Referenz für den v2-Formatentwurf / reference for the v2 format draft (docs/en/reference/V2_DRAFT.md).
 
 DE: Öffentliche, ausführbare Beschreibung der Kodierung (Zugänge/Slots, Header, AAD, HKDF-Info)
     für U0 (Faktordatei) und U2 (mehrere Empfänger). Keine Produktionskryptografie, keine
@@ -178,9 +178,9 @@ def field64(value):
 
 
 def key_header(key_id, created_utc, metadata, public_key):
-    """DE: Header der Schlüsseldatei v2: wie v1 (docs/FORMAT.md), aber Version 2 und angehängtes
+    """DE: Header der Schlüsseldatei v2: wie v1 (docs/en/reference/FORMAT.md), aber Version 2 und angehängtes
     Faktorbyte 1 (v2 gibt es nur mit Faktordatei). `metadata`: Wörterbuch, fehlend/None = Feld fehlt.
-    EN: Key file v2 header: as v1 (docs/FORMAT.md) but version 2 and an appended factor byte 1
+    EN: Key file v2 header: as v1 (docs/en/reference/FORMAT.md) but version 2 and an appended factor byte 1
     (v2 only exists with a factor file). `metadata`: dict, missing/None = field absent."""
     if set(metadata) - set(KEY_METADATA) or not isinstance(metadata.get("name"), str):
         raise ValueError("metadata")

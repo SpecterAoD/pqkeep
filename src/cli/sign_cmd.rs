@@ -107,8 +107,8 @@ fn verify_inputs(
     Ok((file, public, signature))
 }
 
-/// DE: `pqkeep verify --json`: `valid`, Signierer, Zeitpunkt (`docs/JSON.md`).
-/// EN: `pqkeep verify --json`: `valid`, signer, time (`docs/JSON.md`).
+/// DE: `pqkeep verify --json`: `valid`, Signierer, Zeitpunkt (`docs/en/user/JSON.md`).
+/// EN: `pqkeep verify --json`: `valid`, signer, time (`docs/en/user/JSON.md`).
 pub fn verify_json(lang: Lang, m: &ArgMatches) -> CliResult<(Map<String, Value>, u8)> {
     let (file, public, signature) = verify_inputs(lang, m)?;
     let mut body = Map::new();

@@ -40,7 +40,7 @@ impl<'a> RekeyOptions<'a> {
 /// DE: Geprüfter Snapshot einer regulären verschlüsselten Schlüsseldatei. Kein Prozesslock/CAS:
 /// Verzeichnisse müssen vertrauenswürdig sein und nur ein Schreiber darf aktiv sein.
 /// EN: Validated regular encrypted-key snapshot. No process lock/CAS: directories must be
-/// trusted and have only one writer. See `docs/security/REKEY_DESIGN.md`.
+/// trusted and have only one writer. See `docs/en/security/REKEY_DESIGN.md`.
 pub struct RekeyFile {
     path: PathBuf,
     original: String,

@@ -1,8 +1,8 @@
-//! DE: C02 (Inhalt) aus `docs/V2_TESTS.md`: eine vollständige v2-Datei, die ohne den Rust-Code
+//! DE: C02 (Inhalt) aus `docs/en/reference/V2_TESTS.md`: eine vollständige v2-Datei, die ohne den Rust-Code
 //! gebaut wurde (`scripts/v2_content_vector.py`: Header aus der Python-Referenz, Packschlüssel aus
 //! dem argon2pure-Vektor, AES-256-GCM aus Python `cryptography`), muss sich öffnen lassen und den
 //! erwarteten Klartext liefern. Nur öffentliche Testbytes.
-//! EN: C02 (content) in `docs/V2_TESTS.md`: a complete v2 file built without the Rust code
+//! EN: C02 (content) in `docs/en/reference/V2_TESTS.md`: a complete v2 file built without the Rust code
 //! (`scripts/v2_content_vector.py`: header from the Python reference, wrapping key from the
 //! argon2pure vector, AES-256-GCM from Python `cryptography`) must open and yield the expected
 //! plaintext. Public test bytes only.

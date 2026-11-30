@@ -1,10 +1,10 @@
-//! DE: Known-Answer-Test der Schlüsseldatei v2 (C07 aus `docs/V2_TESTS.md`): eine ohne den
+//! DE: Known-Answer-Test der Schlüsseldatei v2 (C07 aus `docs/en/reference/V2_TESTS.md`): eine ohne den
 //! Rust-Code gebaute `*.key.json` (`tests/kat/v2_keyfile.json` aus
 //! `scripts/v2_keyfile_vector.py`: Header/AAD der Python-Referenz, Argon2id aus `argon2pure`,
 //! AES-256-GCM aus Python `cryptography`) muss sich mit Passphrase und Faktordatei entsperren
 //! lassen und bytegleich wieder ausgegeben werden. Nur öffentliche Testbytes.
 //!
-//! EN: Known-answer test of key file v2 (C07 in `docs/V2_TESTS.md`): a `*.key.json` built
+//! EN: Known-answer test of key file v2 (C07 in `docs/en/reference/V2_TESTS.md`): a `*.key.json` built
 //! without the Rust code (`tests/kat/v2_keyfile.json` from `scripts/v2_keyfile_vector.py`:
 //! header/AAD of the Python reference, Argon2id from `argon2pure`, AES-256-GCM from Python
 //! `cryptography`) must unlock with passphrase and factor file and serialise back

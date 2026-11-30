@@ -1,9 +1,9 @@
-//! DE: `encrypt --json` und `decrypt --json` (#85, `docs/JSON.md`): dieselben Abläufe wie ohne
+//! DE: `encrypt --json` und `decrypt --json` (#85, `docs/en/user/JSON.md`): dieselben Abläufe wie ohne
 //! `--json`, aber statt Textzeilen ein Objekt mit `results` (je Ziel: Quelle, Ziel, Zähler oder
 //! Fehler) und `summary`. Scheitert der Befehl als Ganzes (eine Quelle, Container, falsche
 //! Passphrase vor dem Start), gibt es nur `error`. Keine Pfade aus dem Archivinhalt: übersprungene
 //! Einträge erscheinen nur als Anzahl.
-//! EN: `encrypt --json` and `decrypt --json` (#85, `docs/JSON.md`): the same flows as without
+//! EN: `encrypt --json` and `decrypt --json` (#85, `docs/en/user/JSON.md`): the same flows as without
 //! `--json`, but instead of text lines an object with `results` (per target: source, target,
 //! counters or error) and `summary`. If the command fails as a whole (one source, container,
 //! wrong passphrase before starting) there is only `error`. No paths from archive contents:

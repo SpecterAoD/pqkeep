@@ -1,9 +1,9 @@
 //! DE: Build-Kanal. Vorschau-Builds (`preview`) werden nur beim Bauen über die Umgebungsvariablen
 //! `PQKEEP_CHANNEL` und `PQKEEP_BUILD_ID` gekennzeichnet. Ohne diese Variablen (Betas, Releases,
-//! normale Entwicklung) ist die Ausgabe unverändert. Das JSON-Schema (`docs/JSON.md`) bleibt gleich.
+//! normale Entwicklung) ist die Ausgabe unverändert. Das JSON-Schema (`docs/en/user/JSON.md`) bleibt gleich.
 //! EN: Build channel. Preview builds (`preview`) are marked only at build time through the
 //! environment variables `PQKEEP_CHANNEL` and `PQKEEP_BUILD_ID`. Without them (betas, releases,
-//! normal development) the output is unchanged. The JSON schema (`docs/JSON.md`) stays the same.
+//! normal development) the output is unchanged. The JSON schema (`docs/en/user/JSON.md`) stays the same.
 
 use std::sync::OnceLock;
 

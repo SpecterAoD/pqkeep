@@ -1,9 +1,9 @@
 //! DE: Format v4, Inhalt „Strom“ (#316 Schritt 1, #83): Rundläufe (Größen an Blockgrenzen,
 //! Passphrase, Empfänger, mehrere Zugänge, signiert), Downgrade, Abschneiden, Anhängen, ältere
-//! Leser, kein Originalname. Testkatalog P02–P04 in `docs/V4_DRAFT.md`.
+//! Leser, kein Originalname. Testkatalog P02–P04 in `docs/en/reference/V4_DRAFT.md`.
 //! EN: Format v4, content "stream" (#316 step 1, #83): round trips (sizes at chunk boundaries,
 //! passphrase, recipient, several slots, signed), downgrade, truncation, appending, older readers,
-//! no original name. Test catalogue P02–P04 in `docs/V4_DRAFT.md`.
+//! no original name. Test catalogue P02–P04 in `docs/en/reference/V4_DRAFT.md`.
 
 // DE: Tests dürfen unwrap/expect nutzen. EN: Tests may use unwrap/expect.
 #![allow(clippy::unwrap_used, clippy::expect_used)]

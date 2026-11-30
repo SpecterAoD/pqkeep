@@ -1,8 +1,8 @@
 //! DE: `pqkeep inspect --json` (#85): dieselben Angaben wie die Textausgabe, als Objekt nach
-//! `docs/JSON.md` – öffentliche Schlüssel, Schlüsseldateien (Metadaten, KDF, Faktordatei,
+//! `docs/en/user/JSON.md` – öffentliche Schlüssel, Schlüsseldateien (Metadaten, KDF, Faktordatei,
 //! Warnungen) und verschlüsselte Dateien v1/v2 (Inhalt, Zugänge). Nur Kopfdaten, nichts Geheimes.
 //! EN: `pqkeep inspect --json` (#85): the same data as the text output, as an object per
-//! `docs/JSON.md` – public keys, key files (metadata, KDF, factor file, warnings) and encrypted
+//! `docs/en/user/JSON.md` – public keys, key files (metadata, KDF, factor file, warnings) and encrypted
 //! files v1/v2 (content, slots). Header data only, nothing secret.
 
 use std::path::{Path, PathBuf};

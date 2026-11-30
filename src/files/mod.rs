@@ -2,14 +2,14 @@
 //! verschlüsselte Datei enthält immer ein kleines Archiv: Einzeldatei = Archiv mit
 //! einem Eintrag, Ordner = Archiv mit allen Einträgen. Schutz per Passphrase
 //! (Argon2id) oder für einen ML-KEM-Empfänger. Nicht über die API verfügbar.
-//! Format: `docs/FILE_FORMAT.md`. Mit Faktordatei oder mehreren Zugängen entsteht Format v2
-//! (`docs/V2_DRAFT.md`), sonst weiterhin v1; gelesen wird beides.
+//! Format: `docs/en/reference/FILE_FORMAT.md`. Mit Faktordatei oder mehreren Zugängen entsteht Format v2
+//! (`docs/en/reference/V2_DRAFT.md`), sonst weiterhin v1; gelesen wird beides.
 //!
 //! EN: File and directory encryption (specification section 4a). An encrypted
 //! file always contains a small archive: single file = archive with one entry,
 //! directory = archive with all entries. Protection by passphrase (Argon2id) or
-//! for an ML-KEM recipient. Not available via the API. Format: `docs/FILE_FORMAT.md`.
-//! A factor file or several access slots produce format v2 (`docs/V2_DRAFT.md`), anything
+//! for an ML-KEM recipient. Not available via the API. Format: `docs/en/reference/FILE_FORMAT.md`.
+//! A factor file or several access slots produce format v2 (`docs/en/reference/V2_DRAFT.md`), anything
 //! else still v1; both are read.
 
 mod anon_v4;
@@ -84,9 +84,9 @@ use crate::security::{Passphrase, StrongPassphrase};
 /// DE: Empfohlene Dateiendung. EN: Recommended file extension.
 pub const EXTENSION: &str = "pqkf";
 
-/// DE: Zusätzliche Optionen beim Verschlüsseln (Format v4, `docs/V4_DRAFT.md`); Standard = keine,
+/// DE: Zusätzliche Optionen beim Verschlüsseln (Format v4, `docs/en/reference/V4_DRAFT.md`); Standard = keine,
 /// dann bleiben v1–v3 Byte für Byte gleich. Vorläufig bis #98.
-/// EN: Additional options when encrypting (format v4, `docs/V4_DRAFT.md`); default = none, then
+/// EN: Additional options when encrypting (format v4, `docs/en/reference/V4_DRAFT.md`); default = none, then
 /// v1–v3 stay byte for byte. Provisional until #98.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct EncryptOptions {

@@ -193,7 +193,7 @@ EN: The protected adapter imports a documented source subset. WebSockets are not
 part of PQKeep's existing HTTP/JSON contract; requesting the absent ws feature
 fails at Cargo resolution. Retain licenses and exact provenance for included files.
 The full original import remains preserved in PR299 and a verified protected bundle;
-see docs/security/SOURCE_MINIMIZATION_PLAN.md. No history rewriting or hidden omission.
+see docs/en/security/archive/SOURCE_MINIMIZATION_PLAN.md. No history rewriting or hidden omission.
 
 DE: Der synchrone geschützte serde_json-Eingang redigiert nun auch Fehler, bevor ein
 Display-Wert in einen normalen Fehler-String formatiert werden könnte. Threadgebundener
@@ -281,7 +281,7 @@ no additional unsafe boundary. New protected modules and Root add no unsafe code
 Inherited allocator/segment unsafe remains for existing APIs. This is not a formal
 soundness proof or an unsafe-free dependency claim. Native acceptance is required.
 
-DE: Aktueller R6-Gesamtstand: [Provider-Abnahmematrix](../docs/security/PROVIDER_LIFETIME_VALIDATION.md).
+DE: Aktueller R6-Gesamtstand: [Provider-Abnahmematrix](../docs/en/security/archive/PROVIDER_LIFETIME_VALIDATION.md).
 Frühere OPEN-/Teilnachweise hier sind historische Zwischenstände.
 EN: The current complete matrix supersedes earlier scoped provider status,
 without asserting complete R7/R8 or whole-issue147 remediation.

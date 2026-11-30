@@ -1,9 +1,9 @@
 //! DE: Schlüsseldatei v2 mit Faktordatei (C07, Schlüsseldatei-Teil von C06 aus
-//! `docs/V2_TESTS.md`): Rundlauf aller Algorithmen mit unverändertem Seed, Version 1 bleibt wie
+//! `docs/en/reference/V2_TESTS.md`): Rundlauf aller Algorithmen mit unverändertem Seed, Version 1 bleibt wie
 //! sie ist, die Faktordatei wird nie stillschweigend ignoriert, falscher Faktor und jede
 //! Manipulation scheitern, Versionen lassen sich nicht ineinander umschreiben.
 //!
-//! EN: Key file v2 with factor file (C07, key file part of C06 in `docs/V2_TESTS.md`): round
+//! EN: Key file v2 with factor file (C07, key file part of C06 in `docs/en/reference/V2_TESTS.md`): round
 //! trip of all algorithms with unchanged seed, version 1 stays as it is, the factor file is
 //! never silently ignored, a wrong factor and any tampering fail, versions cannot be rewritten
 //! into each other.

@@ -39,7 +39,7 @@ Sixth published beta. **Not audited, not FIPS 140 validated – do not use for s
 - Sources are still checked by path before opening; a symlink swapped in by an attacker with write access to
   the source directory is a documented limit until #338 PR 4.
 - ARM64 with 64 KiB pages is untested (#163).
-- See `docs/SECURITY_REVIEW.md` and `docs/THREAT_MODEL.md`.
+- See `docs/en/security/SECURITY_REVIEW.md` and `docs/en/reference/THREAT_MODEL.md`.
 
 - DE: **Sicherheit (GHSA-9vh5-2vch-2r68, Windows):** Auch unter Windows wird die Temporärausgabe jetzt
   über Handles geschützt: ohne „Löschen teilen“ geöffnet (andere können sie nicht umbenennen oder
@@ -87,11 +87,11 @@ stopped because the same crate version came from two sources – fixed below). *
   deselect with `--no-anonymous-recipients` or via the question in menu and context menu.
 - Windows: no sandbox, no own ACL; binary not yet Authenticode-signed (SmartScreen may warn); window
   and context menu flows not hand-tested on Windows (#259).
-- Locked memory is mandatory (up to 1 GiB); see `docs/INSTALL.md` ("Locked memory").
+- Locked memory is mandatory (up to 1 GiB); see `docs/en/user/INSTALL.md` ("Locked memory").
 - After a kill or power loss a temporary plaintext file with a hidden name may remain; full-disk
-  encryption is recommended (`docs/security/CONTAINER_INTEGRITY_AUDIT.md`, #338).
+  encryption is recommended (`docs/en/security/CONTAINER_INTEGRITY_AUDIT.md`, #338).
 - ARM64 with 64 KiB pages is untested (#163).
-- See `docs/SECURITY_REVIEW.md` and `docs/THREAT_MODEL.md`.
+- See `docs/en/security/SECURITY_REVIEW.md` and `docs/en/reference/THREAT_MODEL.md`.
 
 - DE: **Sicherheit (GHSA-9vh5-2vch-2r68, Linux):** In einem Zielordner, in den andere Nutzer schreiben
   dürfen (ohne Sticky-Bit), konnte die Temporärausgabe beim Entschlüsseln ausgetauscht werden –
@@ -176,7 +176,7 @@ stopped because the same crate version came from two sources – fixed below). *
   Parameter und Workerzahlen erhalten, kein ungesperrter Fallback. Wipe vor Unlock/
   Free. Geschütztes portables AES kostet im dokumentierten x86-Rechenvergleich
   etwa3x; portable Hashes können ARM-Beschleunigung kosten. Vollständige Endabnahme:
-  [Matrix](docs/security/PROVIDER_LIFETIME_VALIDATION.md). R7/R8 bleiben separat offen.
+  [Matrix](docs/en/security/archive/PROVIDER_LIFETIME_VALIDATION.md). R7/R8 bleiben separat offen.
   EN: Prelocked complete provider lifetime paths and nested private storage, borrowed
   intermediates/output and cleanup before unlock/free. Preserve existing crypto,
   versions and formats; explicit scalar/compiler/OS boundaries. Final source/native/
@@ -218,23 +218,23 @@ Fourth public beta. **Not audited, not FIPS 140 validated – do not use for sec
   The window and context menu flows were **not hand-tested on Windows** (#259).
 - Locked memory is mandatory (up to 1 GiB for the Argon2id workspace). The Debian package grants
   `/usr/bin/pqkeep` `CAP_IPC_LOCK` for this (#325); with the `.tar.gz` run `sudo setcap cap_ipc_lock+p`
-  once or raise `ulimit -l` (`docs/INSTALL.md`, "Locked memory"). Without it PQKeep stops with a clear
+  once or raise `ulimit -l` (`docs/en/user/INSTALL.md`, "Locked memory"). Without it PQKeep stops with a clear
   message instead of running unlocked.
 - ARM64 with 64 KiB pages is untested (#163).
-- See `docs/SECURITY_REVIEW.md` and `docs/THREAT_MODEL.md`.
+- See `docs/en/security/SECURITY_REVIEW.md` and `docs/en/reference/THREAT_MODEL.md`.
 
 - DE: Gesperrter Speicher mit Standard-Linux (#325): Das Debian-Paket gibt nur `/usr/bin/pqkeep`
   `CAP_IPC_LOCK` (postinst, neue Abhängigkeit `libcap2-bin`), damit der Argon2id-Puffer trotz
   `ulimit -l` = 8 MiB gesperrt werden kann; ein zu kleines Budget meldet PQKeep jetzt mit Limit,
-  Bedarf und Abhilfe. Anleitung für tar.gz/Dienste/Container in `docs/INSTALL.md`.
+  Bedarf und Abhilfe. Anleitung für tar.gz/Dienste/Container in `docs/en/user/INSTALL.md`.
   EN: Locked memory on default Linux (#325): the Debian package grants only `/usr/bin/pqkeep`
   `CAP_IPC_LOCK` (postinst, new dependency `libcap2-bin`) so the Argon2id workspace can be locked
   despite `ulimit -l` = 8 MiB; a too small budget is now reported with limit, need and remedy.
-  Instructions for tar.gz/services/containers in `docs/INSTALL.md`.
+  Instructions for tar.gz/services/containers in `docs/en/user/INSTALL.md`.
 
-- DE: Formatentwurf v4 (`docs/V4_DRAFT.md`, SPEC v2.21) für Padding, anonyme Empfänger, verborgenen
+- DE: Formatentwurf v4 (`docs/en/reference/V4_DRAFT.md`, SPEC v2.21) für Padding, anonyme Empfänger, verborgenen
   Absender und Strom-Modus – nur Entwurf, Umsetzung folgt (#316, #83).
-  EN: Format draft v4 (`docs/V4_DRAFT.md`, SPEC v2.21) for padding, anonymous recipients, hidden
+  EN: Format draft v4 (`docs/en/reference/V4_DRAFT.md`, SPEC v2.21) for padding, anonymous recipients, hidden
   sender and stream mode – draft only, implementation follows (#316, #83).
 
 - DE: Zufällige äußere Dateinamen (#315): `encrypt --random-name` bzw. `--privacy high` (auch
@@ -393,7 +393,7 @@ Fourth public beta. **Not audited, not FIPS 140 validated – do not use for sec
   context menu process never sees a passphrase. **DE:** Absender-Signatur in Menü und Kontextmenü.
 - **Sender signature inside `.pqkf` (#44, U1):** `pqkeep encrypt --sign-with <key.key.json>`
   (optionally `--sign-factor-file`) embeds an ML-DSA-87 signature over the whole header (all
-  recipients) and the ciphertext; such files use the new **format v3** (`docs/V3_SIGNED.md`, SPEC
+  recipients) and the ciphertext; such files use the new **format v3** (`docs/en/reference/V3_SIGNED.md`, SPEC
   v2.18). `decrypt`, `check` and `list` always verify signed files before any output and name the
   verified sender (also in `--json` as `signer`); `--signer <pub.json>` requires a specific sender
   (else exit code 7, no output). `inspect` shows the sender as unverified. A key commitment prevents
@@ -404,10 +404,10 @@ Fourth public beta. **Not audited, not FIPS 140 validated – do not use for sec
 - **Authenticated archive listing (#117):** explicit `pqkeep list` for current v1/v2 containers;
   bounded metadata after full verification, no extraction/spool, listing-only JSON schema.
   **DE:** Archivnamen/Größen ausdrücklich nach vollständiger Prüfung, ohne Extraktion/Spool;
-  begrenzte Metadaten und eigenes JSON, bestehende Formate/Befehle unverändert. See `docs/LIST.md`.
+  begrenzte Metadaten und eigenes JSON, bestehende Formate/Befehle unverändert. See `docs/en/user/LIST.md`.
 - **Key file passphrase changes (#109):** `pqkeep rekey` preserves key material, identity and v1/v2;
   explicit new output, or confirmed replacement with an exact old encrypted backup. Same factor
-  and default KDF; strict publication needs hard links. Old copies are not revoked. See `docs/REKEY.md`.
+  and default KDF; strict publication needs hard links. Old copies are not revoked. See `docs/en/user/REKEY.md`.
   **DE:** Passphrase-Schutz erneuern bei gleichem Schlüssel/ID/Format; neue Ausgabe oder bestätigter
   Austausch mit exakter alter Sicherung. Faktor/KDF erhalten, Hardlinks nötig, alte Kopien bleiben nutzbar.
 - **Deterministic fault/crash tests (#152):** scoped test-only I/O faults and acknowledged child
@@ -419,7 +419,7 @@ Fourth public beta. **Not audited, not FIPS 140 validated – do not use for sec
   workflow as the releases (`build.yml`), never "Latest"; new previews are keyless Sigstore-signed
   with build/SBOM attestations verified before publication (#281). Previews are marked in the
   program (`--version` shows `+preview.<id>`, banner on a terminal, "PREVIEW" in window titles);
-  betas and releases are unchanged. See `docs/RELEASE.md`.
+  betas and releases are unchanged. See `docs/en/development/RELEASE.md`.
   **DE:** Neue Vorschauen mit Sigstore, Build-/SBOM-Attestationen und Prüfung vor Veröffentlichung;
   nie „Latest“, kein SignPath oder Release-Environment. Bestehende Vorschauen unverändert.
 
@@ -443,7 +443,7 @@ Third public beta. **Not audited, not FIPS 140 validated – do not use for secr
 - Windows: no sandbox, no own ACL; binary not yet Authenticode-signed (SmartScreen may warn).
   The new windows and context menu flows were **not hand-tested on Windows** (#259).
 - ARM64 with 64 KiB pages is untested (#163).
-- See `docs/SECURITY_REVIEW.md` and `docs/THREAT_MODEL.md`.
+- See `docs/en/security/SECURITY_REVIEW.md` and `docs/en/reference/THREAT_MODEL.md`.
 
 ### Security
 - **REST API (`pqkeep serve`): a web page could lock the local user out** (#253). Requests without an
@@ -481,7 +481,7 @@ Third public beta. **Not audited, not FIPS 140 validated – do not use for secr
   **DE:** Versionierter DE/EN-Angriffskatalog mit getrennten Nachweisen, Offline-Verweisprüfung und
   bestehender CI. Zwei Tests belegen lesbare alte gültige v1/v2-Dateien; kein neuer Frische-/Replay-
   Schutz. Native Linux-/Windows-CI führt die No-default-Suite je einmal pro Betriebssystem aus.
-- Core groundwork for the planned file format v2 (factor file, several recipients; `docs/V2_DRAFT.md`):
+- Core groundwork for the planned file format v2 (factor file, several recipients; `docs/en/reference/V2_DRAFT.md`):
   key derivation with domain separation (Argon2id with the factor file as secret, HKDF-SHA3-256),
   reading/creating factor files (exactly 32 bytes, regular files only, Linux: mode `0600`, too open
   permissions are rejected), the binary v2 header with several access slots (strict, bounded parser;
@@ -518,7 +518,7 @@ Third public beta. **Not audited, not FIPS 140 validated – do not use for secr
   fine, 3 = wrong key/passphrase or tampering, 1 = other error, 2 = usage; with several files the
   first error counts. The sandbox only allows reading. Library: `files::check`.
 - **`--json` for `check`, `inspect` and `verify`:** exactly one JSON object on stdout with the
-  stable, versioned schema `pqkeep-json/1` (`docs/JSON.md`): `schema`, `command`, `ok`, `exit_code`
+  stable, versioned schema `pqkeep-json/1` (`docs/en/user/JSON.md`): `schema`, `command`, `ok`, `exit_code`
   plus per-command data; even failures produce valid JSON with `error` (`code`, stable `kind`,
   localized `message`); only argument errors stay text (exit 2). No secrets, no archive-internal
   paths. Exit codes 0–7 are now documented as a stable interface and listed completely in `--help`
@@ -541,14 +541,14 @@ Second public beta. **Not audited, not FIPS 140 validated – do not use for sec
 - **Debian packages** (`.deb`) for amd64 and arm64: program, German and English man pages, shell
   completions and licence texts; no maintainer scripts, services or changes to user files. Tested in
   native containers on Debian 12/13 and Ubuntu 22.04/24.04/26.04 (install, upgrade, downgrade,
-  removal, purge, rejected packages) – see `docs/INSTALL.md` and `docs/PACKAGE_TESTS.md`.
+  removal, purge, rejected packages) – see `docs/en/user/INSTALL.md` and `docs/en/development/PACKAGE_TESTS.md`.
 - Release pipeline: all five artifacts (Linux AMD64/ARM64, Windows, Debian amd64/arm64) carry a
   checksum, build provenance and SBOM attestations and a Sigstore signature; a fixed artifact manifest
-  rejects missing, additional, duplicate or wrongly assigned files – see `docs/RELEASE.md`.
+  rejects missing, additional, duplicate or wrongly assigned files – see `docs/en/development/RELEASE.md`.
 - Context menu for **Thunar** (Xfce): `pqkeep integrate install` adds two custom actions to
   `~/.config/Thunar/uca.xml` (multi-selection, window or terminal mode) without touching foreign
   actions; strict layout check, backup before writing, checksums per entry (integration list version 2),
-  fully reversible – see `docs/INTEGRATION.md`.
+  fully reversible – see `docs/en/user/INTEGRATION.md`.
 - Guided flows for beginners: creating a key (purpose, strength with NIST category, name and further
   details, protection profile, passphrase, file names), signing and verifying. They start from the menu
   or when `generate`, `sign` or `verify` are called in a terminal without the required input – never
@@ -557,24 +557,24 @@ Second public beta. **Not audited, not FIPS 140 validated – do not use for sec
 - `pqkeep passphrase --min-bits <128–256>`: the generated passphrase is guaranteed to pass the check
   with the same value (needs 36 characters for 192 bits, 48 for 256).
 - Unattended operation: global `--passphrase-file <path>` (one line, Linux owner-only permissions,
-  works with systemd `LoadCredential=`) and `--batch` (never prompts) – see `docs/SERVER.md`.
+  works with systemd `LoadCredential=`) and `--batch` (never prompts) – see `docs/en/user/SERVER.md`.
 - Context menu with multi-selection: each separately or one container (suggested, freely editable name),
   passphrase once, progress with cancel (unfinished output removed); Windows via "Send to → PQKeep" –
-  see `docs/INTEGRATION.md`.
+  see `docs/en/user/INTEGRATION.md`.
 - Several sources at once: `pqkeep encrypt a b folder -o selection.pqkf` (one container, no new format),
   `--each` (each separately, passphrase entered once), `decrypt` of several files, `--rename` for free
-  target names – see `docs/FILE_FORMAT.md`.
+  target names – see `docs/en/reference/FILE_FORMAT.md`.
 - File manager context menu on Linux (Nemo, Nautilus, Dolphin): `pqkeep integrate install|uninstall|status`
-  (current user only, fully reversible) and the terminal helper `pqkeep context` – see `docs/INTEGRATION.md`.
+  (current user only, fully reversible) and the terminal helper `pqkeep context` – see `docs/en/user/INTEGRATION.md`.
 - Context menu on Linux in window mode: small zenity/kdialog windows instead of a terminal
   (`pqkeep context --dialog`, `integrate install --terminal` to opt out); the passphrase goes through a
-  pipe straight into the sandboxed child process – see `docs/INTEGRATION.md`.
+  pipe straight into the sandboxed child process – see `docs/en/user/INTEGRATION.md`.
 - Windows context menu in window mode: launcher `pqkeepw.exe` (no console window, part of the Windows
   package) and PowerShell/Windows Forms windows; console fallback if PowerShell is restricted.
 - Explorer context menu on Windows (`HKCU\Software\Classes`, no administrator rights, fully reversible,
-  single selection; console window) – see `docs/INTEGRATION.md`.
+  single selection; console window) – see `docs/en/user/INTEGRATION.md`.
 - Detached file signatures in the library (`pqkeep::sign`): `.pqsig` format v1 with ML-DSA-87 over the
-  streamed SHA3-512 of the file – see `docs/SIGNATURE_FORMAT.md`.
+  streamed SHA3-512 of the file – see `docs/en/reference/SIGNATURE_FORMAT.md`.
 - `pqkeep sign` / `pqkeep verify`: detached signatures from the command line; verification prints
   `[VERIFIED]` or `[INVALID]` with the signer's fingerprint, exit code 7 for an invalid signature.
 
@@ -590,7 +590,7 @@ Second public beta. **Not audited, not FIPS 140 validated – do not use for sec
 - Windows: no sandbox, no own ACL; binary not yet Authenticode-signed (SmartScreen may warn).
 - Debian packages: no APT repository (update by installing the newer package); not tested on other
   distributions, on distribution kernels or on kernels with 64 KiB pages.
-- See `docs/SECURITY_REVIEW.md` and `docs/THREAT_MODEL.md`.
+- See `docs/en/security/SECURITY_REVIEW.md` and `docs/en/reference/THREAT_MODEL.md`.
 
 ## [0.1.0-beta.1] – 2026-11-07
 
@@ -616,7 +616,7 @@ First public beta. **Not audited, not FIPS 140 validated – do not use for secr
 ### Known limitations
 - No external audit; cryptographic crates are 0.x versions.
 - Windows: no sandbox, no own ACL; binary not yet Authenticode-signed (SmartScreen may warn).
-- See `docs/SECURITY_REVIEW.md` and `docs/THREAT_MODEL.md`.
+- See `docs/en/security/SECURITY_REVIEW.md` and `docs/en/reference/THREAT_MODEL.md`.
 
 [0.1.0-beta.7]: https://github.com/SpecterAoD/pqkeep/releases/tag/v0.1.0-beta.7
 [0.1.0-beta.6]: https://github.com/SpecterAoD/pqkeep/releases/tag/v0.1.0-beta.6

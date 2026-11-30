@@ -1,0 +1,148 @@
+# Speicher- und Prozesshärtung
+
+[English](../../en/reference/MEMORY_HARDENING.md) | **Deutsch**
+
+Feste HKDF/HMAC-Zustände und -Scratch sowie Archiv-Framing/Eintragsdatensätze
+verwenden SecretWorkspace: Der innere Pufferdescriptor wird vor Allokation und
+privater Befüllung stabil gesperrt. Hashausgabe, HKDF-PRK und -Ergebnis entstehen
+direkt in exakt großen SecretBytes über eine geprüfte mutable Output-Leihsicht;
+kein zusätzlicher typisierter Ausgabe-Vec oder private Rückkopie. Konkrete
+Drop-Marker bleiben an geprüfte Payloadtypen gebunden. Kein ungesperrter Fallback.
+
+Feste typisierte 32-/64-Byte-Caller-Seeds nur als geprüfte Leihsicht aus
+vorab gesperrten SecretBytes verwenden. Exakte Längenprüfung vor Konstruktion;
+Descriptor und Payload vor privater Kopie sperren. Die Payload war bereits gesperrt;
+zusätzliche innere Seed-Vec-Descriptoren entfallen. Kein ungesperrter Ersatz bei Fehlern.
+
+Interne Pfadprüfungen verwenden vollständig vorab geprüfte geliehene Iteratoren
+statt gewöhnlicher Pfadteil-Referenzlisten. Normalisierte Schlüssel bleiben gesperrt;
+öffentliche validate()-Ergebnisse gehören weiterhin dem Aufrufer. Quell-/Ausgabepfade,
+Baum-/Skalarmetadaten und Stack-/Compilerkopien bleiben offen.
+
+Terminalpasswörter auf Linux direkt mit rustix in gesperrte SecretBytes lesen;
+kein gepufferter Stdin-Reader oder console-Key-/Escape-Vec im privaten Leseweg.
+Windows-Records, UTF16-Zustand und UTF8-Scratch vor erstem Read sperren. Die FFI
+wählt einen ausgerichteten, größenprüften Bytebereich ohne Referenz-Transmute; vollständiger
+volatiler Record-Wipe einschließlich Padding vor sicherem Bytezugriff/Rückgabe,
+auch bei Fehler/Unwind. Keine private Record-Rückgabe per Wert.
+Modussteuerung über eigenes Read/Write-Handle; beide Handles nachprüfen.
+
+Erst erfolgreicher nativer Read mit genau einem Record erzeugt eine geliehene
+initialisierte Sicht. Ihr exklusiver Guard-Borrow verhindert erneutes Überschreiben;
+EventType vor Key-Union prüfen und normale Felder sicher lesen. Kein Record als
+Wertkopie. Native Aufrufe, Union-Zugriffe und volatiler Padding-Wipe bleiben begründet.
+
+**Secret-Speichersperren sind zwingend**: Scheitert die Sperre eines verwalteten Secret-Typs,
+wird seine Konstruktion verweigert. Das ist noch kein Nachweis für alle vorgelagerten Kopien:
+[Audit #147](../../en/security/SECRET_LIFETIME_AUDIT.md) erfasst offene I/O-/AEAD-/Rekey-/API-Pfade.
+
+Feste Sperrbereichsdatensätze ersetzen die zusätzliche gewöhnliche Seitenadressliste
+je Bereich. Überläufe verweigern vollständige Sperren; Teilsperren werden präzise
+freigegeben. Eigene Bereichsfelder nach Freigabe zeroisieren. Gemeinsame Registry und
+temporäre Stack-/Compilerkopien bleiben offen, siehe [Teilplan](../../en/security/archive/LOCK_RANGE_PLAN.md).
+
+## 1. Speichersperre (kein Swap)
+
+- Jeder `SecretBytes`-Puffer (Seeds, abgeleitete Schlüssel, Passphrasen, gemeinsame Geheimnisse)
+  wird beim Anlegen gesperrt: Linux `mlock`, Windows `VirtualLock`.
+- Der variable Bytepuffer-Descriptor liegt vor privater Befüllung in einem stabilen
+  gesperrten SecretState, auch bei leeren Bytes. Payloadallokation und Sperre erfolgen
+  direkt darin; from_slice kopiert erst danach. new(Vec) übernimmt Callerbytes ohne
+  Payloadkopie, schützt aber nicht rückwirkend dessen Quelle. Drop zerstört den Puffer
+  gesperrt und löscht danach die gesamte ehemalige Descriptorallokation vor Unlock.
+  Geprüfte typisierte Zeichen-/Offset-/Masken-/Span-/Listen-/u16-Descriptoren nutzen
+  denselben Ownervertrag über SecretWorkspace; Reserve/Defaults erst im gesperrten
+  Descriptor. Konkrete Drop-Marker statt generischer Zusage. Andere skalare, Pfad-/
+  Baum-/Ausgabezustände und Compiler-/Registerkopien bleiben getrennte Grenzen.
+- Gesperrt wird pro Speicherseite. Ein **Seitenzähler** sorgt dafür, dass eine Seite erst entsperrt
+  wird, wenn kein Geheimnis mehr darauf liegt.
+- Freigabe in fester Reihenfolge: **nullen → entsperren → Speicher freigeben**.
+- Schlägt das Sperren fehl, liefert der Konstruktor `Error::MemoryLock`; keine ungesperrte Instanz.
+- Typisierte Argon2-Blöcke, HKDF/HMAC-Zustände und Zwischenwerte sowie explizite SecretBytes-
+  Archiv-/STREAM-Puffer sind gesperrt. Zusätzliche Standard-/Providerkopien sind damit nicht
+  pauschal abgedeckt. Löschen bleibt erhalten. Details: [LOCKED_SECRETS](../../en/security/LOCKED_SECRETS.md).
+
+**Grenzen:**
+- Linux erlaubt normalen Benutzern meist nur wenige MiB gesperrten Speicher (`ulimit -l`, oft 8 MiB).
+  Das Budget muss jetzt auch den gesamten KDF-Arbeitspuffer abdecken; sonst sicherer Fehler.
+  Das Programm erhöht unter Linux weder Limits noch Rechte. Das **Debian-Paket** gibt deshalb nur
+  `/usr/bin/pqkeep` die Fähigkeit `CAP_IPC_LOCK` (Speicher sperren, #325; nur „permitted“, beim
+  Start wirksam gemacht); bei tar.gz einmal von
+  Hand (`docs/de/user/INSTALL.md`, Abschnitt „Gesperrter Speicher“). Ohne sie: klare Meldung mit Limit und
+  Abhilfe, sicherer Abbruch. Windows fordert nur Working-Set-
+  Kapazität im eigenen Prozess an; Verweigerung führt ebenfalls zum Fehler.
+- Der **Arbeitsspeicher von Argon2id** (256 MiB – 1 GiB) liegt nun in typisiertem gesperrtem
+  Secret-Speicher des Aufrufers und wird vor dem Entsperren vollständig gelöscht.
+- Interne Puffer der Krypto-Crates (z. B. expandierte ML-KEM/ML-DSA-Schlüssel, AES-Schlüsselplan)
+  können vorübergehende Stack-/Registerkopien erzeugen; AES-/HMAC-Dauerzustände sind gesperrt.
+  Die aktivierten Provider-zeroize-Merkmale bleiben zusätzlich erhalten.
+- Noch offene vorgelagerte Kopien sind Befunde, keine erlaubten ungesperrten Fallbacks;
+  ein nachträglich gesperrtes Ziel schützt sie nicht rückwirkend (Audit A1–A7).
+- **Ruhezustand/Hibernation** schreibt auch gesperrten Speicher auf die Platte.
+
+**Empfehlung:** verschlüsselter Swap bzw. verschlüsselte Auslagerungsdatei (unter Windows
+Standard bei BitLocker), Ruhezustand auf Rechnern mit Schlüsselmaterial deaktivieren oder nur mit
+Festplattenverschlüsselung nutzen.
+
+## 2. Core-Dump-Sperre
+
+Die CLI ruft `hardening::harden_process()` früh auf, auch vor `serve`. Direkte Library-/Router-
+Aufrufer müssen ihre Prozesspolicy selbst festlegen. Ein unvollständiger Bericht erzwingt
+derzeit keinen Abbruch; die Ausgabe erfolgt mit `--verbose` (Audit A8).
+
+- **Linux:** `RLIMIT_CORE` = 0 (keine Core-Dateien) und `PR_SET_DUMPABLE` = 0. Letzteres verhindert
+  zusätzlich, dass andere Prozesse desselben Benutzers ohne root-Rechte den Speicher per `ptrace`
+  lesen (z. B. Debugger, `/proc/<pid>/mem`).
+- **Windows:** Der explizite Aufruf von `harden_process()` ergänzt im eigenen Prozess
+  WER-NOHEAP und prüft die Flags erneut. Der Berichtswert `wer_heap_reporting_disabled`
+  bestätigt ausschließlich diese Heap-Berichtsminderung, keine vollständige Dumpsperre.
+  `complete`, `core_dumps_disabled` und `not_dumpable` bleiben falsch. Vorhandene Flags
+  bleiben erhalten; keine Registry-/ACL-/Systemänderung. `DumpType=0` bedeutet
+  **Custom Dump**, nicht „aus“. LocalDumps sind von der WER-Abschaltung unabhängig.
+  Globale und anwendungsspezifische Dump-/Debugger-Policies müssen für den konkreten
+  Betrieb administrativ geprüft werden; keine Registry-Änderung allein aus diesem Hinweis.
+  Verträge: [WerSetFlags](https://learn.microsoft.com/en-us/windows/win32/api/werapi/nf-werapi-wersetflags),
+  [WerGetFlags](https://learn.microsoft.com/en-us/windows/win32/api/werapi/nf-werapi-wergetflags).
+  Quelle: [Microsoft LocalDumps](https://learn.microsoft.com/en-us/windows/win32/wer/collecting-user-mode-dumps).
+
+## 3. Sofortiges Nullen
+
+- Die verwalteten Secret-Typen werden beim Freigeben genullt (`SecretBytes`, `Passphrase`,
+  `StrongPassphrase`, aktivierte Provider-`ZeroizeOnDrop`-Typen). Das [Inventar](../../en/security/SECRET_LIFETIME_INVENTORY.md)
+  benennt Kopien außerhalb dieser Typen; diese benötigen weitere Behebung.
+- Abgeleitete Schlüssel werden direkt nach der letzten Nutzung freigegeben (z. B. in `protect`/
+  `unprotect` vor der Rückgabe).
+- Zwischenkopien werden vermieden oder genullt: Seeds beim Laden, gemeinsame Geheimnisse nach dem
+  Kopieren, Zeichenkopien bei der Passphrase-Prüfung, Puffer des Generators. Die NFKC-Normalisierung
+  reserviert die exakte Größe vorab, damit beim Wachsen keine Kopien im freigegebenen Speicher bleiben.
+- **Grenze:** Der Compiler kann Werte in Registern oder auf dem Stack kopieren; das lässt sich in
+  Rust ohne `unsafe` nicht vollständig verhindern.
+
+## 4. Verhalten bei Panik (`panic = "abort"`)
+
+Der Release-Build beendet sich bei einer Panik sofort, ohne Stack-Unwinding. Das verkleinert die
+Angriffsfläche und verhindert, dass Programmteile nach einem Fehler weiterlaufen. **Nachteil:**
+Destruktoren laufen dann nicht, Geheimnisse werden also nicht genullt. Der Speicher geht an das
+Betriebssystem zurück. Auf Linux sind Core Dumps nur bei erfolgreicher Prozesshärtung gesperrt;
+Windows-WER, Swap und Ruhezustand sind dadurch nicht abgesichert. Auch temporärer Klartext kann
+bei Abort/SIGKILL zurückbleiben. Die [Angriffsmatrix](../security/ATTACK_TEST_MATRIX.md) erfasst diese
+Grenzen; normale Cleanup-Tests beweisen keine Crash-/OOM-Recovery.
+Tests laufen weiterhin mit Unwinding (Testprofil).
+
+## 5. Binär-Härtung
+
+Ein CI-Job prüft am Release-Binary (`scripts/check_binary.py`): Linux PIE, Full RELRO, nicht
+ausführbarer Stack; Windows ASLR (High Entropy), DEP und Control Flow Guard
+(`.cargo/config.toml`). Hinweis: `strip` entfernt Symbole und verkleinert die Datei; bei einem
+Open-Source-Projekt erschwert das Reverse Engineering kaum, da der Quelltext öffentlich ist.
+
+## Tests
+
+`tests/hardening_*.rs` und `src/hardening/memlock_tests.rs`: Sperren und Freigeben (Linux zusätzlich
+über `VmLck` in `/proc/self/status`), gemeinsame Seiten mit Zähler, Abweisung bei verbotenem
+Sperren (`RLIMIT_MEMLOCK` = 0), Core-Dump-Grenze und „nicht dumpbar“ nach dem Start.
+Die [Auditproben](../../en/security/SECRET_LIFETIME_TESTS.md) trennen gemessene Restkopien von behobenen Pfaden.
+
+---
+
+Die Arbeitsnotizen des Secret-Lebensdauer-Audits (#147: Arbeitsbereiche, Owner, geliehene Codecs) liegen im [Archiv](../../en/security/archive/MEMORY_HARDENING_147_NOTES.md).

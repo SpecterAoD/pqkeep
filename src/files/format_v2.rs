@@ -1,4 +1,4 @@
-//! DE: Binärer Header des Dateiformats v2 (`docs/V2_DRAFT.md`): mehrere Zugänge zu einem
+//! DE: Binärer Header des Dateiformats v2 (`docs/en/reference/V2_DRAFT.md`): mehrere Zugänge zu einem
 //! Dateischlüssel. Bytegenau wie die Referenz `scripts/v2_reference.py` (Little Endian):
 //!
 //! ```text
@@ -14,16 +14,16 @@
 //! sind „nicht unterstützt“. Strenger Parser: feste Werte, exakte Längen, KDF-Grenzen, nur
 //! Puffer fester Größe. Dieses Modul kodiert und prüft nur; es ver- und entschlüsselt nichts.
 //!
-//! Format v3 (`docs/V3_SIGNED.md`, #44) = v2 mit Version 3 und angehängtem Absenderblock in `M`
+//! Format v3 (`docs/en/reference/V3_SIGNED.md`, #44) = v2 mit Version 3 und angehängtem Absenderblock in `M`
 //! (öffentlicher ML-DSA-87-Schlüssel, Schlüsselbindung); die Signatur steht am Dateiende.
 //!
-//! EN: Binary header of file format v2 (`docs/V2_DRAFT.md`): several access slots for one file
+//! EN: Binary header of file format v2 (`docs/en/reference/V2_DRAFT.md`): several access slots for one file
 //! key. Byte-exact like the reference `scripts/v2_reference.py` (little endian), layout above.
 //! Rules: 1–65 slots; at most one passphrase slot, first only; at most 64 recipients with
 //! strictly ascending IDs; types 3/4 (TPM/FIDO2, reserved) and unknown types are "unsupported".
 //! Strict parser: fixed values, exact lengths, KDF bounds, fixed-size buffers only. This module
 //! only encodes and validates; it does not encrypt or decrypt anything.
-//! Format v3 (`docs/V3_SIGNED.md`, #44) = v2 with version 3 and a sender block appended to `M`
+//! Format v3 (`docs/en/reference/V3_SIGNED.md`, #44) = v2 with version 3 and a sender block appended to `M`
 //! (public ML-DSA-87 key, key commitment); the signature is at the end of the file.
 
 use std::io::Read;

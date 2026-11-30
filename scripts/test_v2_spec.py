@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Referenztests V01–V06, V08, V09 für docs/V2_DRAFT.md / reference tests for the v2 draft.
+"""Referenztests V01–V06, V08, V09 für docs/en/reference/V2_DRAFT.md / reference tests for the v2 draft.
 
 DE: Prüfen Kodierung, Regeln, Grenzen und AAD-Bindung – nicht Rust, nicht Kryptografie-Sicherheit.
 EN: Check encoding, rules, limits and AAD binding – not Rust, not cryptographic security.

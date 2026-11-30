@@ -1,9 +1,9 @@
-//! DE: Zugänge des Dateiformats v2 (`docs/V2_DRAFT.md`, Aufbau siehe [`super::format_v2`]):
+//! DE: Zugänge des Dateiformats v2 (`docs/en/reference/V2_DRAFT.md`, Aufbau siehe [`super::format_v2`]):
 //! Passphrase-Zugang (optional mit Faktordatei) und ML-KEM-Empfänger, jeweils nur öffentliche
 //! Daten, sowie die Regeln für die Zugangsliste. Typ 3/4 (TPM/FIDO2) ist reserviert und wie
 //! jeder unbekannte Typ „nicht unterstützt“.
 //!
-//! EN: Access slots of file format v2 (`docs/V2_DRAFT.md`, layout see [`super::format_v2`]):
+//! EN: Access slots of file format v2 (`docs/en/reference/V2_DRAFT.md`, layout see [`super::format_v2`]):
 //! passphrase slot (optional factor file) and ML-KEM recipient, public data only, plus the rules
 //! for the slot list. Types 3/4 (TPM/FIDO2) are reserved and, like any unknown type, "unsupported".
 

@@ -1,7 +1,7 @@
-//! DE: Hinweis bei Vorschau-Builds (`docs/RELEASE.md`). Er erscheint auf stderr, nur wenn stderr
+//! DE: Hinweis bei Vorschau-Builds (`docs/en/development/RELEASE.md`). Er erscheint auf stderr, nur wenn stderr
 //! ein Terminal ist (Skripte und `--json` bleiben unberührt), und einmal je Menüsitzung: Die
 //! Kindprozesse des Menüs erben eine Markierung und zeigen ihn nicht noch einmal.
-//! EN: Notice for preview builds (`docs/RELEASE.md`). It appears on stderr, only when stderr is a
+//! EN: Notice for preview builds (`docs/en/development/RELEASE.md`). It appears on stderr, only when stderr is a
 //! terminal (scripts and `--json` stay untouched), and once per menu session: the menu's child
 //! processes inherit a marker and do not show it again.
 

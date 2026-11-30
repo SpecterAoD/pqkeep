@@ -14,7 +14,7 @@ use super::Metadata;
 pub const MAGIC: &str = "PQKEEP-KEY";
 /// DE: Formatversion ohne Faktordatei (Standard). EN: Format version without factor file (default).
 pub const FORMAT_VERSION: u32 = 1;
-/// DE: Formatversion mit Faktordatei (`docs/V2_DRAFT.md`). EN: Format version with factor file.
+/// DE: Formatversion mit Faktordatei (`docs/en/reference/V2_DRAFT.md`). EN: Format version with factor file.
 pub const FORMAT_VERSION_V2: u32 = 2;
 /// DE: Wert von `kdf.factor` in Version 2: Faktordatei mit 32 Bytes.
 /// EN: Value of `kdf.factor` in version 2: factor file with 32 bytes.

@@ -139,7 +139,7 @@ fn print_hardening(t: &Texts, report: HardeningReport) {
     );
 }
 
-/// DE: Befehle mit `--json` (#85, `docs/JSON.md`). EN: Commands with `--json`.
+/// DE: Befehle mit `--json` (#85, `docs/en/user/JSON.md`). EN: Commands with `--json`.
 fn dispatch_json(t: &Texts, lang: Lang, name: &str, m: &ArgMatches) -> CliResult {
     match name {
         "encrypt" => json_out::run(name, || files_json::encrypt(t, lang, m)),

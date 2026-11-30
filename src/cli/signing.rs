@@ -1,9 +1,9 @@
-//! DE: Absender-Signatur in `.pqkf` auf der Kommandozeile (#44, `docs/V3_SIGNED.md`):
+//! DE: Absender-Signatur in `.pqkf` auf der Kommandozeile (#44, `docs/en/reference/V3_SIGNED.md`):
 //! `--sign-with <schlüssel>` (+ `--sign-factor-file`) beim Verschlüsseln, `--signer <pub>` beim
 //! Entschlüsseln und Prüfen. Algorithmus und Faktordatei werden vor jeder Passphrase-Abfrage
 //! geprüft. Ohne Terminal gibt es nur **eine** Passphrase-Quelle; braucht die Datei selbst eine
 //! Passphrase, ist `--sign-with` deshalb nur im Dialog möglich (sonst eindeutige Bedienfehler).
-//! EN: Sender signature inside `.pqkf` on the command line (#44, `docs/V3_SIGNED.md`):
+//! EN: Sender signature inside `.pqkf` on the command line (#44, `docs/en/reference/V3_SIGNED.md`):
 //! `--sign-with <key>` (+ `--sign-factor-file`) when encrypting, `--signer <pub>` when decrypting
 //! and checking. Algorithm and factor file are checked before any passphrase prompt. Without a
 //! terminal there is only **one** passphrase source; if the file itself needs a passphrase,

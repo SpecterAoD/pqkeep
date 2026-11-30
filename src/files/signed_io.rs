@@ -1,10 +1,10 @@
-//! DE: Lesen und Schreiben der Absender-Signatur (Format v3, `docs/V3_SIGNED.md`, #44). Beim
+//! DE: Lesen und Schreiben der Absender-Signatur (Format v3, `docs/en/reference/V3_SIGNED.md`, #44). Beim
 //! Verschlüsseln hasht [`HashingWriter`] das Chiffrat `C`, danach wird `Σ` angehängt. Beim Lesen
 //! liefert [`SignedBody`] genau `C` (Länge aus der Dateigröße), hasht es und liest am Ende `Σ`
 //! samt Prüfung auf Dateiende; [`SignatureCheck::verify`] prüft die Signatur, **bevor** eine
 //! Ausgabe veröffentlicht wird.
 //!
-//! EN: Reading and writing the sender signature (format v3, `docs/V3_SIGNED.md`, #44). When
+//! EN: Reading and writing the sender signature (format v3, `docs/en/reference/V3_SIGNED.md`, #44). When
 //! encrypting, [`HashingWriter`] hashes the ciphertext `C`, then `Σ` is appended. When reading,
 //! [`SignedBody`] yields exactly `C` (length from the file size), hashes it and reads `Σ` at the end
 //! including an end-of-file check; [`SignatureCheck::verify`] checks the signature **before** any

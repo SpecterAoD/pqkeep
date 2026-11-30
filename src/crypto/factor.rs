@@ -1,11 +1,11 @@
-//! DE: Faktordatei (Format v2, `docs/V2_DRAFT.md`): genau 32 rohe Zufallsbytes, die als
+//! DE: Faktordatei (Format v2, `docs/en/reference/V2_DRAFT.md`): genau 32 rohe Zufallsbytes, die als
 //! Argon2id-Secret zusätzlich zur Passphrase nötig sind. Gelesen werden höchstens 33 Bytes und
 //! nur reguläre Dateien (keine Links, Geräte, FIFOs); alles außer exakt 32 Bytes ist ein Fehler.
 //! Linux: Rechte für Gruppe/andere oder ein fremder Eigentümer führen zur Ablehnung (D4).
 //! Erzeugt wird nur auf ausdrücklichen Aufruf, ohne zu überschreiben (Linux 0600).
 //! Windows: keine ACL-Prüfung ohne `unsafe` möglich (dokumentierte Grenze).
 //!
-//! EN: Factor file (format v2, `docs/V2_DRAFT.md`): exactly 32 raw random bytes required as the
+//! EN: Factor file (format v2, `docs/en/reference/V2_DRAFT.md`): exactly 32 raw random bytes required as the
 //! Argon2id secret in addition to the passphrase. At most 33 bytes are read, and only regular
 //! files (no links, devices, FIFOs); anything but exactly 32 bytes is an error. Linux:
 //! permissions for group/others or a foreign owner are rejected (D4). A file is only created on

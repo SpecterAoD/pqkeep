@@ -1,8 +1,8 @@
 //! DE: Zeroize: Geheimnistypen sind `ZeroizeOnDrop` (Prüfung über den Typ) und
-//! `zeroize()` nullt Puffer tatsächlich. Grenzen: siehe docs/CRYPTO.md.
+//! `zeroize()` nullt Puffer tatsächlich. Grenzen: siehe docs/en/reference/CRYPTO.md.
 //!
 //! EN: Zeroize: secret types are `ZeroizeOnDrop` (type-level check) and
-//! `zeroize()` really clears buffers. Limits: see docs/CRYPTO.md.
+//! `zeroize()` really clears buffers. Limits: see docs/en/reference/CRYPTO.md.
 
 // DE: Tests dürfen unwrap/expect nutzen (auch in Hilfsfunktionen); Produktionscode nicht.
 // EN: Tests may use unwrap/expect (also in helpers); production code may not.

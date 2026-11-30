@@ -17,7 +17,7 @@ DOC = "usr/share/doc/pqkeep/"
 #     test_release_deb.py hält Datei und Wert gleich.
 # EN: SHA-256 of packaging/debian/postinst (manifest/verification jobs only check out scripts/);
 #     test_release_deb.py keeps file and value in sync.
-POSTINST_SHA256 = "5b89c4ab12299c5790c8c71e696f114d3982ef8eb6a450cf51afecb7f8b68b8f"
+POSTINST_SHA256 = "39e67593db9d2e51853d1dcd174b6344d2c4e9c7ebc2137ec6e8cd1e754567a0"
 CAP = "cap_ipc_lock=p"
 REQUIRED = {
     "usr/bin/pqkeep", "usr/share/man/man1/pqkeep.1.gz", "usr/share/man/de/man1/pqkeep.1.gz",

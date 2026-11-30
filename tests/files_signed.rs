@@ -1,8 +1,8 @@
-//! DE: Absender-Signatur in `.pqkf` (Format v3, #44, `docs/V3_SIGNED.md`): gültige Signaturen mit
+//! DE: Absender-Signatur in `.pqkf` (Format v3, #44, `docs/en/reference/V3_SIGNED.md`): gültige Signaturen mit
 //! Passphrase, Empfängern und Faktordatei; unsignierte Dateien bleiben v1/v2; entfernte,
 //! abgeschnittene, veränderte und angehängte Signaturen, getauschter Absender, Rückbau auf v2 und
 //! veränderter Inhalt scheitern ohne Ausgabe; ein verlangter Absender wird vor der Ableitung geprüft.
-//! EN: Sender signature inside `.pqkf` (format v3, #44, `docs/V3_SIGNED.md`): valid signatures with
+//! EN: Sender signature inside `.pqkf` (format v3, #44, `docs/en/reference/V3_SIGNED.md`): valid signatures with
 //! passphrase, recipients and factor file; unsigned files stay v1/v2; stripped, truncated, altered
 //! and appended signatures, a swapped sender, rewriting to v2 and altered content fail without
 //! output; a required sender is checked before deriving.

@@ -152,7 +152,7 @@ pub fn pqkeep(args: &[&str], stdin: &str, cwd: &std::path::Path) -> (i32, String
 
 /// DE: Fachbegriffe aus Hilfetexten, die formal die Passphrase-Regeln erfüllen, aber
 /// keine Geheimnisse sind (zeigt zugleich die Grenze der Heuristik, siehe
-/// `docs/SECURITY_PASSPHRASE.md`). Bewusst kurz und sichtbar gehalten.
+/// `docs/en/user/SECURITY_PASSPHRASE.md`). Bewusst kurz und sichtbar gehalten.
 /// EN: Technical terms from help texts that formally meet the passphrase rules but
 /// are not secrets (also shows the heuristic's limit). Kept short and visible.
 pub const HELP_TERMS: [&str; 1] = ["FIPS-140-validiert"];

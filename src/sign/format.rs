@@ -1,10 +1,10 @@
 //! DE: Signaturdatei `.pqsig` (JSON, `deny_unknown_fields`) und die eindeutige
 //! Binärkodierung der signierten Nachricht. Signiert werden bewusst nicht die
-//! JSON-Bytes, da JSON mehrdeutig formatierbar ist. Format-Doku: `docs/SIGNATURE_FORMAT.md`.
+//! JSON-Bytes, da JSON mehrdeutig formatierbar ist. Format-Doku: `docs/en/reference/SIGNATURE_FORMAT.md`.
 //!
 //! EN: Signature file `.pqsig` (JSON, `deny_unknown_fields`) and the unambiguous
 //! binary encoding of the signed message. The JSON bytes are deliberately not
-//! signed since JSON can be formatted ambiguously. Format docs: `docs/SIGNATURE_FORMAT.md`.
+//! signed since JSON can be formatted ambiguously. Format docs: `docs/en/reference/SIGNATURE_FORMAT.md`.
 
 use serde::{Deserialize, Serialize};
 

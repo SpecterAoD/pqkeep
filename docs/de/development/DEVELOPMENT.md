@@ -1,0 +1,117 @@
+# Entwickleranleitung
+
+[English](../../en/development/DEVELOPMENT.md) | **Deutsch**
+
+Wie man eine Änderung lokal baut, testet und prüft – so wie die CI. Regeln und Arbeitsweise stehen
+in [`CONTRIBUTING.md`](../../../CONTRIBUTING.de.md), der Wegweiser durch den Code in
+[`ARCHITECTURE.md`](../../../ARCHITECTURE.de.md). Fragen: [GitHub Discussions (Q&A)](https://github.com/SpecterAoD/pqkeep/discussions/categories/q-a).
+
+### Einrichtung
+
+- Rust stable (das Repository legt in `rust-toolchain.toml` `stable` mit `rustfmt` und `clippy`
+  fest); Mindestversion 1.88.
+- Python 3 (nur Standardbibliothek) für die Skripttests.
+- Hauptplattform ist Linux; unter Windows funktioniert alles außer der Sandbox.
+
+### Dieselben Prüfungen wie die CI
+
+```
+cargo fmt --all --check
+cargo clippy --all-targets --locked -- -D warnings
+cargo clippy --all-targets --no-default-features --locked -- -D warnings
+cargo test --locked
+cargo test --locked --no-default-features
+bash scripts/check_limits.sh
+python3 -m unittest discover -s scripts -p 'test_*.py'
+cargo deny check                     # vorher: cargo install --locked cargo-deny
+python3 scripts/check_attack_matrix.py --summary
+python3 -m unittest discover -s scripts -p 'test_attack_matrix.py' -v
+```
+
+Clippy läuft mit `pedantic`-Warnungen; `unwrap`, `expect`, `panic`, `todo`, `dbg!` sind im
+Produktionscode verboten (in Tests erlaubt). Funktionen über 50 Codezeilen scheitern an
+`too_many_lines`. Die CI prüft zusätzlich MSRV, das gehärtete Release-Programm
+(`scripts/check_binary.py`), Geheimnisse (gitleaks), CodeQL und die Workflow-Dateien
+(`scripts/check_actions_policy.py`, actionlint, zizmor) – siehe
+[`docs/de/security/CI_SECURITY.md`](../security/CI_SECURITY.md).
+
+### Tests gezielt ausführen
+
+Der freigegebene [Fault-/Recovery-Entwurf](../security/FAULT_RECOVERY.md) (#152) beschreibt Punkte,
+Invarianten und Prozesscrash-/Stromausfallgrenze. Freigegebener Schritt B ergänzt Scoped-
+cfg(test)-Envelope-Tests und normale STREAM-Write-Adapter, erkannt durch bestehendes cargo test/CI.
+Freigegebenes C ergänzt Faktor-/Archiv-/Decrypt-/Cleanup- und Unix-Eltern-sync-Fälle sowie native
+Windows-Sharing-Locktests. Freigegebenes D ergänzt bestätigte Kill-/Neustart-/Mehrstufentests.
+Keine OS-/Stromausfallgarantie oder produktiver Hook. Zwei ignorierte private Child-Einstiege
+werden explizit von Parent-Tests gestartet, nicht als bestandene Skips gezählt. Fristen sind Fehler.
+[Native Ausführung und Rücksetzprobe](../security/FAULT_RECOVERY_EVIDENCE.md) erfassen die Testrevision.
+
+[Angriffskatalog und Baseline](../security/ATTACK_TEST_MATRIX.md) trennen Assertions und Ausführung.
+Fall-/Test-/CI-Verweise gemeinsam pflegen; Nachweise benötigen Quell-SHA, Plattform/Features und
+Run/Job/Attempt. Der Validator arbeitet offline und führt keine gespeicherten Kommandos aus.
+Die CI prüft ihn auf vier Plattformen; No-default-Runtime läuft auf Ubuntu latest und Windows latest,
+Ubuntu 22.04/ARM64 kompilieren No-default zusätzlich mit Clippy.
+
+```
+cargo test --locked --test cli_files            # eine Integrationstest-Datei
+cargo test --locked --test cli_files passphrase # Tests, deren Name „passphrase“ enthält
+cargo test --locked --lib files::               # Unit-Tests eines Moduls
+cargo test --locked --lib fault_                # Envelope/Faktor/Archiv/I/O (#152)
+cargo test --locked --lib files_recovery_tests  # Decrypt/Cleanup und spätes Tampering
+cargo test --locked --lib crash_                # Parent-Tests starten isolierte Kinder
+cargo test --locked --test files_recovery       # normale CLI/Core mit alten Temps
+cargo test --locked --test windows_storage_locks # nur natives Windows; 0 auf Linux
+cargo test --locked --test crypto_stream_faults # normale STREAM-I/O-Fehler
+cargo test --locked --no-default-features       # ohne REST-API
+```
+
+- Integrationstests liegen in `tests/`, nach Präfix gruppiert (`crypto_*`, `files_*`, `cli_*`, …);
+  Unit-Tests liegen neben dem Modul als `<modul>_tests.rs`, eingebunden mit einer Zeile
+  `#[cfg(test)] mod …;`.
+- Tests erzeugen Schlüssel und Passphrasen zur Laufzeit mit kleinen Argon2-Parametern
+  (`tests/common/mod.rs`); nie echte Geheimnisse oder verschlüsselte Dateien einchecken.
+- Langsamer sind die Known-Answer-Tests (`tests/kat/`, große JSON-Dateien) und alles mit dem echten
+  Argon2-Profil. Abhängigkeiten werden auch im Debug-Build optimiert; ein vollständiges
+  `cargo test` dauert wenige Minuten.
+- CLI-Tests starten das echte Programm (`common::pqkeep`) mit einem temporären Arbeitsordner.
+
+### Die Sandbox (Linux)
+
+Jeder Befehl schränkt sich vor der ersten Eingabe selbst ein (Landlock für Pfade, Seccomp für
+Systemaufrufe; [`docs/de/user/SANDBOX.md`](../user/SANDBOX.md)). Typische Fallen:
+
+- **„Permission denied“ bei einem neuen Dateizugriff:** Der Pfad fehlt in der Liste des Befehls.
+  In `src/cli/access.rs` ergänzen – nur, was der Befehl wirklich braucht.
+- **Prozess endet mit `SIGSYS` (bad system call):** Ein neuer Codepfad oder eine Abhängigkeit nutzt
+  einen nicht erlaubten Systemaufruf. Mit `strace -f pqkeep …` finden und im passenden Profil in
+  `src/hardening/sandbox/syscalls.rs` ergänzen, mit Begründung als Kommentar.
+- `pqkeep --no-sandbox …` trennt Sandbox-Probleme von anderen Fehlern – nur zur Fehlersuche.
+- `pqkeep --verbose …` zeigt den Zustand (z. B. `landlock=full seccomp=full`; `partial` bei älteren Kerneln).
+- Die Tests `sandbox_cli`, `sandbox_api` und `cli_sandbox` laufen unter Linux mit aktiver Sandbox.
+
+### Grenzen und Konventionen
+
+- Produktionsdateien ≤ 300 Zeilen, Funktionen ≤ 50, Testdateien ≤ 400
+  (`scripts/check_limits.sh`). Lieber früh aufteilen als gegen die Grenze kämpfen.
+- Kommentare in der Form `// DE: …` / `// EN: …`. Für externe Beiträge genügt Englisch – den Pull
+  Request mit „needs translation“ kennzeichnen.
+- CLI-Texte: `src/cli/text_de.rs` und `src/cli/text_en.rs` (der Compiler verlangt beide).
+- Keine neue Abhängigkeit ohne kurze Begründung (Wartung, Lizenz, Advisories); `deny.toml` lässt
+  nur Apache-2.0-kompatible Lizenzen zu.
+
+### Fuzzing
+
+```
+cargo +nightly install --locked cargo-fuzz
+cd fuzz && cargo +nightly fuzz run pqkf_header -- -max_total_time=60
+```
+
+Ziele: `fuzz/fuzz_targets/` (Schlüsseldateien, öffentliche Schlüssel, `.pqkf`-Header v1/v2,
+Archivpfade, Stream-Manipulation, Passphrasen, API-Anfragen). Der wöchentliche Workflow `fuzz.yml`
+führt alle aus.
+
+### Pull Requests
+
+Klein, ein Thema, englischer Titel. Die CI muss grün sein; Review-Kommentare werden vor dem Merge
+geklärt (Squash-Merge). Bei Unsicherheit über den Ansatz zuerst eine Discussion eröffnen oder im
+Issue kommentieren.
