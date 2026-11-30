@@ -1,6 +1,6 @@
 # CI- und Release-Sicherheit
 
-[English](CI_SECURITY.md) | **Deutsch**
+[English](../../en/security/CI_SECURITY.md) | **Deutsch**
 
 Bestandsaufnahme der GitHub-Actions-Umgebung von PQKeep: was läuft, mit welchen Rechten, was
 geprüft ist, welche Restrisiken bleiben. **Stand: 15.11.2026.** Die Angaben zu den

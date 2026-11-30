@@ -1,6 +1,6 @@
 # Nachweise für Fehler und Wiederanlauf
 
-[English](FAULT_RECOVERY_EVIDENCE.md) | **Deutsch**
+[English](../../en/security/FAULT_RECOVERY_EVIDENCE.md) | **Deutsch**
 
 Issue #152: A–D am 17.11.2026, E am 20.11.2026 freigegeben. PR #279 erfasst finale lokale
 Prüfungen und PR-CI; Merge und Issue-Abschluss am 21.11.2026 ausdrücklich freigegeben.

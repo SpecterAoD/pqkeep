@@ -1,6 +1,6 @@
 # Container-Integrität
 
-[English](CONTAINER_INTEGRITY_AUDIT.md) | **Deutsch**
+[English](../../en/security/CONTAINER_INTEGRITY_AUDIT.md) | **Deutsch**
 
 
 **Stand:** 27.11.2026, Quelle `main` nach #353. **Art:** Audit (Code-Lesen) und Abgleich mit

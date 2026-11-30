@@ -1,6 +1,6 @@
 # Deterministische Fehler und Wiederanlauf
 
-[English](FAULT_RECOVERY.md) | **Deutsch**
+[English](../../en/security/FAULT_RECOVERY.md) | **Deutsch**
 
 ### Umfang und Freigabe
 

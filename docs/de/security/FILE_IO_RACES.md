@@ -1,6 +1,6 @@
 # Datei-Races
 
-[English](FILE_IO_RACES.md) | **Deutsch**
+[English](../../en/security/FILE_IO_RACES.md) | **Deutsch**
 
 
 **Stand:** 27.11.2026, PR 1 (Ist-Zustand, Bedrohungsmodell, Tests). Umsetzung in PR 2–5,
