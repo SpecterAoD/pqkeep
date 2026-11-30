@@ -183,5 +183,3 @@ Es öffnet sich ein Terminal- bzw. Konsolenfenster (Fenster-Modus: siehe oben) m
   Dateimanager; Thunar zusätzlich über das Zusammenführen mit fremden Aktionen und einen Handtest; für Nemo ist zusätzlich eine Prüfung im echten Dateimanager durch den Maintainer vorgesehen. Wer das Programm
   ersetzen kann (Schreibrecht auf Datei oder Ordner), kann auch das Kontextmenü übernehmen – daher die
   Prüfung des Programmpfads.
-
----

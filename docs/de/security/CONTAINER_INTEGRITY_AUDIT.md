@@ -87,10 +87,9 @@ QA1-FMT-003 abgedeckt, QA1-REC-003 teilweise (Grenze L1), neu QA1-FMT-015.
   Linux 0600) bleiben; es gibt keine sichere Löschung. Er wird nie unter dem Zielnamen
   veröffentlicht. **Stand #338:** Datei- und Stromziele sind unter Linux namenlos (`O_TMPFILE`) –
   nach Kill kein benannter Rest (`tests/integrity_kill.rs`); offen bleiben Ordnerziele, Windows,
-  Dateisysteme ohne `O_TMPFILE` und physische Reste nach Stromausfall.
+  Dateisysteme ohne `O_TMPFILE` und physische Reste nach Stromausfall. Seit #366 meldet die
+  Kommandozeile Reste früherer Läufe neben dem Ziel und entfernt sie auf Wunsch.
 - **L2** Veröffentlichung von Ordnern sowie der Weg ohne Hardlinks (z. B. FAT) sind „prüfen und
   umbenennen“, nicht atomar → #338.
 - **L3** Ältere, schon veröffentlichte Programmversionen werden nicht ausgeführt (QA1-FMT-008);
   sie melden neue Formate laut Code als „nicht unterstützt“.
-
----

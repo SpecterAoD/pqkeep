@@ -153,5 +153,3 @@ Fehler sind bewusst generisch: `{"error":"<code>"}`, nie mit Eingabedaten.
 - `hardened` kann auf langsamen Rechnern länger als 30 s dauern; die Verbindung wird dann
   geschlossen, die Berechnung läuft zu Ende und hält so lange ihr Speicherbudget.
 - Keine Protokollierung von Anfragen (auch keine Zugriffs-Logs).
-
----

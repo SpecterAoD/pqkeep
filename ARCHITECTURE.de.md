@@ -12,7 +12,7 @@ den verlinkten Dokumenten; verbindlich ist die Spezifikation ([DE](docs/de/refer
 PQKeep ist **eine Rust-Crate** mit einer Bibliothek (`src/lib.rs`) und zwei Programmen, dazu die
 kleine Plattform-Crate `platform/pqkeep-platform` und angepasste Kopien von Abhängigkeiten in
 `vendor/`. Alle Kryptografie, Formate und Dateiverarbeitung liegen in der Bibliothek; die Programme
-lesen nur Eingaben, fragen Geheimnisse ab und rufen die Bibliothek auf (Diagramm im englischen Teil).
+lesen nur Eingaben, fragen Geheimnisse ab und rufen die Bibliothek auf (Diagramm in der [englischen Fassung](ARCHITECTURE.md#big-picture)).
 
 ### Was liegt wo
 
@@ -70,7 +70,7 @@ kann sie erzeugen), Schlüssel- und Signaturdateien, API-Anfragen, Argumente und
 nur durch strenge Parser mit Grenzen. Geheimnisse (Passphrase, Faktordatei, private Schlüssel,
 Dateischlüssel) kommen nur über Eingabeaufforderung, stdin, Datei oder Pipe herein und liegen in
 gesperrtem, nach Gebrauch genulltem Speicher. Ausgaben werden atomar geschrieben, nie
-überschrieben. Diagramm und STRIDE-Tabelle stehen im englischen Teil; vollständiges
+überschrieben. Diagramm und STRIDE-Tabelle stehen in der [englischen Fassung](ARCHITECTURE.md#trust-boundaries); vollständiges
 Bedrohungsmodell: [`docs/de/reference/THREAT_MODEL.md`](docs/de/reference/THREAT_MODEL.md), CI und Release:
 [`docs/de/security/CI_SECURITY.md`](docs/de/security/CI_SECURITY.md).
 

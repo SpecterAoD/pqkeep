@@ -82,5 +82,3 @@ Die Listen in `src/hardening/sandbox/syscalls.rs` wurden mit `strace -f` aus den
 ermittelt (alle CLI-Befehle inkl. Terminal-Abfrage, API mit allen Endpunkten, `hardened`,
 Strg+C). Bei neuen Funktionen oder Abhängigkeiten erneut prüfen; die Tests `sandbox_api`,
 `sandbox_cli` und `cli_sandbox` laufen unter Linux mit aktiver Sandbox.
-
----
