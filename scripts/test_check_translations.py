@@ -81,6 +81,16 @@ class TranslationTests(unittest.TestCase):
         commit(self.repo, "change", **{"docs__en__user__B.md": "b2"})
         self.assertEqual(ct.find_stale(self.repo), [])
 
+    def test_resolve_since_prefers_last_run_if_in_history(self):
+        self.start()
+        first = ct.git(self.repo, "rev-parse", "HEAD").strip()
+        commit(self.repo, "docs: second", **{"docs__en__user__A.md": "two"})
+        second = ct.git(self.repo, "rev-parse", "HEAD").strip()
+        self.assertEqual(ct.resolve_since(self.repo, second, first), first)
+        self.assertEqual(ct.resolve_since(self.repo, second, "f" * 40), second)
+        self.assertEqual(ct.resolve_since(self.repo, "0" * 40, None), None)
+        self.assertEqual(ct.resolve_since(self.repo, "", None), None)
+
     def test_issue_body_is_bilingual_and_lists_commits(self):
         item = ct.Stale("de", "docs/en/user/A.md", "docs/de/user/A.md", ["abc1234 docs: change A"])
         body = ct.issue_body(item)

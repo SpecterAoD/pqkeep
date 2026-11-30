@@ -23,12 +23,23 @@ on:
 permissions:
   contents: read
 
+# DE: Läufe nacheinander, nie gleichzeitig (sonst könnten zwei Läufe dasselbe Issue anlegen); ein
+#     wartender Lauf wird durch einen neueren ersetzt, deshalb nimmt das Skript den Stand des letzten
+#     erfolgreichen Laufs als Beginn (`--since-last-run`) und verliert keine Änderungen.
+# EN: Runs one after another, never concurrently (two runs could otherwise open the same issue); a pending
+#     run is replaced by a newer one, so the script starts from the last successful run
+#     (`--since-last-run`) and loses no changes.
+concurrency:
+  group: translations
+  cancel-in-progress: false
+
 jobs:
   outdated:
     name: Veraltete Übersetzungen / outdated translations
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
+      actions: read
       contents: read
       issues: write
     steps:
@@ -40,4 +51,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           BEFORE: ${{ github.event.before }}
-        run: python3 scripts/check_translations.py --since "$BEFORE" --open-issues
+        run: python3 scripts/check_translations.py --since-last-run --since "$BEFORE" --open-issues

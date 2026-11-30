@@ -132,16 +132,42 @@ def open_issues(repo: Path, stale: list[Stale]) -> list[str]:
     return created
 
 
+def last_success(repo: Path) -> str | None:
+    """Commit des letzten erfolgreichen Workflow-Laufs auf `main` (leer ohne `gh`/ohne Lauf)."""
+    done = subprocess.run(
+        ["gh", "run", "list", "--workflow", "translations.yml", "--branch", "main", "--status",
+         "success", "--limit", "1", "--json", "headSha", "--jq", ".[0].headSha"],
+        cwd=repo, capture_output=True, text=True)
+    return done.stdout.strip() or None if done.returncode == 0 else None
+
+
+def resolve_since(repo: Path, explicit: str | None, last: str | None) -> str | None:
+    """DE: Bevorzugt den Stand des letzten erfolgreichen Laufs, wenn er in der Historie liegt – so
+    gehen die Änderungen übersprungener, wartender Läufe nicht verloren. EN: Prefers the commit of the
+    last successful run if it is part of the history, so changes of skipped pending runs are not lost."""
+    if explicit and set(explicit) == {"0"}:
+        explicit = None
+    if last:
+        known = subprocess.run(["git", "merge-base", "--is-ancestor", last, "HEAD"], cwd=repo,
+                               capture_output=True)
+        if known.returncode == 0:
+            return last
+    return explicit or None
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--repo", type=Path, default=Path("."))
     parser.add_argument("--since", help="nur Änderungen nach diesem Commit / only changes after this commit")
+    parser.add_argument("--since-last-run", action="store_true",
+                        help="Stand des letzten erfolgreichen Laufs bevorzugen / prefer the last successful run")
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--exit-code", action="store_true", help="Exit 1 bei veralteten Übersetzungen")
     parser.add_argument("--open-issues", action="store_true")
     args = parser.parse_args(argv)
     # DE/EN: leerer Wert (manueller Start) oder lauter Nullen (neuer Branch) = alles / empty or all zeros = everything
-    since = args.since if args.since and set(args.since) != {"0"} else None
+    last = last_success(args.repo) if args.since_last_run else None
+    since = resolve_since(args.repo, args.since, last)
     stale = find_stale(args.repo, since)
     if args.json:
         print(json.dumps([asdict(s) for s in stale], indent=2, ensure_ascii=False))
