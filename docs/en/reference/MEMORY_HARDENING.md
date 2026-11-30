@@ -85,8 +85,8 @@ System/compiler limits are distinct from the enforced lock policy. See [LOCKED_S
 ## Secret stack (#383, not wired in yet)
 
 `pqkeep-platform` has a feature `secret-stack` with `secret_stack::run(size_kib, f)`: it runs `f` on its own stack
-(guard page below, locked against swapping, excluded from dumps), overwrites the whole stack afterwards and keeps a
-pooled stack per thread. Linux uses `mmap` with `psm::on_stack`, Windows a fiber with a committed, locked stack. A
+(guard page below, locked against swapping, excluded from dumps), overwrites the whole stack afterwards. Linux keeps
+one pooled stack per thread and uses `mmap` with `psm::on_stack`; Windows creates a fiber with a committed, locked stack per call. A
 panic in `f` is caught on the foreign stack and re-raised after switching back; an overflow ends abruptly at the guard
 page. Measured depths and the recommended sizes are in `secret_stack::sizes`. Not covered: registers (#384), heap
 memory used by the call, kernel copies. Nothing calls it yet; it is wired in step by step under #382/#386 and only

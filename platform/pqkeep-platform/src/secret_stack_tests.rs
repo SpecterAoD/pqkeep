@@ -29,6 +29,9 @@ fn used_depth_is_measured_and_the_whole_stack_is_wiped() {
     assert!(probe.clean, "stack not clean after the run");
 }
 
+// DE: Nur Linux pflegt einen Pool; unter Windows entsteht je Aufruf ein neuer Fiber.
+// EN: Only Linux keeps a pool; on Windows a new fiber is created per call.
+#[cfg(target_os = "linux")]
 #[test]
 fn second_run_on_the_same_thread_reuses_the_stack() {
     run_probed(64, || 1).unwrap();

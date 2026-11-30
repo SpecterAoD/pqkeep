@@ -110,7 +110,7 @@ impl Scanner {
         let overlap = self
             .needles
             .iter()
-            .map(|n| n.len())
+            .map(Vec::len)
             .max()
             .unwrap_or(1)
             .saturating_sub(1);
