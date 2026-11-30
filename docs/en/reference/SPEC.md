@@ -1,16 +1,18 @@
-# MASTER PROJECT SPECIFICATION v2.23: PQKeep (Core, CLI & API)
+# MASTER PROJECT SPECIFICATION v2.24: PQKeep (Core, CLI & API)
 
-> **Language note:** This English version is the authoritative one (version 2.23). The German
-> version [`SPEC.md`](SPEC.md) is a translation and may lag behind; if they contradict each other,
+> **Language note:** This English version is the authoritative one (version 2.24). The German
+> version [`SPEC.md`](../../de/reference/SPEC.md) is a translation and may lag behind; if they contradict each other,
 > the English version applies. Outstanding translation updates are tracked as issues (label
 > `needs translation`).
 >
-> **Sprachhinweis:** Diese englische Fassung (Version 2.23) ist maßgeblich. [`SPEC.md`](SPEC.md) ist
+> **Sprachhinweis:** Diese englische Fassung (Version 2.24) ist maßgeblich. [`SPEC.md`](../../de/reference/SPEC.md) ist
 > die Übersetzung und kann zeitlich nachhinken; bei Widersprüchen gilt die englische Fassung.
 > Offene Übersetzungen werden als Issues geführt (Label `needs translation`).
 
 > Change v2.19 (2026-11-22, owner-authorized autonomous security fix through main): mandatory secret locking including KDF/HKDF workspaces; fail on unavailable locks, bounded input, wipe before release. Format/derivation bytes unchanged. See [LOCKED_SECRETS.md](../security/LOCKED_SECRETS.md).
 
+> Change v2.24 (2026-11-30, decision SpecterAoD): documentation language – **English is leading** (`README.md`, `docs/en/`), German translations (`README.de.md`, `docs/de/`) may lag behind; a substantive change of English documentation updates the German version in the same PR or opens a translation issue (`needs translation`). Code comments and CLI help stay bilingual.
+>
 > Change v2.20 (2026-11-24, approved by SpecterAoD): new planned update **U5 privacy and metadata** (section 9) – random outer file names, padding, anonymous recipients (optional exception to D1), hidden sender, encrypted timestamps and extended attributes; all optional and configurable, off by default; section 4a amended accordingly (#315, #316, #123).
 
 > Change v2.21 (2026-11-25, instructed by SpecterAoD: #315/#316 through merge): **format draft v4** ([V4_DRAFT.md](V4_DRAFT.md)) for padding, anonymous recipients (**D1 exception only on request, D1 stays the default**), hidden sender and stream mode (#83) – one version scheme with option bits, content type "stream", trailer inside the encrypted stream, key commitment in every v4 file; draft only, implementation in separate PRs before #98 (#316, #83).
@@ -63,7 +65,7 @@ Highly secure, memory-safe, cross-platform application (Windows & Linux) in pure
   - Test files: at most **400 lines**, one test topic per file.
   - If a file grows too large, split it into submodules (e.g. `crypto/kem.rs`, `crypto/dsa.rs`, `crypto/kdf.rs`, `crypto/aead.rs`). A CI script checks all limits automatically and fails the build on violations.
 - **Tests always in separate files:** No `#[cfg(test)] mod tests { ... }` with content in production files. Tests of the public API live in `tests/*.rs`. Tests of internal functions live in their own file next to the module (e.g. `src/crypto/kdf_tests.rs`), included only via `#[cfg(test)] mod kdf_tests;` (one line). The CI script checks that production files contain no test functions (`#[test]`).
-- **Bilingualism:** Documentation, READMEs, doc comments and inline comments in German **and** English. Format: `// DE: ...` followed by `// EN: ...`. Error messages for end users (CLI) bilingual or selectable via `--lang de|en`. (External contributions may be English only; see `CONTRIBUTING.md`.)
+- **Languages:** documentation and READMEs are written in English first (`docs/en/`, `README.md`); German versions (`docs/de/`, `README.de.md`) follow in the same PR or as a translation issue. Doc comments and inline comments stay bilingual in German **and** English. Format: `// DE: ...` followed by `// EN: ...`. Error messages for end users (CLI) bilingual or selectable via `--lang de|en`. (External contributions may be English only; see `CONTRIBUTING.md`.)
 - **Architecture:** Library (`lib.rs`) as the core, on top of it a binary (`main.rs`) with CLI and API server. CLI and API use only the core API, no duplicated crypto logic.
 - **Focus:** First core, then CLI, then API. A GUI is explicitly **not** part of this project (non-goal).
 - **Term:** "Passkey" in this specification means a **passphrase** (the user's secret), not WebAuthn/FIDO2 passkeys. Use `passphrase` consistently in code and docs to avoid confusion.
@@ -348,7 +350,7 @@ All features are **optional and off by default**; without an option formats and 
 
 - [ ] Plan presented and approved
 - [ ] Production files ≤ 300 lines, functions ≤ 50, test files ≤ 400; tests only in separate files
-- [ ] Comments/docs/help texts bilingual (DE/EN)
+- [ ] Docs in English (German in the same PR or a translation issue); comments/help texts bilingual (DE/EN)
 - [ ] `fmt`, `clippy -D warnings`, `cargo test --locked` green on Linux **and** Windows
 - [ ] No hard-coded secrets, no `unwrap()`/`expect()` in production code
 - [ ] Negative and boundary tests present, not only the success case

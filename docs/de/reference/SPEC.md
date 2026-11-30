@@ -1,9 +1,11 @@
-# MASTER-PROJEKT-SPEZIFIKATION v2.23: PQKeep (Core, CLI & API)
+# MASTER-PROJEKT-SPEZIFIKATION v2.24: PQKeep (Core, CLI & API)
 
-> **English version (authoritative):** [`SPEC.en.md`](../../en/reference/SPEC.md) – maßgeblich ist die englische Fassung; diese deutsche Übersetzung kann nachhinken, offene Übersetzungen laufen als Issues (Label `needs translation`). / The English version is authoritative; this German translation may lag behind, outstanding updates are tracked as issues (label `needs translation`).
+> **English version (authoritative):** [`SPEC.md` (Englisch)](../../en/reference/SPEC.md) – maßgeblich ist die englische Fassung; diese deutsche Übersetzung kann nachhinken, offene Übersetzungen laufen als Issues (Label `needs translation`). / The English version is authoritative; this German translation may lag behind, outstanding updates are tracked as issues (label `needs translation`).
 
 > Änderung v2.19 (22.11.2026, Eigentümerauftrag zur autonomen Sicherheitsbehebung bis main): Secret-Speicher einschließlich KDF-/HKDF-Arbeitspuffern zwingend sperren; Fehler statt ungesperrtem Fallback, begrenzte Eingaben und sichere Freigabe. Keine Änderung von Format-/Ableitungsbytes. Details: [LOCKED_SECRETS.md](../../en/security/LOCKED_SECRETS.md).
 
+> Änderung v2.24 (30.11.2026, Entscheidung SpecterAoD): Dokusprache – **Englisch ist führend** (`README.md`, `docs/en/`), deutsche Übersetzungen (`README.de.md`, `docs/de/`) dürfen nachlaufen; eine inhaltliche Änderung der englischen Doku passt die deutsche im selben PR an oder legt ein Übersetzungs-Issue an (`needs translation`). Code-Kommentare und CLI-Hilfe bleiben zweisprachig.
+>
 > Änderung v2.20 (24.11.2026, freigegeben von SpecterAoD): neues geplantes Update **U5 Privatsphäre und Metadaten** (Abschnitt 9) – zufällige äußere Dateinamen, Padding, anonyme Empfänger (optionale Ausnahme von D1), verborgener Absender, verschlüsselte Zeitstempel und erweiterte Attribute; alles optional und konfigurierbar, Standard aus; Abschnitt 4a entsprechend ergänzt (#315, #316, #123).
 
 > Änderung v2.21 (25.11.2026, Auftrag SpecterAoD: #315/#316 bis zum Merge): **Formatentwurf v4** ([V4_DRAFT.md](V4_DRAFT.md)) für Padding, anonyme Empfänger (**D1-Ausnahme nur auf Wunsch, D1 bleibt Standard**), verborgenen Absender und den Strom-Modus (#83) – ein Versionsschema mit Optionsbits, Inhaltstyp „Strom“, Abschluss-Block im verschlüsselten Strom, Schlüsselbindung in jeder v4-Datei; nur Entwurf, Umsetzung in eigenen PRs vor #98 (#316, #83).
@@ -56,7 +58,7 @@ Hochsichere, speichersichere, plattformübergreifende Anwendung (Windows & Linux
   - Testdateien: max. **400 Zeilen**, ein Testthema pro Datei.
   - Wird eine Datei zu groß, in Untermodule aufteilen (z. B. `crypto/kem.rs`, `crypto/dsa.rs`, `crypto/kdf.rs`, `crypto/aead.rs`). Ein CI-Skript prüft alle Limits automatisch und lässt den Build bei Verstoß scheitern.
 - **Tests grundsätzlich in eigenen Dateien:** Kein `#[cfg(test)] mod tests { ... }` mit Inhalt in Produktionsdateien. Tests der öffentlichen API liegen in `tests/*.rs`. Tests interner Funktionen liegen in einer eigenen Datei neben dem Modul (z. B. `src/crypto/kdf_tests.rs`), eingebunden nur per `#[cfg(test)] mod kdf_tests;` (eine Zeile). Das CI-Skript prüft, dass Produktionsdateien keine Testfunktionen (`#[test]`) enthalten.
-- **Zweisprachigkeit:** Dokumentation, READMEs, Doc-Kommentare und Inline-Kommentare auf Deutsch **und** Englisch. Format: `// DE: ...` gefolgt von `// EN: ...`. Fehlermeldungen für Endnutzer (CLI) zweisprachig oder per `--lang de|en` wählbar. (Externe Beiträge dürfen nur Englisch sein; siehe `CONTRIBUTING.md`.)
+- **Sprachen:** Dokumentation und READMEs zuerst auf Englisch (`docs/en/`, `README.md`); deutsche Fassungen (`docs/de/`, `README.de.md`) folgen im selben PR oder als Übersetzungs-Issue. Doc-Kommentare und Inline-Kommentare bleiben zweisprachig auf Deutsch **und** Englisch. Format: `// DE: ...` gefolgt von `// EN: ...`. Fehlermeldungen für Endnutzer (CLI) zweisprachig oder per `--lang de|en` wählbar. (Externe Beiträge dürfen nur Englisch sein; siehe `CONTRIBUTING.md`.)
 - **Architektur:** Bibliothek (`lib.rs`) als Core, darauf aufbauend ein Binary (`main.rs`) mit CLI und API-Server. CLI und API nutzen ausschließlich die Core-API, keine duplizierte Kryptologik.
 - **Fokus:** Zuerst Core, dann CLI, dann API. GUI ist ausdrücklich **nicht** Teil dieses Projekts (Non-Goal).
 - **Begriff:** „Passkey“ in dieser Spezifikation meint eine **Passphrase** (Geheimnis des Nutzers), nicht WebAuthn/FIDO2-Passkeys. Im Code und in der Doku konsequent `passphrase` verwenden, um Verwechslungen zu vermeiden.
@@ -345,7 +347,7 @@ Alle Funktionen sind **optional und standardmäßig aus**; ohne Option bleiben F
 
 - [ ] Plan wurde vorgelegt und freigegeben
 - [ ] Produktionsdateien ≤ 300 Zeilen, Funktionen ≤ 50, Testdateien ≤ 400; Tests ausschließlich in eigenen Dateien
-- [ ] Kommentare/Doku/Hilfetexte zweisprachig (DE/EN)
+- [ ] Doku auf Englisch (Deutsch im selben PR oder als Übersetzungs-Issue); Kommentare/Hilfetexte zweisprachig (DE/EN)
 - [ ] `fmt`, `clippy -D warnings`, `cargo test --locked` grün auf Linux **und** Windows
 - [ ] Keine hartcodierten Geheimnisse, keine `unwrap()`/`expect()` in Produktionscode
 - [ ] Negativ- und Grenzwerttests vorhanden, nicht nur der Erfolgsfall

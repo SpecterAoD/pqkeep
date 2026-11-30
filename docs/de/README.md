@@ -28,7 +28,7 @@ Formate, Kryptografie, Bedrohungsmodell, Spezifikation.
 - [Container-Format (Schlüsseldatei)](reference/FORMAT.md)
 - [Speicher- und Prozesshärtung](reference/MEMORY_HARDENING.md)
 - [Format der Signaturdatei (`.pqsig`)](reference/SIGNATURE_FORMAT.md)
-- [MASTER-PROJEKT-SPEZIFIKATION v2.23: PQKeep (Core, CLI & API)](reference/SPEC.md)
+- [MASTER-PROJEKT-SPEZIFIKATION v2.24: PQKeep (Core, CLI & API)](reference/SPEC.md)
 - [Bedrohungsmodell](reference/THREAT_MODEL.md)
 - [Format v2: Faktordatei und mehrere Empfänger](reference/V2_DRAFT.md)
 - [Testkatalog v2](reference/V2_TESTS.md)

@@ -1,0 +1,43 @@
+# DE: Hält Übersetzungen im Blick (Entscheidung Thomas 29.11.2026: Englisch führend, Deutsch darf
+#     nachlaufen). Nach jedem Push auf `main`, der englische Doku ändert, legt scripts/check_translations.py
+#     für jede Übersetzung, die dadurch hinter der englischen Fassung zurückliegt, ein Issue mit dem Label
+#     `needs translation` an (nur für Änderungen dieses Pushs, nie doppelt). Commits ohne Übersetzungsbedarf
+#     tragen `Translation: not needed` in der Nachricht. Nur Lesezugriff auf den Code, Schreibrecht nur für
+#     Issues; keine Secrets, kein Code aus Pull Requests.
+# EN: Keeps an eye on translations (decision by Thomas 2026-11-29: English leading, German may lag). After
+#     every push to `main` that changes English documentation, scripts/check_translations.py opens an issue
+#     with the label `needs translation` for each translation that now lags behind the English text (only for
+#     changes of this push, never twice). Commits without translation impact carry `Translation: not needed`
+#     in their message. Read access to the code only, write access only for issues; no secrets, no code from
+#     pull requests.
+name: Übersetzungen / translations
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '*.md'
+      - 'docs/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  outdated:
+    name: Veraltete Übersetzungen / outdated translations
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Prüfen und Issues anlegen / check and open issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+        run: python3 scripts/check_translations.py --since "$BEFORE" --open-issues
