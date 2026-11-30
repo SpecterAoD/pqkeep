@@ -148,4 +148,12 @@ Die [Auditproben](../../en/security/SECRET_LIFETIME_TESTS.md) trennen gemessene 
 
 ---
 
+`tests/memory_residue.rs` (#385) ist der Rückstandstest: Nach ML-KEM-1024, ML-DSA-87, AES-256-GCM und Argon2id über die
+echten Codepfade durchsucht er den Prozessspeicher (Linux: `/proc/self/smaps` und `mem`; Windows: `VirtualQuery` und das
+Working-Set-Bit `Locked`, Scanner in `pqkeep-platform` hinter dem Feature `residue-scan`) nach 16-Byte-Mustern von Seed,
+Schlüssel, Passphrase und abgeleiteten Geheimnissen, solange die Objekte leben und nach dem Freigeben. Treffer in
+gesperrten Seiten sind erlaubt, Treffer anderswo lassen den Test fehlschlagen. Die Muster liegen nur invertiert vor,
+damit sie selbst nicht im Speicher stehen; eine absichtliche Heap-Kopie dient als Positivkontrolle. Nicht bewertet:
+der Stack des Testthreads, Muster über zwei Speicherbereiche hinweg, Werte, die nur während der Operation existieren, Kopien im Kernel, Auslagerung und Dumps.
+
 Die Arbeitsnotizen des Secret-Lebensdauer-Audits (#147: Arbeitsbereiche, Owner, geliehene Codecs) liegen im [Archiv](../../en/security/archive/MEMORY_HARDENING_147_NOTES.md).

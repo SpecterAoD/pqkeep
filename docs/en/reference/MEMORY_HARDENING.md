@@ -89,4 +89,12 @@ System/compiler limits are distinct from the enforced lock policy. See [LOCKED_S
 (`RLIMIT_MEMLOCK` = 0), core dump limit and "not dumpable" after start. The
 [audit probes](../security/SECRET_LIFETIME_TESTS.md) separate measured remaining copies from fixed paths.
 
+`tests/memory_residue.rs` (#385) is the residue test: after ML-KEM-1024, ML-DSA-87, AES-256-GCM and Argon2id
+through the real code paths, it scans the process memory (Linux: `/proc/self/smaps` and `mem`; Windows:
+`VirtualQuery` and the working-set `Locked` bit, scanner in `pqkeep-platform` behind the `residue-scan` feature) for
+16-byte patterns of the seed, key, passphrase and derived secrets, while the objects live and after they are dropped.
+Hits in locked pages are allowed, hits anywhere else fail the test. The patterns are only held inverted so that they
+never appear in memory themselves, and a deliberate heap copy is the positive control. Not judged: the stack of the
+test thread, patterns that span two memory regions, values that exist only during the operation, kernel copies, swap and dumps.
+
 The working notes of the secret-lifetime audit (#147: workspaces, owners, borrowed codecs) are kept in the [archive](../security/archive/MEMORY_HARDENING_147_NOTES.md).
