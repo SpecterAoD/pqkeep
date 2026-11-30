@@ -134,7 +134,7 @@ arguments – only a hidden prompt, `--passphrase-stdin` or `--passphrase-file` 
 
 ### Security at a glance
 
-- Cryptography from the RustCrypto project (`ml-kem`, `ml-dsa`, `aes-gcm`, `argon2`); no own
+- Cryptography from the RustCrypto project ([`pqkeep-ml-kem`](https://crates.io/crates/pqkeep-ml-kem), [`pqkeep-ml-dsa`](https://crates.io/crates/pqkeep-ml-dsa), [`pqkeep-aes-gcm`](https://crates.io/crates/pqkeep-aes-gcm), [`pqkeep-argon2`](https://crates.io/crates/pqkeep-argon2) – narrowly patched copies, see [`vendor/README.md`](vendor/README.md)); no own
   primitives.
 - Known-answer tests against NIST ACVP (ML-KEM, ML-DSA), Wycheproof (AES-GCM) and RFC 9106
   (Argon2); property-based tests for parsers; fuzzing.
@@ -354,7 +354,7 @@ verwenden; `--passphrase-file` wird nicht unterstützt. Siehe [`docs/REKEY.md`](
 
 ### Sicherheit auf einen Blick
 
-- Kryptografie aus dem RustCrypto-Projekt (`ml-kem`, `ml-dsa`, `aes-gcm`, `argon2`); keine eigenen
+- Kryptografie aus dem RustCrypto-Projekt ([`pqkeep-ml-kem`](https://crates.io/crates/pqkeep-ml-kem), [`pqkeep-ml-dsa`](https://crates.io/crates/pqkeep-ml-dsa), [`pqkeep-aes-gcm`](https://crates.io/crates/pqkeep-aes-gcm), [`pqkeep-argon2`](https://crates.io/crates/pqkeep-argon2) – narrowly patched copies, see [`vendor/README.md`](vendor/README.md)); keine eigenen
   Primitive.
 - Known-Answer-Tests gegen NIST ACVP (ML-KEM, ML-DSA), Wycheproof (AES-GCM) und RFC 9106
   (Argon2); eigenschaftsbasierte Tests für Parser; Fuzzing.

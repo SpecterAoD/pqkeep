@@ -1,5 +1,10 @@
 # Pinned provider patches / Gepinnte Provider-Anpassungen
 
+DE: Alle Pakete hier erscheinen auf crates.io als `pqkeep-<Name>` ([Übersicht](https://crates.io/users/SpecterAoD));
+der Quelltext liegt ausschließlich in diesem Repository.
+EN: All packages here are published on crates.io as `pqkeep-<name>` ([overview](https://crates.io/users/SpecterAoD));
+the source lives only in this repository.
+
 DE: Ausgangspunkt sind exakt die bereits verwendeten Cargo-Versionen. Die SHA-256-Werte
 aller unveränderten Ausgangsdateien stehen in `upstream-sha256.json`; vollständige Original-
 Lizenztexte bleiben erhalten. Keine Algorithmen, Konstanten oder Formatbytes wurden geändert.
@@ -12,21 +17,21 @@ not pristine upstream artifacts. Algorithms, constants and file-format bytes are
 
 | Package | Upstream | Narrow patch / begrenzte Änderung |
 |---|---|---|
-| hmac 0.13.0 | RustCrypto/MACs, MIT OR Apache-2.0 | In-place rekey/finalize using caller-provided scratch; zeroize opad on Drop and keyed state on explicit wipe. Existing API preserved. |
-| hkdf 0.13.0 | RustCrypto/KDFs, MIT OR Apache-2.0 | Allocation-free first HKDF block over caller-owned HMAC/PRK/output. Same extract/expand steps; no hidden PRK or cloned keyed state. Existing API preserved. |
-| region 4.0.1 | darfink/region-rs, MIT | Safe current-process Windows working-set capacity request before VirtualLock. No token, account, privilege or machine-policy changes; errors are propagated. Existing lock API preserved. |
-| ml-kem 0.3.4 | RustCrypto/KEMs, Apache-2.0 OR MIT | Borrowed keygen and complete PKE operation workspaces, prelockable payloads, direct codecs/transforms and protected hash/XOF state; preserve legacy APIs and algorithms. |
-| module-lattice 0.2.4 | RustCrypto/KEMs, Apache-2.0 OR MIT | Borrowed codec destinations; shared original packing loops with scalar little-endian accesses instead of private conversion arrays. |
-| ml-dsa 0.1.2 | RustCrypto/signatures, Apache-2.0 OR MIT | Borrowed keygen/sign/verification workspaces; fixed private payloads prelocked by Root; existing arithmetic and hedged randomness preserved. |
-| sha3 0.12.0 / shake 0.1.0 | RustCrypto/hashes / sponges, MIT OR Apache-2.0 | Opt-in inline permutation scratch; borrowed XOF reader finalization and explicit wipe. |
-| keccak 0.2.2 | RustCrypto/sponges, MIT OR Apache-2.0 | Existing portable permutation with borrowed five-lane scratch. Ordinary backend dispatch preserved. |
-| sponge-cursor 0.1.0 | RustCrypto/sponges, MIT OR Apache-2.0 | Captured permutation closure; direct scalar byte accesses replace private arrays and three inherited pointer casts. |
-| aes 0.9.2 | RustCrypto/block-ciphers, MIT OR Apache-2.0 | Borrowed AES-256 fixsliced key schedule, rounds and native-width batch scratch; ordinary hardware dispatch preserved. |
-| aes-gcm 0.11.1 | RustCrypto/AEADs, MIT OR Apache-2.0 | Fixed protected AES-256/GCM workspace, original CTR32BE counters and authenticate-before-decrypt contract. |
-| ghash 0.6.0 / polyval 0.7.3 | RustCrypto/universal-hashes, MIT OR Apache-2.0 | Borrowed portable multiplication/reduction, GHASH reverse/mulX and fixed private intermediate storage. |
-| argon2 0.6.0 | RustCrypto/password-hashes, MIT OR Apache-2.0 | Borrowed complete operation storage and one prelocked worker per lane; original parallel scheduler and AVX2 dispatch retained. |
-| blake2 0.11.0 | RustCrypto/hashes, MIT OR Apache-2.0 | Inline compression/message scratch, borrowed vector operations and lazy buffered output; ordinary APIs preserved. |
-| base64ct 1.8.3 | RustCrypto/formats, MIT OR Apache-2.0 | Borrowed remainder scratch for private token encoding; shared original alphabet/padding, safe UTF-8 view, ordinary APIs preserved. |
+| [`pqkeep-hmac`](https://crates.io/crates/pqkeep-hmac) 0.13.0 | RustCrypto/MACs, MIT OR Apache-2.0 | In-place rekey/finalize using caller-provided scratch; zeroize opad on Drop and keyed state on explicit wipe. Existing API preserved. |
+| [`pqkeep-hkdf`](https://crates.io/crates/pqkeep-hkdf) 0.13.0 | RustCrypto/KDFs, MIT OR Apache-2.0 | Allocation-free first HKDF block over caller-owned HMAC/PRK/output. Same extract/expand steps; no hidden PRK or cloned keyed state. Existing API preserved. |
+| [`pqkeep-region`](https://crates.io/crates/pqkeep-region) 4.0.1 | darfink/region-rs, MIT | Safe current-process Windows working-set capacity request before VirtualLock. No token, account, privilege or machine-policy changes; errors are propagated. Existing lock API preserved. |
+| [`pqkeep-ml-kem`](https://crates.io/crates/pqkeep-ml-kem) 0.3.4 | RustCrypto/KEMs, Apache-2.0 OR MIT | Borrowed keygen and complete PKE operation workspaces, prelockable payloads, direct codecs/transforms and protected hash/XOF state; preserve legacy APIs and algorithms. |
+| [`pqkeep-module-lattice`](https://crates.io/crates/pqkeep-module-lattice) 0.2.4 | RustCrypto/KEMs, Apache-2.0 OR MIT | Borrowed codec destinations; shared original packing loops with scalar little-endian accesses instead of private conversion arrays. |
+| [`pqkeep-ml-dsa`](https://crates.io/crates/pqkeep-ml-dsa) 0.1.2 | RustCrypto/signatures, Apache-2.0 OR MIT | Borrowed keygen/sign/verification workspaces; fixed private payloads prelocked by Root; existing arithmetic and hedged randomness preserved. |
+| [`pqkeep-sha3`](https://crates.io/crates/pqkeep-sha3) 0.12.0 / [`pqkeep-shake`](https://crates.io/crates/pqkeep-shake) 0.1.0 | RustCrypto/hashes / sponges, MIT OR Apache-2.0 | Opt-in inline permutation scratch; borrowed XOF reader finalization and explicit wipe. |
+| [`pqkeep-keccak`](https://crates.io/crates/pqkeep-keccak) 0.2.2 | RustCrypto/sponges, MIT OR Apache-2.0 | Existing portable permutation with borrowed five-lane scratch. Ordinary backend dispatch preserved. |
+| [`pqkeep-sponge-cursor`](https://crates.io/crates/pqkeep-sponge-cursor) 0.1.0 | RustCrypto/sponges, MIT OR Apache-2.0 | Captured permutation closure; direct scalar byte accesses replace private arrays and three inherited pointer casts. |
+| [`pqkeep-aes`](https://crates.io/crates/pqkeep-aes) 0.9.2 | RustCrypto/block-ciphers, MIT OR Apache-2.0 | Borrowed AES-256 fixsliced key schedule, rounds and native-width batch scratch; ordinary hardware dispatch preserved. |
+| [`pqkeep-aes-gcm`](https://crates.io/crates/pqkeep-aes-gcm) 0.11.1 | RustCrypto/AEADs, MIT OR Apache-2.0 | Fixed protected AES-256/GCM workspace, original CTR32BE counters and authenticate-before-decrypt contract. |
+| [`pqkeep-ghash`](https://crates.io/crates/pqkeep-ghash) 0.6.0 / [`pqkeep-polyval`](https://crates.io/crates/pqkeep-polyval) 0.7.3 | RustCrypto/universal-hashes, MIT OR Apache-2.0 | Borrowed portable multiplication/reduction, GHASH reverse/mulX and fixed private intermediate storage. |
+| [`pqkeep-argon2`](https://crates.io/crates/pqkeep-argon2) 0.6.0 | RustCrypto/password-hashes, MIT OR Apache-2.0 | Borrowed complete operation storage and one prelocked worker per lane; original parallel scheduler and AVX2 dispatch retained. |
+| [`pqkeep-blake2`](https://crates.io/crates/pqkeep-blake2) 0.11.0 | RustCrypto/hashes, MIT OR Apache-2.0 | Inline compression/message scratch, borrowed vector operations and lazy buffered output; ordinary APIs preserved. |
+| [`pqkeep-base64ct`](https://crates.io/crates/pqkeep-base64ct) 1.8.3 | RustCrypto/formats, MIT OR Apache-2.0 | Borrowed remainder scratch for private token encoding; shared original alphabet/padding, safe UTF-8 view, ordinary APIs preserved. |
 
 DE: Der Token-Einstieg leiht exakt sieben vorab gesperrte SecretBytes an Base64.
 Quelldaten und Ausgabe sind ebenfalls gesperrt. Löschen erfolgt vor Unlock/Free,
@@ -159,13 +164,13 @@ verify both original copies identical before extraction. No native BSD test clai
   ordinary algorithms and diagnostics. Private positions discarded before retention.
   DE/EN: SliceRead and iterative IgnoredAny scratch are bounded by input length,
   not recursion128. Extended numeric modes and disabled recursion limits are refused.
-- Hyper1.12.0: opt-in host-owned protected read/split/trailer buffers; retain existing
+- [`pqkeep-hyper`](https://crates.io/crates/pqkeep-hyper) 1.12.0: opt-in host-owned protected read/split/trailer buffers; retain existing
   HTTP parser and framing, sanitized trailer errors, no payload Debug. Replace the old
   unsafe benchmark length reset with explicit initialized synthetic fixture reset.
-- serde_json1.0.154: opt-in caller-locked bounded SliceRead scratch with a wipe-before-
+- [`pqkeep-serde_json`](https://crates.io/crates/pqkeep-serde_json) 1.0.154: opt-in caller-locked bounded SliceRead scratch with a wipe-before-
   release callback. No parser/escape/algorithm replacement. Extended numeric modes are
   rejected by this entry point; the ordinary upstream API stays available for public data.
-- Axum0.8.9 and hyper-util0.1.21: dependency-path bridges only, ensuring external consumers
+- [`pqkeep-axum`](https://crates.io/crates/pqkeep-axum) 0.8.9 and [`pqkeep-hyper-util`](https://crates.io/crates/pqkeep-hyper-util) 0.1.21: dependency-path bridges only, ensuring external consumers
   and the fuzz workspace also select these exact providers, not a root-only Cargo patch.
 
 DE: Originalarchive gegen Ausgangs-Cargo.lock-Prüfsummen verifiziert. Original-Lizenztexte
