@@ -86,9 +86,12 @@ Festplattenverschlüsselung nutzen.
 
 ## 2. Core-Dump-Sperre
 
-Die CLI ruft `hardening::harden_process()` früh auf, auch vor `serve`. Direkte Library-/Router-
-Aufrufer müssen ihre Prozesspolicy selbst festlegen. Ein unvollständiger Bericht erzwingt
-derzeit keinen Abbruch; die Ausgabe erfolgt mit `--verbose` (Audit A8).
+Die CLI ruft `hardening::harden_process()` früh auf, auch vor `serve`. Unter Linux prüft sie
+anschließend die gesetzten Core-Limits und Dumpability durch erneute Abfragen. Scheitern
+Setzen oder Abfragen oder fehlt die Bestätigung, bricht sie vor der Verarbeitung von
+Argumenten, Dialogen und Passworteingaben ab. `observe_process()` liest die aktuelle Policy,
+ohne sie zu ändern. Direkte Library-/Router-Aufrufer legen ihre Prozesspolicy selbst fest
+(Audit A8); die Windows-Grenzen bleiben gesondert beschrieben.
 
 - **Linux:** `RLIMIT_CORE` = 0 (keine Core-Dateien) und `PR_SET_DUMPABLE` = 0. Letzteres verhindert
   zusätzlich, dass andere Prozesse desselben Benutzers ohne root-Rechte den Speicher per `ptrace`
