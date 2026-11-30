@@ -24,10 +24,18 @@ without a console window). Both Windows programs pass the hardening check; packa
 **Windows signing (SignPath):** only after approval by the SignPath Foundation – add the signing
 step before packaging, credentials only as secrets of the `release` environment.
 
-**Artifacts and manifest:** a release consists of exactly five user
-artifacts, each with its own CycloneDX SBOM (file names: see the table above): Linux AMD64 and
-ARM64 archives, the Windows ZIP, and Debian packages for amd64 and arm64. `SHA256SUMS` covers
-all ten files; the five artifacts and `SHA256SUMS` each get a Sigstore bundle, and every
+**Artifacts and manifest:** a release consists of exactly five user artifacts, each with its own
+CycloneDX SBOM:
+
+| Artifact | File | SBOM |
+|---|---|---|
+| Linux AMD64 | `pqkeep-<version>-x86_64-unknown-linux-gnu.tar.gz` | `…-x86_64-unknown-linux-gnu.cdx.json` |
+| Linux ARM64 | `pqkeep-<version>-aarch64-unknown-linux-gnu.tar.gz` | `…-aarch64-unknown-linux-gnu.cdx.json` |
+| Windows | `pqkeep-<version>-x86_64-pc-windows-msvc.zip` | `…-x86_64-pc-windows-msvc.cdx.json` |
+| Debian amd64 | `pqkeep-<version>-amd64.deb` | `pqkeep-<version>-amd64.deb.cdx.json` |
+| Debian arm64 | `pqkeep-<version>-arm64.deb` | `pqkeep-<version>-arm64.deb.cdx.json` |
+
+`SHA256SUMS` covers all ten files; the five artifacts and `SHA256SUMS` each get a Sigstore bundle, and every
 artifact gets a build provenance and a CycloneDX attestation; the provenance is also attached as
 `pqkeep-<version>.intoto.jsonl` (Sigstore bundle, verifiable offline with
 `gh attestation verify <file> --bundle …`; the "verification" job checks it against every artifact). `scripts/release_manifest.py`
