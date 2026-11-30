@@ -6,6 +6,11 @@ German release notes: see `docs/releases/`.
 
 ## [Unreleased]
 
+- **Factor-file creation** (#147): preserve an existing temporary file when exclusive creation
+  fails. Error cleanup now starts only after this operation successfully creates its own file.
+  DE: **Faktordatei-Erzeugung** (#147): Eine vorhandene temporäre Datei bleibt erhalten, wenn
+  exklusives Anlegen scheitert. Fehlerbereinigung beginnt erst nach erfolgreichem eigenem Anlegen.
+
 - DE: **Reste abgebrochener Läufe** (#338): Nach einem erfolgreichen Ver- oder Entschlüsseln meldet
   PQKeep ältere temporäre Reste neben dem Ziel (z. B. nach Absturz oder Stromausfall) und entfernt sie
   nach Rückfrage (Vorauswahl Nein); mit `--batch` nur ein Hinweis, im Kontextmenü als Dialog.
