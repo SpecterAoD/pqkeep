@@ -24,8 +24,8 @@ enthält Dateien, Ordner, Dateibytes. Die Reihenfolge entspricht dem Archiv. Lee
 Dateien werden unterschieden.
 
 **Geprüfte Containerintegrität bedeutet keine Absenderidentität.** Jeder mit einem öffentlichen
-Empfängerschlüssel kann einen gültigen Container erstellen. Absender-Signaturen bleiben #44;
-die Liste ersetzt weder Signaturprüfung noch Backup-Manifest oder Restore-Probe.
+Empfängerschlüssel kann einen gültigen Container erstellen. Absender-Signaturen gibt es seit Format v3 (#44, [V3_SIGNED.md](../reference/V3_SIGNED.md));
+die Liste zeigt keine Identität und ersetzt weder Signaturprüfung noch Backup-Manifest oder Restore-Probe.
 
 Alle Blöcke, Inhaltsprüfsummen, Pfade, Konflikte, Eintragszahl, Archivende und STREAM-Ende werden
 geprüft, bevor die Bibliothek ein Ergebnis liefert und die CLI Namen ausgibt. Bei falschem Zugang,
@@ -38,7 +38,8 @@ zeigt dann den Übertragungsfehler. Es wird kein zweites JSON-Objekt angehängt.
 
 ### Grenzen und Kompatibilität
 
-- Nur vorhandene v1/v2-Datei-/Verzeichniscontainer. Keine Formatmigration, kein neuer Stream-Typ.
+- Datei-/Verzeichniscontainer aller Formate v1–v4; Stromcontainer (v4, `encrypt --stdin`) haben keine
+  Einträge, die Liste zeigt dort nur die Bytezahl. Keine Formatmigration.
 - Listengrenzen: **10.000 Einträge und 16 MiB summierte UTF-8-Pfadbytes**, zusätzlich zu bestehenden
   Pfadregeln. Bei Überschreitung Fehler, kein Abschneiden oder Disk-Fallback. `check`/`decrypt`
   behalten ihre bisherigen Grenzen und können größere gültige Archive weiter prüfen/entpacken.

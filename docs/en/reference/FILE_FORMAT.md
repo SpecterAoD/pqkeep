@@ -102,7 +102,7 @@ after power loss) only **full-disk encryption** (LUKS, BitLocker) helps ([audit]
 
 ## Archive listing (#117)
 
-Listing reuses current v1/v2 formats and full checks without extraction. Listing-only caps
+Listing reuses the existing parsers of all formats (v1–v4) and full checks without extraction. Listing-only caps
 (10,000 entries/16MiB path bytes) do not change formats or check/decrypt limits. Verified metadata
 is buffered within caps; constant payload buffers do not imply constant total RAM for path lists.
 See / siehe [LIST.md](../user/LIST.md).

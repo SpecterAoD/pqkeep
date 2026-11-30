@@ -164,7 +164,7 @@ sehen nur „signiert, Absender verborgen“; wer entschlüsseln kann, prüft de
 
 ---
 
-`pqkeep list` verwendet unveränderte v1/v2-Parser und prüft vollständig, ohne zu extrahieren.
+`pqkeep list` verwendet die vorhandenen Parser aller Formate (v1–v4) und prüft vollständig, ohne zu extrahieren.
 Die zusätzlichen Listengrenzen (10.000 Einträge/16MiB Pfadbytes) verändern das Dateiformat und die
 bestehenden check/decrypt-Grenzen nicht. Geprüfte Metadaten werden begrenzt im RAM gesammelt;
 die Aussage über konstante Inhaltspuffer ist keine konstante Gesamt-RAM-Garantie für Pfadlisten.
