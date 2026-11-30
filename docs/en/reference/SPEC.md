@@ -200,15 +200,6 @@ All published artefacts (release, beta, release candidate) must be signed and ve
 - **Verification instructions** (bilingual in the README): `gh attestation verify <file> --repo <owner>/<repo>`, `cosign verify-blob ...`, `sha256sum -c SHA256SUMS`, checking the Authenticode signature on Windows.
 - **Tests:** Dry run of the release workflow with a beta tag; a verification job downloads the created artefacts and checks attestation, signature and checksum automatically.
 
-## 5c. Licence & open-source purity
-
-- **Licence (fixed):** **Apache License 2.0** (OSI-approved, contains a patent clause, suitable for cryptography). File `LICENSE` (full text) and `NOTICE` in the repo root, `license = "Apache-2.0"` in `Cargo.toml`. All dependencies must be compatible with Apache-2.0 (allowlist in `deny.toml`, e.g. Apache-2.0, MIT, BSD-2/3-Clause, ISC, Unicode-3.0; GPL/AGPL dependencies are excluded).
-- **Exception (approved 2026-11-07):** The EFF word lists (data, not software) are licensed under **CC BY 4.0** (not an OSI licence). They are shipped as data files under `data/wordlists/` with attribution in `NOTICE`. All other word lists are under OSI licences (MIT, BSD-3-Clause). Lists with "non-commercial" clauses (e.g. CC BY-NC) remain excluded.
-- **No proprietary code:** Neither in own code nor in dependencies, vendor directories, binary blobs or embedded resources. No precompiled binaries in the repo. **Exception (v2.13):** own documentation images below `docs/images/` (PNG, JPEG, WebP, at most 500 KB per file), licensed like the project.
-- **Automatic check:** `cargo deny` with a licence allowlist (only OSI-approved, compatible licences), ban on unknown registries/Git sources and check for crates without a licence. Additionally a check that no binary files are committed (except the images below `docs/images/`, whose extension, size and file signature are checked).
-- **Contributions:** `CONTRIBUTING.md` (DE/EN) stating that submitted code is under the same licence and must not contain proprietary code.
-- **Documentation:** Licence and code signing notice in the bilingual README.
-
 ## 5b. Further security measures
 
 - **Passphrase normalisation:** Unicode **NFKC** before derivation, otherwise the same passphrase could lead to different keys on Windows and Linux.
@@ -224,6 +215,15 @@ All published artefacts (release, beta, release candidate) must be signed and ve
 - **API additionally:** Optional TLS (rustls) with modern cipher suites, token stored only as a hash, lockout after repeated failed attempts, security headers, no CORS by default.
 - **Backup and rotation:** Docs on backing up containers, key rotation and expiry. Note: secure deletion on SSDs is unreliable, therefore encryption instead of deletion as the protection principle.
 - **Optionally evaluate:** Hybrid schemes (e.g. X25519 + ML-KEM) for the transition period, with the decision documented.
+
+## 5c. Licence & open-source purity
+
+- **Licence (fixed):** **Apache License 2.0** (OSI-approved, contains a patent clause, suitable for cryptography). File `LICENSE` (full text) and `NOTICE` in the repo root, `license = "Apache-2.0"` in `Cargo.toml`. All dependencies must be compatible with Apache-2.0 (allowlist in `deny.toml`, e.g. Apache-2.0, MIT, BSD-2/3-Clause, ISC, Unicode-3.0; GPL/AGPL dependencies are excluded).
+- **Exception (approved 2026-11-07):** The EFF word lists (data, not software) are licensed under **CC BY 4.0** (not an OSI licence). They are shipped as data files under `data/wordlists/` with attribution in `NOTICE`. All other word lists are under OSI licences (MIT, BSD-3-Clause). Lists with "non-commercial" clauses (e.g. CC BY-NC) remain excluded.
+- **No proprietary code:** Neither in own code nor in dependencies, vendor directories, binary blobs or embedded resources. No precompiled binaries in the repo. **Exception (v2.13):** own documentation images below `docs/images/` (PNG, JPEG, WebP, at most 500 KB per file), licensed like the project.
+- **Automatic check:** `cargo deny` with a licence allowlist (only OSI-approved, compatible licences), ban on unknown registries/Git sources and check for crates without a licence. Additionally a check that no binary files are committed (except the images below `docs/images/`, whose extension, size and file signature are checked).
+- **Contributions:** `CONTRIBUTING.md` (DE/EN) stating that submitted code is under the same licence and must not contain proprietary code.
+- **Documentation:** Licence and code signing notice in the bilingual README.
 
 ## 6. Directory structure (proposal)
 
@@ -305,46 +305,6 @@ Each step is completed only after a green `cargo test` and approval. At most 300
 
 ### Step 7: Final review
 - Task: security self-review (checklist: secrets in logs/errors, `unwrap`/`expect` in production paths, panics, parameter limits, dependency tree, measures from 5b implemented), `cargo audit`/`deny` without open findings, publish the first signed beta (`v0.1.0-beta.1`) and reproduce the verification according to the instructions.
-
-## 9. Planned updates (after `v0.1.0-beta.1`)
-
-Each update is its own step with plan, approval, tests and Definition of Done. Order by dependencies.
-
-### U1: Digital signatures (ML-DSA-87)
-- Sign a file with one's own private ML-DSA key; detached signature file (`<file>.pqsig`) with format version, algorithm, key ID of the signer, SHA3-512 of the file, timestamp, context string and signature. Large files are hashed streaming (not loaded into memory). Format: `docs/en/reference/SIGNATURE_FORMAT.md` (v1, ML-DSA-87 only; file name not signed; timestamp is a claim of the signer).
-- Verify with the public key: output clearly `[VERIFIED]` or `[INVALID]` (exit code 0 or ≠ 0); display of the signer's key ID/fingerprint.
-- **Honest assessment:** The signature proves that the file is unchanged and was signed by the holder of the private key. Who that holder is must be confirmed via the fingerprint through a second channel. It is **not** a qualified electronic signature under eIDAS (that would require a qualified certificate and a trust service provider); it is therefore not "legally binding" in the legal sense.
-- Extension for `.pqkf`: optional sender signature in the container (replaces the earlier entry "optional ML-DSA signature of the sender").
-  - EN: Implemented (#44) as format v3 ([V3_SIGNED.md](V3_SIGNED.md)): `pqkeep encrypt --sign-with <key>` (optional `--sign-factor-file`), `decrypt`/`check` always verify and name the sender, `--signer <pub>` requires a specific sender (else exit code 7, no output); `inspect` shows the sender unverified. Menu and context menu offer the signature since #287; the REST API does not (no file encryption there).
-
-### U2: Multiple recipients (multi-recipient container)
-- One random AES-256-GCM file key (as before); in the header one entry per recipient (ML-KEM encapsulation, default ML-KEM-1024, recipient ID, wrapped key). Each recipient opens with their own private key; no shared password.
-- Limits: maximum number of recipients (e.g. 64), new `format_version` with downgrade protection, tests for every recipient, wrong/missing recipients, manipulated entries.
-- Decision in the plan: recipient IDs visible (quickly finding one's own entry) or hidden (trial decryption, more privacy). Draft together with U0: [V2_DRAFT.md](V2_DRAFT.md) (proposal: visible). Optional anonymous recipients as an exception: U5 (#316).
-  - Implemented in the core (#46) and on the command line (#47): repeated `--to` (up to 64, any ML-KEM level), optionally with an own passphrase (`--with-passphrase`, also with a factor file); a single recipient stays v1. Menu and context menu ask "another?" after each confirmed recipient; only the menu offers the additional own passphrase.
-
-### U3: Setup wizard (console)
-- On first start a coloured, interactive console wizard (terminal UI crates, chosen in the plan): 1. secure master passphrase (rules from 3.3, Argon2id), 2. own key pair ML-KEM-1024 (encryption) and ML-DSA-87 (signatures), 3. optionally register the context menu (U4), 4. introduction and emergency backup (copy of the key files to a chosen location, notes on safe storage, test restore).
-- Storage in the user profile (Linux `~/.local/share/pqkeep`, Windows `%APPDATA%\PQKeep`), permissions as in section 4. Can be run again (`pqkeep setup`), never overwrites without confirmation.
-
-### U4: Context menu (right-click) with passphrase dialog
-- Actions "Secure with PQC" / "Decrypt PQC" (later "Sign"/"Verify") in the file manager. Registration only at user level, without administrator rights, fully reversible: Windows `HKCU\Software\Classes\…\shell`; Linux Nemo actions (Cinnamon/Mint), Nautilus scripts, Dolphin service menus, Thunar actions (`uca.xml`, Xfce).
-- Without a terminal a small input window for the passphrase opens. **Deviation from section 1 ("GUI is a non-goal"):** only this dialog, no application interface; implementation decided in the plan (e.g. existing system tools such as `zenity`/`kdialog` on Linux or a minimal native dialog on Windows). The passphrase is passed only via pipe/memory, never via arguments or environment variables.
-
-### U5: Privacy and metadata (optional, configurable)
-All features are **optional and off by default**; without an option formats and output stay unchanged (principle D3: a new format only when an option needs it; older versions report "unsupported", never silently). Configuration: per-call options, the `--privacy high` level sets the privacy options together, menu and context menu offer this level only, persistent defaults via profile/setup (#136, #48–#50) – no separate configuration file.
-- **Random outer file names** (`--random-name`, #315): the `.pqkf` name reveals nothing about the content; the original name is stored encrypted in the archive and restored when decrypting. No format change. **Implemented** (CLI `--random-name`/`--privacy high`, `decrypt --original-name` or automatic, menu; context menu decrypts; details [FILE_FORMAT.md](FILE_FORMAT.md)).
-- **Format draft v4** for padding, anonymous recipients, hidden sender and stream mode (#83): [V4_DRAFT.md](V4_DRAFT.md) (decisions P1–P9). Steps 1 (core: option bits, key commitment, trailer, content "stream"), 2 (`encrypt --stdin`, #83) and 3 (padding `--pad`) implemented; step 4 (anonymous recipients, **D1 exception**) implemented as **experimental** (#340); step 5 (hidden sender) and step 6 (complete `--privacy high`) implemented.
-- **Padding** (`--pad`, #316): hides the exact file size with authenticated fill bytes (proposal PADMÉ, at most ~12 % overhead).
-- **Anonymous recipients** (`--anonymous-recipients`, #316): slots without recipient ID, opened by trial decapsulation; **optional exception to D1** (visible IDs stay the default); **experimental** (#340), part of "privacy high" (ML-KEM-1024 only, warning, deselectable).
-- **Hidden sender** (`--hide-sender`, #316, implemented): sender key and signature (U1) in the encrypted part (format v4, bit `HIDDEN_SENDER`); verifiable by recipients only, key commitment kept; "privacy high" hides the sender when signing.
-- **Encrypted timestamps** (`--keep-times`, #123): modification time encrypted in the archive entry and set when decrypting (deviation from section 4a only with this option).
-- **Encrypted extended attributes** (`--keep-xattr`, #123): `user.*` only by default; never automatically restore `security.*` (e.g. capabilities), `trusted.*`, `system.*`/ACLs or SELinux labels; never owners or setuid/setgid; size and count limits; Windows as a separate step.
-- **Order:** #315 → format draft #316 together with #83 and **before #98** → archive extension (timestamps/attributes) in the backup epic (#123, #113); concept aligned with the vault index (#263). Every step with its own plan, format draft, tests and attack catalogue cases.
-
-### Further updates
-- Mirror mode for folders (structure preserved, files encrypted separately).
-- Diceware generator with an own or public-domain word list (DE/EN), no CC BY list (section 5c).
 
 ## 8. Definition of Done (per step)
 
@@ -541,3 +501,43 @@ without private return values. No private sponge conversion arrays or new unsafe
 casts. This protected mode may lose ARM SHA3 acceleration. KEM PKE also uses complete
 borrowed prelocked operation storage, including confidential recomputed candidate
 ciphertext. Native acceptance and DSA/AES/Argon2 proofs stay open; no full R6 closure.
+
+## 9. Planned updates (after `v0.1.0-beta.1`)
+
+Each update is its own step with plan, approval, tests and Definition of Done. Order by dependencies.
+
+### U1: Digital signatures (ML-DSA-87)
+- Sign a file with one's own private ML-DSA key; detached signature file (`<file>.pqsig`) with format version, algorithm, key ID of the signer, SHA3-512 of the file, timestamp, context string and signature. Large files are hashed streaming (not loaded into memory). Format: `docs/en/reference/SIGNATURE_FORMAT.md` (v1, ML-DSA-87 only; file name not signed; timestamp is a claim of the signer).
+- Verify with the public key: output clearly `[VERIFIED]` or `[INVALID]` (exit code 0 or ≠ 0); display of the signer's key ID/fingerprint.
+- **Honest assessment:** The signature proves that the file is unchanged and was signed by the holder of the private key. Who that holder is must be confirmed via the fingerprint through a second channel. It is **not** a qualified electronic signature under eIDAS (that would require a qualified certificate and a trust service provider); it is therefore not "legally binding" in the legal sense.
+- Extension for `.pqkf`: optional sender signature in the container (replaces the earlier entry "optional ML-DSA signature of the sender").
+  - EN: Implemented (#44) as format v3 ([V3_SIGNED.md](V3_SIGNED.md)): `pqkeep encrypt --sign-with <key>` (optional `--sign-factor-file`), `decrypt`/`check` always verify and name the sender, `--signer <pub>` requires a specific sender (else exit code 7, no output); `inspect` shows the sender unverified. Menu and context menu offer the signature since #287; the REST API does not (no file encryption there).
+
+### U2: Multiple recipients (multi-recipient container)
+- One random AES-256-GCM file key (as before); in the header one entry per recipient (ML-KEM encapsulation, default ML-KEM-1024, recipient ID, wrapped key). Each recipient opens with their own private key; no shared password.
+- Limits: maximum number of recipients (e.g. 64), new `format_version` with downgrade protection, tests for every recipient, wrong/missing recipients, manipulated entries.
+- Decision in the plan: recipient IDs visible (quickly finding one's own entry) or hidden (trial decryption, more privacy). Draft together with U0: [V2_DRAFT.md](V2_DRAFT.md) (proposal: visible). Optional anonymous recipients as an exception: U5 (#316).
+  - Implemented in the core (#46) and on the command line (#47): repeated `--to` (up to 64, any ML-KEM level), optionally with an own passphrase (`--with-passphrase`, also with a factor file); a single recipient stays v1. Menu and context menu ask "another?" after each confirmed recipient; only the menu offers the additional own passphrase.
+
+### U3: Setup wizard (console)
+- On first start a coloured, interactive console wizard (terminal UI crates, chosen in the plan): 1. secure master passphrase (rules from 3.3, Argon2id), 2. own key pair ML-KEM-1024 (encryption) and ML-DSA-87 (signatures), 3. optionally register the context menu (U4), 4. introduction and emergency backup (copy of the key files to a chosen location, notes on safe storage, test restore).
+- Storage in the user profile (Linux `~/.local/share/pqkeep`, Windows `%APPDATA%\PQKeep`), permissions as in section 4. Can be run again (`pqkeep setup`), never overwrites without confirmation.
+
+### U4: Context menu (right-click) with passphrase dialog
+- Actions "Secure with PQC" / "Decrypt PQC" (later "Sign"/"Verify") in the file manager. Registration only at user level, without administrator rights, fully reversible: Windows `HKCU\Software\Classes\…\shell`; Linux Nemo actions (Cinnamon/Mint), Nautilus scripts, Dolphin service menus, Thunar actions (`uca.xml`, Xfce).
+- Without a terminal a small input window for the passphrase opens. **Deviation from section 1 ("GUI is a non-goal"):** only this dialog, no application interface; implementation decided in the plan (e.g. existing system tools such as `zenity`/`kdialog` on Linux or a minimal native dialog on Windows). The passphrase is passed only via pipe/memory, never via arguments or environment variables.
+
+### U5: Privacy and metadata (optional, configurable)
+All features are **optional and off by default**; without an option formats and output stay unchanged (principle D3: a new format only when an option needs it; older versions report "unsupported", never silently). Configuration: per-call options, the `--privacy high` level sets the privacy options together, menu and context menu offer this level only, persistent defaults via profile/setup (#136, #48–#50) – no separate configuration file.
+- **Random outer file names** (`--random-name`, #315): the `.pqkf` name reveals nothing about the content; the original name is stored encrypted in the archive and restored when decrypting. No format change. **Implemented** (CLI `--random-name`/`--privacy high`, `decrypt --original-name` or automatic, menu; context menu decrypts; details [FILE_FORMAT.md](FILE_FORMAT.md)).
+- **Format draft v4** for padding, anonymous recipients, hidden sender and stream mode (#83): [V4_DRAFT.md](V4_DRAFT.md) (decisions P1–P9). Steps 1 (core: option bits, key commitment, trailer, content "stream"), 2 (`encrypt --stdin`, #83) and 3 (padding `--pad`) implemented; step 4 (anonymous recipients, **D1 exception**) implemented as **experimental** (#340); step 5 (hidden sender) and step 6 (complete `--privacy high`) implemented.
+- **Padding** (`--pad`, #316): hides the exact file size with authenticated fill bytes (proposal PADMÉ, at most ~12 % overhead).
+- **Anonymous recipients** (`--anonymous-recipients`, #316): slots without recipient ID, opened by trial decapsulation; **optional exception to D1** (visible IDs stay the default); **experimental** (#340), part of "privacy high" (ML-KEM-1024 only, warning, deselectable).
+- **Hidden sender** (`--hide-sender`, #316, implemented): sender key and signature (U1) in the encrypted part (format v4, bit `HIDDEN_SENDER`); verifiable by recipients only, key commitment kept; "privacy high" hides the sender when signing.
+- **Encrypted timestamps** (`--keep-times`, #123): modification time encrypted in the archive entry and set when decrypting (deviation from section 4a only with this option).
+- **Encrypted extended attributes** (`--keep-xattr`, #123): `user.*` only by default; never automatically restore `security.*` (e.g. capabilities), `trusted.*`, `system.*`/ACLs or SELinux labels; never owners or setuid/setgid; size and count limits; Windows as a separate step.
+- **Order:** #315 → format draft #316 together with #83 and **before #98** → archive extension (timestamps/attributes) in the backup epic (#123, #113); concept aligned with the vault index (#263). Every step with its own plan, format draft, tests and attack catalogue cases.
+
+### Further updates
+- Mirror mode for folders (structure preserved, files encrypted separately).
+- Diceware generator with an own or public-domain word list (DE/EN), no CC BY list (section 5c).
