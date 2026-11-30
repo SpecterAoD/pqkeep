@@ -95,6 +95,6 @@ through the real code paths, it scans the process memory (Linux: `/proc/self/sma
 16-byte patterns of the seed, key, passphrase and derived secrets, while the objects live and after they are dropped.
 Hits in locked pages are allowed, hits anywhere else fail the test. The patterns are only held inverted so that they
 never appear in memory themselves, and a deliberate heap copy is the positive control. Not judged: the stack of the
-test thread, values that exist only during the operation, kernel copies, swap and dumps.
+test thread, patterns that span two memory regions, values that exist only during the operation, kernel copies, swap and dumps.
 
 The working notes of the secret-lifetime audit (#147: workspaces, owners, borrowed codecs) are kept in the [archive](../security/archive/MEMORY_HARDENING_147_NOTES.md).

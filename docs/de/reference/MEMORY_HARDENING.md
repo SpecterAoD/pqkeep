@@ -154,6 +154,6 @@ Working-Set-Bit `Locked`, Scanner in `pqkeep-platform` hinter dem Feature `resid
 Schlüssel, Passphrase und abgeleiteten Geheimnissen, solange die Objekte leben und nach dem Freigeben. Treffer in
 gesperrten Seiten sind erlaubt, Treffer anderswo lassen den Test fehlschlagen. Die Muster liegen nur invertiert vor,
 damit sie selbst nicht im Speicher stehen; eine absichtliche Heap-Kopie dient als Positivkontrolle. Nicht bewertet:
-der Stack des Testthreads, Werte, die nur während der Operation existieren, Kopien im Kernel, Auslagerung und Dumps.
+der Stack des Testthreads, Muster über zwei Speicherbereiche hinweg, Werte, die nur während der Operation existieren, Kopien im Kernel, Auslagerung und Dumps.
 
 Die Arbeitsnotizen des Secret-Lebensdauer-Audits (#147: Arbeitsbereiche, Owner, geliehene Codecs) liegen im [Archiv](../../en/security/archive/MEMORY_HARDENING_147_NOTES.md).

@@ -141,6 +141,21 @@ fn no_secret_outside_locked_memory() {
     );
     drop(control);
 
+    // DE: Zweite Kontrolle: Kopien, die Seitengrenzen überspannen (Schrittweite 4093 teilt 4096 nicht).
+    // EN: Second control: copies spanning page boundaries (stride 4093 does not divide 4096).
+    let spanning = [0x5Du8; PATTERN];
+    let mut block = std::hint::black_box(vec![0u8; 1 << 20]);
+    let copies = block.len() / 4093 - 1;
+    for k in 0..copies {
+        block[k * 4093..k * 4093 + PATTERN].copy_from_slice(&spanning);
+    }
+    let found = scan(&[&inverted(&spanning)])[0].open;
+    assert!(
+        found >= copies,
+        "scanner missed copies spanning page boundaries: {found} of {copies}"
+    );
+    drop(std::hint::black_box(block));
+
     let mut findings = Vec::new();
     for make in [kem_case, dsa_case, aead_case, kdf_case] {
         let case = make();
