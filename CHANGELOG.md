@@ -6,6 +6,12 @@ German release notes: see `docs/releases/`.
 
 ## [Unreleased]
 
+- **Random-name protection** (#147): lock entropy, encoding state and name bytes before
+  private filling; `random_name()` returns fallible ConfidentialText. Propagate target
+  metadata errors instead of treating every error as a free name.
+  DE: **Zufallsnamenschutz** (#147): Entropie, Kodierzustand und Namensbytes vor Befüllung
+  sperren; fallibler ConfidentialText-Rückgabewert. Ziel-Metadatenfehler weitergeben.
+
 - **Factor-file creation** (#147): preserve an existing temporary file when exclusive creation
   fails. Error cleanup now starts only after this operation successfully creates its own file.
   DE: **Faktordatei-Erzeugung** (#147): Eine vorhandene temporäre Datei bleibt erhalten, wenn
