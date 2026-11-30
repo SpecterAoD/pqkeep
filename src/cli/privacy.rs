@@ -272,27 +272,9 @@ pub fn context_out(
     Ok((super::context::out_arg(default.as_deref(), lang)?, None))
 }
 
-/// DE: Entschlüsselt unter dem Originalnamen neben der Quelle; `--rename` wählt einen freien Namen.
-/// EN: Decrypts under the original name next to the source; `--rename` picks a free name.
-pub fn decrypt_original(
-    m: &ArgMatches,
-    src: &Path,
-    unlock: &Unlock<'_>,
-    expected: Option<&PublicKeyFile>,
-) -> (Option<PathBuf>, pqkeep::Result<Report>) {
-    let rename = m.get_flag("rename");
-    let choose = |p: &Path| {
-        if rename {
-            free_target(p)
-        } else {
-            Some(p.to_path_buf())
-        }
-    };
-    match files::decrypt_original(src, &dir_of(src), unlock, expected, &choose) {
-        Ok((out, report)) => (Some(out), Ok(report)),
-        Err(e) => (None, Err(e)),
-    }
-}
+#[path = "privacy_original.rs"]
+mod original;
+pub(super) use original::decrypt_original;
 
 #[cfg(test)]
 #[path = "privacy_tests.rs"]

@@ -6,6 +6,29 @@ German release notes: see `docs/releases/`.
 
 ## [Unreleased]
 
+- DE: #147 (gemeinsamer Draft): gesperrte native Ausgabe-/Identitaetspuffer und
+  Linux-Publish-Adapter; fehlendes atomares No-replace bricht ab, statt nach einer
+  rennenden Existenzpruefung ein Ziel zu ersetzen. Plattform-Gesamtabnahme offen.
+  EN: #147 (joint draft): protected native output/identity buffers and Linux
+  publication adapters; unsupported atomic no-replace fails instead of a racy
+  check-then-replace fallback. Full platform acceptance remains pending.
+
+- DE: **Reste abgebrochener Läufe** (#338): Nach einem erfolgreichen Ver- oder Entschlüsseln meldet
+  PQKeep ältere temporäre Reste neben dem Ziel (z. B. nach Absturz oder Stromausfall) und entfernt sie
+  nach Rückfrage (Vorauswahl Nein); mit `--batch` nur ein Hinweis, im Kontextmenü als Dialog.
+  EN: **Leftovers of aborted runs** (#338): after a successful encryption or decryption PQKeep reports
+  older temporary leftovers next to the target (e.g. after a crash or power loss) and removes them on
+  request (default no); with `--batch` only a notice, in the context menu as a dialog.
+
+- DE: **Quellen race-sicher lesen** (#338): Beim Verschlüsseln wird die Identität jeder Datei und jedes
+  Ordners festgehalten; Ordner werden über ihr Handle aufgelistet, Dateien ohne Symlink-Folgen geöffnet
+  und geprüft. Wird eine Quelle zwischendurch gegen einen Symlink getauscht oder ersetzt, bricht PQKeep ab
+  („Quelle geändert“) und schreibt nichts.
+  EN: **Race-safe reading of sources** (#338): encryption records the identity of every file and
+  directory; directories are listed via their handle, files opened without following symlinks and
+  checked. If a source is swapped for a symlink or replaced in between, PQKeep aborts ("source changed")
+  and writes nothing.
+
 ## [0.1.0-beta.7] – 2026-11-29
 
 Sixth published beta. **Not audited, not FIPS 140 validated – do not use for secrets you cannot afford to lose.**

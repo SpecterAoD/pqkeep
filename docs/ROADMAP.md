@@ -1,6 +1,6 @@
 # Fahrplan / Roadmap
 
-Details zu jedem Schritt: [`SPEC.md`](SPEC.md), Abschnitt 7. Jeder Schritt braucht Plan-Freigabe, grüne Tests und die [Checkliste](CHECKLIST.md).
+Details zu jedem Schritt: [`SPEC.md`](SPEC.md), Abschnitt 7. Jeder Schritt braucht Plan-Freigabe, grüne Tests und die Definition of Done ([SPEC](SPEC.md), Abschnitt 8).
 
 **Stand / status (29.11.2026):** Schritte 0–7 abgeschlossen, Betas [`v0.1.0-beta.1`](https://github.com/SpecterAoD/pqkeep/releases/tag/v0.1.0-beta.1) bis [`v0.1.0-beta.6`](https://github.com/SpecterAoD/pqkeep/releases/tag/v0.1.0-beta.6) veröffentlicht (`v0.1.0-beta.5` getaggt, nicht veröffentlicht), `v0.1.0-beta.7` in Vorbereitung; U0, U1 (mit Absender-Signatur in `.pqkf`, #44), U2 und U4 umgesetzt, U5 Format v4 umgesetzt (Strom #83, Füllung, anonyme Empfänger experimentell, verborgener Absender, Stufe „Privatsphäre hoch“; #316); Container-Audit #335; Datei-Races #338 (Sicherheitsbehebung GHSA-9vh5-2vch-2r68). / Steps 0–7 done, five betas published (beta.5 tagged, not released), beta.7 in preparation; U0, U1 (including the sender signature in `.pqkf`, #44), U2 and U4 implemented, U5 format v4 implemented (stream #83, padding, experimental anonymous recipients, hidden sender, level "privacy high"; #316); container audit #335; file races #338 (security fix GHSA-9vh5-2vch-2r68).
 
@@ -238,3 +238,24 @@ distinguishes local tests, the narrow Windows FFI contract and pending native
 acceptance. Verified native password helpers/full platform/host policy and
 remaining target/temp/identity/context/CLI/API confidential ownership still
 require implementation; no whole R7/R8 closure or partial Main merge.
+
+DE: P5-Laufzeitstand9fd63eb mit allen25 Checks und vier nativen Vollprotokollen
+abgenommen, einschliesslich der zuvor fehlgeschlagenen Helfer-/Empfaenger-Race.
+M3-Folgeimplementierung schuetzt native Temp-/Zielpfadbesitzer, vollstaendigen
+Ausgabezustand und Datei-/Ordner-Anlegeadapter; aktuelle Quellenabnahme separat.
+EN: Same joint Draft355/In progress; publication/cleanup/identity, target selection,
+full verified platform/helper/host and other transport rows remain required.
+See security/OUTPUT_PATH_OWNERSHIP_VALIDATION.md. No partial Main merge.
+
+DE: M3-Folgecheckpoint: echte SDK-Identitaeten/Guard-Capture und Main365-Quellschutz
+lokal integriert; Linux-Publish-/Rename-/Unlink-/namenlose Adapter ohne normale
+Pfadkonversion. Sperrfehler bleiben Fehler, No-replace ohne atomare Unterstuetzung
+bricht ab. Native/Gesamtabnahme und weitere Zeilen bleiben offen.
+EN: Same joint Draft355/In progress. Preserve newer Main366 leftover handling
+and Main368 documentation during subsequent integration; no partial Main merge.
+
+DE: Main368 lokal integriert; Windows-Rename-SDK/UTF16 und behaltenen CLI-
+Originalquellnamen vor privater Befuellung sperren. Main365-Zwischenstand mit
+allen16 Quellenpruefungen erfolgreich. Neue Gesamtabnahme laeuft separat.
+EN: Same joint Draft355/In progress; owned-branch push CI enables identical
+native head checks while Git ancestry is pending. No Main or scope closure.

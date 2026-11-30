@@ -3,7 +3,7 @@
 **DE** | [EN](#english)
 
 Für den Maintainer. Technische Grundlage: `.github/workflows/release.yml`, Anforderungen: SPEC 5a,
-Häkchenliste: [`CHECKLIST.md`](CHECKLIST.md) („Release-Checkliste“).
+Häkchenliste: [Release-Checkliste](#release-checkliste) (unten).
 
 ## Trockenlauf (ohne Veröffentlichung)
 
@@ -114,10 +114,27 @@ Vorschauen sind **nicht unabhängig geprüft** und nicht für Daten gedacht, die
 
 ---
 
+## Release-Checkliste
+
+(auch für Betas)
+
+- [ ] CI auf `main` grün (Linux und Windows), `cargo audit`/`deny` ohne offene Funde
+- [ ] Version in `Cargo.toml` und `CHANGELOG` angepasst
+- [ ] **Signierten** Git-Tag `vX.Y.Z` bzw. `vX.Y.Z-beta.N` erstellt
+- [ ] Release-Workflow lief im Environment `release` (Reviewer hat freigegeben)
+- [ ] Fünf Artefakte (Linux AMD64/ARM64, Windows, Debian amd64/arm64): je Build-Provenance- und
+      SBOM-Attestation, Sigstore-Signatur, SBOM; `SHA256SUMS` (signiert); Manifest-Job grün
+- [ ] Paketrevision in `packaging/debian/metadata.json` geprüft (neue Upstream-Version: `1`)
+- [ ] Windows-Binary mit SignPath signiert (sobald freigegeben), sonst Hinweis auf SmartScreen in den Release-Notes
+- [ ] Verifikations-Job grün (Attestation, Signatur, Prüfsumme)
+- [ ] Release-Entwurf geprüft (Assets, Notes) und von Hand veröffentlicht
+- [ ] Beta als „Pre-release“ markiert
+- [ ] Release-Notes zweisprachig, inkl. Verifikationsanleitung
+
 ## English
 
 For the maintainer. Implementation: `.github/workflows/release.yml`; requirements: SPEC 5a;
-checklist: [`CHECKLIST.md`](CHECKLIST.md).
+checklist: [release checklist](#release-checklist) (below).
 
 **Dry run:** Actions → Release → Run workflow (`main`); after build, package installation tests and
 the manifest check, approve the `release` environment when asked;
@@ -193,6 +210,22 @@ Older previews do not gain signatures retroactively. No SignPath/Authenticode; s
 origin and integrity, not an independent security audit.
 Previews are **not independently audited** and not meant for data you cannot lose.
 
+## Release checklist
+
+(also for betas)
+
+- [ ] CI on `main` green (Linux and Windows), `cargo audit`/`deny` without open findings
+- [ ] Version in `Cargo.toml` and `CHANGELOG` updated
+- [ ] **Signed** Git tag `vX.Y.Z` or `vX.Y.Z-beta.N` created
+- [ ] Release workflow ran in the `release` environment (reviewer approved)
+- [ ] Five artifacts (Linux AMD64/ARM64, Windows, Debian amd64/arm64): each with build provenance and
+      SBOM attestation, Sigstore signature and SBOM; `SHA256SUMS` (signed); manifest job green
+- [ ] Package revision in `packaging/debian/metadata.json` checked (new upstream version: `1`)
+- [ ] Windows binary signed with SignPath (once approved), otherwise a SmartScreen note in the release notes
+- [ ] Verification job green (attestation, signature, checksum)
+- [ ] Release draft checked (assets, notes) and published by hand
+- [ ] Beta marked as "Pre-release"
+- [ ] Release notes bilingual, including verification instructions
 
 ## Verifizierte Release-Kette / Verified release chain (#186)
 

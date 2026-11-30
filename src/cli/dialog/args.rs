@@ -35,6 +35,8 @@ pub enum Request<'a> {
     },
     /// DE: Ja/Nein; Ja = Exit-Code 0. EN: Yes/no; yes = exit code 0.
     Question { text: &'a str },
+    /// DE: Wie `Question`, Vorauswahl Nein. EN: Like `Question`, default no.
+    QuestionNo { text: &'a str },
     /// DE/EN: Hinweis / information.
     Info { text: &'a str },
     /// DE/EN: Warnung / warning.
@@ -98,13 +100,16 @@ fn zenity(title: &str, req: &Request<'_>) -> Vec<String> {
             pattern,
             label,
             ..
-        } => {
-            a.push("--file-selection".to_owned());
-            a.push(format!("--filename={start}/"));
-            a.push(format!("--file-filter={label} | {pattern}"));
-            a.push("--file-filter=* | *".to_owned());
-        }
+        } => a.extend([
+            q("--file-selection"),
+            format!("--filename={start}/"),
+            format!("--file-filter={label} | {pattern}"),
+            q("--file-filter=* | *"),
+        ]),
         Request::Question { text } => a.extend([q("--question"), nm(), t(text)]),
+        Request::QuestionNo { text } => {
+            a.extend([q("--question"), q("--default-cancel"), nm(), t(text)]);
+        }
         Request::Info { text } => a.extend([q("--info"), nm(), t(text)]),
         Request::Warning { text } => a.extend([q("--warning"), nm(), t(text)]),
         Request::Error { text } => a.extend([q("--error"), nm(), t(text)]),
@@ -129,19 +134,21 @@ fn zenity(title: &str, req: &Request<'_>) -> Vec<String> {
             text,
             cancel,
             steps,
-        } => {
-            a.push("--progress".to_owned());
-            if !steps {
-                a.push("--pulsate".to_owned());
-            }
-            a.push("--auto-close".to_owned());
-            if !cancel {
-                a.push("--no-cancel".to_owned());
-            }
-            a.push(t(text));
-        }
+        } => zenity_progress(&mut a, text, cancel, steps),
     }
     a
+}
+
+fn zenity_progress(a: &mut Vec<String>, text: &str, cancel: bool, steps: bool) {
+    a.push("--progress".to_owned());
+    if !steps {
+        a.push("--pulsate".to_owned());
+    }
+    a.push("--auto-close".to_owned());
+    if !cancel {
+        a.push("--no-cancel".to_owned());
+    }
+    a.push(t(text));
 }
 
 /// DE: Liste mit verborgener Index-Spalte; ausgegeben wird der Index.
@@ -195,6 +202,8 @@ fn kdialog(title: &str, req: &Request<'_>) -> Option<Vec<String>> {
             format!("{pattern}|{label}"),
         ]),
         Request::Question { text } => a.extend(owned(&["--yesno", text])),
+        // DE: Bei `--warningyesno` ist „Nein“ vorausgewählt. EN: `--warningyesno` defaults to "No".
+        Request::QuestionNo { text } => a.extend(owned(&["--warningyesno", text])),
         Request::Info { text } => a.extend(owned(&["--msgbox", text])),
         Request::Warning { text } => a.extend(owned(&["--sorry", text])),
         Request::Error { text } => a.extend(owned(&["--error", text])),

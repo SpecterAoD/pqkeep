@@ -17,7 +17,9 @@ use std::io::{Read, Write};
 use std::path::Path;
 
 use crate::crypto::{SecretBytes, rng};
-use crate::fsutil::{handle_of, open_new, publish_no_overwrite, sync_dir, temp_path};
+#[cfg(unix)]
+use crate::fsutil::sync_dir;
+use crate::fsutil::{handle_of, open_new, publish_no_overwrite, temp_path};
 use crate::{Error, Result};
 
 #[cfg(test)]
@@ -95,14 +97,14 @@ impl Factor {
         }
         let bytes = rng::secret(FACTOR_LEN)?;
         let temp = temp_path(path)?;
-        let result = write_and_publish(&temp, path, bytes.expose());
+        let result = write_and_publish(temp.expose(), path, bytes.expose());
         if result.is_err() {
             // DE: Aufräumen; Fehler hier sind zweitrangig. EN: Clean up; errors here are secondary.
             #[cfg(test)]
-            if checkpoint(&temp, Point::BeforeRemoveFile).is_err() {
+            if checkpoint(temp.expose(), Point::BeforeRemoveFile).is_err() {
                 return result;
             }
-            let _ = fs::remove_file(&temp);
+            let _ = fs::remove_file(temp.expose());
         }
         result
     }
@@ -122,7 +124,8 @@ fn write_and_publish(temp: &Path, path: &Path, data: &[u8]) -> Result<()> {
     let handle = handle_of(&file)?;
     drop(file);
     publish_no_overwrite(temp, &handle, path)?;
-    sync_dir(path);
+    #[cfg(unix)]
+    sync_dir(path)?;
     Ok(())
 }
 

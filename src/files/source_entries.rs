@@ -71,6 +71,21 @@ impl SourceEntries {
         self.0.get().used
     }
 
+    pub(super) fn attach_identity(&mut self, identity: crate::fs_identity::Identity) -> Result<()> {
+        let state = self.0.get_mut();
+        let index = state.used.checked_sub(1).ok_or(Error::Crypto)?;
+        let slot = state
+            .records
+            .expose_mut()
+            .get_mut(index)
+            .ok_or(Error::Crypto)?;
+        if slot.identity.is_some() {
+            return Err(Error::Crypto);
+        }
+        slot.identity = Some(identity);
+        Ok(())
+    }
+
     pub(super) fn push(
         &mut self,
         rel: &str,

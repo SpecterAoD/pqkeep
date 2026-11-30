@@ -96,6 +96,13 @@ impl DirectoryRead {
         Ok(())
     }
 
+    /// DE: Vor erster Ausgabe die tatsaechliche offene Identitaet vergleichen.
+    /// EN: Compare the actual open identity before the first output.
+    #[must_use]
+    pub fn matches_identity(&self, expected: &crate::SourceMetadata) -> bool {
+        !self.failed && self.file.is_some() && self.metadata.same_identity(expected)
+    }
+
     /// DE: Native `FileNamesInformation`-Bytes direkt in vollständig geliehenes Ziel.
     /// EN: Write native `FileNamesInformation` bytes directly into a complete borrowed target.
     /// # Errors

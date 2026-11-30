@@ -11,6 +11,7 @@ use std::io;
 use std::os::windows::ffi::OsStrExt;
 use std::os::windows::io::AsRawHandle;
 use std::path::Path;
+use zeroize::Zeroize;
 
 use windows_sys::Win32::Foundation::{CloseHandle, HANDLE, LocalFree};
 use windows_sys::Win32::Security::Authorization::{
@@ -23,9 +24,8 @@ use windows_sys::Win32::Security::{
     TOKEN_OWNER, TOKEN_QUERY, TokenOwner,
 };
 use windows_sys::Win32::Storage::FileSystem::{
-    BY_HANDLE_FILE_INFORMATION, CreateDirectoryW, FILE_DISPOSITION_INFO, FILE_RENAME_INFO,
-    FileDispositionInfo, FileRenameInfo, GetFileInformationByHandle, GetVolumeInformationByHandleW,
-    SetFileInformationByHandle,
+    BY_HANDLE_FILE_INFORMATION, CreateDirectoryW, FILE_DISPOSITION_INFO, FileDispositionInfo,
+    GetFileInformationByHandle, GetVolumeInformationByHandleW, SetFileInformationByHandle,
 };
 use windows_sys::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
 
@@ -80,34 +80,17 @@ pub fn rename_replace(file: &File, target: &Path) -> io::Result<()> {
 }
 
 fn rename_by_handle(file: &File, target: &Path, replace: bool) -> io::Result<()> {
+    // DE: Legacy-Adapter fuer Caller ohne Vertraulichkeitsvertrag; Root nutzt den
+    // gesperrten RenameInfo-Caller. SDK-Geometrie/FFI nur einmal implementieren.
+    // EN: Legacy non-confidential caller adapter; root uses protected RenameInfo.
+    // Keep SDK geometry/FFI in one implementation and wipe temporary buffers.
     let target = std::path::absolute(target)?;
-    let name: Vec<u16> = target.as_os_str().encode_wide().collect();
-    let name_bytes = name.len() * 2;
-    let offset = std::mem::offset_of!(FILE_RENAME_INFO, FileName);
-    let size = offset + name_bytes + 2;
-    // DE: Nullinitialisiert → RootDirectory = NULL; ReplaceIfExists folgt `replace`.
-    // EN: Zero-initialized → RootDirectory = NULL; ReplaceIfExists follows `replace`.
-    let mut buffer = vec![0u64; size.div_ceil(8)];
-    let info = buffer.as_mut_ptr().cast::<FILE_RENAME_INFO>();
-    // SAFETY: `buffer` is 8-byte aligned, zeroed and at least `size` bytes long, so the header and
-    // `name.len()` UTF-16 units after `FileName` stay inside it; the pointers derive from `buffer`.
-    unsafe {
-        (*info).Anonymous.ReplaceIfExists = replace;
-        (*info).FileNameLength = size_u32(name_bytes)?;
-        let dest = (&raw mut (*info).FileName).cast::<u16>();
-        std::ptr::copy_nonoverlapping(name.as_ptr(), dest, name.len());
-    }
-    // SAFETY: Valid handle owned by `file`; `info` points to `size` initialized bytes that Win32
-    // only reads during the call.
-    let ok = unsafe {
-        SetFileInformationByHandle(
-            file.as_raw_handle(),
-            FileRenameInfo,
-            info.cast(),
-            size_u32(size)?,
-        )
-    };
-    check(ok)
+    let mut name = wide(target.as_os_str());
+    let mut buffer = vec![0u64; crate::RENAME_STORAGE_WORDS];
+    let result = crate::RenameInfo::empty().rename(file, &name, replace, &mut buffer);
+    name.zeroize();
+    buffer.zeroize();
+    result
 }
 
 /// DE: Markiert das offene Objekt zum Löschen beim Schließen (über das Handle, nicht den Namen).
@@ -133,6 +116,20 @@ pub fn delete_on_close(file: &File) -> io::Result<()> {
 /// # Errors
 /// DE/EN: `AlreadyExists` oder Win32-Fehler / or Win32 error.
 pub fn create_private_dir(path: &Path) -> io::Result<()> {
+    create_dir_native(&wide(path.as_os_str()), true)
+}
+
+/// DE: Ordner aus vorab geschuetztem UTF16-Pfad; private=true behaelt bestehende ACLs.
+/// EN: Directory from preprotected UTF16 path; private=true preserves existing ACLs.
+/// # Errors
+/// DE/EN: Ungueltiger Pfad oder Win32-Fehler / invalid path or Win32 error.
+pub fn create_dir_native(path: &[u16], private: bool) -> io::Result<()> {
+    crate::path_windows::validate(path)?;
+    if !private {
+        // DE: Lebender NUL-Pfad, Standardvererbung wie std::DirBuilder, keine Hostmutation.
+        // SAFETY: Validated terminated live slice; null attributes select documented defaults.
+        return check(unsafe { CreateDirectoryW(path.as_ptr(), std::ptr::null()) });
+    }
     let sddl = wide(OsStr::new(PRIVATE_DIR_SDDL));
     let mut descriptor: PSECURITY_DESCRIPTOR = std::ptr::null_mut();
     // SAFETY: `sddl` is a NUL-terminated UTF-16 string; `descriptor` receives a LocalAlloc'd
@@ -150,9 +147,8 @@ pub fn create_private_dir(path: &Path) -> io::Result<()> {
         lpSecurityDescriptor: descriptor,
         bInheritHandle: 0,
     };
-    let name = wide(path.as_os_str());
-    // SAFETY: `name` is NUL-terminated; `attributes` and its descriptor are valid for the call.
-    let result = check(unsafe { CreateDirectoryW(name.as_ptr(), &raw const attributes) });
+    // SAFETY: Validated live NUL path; attributes and its descriptor remain valid for the call.
+    let result = check(unsafe { CreateDirectoryW(path.as_ptr(), &raw const attributes) });
     // SAFETY: `descriptor` was allocated by ConvertStringSecurityDescriptor… and is freed once.
     unsafe { LocalFree(descriptor) };
     result

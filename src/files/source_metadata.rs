@@ -7,6 +7,20 @@ use std::path::Path;
 pub(super) struct Metadata(SecretState<pqkeep_platform::SourceMetadata>);
 
 impl Metadata {
+    pub(super) fn read_source(path: &Path) -> Result<Self> {
+        Self::source_native(&NativePath::from_io_path(path)?)
+    }
+
+    pub(super) fn source_native(path: &NativePath) -> Result<Self> {
+        let mut output = Self(SecretState::new(pqkeep_platform::SourceMetadata::empty())?);
+        path.identity_into(output.0.get_mut())?;
+        Ok(output)
+    }
+
+    pub(super) fn into_identity(self) -> crate::fs_identity::Identity {
+        crate::fs_identity::Identity::from_record(self.0)
+    }
+
     pub(super) fn read(path: &Path) -> Result<Self> {
         let mut output = Self(SecretState::new(pqkeep_platform::SourceMetadata::empty())?);
         let path = NativePath::from_path(path).map_err(|error| match error {
@@ -16,9 +30,10 @@ impl Metadata {
         path.metadata_into(output.0.get_mut())?;
         Ok(output)
     }
-    pub(super) fn read_native(path: &NativePath) -> Result<Self> {
+    pub(super) fn read_follow(path: &Path) -> Result<Self> {
         let mut output = Self(SecretState::new(pqkeep_platform::SourceMetadata::empty())?);
-        path.metadata_into(output.0.get_mut())?;
+        let path = NativePath::from_io_path(path)?;
+        path.metadata_follow_into(output.0.get_mut())?;
         Ok(output)
     }
     pub(super) fn is_file(&self) -> bool {

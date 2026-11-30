@@ -4,8 +4,14 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.88"
 license = "Apache-2.0"
+# DE: Veröffentlichung erst nach #98/#99 (#71). EN: Publication only after #98/#99 (#71).
 publish = false
 description = "Narrow synchronous platform adapters for PQKeep"
+repository = "https://github.com/SpecterAoD/pqkeep"
+readme = "README.md"
+keywords = ["pqkeep", "windows", "ffi"]
+categories = ["os::windows-apis"]
+include = ["src/**/*.rs", "Cargo.toml", "README.md", "LICENSE", "NOTICE"]
 
 [target.'cfg(target_os = "linux")'.dependencies]
 libc = "=0.2.191"

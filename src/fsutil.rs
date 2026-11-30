@@ -6,13 +6,14 @@
 //! temporary name in the target directory, creation with `create_new` (Linux
 //! 0600), publishing without overwriting via hard link, fsync of the directory.
 
-use std::fs::{self, OpenOptions};
+use std::fs;
+#[cfg(not(any(target_os = "linux", windows)))]
+use std::fs::OpenOptions;
 use std::io::ErrorKind;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::OnceLock;
 
-use crate::crypto::rng;
-use crate::envelope::hex_encode;
+use crate::files::{ConfidentialPath, ConfidentialText};
 use crate::fs_identity::{
     Identity, is_own, link_handle, release_name, rename_handle, replaced, verify,
 };
@@ -28,7 +29,7 @@ pub(crate) use crate::fault_writer_tests::OutputFile;
 
 /// DE: Kennung dieses Prozesses für Temporärnamen (16 Hex), siehe [`set_temp_tag`].
 /// EN: This process's tag for temporary names (16 hex), see [`set_temp_tag`].
-static TEMP_TAG: OnceLock<String> = OnceLock::new();
+static TEMP_TAG: OnceLock<ConfidentialText> = OnceLock::new();
 
 /// DE: Legt einmal pro Prozess eine Kennung (genau 16 Hex-Kleinbuchstaben) fest, die in jeden
 /// Temporärnamen kommt (`.<name>.tmp-<kennung><zufall>`). So kann ein aufrufender Prozess nach
@@ -38,7 +39,7 @@ static TEMP_TAG: OnceLock<String> = OnceLock::new();
 /// leftovers after cancelling.
 ///
 /// # Errors
-/// DE/EN: [`Error::InvalidInput`] (Form / format, schon gesetzt / already set).
+/// DE/EN: [`Error::InvalidInput`] (Form / format, schon gesetzt / already set), [`Error::MemoryLock`].
 pub fn set_temp_tag(tag: &str) -> Result<()> {
     let ok = tag.len() == 16
         && tag
@@ -48,7 +49,7 @@ pub fn set_temp_tag(tag: &str) -> Result<()> {
         return Err(Error::InvalidInput { field: "temp_tag" });
     }
     TEMP_TAG
-        .set(tag.to_owned())
+        .set(ConfidentialText::from_text(tag)?)
         .map_err(|_| Error::InvalidInput { field: "temp_tag" })
 }
 
@@ -57,42 +58,27 @@ pub fn set_temp_tag(tag: &str) -> Result<()> {
 ///
 /// # Errors
 /// DE/EN: [`Error::InvalidInput`] (`path` ohne Dateinamen / without file name), [`Error::Rng`].
-pub(crate) fn temp_path(path: &Path) -> Result<PathBuf> {
-    let name = path
-        .file_name()
-        .ok_or(Error::InvalidInput { field: "path" })?;
-    let suffix = hex_encode(&rng::array::<8>()?);
-    let mut temp = std::ffi::OsString::from(".");
-    temp.push(name);
-    let tag = TEMP_TAG.get().map_or("", String::as_str);
-    temp.push(format!(".tmp-{tag}{suffix}"));
-    Ok(path.with_file_name(temp))
+pub(crate) fn temp_path(path: &Path) -> Result<ConfidentialPath> {
+    ConfidentialPath::temporary(path, TEMP_TAG.get())
 }
 
 /// DE: Neue Datei, darf nicht existieren (Linux 0600). EN: New file, must not exist (Linux 0600).
-pub(crate) fn open_new(path: &Path) -> std::io::Result<OutputFile> {
+pub(crate) fn open_new(path: &Path) -> Result<OutputFile> {
     #[cfg(test)]
     checkpoint(path, Point::BeforeOpen)?;
-    let mut options = OpenOptions::new();
-    options.write(true).create_new(true);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        options.mode(0o600);
-    }
-    // DE: Windows: ohne „Löschen teilen“ → andere können die Datei nicht umbenennen oder ersetzen;
-    //     DELETE-Recht für das eigene Umbenennen per Handle (#338).
-    // EN: Windows: without delete sharing → others cannot rename or replace the file; DELETE
-    //     access for our own rename via the handle (#338).
-    #[cfg(windows)]
-    {
-        use crate::fs_identity::windows::{DELETE, GENERIC_WRITE, SHARE_NO_DELETE};
-        use std::os::windows::fs::OpenOptionsExt;
-        options
-            .access_mode(GENERIC_WRITE | DELETE)
-            .share_mode(SHARE_NO_DELETE);
-    }
-    let file = options.open(path)?;
+    #[cfg(any(target_os = "linux", windows))]
+    let file = crate::files::native_path::create_file(path)?;
+    #[cfg(not(any(target_os = "linux", windows)))]
+    let file = {
+        let mut options = OpenOptions::new();
+        options.write(true).create_new(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            options.mode(0o600);
+        }
+        options.open(path)?
+    };
     #[cfg(test)]
     let file = OutputFile::new(file, path);
     Ok(file)
@@ -107,9 +93,7 @@ pub(crate) fn open_new(path: &Path) -> std::io::Result<OutputFile> {
 /// via its descriptor; the caller then uses [`open_new`]. `pseudo` (the temporary name) only serves
 /// tests and messages.
 #[cfg(target_os = "linux")]
-#[allow(clippy::unnecessary_wraps)] // DE/EN: Fehler nur über Test-Haltepunkte / errors only via test checkpoints
-pub(crate) fn open_unnamed(pseudo: &Path) -> std::io::Result<Option<OutputFile>> {
-    use rustix::fs::{CWD, Mode, OFlags, openat};
+pub(crate) fn open_unnamed(pseudo: &Path) -> Result<Option<OutputFile>> {
     #[cfg(test)]
     if NAMED_ONLY.with(std::cell::Cell::get) {
         return Ok(None);
@@ -120,12 +104,10 @@ pub(crate) fn open_unnamed(pseudo: &Path) -> std::io::Result<Option<OutputFile>>
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
         .unwrap_or(Path::new("."));
-    let flags = OFlags::TMPFILE | OFlags::WRONLY | OFlags::CLOEXEC;
-    let Ok(fd) = openat(CWD, dir, flags, Mode::from_raw_mode(0o600)) else {
+    let Some(file) = crate::files::native_publish::unnamed(dir)? else {
         return Ok(None);
     };
-    let file = fs::File::from(fd);
-    if crate::fs_identity::handle_path(&file).is_none() {
+    if crate::fs_identity::handle_path(&file)?.is_none() {
         return Ok(None);
     }
     #[cfg(test)]
@@ -172,11 +154,7 @@ pub(crate) fn handle_of(file: &OutputFile) -> std::io::Result<fs::File> {
 
 /// DE: Veröffentlicht die über `handle` offene Datei `temp` als `path`, ohne zu überschreiben.
 /// EN: Publishes the file `temp`, open via `handle`, as `path` without overwriting.
-pub(crate) fn publish_no_overwrite(
-    temp: &Path,
-    handle: &fs::File,
-    path: &Path,
-) -> std::io::Result<()> {
+pub(crate) fn publish_no_overwrite(temp: &Path, handle: &fs::File, path: &Path) -> Result<()> {
     publish(temp, handle, path, true)
 }
 
@@ -185,29 +163,29 @@ pub(crate) fn publish_no_overwrite_strict(
     temp: &Path,
     handle: &fs::File,
     path: &Path,
-) -> std::io::Result<()> {
+) -> Result<()> {
     publish(temp, handle, path, false)
 }
 
 /// DE: Linux: über den Deskriptor verlinken, sonst über den Namen. EN: Link via descriptor or name.
-fn link(temp: &Path, handle: &fs::File, path: &Path) -> std::io::Result<()> {
+fn link(temp: &Path, handle: &fs::File, path: &Path) -> Result<()> {
     if link_handle(handle, path)? {
         return Ok(());
     }
-    fs::hard_link(temp, path)
+    #[cfg(target_os = "linux")]
+    return crate::files::native_publish::link(temp, path, false);
+    #[cfg(not(target_os = "linux"))]
+    fs::hard_link(temp, path).map_err(Into::into)
 }
 
-fn publish(
-    temp: &Path,
-    handle: &fs::File,
-    path: &Path,
-    allow_fallback: bool,
-) -> std::io::Result<()> {
+fn publish(temp: &Path, handle: &fs::File, path: &Path, allow_fallback: bool) -> Result<()> {
     let id = Identity::of(handle)?;
     #[cfg(test)]
     checkpoint(temp, Point::BeforePublish)?;
     #[cfg(test)]
-    let linked = checkpoint(temp, Point::BeforeHardLink).and_then(|()| link(temp, handle, path));
+    let linked = checkpoint(temp, Point::BeforeHardLink)
+        .map_err(Error::from)
+        .and_then(|()| link(temp, handle, path));
     #[cfg(not(test))]
     let linked = link(temp, handle, path);
     match linked {
@@ -218,30 +196,27 @@ fn publish(
             //     ist dann nicht nachweislich unserer (Codex-Fund #358).
             // EN: Mismatch: report an error but remove nothing under the target name – the entry
             //     is then not provably ours (Codex finding #358).
-            verify(path, id)?;
+            verify(path, &id)?;
             #[cfg(test)]
             checkpoint(temp, Point::BeforeRemoveFile)?;
             // DE: Nur den eigenen Temporärnamen entfernen. EN: Only remove our own temporary name.
-            if is_own(temp, id) {
+            if is_own(temp, &id)? {
                 release_name(temp, handle)?;
             }
             Ok(())
         }
         // DE: Dateisysteme ohne Hardlinks (z. B. FAT): Umbenennen ohne Ersetzen, danach prüfen.
         // EN: File systems without hard links (e.g. FAT): rename without replacing, then verify.
-        Err(e) if allow_fallback && e.kind() == ErrorKind::Unsupported => {
-            if path.exists() {
-                return Err(ErrorKind::AlreadyExists.into());
-            }
+        Err(Error::Io(ErrorKind::Unsupported)) if allow_fallback => {
             #[cfg(test)]
             checkpoint(temp, Point::BeforeRename)?;
-            if !is_own(temp, id) {
-                return Err(replaced());
+            if !is_own(temp, &id)? {
+                return Err(replaced().into());
             }
             rename_handle(handle, temp, path, false)?;
             #[cfg(test)]
             checkpoint(path, Point::AfterPublish)?;
-            verify(path, id)
+            verify(path, &id)
         }
         Err(e) => Err(e),
     }
@@ -249,20 +224,23 @@ fn publish(
 
 #[cfg(unix)]
 /// DE: fsync des Elternordners (best effort). EN: fsync of the parent directory (best effort).
-pub(crate) fn sync_dir(path: &Path) {
+pub(crate) fn sync_dir(path: &Path) -> Result<()> {
     #[cfg(test)]
     if checkpoint(path, Point::BeforeDirSync).is_err() {
-        return;
+        return Ok(());
     }
     let dir = path
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
         .unwrap_or(Path::new("."));
     // DE: Best effort: Ordnereintrag dauerhaft machen. EN: Best effort: persist the dir entry.
-    if let Ok(d) = fs::File::open(dir) {
-        let _ = d.sync_all();
+    #[cfg(target_os = "linux")]
+    return crate::files::native_publish::sync_directory(dir);
+    #[cfg(not(target_os = "linux"))]
+    {
+        if let Ok(d) = fs::File::open(dir) {
+            let _ = d.sync_all();
+        }
+        Ok(())
     }
 }
-
-#[cfg(not(unix))]
-pub(crate) fn sync_dir(_path: &Path) {}

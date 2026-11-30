@@ -2,6 +2,8 @@
 name: Process access probe
 
 on:
+  push:
+    branches: [fix/147-process-confidential-metadata]
   pull_request:
     paths:
       - 'platform/pqkeep-platform/**'

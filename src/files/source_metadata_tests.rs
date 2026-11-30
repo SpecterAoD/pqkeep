@@ -54,6 +54,41 @@ fn missing_and_nul_paths_keep_native_io_error_classes() {
     ));
 }
 
+#[test]
+fn following_metadata_uses_actual_locked_native_records() {
+    let root = tempfile::tempdir().unwrap();
+    let file = root.path().join("public followed metadata");
+    std::fs::write(&file, b"public fixture").unwrap();
+    for path in [&file, &root.path().to_path_buf()] {
+        let metadata = Metadata::read_follow(path).unwrap();
+        locked(&metadata);
+        let reference = std::fs::metadata(path).unwrap();
+        assert_eq!(metadata.is_dir(), reference.is_dir());
+        assert_eq!(metadata.is_file(), reference.is_file());
+        assert_eq!(metadata.bytes(), reference.len());
+    }
+    assert!(matches!(
+        Metadata::read_follow(Path::new("bad\0name")),
+        Err(Error::Io(std::io::ErrorKind::InvalidInput))
+    ));
+}
+
+#[cfg(unix)]
+#[test]
+fn following_and_nofollow_metadata_keep_distinct_link_contracts() {
+    let root = tempfile::tempdir().unwrap();
+    let link = root.path().join("public link");
+    std::os::unix::fs::symlink(root.path(), &link).unwrap();
+    let target = Metadata::read_follow(&link).unwrap();
+    locked(&target);
+    assert!(target.is_dir());
+    assert!(!target.is_symlink());
+    let link = Metadata::read(&link).unwrap();
+    locked(&link);
+    assert!(link.is_symlink());
+    assert!(!link.is_dir());
+}
+
 #[cfg(unix)]
 #[test]
 fn dangling_symlink_is_not_followed_or_misclassified() {

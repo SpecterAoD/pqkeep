@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "matrix_version": "1.11.0",
+  "matrix_version": "1.13.0",
   "reviewed_source_commit": "ab65cd0cf736366acf2d6fad8569fe76b291c2da",
   "cases": [
     {
@@ -2163,6 +2163,8 @@
         "src/files/output_guard.rs",
         "src/files/paths.rs",
         "src/files/race_tests.rs",
+        "src/files/source_open.rs",
+        "src/files/walk.rs",
         "src/fs_identity.rs",
         "src/fsutil.rs"
       ],
@@ -2179,7 +2181,7 @@
         "en": "Documented TOCTOU/publication/FAT boundaries; no deterministic race test."
       },
       "implementation_state": "implemented",
-      "coverage_status": "partial",
+      "coverage_status": "covered",
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
@@ -2242,6 +2244,18 @@
           "symbol": "windows_replaced_temp_dir_is_rejected",
           "kind": "rust-unit",
           "stage": "existing"
+        },
+        {
+          "path": "src/files/race_source_tests.rs",
+          "symbol": "swapped_parent_directory_is_never_read",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "src/files/race_source_tests.rs",
+          "symbol": "replaced_source_file_is_detected_on_every_platform",
+          "kind": "rust-unit",
+          "stage": "existing"
         }
       ],
       "ci_refs": [
@@ -2267,14 +2281,8 @@
       ],
       "v2_ids": [],
       "evidence_refs": [],
-      "gap": {
-        "de": "Linux und Windows behoben (handlebasierte Ausgabe, Veröffentlichen ohne Ersetzen, Prüfung; GHSA-9vh5-2vch-2r68). Offen: Quellen folgen nach dem Durchlauf einem Symlink (Test ignoriert, #338 PR 4).",
-        "en": "Fixed on Linux and Windows (handle-based output, publication without replacing, verification; GHSA-9vh5-2vch-2r68). Open: sources following a symlink after the walk (test ignored, #338 PR 4)."
-      },
-      "next_evidence": {
-        "de": "#338 PR 4: Quellen mit O_NOFOLLOW + fstat und Verzeichnis-Handles (Windows: Reparse-Punkte abweisen); Test scharf schalten.",
-        "en": "#338 PR 4: sources with O_NOFOLLOW + fstat and directory handles (Windows: reject reparse points); enforce the test."
-      },
+      "gap": null,
+      "next_evidence": null,
       "retired": false,
       "replacement": null
     },
@@ -3260,6 +3268,7 @@
       "category": "Recovery",
       "component_paths": [
         "src/cli/context_child.rs",
+        "src/cli/temps.rs",
         "src/files/output.rs",
         "src/fsutil.rs"
       ],
@@ -3302,6 +3311,12 @@
           "symbol": "unnamed_temp_leaves_no_name_after_failure",
           "kind": "rust-unit",
           "stage": "existing"
+        },
+        {
+          "path": "src/cli/temps_tests.rs",
+          "symbol": "finds_only_old_matching_leftovers",
+          "kind": "rust-unit",
+          "stage": "existing"
         }
       ],
       "ci_refs": [
@@ -3326,12 +3341,12 @@
       "v2_ids": [],
       "evidence_refs": [],
       "gap": {
-        "de": "Linux: Datei-/Stromziele namenlos (O_TMPFILE), nach Kill kein Rest (Test). Offen: Ordnerziele, Windows, Dateisysteme ohne O_TMPFILE, physische Reste nach Stromausfall.",
-        "en": "Linux: file/stream targets unnamed (O_TMPFILE), no leftover after a kill (tested). Open: directory targets, Windows, file systems without O_TMPFILE, physical remnants after power loss."
+        "de": "Linux: Datei-/Stromziele namenlos (O_TMPFILE), nach Kill kein Rest (Test). Benannte Reste (Ordnerziele, Dateisysteme ohne O_TMPFILE) werden beim nächsten erfolgreichen Lauf erkannt und nur nach Rückfrage entfernt (Test). Offen: physische Reste nach Stromausfall.",
+        "en": "Linux: file/stream targets unnamed (O_TMPFILE), no leftover after a kill (tested). Named leftovers (directory targets, file systems without O_TMPFILE) are detected on the next successful run and removed only after confirmation (tested). Open: physical remnants after power loss."
       },
       "next_evidence": {
-        "de": "#338: Windows „beim Schließen löschen“, Reste von Ordnern beim nächsten Lauf mit Rückfrage; Vollverschlüsselung empfohlen.",
-        "en": "#338: Windows delete-on-close, directory leftovers on the next run with confirmation; full-disk encryption recommended."
+        "de": "Physische Reste nach Stromausfall lassen sich nicht ausschließen; Vollverschlüsselung empfohlen.",
+        "en": "Physical remnants after power loss cannot be ruled out; full-disk encryption recommended."
       },
       "retired": false,
       "replacement": null

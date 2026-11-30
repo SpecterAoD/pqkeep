@@ -186,6 +186,11 @@ impl Dialog {
         self.ask(&Request::Question { text }).0
     }
 
+    /// DE: Ja/Nein, Vorauswahl Nein. EN: Yes/no, default no.
+    pub fn question_no(&self, text: &str) -> bool {
+        self.ask(&Request::QuestionNo { text }).0
+    }
+
     /// DE: Hinweisfenster. EN: Information window.
     pub fn info(&self, text: &str) {
         let _ = self.ask(&Request::Info { text });

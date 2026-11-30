@@ -3,10 +3,11 @@
 
 use std::{fs::File, io, os::windows::io::FromRawHandle, ptr};
 use windows_sys::Win32::{
-    Foundation::{GENERIC_READ, INVALID_HANDLE_VALUE},
+    Foundation::{GENERIC_READ, GENERIC_WRITE, INVALID_HANDLE_VALUE},
     Storage::FileSystem::{
-        CreateFileW, FILE_ATTRIBUTE_NORMAL, FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE,
-        GetFullPathNameW, OPEN_EXISTING,
+        CREATE_NEW, CreateFileW, DELETE, FILE_ATTRIBUTE_NORMAL, FILE_FLAG_BACKUP_SEMANTICS,
+        FILE_FLAG_OPEN_REPARSE_POINT, FILE_READ_ATTRIBUTES, FILE_SHARE_DELETE, FILE_SHARE_READ,
+        FILE_SHARE_WRITE, GetFullPathNameW, OPEN_EXISTING, READ_CONTROL,
     },
 };
 
@@ -43,6 +44,75 @@ pub fn absolute_path_into(input: &[u16], output: &mut [u16]) -> io::Result<usize
 /// # Errors
 /// DE/EN: Ungültige Pfadgeometrie oder nativer Öffnungsfehler / invalid path geometry or native open failure.
 pub fn open_file_read(path: &[u16]) -> io::Result<File> {
+    open(
+        path,
+        GENERIC_READ,
+        FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+        OPEN_EXISTING,
+    )
+}
+
+/// DE: Neue eigene Datei, ohne Ueberschreiben oder Teilen von Loeschen/Umbenennen.
+/// EN: Create an own file without overwrite or delete/rename sharing.
+/// # Errors
+/// DE/EN: Ungueltige Geometrie oder Win32-Fehler / invalid geometry or Win32 failure.
+pub fn create_file_write(path: &[u16]) -> io::Result<File> {
+    open(
+        path,
+        GENERIC_WRITE | DELETE,
+        FILE_SHARE_READ | FILE_SHARE_WRITE,
+        CREATE_NEW,
+    )
+}
+
+fn open(path: &[u16], access: u32, sharing: u32, creation: u32) -> io::Result<File> {
+    // DE: Wie std::OpenOptions::create_new keine Reparse-Ziele verfolgen.
+    // EN: Match std::OpenOptions::create_new by opening the reparse point itself.
+    let attributes = if creation == CREATE_NEW {
+        FILE_FLAG_OPEN_REPARSE_POINT
+    } else {
+        FILE_ATTRIBUTE_NORMAL
+    };
+    open_with_attributes(path, access, sharing, creation, attributes)
+}
+
+/// DE: Eigenen Ausgabeordner ohne Reparse-Folgen oder Delete-Sharing oeffnen.
+/// EN: Open an own output directory without reparse following or delete sharing.
+/// # Errors
+/// DE/EN: Ungueltiger Pfad oder Win32-Fehler / invalid path or Win32 error.
+pub fn open_directory_guard(path: &[u16]) -> io::Result<File> {
+    open_with_attributes(
+        path,
+        FILE_READ_ATTRIBUTES | READ_CONTROL | DELETE,
+        FILE_SHARE_READ | FILE_SHARE_WRITE,
+        OPEN_EXISTING,
+        FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT,
+    )
+}
+
+/// DE: Quelle ohne Reparse-Folgen; besuchte Ordner ohne Delete-Sharing halten (#365).
+/// EN: Source without reparse following; hold visited directories without delete sharing (#365).
+/// # Errors
+/// DE/EN: Ungueltiger Pfad oder Win32-Fehler / invalid path or Win32 error.
+pub fn open_source(path: &[u16], directory: bool) -> io::Result<File> {
+    let sharing =
+        FILE_SHARE_READ | FILE_SHARE_WRITE | if directory { 0 } else { FILE_SHARE_DELETE };
+    open_with_attributes(
+        path,
+        GENERIC_READ,
+        sharing,
+        OPEN_EXISTING,
+        FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT,
+    )
+}
+
+fn open_with_attributes(
+    path: &[u16],
+    access: u32,
+    sharing: u32,
+    creation: u32,
+    attributes: u32,
+) -> io::Result<File> {
     validate(path)?;
     // DE: NUL-geprüfte lebende Eingabe; kein vererbbarer Handle, keine Security-Mutation.
     // SAFETY: The immutable input is terminated in bounds and stays live through
@@ -50,11 +120,11 @@ pub fn open_file_read(path: &[u16]) -> io::Result<File> {
     let handle = unsafe {
         CreateFileW(
             path.as_ptr(),
-            GENERIC_READ,
-            FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+            access,
+            sharing,
             ptr::null(),
-            OPEN_EXISTING,
-            FILE_ATTRIBUTE_NORMAL,
+            creation,
+            attributes,
             ptr::null_mut(),
         )
     };

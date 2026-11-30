@@ -2,6 +2,9 @@
 //! EN: Isolated platform FFI; root retains ownership of protected secret storage.
 #![deny(unsafe_op_in_unsafe_fn)]
 
+mod encoded_path;
+pub use encoded_path::EncodedPath;
+
 #[cfg(windows)]
 mod pipe_windows;
 #[cfg(windows)]
@@ -10,15 +13,19 @@ pub use pipe_windows::pipe_read_ready;
 mod wer;
 pub use wer::WerFlags;
 #[cfg(windows)]
+mod rename_windows;
+#[cfg(windows)]
 mod windows;
 #[cfg(windows)]
 mod windows_fs;
 #[cfg(windows)]
+pub use rename_windows::{RENAME_STORAGE_WORDS, RenameInfo};
+#[cfg(windows)]
 pub use windows::{current_wer_flags, is_console, suppress_wer_heap_reporting, write_console};
 #[cfg(windows)]
 pub use windows_fs::{
-    create_private_dir, delete_on_close, file_id, is_private_own, persistent_acls,
-    rename_no_replace, rename_replace,
+    create_dir_native, create_private_dir, delete_on_close, file_id, is_private_own,
+    persistent_acls, rename_no_replace, rename_replace,
 };
 #[cfg(windows)]
 mod console_input;
@@ -42,7 +49,11 @@ pub mod memory_fixture;
 #[cfg(windows)]
 mod path_windows;
 #[cfg(windows)]
-pub use path_windows::{absolute_path_into, open_file_read};
+pub use path_windows::open_source;
+#[cfg(windows)]
+pub use path_windows::{
+    absolute_path_into, create_file_write, open_directory_guard, open_file_read,
+};
 
 #[cfg(any(target_os = "linux", windows))]
 mod source_metadata;

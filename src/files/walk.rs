@@ -45,7 +45,7 @@ pub(crate) fn collect_file(path: &Path) -> Result<SourceEntries> {
 }
 
 fn collect_file_into(path: &Path, entries: &mut SourceEntries) -> Result<()> {
-    let meta = super::source_metadata::Metadata::read(path)?;
+    let meta = super::source_metadata::Metadata::read_source(path)?;
     if !meta.is_file() {
         return Err(Error::InvalidInput { field: "source" });
     }
@@ -54,7 +54,8 @@ fn collect_file_into(path: &Path, entries: &mut SourceEntries) -> Result<()> {
         .and_then(|n| n.to_str())
         .ok_or(Error::InvalidInput { field: "path" })?;
     paths::validate_only(name)?;
-    entries.push(name, path, false, meta.bytes())
+    entries.push(name, path, false, meta.bytes())?;
+    entries.attach_identity(meta.into_identity())
 }
 
 /// DE: Ordner rekursiv; der Ordner selbst ist nicht Teil des Archivs.
@@ -90,13 +91,21 @@ pub(crate) fn collect_many(sources: &[&Path]) -> Result<(SourceEntries, SkippedE
                 other => other,
             });
         }
-        let kind = super::source_metadata::Metadata::read(src)?;
+        let kind = super::source_metadata::Metadata::read_source(src)?;
         if kind.is_symlink() {
             skipped.push(ConfidentialText::from_text(name)?, SkipReason::Symlink)?;
         } else if kind.is_dir() {
             entries.push(name, src, true, 0)?;
+            let expected = kind.into_identity();
+            entries.attach_identity(expected.try_duplicate()?)?;
             let prefix = ConfidentialText::joined(name, "/")?;
-            collect_tree(src, prefix.expose()?, &mut entries, &mut skipped)?;
+            super::walk_native::collect_tree_expected(
+                src,
+                prefix.expose()?,
+                &expected,
+                &mut entries,
+                &mut skipped,
+            )?;
         } else {
             collect_file_into(src, &mut entries)?;
         }

@@ -17,9 +17,10 @@ use std::path::Path;
 use super::keyfile::{KeyFile, MAX_FILE_BYTES};
 use super::public::PublicKeyFile;
 use crate::fs_identity::{Identity, is_own, rename_handle, replaced, verify};
+#[cfg(unix)]
+use crate::fsutil::sync_dir;
 use crate::fsutil::{
-    OutputFile, handle_of, open_new, publish_no_overwrite, publish_no_overwrite_strict, sync_dir,
-    temp_path,
+    OutputFile, handle_of, open_new, publish_no_overwrite, publish_no_overwrite_strict, temp_path,
 };
 use crate::security::Lang;
 use crate::{Error, Result};
@@ -154,7 +155,7 @@ pub(super) fn write_atomic_strict(path: &Path, data: &[u8]) -> Result<()> {
 
 fn write_atomic_inner(path: &Path, data: &[u8], overwrite: Overwrite, strict: bool) -> Result<()> {
     let temp = temp_path(path)?;
-    write_temp(&temp, path, data, overwrite, strict)
+    write_temp(temp.expose(), path, data, overwrite, strict)
 }
 
 fn write_temp(
@@ -206,17 +207,18 @@ fn write_and_publish(
             checkpoint(temp, Point::BeforeRename)?;
             // DE: Nur das eigene Objekt umbenennen und danach prüfen (#338).
             // EN: Only rename our own object and verify afterwards (#338).
-            if !is_own(temp, id) {
+            if !is_own(temp, &id)? {
                 return Err(replaced().into());
             }
             rename_handle(&handle, temp, path, true)?;
             #[cfg(test)]
             checkpoint(path, Point::AfterPublish)?;
-            verify(path, id)?;
+            verify(path, &id)?;
         }
         Overwrite::No if strict => publish_no_overwrite_strict(temp, &handle, path)?,
         Overwrite::No => publish_no_overwrite(temp, &handle, path)?,
     }
-    sync_dir(path);
+    #[cfg(unix)]
+    sync_dir(path)?;
     Ok(())
 }

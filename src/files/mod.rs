@@ -18,6 +18,7 @@ mod check;
 mod confidential_entries;
 mod confidential_framing;
 mod confidential_os_text;
+mod confidential_path;
 mod confidential_path_index;
 mod confidential_text;
 mod decrypt;
@@ -40,15 +41,23 @@ mod locked_wide;
 mod native_directory;
 #[cfg(windows)]
 mod native_directory_windows;
+pub(crate) mod native_identity;
 #[cfg(any(target_os = "linux", windows))]
 mod native_names;
-mod native_path;
+pub(crate) mod native_path;
+#[cfg(any(target_os = "linux", windows))]
+pub(crate) mod native_publish;
 #[cfg(windows)]
 mod native_wtf8;
 mod original;
 mod output;
+mod output_directory;
 mod output_guard;
+mod output_open;
 pub mod paths;
+#[cfg(test)]
+#[path = "race_source_tests.rs"]
+mod race_source_tests;
 #[cfg(test)]
 #[path = "race_tests.rs"]
 mod race_tests;
@@ -64,9 +73,12 @@ mod signer_v3;
 mod skipped;
 mod skipped_entries;
 mod slot_v2;
+mod source_directory;
+mod source_directory_holds;
 mod source_entries;
 mod source_entry;
 mod source_metadata;
+mod source_open;
 mod stream_v4;
 mod tail_v4;
 mod tail_v4_drain;
@@ -83,6 +95,7 @@ use std::path::Path;
 pub use crate::fsutil::set_temp_tag;
 pub use check::{check, check_with};
 pub use confidential_entries::{ConfidentialEntries, ConfidentialIter};
+pub use confidential_path::ConfidentialPath;
 pub use confidential_text::ConfidentialText;
 pub use decrypt::{decrypt, decrypt_with};
 pub use encrypt::{

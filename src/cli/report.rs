@@ -51,5 +51,6 @@ pub(super) fn print_report(
         );
     }
     super::signing::print(lang, report.signer());
+    super::temps::check(lang, out);
     Ok(())
 }

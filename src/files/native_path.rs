@@ -36,7 +36,18 @@ pub(super) struct NativePath(SecretState<State>);
 #[path = "native_path_tests.rs"]
 mod tests;
 
+#[cfg(test)]
+#[path = "native_create_tests.rs"]
+mod create_tests;
+
 impl NativePath {
+    pub(super) fn from_io_path(path: &Path) -> Result<Self> {
+        Self::from_path(path).map_err(|error| match error {
+            Error::InvalidInput { field: "path" } => Error::Io(std::io::ErrorKind::InvalidInput),
+            other => other,
+        })
+    }
+
     pub(super) fn prepare() -> Result<Self> {
         Ok(Self(SecretState::new(State(Units::zeroed(0)?))?))
     }
@@ -112,6 +123,32 @@ impl NativePath {
         Ok(())
     }
 
+    pub(super) fn identity_into(&self, output: &mut pqkeep_platform::SourceMetadata) -> Result<()> {
+        #[cfg(target_os = "linux")]
+        output.capture(self.c_str()?)?;
+        #[cfg(windows)]
+        {
+            let converted = windows::for_open(self)?;
+            output.capture_identity(converted.as_ref().unwrap_or(self).encoded()?)?;
+        }
+        Ok(())
+    }
+
+    #[cfg(any(target_os = "linux", windows))]
+    pub(super) fn metadata_follow_into(
+        &self,
+        output: &mut pqkeep_platform::SourceMetadata,
+    ) -> Result<()> {
+        #[cfg(target_os = "linux")]
+        output.capture_follow(self.c_str()?)?;
+        #[cfg(windows)]
+        {
+            let converted = windows::for_open(self)?;
+            output.capture_follow(converted.as_ref().unwrap_or(self).encoded()?)?;
+        }
+        Ok(())
+    }
+
     #[cfg(target_os = "linux")]
     pub(super) fn joined(parent: &Self, leaf: &Self) -> Result<Self> {
         let base = parent.c_str()?.to_bytes();
@@ -137,6 +174,33 @@ impl NativePath {
         let units = self.encoded()?;
         Self::from_native(&units[..units.len() - 1])
     }
+
+    pub(super) fn create_directory(&self, private: bool) -> Result<()> {
+        #[cfg(target_os = "linux")]
+        {
+            let _ = private;
+            rustix::fs::mkdirat(
+                rustix::fs::CWD,
+                self.c_str()?,
+                rustix::fs::Mode::from_raw_mode(0o700),
+            )
+            .map_err(|error| std::io::Error::from(error).into())
+        }
+        #[cfg(windows)]
+        {
+            let normalized = windows::for_open(self)?;
+            pqkeep_platform::create_dir_native(
+                normalized.as_ref().unwrap_or(self).encoded()?,
+                private,
+            )
+            .map_err(Into::into)
+        }
+        #[cfg(not(any(target_os = "linux", windows)))]
+        {
+            let _ = private;
+            Err(Error::Unsupported)
+        }
+    }
 }
 
 impl Zeroize for NativePath {
@@ -155,12 +219,7 @@ impl fmt::Debug for NativePath {
 mod windows;
 
 pub(super) fn open_file(path: &Path) -> Result<std::fs::File> {
-    let path = NativePath::from_path(path).map_err(|error| match error {
-        // DE: Bestehende File::open-Fehlerklasse für NUL-Pfade erhalten.
-        // EN: Preserve the existing File::open error class for NUL paths.
-        Error::InvalidInput { field: "path" } => Error::Io(std::io::ErrorKind::InvalidInput),
-        other => other,
-    })?;
+    let path = NativePath::from_io_path(path)?;
     open_native(&path)
 }
 
@@ -183,6 +242,33 @@ pub(super) fn open_native(path: &NativePath) -> Result<std::fs::File> {
     {
         let normalized = windows::for_open(path)?;
         pqkeep_platform::open_file_read(normalized.as_ref().unwrap_or(path).encoded()?)
+            .map_err(Into::into)
+    }
+    #[cfg(not(any(target_os = "linux", windows)))]
+    {
+        let _ = path;
+        Err(Error::Unsupported)
+    }
+}
+
+pub(crate) fn create_file(path: &Path) -> Result<std::fs::File> {
+    let path = NativePath::from_io_path(path)?;
+    #[cfg(target_os = "linux")]
+    {
+        use rustix::fs::{CWD, Mode, OFlags, openat};
+        openat(
+            CWD,
+            path.c_str()?,
+            OFlags::WRONLY | OFlags::CREATE | OFlags::EXCL | OFlags::CLOEXEC,
+            Mode::from_raw_mode(0o600),
+        )
+        .map(std::fs::File::from)
+        .map_err(|error| std::io::Error::from(error).into())
+    }
+    #[cfg(windows)]
+    {
+        let normalized = windows::for_open(&path)?;
+        pqkeep_platform::create_file_write(normalized.as_ref().unwrap_or(&path).encoded()?)
             .map_err(Into::into)
     }
     #[cfg(not(any(target_os = "linux", windows)))]

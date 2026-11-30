@@ -14,6 +14,7 @@ use zeroize::{Zeroize, ZeroizeOnDrop};
 struct Name {
     path: Option<NativePath>,
     directory: bool,
+    identity: Option<crate::fs_identity::Identity>,
     #[cfg(windows)]
     key: Option<super::native_wtf8::Key>,
 }
@@ -21,6 +22,7 @@ impl Zeroize for Name {
     fn zeroize(&mut self) {
         self.path = None;
         self.directory.zeroize();
+        self.identity = None;
         #[cfg(windows)]
         {
             self.key = None;
@@ -71,16 +73,30 @@ impl Drop for State {
 impl ZeroizeOnDrop for State {}
 
 pub(super) struct NativeNames(SecretState<State>);
+#[path = "native_names_identity.rs"]
+mod identity;
 #[path = "native_names_sort.rs"]
 mod sorting;
 
 impl NativeNames {
-    pub(super) fn read(root: &NativePath) -> Result<Self> {
+    pub(super) fn read(
+        root: &NativePath,
+        directory: &super::source_directory::Directory,
+    ) -> Result<Self> {
         let mut out = Self::prepare()?;
         #[cfg(target_os = "linux")]
-        super::native_directory::visit(root, |name| out.push(name.to_bytes()))?;
+        {
+            let _ = root;
+            super::native_directory::visit_file(directory.file()?, |name| {
+                out.push(name.to_bytes())
+            })?;
+        }
         #[cfg(windows)]
-        super::native_directory_windows::visit(root, |name| out.push(name))?;
+        super::native_directory_windows::visit_checked(
+            root,
+            directory.identity_record()?,
+            |name| out.push(name),
+        )?;
         out.sort()?;
         Ok(out)
     }
@@ -167,6 +183,7 @@ impl NativeNames {
         let state = self.0.get();
         Ok(state.record(state.position)?.directory)
     }
+    #[cfg(test)]
     pub(super) fn set_directory(&mut self) -> Result<()> {
         let state = self.0.get_mut();
         let index = state.index(state.position)?;
@@ -254,6 +271,11 @@ impl Name {
             self.key = Some(source.key.as_ref().ok_or(Error::Crypto)?.try_duplicate()?);
         }
         self.directory = source.directory;
+        self.identity = source
+            .identity
+            .as_ref()
+            .map(crate::fs_identity::Identity::try_duplicate)
+            .transpose()?;
         Ok(())
     }
     fn key(&self) -> Result<&[u8]> {

@@ -11,6 +11,7 @@ pub(crate) struct SourceEntry {
     pub(super) abs: Option<NativePath>,
     directory: bool,
     bytes: u64,
+    pub(super) identity: Option<crate::fs_identity::Identity>,
 }
 
 impl Zeroize for SourceEntry {
@@ -19,6 +20,7 @@ impl Zeroize for SourceEntry {
         self.abs = None;
         self.directory.zeroize();
         self.bytes.zeroize();
+        self.identity = None;
     }
 }
 impl Drop for SourceEntry {
@@ -56,6 +58,11 @@ impl SourceEntry {
         self.abs = Some(source.abs.as_ref().ok_or(Error::Crypto)?.try_duplicate()?);
         self.directory = source.directory;
         self.bytes = source.bytes;
+        self.identity = source
+            .identity
+            .as_ref()
+            .map(crate::fs_identity::Identity::try_duplicate)
+            .transpose()?;
         Ok(())
     }
 
@@ -73,7 +80,13 @@ impl SourceEntry {
     }
 
     pub(super) fn open(&self) -> Result<std::fs::File> {
-        super::native_path::open_native(self.abs.as_ref().ok_or(Error::Crypto)?)
+        super::source_open::open_file_native(
+            self.abs.as_ref().ok_or(Error::Crypto)?,
+            self.identity
+                .as_ref()
+                .ok_or_else(super::source_open::changed)?,
+            self.bytes,
+        )
     }
 
     /// DE: Präfix direkt gesperrt zusammensetzen; bisherigen Zustand bei Fehler erhalten.

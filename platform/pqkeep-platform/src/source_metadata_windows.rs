@@ -1,6 +1,6 @@
 //! DE: Reparse-Punkte nicht verfolgen; SDK-Records im geschützten Caller befüllen.
 //! EN: Do not follow reparse points; fill SDK records in the protected caller.
-use super::{SourceMetadata, Zeroize, io};
+use super::{IdentityCapture, SourceMetadata, Zeroize, io};
 use std::{
     fs::File,
     os::windows::io::{AsRawHandle, FromRawHandle},
@@ -16,12 +16,12 @@ use windows_sys::Win32::{
     },
 };
 
-fn open(path: &[u16]) -> io::Result<File> {
+fn open(path: &[u16], follow: bool) -> io::Result<File> {
     if path.last() != Some(&0) || path[..path.len() - 1].contains(&0) {
         return Err(io::ErrorKind::InvalidInput.into());
     }
     // DE: Lebender NUL-Pfad; nur Attribute lesen, keine Vererbung/Security-Mutation.
-    // SAFETY: Terminated live path; documented flags open the reparse point itself.
+    // SAFETY: Terminated live path; documented flags select target or reparse point.
     // Null security/template pointers are permitted; this creates one owned handle.
     let handle = unsafe {
         CreateFileW(
@@ -30,7 +30,12 @@ fn open(path: &[u16]) -> io::Result<File> {
             FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
             ptr::null(),
             OPEN_EXISTING,
-            FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT,
+            FILE_FLAG_BACKUP_SEMANTICS
+                | if follow {
+                    0
+                } else {
+                    FILE_FLAG_OPEN_REPARSE_POINT
+                },
             ptr::null_mut(),
         )
     };
@@ -49,7 +54,7 @@ impl SourceMetadata {
     /// DE/EN: Ungültiger Pfad oder native Verweigerung / invalid path or native refusal.
     pub fn capture(&mut self, path: &[u16]) -> io::Result<()> {
         self.zeroize();
-        let file = match open(path) {
+        let file = match open(path, false) {
             Ok(file) => file,
             Err(error)
                 if [
@@ -65,9 +70,39 @@ impl SourceMetadata {
         self.capture_file(&file)
     }
 
-    // DE: Bereits besessenen Handle prüfen, statt einen Pfad erneut zu öffnen.
-    // EN: Query an already owned handle rather than reopen a path.
-    pub(crate) fn capture_file(&mut self, file: &File) -> io::Result<()> {
+    /// DE: Aufgeloestes Ziel direkt erfassen; Caller sperrt den Record vorab.
+    /// EN: Capture the resolved target directly; caller prelocks the record.
+    /// # Errors
+    /// DE/EN: Ungueltiger Pfad oder native Verweigerung / invalid path or native refusal.
+    pub fn capture_follow(&mut self, path: &[u16]) -> io::Result<()> {
+        self.zeroize();
+        match open(path, true) {
+            Ok(file) => self.capture_file(&file),
+            Err(error) => {
+                let kind = error.kind();
+                self.capture_find(path, error)?;
+                if self.symlink {
+                    return Err(kind.into());
+                }
+                Ok(())
+            }
+        }
+    }
+
+    /// DE: Identitaet ohne Find-Fallback erfassen; Caller sperrt den Record vorab.
+    /// EN: Capture identity without find fallback; caller prelocks the record.
+    /// # Errors
+    /// DE/EN: Ungueltiger Pfad oder Win32-Fehler / invalid path or Win32 error.
+    pub fn capture_identity(&mut self, path: &[u16]) -> io::Result<()> {
+        self.zeroize();
+        self.capture_file(&open(path, false)?)
+    }
+
+    /// DE: Besessenen Handle direkt in den vorab gesperrten Record abfragen.
+    /// EN: Query an owned handle directly into the prelocked record.
+    /// # Errors
+    /// DE/EN: Nativer Abfragefehler / native query failure.
+    pub fn capture_file(&mut self, file: &File) -> io::Result<()> {
         self.zeroize();
         // DE: Echtes SDK-Ziel ist ausgerichtet und exklusiv; API behält keinen Pointer.
         // SAFETY: File owns a valid handle through this synchronous call; native
@@ -83,6 +118,9 @@ impl SourceMetadata {
         self.file = !self.symlink && native.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY == 0;
         self.directory = !self.symlink && native.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY != 0;
         self.bytes = (u64::from(native.nFileSizeHigh) << 32) | u64::from(native.nFileSizeLow);
+        self.device = u64::from(native.dwVolumeSerialNumber);
+        self.index = (u64::from(native.nFileIndexHigh) << 32) | u64::from(native.nFileIndexLow);
+        self.identity = IdentityCapture::Captured;
         Ok(())
     }
 }

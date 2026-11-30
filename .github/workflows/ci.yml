@@ -6,11 +6,12 @@
 #     Releases: release.yml. CodeQL: codeql.yml.
 name: CI
 
-# DE: Push nur auf main; Branches laufen über den Pull Request (keine Doppelläufe).
-# EN: Push on main only; branches run via the pull request (no duplicate runs).
+# DE: Der gemeinsame Draft147 braucht native Head-Tests auch bei Git-Mergekonflikten.
+# EN: Joint draft147 also needs native head tests while Git merge conflicts remain.
+# DE/EN: Gleiche Jobs/Pruefungen, keine Main-Freigabe / identical jobs/checks, no Main approval.
 on:
   push:
-    branches: [main]
+    branches: [main, fix/147-process-confidential-metadata]
   pull_request:
 
 permissions:

@@ -35,6 +35,10 @@ fn unchanged(path: &[u16]) -> bool {
 #[path = "native_path_windows_tests.rs"]
 mod tests;
 
+#[cfg(test)]
+#[path = "native_rename_windows_tests.rs"]
+mod rename_tests;
+
 pub(super) fn for_open(input: &NativePath) -> Result<Option<NativePath>> {
     let path = input.encoded()?;
     if unchanged(path) {
@@ -95,6 +99,41 @@ impl Drop for CopyPosition {
 impl ZeroizeOnDrop for CopyPosition {}
 
 impl NativePath {
+    pub(in crate::files) fn rename_handle(
+        &self,
+        file: &std::fs::File,
+        replace: bool,
+    ) -> Result<()> {
+        let converted = for_open(self)?;
+        let mut request = SecretState::new(pqkeep_platform::RenameInfo::empty())?;
+        let mut storage = crate::crypto::secret_workspace::SecretWorkspace::<u64>::zeroed(
+            pqkeep_platform::RENAME_STORAGE_WORDS,
+        )?;
+        #[cfg(test)]
+        rename_tests::physical(&request, &storage);
+        let result = request.get_mut().rename(
+            file,
+            converted.as_ref().unwrap_or(self).encoded()?,
+            replace,
+            storage.expose_mut(),
+        );
+        #[cfg(test)]
+        rename_tests::physical(&request, &storage);
+        result.map_err(Into::into)
+    }
+
+    pub(in crate::files) fn open_source(&self, directory: bool) -> Result<std::fs::File> {
+        let converted = for_open(self)?;
+        pqkeep_platform::open_source(converted.as_ref().unwrap_or(self).encoded()?, directory)
+            .map_err(Into::into)
+    }
+
+    pub(in crate::files) fn open_directory_guard(&self) -> Result<std::fs::File> {
+        let converted = for_open(self)?;
+        pqkeep_platform::open_directory_guard(converted.as_ref().unwrap_or(self).encoded()?)
+            .map_err(Into::into)
+    }
+
     pub(in crate::files) fn directory_into(
         &self,
         output: &mut pqkeep_platform::DirectoryRead,

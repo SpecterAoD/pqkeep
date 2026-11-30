@@ -284,7 +284,7 @@ pqkeep/
 ├─ scripts/  check_limits.sh  (Zeilenlimits, keine #[test] in Produktionsdateien)
 ├─ docs/  THREAT_MODEL.md  FORMAT.md  FILE_FORMAT.md  CRYPTO.md
 ├─ README.md (DE/EN)  SECURITY.md  CONTRIBUTING.md  CODE_SIGNING_POLICY.md
-├─ LICENSE (Apache-2.0)  NOTICE  CLAUDE.md  docs/ROADMAP.md  docs/CHECKLIST.md
+├─ LICENSE (Apache-2.0)  NOTICE  CLAUDE.md  docs/ROADMAP.md
 └─ .github/workflows/ci.yml  dependabot.yml
 ```
 
@@ -395,6 +395,7 @@ Alle Funktionen sind **optional und standardmäßig aus**; ohne Option bleiben F
 
 ## 8. Definition of Done (pro Schritt)
 
+- [ ] Plan wurde vorgelegt und freigegeben
 - [ ] Produktionsdateien ≤ 300 Zeilen, Funktionen ≤ 50, Testdateien ≤ 400; Tests ausschließlich in eigenen Dateien
 - [ ] Kommentare/Doku/Hilfetexte zweisprachig (DE/EN)
 - [ ] `fmt`, `clippy -D warnings`, `cargo test --locked` grün auf Linux **und** Windows
@@ -648,3 +649,25 @@ werden keine erfolgreichen leeren Ausgaben. Eng begrenzte Windows-Bereitschafts-
 FFI und tatsaechliche Abnahme: security/CHILD_LIFECYCLE_VALIDATION.md.
 EN: Verified native helper memory, full process/host policy and protected context
 output retention remain required in the same joint PR; no overall R7/R8 closure.
+
+DE: R8-Ausgabepfade verwenden vor Befuellung gesperrte native Besitzer samt
+konkreten Komponenten-/Temp-/Ausgabezuständen. Datei-/Ordner-Anlegeadapter leihen
+geschuetztes CStr/UTF16, mit unveraenderter Exklusivitaet/0600/0700/Windows-Sharing.
+Speichersperrenfehler sind keine erfolgreiche Zielabwesenheit. Grenzen und echte
+Abnahme: security/OUTPUT_PATH_OWNERSHIP_VALIDATION.md.
+EN: Publication/cleanup/identity and remaining platform/helper/transport rows
+still require remediation and whole-joint acceptance; no R7/R8 closure.
+
+DE: Folgeimplementierung sperrt echte SDK-Identitaeten vor Abfrage und integriert
+Main365-Quellschutz samt geprueften Verzeichnis-Handles. Linux-Publish-/Rename-/
+Unlink-/namenlose Pfadkonversionen bleiben gesperrt; fehlendes atomares
+No-replace fuehrt zum Fehler, nicht zu einem rennenden Ersetzungsfallback.
+EN: Local scope and pending native/full acceptance remain documented in
+security/OUTPUT_PATH_OWNERSHIP_VALIDATION.md; no whole R7/R8 closure.
+
+DE: Main368-Folgecheckpoint integriert die Resteerkennung unter Erhalt der
+geschuetzten Reports/Kinder. Windows-Rename verwendet vorab gesperrten SDK-
+Record, Arbeitsbereich und UTF16-Pfad; der behaltene Originalquellname bleibt
+ConfidentialPath. Native/Gesamtabnahme und uebrige Puffer bleiben erforderlich.
+EN: Draft-branch push CI runs identical checks; unresolved Git ancestry and
+whole R7/R8 acceptance still prevent Main merge.

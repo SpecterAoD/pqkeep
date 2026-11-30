@@ -203,7 +203,11 @@ pub(super) fn finish(
     };
     drop(progress);
     let warn = err.finish().map_err(fail)?.trim().to_owned();
-    Ok(outcome(status, out.finish().map_err(fail)?, warn))
+    let counts = out.finish().map_err(fail)?;
+    if status.success() {
+        super::temps::ask_dialog(dlg, lang, targets);
+    }
+    Ok(outcome(status, counts, warn))
 }
 
 /// DE: Ist `name` eine Temporärausgabe mit Kennung `tag` für `base` oder einen freien Namen davon?

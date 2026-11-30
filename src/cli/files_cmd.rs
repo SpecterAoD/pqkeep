@@ -12,6 +12,7 @@ use pqkeep::files::{self, PassphraseAccess, Protection, Report};
 use pqkeep::security::{Lang, StrongPassphrase};
 
 use super::io::{CliResult, Failure, code, read_confirmed_stdin, read_passphrase};
+use super::temps::apply_temp_tag;
 use super::text::Texts;
 use super::validate::print_rejection;
 
@@ -207,15 +208,6 @@ pub(super) fn shown(path: &Path) -> String {
 }
 
 pub(super) use super::report::print_report;
-
-/// DE: Verstecktes `--temp-tag` (vom Kontextmenü) an die Bibliothek geben.
-/// EN: Pass the hidden `--temp-tag` (from the context menu) to the library.
-pub(super) fn apply_temp_tag(m: &ArgMatches, lang: Lang) -> CliResult {
-    match m.get_one::<String>("temp-tag") {
-        Some(tag) => files::set_temp_tag(tag).map_err(|e| Failure::from_error(&e, lang)),
-        None => Ok(()),
-    }
-}
 
 /// DE: `pqkeep encrypt`. EN: `pqkeep encrypt`.
 pub fn encrypt(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult {

@@ -25,18 +25,16 @@ Reihenfolge freigegeben: Veröffentlichung Linux → Windows → Quellen → Res
 | Dateiziel veröffentlichen | Linux: `linkat` auf den **offenen Deskriptor** (`/proc/self/fd/N`), sonst Hardlink über den Namen; scheitert, wenn das Ziel existiert; danach Prüfung von Gerät/Inode | hält, atomar | `file_target_created_before_publish_is_never_overwritten`, `swapped_temp_file_is_never_published` |
 | Rückfall ohne Hardlinks (z. B. FAT) | Linux: `renameat2(RENAME_NOREPLACE)`, sonst prüfen und umbenennen; vorher und nachher Prüfung des eigenen Objekts | **behoben** (Linux); andere Systeme: Prüfung, Rest-Rennen dokumentiert | `fallback_without_hard_links_never_overwrites` |
 | Ordnerziel veröffentlichen | Linux: `renameat2(RENAME_NOREPLACE)`, danach Prüfung von Gerät/Inode | **behoben** (Linux) | `directory_target_created_before_rename_is_not_replaced` |
-| Quellen öffnen | Durchlauf prüft mit `symlink_metadata`, später `File::open` folgt Symlinks | **Lücke** (1): ein dazwischen gesetzter Symlink lässt eine andere, für den Nutzer lesbare Datei verschlüsseln | `source_swapped_for_symlink_is_never_read` (ignoriert bis PR 4) |
-| Pfade der Elternordner | Operationen über Pfade, nicht über Verzeichnis-Handles | Restrisiko: Austausch eines Elternordners gegen einen Symlink | PR 4 (Durchlauf über Handles) |
+| Quellen öffnen | Durchlauf hält die Identität jedes Eintrags fest; Dateien mit `O_NOFOLLOW` bzw. ohne Reparse-Folgen geöffnet, müssen reguläre Datei mit gleicher Identität und Größe sein (`src/files/source_open.rs`) | **behoben** (#338 PR 4): getauschter Symlink oder ersetzte Datei → Abbruch `source_changed`, kein Archiv | `source_swapped_for_symlink_is_never_read`, `replaced_source_file_is_detected_on_every_platform` |
+| Pfade der Elternordner | Ordner ohne Folgen geöffnet, Identität geprüft, über das Handle aufgelistet (Linux `/proc/self/fd/N`, Kind-Identität relativ zum Handle; Windows: alle besuchten Ordner ohne „Löschen teilen“ offen) | **behoben** (#338 PR 4): ein getauschter Elternordner führt zu fremder Identität → Abbruch | `swapped_parent_directory_is_never_read` |
 | Temporärausgabe nach dem Anlegen | Linux: Ordner ohne Symlink-Folgen geöffnet (Eigentümer, 0700 geprüft) und über `/proc/self/fd/N` beschrieben; Dateien über den Deskriptor veröffentlicht; Aufräumen nur des eigenen Objekts | **behoben** (Linux und Windows, GHSA-9vh5-2vch-2r68). Windows: Ausgabe ohne „Löschen teilen“ geöffnet (nicht umbenennbar), Temporärordner mit geschützter Zugriffsliste (nur Eigentümer, SYSTEM) und Eigentümerprüfung nach dem Öffnen (nur auf Datenträgern mit Zugriffslisten; FAT kennt weder Rechte noch Junctions), Veröffentlichen/Überschreiben per Handle, Identität über Datenträger + Datei-Index | `swapped_temp_dir_cannot_redirect_writes`, `swapped_temp_file_is_never_published`, `windows_open_temp_output_cannot_be_renamed`, `windows_replaced_temp_dir_is_rejected` |
 | Rest nach Kill | Linux: Datei- und Stromziele namenlos (`O_TMPFILE`), Veröffentlichen per `linkat`; Rückfall auf benannte Datei, wo das Dateisystem es nicht kann | **behoben** für Datei/Strom (Linux); offen: Ordner, Windows | `tests/integrity_kill.rs`, `unnamed_temp_leaves_no_name_after_failure` |
 
 Die ersten drei Lücken waren bereits in [FILE_FORMAT.md](../FILE_FORMAT.md) unter „Grenzen“
 dokumentiert. Der Austausch der Temporärausgabe in fremd beschreibbaren Zielordnern ohne
 Sticky-Bit (Hinweis aus dem Review von #357; Advisory GHSA-9vh5-2vch-2r68) ist unter Linux
-behoben, ebenso das Ersetzen bei Ordnern und im Rückfallweg; unter Windows gilt bis zum eigenen
-Schritt weiter: nur vertrauenswürdige Zielordner. Die Tests stellen alle Fälle über
-Test-Haltepunkte (nur `cfg(test)`, kein produktiver Hook) deterministisch nach; ignoriert ist nur
-noch `source_swapped_for_symlink_is_never_read` (PR 4).
+(beta.6) und Windows (beta.7) behoben, ebenso das Ersetzen bei Ordnern und im Rückfallweg. Die Tests stellen alle Fälle über
+Test-Haltepunkte (nur `cfg(test)`, kein produktiver Hook) deterministisch nach; seit PR 4 sind auch die Quellen geschützt, kein Race-Test ist mehr ignoriert.
 
 ## Geplante Abhilfe
 
@@ -50,8 +48,13 @@ noch `source_swapped_for_symlink_is_never_read` (PR 4).
 - **PR 3 (Windows):** Datei mit „Löschen ausstehend“, Veröffentlichen per Handle ohne Ersetzen.
 - **PR 4 (Quellen):** `O_NOFOLLOW` + `fstat` mit Abgleich von Gerät/Inode/Größe, Durchlauf über
   Verzeichnis-Handles; Windows: Reparse-Punkte abweisen, Datei-ID vergleichen.
-- **PR 5 (Reste):** eigene Reste beim nächsten Lauf erkennen; interaktiv mit Rückfrage
-  entfernen, mit `--batch` nur Hinweis.
+- **PR 5 (Reste, erledigt):** Nach einem erfolgreichen Vorgang sucht die Kommandozeile neben dem
+  Ziel nach Resten früherer Läufe (`.<ziel>.tmp-<16|32 Hex>`, kein Symlink, unter Unix eigener
+  Benutzer, älter als zehn Minuten, bei Ordnern auch jeder Eintrag darin – laufende Vorgänge bleiben
+  unberührt; bei `--original-name` auch neben dem Containernamen, bei Zufallsnamen jeder frühere
+  Zufallsname; Pfade maskiert). Interaktiv folgt eine
+  Rückfrage (Vorauswahl Nein), mit `--batch` oder ohne Terminal nur ein Hinweis auf stderr; im
+  Kontextmenü fragt ein Dialog (Vorauswahl Nein). Ohne Zustimmung wird nichts entfernt.
 - **Bleibt:** Stromausfall – Klartextblöcke können physisch auf dem Datenträger bleiben;
   Vollverschlüsselung empfohlen.
 
@@ -92,12 +95,17 @@ verification, also for key and factor files; on **Windows** the output is opened
 sharing (others cannot rename it), temporary directories get a protected access list (owner,
 SYSTEM) with an owner check after opening (only on volumes with access lists; FAT has neither
 rights nor junctions), publication/overwrite go via the handle and identity is
-volume + file index. Only `source_swapped_for_symlink_is_never_read` stays ignored (PR 4).
+volume + file index. Since PR 4 sources are protected too (identity recorded during the walk, directories listed via their handle, files opened without following and checked for identity and size); no race test is ignored any more.
 **Planned remedy:** PR 2 Linux – unnamed `O_TMPFILE` outputs published with `linkat` (fails if the
 target exists; `AT_EMPTY_PATH` first, else `/proc/self/fd`), directories via
 `renameat2(RENAME_NOREPLACE)`, fallback to today's path only where the file system cannot – never
 weaker than today; PR 3 Windows – delete-pending file, handle-based rename without replace; PR 4
 sources – `O_NOFOLLOW` + `fstat` matching device/inode/size, walking via directory handles,
-Windows: reject reparse points, compare file IDs; PR 5 leftovers – detect own leftovers on the next
-run, remove after confirmation interactively, notice only with `--batch`. Remaining: power loss –
+Windows: reject reparse points, compare file IDs; PR 5 leftovers (done) – after a successful
+operation the command line looks next to the target for leftovers of earlier runs
+(`.<target>.tmp-<16|32 hex>`, no symlink, own user on Unix, older than ten minutes, for directories
+every entry inside as well – running operations stay untouched; with `--original-name` also next to
+the container name, for random names any earlier random name; paths escaped); interactively a question follows (default no), with `--batch` or
+without a terminal only a notice on stderr; the context menu asks in a dialog (default no). Nothing
+is removed without consent. Remaining: power loss –
 plaintext blocks may physically remain; full-disk encryption recommended.

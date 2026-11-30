@@ -22,18 +22,38 @@ impl Drop for State {
 }
 impl ZeroizeOnDrop for State {}
 
-pub(super) fn visit(
-    path: &NativePath,
-    mut consume: impl FnMut(&[u16]) -> Result<()>,
-) -> Result<()> {
-    let mut storage = SecretState::new(State {
+fn prepared() -> Result<SecretState<State>> {
+    SecretState::new(State {
         reader: pqkeep_platform::DirectoryRead::empty(),
         words: SecretWorkspace::zeroed(16_388)?,
         name: NativePath::prepare()?,
         records: Records::default(),
-    })?;
+    })
+}
+
+pub(super) fn visit_checked(
+    path: &NativePath,
+    expected: &pqkeep_platform::SourceMetadata,
+    consume: impl FnMut(&[u16]) -> Result<()>,
+) -> Result<()> {
+    let mut storage = prepared()?;
     let state = storage.get_mut();
     path.directory_into(&mut state.reader)?;
+    if !state.reader.matches_identity(expected) {
+        return Err(super::source_open::changed());
+    }
+    read_names(state, consume)
+}
+
+#[cfg(test)]
+pub(super) fn visit(path: &NativePath, consume: impl FnMut(&[u16]) -> Result<()>) -> Result<()> {
+    let mut storage = prepared()?;
+    let state = storage.get_mut();
+    path.directory_into(&mut state.reader)?;
+    read_names(state, consume)
+}
+
+fn read_names(state: &mut State, mut consume: impl FnMut(&[u16]) -> Result<()>) -> Result<()> {
     while state.advance()? {
         #[cfg(test)]
         tests::observe(state);

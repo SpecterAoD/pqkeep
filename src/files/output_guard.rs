@@ -7,8 +7,9 @@
 //! owner and mode (0700) are checked and on Linux they are written via `/proc/self/fd/N` – a
 //! renamed or replaced temporary name no longer redirects writes.
 
+use super::ConfidentialPath;
 use std::fs::File;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use crate::Result;
 use crate::fs_identity::{Identity, clear_dir, is_own};
@@ -19,14 +20,14 @@ pub(super) struct Guard {
     pub handle: File,
     pub id: Identity,
     /// DE: Pfad über das Handle (Linux, Ordner). EN: Path via the handle (Linux, directories).
-    pub via: Option<PathBuf>,
+    pub via: Option<ConfidentialPath>,
 }
 
 impl Guard {
     /// DE: Für eine Temporärdatei. EN: For a temporary file.
-    pub(super) fn file(file: &OutputFile) -> Result<Self> {
+    pub(super) fn file(file: &OutputFile, mut id: Identity) -> Result<Self> {
         let handle = handle_of(file)?;
-        let id = Identity::of(&handle)?;
+        id.capture_file(&handle)?;
         Ok(Self {
             handle,
             id,
@@ -36,21 +37,14 @@ impl Guard {
 
     /// DE: Für einen gerade angelegten Temporärordner (Linux). EN: For a just created temp dir.
     #[cfg(target_os = "linux")]
-    pub(super) fn dir(temp: &Path) -> Result<Option<Self>> {
-        use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
-        let handle = std::fs::OpenOptions::new()
-            .read(true)
-            .custom_flags(libc::O_NOFOLLOW | libc::O_DIRECTORY | libc::O_CLOEXEC)
-            .open(temp)?;
-        let meta = handle.metadata()?;
-        // DE: Gruppe und andere ohne Rechte (untere 6 Bit null). EN: No group/other bits.
-        let private = meta.mode().trailing_zeros() >= 6;
-        let own = meta.uid() == rustix::process::geteuid().as_raw() && private;
+    pub(super) fn dir(temp: &Path, mut id: Identity) -> Result<Option<Self>> {
+        let handle = super::output_open::directory(temp)?;
+        id.capture_file(&handle)?;
+        let own = id.is_private_directory();
         if !own {
             return Err(crate::fs_identity::replaced().into());
         }
-        let id = Identity::of(&handle)?;
-        let via = crate::fs_identity::handle_path(&handle);
+        let via = crate::fs_identity::handle_path(&handle)?;
         Ok(Some(Self { handle, id, via }))
     }
 
@@ -59,17 +53,9 @@ impl Guard {
     /// EN: Windows: open the directory without following reparse points and without delete sharing –
     /// while the handle is open nobody can rename or replace it; reparse points are rejected.
     #[cfg(windows)]
-    pub(super) fn dir(temp: &Path) -> Result<Option<Self>> {
-        use crate::fs_identity::windows::{
-            DELETE, NO_FOLLOW, READ_ATTRIBUTES, READ_CONTROL, SHARE_NO_DELETE,
-        };
-        use std::os::windows::fs::{MetadataExt, OpenOptionsExt};
-        let handle = std::fs::OpenOptions::new()
-            .access_mode(READ_ATTRIBUTES | READ_CONTROL | DELETE)
-            .share_mode(SHARE_NO_DELETE)
-            .custom_flags(NO_FOLLOW)
-            .open(temp)?;
-        let meta = handle.metadata()?;
+    pub(super) fn dir(temp: &Path, mut id: Identity) -> Result<Option<Self>> {
+        let handle = super::output_open::directory(temp)?;
+        id.capture_file(&handle)?;
         // DE/EN: FILE_ATTRIBUTE_REPARSE_POINT
         // DE: Und wirklich der eigene, geschützte Ordner (nicht dazwischen ersetzt). Ohne dauerhafte
         //     Zugriffslisten (FAT) gibt es weder Rechte noch Junctions – dort nur die übrigen
@@ -77,12 +63,12 @@ impl Guard {
         // EN: And really our own protected directory (not replaced in between). Without persistent
         //     access lists (FAT) there are neither rights nor junctions – only the other checks
         //     there (Codex finding #362).
-        let reparse = meta.file_attributes() & 0x400 != 0;
         let acls = pqkeep_platform::persistent_acls(&handle)?;
-        if !meta.is_dir() || reparse || (acls && !pqkeep_platform::is_private_own(&handle)?) {
+        if !id.is_directory_without_reparse()
+            || (acls && !pqkeep_platform::is_private_own(&handle)?)
+        {
             return Err(crate::fs_identity::replaced().into());
         }
-        let id = Identity::of(&handle)?;
         Ok(Some(Self {
             handle,
             id,
@@ -93,7 +79,7 @@ impl Guard {
     /// DE: Andere Systeme: kein Ordner-Handle. EN: Other systems: no directory handle.
     #[cfg(not(any(target_os = "linux", windows)))]
     #[allow(clippy::unnecessary_wraps)] // DE/EN: gleiche Signatur wie unter Linux / same signature as on Linux
-    pub(super) fn dir(_temp: &Path) -> Result<Option<Self>> {
+    pub(super) fn dir(_temp: &Path, _id: Identity) -> Result<Option<Self>> {
         Ok(None)
     }
 }
@@ -102,19 +88,8 @@ impl Guard {
 /// SYSTEM) – sonst könnte ein Angreifer mit Schreibrecht im Zielordner darin Junctions anlegen.
 /// EN: New temporary directory: Unix 0700, Windows with a protected access list (owner, SYSTEM) –
 /// otherwise an attacker with write access to the target directory could create junctions inside.
-pub(super) fn make_temp_dir(temp: &Path) -> std::io::Result<()> {
-    #[cfg(windows)]
-    return pqkeep_platform::create_private_dir(temp);
-    #[cfg(not(windows))]
-    {
-        let mut builder = std::fs::DirBuilder::new();
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::DirBuilderExt;
-            builder.mode(0o700);
-        }
-        builder.create(temp)
-    }
+pub(super) fn make_temp_dir(temp: &Path) -> Result<()> {
+    super::native_path::NativePath::from_io_path(temp)?.create_directory(true)
 }
 
 /// DE: Aufräumen nach Fehler: nur das eigene Objekt. Liegt es weder unter dem Temporär- noch unter
@@ -126,47 +101,45 @@ pub(super) fn make_temp_dir(temp: &Path) -> std::io::Result<()> {
 /// name stays untouched. If it is already under the target name (failure after publishing),
 /// everything stays as it is.
 pub(super) fn cleanup(temp: &Path, target: &Path, is_dir: bool, guard: Option<Guard>) {
-    if let Some(g) = guard.as_ref().filter(|g| is_own(target, g.id)) {
-        // DE: Datei per Hardlink veröffentlicht: nur den eigenen Temporärnamen entfernen.
-        // EN: File published via hard link: only remove our own temporary name.
-        if !is_dir && is_own(temp, g.id) {
-            let _ = crate::fs_identity::release_name(temp, &g.handle);
+    if let Some(g) = guard.as_ref() {
+        let Ok(target_own) = is_own(target, &g.id) else {
+            return;
+        };
+        let Ok(temp_own) = is_own(temp, &g.id) else {
+            return;
+        };
+        if target_own {
+            if !is_dir && temp_own {
+                let _ = crate::fs_identity::release_name(temp, &g.handle);
+            }
+            return;
         }
-        return;
-    }
-    // DE: Windows: eigene Datei über das Handle löschen; Ordner erst nach Schließen des Handles.
-    // EN: Windows: delete our own file via the handle; directories only after closing the handle.
-    #[cfg(windows)]
-    let guard = match guard {
-        Some(g) if is_own(temp, g.id) => {
+        #[cfg(windows)]
+        if temp_own {
             if !is_dir {
                 let _ = pqkeep_platform::delete_on_close(&g.handle);
             }
-            drop(g);
+            drop(guard);
             if is_dir {
                 let _ = std::fs::remove_dir_all(temp);
             }
             return;
         }
-        other => other,
-    };
-    let swapped = guard.as_ref().filter(|g| !is_own(temp, g.id));
-    match (swapped, is_dir) {
-        (Some(g), true) => {
-            if let Some(via) = &g.via {
-                clear_dir(via);
+        if !temp_own {
+            if is_dir {
+                if let Some(via) = &g.via {
+                    clear_dir(via.expose());
+                }
+            } else {
+                let _ = g.handle.set_len(0);
             }
-        }
-        (Some(g), false) => {
-            let _ = g.handle.set_len(0);
-        }
-        (None, true) => {
-            let _ = std::fs::remove_dir_all(temp);
-        }
-        (None, false) => {
-            let _ = std::fs::remove_file(temp);
+            return;
         }
     }
-    // DE: Handle erst jetzt schließen. EN: Close the handle only now.
+    if is_dir {
+        let _ = std::fs::remove_dir_all(temp);
+    } else {
+        let _ = std::fs::remove_file(temp);
+    }
     drop(guard);
 }

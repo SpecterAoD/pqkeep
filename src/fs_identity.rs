@@ -17,83 +17,11 @@
 use std::fs::{self, File};
 use std::io::{self, ErrorKind};
 use std::path::Path;
-#[cfg(target_os = "linux")]
-use std::path::PathBuf;
 
-/// DE: Gerät und Inode (Unix) bzw. Datenträger und Datei-Index (Windows).
-/// EN: Device and inode (Unix) or volume and file index (Windows).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct Identity {
-    #[cfg(unix)]
-    dev: u64,
-    #[cfg(unix)]
-    ino: u64,
-    #[cfg(windows)]
-    volume: u32,
-    #[cfg(windows)]
-    index: u64,
-}
-
-impl Identity {
-    /// DE: Identität eines offenen Objekts. EN: Identity of an open object.
-    pub(crate) fn of(file: &File) -> io::Result<Self> {
-        #[cfg(windows)]
-        {
-            let (volume, index) = pqkeep_platform::file_id(file)?;
-            Ok(Self { volume, index })
-        }
-        #[cfg(not(windows))]
-        Ok(from(&file.metadata()?))
-    }
-
-    /// DE: Identität unter einem Namen, ohne Symlinks/Reparse-Punkten zu folgen.
-    /// EN: Identity under a name without following symlinks/reparse points.
-    pub(crate) fn at(path: &Path) -> io::Result<Self> {
-        #[cfg(windows)]
-        return Self::of(&windows::open_attributes(path)?);
-        #[cfg(not(windows))]
-        Ok(from(&fs::symlink_metadata(path)?))
-    }
-}
-
-/// DE: Windows-Konstanten und Öffnen ohne Reparse-Folgen. EN: Windows constants, open without follow.
-#[cfg(windows)]
-pub(crate) mod windows {
-    use std::fs::{File, OpenOptions};
-    use std::os::windows::fs::OpenOptionsExt;
-    use std::path::Path;
-
-    /// DE/EN: `FILE_READ_ATTRIBUTES`.
-    pub const READ_ATTRIBUTES: u32 = 0x0000_0080;
-    /// DE/EN: `DELETE`.
-    pub const DELETE: u32 = 0x0001_0000;
-    /// DE/EN: `READ_CONTROL` (Sicherheitsbeschreibung lesen / read the security descriptor).
-    pub const READ_CONTROL: u32 = 0x0002_0000;
-    /// DE/EN: `GENERIC_WRITE`.
-    pub const GENERIC_WRITE: u32 = 0x4000_0000;
-    /// DE: Lesen und Schreiben teilen, Löschen/Umbenennen nicht. EN: Share read/write, not delete.
-    pub const SHARE_NO_DELETE: u32 = 0x1 | 0x2;
-    /// DE/EN: `FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_BACKUP_SEMANTICS`.
-    pub const NO_FOLLOW: u32 = 0x0020_0000 | 0x0200_0000;
-
-    /// DE: Nur Attribute lesen, Reparse-Punkten nicht folgen. EN: Read attributes only, no follow.
-    pub fn open_attributes(path: &Path) -> std::io::Result<File> {
-        OpenOptions::new()
-            .access_mode(READ_ATTRIBUTES)
-            .share_mode(0x1 | 0x2 | 0x4)
-            .custom_flags(NO_FOLLOW)
-            .open(path)
-    }
-}
-
-#[cfg(unix)]
-fn from(meta: &fs::Metadata) -> Identity {
-    use std::os::unix::fs::MetadataExt;
-    Identity {
-        dev: meta.dev(),
-        ino: meta.ino(),
-    }
-}
+#[path = "fs_identity_record.rs"]
+mod record;
+use crate::{Error, Result};
+pub(crate) use record::Identity;
 
 /// DE: Fehler „Ausgabe wurde ausgetauscht“. EN: Error "output was replaced".
 pub(crate) fn replaced() -> io::Error {
@@ -101,105 +29,104 @@ pub(crate) fn replaced() -> io::Error {
 }
 
 /// DE: Liegt unter `path` (ohne Symlink-Folgen) das Objekt `id`? EN: Does `path` hold object `id`?
-pub(crate) fn is_own(path: &Path, id: Identity) -> bool {
-    Identity::at(path).is_ok_and(|found| found == id)
-}
-
-/// DE: Nach dem Veröffentlichen: Ziel muss das eigene Objekt sein. EN: After publishing: own object.
-pub(crate) fn verify(path: &Path, id: Identity) -> io::Result<()> {
-    if is_own(path, id) {
-        Ok(())
-    } else {
-        Err(replaced())
+pub(crate) fn is_own(path: &Path, id: &Identity) -> Result<bool> {
+    match Identity::at(path) {
+        Ok(found) => Ok(found.matches(id)),
+        Err(Error::Io(ErrorKind::NotFound)) => Ok(false),
+        Err(error) => Err(error),
     }
 }
 
-/// DE: Pfad, über den das offene Objekt unabhängig von seinem Namen erreichbar ist (Linux:
-/// `/proc/self/fd/N`, nur wenn er wirklich auf dieses Objekt zeigt). EN: Path reaching the open
-/// object independent of its name (Linux: `/proc/self/fd/N`, only if it really points to it).
-#[cfg(target_os = "linux")]
-pub(crate) fn handle_path(file: &File) -> Option<PathBuf> {
-    use std::os::fd::AsRawFd;
-    let path = PathBuf::from(format!("/proc/self/fd/{}", file.as_raw_fd()));
-    let id = Identity::of(file).ok()?;
-    fs::metadata(&path)
-        .is_ok_and(|meta| from(&meta) == id)
-        .then_some(path)
+/// DE: Nach dem Veröffentlichen: Ziel muss das eigene Objekt sein. EN: After publishing: own object.
+pub(crate) fn verify(path: &Path, id: &Identity) -> Result<()> {
+    if is_own(path, id)? {
+        Ok(())
+    } else {
+        Err(replaced().into())
+    }
 }
+
+#[cfg(target_os = "linux")]
+#[path = "fs_identity_fd_path.rs"]
+mod fd_path;
+#[cfg(target_os = "linux")]
+pub(crate) use fd_path::handle_path;
 
 /// DE: Verlinkt das offene Objekt als `target` (scheitert, wenn `target` existiert). `Ok(false)`:
 /// über den Deskriptor nicht möglich (kein `/proc`, Sandbox) – der Aufrufer nimmt den Namen und
 /// prüft danach. EN: Links the open object as `target` (fails if it exists). `Ok(false)`: not
 /// possible via the descriptor (no `/proc`, sandbox) – the caller uses the name and verifies.
 #[cfg(target_os = "linux")]
-pub(crate) fn link_handle(file: &File, target: &Path) -> io::Result<bool> {
-    use rustix::fs::{AtFlags, CWD, linkat};
-    let Some(source) = handle_path(file) else {
+pub(crate) fn link_handle(file: &File, target: &Path) -> Result<bool> {
+    let Some(source) = handle_path(file)? else {
         return Ok(false);
     };
-    match linkat(CWD, &source, CWD, target, AtFlags::SYMLINK_FOLLOW) {
+    match crate::files::native_publish::link(source.expose(), target, true) {
         Ok(()) => Ok(true),
-        Err(rustix::io::Errno::EXIST) => Err(ErrorKind::AlreadyExists.into()),
-        Err(_) => Ok(false),
+        Err(Error::Io(ErrorKind::AlreadyExists)) => Err(Error::Io(ErrorKind::AlreadyExists)),
+        Err(Error::Io(_)) => Ok(false),
+        Err(error) => Err(error),
     }
 }
 
 /// DE: Windows: genau das offene Objekt per Handle umbenennen (ohne Ersetzen, atomar).
 /// EN: Windows: rename exactly the open object via the handle (no replace, atomic).
 #[cfg(windows)]
-pub(crate) fn link_handle(file: &File, target: &Path) -> io::Result<bool> {
-    match pqkeep_platform::rename_no_replace(file, target) {
+pub(crate) fn link_handle(file: &File, target: &Path) -> Result<bool> {
+    match crate::files::native_publish::rename_handle(file, target, false) {
         Ok(()) => Ok(true),
-        Err(e) if e.kind() == ErrorKind::AlreadyExists => Err(e),
-        Err(_) => Ok(false),
+        Err(Error::Io(ErrorKind::AlreadyExists)) => Err(Error::Io(ErrorKind::AlreadyExists)),
+        Err(Error::Io(_)) => Ok(false),
+        Err(error) => Err(error),
     }
 }
 
 /// DE: Andere Systeme: immer über den Namen. EN: Other systems: always via the name.
 #[cfg(not(any(target_os = "linux", windows)))]
 #[allow(clippy::unnecessary_wraps)] // DE/EN: gleiche Signatur wie unter Linux / same signature as on Linux
-pub(crate) fn link_handle(_file: &File, _target: &Path) -> io::Result<bool> {
+pub(crate) fn link_handle(_file: &File, _target: &Path) -> Result<bool> {
     Ok(false)
 }
 
 /// DE: Eigenen Temporärnamen freigeben (Windows über das Handle, da ohne „Löschen teilen“ offen).
 /// EN: Release our own temporary name (Windows via the handle, as it is open without delete sharing).
-pub(crate) fn release_name(temp: &Path, handle: &File) -> io::Result<()> {
+pub(crate) fn release_name(temp: &Path, handle: &File) -> Result<()> {
     #[cfg(windows)]
     {
         let _ = temp;
-        pqkeep_platform::delete_on_close(handle)
+        pqkeep_platform::delete_on_close(handle).map_err(Into::into)
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
     {
         let _ = handle;
-        fs::remove_file(temp)
+        crate::files::native_publish::remove_file(temp)
+    }
+    #[cfg(not(any(windows, target_os = "linux")))]
+    {
+        let _ = handle;
+        fs::remove_file(temp).map_err(Into::into)
     }
 }
 
 /// DE: Offenes Objekt `handle` (Name `from`) nach `to` umbenennen; `replace` ersetzt ein Ziel.
 /// Windows per Handle, sonst über den Namen. EN: Rename the open object `handle` (name `from`)
 /// to `to`; `replace` replaces a target. Windows via the handle, else via the name.
-pub(crate) fn rename_handle(
-    handle: &File,
-    from: &Path,
-    to: &Path,
-    replace: bool,
-) -> io::Result<()> {
+pub(crate) fn rename_handle(handle: &File, from: &Path, to: &Path, replace: bool) -> Result<()> {
     #[cfg(windows)]
     {
         let _ = from;
-        if replace {
-            pqkeep_platform::rename_replace(handle, to)
-        } else {
-            pqkeep_platform::rename_no_replace(handle, to)
-        }
+        crate::files::native_publish::rename_handle(handle, to, replace)
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
+    {
+        let _ = handle;
+        crate::files::native_publish::rename(from, to, replace)
+    }
+    #[cfg(not(any(windows, target_os = "linux")))]
     {
         let _ = handle;
         if replace {
-            fs::rename(from, to)
+            fs::rename(from, to).map_err(Into::into)
         } else {
             rename_noreplace(from, to)
         }
@@ -207,23 +134,24 @@ pub(crate) fn rename_handle(
 }
 
 /// DE: Umbenennen ohne Ersetzen (Linux `renameat2(RENAME_NOREPLACE)`); wo das Dateisystem es nicht
-/// kann: prüfen und umbenennen. EN: Rename without replacing (Linux `renameat2(RENAME_NOREPLACE)`);
-/// where the file system cannot: check and rename.
-pub(crate) fn rename_noreplace(from: &Path, to: &Path) -> io::Result<()> {
+/// kann: unter Linux Fehler statt rennendem Fallback. EN: Rename without replacing (Linux
+/// `renameat2(RENAME_NOREPLACE)`); unsupported Linux kernels return an error, never replace.
+pub(crate) fn rename_noreplace(from: &Path, to: &Path) -> Result<()> {
     #[cfg(target_os = "linux")]
     {
-        use rustix::fs::{CWD, RenameFlags, renameat_with};
-        match renameat_with(CWD, from, CWD, to, RenameFlags::NOREPLACE) {
-            Ok(()) => return Ok(()),
-            Err(rustix::io::Errno::EXIST) => return Err(ErrorKind::AlreadyExists.into()),
-            Err(rustix::io::Errno::INVAL | rustix::io::Errno::NOSYS) => {}
-            Err(e) => return Err(e.into()),
+        crate::files::native_publish::rename(from, to, false)
+    }
+    #[cfg(windows)]
+    {
+        crate::files::native_publish::rename_directory(from, to)
+    }
+    #[cfg(not(any(target_os = "linux", windows)))]
+    {
+        if fs::symlink_metadata(to).is_ok() {
+            return Err(Error::Io(ErrorKind::AlreadyExists));
         }
+        fs::rename(from, to).map_err(Into::into)
     }
-    if fs::symlink_metadata(to).is_ok() {
-        return Err(ErrorKind::AlreadyExists.into());
-    }
-    fs::rename(from, to)
 }
 
 /// DE: Leert einen Ordner über einen Pfad (z. B. den Handle-Pfad), ohne Symlinks zu folgen.

@@ -1,13 +1,16 @@
 //! DE: Linux-Verzeichnisdaten direkt in vorab gesperrten Caller-Puffer lesen.
 //! EN: Read Linux directory data directly into prelocked caller-owned storage.
+#[cfg(test)]
 use super::native_path::NativePath;
 use crate::{
     Error, Result,
     crypto::{secret_state::SecretState, secret_workspace::SecretWorkspace},
 };
+#[cfg(test)]
+use rustix::fs::{CWD, Mode, OFlags, openat};
 use rustix::{
     fd::OwnedFd,
-    fs::{CWD, Mode, OFlags, RawDir, RawDirEntry, openat},
+    fs::{RawDir, RawDirEntry},
 };
 use std::{ffi::CStr, mem::MaybeUninit};
 use zeroize::ZeroizeOnDrop;
@@ -33,14 +36,8 @@ impl Drop for Entry<'_> {
 }
 impl ZeroizeOnDrop for Entry<'_> {}
 
+#[cfg(test)]
 pub(super) fn visit(path: &NativePath, mut consume: impl FnMut(&CStr) -> Result<()>) -> Result<()> {
-    let mut storage = SecretWorkspace::with_capacity(STORAGE)?;
-    for _ in 0..STORAGE {
-        storage.push_preallocated(MaybeUninit::new(0))?;
-    }
-    #[cfg(test)]
-    tests::storage(&storage);
-    let mut reader = SecretState::new(Reader(None))?;
     let fd = openat(
         CWD,
         path.c_str()?,
@@ -48,6 +45,24 @@ pub(super) fn visit(path: &NativePath, mut consume: impl FnMut(&CStr) -> Result<
         Mode::empty(),
     )
     .map_err(std::io::Error::from)?;
+    visit_fd(fd, &mut consume)
+}
+
+pub(super) fn visit_file(
+    file: &std::fs::File,
+    consume: impl FnMut(&CStr) -> Result<()>,
+) -> Result<()> {
+    visit_fd(file.try_clone()?.into(), consume)
+}
+
+fn visit_fd(fd: OwnedFd, mut consume: impl FnMut(&CStr) -> Result<()>) -> Result<()> {
+    let mut storage = SecretWorkspace::with_capacity(STORAGE)?;
+    for _ in 0..STORAGE {
+        storage.push_preallocated(MaybeUninit::new(0))?;
+    }
+    #[cfg(test)]
+    tests::storage(&storage);
+    let mut reader = SecretState::new(Reader(None))?;
     // DE: Konkreter Iterator samt FD/Puffergeometrie vor erster Ausgabe gesperrt.
     // EN: Concrete iterator, including FD/buffer geometry, locked before first output.
     reader.get_mut().0 = Some(RawDir::new(fd, storage.expose_mut()));

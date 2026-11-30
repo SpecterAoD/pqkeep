@@ -287,7 +287,7 @@ pqkeep/
 ├─ scripts/  check_limits.sh  (line limits, no #[test] in production files)
 ├─ docs/  THREAT_MODEL.md  FORMAT.md  FILE_FORMAT.md  CRYPTO.md
 ├─ README.md (DE/EN)  SECURITY.md  CONTRIBUTING.md  CODE_SIGNING_POLICY.md
-├─ LICENSE (Apache-2.0)  NOTICE  CLAUDE.md  docs/ROADMAP.md  docs/CHECKLIST.md
+├─ LICENSE (Apache-2.0)  NOTICE  CLAUDE.md  docs/ROADMAP.md
 └─ .github/workflows/ci.yml  dependabot.yml
 ```
 
@@ -397,6 +397,7 @@ All features are **optional and off by default**; without an option formats and 
 
 ## 8. Definition of Done (per step)
 
+- [ ] Plan presented and approved
 - [ ] Production files ≤ 300 lines, functions ≤ 50, test files ≤ 400; tests only in separate files
 - [ ] Comments/docs/help texts bilingual (DE/EN)
 - [ ] `fmt`, `clippy -D warnings`, `cargo test --locked` green on Linux **and** Windows
@@ -642,3 +643,24 @@ security/CHILD_LIFECYCLE_VALIDATION.md.
 DE: Verifizierte native Helper-Speicher, vollstaendige Prozess-/Host-Policy und
 geschuetzte Kontextausgabe bleiben im selben gemeinsamen PR erforderlich;
 kein Gesamtabschluss von R7/R8.
+
+EN: R8 output paths use prelocked native owners and actual component/temporary/
+output state. Native file/directory creation borrows protected CStr/UTF16 while
+preserving exclusivity/0600/0700/Windows sharing. Lock failure never means successful
+target absence. Scope and actual acceptance: security/OUTPUT_PATH_OWNERSHIP_VALIDATION.md.
+DE: Veroeffentlichen/Aufraeumen/Identitaet und verbleibende Plattform-/Helper-/
+Transportzeilen weiterhin beheben und gemeinsam abnehmen; kein R7/R8-Abschluss.
+
+EN: Follow-up protects actual identity SDK output before capture and integrates
+Main365 source protection with verified directory handles. Linux publication,
+rename, unlink and unnamed-path conversion stay protected; unsupported atomic
+no-replace fails instead of a racy replacement fallback.
+DE: Lokaler Umfang und ausstehende native/Gesamtabnahme bleiben in
+security/OUTPUT_PATH_OWNERSHIP_VALIDATION.md dokumentiert; kein R7/R8-Abschluss.
+
+EN: Main368 follow-up retains protected reports/children while integrating
+leftover detection. Windows rename uses a prelocked SDK record, workspace
+and UTF16 path; retained original source names use ConfidentialPath. Native/full
+acceptance and remaining buffers are still required.
+DE: Draft-Push-CI prueft denselben Umfang; offene Git-Abstammung und gemeinsame
+R7/R8-Abnahme verhindern weiterhin einen Main-Merge.
