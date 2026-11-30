@@ -90,7 +90,7 @@ fn prepare<'a>(state: &mut State<'a>, base: &'a ConfidentialPath, leaf: &OsStr) 
         .is_some_and(|c| *c != b'/' && !(cfg!(windows) && *c == b'\\'));
     if let Some(Component::Prefix(prefix)) = &state.part {
         state.verbatim = prefix.kind().is_verbatim();
-        if matches!(prefix.kind(), Prefix::Disk(_) | Prefix::VerbatimDisk(_))
+        if matches!(prefix.kind(), Prefix::Disk(_))
             && prefix.as_os_str() == base.expose().as_os_str()
         {
             state.need_separator = false;
@@ -137,8 +137,9 @@ fn verbatim(state: &mut State<'_>) -> Result<()> {
         state.need_separator = match &state.part {
             Some(Component::RootDir) => false,
             Some(Component::Prefix(prefix)) => {
-                !matches!(prefix.kind(), Prefix::Disk(_) | Prefix::VerbatimDisk(_))
-                    && !prefix.as_os_str().is_empty()
+                // DE: Nur Disk ist laufwerkrelativ; VerbatimDisk behaelt eine Wurzel.
+                // EN: Only Disk is drive-relative; VerbatimDisk retains an implicit root.
+                !matches!(prefix.kind(), Prefix::Disk(_)) && !prefix.as_os_str().is_empty()
             }
             _ => true,
         };

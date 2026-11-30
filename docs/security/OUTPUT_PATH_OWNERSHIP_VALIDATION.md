@@ -127,3 +127,24 @@ Main368's authoritative SPEC/RELEASE documentation stays intact on Main.
 Sources / Quellen:
 - [Microsoft FILE_RENAME_INFO](https://learn.microsoft.com/en-us/windows/win32/api/winbase/ns-winbase-file_rename_info)
 - [Microsoft SetFileInformationByHandle](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-setfileinformationbyhandle)
+
+## Native failure and correction / Nativer Fehler und Korrektur
+
+DE: Signierter541cceb besteht alle22 lokalen Quellenpruefungen auf977
+unveraenderten Rust-/Cargo-Dateien, alle acht Fuzz-Ziele, CodeQL, die genehmigte
+eigene Prozessprobe sowie drei vollstaendige native Linux-/ARM-Jobs. Windows
+meldet einen echten Fehler im vertraulichen Join: `\\?\C:` plus `leaf` verlor
+den impliziten Wurzeltrenner. Der fehlgeschlagene Gesamtlauf bleibt erhalten;
+ein erneuter Lauf ohne Codekorrektur ist keine Behebung.
+EN: Production prefix handling now treats only Disk as drive-relative;
+VerbatimDisk requires the root separator, matching the existing native-path
+adapter and std. The original failing oracle is unchanged; an additional
+explicit drive-relative/verbatim-drive regression fixes the exact expected
+bytes and checks actual protected storage. No unsafe/fallback/exception added.
+New current-head native acceptance is pending.
+
+DE: Die tatsaechlichen Windows-Rename-/SDK-Layout-/Wipe-/Fremdziel-/Unwind- und
+Quellhandle-Wachstumstests bestanden bereits im fehlgeschlagenen541c-Lauf.
+Das ersetzt nicht die noch ausstehende gesamte Windows-Abnahme in beiden
+Featurekonfigurationen.
+EN: [Retained failing native job](https://github.com/SpecterAoD/pqkeep/actions/runs/46329693819/job/141556407797).

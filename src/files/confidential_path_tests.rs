@@ -104,6 +104,23 @@ fn native_path_unwind_cleanup_is_bounded() {
     );
 }
 
+#[cfg(windows)]
+#[test]
+fn bare_verbatim_disk_join_preserves_the_implicit_root() {
+    for (base, expected) in [
+        (r"C:", r"C:leaf"),
+        (r"\\?\C:", r"\\?\C:\leaf"),
+        (r"\\?\c:", r"\\?\c:\leaf"),
+        (r"\\?\C:\", r"\\?\C:\leaf"),
+    ] {
+        assert_eq!(Path::new(base).join("leaf").as_os_str(), expected);
+        let source = ConfidentialPath::from_path(Path::new(base)).unwrap();
+        let joined = source.join_component("leaf").unwrap();
+        physical(&joined);
+        assert_eq!(joined.expose().as_os_str(), expected);
+    }
+}
+
 #[test]
 #[ignore = "Own bounded cleanup child, executed by parent"]
 fn cleanup_child() {

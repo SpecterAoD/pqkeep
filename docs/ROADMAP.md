@@ -259,3 +259,9 @@ Originalquellnamen vor privater Befuellung sperren. Main365-Zwischenstand mit
 allen16 Quellenpruefungen erfolgreich. Neue Gesamtabnahme laeuft separat.
 EN: Same joint Draft355/In progress; owned-branch push CI enables identical
 native head checks while Git ancestry is pending. No Main or scope closure.
+
+DE:541cceb lokal22/22, Fuzz/CodeQL/eigene Prozessprobe und drei Linux-/ARM-
+Jobs erfolgreich; Windows findet echten VerbatimDisk-Joinfehler. Produktions-
+Praefixlogik korrigiert, urspruengliches Orakel unveraendert und expliziten
+Wurzel-Regressionsfall ergaenzt. Neue native Gesamtabnahme steht aus.
+EN: Preserve the failed log; no rerun or weakened assertion counts as a fix.

@@ -70,6 +70,9 @@ jobs:
           cargo test --locked --no-default-features --lib \
             files::native_path::windows::tests::protected_join_matches_std_drive_unc_verbatim_and_unpaired_units \
             -- --exact --nocapture --test-threads=1
+          cargo test --locked --no-default-features --lib \
+            files::confidential_path::tests:: \
+            -- --nocapture --test-threads=1
       - run: cargo clippy --all-targets --all-features --locked -p pqkeep-platform -- -D warnings
       - run: cargo test --all-features --locked -p pqkeep-platform
       - run: cargo clippy --all-targets --locked -- -D warnings
