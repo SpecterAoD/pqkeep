@@ -136,12 +136,14 @@ fn name_denial_child() {
 }
 
 #[test]
-fn random_target_invalid_component_is_not_reported_free() {
+fn random_target_invalid_input_is_not_reported_free() {
     let root = tempfile::tempdir().unwrap();
-    let directory = root.path().join("x".repeat(300));
+    // DE: NUL ist auf beiden Plattformen ungültig; Überlänge meldet Windows als NotFound.
+    // EN: NUL is invalid on both platforms; Windows classifies excessive length as NotFound.
+    let directory = root.path().join("invalid\0component");
     let candidate = directory.join("public-probe");
     let expected = std::fs::symlink_metadata(&candidate).unwrap_err().kind();
-    assert_ne!(expected, std::io::ErrorKind::NotFound);
+    assert_eq!(expected, std::io::ErrorKind::InvalidInput);
     assert_eq!(random_target(&directory).unwrap_err(), Error::Io(expected));
     assert_eq!(std::fs::read_dir(root.path()).unwrap().count(), 0);
 }
