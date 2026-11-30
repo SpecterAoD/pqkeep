@@ -23,13 +23,13 @@
       "path": "src/lib.rs"
     }
   ],
-  "region-4.0.1": [
+  "region-4.0.2": [
     {
-      "sha256": "0060a028891aabcf99ecd0c2e48b025dd87e04ed2330d2f9c7e16eac8921d397",
+      "sha256": "6e112fdcea93362be7e4d71263b6d75562ca9a096f8e5c63c368a211d6f63286",
       "path": "Cargo.toml"
     },
     {
-      "sha256": "6dce58bd48179fd1a352e9c676df90d8840c2496a7561d7a40ef98fd1e50f23d",
+      "sha256": "a2d39f2e0a7bc3973fa3fb693bfc54b2ce5389e6795aedab05ca3bf779256405",
       "path": "src/lib.rs"
     },
     {
@@ -37,7 +37,7 @@
       "path": "src/os/bsd_protection.rs"
     },
     {
-      "sha256": "31766da29b7ca6c0940cafb0de3db143aca2ebe93eb01e7dcd143ed01b6f5188",
+      "sha256": "64e406779f3a57d9e20fb192af317d65959ff4e93e026bb7967b3b2cfa33362f",
       "path": "src/os/freebsd.rs"
     },
     {
