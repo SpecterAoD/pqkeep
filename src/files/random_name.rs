@@ -7,9 +7,11 @@
 
 use std::path::{Path, PathBuf};
 
-use super::EXTENSION;
+use super::{ConfidentialText, EXTENSION};
 use crate::crypto::rng;
+use crate::crypto::{SecretBytes, secret_state::SecretState};
 use crate::{Error, Result};
+use zeroize::{Zeroize, ZeroizeOnDrop};
 
 /// DE: Länge des zufälligen Teils. EN: Length of the random part.
 pub const RANDOM_NAME_LEN: usize = 26;
@@ -21,29 +23,84 @@ const ALPHABET: &[u8; 32] = b"abcdefghijklmnopqrstuvwxyz234567";
 /// EN: Attempts until a free name is found (a collision is practically impossible).
 const ATTEMPTS: usize = 8;
 
-fn base32(bytes: &[u8; 16]) -> String {
-    let mut out = String::with_capacity(RANDOM_NAME_LEN);
-    let (mut acc, mut bits) = (0u32, 0u32);
-    for &b in bytes {
-        acc = (acc << 8) | u32::from(b);
-        bits += 8;
-        while bits >= 5 {
-            bits -= 5;
-            out.push(char::from(ALPHABET[((acc >> bits) & 31) as usize]));
+struct NameState {
+    entropy: [u8; 16],
+    accumulator: u32,
+    bits: u32,
+    cursor: usize,
+    output: Option<SecretBytes>,
+}
+impl Zeroize for NameState {
+    fn zeroize(&mut self) {
+        self.entropy.zeroize();
+        self.accumulator.zeroize();
+        self.bits.zeroize();
+        self.cursor.zeroize();
+        self.output = None;
+    }
+}
+impl Drop for NameState {
+    fn drop(&mut self) {
+        self.zeroize();
+    }
+}
+impl ZeroizeOnDrop for NameState {}
+
+impl NameState {
+    fn empty() -> Result<SecretState<Self>> {
+        SecretState::new(Self {
+            entropy: [0; 16],
+            accumulator: 0,
+            bits: 0,
+            cursor: 0,
+            output: None,
+        })
+    }
+
+    fn digit(&mut self, index: usize) -> Result<()> {
+        let output = self.output.as_mut().ok_or(Error::Crypto)?;
+        *output
+            .expose_mut()
+            .get_mut(self.cursor)
+            .ok_or(Error::Crypto)? = ALPHABET[index];
+        self.cursor += 1;
+        Ok(())
+    }
+
+    fn encode(&mut self) -> Result<()> {
+        self.output = Some(SecretBytes::zeroed(RANDOM_NAME_LEN + 1 + EXTENSION.len())?);
+        for index in 0..self.entropy.len() {
+            self.accumulator = (self.accumulator << 8) | u32::from(self.entropy[index]);
+            self.bits += 8;
+            while self.bits >= 5 {
+                self.bits -= 5;
+                self.digit(((self.accumulator >> self.bits) & 31) as usize)?;
+            }
         }
+        if self.bits > 0 {
+            self.digit(((self.accumulator << (5 - self.bits)) & 31) as usize)?;
+        }
+        let output = self.output.as_mut().ok_or(Error::Crypto)?.expose_mut();
+        output[RANDOM_NAME_LEN] = b'.';
+        output[RANDOM_NAME_LEN + 1..].copy_from_slice(EXTENSION.as_bytes());
+        Ok(())
     }
-    if bits > 0 {
-        out.push(char::from(ALPHABET[((acc << (5 - bits)) & 31) as usize]));
-    }
-    out
 }
 
-/// DE: Neuer zufälliger Name `<26 Zeichen>.pqkf`. EN: New random name `<26 chars>.pqkf`.
-///
+/// DE: Zufallsname direkt in vorab gesperrten Entropie-/Ziffern-/Ausgabespeicher schreiben.
+/// EN: Write a random name directly into prelocked entropy/base32/output storage.
 /// # Errors
-/// DE/EN: [`Error::Rng`].
-pub fn random_name() -> Result<String> {
-    Ok(format!("{}.{EXTENSION}", base32(&rng::array::<16>()?)))
+/// DE/EN: [`Error::Rng`], [`Error::MemoryLock`].
+pub fn random_name() -> Result<ConfidentialText> {
+    let mut owner = NameState::empty()?;
+    #[cfg(test)]
+    tests::name_record(owner.get());
+    let state = owner.get_mut();
+    rng::fill(&mut state.entropy)?;
+    state.encode()?;
+    #[cfg(test)]
+    tests::name_record(state);
+    ConfidentialText::from_locked(state.output.take().ok_or(Error::Crypto)?)
 }
 
 /// DE: Hat `name` die Form eines zufälligen Namens? Dann stellt `decrypt` den Originalnamen
@@ -63,13 +120,16 @@ pub fn is_random_name(name: &str) -> bool {
 /// EN: Free random target path in `dir` (empty `dir` = current directory).
 ///
 /// # Errors
-/// DE/EN: [`Error::Rng`]; [`Error::Io`] `AlreadyExists`, wenn kein freier Name gefunden wurde /
-/// if no free name was found.
+/// DE/EN: [`Error::Rng`], [`Error::MemoryLock`]; [`Error::Io`] für Metadatenfehler oder
+/// `AlreadyExists`, wenn kein freier Name gefunden wurde / for metadata errors or exhaustion.
 pub fn random_target(dir: &Path) -> Result<PathBuf> {
     for _ in 0..ATTEMPTS {
-        let path = dir.join(random_name()?);
-        if std::fs::symlink_metadata(&path).is_err() {
-            return Ok(path);
+        let name = random_name()?;
+        let path = dir.join(name.expose()?);
+        match std::fs::symlink_metadata(&path) {
+            Ok(_) => {}
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(path),
+            Err(error) => return Err(error.into()),
         }
     }
     Err(Error::Io(std::io::ErrorKind::AlreadyExists))

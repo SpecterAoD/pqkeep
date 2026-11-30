@@ -77,6 +77,10 @@ Details zu jedem Schritt: [`SPEC.md`](../reference/SPEC.md), Abschnitt 7. Jeder 
   Eigentümer hat geprüfte Main-Merges freigegeben; #128/#148/#149/#150 abgleichen, vor Stream83/API98.
   / Verified Main merges authorized; findings close only after actual final validation.
 
+
+#147 R8: [Locked random-name generation / Gesperrte Zufallsnamenerzeugung](../security/LOCKED_RANDOM_NAMES.md)
+In progress / In Bearbeitung; native acceptance and remaining path/process work stay open.
+
 ## Completed follow-ups
 
 - [x] [#186](https://github.com/SpecterAoD/pqkeep/issues/186): Release-Vertrauenskette – vollständige
