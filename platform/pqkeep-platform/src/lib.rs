@@ -30,3 +30,8 @@ pub use console_input_record::CONSOLE_INPUT_STORAGE;
 
 #[cfg(all(windows, feature = "native-input-fixture"))]
 pub mod input_fixture;
+
+#[cfg(target_os = "linux")]
+mod core_limits_linux;
+#[cfg(target_os = "linux")]
+pub use core_limits_linux::core_limits_disabled;

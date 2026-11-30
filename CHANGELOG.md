@@ -27,6 +27,11 @@ German release notes: see `docs/releases/`.
   checked. If a source is swapped for a symlink or replaced in between, PQKeep aborts ("source changed")
   and writes nothing.
 
+- **Linux process protection** (#147): read back core limits and dumpability after hardening;
+  the CLI refuses before argument/password processing if protection cannot be verified.
+  DE: **Linux-Prozessschutz** (#147): Core-Limits und Dumpability nach Härtung zurücklesen;
+  ohne nachgewiesenen Schutz bricht die CLI vor Argument-/Passwortverarbeitung ab.
+
 ## [0.1.0-beta.7] – 2026-11-29
 
 Sixth published beta. **Not audited, not FIPS 140 validated – do not use for secrets you cannot afford to lose.**

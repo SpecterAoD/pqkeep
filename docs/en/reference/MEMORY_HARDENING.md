@@ -30,8 +30,10 @@ System/compiler limits are distinct from the enforced lock policy. See [LOCKED_S
    open upstream-copy findings are not approved unlocked fallbacks. Hibernation can persist locked RAM. Recommendation: encrypted swap/page file,
    avoid hibernation or use full-disk encryption.
 2. **Core dumps:** CLI startup, including `serve`, attempts `RLIMIT_CORE` = 0 and
-   `PR_SET_DUMPABLE` = 0 on Linux. Failed process hardening does not currently gate execution;
-   direct library/router callers own their process policy (audit A8). Windows dump policies
+   `PR_SET_DUMPABLE` = 0 on Linux, then reads both settings back. Failed setters,
+   failed queries or missing confirmation cause exit before argument/dialog/password
+   processing. `observe_process()` only queries the current policy; direct library/router
+   callers own their process policy (audit A8). Windows dump policies
    remain externally managed. An explicit harden_process() call adds and verifies current-process
    WER NOHEAP while preserving existing flags; wer_heap_reporting_disabled reports only this
    partial mitigation. Complete/core_dumps_disabled/not_dumpable remain false on Windows.
