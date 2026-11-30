@@ -1,10 +1,10 @@
-# Formatentwurf v4: Privatsphäre und Strom-Modus / Format draft v4: privacy and stream mode
+# Format v4: Privatsphäre und Strom-Modus / Format v4: privacy and stream mode
 
 **DE** | [EN](#english)
 
-> Entwurf zu #316 (Padding, anonyme Empfänger, verborgener Absender) **gemeinsam mit #83**
+> Format zu #316 (Padding, anonyme Empfänger, verborgener Absender) **gemeinsam mit #83**
 > (Strom-Modus: Verschlüsseln von stdin), SPEC v2.21, Abschnitt 9 U5 und S2. Beide ändern Inhalt
-> bzw. Header; deshalb **ein** Versionsschema für alles. Nur Entwurf – die Umsetzung folgt in eigenen
+> bzw. Header; deshalb **ein** Versionsschema für alles. Umgesetzt in eigenen
 > PRs (siehe [Umsetzung](#umsetzung)). Alles ist **optional und standardmäßig aus**: ohne Option
 > bleiben v1/v2/v3 **Byte für Byte** unverändert (D3). Zufällige äußere Namen (#315) brauchen kein
 > neues Format und sind bereits umgesetzt ([FILE_FORMAT.md](FILE_FORMAT.md)).
@@ -233,9 +233,9 @@ Je eigener Plan und PR, Reihenfolge **vor #98** (versionierte Core-API; dort Opt
 
 ## English
 
-> Draft for #316 (padding, anonymous recipients, hidden sender) **together with #83** (stream mode:
+> Format for #316 (padding, anonymous recipients, hidden sender) **together with #83** (stream mode:
 > encrypting from stdin), SPEC v2.21, section 9 U5 and S2. Both change content or header, hence **one**
-> version scheme. Draft only; implementation follows in separate PRs. Everything is **optional and off
+> version scheme. Implemented in separate PRs (see the status notes below). Everything is **optional and off
 > by default**: without an option v1/v2/v3 stay **byte for byte** (D3). Random outer names (#315) need
 > no new format and are implemented already.
 
