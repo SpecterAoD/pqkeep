@@ -6,6 +6,11 @@ German release notes: see `docs/releases/`.
 
 ## [Unreleased]
 
+- **Linux process protection** (#147): read back core limits and dumpability after hardening;
+  the CLI refuses before argument/password processing if protection cannot be verified.
+  DE: **Linux-Prozessschutz** (#147): Core-Limits und Dumpability nach Härtung zurücklesen;
+  ohne nachgewiesenen Schutz bricht die CLI vor Argument-/Passwortverarbeitung ab.
+
 - DE: **Reste abgebrochener Läufe** (#338): Nach einem erfolgreichen Ver- oder Entschlüsseln meldet
   PQKeep ältere temporäre Reste neben dem Ziel (z. B. nach Absturz oder Stromausfall) und entfernt sie
   nach Rückfrage (Vorauswahl Nein); mit `--batch` nur ein Hinweis, im Kontextmenü als Dialog.
