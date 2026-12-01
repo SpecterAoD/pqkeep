@@ -141,7 +141,7 @@ windows-registry = "0.6.1"
 pqkeep-platform = { version = "0.1.0", path = "platform/pqkeep-platform" }
 
 [target.'cfg(target_os = "linux")'.dev-dependencies]
-pqkeep-platform = { version = "0.1.0", path = "platform/pqkeep-platform", features = ["secret-stack"] }
+pqkeep-platform = { version = "0.1.0", path = "platform/pqkeep-platform", features = ["secret-stack", "residue-scan"] }
 
 [target.'cfg(windows)'.dev-dependencies]
 # DE: Nur sichere eigene Testfixture, nicht im normalen Produktionsbaum.

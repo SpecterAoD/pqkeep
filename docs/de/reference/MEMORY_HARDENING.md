@@ -156,6 +156,17 @@ Spätere Aufrufe können ihn überschreiben. Nach dem geschützten Aufruf sind w
 null Treffer auf dem Aufruferstack erforderlich; eine fehlende Positivkontrolle wird
 weder akzeptiert noch übersprungen.
 
+Unter Linux fragt die Testprobe die tatsächlichen eigenen pthread-Stackgrenzen
+über einen schreibfreien, per Feature begrenzten Plattform-Testadapter ab. Eine
+`/proc`-VMA wird nicht mit dem Threadstack gleichgesetzt. Jede Suche schneidet
+aktuelle lesbare Mappings mit diesen Grenzen und verbindet benachbarte Teile,
+damit Grenztreffer erhalten bleiben. Lesefehler führen zum Fehler, nie zu einem
+vermeintlichen Nulltreffer einer unvollständigen Messung. Die drei isolierten
+FFI-Blöcke lesen bzw. zerstören nur eigene Attributobjekte; keine Threadeinstellung
+wird verändert. Siehe [pthread_getattr_np](https://man7.org/linux/man-pages/man3/pthread_getattr_np.3.html).
+Die gezielte Stackregression läuft vor den unveränderten vollständigen CI-Suiten
+über den bestehenden freigegebenen Runner mit eigenem Prozess-Sperrbudget.
+
 ## Tests
 
 `tests/hardening_*.rs` und `src/hardening/memlock_tests.rs`: Sperren und Freigeben (Linux zusätzlich

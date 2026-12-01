@@ -97,6 +97,16 @@ after AEAD has returned. A retired frame is not a reliable control: subsequent c
 may overwrite it. The protected-call check still requires zero caller-stack matches
 after return; no missing positive control is accepted or skipped.
 
+On Linux the test probe queries the actual current pthread stack bounds through
+a read-only, feature-gated platform fixture. A `/proc` VMA is not assumed to be
+the thread stack. Each scan intersects fresh readable mappings with those bounds,
+merges adjacent parts to preserve boundary matches, and fails on read errors
+instead of reporting an incomplete scan as zero matches. The three isolated FFI
+blocks query/destroy only own attribute objects; no thread settings are changed.
+See [pthread_getattr_np](https://man7.org/linux/man-pages/man3/pthread_getattr_np.3.html).
+The focused stack regression runs before the unchanged full CI suites using the
+existing approved own-process lock-budget runner.
+
 ## Tests
 
 `tests/hardening_*.rs` and `src/hardening/memlock_tests.rs`: locking and releasing (on Linux also via

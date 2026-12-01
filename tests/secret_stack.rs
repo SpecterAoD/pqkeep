@@ -104,6 +104,15 @@ fn no_key_copy_stays_on_the_callers_stack() {
         let hits = deep(6, || {
             with_fresh_key(|key| {
                 black_box(seal_with_key(key));
+                assert!(
+                    key[..PATTERN]
+                        .iter()
+                        .zip(&direct)
+                        .all(|(byte, expected)| !byte == *expected),
+                    "live control or inverted needle changed"
+                );
+                #[cfg(target_os = "linux")]
+                probe.assert_covers(key);
                 probe.count(&direct)
             })
         });

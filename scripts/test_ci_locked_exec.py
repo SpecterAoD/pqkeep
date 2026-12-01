@@ -7,6 +7,17 @@ import ci_locked_exec as runner
 
 
 class LockedRunnerTests(unittest.TestCase):
+    def test_stack_regression_profile_is_fixed_and_local_unprivileged(self):
+        command = ['cargo', 'test', '--locked', '--test', 'secret_stack']
+        self.assertEqual(runner.command_for('test-secret-stack'), command)
+        with patch.dict(os.environ, {}, clear=True), patch.object(runner.sys, 'platform', 'linux'), \
+                patch.object(runner.sys, 'argv', ['runner', 'test-secret-stack']), \
+                patch.object(runner.subprocess, 'run') as privileged, \
+                patch.object(runner.os, 'execvp') as execute:
+            runner.main()
+            privileged.assert_not_called()
+            execute.assert_called_once_with('cargo', command)
+
     def test_local_never_invokes_sudo(self):
         with patch.dict(os.environ, {}, clear=True), patch.object(runner.sys, 'platform', 'linux'), \
                 patch.object(runner.sys, 'argv', ['runner', 'test']), \

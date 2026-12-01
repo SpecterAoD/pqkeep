@@ -2,6 +2,9 @@
 //! EN: Isolated platform FFI; root retains ownership of protected secret storage.
 #![deny(unsafe_op_in_unsafe_fn)]
 
+#[cfg(all(target_os = "linux", feature = "residue-scan"))]
+pub mod stack_fixture;
+
 mod wer;
 pub use wer::WerFlags;
 #[cfg(windows)]
