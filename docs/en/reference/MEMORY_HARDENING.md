@@ -92,6 +92,11 @@ page. Measured depths and the recommended sizes are in `secret_stack::sizes`. No
 memory used by the call, kernel copies. Nothing calls it yet; it is wired in step by step under #382/#386 and only
 where `tests/memory_residue.rs` and `tests/secret_stack.rs` stay green.
 
+The stack probe's direct-call positive control keeps its test key live while scanning,
+after AEAD has returned. A retired frame is not a reliable control: subsequent calls
+may overwrite it. The protected-call check still requires zero caller-stack matches
+after return; no missing positive control is accepted or skipped.
+
 ## Tests
 
 `tests/hardening_*.rs` and `src/hardening/memlock_tests.rs`: locking and releasing (on Linux also via

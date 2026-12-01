@@ -150,6 +150,12 @@ weitergereicht; ein Überlauf endet abrupt an der Guard-Page. Gemessene Tiefen u
 nichts auf; der Einbau erfolgt schrittweise unter #382/#386 und nur dort, wo `tests/memory_residue.rs` und
 `tests/secret_stack.rs` grün bleiben.
 
+Die Positivkontrolle der Stackprobe hält ihren Testschlüssel nach der Rückkehr aus AEAD
+während der Suche lebend. Ein verlassener Frame ist keine zuverlässige Kontrolle:
+Spätere Aufrufe können ihn überschreiben. Nach dem geschützten Aufruf sind weiterhin
+null Treffer auf dem Aufruferstack erforderlich; eine fehlende Positivkontrolle wird
+weder akzeptiert noch übersprungen.
+
 ## Tests
 
 `tests/hardening_*.rs` und `src/hardening/memlock_tests.rs`: Sperren und Freigeben (Linux zusätzlich

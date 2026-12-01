@@ -1,8 +1,8 @@
 //! DE: Geheimstack (#383): Auf dem Stack des aufrufenden Threads bleibt nach einem Aufruf über den Geheimstack keine
-//! Kopie des Schlüssels (Kontrolle: ein direkter Aufruf hinterlässt eine), und ein zu kleiner Stack endet abrupt
+//! Kopie des Schlüssels (Kontrolle: ein während der Messung lebender Schlüssel), und ein zu kleiner Stack endet abrupt
 //! statt still. Ein Test pro Datei für den Speicherteil, da der Speicher prozessweit ist.
 //! EN: Secret stack (#383): after a call through the secret stack, no copy of the key stays on the calling thread's
-//! stack (control: a direct call leaves one), and an undersized stack ends abruptly instead of silently.
+//! stack (control: a key kept live during measurement), and an undersized stack ends abruptly instead of silently.
 
 // DE: Tests dürfen unwrap/expect nutzen. EN: Tests may use unwrap/expect.
 #![allow(
@@ -35,11 +35,24 @@ fn plant_key(key: &[u8; 32]) {
 
 /// DE: Schlüssel entsteht erst im Aufruf, damit er nie auf dem Stack des Aufrufers liegt.
 /// EN: The key is created inside the call so it never lives on the caller's stack.
-fn seal_with_fresh_key() -> usize {
-    let key: [u8; 32] = std::array::from_fn(|i| 0xC0 ^ (i as u8).wrapping_mul(7));
+#[inline(never)]
+fn with_fresh_key<R>(f: impl FnOnce(&[u8; 32]) -> R) -> R {
+    let mut key: [u8; 32] = std::array::from_fn(|i| 0xC0 ^ (i as u8).wrapping_mul(7));
     plant_key(&key);
-    let sealed = aead::seal(black_box(&key), b"plaintext", b"aad").expect("seal (RLIMIT_MEMLOCK?)");
+    let result = f(black_box(&key));
+    // DE: Die Kontrolle misst einen lebenden Frame, keine zufällig erhaltenen Rückstände.
+    // EN: The control measures a live frame, not accidentally surviving residue.
+    black_box(&mut key);
+    result
+}
+
+fn seal_with_key(key: &[u8; 32]) -> usize {
+    let sealed = aead::seal(black_box(key), b"plaintext", b"aad").expect("seal (RLIMIT_MEMLOCK?)");
     sealed.ciphertext.len()
+}
+
+fn seal_with_fresh_key() -> usize {
+    with_fresh_key(seal_with_key)
 }
 
 fn key_prefix() -> Vec<u8> {
@@ -86,12 +99,17 @@ fn no_key_copy_stays_on_the_callers_stack() {
     .unwrap();
     std::thread::spawn(move || {
         let mut probe = StackProbe::new();
-        // DE: Kontrolle: direkter Aufruf, die Kopie bleibt als Rest im Stack.
-        black_box(deep(6, seal_with_fresh_key));
-        let hits = probe.count(&direct);
+        // DE: Nach AEAD, aber noch im lebenden Schlüsselframe messen; die Suche darf ihn nicht überschreiben.
+        // EN: Measure after AEAD inside the live key frame; scanning cannot overwrite it.
+        let hits = deep(6, || {
+            with_fresh_key(|key| {
+                black_box(seal_with_key(key));
+                probe.count(&direct)
+            })
+        });
         assert!(
             hits >= 1,
-            "the probe does not see a direct call's stack copy ({hits})"
+            "the probe does not see the live direct-call control ({hits})"
         );
     })
     .join()
