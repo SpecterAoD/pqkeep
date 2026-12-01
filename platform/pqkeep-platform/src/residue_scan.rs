@@ -98,19 +98,19 @@ fn wipe(buf: &mut [u8]) {
     core::sync::atomic::compiler_fence(core::sync::atomic::Ordering::SeqCst);
 }
 
-struct Scanner<'a> {
-    needles: &'a [&'a [u8]],
+struct Scanner {
+    needles: Vec<Vec<u8>>,
     stack: (usize, usize),
     buf: Vec<u8>,
     hits: Vec<Hits>,
 }
 
-impl Scanner<'_> {
+impl Scanner {
     fn region(&mut self, base: usize, pages: usize) {
         let overlap = self
             .needles
             .iter()
-            .map(|n| n.len())
+            .map(Vec::len)
             .max()
             .unwrap_or(1)
             .saturating_sub(1);
@@ -156,7 +156,7 @@ pub fn scan(needles: &[&[u8]]) -> Vec<Hits> {
     unsafe { GetCurrentThreadStackLimits(&raw mut stack_low, &raw mut stack_high) };
     let overlap = needles.iter().map(|n| n.len()).max().unwrap_or(1);
     let mut scanner = Scanner {
-        needles,
+        needles: needles.iter().map(|n| n.to_vec()).collect(),
         stack: (stack_low, stack_high),
         buf: vec![0u8; BATCH_PAGES * PAGE + overlap],
         hits: vec![Hits::default(); needles.len()],
@@ -187,6 +187,85 @@ pub fn scan(needles: &[&[u8]]) -> Vec<Hits> {
         }
     }
     scanner.hits
+}
+
+/// DE: Sucht gezielt im Stack des aufrufenden Threads (auch unterhalb des Stackzeigers, soweit eingeblendet). Die
+/// Grenzen werden früh festgelegt, damit die Suche selbst den Stack kaum benutzt.
+/// EN: Searches the calling thread's stack (also below the stack pointer as far as committed). The bounds are fixed
+/// early so that the search itself barely uses the stack.
+pub struct StackProbe {
+    low: usize,
+    high: usize,
+    scanner: Scanner,
+}
+
+impl StackProbe {
+    /// DE: Legt die Grenzen des Stacks dieses Threads fest. EN: Fixes the bounds of this thread's stack.
+    #[must_use]
+    pub fn new() -> Self {
+        let (mut low, mut high) = (0usize, 0usize);
+        // SAFETY: Beide Zeiger zeigen auf gültige lokale Variablen.
+        unsafe { GetCurrentThreadStackLimits(&raw mut low, &raw mut high) };
+        let scanner = Scanner {
+            needles: Vec::new(),
+            stack: (0, 0),
+            buf: vec![0u8; BATCH_PAGES * PAGE + 64],
+            hits: Vec::new(),
+        };
+        Self { low, high, scanner }
+    }
+
+    /// DE: Zählt Treffer des invertierten Musters im eingeblendeten Teil des Stacks.
+    /// EN: Counts hits of the inverted pattern in the committed part of the stack.
+    pub fn count(&mut self, inverted: &[u8]) -> usize {
+        self.scanner.needles = vec![inverted.to_vec()];
+        // DE: Puffer an die Musterlänge anpassen (Überlappung). EN: Size the buffer to the pattern length (overlap).
+        let need = BATCH_PAGES * PAGE + inverted.len();
+        if self.scanner.buf.len() < need {
+            self.scanner.buf.resize(need, 0);
+        }
+        self.scanner.hits = vec![Hits::default()];
+        let mut addr = self.low;
+        while addr < self.high {
+            // SAFETY: Nullbytes sind ein gültiger Anfangswert für diese reine Ganzzahl-/Zeigerstruktur.
+            let mut info: MEMORY_BASIC_INFORMATION = unsafe { zeroed() };
+            // SAFETY: `info` ist ein gültiges Ziel der angegebenen Größe; die Abfrage liest keinen Speicherinhalt.
+            if unsafe {
+                VirtualQuery(
+                    addr as *const c_void,
+                    &raw mut info,
+                    size_of::<MEMORY_BASIC_INFORMATION>(),
+                )
+            } == 0
+            {
+                break;
+            }
+            let (base, size) = (info.BaseAddress as usize, info.RegionSize);
+            let end = base.saturating_add(size).min(self.high);
+            addr = base.saturating_add(size);
+            let usable = info.State == MEM_COMMIT
+                && info.Protect & (PAGE_READWRITE | PAGE_WRITECOPY) != 0
+                && info.Protect & (PAGE_GUARD | PAGE_NOACCESS) == 0;
+            if usable {
+                let from = base.max(self.low).div_ceil(PAGE) * PAGE;
+                self.scanner.region(from, (end.saturating_sub(from)) / PAGE);
+            }
+        }
+        self.scanner.needles.clear();
+        let hit = self
+            .scanner
+            .hits
+            .first()
+            .map_or(0, |h| h.locked + h.open + h.stack);
+        self.scanner.hits.clear();
+        hit
+    }
+}
+
+impl Default for StackProbe {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 #[cfg(test)]

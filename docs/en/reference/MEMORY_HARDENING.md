@@ -82,6 +82,31 @@ System/compiler limits are distinct from the enforced lock policy. See [LOCKED_S
   after release. The shared registry and temporary stack/compiler copies remain open, see the
   [partial plan](../security/archive/LOCK_RANGE_PLAN.md).
 
+## Secret stack (#383, not wired in yet)
+
+`pqkeep-platform` has a feature `secret-stack` with `secret_stack::run(size_kib, f)`: it runs `f` on its own stack
+(guard page below, locked against swapping, excluded from dumps), overwrites the whole stack afterwards. Linux keeps
+one pooled stack per thread and uses `mmap` with `psm::on_stack`; Windows creates a fiber with a committed, locked stack per call. A
+panic in `f` is caught on the foreign stack and re-raised after switching back; an overflow ends abruptly at the guard
+page. Measured depths and the recommended sizes are in `secret_stack::sizes`. Not covered: registers (#384), heap
+memory used by the call, kernel copies. Nothing calls it yet; it is wired in step by step under #382/#386 and only
+where `tests/memory_residue.rs` and `tests/secret_stack.rs` stay green.
+
+The stack probe's direct-call positive control keeps its test key live while scanning,
+after AEAD has returned. A retired frame is not a reliable control: subsequent calls
+may overwrite it. The protected-call check still requires zero caller-stack matches
+after return; no missing positive control is accepted or skipped.
+
+On Linux the test probe queries the actual current pthread stack bounds through
+a read-only, feature-gated platform fixture. A `/proc` VMA is not assumed to be
+the thread stack. Each scan intersects fresh readable mappings with those bounds,
+merges adjacent parts to preserve boundary matches, and fails on read errors
+instead of reporting an incomplete scan as zero matches. The three isolated FFI
+blocks query/destroy only own attribute objects; no thread settings are changed.
+See [pthread_getattr_np](https://man7.org/linux/man-pages/man3/pthread_getattr_np.3.html).
+The focused stack regression runs before the unchanged full CI suites using the
+existing approved own-process lock-budget runner.
+
 ## Tests
 
 `tests/hardening_*.rs` and `src/hardening/memlock_tests.rs`: locking and releasing (on Linux also via

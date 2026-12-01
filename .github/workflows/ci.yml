@@ -71,6 +71,13 @@ jobs:
         run: |
           cargo test --locked --test terminal_input_windows
           cargo test --locked --no-default-features --test terminal_input_windows
+      # DE/EN: Stackregression früh prüfen, vollständige Suiten folgen unverändert.
+      # EN: Check stack regression early; full suites follow unchanged.
+      - name: Geheimstack-Regression / secret stack regression
+        shell: bash
+        run: |
+          if command -v python3 >/dev/null; then py=python3; else py=python; fi
+          "$py" scripts/ci_locked_exec.py test-secret-stack
       - name: Tests mit gesperrtem Speicher / tests with locked memory
         shell: bash
         run: |

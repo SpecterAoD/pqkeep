@@ -151,3 +151,105 @@ pub fn scan(needles: &[&[u8]]) -> Vec<Hits> {
         })
         .collect()
 }
+
+/// DE: Sucht gezielt im Stack des aufrufenden Threads (auch unterhalb des Stackzeigers). Bereichsgrenzen und Puffer
+/// werden früh angelegt, damit die Suche selbst den Stack kaum benutzt.
+/// EN: Searches the calling thread's stack (also below the stack pointer). Bounds and buffer are set up early so the
+/// search itself barely uses the stack.
+#[cfg(target_os = "linux")]
+pub struct StackProbe {
+    start: u64,
+    end: u64,
+    mem: std::fs::File,
+    buf: Vec<u8>,
+}
+
+#[cfg(target_os = "linux")]
+impl StackProbe {
+    pub fn assert_covers(&self, bytes: &[u8]) {
+        let start = bytes.as_ptr() as usize as u64;
+        let end = start.checked_add(bytes.len() as u64).unwrap();
+        assert!(
+            self.start <= start && end <= self.end,
+            "live control outside own stack bounds"
+        );
+    }
+
+    pub fn new() -> Self {
+        let (start, bytes) = pqkeep_platform::stack_fixture::current_stack_range()
+            .expect("query own thread stack bounds");
+        Self {
+            start: start as u64,
+            end: (start + bytes) as u64,
+            mem: std::fs::File::open("/proc/self/mem").unwrap(),
+            buf: vec![0u8; 1 << 20],
+        }
+    }
+
+    pub fn count(&mut self, inverted: &[u8]) -> usize {
+        use std::os::unix::fs::FileExt;
+        assert!(!inverted.is_empty() && inverted.len() <= self.buf.len());
+        let mut found = 0;
+        let mapped = stack_mappings(self.start, self.end);
+        assert!(!mapped.is_empty(), "no readable own stack mapping");
+        for (start, end) in mapped {
+            let mut at = start;
+            while at < end {
+                let n = ((end - at) as usize).min(self.buf.len());
+                // DE: Unvollständige Messung ist ein Fehler, niemals ein Nulltreffer.
+                // EN: An incomplete measurement is an error, never a zero match.
+                self.mem
+                    .read_exact_at(&mut self.buf[..n], at)
+                    .expect("read actual own stack mapping");
+                found += self.buf[..n]
+                    .windows(inverted.len())
+                    .filter(|w| matches(w, inverted))
+                    .count();
+                zeroize::Zeroize::zeroize(&mut self.buf[..n]);
+                if at + n as u64 >= end {
+                    break;
+                }
+                at += (n - (inverted.len() - 1)) as u64;
+            }
+        }
+        found
+    }
+}
+
+// DE: Nur aktuelle lesbare Stackteile; benachbarte VMA-Teile zusammenführen, damit
+// ein Muster über eine Sperr-/VMA-Grenze hinweg nicht verloren geht.
+// EN: Current readable stack parts only; merge adjacent VMAs so patterns spanning
+// a lock/VMA boundary are not lost. Never include a neighboring heap allocation.
+#[cfg(target_os = "linux")]
+fn stack_mappings(low: u64, high: u64) -> Vec<(u64, u64)> {
+    let mut ranges: Vec<(u64, u64)> = Vec::new();
+    for region in regions() {
+        let start = region.start.max(low);
+        let end = region.end.min(high);
+        if start >= end {
+            continue;
+        }
+        if let Some(last) = ranges.last_mut()
+            && last.1 == start
+        {
+            last.1 = end;
+        } else {
+            ranges.push((start, end));
+        }
+    }
+    ranges
+}
+
+#[cfg(windows)]
+pub struct StackProbe(pqkeep_platform::residue_scan::StackProbe);
+
+#[cfg(windows)]
+impl StackProbe {
+    pub fn new() -> Self {
+        Self(pqkeep_platform::residue_scan::StackProbe::new())
+    }
+
+    pub fn count(&mut self, inverted: &[u8]) -> usize {
+        self.0.count(inverted)
+    }
+}

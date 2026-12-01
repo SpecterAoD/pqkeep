@@ -15,6 +15,8 @@ include = ["src/**/*.rs", "Cargo.toml", "README.md", "LICENSE", "NOTICE"]
 
 [target.'cfg(target_os = "linux")'.dependencies]
 libc = "=0.2.191"
+# DE/EN: Nur für das Feature `secret-stack` / only for the `secret-stack` feature.
+psm = { version = "=0.1.32", optional = true }
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_Storage_FileSystem", "Win32_System_Console", "Win32_System_Diagnostics_Debug", "Win32_System_ErrorReporting", "Win32_System_Memory", "Win32_System_ProcessStatus", "Win32_System_Threading", "Win32_UI_Input_KeyboardAndMouse"] }
@@ -28,6 +30,8 @@ tempfile = "3.27.0"
 native-input-fixture = []
 # DE/EN: Nur für Rückstandstests: durchsucht den eigenen Prozessspeicher / residue tests only: scans own process memory.
 residue-scan = []
+# DE/EN: Geheimstack für sensible Aufrufe (#383) / secret stack for sensitive calls (#383).
+secret-stack = ["dep:psm"]
 
 [lints.rust]
 unsafe_op_in_unsafe_fn = "deny"

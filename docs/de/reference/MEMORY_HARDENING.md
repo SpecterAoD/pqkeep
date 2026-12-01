@@ -139,6 +139,34 @@ ausführbarer Stack; Windows ASLR (High Entropy), DEP und Control Flow Guard
 (`.cargo/config.toml`). Hinweis: `strip` entfernt Symbole und verkleinert die Datei; bei einem
 Open-Source-Projekt erschwert das Reverse Engineering kaum, da der Quelltext öffentlich ist.
 
+## Geheimstack (#383, noch nicht eingebaut)
+
+`pqkeep-platform` hat ein Feature `secret-stack` mit `secret_stack::run(size_kib, f)`: Es führt `f` auf einem eigenen Stack
+aus (Guard-Page darunter, gegen Auslagerung gesperrt, aus Speicherabzügen ausgenommen), überschreibt danach den ganzen
+Stack. Linux hält je Thread einen wiederverwendeten Stack und nutzt `mmap` mit `psm::on_stack`; Windows legt je Aufruf
+einen Fiber mit eingeblendetem, gesperrtem Stack an. Ein Panic in `f` wird auf dem fremden Stack abgefangen und nach dem Zurückwechseln
+weitergereicht; ein Überlauf endet abrupt an der Guard-Page. Gemessene Tiefen und empfohlene Größen stehen in
+`secret_stack::sizes`. Nicht abgedeckt: Register (#384), Heap-Speicher des Aufrufs, Kopien im Kernel. Bisher ruft es
+nichts auf; der Einbau erfolgt schrittweise unter #382/#386 und nur dort, wo `tests/memory_residue.rs` und
+`tests/secret_stack.rs` grün bleiben.
+
+Die Positivkontrolle der Stackprobe hält ihren Testschlüssel nach der Rückkehr aus AEAD
+während der Suche lebend. Ein verlassener Frame ist keine zuverlässige Kontrolle:
+Spätere Aufrufe können ihn überschreiben. Nach dem geschützten Aufruf sind weiterhin
+null Treffer auf dem Aufruferstack erforderlich; eine fehlende Positivkontrolle wird
+weder akzeptiert noch übersprungen.
+
+Unter Linux fragt die Testprobe die tatsächlichen eigenen pthread-Stackgrenzen
+über einen schreibfreien, per Feature begrenzten Plattform-Testadapter ab. Eine
+`/proc`-VMA wird nicht mit dem Threadstack gleichgesetzt. Jede Suche schneidet
+aktuelle lesbare Mappings mit diesen Grenzen und verbindet benachbarte Teile,
+damit Grenztreffer erhalten bleiben. Lesefehler führen zum Fehler, nie zu einem
+vermeintlichen Nulltreffer einer unvollständigen Messung. Die drei isolierten
+FFI-Blöcke lesen bzw. zerstören nur eigene Attributobjekte; keine Threadeinstellung
+wird verändert. Siehe [pthread_getattr_np](https://man7.org/linux/man-pages/man3/pthread_getattr_np.3.html).
+Die gezielte Stackregression läuft vor den unveränderten vollständigen CI-Suiten
+über den bestehenden freigegebenen Runner mit eigenem Prozess-Sperrbudget.
+
 ## Tests
 
 `tests/hardening_*.rs` und `src/hardening/memlock_tests.rs`: Sperren und Freigeben (Linux zusätzlich
