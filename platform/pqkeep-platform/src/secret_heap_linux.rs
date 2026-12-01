@@ -17,7 +17,7 @@ pub(super) fn page_size() -> usize {
         .unwrap_or(MIN_PAGE)
 }
 
-/// DE: Der gesperrte Bereich; wird beim Freigeben entsperrt und abgebildet. EN: The locked region; unlocked and unmapped on drop.
+/// DE: Der gesperrte Bereich; wird beim Freigeben entsperrt und freigegeben (`munmap`). EN: The locked region; unlocked and unmapped (`munmap`) on drop.
 pub(super) struct Arena {
     base: *mut u8,
     len: usize,
@@ -47,10 +47,19 @@ impl Arena {
             unsafe { libc::munmap(map, len) };
             return Err(SecretHeapError::Lock(err));
         }
-        // SAFETY: Beste Anstrengung (Speicherabzug ausnehmen, im Kindprozess nach fork leeren); Fehler sind unkritisch.
-        unsafe {
-            libc::madvise(map, len, libc::MADV_DONTDUMP);
-            libc::madvise(map, len, libc::MADV_WIPEONFORK);
+        // SAFETY: Beide Aufrufe betreffen die eben angelegte Abbildung; ein Fehler gilt als Scheitern (kein Lauf ohne Schutz).
+        let hints = unsafe {
+            libc::madvise(map, len, libc::MADV_DONTDUMP) == 0
+                && libc::madvise(map, len, libc::MADV_WIPEONFORK) == 0
+        };
+        if !hints {
+            let err = io::Error::last_os_error();
+            // SAFETY: Die Abbildung gehört uns und wird nicht mehr benutzt.
+            unsafe {
+                libc::munlock(map, len);
+                libc::munmap(map, len);
+            }
+            return Err(SecretHeapError::Map(err));
         }
         Ok(Self {
             base: map.cast(),
@@ -79,4 +88,11 @@ impl Drop for Arena {
             libc::munmap(self.base.cast(), self.len);
         }
     }
+}
+
+/// DE: Schreibt ohne Sperre und ohne Zuweisung auf `stderr` (Fehler werden ignoriert). EN: Writes to `stderr` without lock
+/// or allocation (errors are ignored).
+pub(super) fn report(message: &[u8]) {
+    // SAFETY: `message` ist ein gültiger Puffer; Dateideskriptor 2 ist `stderr`, ein Fehler ist unkritisch.
+    unsafe { libc::write(2, message.as_ptr().cast(), message.len()) };
 }

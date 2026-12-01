@@ -31,8 +31,15 @@ const CHILD: &str = "PQKEEP_SECRET_HEAP_CHILD";
 /// DE: 0 = Start, 1 = Muster liegt im Bereich, 2 = Messung fertig. EN: 0 = start, 1 = pattern in region, 2 = measured.
 static PHASE: AtomicU8 = AtomicU8::new(0);
 
+/// DE: Mit Zeitgrenze, damit ein gescheiterter Worker (etwa zu kleines Sperrlimit) den Test nicht hängen lässt.
+/// EN: With a time limit so that a failed worker (e.g. too small a lock limit) cannot hang the test.
 fn wait_for(phase: u8) {
+    let start = std::time::Instant::now();
     while PHASE.load(Ordering::Acquire) < phase {
+        assert!(
+            start.elapsed() < std::time::Duration::from_secs(60),
+            "the worker did not reach phase {phase} (RLIMIT_MEMLOCK?)"
+        );
         std::thread::yield_now();
     }
 }
@@ -110,6 +117,13 @@ fn in_child(mode: &str) -> bool {
 
 fn assert_killed(out: &std::process::Output, what: &str) {
     assert!(!out.status.success(), "{what} did not end the process");
+    // DE: Status 101 ist eine gewöhnliche Panic des Testrahmens, kein Prozessabbruch.
+    // EN: Status 101 is an ordinary panic of the test harness, not a process abort.
+    assert_ne!(
+        out.status.code(),
+        Some(101),
+        "{what}: a panic, not an abort"
+    );
     #[cfg(unix)]
     assert!(
         out.status.signal().is_some(),
@@ -203,4 +217,49 @@ fn measured_demand_fits_the_recommended_sizes() {
         kdf.high_water <= sizes::kdf_kib(memory_kib as usize) * 1024,
         "{kdf:?}"
     );
+}
+
+#[test]
+fn an_allocation_held_by_another_thread_ends_the_process() {
+    if in_child("thread") {
+        let _ = secret_heap::scope(64, || {
+            let held = Box::new([7u8; 64]);
+            std::thread::spawn(move || {
+                std::thread::sleep(std::time::Duration::from_millis(500));
+                black_box(&held);
+            });
+        });
+        std::thread::sleep(std::time::Duration::from_secs(2));
+        return;
+    }
+    assert_killed(
+        &child_status(
+            "an_allocation_held_by_another_thread_ends_the_process",
+            "thread",
+        ),
+        "an allocation held by another thread",
+    );
+}
+
+struct Bomb;
+
+impl Drop for Bomb {
+    fn drop(&mut self) {
+        panic!("destructor panic");
+    }
+}
+
+#[test]
+fn a_panicking_payload_destructor_ends_the_process() {
+    if in_child("bomb") {
+        let _ = std::panic::catch_unwind(|| {
+            let _ = secret_heap::scope(64, || -> u8 { std::panic::panic_any(Bomb) });
+        });
+        // DE: Nur erreichbar, wenn der Prozess nicht abbrach. EN: Reachable only if the process did not abort.
+        println!("still alive");
+        return;
+    }
+    let out = child_status("a_panicking_payload_destructor_ends_the_process", "bomb");
+    assert_killed(&out, "a panicking payload destructor");
+    assert!(!String::from_utf8_lossy(&out.stdout).contains("still alive"));
 }

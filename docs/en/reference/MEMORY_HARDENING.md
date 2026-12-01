@@ -110,8 +110,10 @@ created per call and overwritten completely afterwards. The program installs the
 (`#[global_allocator] static A: SecretAlloc = SecretAlloc;`); the library never does. The return value must be pointer-free
 (`Plain`: numbers, arrays, tuples; `Vec`, `Box`, references and raw pointers are rejected at compile time, checked by
 `compile_fail` doctests). A panic in `f` is re-raised with a fixed message after the payload was dropped inside the region.
-Fail-closed: a full region returns null (the process aborts), and an allocation still alive after the call (cache, `Box::leak`)
-aborts the process instead of leaving a dangling pointer. Measured demand and recommended sizes are in `secret_heap::sizes`
+Fail-closed: a full region returns null (infallible allocations abort the process, `try_reserve` reports the error), without `SecretAlloc` as
+global allocator `scope` returns `NotInstalled` and runs nothing, missing dump exclusion or fork wiping (Linux) fails the setup, and an
+allocation still alive after the call (cache, `Box::leak`, another thread) aborts the process before the region is touched. A panic
+is re-raised only with unwinding; a panicking payload destructor aborts. Measured demand and recommended sizes are in `secret_heap::sizes`
 (ML-DSA-87 about 183 KiB, AES-256-GCM about 8 KiB, Argon2id one block of `memory_kib`).
 Not covered: other threads (Argon2 `parallel`; start the `rayon` pool before the first scoped call), `async`, PQKeep's own
 `SecretBytes` (they lock pages themselves and belong outside a region), kernel copies. The test (`tests/secret_heap.rs`)

@@ -169,9 +169,11 @@ Kindprozess nach `fork` leer (Linux), je Aufruf angelegt und danach vollständig
 Allokator selbst (`#[global_allocator] static A: SecretAlloc = SecretAlloc;`); die Bibliothek tut das nie. Der Rückgabewert
 muss zeigerfrei sein (`Plain`: Zahlen, Felder, Tupel; `Vec`, `Box`, Referenzen und Rohzeiger werden zur Übersetzungszeit
 abgelehnt, geprüft durch `compile_fail`-Doctests). Ein Panic in `f` wird mit fester Meldung weitergereicht, nachdem die
-Nutzlast im Bereich verworfen wurde. Fail-closed: Ein voller Bereich liefert null (der Prozess bricht ab), und eine nach
-dem Aufruf noch lebende Zuweisung (Zwischenspeicher, `Box::leak`) beendet den Prozess, statt einen hängenden Zeiger zu
-hinterlassen. Gemessener Bedarf und empfohlene Größen stehen in `secret_heap::sizes` (ML-DSA-87 etwa 183 KiB, AES-256-GCM
+Nutzlast im Bereich verworfen wurde. Fail-closed: Ein voller Bereich liefert null (infallible Zuweisungen brechen den Prozess ab, `try_reserve` meldet den Fehler), ohne
+`SecretAlloc` als globalen Allokator liefert `scope` `NotInstalled` und führt nichts aus, fehlender Dump-Ausschluss oder fehlendes
+Leeren im Kindprozess (Linux) lässt die Bereitstellung scheitern, und eine nach dem Aufruf noch lebende Zuweisung (Zwischenspeicher,
+`Box::leak`, anderer Thread) beendet den Prozess, bevor der Bereich berührt wird. Ein Panic wird nur bei Unwinding weitergereicht;
+ein panickender Nutzlast-Destruktor bricht ab. Gemessener Bedarf und empfohlene Größen stehen in `secret_heap::sizes` (ML-DSA-87 etwa 183 KiB, AES-256-GCM
 etwa 8 KiB, Argon2id ein Block von `memory_kib`).
 Nicht abgedeckt: andere Threads (Argon2 `parallel`; den `rayon`-Pool vor dem ersten Aufruf im Bereich starten), `async`,
 die eigenen `SecretBytes` von PQKeep (sie sperren Seiten selbst und gehören außerhalb eines Bereichs), Kopien im Kernel.

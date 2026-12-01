@@ -5,6 +5,8 @@ use super::SecretHeapError;
 use crate::secret_stack::raise_working_set;
 use core::ffi::c_void;
 use std::io;
+use windows_sys::Win32::Storage::FileSystem::WriteFile;
+use windows_sys::Win32::System::Console::{GetStdHandle, STD_ERROR_HANDLE};
 use windows_sys::Win32::System::Memory::{
     MEM_COMMIT, MEM_RELEASE, MEM_RESERVE, PAGE_READWRITE, VirtualAlloc, VirtualFree, VirtualLock,
     VirtualUnlock,
@@ -74,5 +76,22 @@ impl Drop for Arena {
             VirtualUnlock(base, self.len);
             VirtualFree(base, 0, MEM_RELEASE);
         }
+    }
+}
+
+/// DE: Schreibt ohne Sperre und ohne Zuweisung auf `stderr` (Fehler werden ignoriert). EN: Writes to `stderr` without lock
+/// or allocation (errors are ignored).
+pub(super) fn report(message: &[u8]) {
+    let mut written = 0u32;
+    let len = u32::try_from(message.len()).unwrap_or(0);
+    // SAFETY: `message` ist ein gültiger Puffer, `written` eine gültige lokale Variable; ein Fehler ist unkritisch.
+    unsafe {
+        WriteFile(
+            GetStdHandle(STD_ERROR_HANDLE),
+            message.as_ptr(),
+            len,
+            &raw mut written,
+            core::ptr::null_mut(),
+        );
     }
 }
