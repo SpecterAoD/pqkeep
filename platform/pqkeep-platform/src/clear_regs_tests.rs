@@ -78,6 +78,32 @@ pub(crate) fn dump(out: &mut Dump) {
     };
 }
 
+/// DE: Welche Bytes von Register `r` nach dem Rücksprung aus `fill` beobachtbar sind: Die ABI verlangt, dass der Aufgerufene
+/// Windows-xmm6–15 und die untere Hälfte von aarch64-v8–15 wiederherstellt; dort ist nur der Rest prüfbar. Für einen
+/// Aufrufer ändert sich dadurch nichts, denn auch nach dem sensiblen Aufruf stellt die ABI genau diese Teile wieder her.
+/// EN: Which bytes of register `r` are observable after `fill` returns: the ABI makes the callee restore Windows xmm6–15
+/// and the low half of aarch64 v8–15, so only the rest is checkable. For a caller nothing changes, as the ABI restores
+/// exactly these parts after the sensitive call as well.
+fn observable(r: usize) -> core::ops::Range<usize> {
+    if cfg!(all(windows, target_arch = "x86_64")) && r >= 6 {
+        0..0
+    } else if cfg!(target_arch = "aarch64") && (8..16).contains(&r) {
+        8..16
+    } else {
+        0..16
+    }
+}
+
+/// DE: Setzt die nicht beobachtbaren Bytes auf 0. EN: Zeroes the non-observable bytes.
+pub(crate) fn visible(dump: &Dump) -> Dump {
+    let mut out = [[0u8; 16]; REGS];
+    for (r, reg) in dump.iter().enumerate() {
+        let range = observable(r);
+        out[r][range.clone()].copy_from_slice(&reg[range]);
+    }
+    out
+}
+
 pub(crate) fn pattern() -> [[u8; 16]; REGS] {
     let mut p = [[0u8; 16]; REGS];
     for (i, reg) in p.iter_mut().enumerate() {
@@ -94,11 +120,15 @@ fn registers_hold_the_pattern_before_and_are_zero_after_clearing() {
     fill(black_box(&wanted));
     dump(&mut before);
     // DE: Positivkontrolle: ohne sie würde ein leerer Dump den Test bestehen. EN: Positive control.
-    assert_eq!(before, wanted, "fill/dump control failed");
+    assert_eq!(
+        visible(&before),
+        visible(&wanted),
+        "fill/dump control failed"
+    );
     fill(black_box(&wanted));
     assert!(clear_vector_registers());
     dump(&mut after);
-    assert_eq!(after, [[0u8; 16]; REGS], "registers not cleared");
+    assert_eq!(visible(&after), [[0u8; 16]; REGS], "registers not cleared");
 }
 
 #[test]
@@ -120,5 +150,5 @@ fn the_sse_fallback_clears_all_registers_too() {
     fill(black_box(&wanted));
     super::clear_sse();
     dump(&mut after);
-    assert_eq!(after, [[0u8; 16]; REGS], "registers not cleared");
+    assert_eq!(visible(&after), [[0u8; 16]; REGS], "registers not cleared");
 }

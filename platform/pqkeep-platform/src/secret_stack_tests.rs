@@ -84,12 +84,16 @@ fn nested_runs_are_either_supported_or_refused() {
 #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
 #[test]
 fn vector_registers_are_cleared_after_the_run_and_after_a_panic() {
-    use crate::clear_regs::tests::{REGS, dump, fill, pattern};
+    use crate::clear_regs::tests::{REGS, dump, fill, pattern, visible};
     let wanted = pattern();
     let mut regs = [[0u8; 16]; REGS];
     run(sizes::AEAD_KIB, || fill(black_box(&wanted))).unwrap();
     dump(&mut regs);
-    assert_eq!(regs, [[0u8; 16]; REGS], "registers not cleared after run");
+    assert_eq!(
+        visible(&regs),
+        [[0u8; 16]; REGS],
+        "registers not cleared after run"
+    );
     let _ = catch_unwind(AssertUnwindSafe(|| {
         let _ = run(sizes::AEAD_KIB, || {
             fill(black_box(&wanted));
@@ -100,7 +104,10 @@ fn vector_registers_are_cleared_after_the_run_and_after_a_panic() {
     // DE: Beim Abwickeln schreibt die Laufzeit eigene Werte in Register; das Muster des Aufrufs darf nicht mehr vorkommen.
     // EN: Unwinding makes the runtime write its own values into registers; the call's pattern must be gone.
     assert!(
-        regs.iter().zip(&wanted).all(|(got, want)| got != want),
+        visible(&regs)
+            .iter()
+            .zip(visible(&wanted))
+            .all(|(got, want)| *got != want),
         "pattern left in registers after panic"
     );
 }
