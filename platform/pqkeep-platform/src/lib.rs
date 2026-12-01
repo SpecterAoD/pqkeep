@@ -43,6 +43,8 @@ pub use core_limits_linux::core_limits_disabled;
 pub mod residue_scan;
 
 #[cfg(all(any(target_os = "linux", windows), feature = "secret-stack"))]
+pub mod clear_regs;
+#[cfg(all(any(target_os = "linux", windows), feature = "secret-stack"))]
 pub mod secret_stack;
 
 mod encoded_path;
