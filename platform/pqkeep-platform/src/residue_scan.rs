@@ -219,6 +219,11 @@ impl StackProbe {
     /// EN: Counts hits of the inverted pattern in the committed part of the stack.
     pub fn count(&mut self, inverted: &[u8]) -> usize {
         self.scanner.needles = vec![inverted.to_vec()];
+        // DE: Puffer an die Musterlänge anpassen (Überlappung). EN: Size the buffer to the pattern length (overlap).
+        let need = BATCH_PAGES * PAGE + inverted.len();
+        if self.scanner.buf.len() < need {
+            self.scanner.buf.resize(need, 0);
+        }
         self.scanner.hits = vec![Hits::default()];
         let mut addr = self.low;
         while addr < self.high {

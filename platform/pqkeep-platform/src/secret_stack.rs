@@ -1,10 +1,10 @@
 //! DE: Sensible Aufrufe auf einem eigenen, gesperrten Stack ausführen und ihn danach vollständig überschreiben (#383).
-//! Der Stack hat eine Guard-Page (Überlauf endet als Fehler, nicht still), ist gegen Auslagerung gesperrt und aus
+//! Der Stack hat eine Guard-Page (ein Überlauf beendet den Prozess abrupt, nicht still), ist gegen Auslagerung gesperrt und aus
 //! Speicherabzügen ausgenommen. Linux: `mmap` mit `psm::on_stack`; Windows: Fiber (dort gibt es `on_stack` nicht).
 //! Ein Panic im Aufruf wird auf dem fremden Stack abgefangen und nach dem Zurückwechseln weitergereicht.
 //! Register werden hier nicht gelöscht (#384); Heap-Speicher des Aufrufs liegt weiter im normalen Heap.
 //! EN: Run sensitive calls on their own locked stack and overwrite it completely afterwards (#383). The stack has a
-//! guard page (overflow ends as an error, not silently), is locked against swapping and excluded from dumps. Linux:
+//! guard page (an overflow ends the process abruptly, not silently), is locked against swapping and excluded from dumps. Linux:
 //! `mmap` with `psm::on_stack`; Windows: fiber (there is no `on_stack` there). A panic in the call is caught on the
 //! foreign stack and re-raised after switching back. Registers are not cleared here (#384); heap memory used by the
 //! call stays in the normal heap.
@@ -79,11 +79,11 @@ pub struct Probe {
 }
 
 /// DE: Prüft die Größe und liefert Bytes (auf Seiten gerundet). EN: Checks the size and returns bytes (page rounded).
-pub(crate) fn size_bytes(size_kib: usize) -> Result<usize, SecretStackError> {
+pub(crate) fn size_bytes(size_kib: usize, page: usize) -> Result<usize, SecretStackError> {
     if !(MIN_KIB..=MAX_KIB).contains(&size_kib) {
         return Err(SecretStackError::Size);
     }
-    Ok((size_kib * 1024).div_ceil(4096) * 4096)
+    Ok((size_kib * 1024).div_ceil(page) * page)
 }
 
 /// DE: Überschreibt den Bereich vollständig (flüchtig, wird nicht wegoptimiert).

@@ -6,17 +6,27 @@ use std::cell::RefCell;
 use std::io;
 use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
 
-const PAGE: usize = 4096;
+/// DE: Seitengröße zur Laufzeit (nicht überall 4 KiB). EN: Page size at run time (not 4 KiB everywhere).
+fn page_size() -> usize {
+    // SAFETY: `sysconf` mit einem gültigen Namen hat keine weiteren Vorbedingungen.
+    let size = unsafe { libc::sysconf(libc::_SC_PAGESIZE) };
+    usize::try_from(size)
+        .ok()
+        .filter(|s| *s >= 4096)
+        .unwrap_or(4096)
+}
+
 const CANARY: u8 = 0xA5;
 
 struct Stack {
     map: *mut u8,
     usable: usize,
+    page: usize,
 }
 
 impl Stack {
-    fn new(usable: usize) -> Result<Self, SecretStackError> {
-        let total = usable + PAGE;
+    fn new(usable: usize, page: usize) -> Result<Self, SecretStackError> {
+        let total = usable + page;
         // SAFETY: Anonyme, private Abbildung ohne feste Adresse; das Ergebnis wird auf MAP_FAILED geprüft.
         let map = unsafe {
             libc::mmap(
@@ -33,9 +43,9 @@ impl Stack {
         }
         let map = map.cast::<u8>();
         // SAFETY: `map..map + total` ist die eben angelegte Abbildung; die Guard-Page ist ihre erste Seite.
-        let guard = unsafe { libc::mprotect(map.cast(), PAGE, libc::PROT_NONE) };
+        let guard = unsafe { libc::mprotect(map.cast(), page, libc::PROT_NONE) };
         // SAFETY: Der benutzbare Teil liegt vollständig innerhalb der Abbildung hinter der Guard-Page.
-        let locked = unsafe { libc::mlock(map.add(PAGE).cast(), usable) };
+        let locked = unsafe { libc::mlock(map.add(page).cast(), usable) };
         if guard != 0 || locked != 0 {
             let err = io::Error::last_os_error();
             // SAFETY: Die Abbildung gehört uns und wird nicht mehr benutzt.
@@ -48,15 +58,15 @@ impl Stack {
         }
         // SAFETY: Beste Anstrengung (Speicherabzug ausnehmen, im Kindprozess nach fork leeren); Fehler sind unkritisch.
         unsafe {
-            libc::madvise(map.add(PAGE).cast(), usable, libc::MADV_DONTDUMP);
-            libc::madvise(map.add(PAGE).cast(), usable, libc::MADV_WIPEONFORK);
+            libc::madvise(map.add(page).cast(), usable, libc::MADV_DONTDUMP);
+            libc::madvise(map.add(page).cast(), usable, libc::MADV_WIPEONFORK);
         }
-        Ok(Self { map, usable })
+        Ok(Self { map, usable, page })
     }
 
     fn base(&self) -> *mut u8 {
         // SAFETY: Die Guard-Page liegt am Anfang der Abbildung, dahinter beginnt der benutzbare Teil.
-        unsafe { self.map.add(PAGE) }
+        unsafe { self.map.add(self.page) }
     }
 
     fn wipe(&mut self) {
@@ -87,7 +97,7 @@ impl Drop for Stack {
         // SAFETY: Die Abbildung gehört uns (Guard-Page + benutzbarer Teil) und wird nicht mehr benutzt.
         unsafe {
             libc::munlock(self.base().cast(), self.usable);
-            libc::munmap(self.map.cast(), self.usable + PAGE);
+            libc::munmap(self.map.cast(), self.usable + self.page);
         }
     }
 }
@@ -101,13 +111,14 @@ pub(super) fn run<R>(
     f: impl FnOnce() -> R,
     probe: bool,
 ) -> Result<(R, Option<Probe>), SecretStackError> {
-    let usable = size_bytes(size_kib)?;
+    let page = page_size();
+    let usable = size_bytes(size_kib, page)?;
     let pooled = POOL.with(|pool| pool.borrow_mut().take());
     let (mut stack, fresh) = match pooled {
-        Some(s) if s.usable >= usable => (s, false),
+        Some(s) if s.usable >= usable && s.page == page => (s, false),
         other => {
             drop(other);
-            (Stack::new(usable)?, true)
+            (Stack::new(usable, page)?, true)
         }
     };
     if probe {

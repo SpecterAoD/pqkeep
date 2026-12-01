@@ -81,7 +81,7 @@ pub(super) fn run<R>(
     f: impl FnOnce() -> R,
     probe: bool,
 ) -> Result<(R, Option<Probe>), SecretStackError> {
-    let size = size_bytes(size_kib)?;
+    let size = size_bytes(size_kib, PAGE)?;
     // SAFETY: Reine Abfrage des aktuellen Threads.
     if unsafe { IsThreadAFiber() } != 0 {
         return Err(SecretStackError::Unsupported);
