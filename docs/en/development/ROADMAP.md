@@ -81,6 +81,9 @@ Details zu jedem Schritt: [`SPEC.md`](../reference/SPEC.md), Abschnitt 7. Jeder 
 #147 R8: [Locked random-name generation / Gesperrte Zufallsnamenerzeugung](../security/LOCKED_RANDOM_NAMES.md)
 In progress / In Bearbeitung; native acceptance and remaining path/process work stay open.
 
+#147 R8: [Locked native path owners / Gesperrte native Pfadowner](../security/LOCKED_NATIVE_PATHS.md)
+In progress / In Bearbeitung; bounded prerequisite, production path consumers and R7/R8 stay open.
+
 ## Completed follow-ups
 
 - [x] [#186](https://github.com/SpecterAoD/pqkeep/issues/186): Release-Vertrauenskette – vollständige

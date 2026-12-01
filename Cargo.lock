@@ -976,6 +976,7 @@ dependencies = [
  "psm",
  "tempfile",
  "windows-sys",
+ "zeroize",
 ]
 
 [[package]]

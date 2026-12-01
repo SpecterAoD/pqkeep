@@ -6,6 +6,13 @@ German release notes: see `docs/releases/`.
 
 ## [Unreleased]
 
+- **Native path owner prerequisite** (#147): add a fallible, prelocked ConfidentialPath
+  owner with lossless native encoding and redacted Debug. Existing production path
+  consumers remain unchanged; this does not close R7/R8.
+  DE: **Vorbereitung nativer Pfadowner** (#147): falliblen, vorab gesperrten ConfidentialPath
+  mit verlustfreier nativer Kodierung und redigiertem Debug ergänzen. Produktive
+  Pfadverbraucher bleiben unverändert; R7/R8 bleiben offen.
+
 - **Random-name protection** (#147): lock entropy, encoding state and name bytes before
   private filling; `random_name()` returns fallible ConfidentialText. Propagate target
   metadata errors instead of treating every error as a free name.

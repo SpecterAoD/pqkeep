@@ -44,3 +44,6 @@ pub mod residue_scan;
 
 #[cfg(all(any(target_os = "linux", windows), feature = "secret-stack"))]
 pub mod secret_stack;
+
+mod encoded_path;
+pub use encoded_path::EncodedPath;
