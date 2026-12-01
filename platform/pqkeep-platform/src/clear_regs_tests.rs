@@ -79,19 +79,16 @@ pub(crate) fn dump(out: &mut Dump) {
 }
 
 /// DE: Welche Bytes von Register `r` nach dem Rücksprung aus `fill` beobachtbar sind: Die ABI verlangt, dass der Aufgerufene
-/// Windows-xmm6–15 und die untere Hälfte von aarch64-v8–15 wiederherstellt; dort ist nur der Rest prüfbar. Für einen
-/// Aufrufer ändert sich dadurch nichts, denn auch nach dem sensiblen Aufruf stellt die ABI genau diese Teile wieder her.
+/// Windows-xmm6–15 und aarch64-d8–15 wiederherstellt. Unter aarch64 lädt die Wiederherstellung ein D-Register und setzt
+/// damit auch die obere Hälfte auf null; dort ist nichts mehr prüfbar. Für einen Aufrufer ändert sich dadurch nichts,
+/// denn auch nach dem sensiblen Aufruf stellt die ABI genau diese Teile wieder her.
 /// EN: Which bytes of register `r` are observable after `fill` returns: the ABI makes the callee restore Windows xmm6–15
-/// and the low half of aarch64 v8–15, so only the rest is checkable. For a caller nothing changes, as the ABI restores
-/// exactly these parts after the sensitive call as well.
+/// and aarch64 d8–15. On aarch64 the restore loads a D register, which also zeroes the upper half, so nothing is
+/// checkable there. For a caller nothing changes, as the ABI restores exactly these parts after the sensitive call too.
 fn observable(r: usize) -> core::ops::Range<usize> {
-    if cfg!(all(windows, target_arch = "x86_64")) && r >= 6 {
-        0..0
-    } else if cfg!(target_arch = "aarch64") && (8..16).contains(&r) {
-        8..16
-    } else {
-        0..16
-    }
+    let callee_saved = (cfg!(all(windows, target_arch = "x86_64")) && r >= 6)
+        || (cfg!(target_arch = "aarch64") && (8..16).contains(&r));
+    if callee_saved { 0..0 } else { 0..16 }
 }
 
 /// DE: Setzt die nicht beobachtbaren Bytes auf 0. EN: Zeroes the non-observable bytes.
