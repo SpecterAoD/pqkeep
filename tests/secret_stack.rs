@@ -22,10 +22,22 @@ use std::hint::black_box;
 const PATTERN: usize = 16;
 const CHILD: &str = "PQKEEP_SECRET_STACK_CHILD";
 
+/// DE: Legt den Schlüssel absichtlich im eigenen Stack-Rahmen ab (durch `black_box` im Speicher gehalten, wie ein
+/// Anbieter mit Stack-Temporären) – so ist die Kontrolle unabhängig davon, was die Bibliothek selbst auf dem Stack lässt.
+/// EN: Deliberately leaves the key in its own stack frame (kept in memory by `black_box`, like a provider with stack temporaries) –
+/// so the control does not depend on what the library itself leaves on the stack.
+#[inline(never)]
+fn plant_key(key: &[u8; 32]) {
+    let mut slot = [0u8; 256];
+    slot[..key.len()].copy_from_slice(key);
+    black_box(&mut slot);
+}
+
 /// DE: Schlüssel entsteht erst im Aufruf, damit er nie auf dem Stack des Aufrufers liegt.
 /// EN: The key is created inside the call so it never lives on the caller's stack.
 fn seal_with_fresh_key() -> usize {
     let key: [u8; 32] = std::array::from_fn(|i| 0xC0 ^ (i as u8).wrapping_mul(7));
+    plant_key(&key);
     let sealed = aead::seal(black_box(&key), b"plaintext", b"aad").expect("seal (RLIMIT_MEMLOCK?)");
     sealed.ciphertext.len()
 }
@@ -50,21 +62,13 @@ fn deep<R>(levels: usize, f: impl FnOnce() -> R) -> R {
 
 #[test]
 fn no_key_copy_stays_on_the_callers_stack() {
-    // DE: Das Muster entsteht auf diesem Thread, die Prüfungen laufen auf frischen Threads mit frischem Stack.
+    // DE: Das Muster entsteht auf diesem Thread, die Prüfungen laufen auf frischen Threads. Reihenfolge: erst die
+    //     eigentliche Prüfung, dann die Kontrolle – freigegebene Thread-Stacks werden wiederverwendet, und Reste der
+    //     Kontrolle dürfen die Prüfung nicht verfälschen.
+    // EN: The pattern is created on this thread, the checks run on fresh threads. Order: the real check first, then
+    //     the control – released thread stacks are reused, and leftovers of the control must not skew the check.
     let needle = key_prefix();
     let direct = needle.clone();
-    std::thread::spawn(move || {
-        let mut probe = StackProbe::new();
-        // DE: Kontrolle: direkter Aufruf, die Kopie bleibt als Rest im Stack.
-        black_box(deep(6, seal_with_fresh_key));
-        let hits = probe.count(&direct);
-        assert!(
-            hits >= 1,
-            "the probe does not see a direct call's stack copy ({hits})"
-        );
-    })
-    .join()
-    .unwrap();
     std::thread::spawn(move || {
         let mut probe = StackProbe::new();
         let len = deep(6, || {
@@ -76,6 +80,18 @@ fn no_key_copy_stays_on_the_callers_stack() {
             probe.count(&needle),
             0,
             "a key copy stayed on the caller's stack"
+        );
+    })
+    .join()
+    .unwrap();
+    std::thread::spawn(move || {
+        let mut probe = StackProbe::new();
+        // DE: Kontrolle: direkter Aufruf, die Kopie bleibt als Rest im Stack.
+        black_box(deep(6, seal_with_fresh_key));
+        let hits = probe.count(&direct);
+        assert!(
+            hits >= 1,
+            "the probe does not see a direct call's stack copy ({hits})"
         );
     })
     .join()
