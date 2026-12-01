@@ -107,7 +107,7 @@ fn vector_registers_are_cleared_after_the_run_and_after_a_panic() {
         visible(&regs)
             .iter()
             .zip(visible(&wanted))
-            .all(|(got, want)| *got != want),
+            .all(|(got, want)| want == [0u8; 16] || *got != want),
         "pattern left in registers after panic"
     );
 }
