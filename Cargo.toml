@@ -58,6 +58,7 @@ name = "pqkeepw"
 path = "src/bin/pqkeepw.rs"
 
 [dependencies]
+pqkeep-platform = { version = "0.1.0", path = "platform/pqkeep-platform" }
 aes-gcm = { version = "0.11.1", path = "vendor/aes-gcm-0.11.1", default-features = false, features = ["aes", "alloc", "zeroize", "protected-workspace"] }
 argon2 = { version = "0.6.0", path = "vendor/argon2-0.6.0", default-features = false, features = ["alloc", "zeroize", "parallel", "protected-workspace"] }
 axum = { version = "0.8.9", path = "vendor/axum-0.8.9", default-features = false, features = ["http1", "json", "tokio"], optional = true }
@@ -128,7 +129,6 @@ tempfile = "3.27.0"
 tokio = { version = "1.54.1", default-features = false, features = ["macros", "rt-multi-thread", "net", "time", "io-util", "sync"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
-pqkeep-platform = { version = "0.1.0", path = "platform/pqkeep-platform" }
 landlock = "0.4.7"
 libc = "0.2.191"
 rustix = { version = "1.1.6", default-features = false, features = ["std", "process", "termios", "event", "thread", "fs"] }
@@ -138,7 +138,6 @@ seccompiler = { version = "0.5.0", default-features = false }
 # EN: Context menu on Windows (HKCU). 0.6.x since newer versions require Rust 1.95 (MSRV 1.88).
 [target.'cfg(windows)'.dependencies]
 windows-registry = "0.6.1"
-pqkeep-platform = { version = "0.1.0", path = "platform/pqkeep-platform" }
 
 [target.'cfg(target_os = "linux")'.dev-dependencies]
 pqkeep-platform = { version = "0.1.0", path = "platform/pqkeep-platform", features = ["secret-stack", "residue-scan"] }

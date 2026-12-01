@@ -13,6 +13,9 @@ keywords = ["pqkeep", "windows", "ffi"]
 categories = ["os::windows-apis"]
 include = ["src/**/*.rs", "Cargo.toml", "README.md", "LICENSE", "NOTICE"]
 
+[dependencies]
+zeroize = "1.9.1"
+
 [target.'cfg(target_os = "linux")'.dependencies]
 libc = "=0.2.191"
 # DE/EN: Nur für das Feature `secret-stack` / only for the `secret-stack` feature.
