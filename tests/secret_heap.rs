@@ -16,7 +16,7 @@
 
 mod common;
 
-use common::residue::{inverted, scan};
+use common::residue::scan;
 use pqkeep_platform::secret_heap::{self, SecretAlloc};
 use pqkeep_platform::secret_stack;
 use std::hint::black_box;
@@ -43,7 +43,7 @@ fn pattern_byte(i: usize) -> u8 {
 }
 
 fn needle() -> Vec<u8> {
-    inverted(&(0..16).map(pattern_byte).collect::<Vec<_>>())
+    (0..16).map(|i| !pattern_byte(i)).collect()
 }
 
 #[test]
@@ -51,12 +51,14 @@ fn copies_stay_in_the_locked_region_and_are_gone_afterwards() {
     let needle = needle();
     // DE: Positivkontrolle des Suchers: eine absichtliche Kopie im normalen Heap wird außerhalb gesperrter Seiten gefunden.
     // EN: Positive control of the scanner: a deliberate copy in the normal heap is found outside locked pages.
-    let control: Vec<u8> = (0..16).map(pattern_byte).collect();
+    let mut control: Vec<u8> = (0..16).map(pattern_byte).collect();
     let seen = scan(&[&needle]).remove(0);
     assert!(
         seen.open >= 1,
         "the scanner does not see a normal heap copy"
     );
+    // DE: Vor dem Freigeben überschreiben, sonst bliebe die Kontrolle als Rest im Heap. EN: Overwrite before freeing.
+    control.fill(0);
     drop(black_box(control));
 
     let worker = std::thread::spawn(|| {

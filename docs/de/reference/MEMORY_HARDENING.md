@@ -146,7 +146,7 @@ aus (Guard-Page darunter, gegen Auslagerung gesperrt, aus Speicherabzügen ausge
 Stack. Linux hält je Thread einen wiederverwendeten Stack und nutzt `mmap` mit `psm::on_stack`; Windows legt je Aufruf
 einen Fiber mit eingeblendetem, gesperrtem Stack an. Ein Panic in `f` wird auf dem fremden Stack abgefangen und nach dem Zurückwechseln
 weitergereicht; ein Überlauf endet abrupt an der Guard-Page. Gemessene Tiefen und empfohlene Größen stehen in
-`secret_stack::sizes`. Danach löscht er die Vektorregister (#384, siehe unten). Nicht abgedeckt: Heap-Speicher des Aufrufs, Kopien im Kernel. Bisher ruft es
+`secret_stack::sizes`. Danach löscht er die Vektorregister (#384, siehe unten). Heap-Speicher des Aufrufs deckt der Heap-Bereich ab (unten); nicht abgedeckt: Kopien im Kernel. Bisher ruft es
 nichts auf; der Einbau erfolgt schrittweise unter #382/#386 und nur dort, wo `tests/memory_residue.rs` und
 `tests/secret_stack.rs` grün bleiben.
 
@@ -160,6 +160,24 @@ Compiler die Register wieder her, die die ABI dem Aufrufer zusichert (Windows xm
 dass das Muster des Aufrufs verschwunden ist. Der Test füllt jedes Register mit eigenem Muster, liest es als
 Positivkontrolle zurück, löscht und liest erneut. `aarch64` wird nur in der CI gebaut und getestet, nicht auf einem
 eigenen Gerät.
+
+### Gesperrter Heap-Bereich (#384)
+
+`secret_heap::scope(size_kib, f)` (Feature `secret-heap`) bedient alle Zuweisungen des aufrufenden Threads aus einem eigenen
+Bereich, solange `f` läuft: `mmap`/`VirtualAlloc`, gegen Auslagerung gesperrt, aus Speicherabzügen ausgenommen (Linux), im
+Kindprozess nach `fork` leer (Linux), je Aufruf angelegt und danach vollständig überschrieben. Das Programm setzt den
+Allokator selbst (`#[global_allocator] static A: SecretAlloc = SecretAlloc;`); die Bibliothek tut das nie. Der Rückgabewert
+muss zeigerfrei sein (`Plain`: Zahlen, Felder, Tupel; `Vec`, `Box`, Referenzen und Rohzeiger werden zur Übersetzungszeit
+abgelehnt, geprüft durch `compile_fail`-Doctests). Ein Panic in `f` wird mit fester Meldung weitergereicht, nachdem die
+Nutzlast im Bereich verworfen wurde. Fail-closed: Ein voller Bereich liefert null (der Prozess bricht ab), und eine nach
+dem Aufruf noch lebende Zuweisung (Zwischenspeicher, `Box::leak`) beendet den Prozess, statt einen hängenden Zeiger zu
+hinterlassen. Gemessener Bedarf und empfohlene Größen stehen in `secret_heap::sizes` (ML-DSA-87 etwa 183 KiB, AES-256-GCM
+etwa 8 KiB, Argon2id ein Block von `memory_kib`).
+Nicht abgedeckt: andere Threads (Argon2 `parallel`; den `rayon`-Pool vor dem ersten Aufruf im Bereich starten), `async`,
+die eigenen `SecretBytes` von PQKeep (sie sperren Seiten selbst und gehören außerhalb eines Bereichs), Kopien im Kernel.
+Der Test (`tests/secret_heap.rs`) zeigt das Muster im gesperrten Bereich, solange der Aufruf läuft (Positivkontrolle), und
+danach nirgends, und prüft Erschöpfung, eine liegen gebliebene Zuweisung und den Standard-Panic-Hook in Kindprozessen.
+Bisher ruft es nichts auf.
 
 Die Positivkontrolle der Stackprobe hält ihren Testschlüssel nach der Rückkehr aus AEAD
 während der Suche lebend. Ein verlassener Frame ist keine zuverlässige Kontrolle:
