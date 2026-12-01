@@ -146,9 +146,20 @@ aus (Guard-Page darunter, gegen Auslagerung gesperrt, aus Speicherabzügen ausge
 Stack. Linux hält je Thread einen wiederverwendeten Stack und nutzt `mmap` mit `psm::on_stack`; Windows legt je Aufruf
 einen Fiber mit eingeblendetem, gesperrtem Stack an. Ein Panic in `f` wird auf dem fremden Stack abgefangen und nach dem Zurückwechseln
 weitergereicht; ein Überlauf endet abrupt an der Guard-Page. Gemessene Tiefen und empfohlene Größen stehen in
-`secret_stack::sizes`. Nicht abgedeckt: Register (#384), Heap-Speicher des Aufrufs, Kopien im Kernel. Bisher ruft es
+`secret_stack::sizes`. Danach löscht er die Vektorregister (#384, siehe unten). Nicht abgedeckt: Heap-Speicher des Aufrufs, Kopien im Kernel. Bisher ruft es
 nichts auf; der Einbau erfolgt schrittweise unter #382/#386 und nur dort, wo `tests/memory_residue.rs` und
 `tests/secret_stack.rs` grün bleiben.
+
+### Vektorregister (#384)
+
+`clear_regs::clear_vector_registers()` setzt alle Vektorregister auf null; `secret_stack::run` ruft es bei jedem Verlassen
+auf, auch nach einem Panic. `x86_64`: `vzeroall` (AVX) oder `pxor` auf xmm0–15; `aarch64`: `movi` auf v0–v31; andere
+Architekturen löschen nichts und liefern `false`. Alle Register sind als verändert erklärt, daher sichert und stellt der
+Compiler die Register wieder her, die die ABI dem Aufrufer zusichert (Windows xmm6–15). Nicht abgedeckt: AVX-512
+(zmm16–31, Maskenregister) und SVE. Nach einem Panic nutzt der Unwinder selbst Register; der Test verlangt dort nur,
+dass das Muster des Aufrufs verschwunden ist. Der Test füllt jedes Register mit eigenem Muster, liest es als
+Positivkontrolle zurück, löscht und liest erneut. `aarch64` wird nur in der CI gebaut und getestet, nicht auf einem
+eigenen Gerät.
 
 Die Positivkontrolle der Stackprobe hält ihren Testschlüssel nach der Rückkehr aus AEAD
 während der Suche lebend. Ein verlassener Frame ist keine zuverlässige Kontrolle:

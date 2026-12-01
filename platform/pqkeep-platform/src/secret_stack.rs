@@ -2,11 +2,11 @@
 //! Der Stack hat eine Guard-Page (ein Überlauf beendet den Prozess abrupt, nicht still), ist gegen Auslagerung gesperrt und aus
 //! Speicherabzügen ausgenommen. Linux: `mmap` mit `psm::on_stack`; Windows: Fiber (dort gibt es `on_stack` nicht).
 //! Ein Panic im Aufruf wird auf dem fremden Stack abgefangen und nach dem Zurückwechseln weitergereicht.
-//! Register werden hier nicht gelöscht (#384); Heap-Speicher des Aufrufs liegt weiter im normalen Heap.
+//! Danach werden die Vektorregister gelöscht (#384); Heap-Speicher des Aufrufs liegt weiter im normalen Heap.
 //! EN: Run sensitive calls on their own locked stack and overwrite it completely afterwards (#383). The stack has a
 //! guard page (an overflow ends the process abruptly, not silently), is locked against swapping and excluded from dumps. Linux:
 //! `mmap` with `psm::on_stack`; Windows: fiber (there is no `on_stack` there). A panic in the call is caught on the
-//! foreign stack and re-raised after switching back. Registers are not cleared here (#384); heap memory used by the
+//! foreign stack and re-raised after switching back. Afterwards the vector registers are cleared (#384); heap memory used by the
 //! call stays in the normal heap.
 
 use std::fmt;
@@ -103,12 +103,22 @@ pub(crate) unsafe fn wipe(start: *mut u8, len: usize) {
     core::sync::atomic::compiler_fence(core::sync::atomic::Ordering::SeqCst);
 }
 
+/// DE: Löscht beim Verlassen (auch bei Panic) die Vektorregister (#384). EN: Clears the vector registers on exit (also on panic).
+struct ClearRegisters;
+
+impl Drop for ClearRegisters {
+    fn drop(&mut self) {
+        crate::clear_regs::clear_vector_registers();
+    }
+}
+
 /// DE: Führt `f` auf dem Geheimstack aus; `size_kib` siehe [`sizes`]. Ein Panic in `f` wird weitergereicht.
 /// EN: Runs `f` on the secret stack; for `size_kib` see [`sizes`]. A panic in `f` is re-raised.
 ///
 /// # Errors
 /// DE/EN: [`SecretStackError`], without running `f`.
 pub fn run<R>(size_kib: usize, f: impl FnOnce() -> R) -> Result<R, SecretStackError> {
+    let _regs = ClearRegisters;
     imp::run(size_kib, f, false).map(|(value, _)| value)
 }
 
@@ -121,6 +131,7 @@ pub fn run_probed<R>(
     size_kib: usize,
     f: impl FnOnce() -> R,
 ) -> Result<(R, Probe), SecretStackError> {
+    let _regs = ClearRegisters;
     imp::run(size_kib, f, true).and_then(|(value, probe)| {
         probe
             .map(|p| (value, p))

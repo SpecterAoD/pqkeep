@@ -88,9 +88,19 @@ System/compiler limits are distinct from the enforced lock policy. See [LOCKED_S
 (guard page below, locked against swapping, excluded from dumps), overwrites the whole stack afterwards. Linux keeps
 one pooled stack per thread and uses `mmap` with `psm::on_stack`; Windows creates a fiber with a committed, locked stack per call. A
 panic in `f` is caught on the foreign stack and re-raised after switching back; an overflow ends abruptly at the guard
-page. Measured depths and the recommended sizes are in `secret_stack::sizes`. Not covered: registers (#384), heap
+page. Measured depths and the recommended sizes are in `secret_stack::sizes`. Afterwards it clears the vector registers (#384, see below). Not covered: heap
 memory used by the call, kernel copies. Nothing calls it yet; it is wired in step by step under #382/#386 and only
 where `tests/memory_residue.rs` and `tests/secret_stack.rs` stay green.
+
+### Vector registers (#384)
+
+`clear_regs::clear_vector_registers()` sets all vector registers to zero; `secret_stack::run` calls it on every exit,
+also after a panic. `x86_64`: `vzeroall` (AVX) or `pxor` on xmm0–15; `aarch64`: `movi` on v0–v31; other architectures
+clear nothing and return `false`. All registers are declared as clobbered, so the compiler saves and restores the
+registers the ABI promises to the caller (Windows xmm6–15). Not covered: AVX-512 (zmm16–31, mask registers) and SVE.
+After a panic the unwinder uses registers itself, so the test only requires that the call's pattern is gone.
+The test fills every register with its own pattern, reads them back as the positive control, clears and reads again.
+`aarch64` is built and tested in CI only, not on a device of ours.
 
 The stack probe's direct-call positive control keeps its test key live while scanning,
 after AEAD has returned. A retired frame is not a reliable control: subsequent calls
