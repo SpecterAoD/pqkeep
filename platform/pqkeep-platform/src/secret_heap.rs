@@ -31,6 +31,9 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 #[cfg(target_os = "linux")]
 #[path = "secret_heap_linux.rs"]
 mod imp;
+#[cfg(windows)]
+#[path = "secret_heap_windows.rs"]
+mod imp;
 mod plain;
 pub use plain::Plain;
 

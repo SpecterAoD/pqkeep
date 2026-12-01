@@ -57,11 +57,13 @@ unsafe extern "system" fn entry(param: *mut c_void) {
     }
 }
 
-fn raise_working_set(bytes: usize) -> Result<(), SecretStackError> {
+/// DE: Hebt den Mindest-Arbeitssatz an, damit `VirtualLock` für `bytes` gelingt (auch vom Heap-Bereich genutzt).
+/// EN: Raises the minimum working set so that `VirtualLock` succeeds for `bytes` (also used by the heap region).
+pub(crate) fn raise_working_set(bytes: usize) -> Result<(), io::Error> {
     let (mut min, mut max) = (0usize, 0usize);
     // SAFETY: Beide Zeiger zeigen auf gültige lokale Variablen, das Handle ist der eigene Prozess.
     if unsafe { GetProcessWorkingSetSize(GetCurrentProcess(), &raw mut min, &raw mut max) } == 0 {
-        return Err(SecretStackError::Lock(io::Error::last_os_error()));
+        return Err(io::Error::last_os_error());
     }
     let need = bytes + (1 << 20);
     if min >= need {
@@ -71,7 +73,7 @@ fn raise_working_set(bytes: usize) -> Result<(), SecretStackError> {
     if unsafe { SetProcessWorkingSetSize(GetCurrentProcess(), min + need, max.max(min + 2 * need)) }
         == 0
     {
-        return Err(SecretStackError::Lock(io::Error::last_os_error()));
+        return Err(io::Error::last_os_error());
     }
     Ok(())
 }
@@ -86,7 +88,7 @@ pub(super) fn run<R>(
     if unsafe { IsThreadAFiber() } != 0 {
         return Err(SecretStackError::Unsupported);
     }
-    raise_working_set(size)?;
+    raise_working_set(size).map_err(SecretStackError::Lock)?;
     // SAFETY: Wandelt den aktuellen Thread in einen Fiber; wird unten mit `ConvertFiberToThread` zurückgenommen.
     let caller = unsafe { ConvertThreadToFiber(core::ptr::null()) };
     if caller.is_null() {

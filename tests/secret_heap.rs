@@ -12,7 +12,7 @@
     clippy::cast_possible_truncation,
     clippy::panic
 )]
-#![cfg(target_os = "linux")]
+#![cfg(any(target_os = "linux", windows))]
 
 mod common;
 
@@ -20,6 +20,7 @@ use common::residue::{inverted, scan};
 use pqkeep_platform::secret_heap::{self, SecretAlloc};
 use pqkeep_platform::secret_stack;
 use std::hint::black_box;
+#[cfg(unix)]
 use std::os::unix::process::ExitStatusExt;
 use std::sync::atomic::{AtomicU8, Ordering};
 
@@ -107,6 +108,7 @@ fn in_child(mode: &str) -> bool {
 
 fn assert_killed(out: &std::process::Output, what: &str) {
     assert!(!out.status.success(), "{what} did not end the process");
+    #[cfg(unix)]
     assert!(
         out.status.signal().is_some(),
         "{what}: expected termination by a signal, got {:?}",
