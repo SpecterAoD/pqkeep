@@ -35,6 +35,8 @@ native-input-fixture = []
 residue-scan = []
 # DE/EN: Geheimstack für sensible Aufrufe (#383) / secret stack for sensitive calls (#383).
 secret-stack = ["dep:psm"]
+# DE/EN: Gesperrter Heap-Bereich für sensible Aufrufe (#384) / locked heap scope for sensitive calls (#384).
+secret-heap = ["secret-stack"]
 
 [lints.rust]
 unsafe_op_in_unsafe_fn = "deny"

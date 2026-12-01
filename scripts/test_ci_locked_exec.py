@@ -7,6 +7,10 @@ import ci_locked_exec as runner
 
 
 class LockedRunnerTests(unittest.TestCase):
+    def test_heap_regression_profile_is_fixed(self):
+        self.assertEqual(runner.command_for('test-secret-heap'),
+                         ['cargo', 'test', '--locked', '--test', 'secret_heap'])
+
     def test_stack_regression_profile_is_fixed_and_local_unprivileged(self):
         command = ['cargo', 'test', '--locked', '--test', 'secret_stack']
         self.assertEqual(runner.command_for('test-secret-stack'), command)

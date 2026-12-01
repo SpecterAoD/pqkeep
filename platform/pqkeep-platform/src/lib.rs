@@ -44,6 +44,8 @@ pub mod residue_scan;
 
 #[cfg(all(any(target_os = "linux", windows), feature = "secret-stack"))]
 pub mod clear_regs;
+#[cfg(all(target_os = "linux", feature = "secret-heap"))]
+pub mod secret_heap;
 #[cfg(all(any(target_os = "linux", windows), feature = "secret-stack"))]
 pub mod secret_stack;
 
