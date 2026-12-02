@@ -93,9 +93,19 @@ unsafe impl GlobalAlloc for SecretAlloc {
     }
 
     unsafe fn realloc(&self, address: *mut u8, layout: Layout, new_size: usize) -> *mut u8 {
-        if active().is_null() && in_region(address).is_none() {
+        let owner = in_region(address);
+        let current = active();
+        if current.is_null() && owner.is_none() {
             // SAFETY: Vorbedingungen von `GlobalAlloc::realloc` gelten unverändert; der Block gehört dem System.
             return unsafe { System.realloc(address, layout, new_size) };
+        }
+        // DE: Ein Bereichsblock wird nur vom Thread vergrößert, dem sein Bereich gehört; sonst würde er in den normalen
+        //     Heap kopiert. Null lässt den alten Block gültig (infallible Zuweisung bricht ab).
+        // EN: A region block is grown only by the thread that owns its region; otherwise it would be copied into the
+        //     normal heap. Null keeps the old block valid (an infallible allocation aborts).
+        // SAFETY: `ACTIVE` zeigt nur während `run` auf ein lebendes `Active` dieses Threads.
+        if owner.is_some_and(|slot| current.is_null() || unsafe { (*current).slot } != slot) {
+            return ptr::null_mut();
         }
         // SAFETY: Die Vorbedingung garantiert, dass `new_size` mit der Ausrichtung ein gültiges Layout ergibt.
         let new_layout = unsafe { Layout::from_size_align_unchecked(new_size, layout.align()) };

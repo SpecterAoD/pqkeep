@@ -265,3 +265,27 @@ fn a_panicking_payload_destructor_ends_the_process() {
     assert_killed(&out, "a panicking payload destructor");
     assert!(!String::from_utf8_lossy(&out.stdout).contains("still alive"));
 }
+
+#[test]
+fn growing_a_region_block_on_another_thread_fails_instead_of_copying() {
+    if in_child("grow") {
+        let _ = secret_heap::scope(64, || {
+            let mut data: Vec<u8> = Vec::with_capacity(8);
+            data.extend_from_slice(&[7u8; 8]);
+            std::thread::spawn(move || {
+                data.extend_from_slice(&[1u8; 4096]);
+                black_box(&data);
+            })
+            .join()
+            .ok();
+        });
+        println!("still alive");
+        return;
+    }
+    let out = child_status(
+        "growing_a_region_block_on_another_thread_fails_instead_of_copying",
+        "grow",
+    );
+    assert_killed(&out, "growing a region block on another thread");
+    assert!(!String::from_utf8_lossy(&out.stdout).contains("still alive"));
+}

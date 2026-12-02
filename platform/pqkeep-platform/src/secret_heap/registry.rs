@@ -7,6 +7,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 const SLOTS: usize = 64;
 
 struct Slot {
+    /// DE: Ungerade, solange der Eintrag geändert wird; wächst bei jeder Änderung. EN: Odd while the entry changes; grows with every change.
+    seq: AtomicUsize,
     base: AtomicUsize,
     len: AtomicUsize,
     live: AtomicUsize,
@@ -14,6 +16,7 @@ struct Slot {
 
 static REGISTRY: [Slot; SLOTS] = [const {
     Slot {
+        seq: AtomicUsize::new(0),
         base: AtomicUsize::new(0),
         len: AtomicUsize::new(0),
         live: AtomicUsize::new(0),
@@ -30,7 +33,9 @@ pub(super) fn register(base: usize, len: usize) -> Option<usize> {
             .is_ok()
         {
             slot.live.store(0, Ordering::Relaxed);
+            slot.seq.fetch_add(1, Ordering::AcqRel);
             slot.base.store(base, Ordering::Release);
+            slot.seq.fetch_add(1, Ordering::Release);
             REGIONS.fetch_add(1, Ordering::Release);
             return Some(i);
         }
@@ -40,7 +45,9 @@ pub(super) fn register(base: usize, len: usize) -> Option<usize> {
 
 pub(super) fn unregister(index: usize) {
     let slot = &REGISTRY[index];
+    slot.seq.fetch_add(1, Ordering::AcqRel);
     slot.base.store(0, Ordering::Release);
+    slot.seq.fetch_add(1, Ordering::Release);
     slot.len.store(0, Ordering::Release);
     REGIONS.fetch_sub(1, Ordering::Release);
 }
@@ -50,17 +57,19 @@ pub(super) fn any() -> bool {
     REGIONS.load(Ordering::Acquire) != 0
 }
 
-/// DE: Platz des Bereichs, der `address` enthält. Anfang wird nach der Länge erneut gelesen, damit kein Paar aus zwei
-/// Belegungen desselben Platzes entsteht. EN: Slot of the region containing `address`. The base is re-read after the
-/// length so that no pair from two occupations of the same slot arises.
+/// DE: Platz des Bereichs, der `address` enthält. Anfang und Länge werden nur gemeinsam gewertet, wenn sich die
+/// Sequenznummer des Platzes dazwischen nicht änderte (Seqlock). EN: Slot of the region containing `address`. Base and
+/// length count together only if the slot's sequence number did not change in between (seqlock).
 pub(super) fn lookup(address: usize) -> Option<usize> {
     REGISTRY.iter().position(|slot| {
+        let before = slot.seq.load(Ordering::Acquire);
         let base = slot.base.load(Ordering::Acquire);
-        if base == 0 {
+        if before % 2 == 1 || base == 0 {
             return false;
         }
         let len = slot.len.load(Ordering::Acquire);
-        base == slot.base.load(Ordering::Acquire) && address.wrapping_sub(base) < len
+        std::sync::atomic::fence(Ordering::Acquire);
+        before == slot.seq.load(Ordering::Relaxed) && address.wrapping_sub(base) < len
     })
 }
 

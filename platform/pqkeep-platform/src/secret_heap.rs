@@ -10,9 +10,9 @@
 //! vor dem ersten Aufruf laufen, sonst bleibt seine Anlage im Bereich lebendig und der Prozess bricht ab. Die eigenen
 //! `SecretBytes` sperren Seiten selbst (Register mit eigenen Knoten, Entsperren beim Freigeben) und gehören nicht in
 //! einen Bereich; er ist für Aufrufe von Anbietern gedacht, deren Zwischenspeicher sonst im normalen Heap blieben.
-//! Ein Thread ohne Bereich, der eine Zuweisung aus dem Bereich vergrößert, kopiert sie in den normalen Heap (andere Threads
-//! sind nicht abgedeckt). Windows: Speicherabzüge sind extern geregelt, der Bereich ist davon nicht ausgenommen; ein Abbruch
-//! überschreibt ihn nicht. Der Arbeitssatz wird je Aufruf angehoben und nicht zurückgesetzt; verschachtelte Geheimstack-/Heap-Bereiche
+//! Vergrößert ein anderer Thread eine Zuweisung aus dem Bereich, schlägt das fehl (null, nichts wird in den normalen Heap
+//! kopiert; infallible Zuweisungen brechen ab). Windows: Speicherabzüge sind extern geregelt, der Bereich ist davon nicht ausgenommen (`harden_process()` setzt
+//! WER `NOHEAP`); ein Abbruch überschreibt ihn nicht. Der Arbeitssatz wird je Aufruf angehoben und nicht zurückgesetzt; verschachtelte Geheimstack-/Heap-Bereiche
 //! großer Summe können am Sperrlimit scheitern (Fehler, kein Lauf ohne Sperre).
 //! EN: Locked heap scope for sensitive calls (#384). Inside [`scope`], [`SecretAlloc`] serves every allocation of the thread
 //! from its own region locked against swapping (Linux: excluded from dumps, empty in a forked child) and overwrites
@@ -26,8 +26,8 @@
 //! the first call, or its setup stays alive in the region and the process aborts. PQKeep's own `SecretBytes` lock pages
 //! themselves (registry with its own nodes, unlock on release) and do not belong in a region; it is meant for provider
 //! calls whose temporaries would otherwise stay in the normal heap.
-//! A thread without a region that grows an allocation from the region copies it into the normal heap (other threads are not
-//! covered). Windows: dump policies are managed externally, the region is not excluded from them; an abort does not wipe it.
+//! If another thread grows an allocation from the region, that fails (null, nothing is copied into the normal heap;
+//! infallible allocations abort). Windows: dump policies are managed externally, the region is not excluded from them (`harden_process()` sets WER `NOHEAP`); an abort does not wipe it.
 //! The working set is raised per call and not restored; nested secret stack/heap regions of large total size
 //! can fail at the lock limit (an error, never a run without lock).
 
