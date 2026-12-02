@@ -6,9 +6,25 @@
 
 use super::{MAX_KIB, MIN_KIB, SecretAlloc, SecretHeapError, outside, scope, scope_probed};
 use std::hint::black_box;
+use std::sync::{Mutex, PoisonError};
 
 #[global_allocator]
 static ALLOC: SecretAlloc = SecretAlloc;
+
+/// DE: Der Testrahmen fängt die Hook-Ausgabe in einem wachsenden Puffer ab, der im Bereich läge; darum läuft ein
+/// Panic-Test mit stillem Hook, und der Hook ist prozessweit, daher eine gemeinsame Sperre für alle solchen Tests.
+/// EN: The test harness captures hook output in a growing buffer that would live in the region, so a panic test runs
+/// with a silent hook; the hook is process-wide, hence one shared lock for all such tests.
+static HOOK: Mutex<()> = Mutex::new(());
+
+fn silenced<R>(f: impl FnOnce() -> R) -> R {
+    let _guard = HOOK.lock().unwrap_or_else(PoisonError::into_inner);
+    let hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(|_| {}));
+    let result = f();
+    std::panic::set_hook(hook);
+    result
+}
 
 #[test]
 fn allocations_inside_the_scope_are_counted_and_wiped() {
@@ -63,15 +79,12 @@ fn a_nested_scope_is_refused() {
 
 #[test]
 fn a_panic_is_passed_on_with_a_fixed_message_and_the_thread_recovers() {
-    // DE: Der Testrahmen fängt die Hook-Ausgabe in einem wachsenden Puffer ab, der im Bereich läge.
-    // EN: The test harness captures hook output in a growing buffer that would live in the region.
-    let hook = std::panic::take_hook();
-    std::panic::set_hook(Box::new(|_| {}));
-    let caught = std::panic::catch_unwind(|| {
-        let _ = scope(64, || -> u8 { panic!("secret-text-{}", 7) });
+    let caught = silenced(|| {
+        std::panic::catch_unwind(|| {
+            let _ = scope(64, || -> u8 { panic!("secret-text-{}", 7) });
+        })
     })
     .expect_err("panic expected");
-    std::panic::set_hook(hook);
     assert_eq!(
         caught.downcast_ref::<&str>().copied(),
         Some("panic inside secret heap scope")
@@ -136,12 +149,11 @@ fn allocations_made_outside_do_not_use_the_region_and_may_outlive_it() {
 
 #[test]
 fn the_region_is_used_again_after_outside_also_after_a_panic() {
-    let (_, probe) = scope_probed(64, || {
-        let hook = std::panic::take_hook();
-        std::panic::set_hook(Box::new(|_| {}));
-        let _ = std::panic::catch_unwind(|| outside(|| -> u8 { panic!("inside outside") }));
-        std::panic::set_hook(hook);
-        black_box(vec![1u8; 128]).len()
+    let (_, probe) = silenced(|| {
+        scope_probed(64, || {
+            let _ = std::panic::catch_unwind(|| outside(|| -> u8 { panic!("inside outside") }));
+            black_box(vec![1u8; 128]).len()
+        })
     })
     .expect("scope");
     assert!(probe.allocations >= 1, "the region is active again");
@@ -150,4 +162,20 @@ fn the_region_is_used_again_after_outside_also_after_a_panic() {
 #[test]
 fn outside_without_a_region_just_runs_the_call() {
     assert_eq!(outside(|| 7u8), 7);
+}
+
+#[test]
+fn growing_a_region_block_inside_outside_is_refused_and_works_afterwards() {
+    let (grown, _) = scope_probed(256, || {
+        let mut data: Vec<u8> = Vec::with_capacity(16);
+        data.extend_from_slice(&[9u8; 16]);
+        let (pointer, capacity) = (data.as_ptr(), data.capacity());
+        let refused = outside(|| data.try_reserve_exact(4096).is_err());
+        let unchanged =
+            data.as_ptr() == pointer && data.capacity() == capacity && data == [9u8; 16];
+        let grown_later = data.try_reserve_exact(4096).is_ok();
+        refused && unchanged && grown_later
+    })
+    .expect("scope (RLIMIT_MEMLOCK?)");
+    assert!(grown);
 }
