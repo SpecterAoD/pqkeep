@@ -31,7 +31,7 @@ No blanket GUI refusal or claim of full process/OS/compiler protection.
 - Windows UTF16/repeat state in protected caller bytes; return only public actions,
   byte counts and repeat counts. Encode directly into protected UTF8 scratch.
   Own-console mode guard preserves unrelated bits and explicitly checks restore.
-- Separate native/decoder/denial tests; scripts/test_terminal_secret.py PTY tests;
+- Separate native/decoder/denial tests; tests/test_terminal_secret.py PTY tests;
   DE/EN SPEC, memory inventory/documentation, roadmap and CHANGELOG.
 
 ## Validation / Prüfung

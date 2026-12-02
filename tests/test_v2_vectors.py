@@ -8,6 +8,7 @@ EN: Independently computed on 2026-11-08 with `cryptography` 41.0.7; the test it
     hashlib/hmac. Public test bytes as above. No real secrets.
 """
 
+import script_path  # noqa: F401  (DE: scripts/ importierbar. EN: makes scripts/ importable.)
 import base64
 import json
 import pathlib

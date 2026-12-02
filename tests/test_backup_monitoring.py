@@ -1,7 +1,8 @@
 """DE: Echte Backup-Prüfung plus fehlerhafte Antworten, Bash/Linux und PowerShell/Windows.
 EN: Real backup checks plus invalid responses, Bash/Linux and PowerShell/Windows.
-Run: python3 -m unittest discover -s scripts -p 'test_backup_monitoring.py' -v
+Run: python3 -m unittest discover -s tests -p 'test_backup_monitoring.py' -v
 """
+import script_path  # noqa: F401  (DE: scripts/ importierbar. EN: makes scripts/ importable.)
 import copy
 import hashlib
 import json

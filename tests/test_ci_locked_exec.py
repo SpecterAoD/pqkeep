@@ -1,4 +1,5 @@
 """DE: Keine lokale Rechteerhöhung, begrenzter CI-Aufruf. EN: Scoped CI elevation tests."""
+import script_path  # noqa: F401  (DE: scripts/ importierbar. EN: makes scripts/ importable.)
 import os
 import unittest
 from unittest.mock import patch

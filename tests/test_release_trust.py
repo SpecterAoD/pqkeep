@@ -1,4 +1,5 @@
 """DE: Fehlergrenzen des Release-Verifikationsstarters. EN: Release verification contracts."""
+import script_path  # noqa: F401  (DE: scripts/ importierbar. EN: makes scripts/ importable.)
 from pathlib import Path
 import subprocess
 import unittest

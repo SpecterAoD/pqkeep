@@ -106,7 +106,7 @@ jobs:
         run: |
           if command -v python3 >/dev/null; then py=python3; else py=python; fi
           "$py" scripts/check_attack_matrix.py
-          "$py" -m unittest discover -s scripts -p 'test_attack_matrix.py' -v
+          "$py" -m unittest discover -s tests -p 'test_attack_matrix.py' -v
       # DE: Beispiele nativ testen; fehlende Werkzeuge dürfen hier nicht übersprungen werden.
       # EN: Test examples natively; missing tools must not be skipped here.
       - name: Backup-Monitoring (Linux / Bash)
@@ -119,7 +119,7 @@ jobs:
       - name: Verdeckte Terminaleingabe / hidden terminal input
         if: runner.os == 'Linux'
         run: |
-          python3 -m unittest discover -s scripts -p 'test_ci_locked_exec.py' -v
+          python3 -m unittest discover -s tests -p 'test_ci_locked_exec.py' -v
           python3 scripts/ci_locked_exec.py terminal
       - name: Backup-Monitoring (Windows / PowerShell)
         if: runner.os == 'Windows'
@@ -128,7 +128,7 @@ jobs:
           if ($PSVersionTable.PSVersion -lt [version]'7.4') { throw 'PowerShell 7.4 required' }
           cargo build --locked --bin pqkeep
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python -m unittest discover -s scripts -p 'test_backup_monitoring.py' -v
+          python -m unittest discover -s tests -p 'test_backup_monitoring.py' -v
           exit $LASTEXITCODE
       # DE: Referenztests zu den Formaten v2 und v4 (nur Standardbibliothek; v4: PADMÉ, #316).
       # EN: Reference tests for formats v2 and v4 (standard library only; v4: PADMÉ, #316).
@@ -136,8 +136,8 @@ jobs:
         shell: bash
         run: |
           if command -v python3 >/dev/null; then py=python3; else py=python; fi
-          "$py" -m unittest discover -s scripts -p 'test_v2_*.py' -v
-          "$py" -m unittest discover -s scripts -p 'test_v4_*.py' -v
+          "$py" -m unittest discover -s tests -p 'test_v2_*.py' -v
+          "$py" -m unittest discover -s tests -p 'test_v4_*.py' -v
 
   msrv:
     name: MSRV
@@ -157,9 +157,9 @@ jobs:
         with:
           persist-credentials: false
       - run: bash scripts/check_limits.sh
-      - run: bash scripts/test_check_limits.sh
-      - run: python3 scripts/test_check_binary.py
-      - run: python3 -m unittest discover -s scripts -p 'test_release_elf.py' -v
+      - run: bash tests/test_check_limits.sh
+      - run: python3 tests/test_check_binary.py
+      - run: python3 -m unittest discover -s tests -p 'test_release_elf.py' -v
 
   binary:
     name: Binär-Härtung / binary hardening (${{ matrix.os }})

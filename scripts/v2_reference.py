@@ -4,7 +4,7 @@
 DE: Öffentliche, ausführbare Beschreibung der Kodierung (Zugänge/Slots, Header, AAD, HKDF-Info)
     für U0 (Faktordatei) und U2 (mehrere Empfänger). Keine Produktionskryptografie, keine
     echten Geheimnisse; nur Python-Standardbibliothek. Aufruf über die Tests:
-    python3 -m unittest discover -s scripts -p 'test_v2_*.py'
+    python3 -m unittest discover -s tests -p 'test_v2_*.py'
 EN: Public, executable description of the encoding (access slots, header, AAD, HKDF info) for U0
     (factor file) and U2 (several recipients). Not production cryptography, no real secrets;
     standard library only. Run via the tests (see above).

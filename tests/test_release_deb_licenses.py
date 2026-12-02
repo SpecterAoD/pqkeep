@@ -2,7 +2,8 @@
 """DE: Tests der Paketauswahl für die Lizenzdatei des Debian-Pakets (gleiche Crate-Version aus
 zwei Quellen, z. B. Vendor-Kopie und crates.io). EN: Tests of the package selection for the
 Debian license file (same crate version from two sources, e.g. vendored copy and crates.io).
-Aufruf / usage: python3 -m unittest discover -s scripts -p 'test_release_deb*.py'"""
+Aufruf / usage: python3 -m unittest discover -s tests -p 'test_release_deb*.py'"""
+import script_path  # noqa: F401  (DE: scripts/ importierbar. EN: makes scripts/ importable.)
 from pathlib import Path
 import tempfile
 import unittest

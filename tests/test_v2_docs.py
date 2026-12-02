@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """V10: Testkatalog und Links in docs/en/reference/V2_DRAFT.md und docs/en/reference/V2_TESTS.md / catalogue and links."""
 
+import script_path  # noqa: F401  (DE: scripts/ importierbar. EN: makes scripts/ importable.)
 import pathlib
 import re
 import unittest
@@ -16,7 +17,7 @@ class V2DocTests(unittest.TestCase):
         ids = [r[0] for r in rows]
         self.assertEqual(len(ids), len(set(ids)), "doppelte IDs / duplicate IDs")
         reference = {i for i, status in rows if status == "reference"}
-        tests = "".join((ROOT / "scripts" / n).read_text(encoding="utf-8")
+        tests = "".join((ROOT / "tests" / n).read_text(encoding="utf-8")
                         for n in ("test_v2_spec.py", "test_v2_vectors.py", "test_v2_docs.py"))
         for case in reference:
             self.assertIn(f"test_{case}_", tests, case)

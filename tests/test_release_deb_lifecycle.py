@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Tests der Hilfsfunktionen für den Paket-Lebenszyklus; keine Systeminstallation."""
 
+import script_path  # noqa: F401  (DE: scripts/ importierbar. EN: makes scripts/ importable.)
 from pathlib import Path
 import subprocess
 import tempfile

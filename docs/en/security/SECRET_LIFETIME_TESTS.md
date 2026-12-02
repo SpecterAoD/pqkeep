@@ -62,7 +62,7 @@ reported against their actual commit; no mock/backend probe is a cryptographic K
 | Shared pages / Seitenzähler | src/hardening/memlock_tests | Every external allocator/FFI lifecycle |
 | Wipe-before-unlock | crypto/secret_buffer_tests, secret_state_tests | Abort/SIGKILL or arbitrary provider construction copies |
 | Direct stdin / begrenztes Lesen | cli/secret_input_tests | Rekey's separate std input path A3 |
-| Terminal mode / Terminalmodus | scripts/test_terminal_secret.py | Windows WER/widget/driver/kernel memory |
+| Terminal mode / Terminalmodus | tests/test_terminal_secret.py | Windows WER/widget/driver/kernel memory |
 | Linux process flags | hardening_process | Failure enforcement, debugger/dump extraction, deployed Windows policy |
 | Authentication/tamper | crypto_aead, crypto_stream, crypto_tamper, files/recovery tests | Entire plaintext allocation inventory |
 | Rekey/compatibility | rekey_core/io/compat, cli_rekey, rekey_windows | Three-line memory locking/read-ahead A3 |

@@ -1,10 +1,10 @@
 """DE: Regeltests für scripts/check_actions_policy.py (#181), inkl. der echten Workflows.
 EN: Rule tests for scripts/check_actions_policy.py (#181), incl. the real workflows."""
+import script_path  # noqa: F401  (DE: scripts/ importierbar. EN: makes scripts/ importable.)
 import sys
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 from check_actions_policy import audit
 
 PIN = "actions/checkout@" + "a" * 40

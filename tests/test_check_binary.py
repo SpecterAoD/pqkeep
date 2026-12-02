@@ -2,16 +2,16 @@
 """Tests für check_binary.py (ohne echtes Binary) / tests for check_binary.py (no real binary).
 
 DE: Prüft die PE-Auswertung mit künstlich erzeugten Headern und die ELF-Auswertung mit
-    beispielhafter readelf-Ausgabe. Aufruf: python3 scripts/test_check_binary.py
+    beispielhafter readelf-Ausgabe. Aufruf: python3 tests/test_check_binary.py
 EN: Checks PE parsing with synthetic headers and ELF parsing with sample readelf output.
-    Usage: python3 scripts/test_check_binary.py
+    Usage: python3 tests/test_check_binary.py
 """
 
+import script_path  # noqa: F401  (DE: scripts/ importierbar. EN: makes scripts/ importable.)
 import os
 import struct
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import check_binary as cb  # noqa: E402
 
 
