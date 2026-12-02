@@ -68,7 +68,14 @@ impl fmt::Display for HardenedError {
     }
 }
 
-impl std::error::Error for HardenedError {}
+impl std::error::Error for HardenedError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Stack(e) => Some(e),
+            Self::Heap(e) => Some(e),
+        }
+    }
+}
 
 /// DE: Führt `f` auf dem Geheimstack mit gesperrtem Heap-Bereich aus und löscht danach Stack, Bereich und Vektorregister.
 /// Ein Panic in `f` wird mit fester Meldung weitergereicht. Puffer, die sich selbst sperren, gehören in

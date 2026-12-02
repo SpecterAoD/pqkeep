@@ -65,11 +65,11 @@ pub mod sizes {
     pub const AEAD_KIB: usize = 64;
     /// DE: ML-DSA-87 (gemessen ca. 183 KiB in 22 Zuweisungen). EN: ML-DSA-87 (measured about 183 KiB in 22 allocations).
     pub const DSA_KIB: usize = 512;
-    /// DE: Argon2id mit `memory_kib` (ein Block dieser Größe plus Reserve); Thread-Pool vorher starten.
-    /// EN: Argon2id with `memory_kib` (one block of that size plus margin); start the thread pool beforehand.
+    /// DE: Argon2id mit `memory_kib` (ein Block dieser Größe plus Reserve, bei Überlauf gesättigt und dann von `scope` als `Size` abgelehnt); Thread-Pool vorher starten.
+    /// EN: Argon2id with `memory_kib` (one block of that size plus margin, saturating on overflow and then refused by `scope` as `Size`); start the thread pool beforehand.
     #[must_use]
     pub const fn kdf_kib(memory_kib: usize) -> usize {
-        memory_kib + 64
+        memory_kib.saturating_add(64)
     }
 }
 

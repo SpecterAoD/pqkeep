@@ -49,6 +49,19 @@ fn sizes_out_of_range_fail_before_running() {
 }
 
 #[test]
+fn the_wrapped_error_is_reachable_and_the_maximum_cost_is_refused() {
+    let err = run(
+        Kind::Kdf {
+            memory_kib: usize::MAX,
+        },
+        || 1u8,
+    )
+    .unwrap_err();
+    assert!(matches!(err, HardenedError::Heap(SecretHeapError::Size)));
+    assert!(std::error::Error::source(&err).is_some());
+}
+
+#[test]
 fn nested_calls_are_refused() {
     let inner = run(Kind::Aead, || {
         run(Kind::Aead, || 1u8).map_err(|_| ()).is_err()
