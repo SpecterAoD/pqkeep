@@ -115,6 +115,7 @@ global allocator `scope` returns `NotInstalled` and runs nothing, missing dump e
 allocation still alive after the call (cache, `Box::leak`, another thread) aborts the process before the region is touched. A panic
 is re-raised only with unwinding; a panicking payload destructor aborts. Measured demand and recommended sizes are in `secret_heap::sizes`
 (ML-DSA-87 about 183 KiB, AES-256-GCM about 8 KiB, Argon2id one block of `memory_kib`).
+`secret_heap::outside(f)` lets buffers that lock and overwrite themselves (`SecretBytes` and relatives) allocate from the system inside a scope; only the provider's temporaries stay in the region (#386, step 1).
 Not covered: other threads (Argon2 `parallel`; start the `rayon` pool before the first scoped call), `async`, PQKeep's own
 `SecretBytes` (they lock pages themselves and belong outside a region), kernel copies. The test (`tests/secret_heap.rs`)
 shows the pattern in the locked region while the call runs (positive control) and nowhere afterwards, and checks
