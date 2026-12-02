@@ -25,6 +25,7 @@ on:
       - ".github/workflows/build.yml"
       - "scripts/release_*.py"
       - "tests/test_release_*.py"
+      - "tests/script_path.py"
       - "scripts/check_binary.py"
       - "tests/hardening_memlock.rs"
       - "packaging/debian/**"
