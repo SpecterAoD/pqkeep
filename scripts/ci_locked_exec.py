@@ -8,6 +8,7 @@ BUDGET = 2 * 1024**3
 NIGHTLY = 'nightly-2026-11-01'
 PROFILES = (
     ('test-secret-stack', ('cargo', 'test', '--locked', '--test', 'secret_stack')),
+    ('test-secret-heap', ('cargo', 'test', '--locked', '--test', 'secret_heap')),
     ('test', ('cargo', 'test', '--locked')),
     ('test-no-api', ('cargo', 'test', '--locked', '--no-default-features')),
     ('monitoring', (sys.executable, '-m', 'unittest', 'discover', '-s', 'scripts',

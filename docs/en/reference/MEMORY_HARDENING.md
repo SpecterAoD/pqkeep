@@ -88,8 +88,8 @@ System/compiler limits are distinct from the enforced lock policy. See [LOCKED_S
 (guard page below, locked against swapping, excluded from dumps), overwrites the whole stack afterwards. Linux keeps
 one pooled stack per thread and uses `mmap` with `psm::on_stack`; Windows creates a fiber with a committed, locked stack per call. A
 panic in `f` is caught on the foreign stack and re-raised after switching back; an overflow ends abruptly at the guard
-page. Measured depths and the recommended sizes are in `secret_stack::sizes`. Afterwards it clears the vector registers (#384, see below). Not covered: heap
-memory used by the call, kernel copies. Nothing calls it yet; it is wired in step by step under #382/#386 and only
+page. Measured depths and the recommended sizes are in `secret_stack::sizes`. Afterwards it clears the vector registers (#384, see below). Heap memory
+used by the call is covered by the heap scope (below); not covered: kernel copies. Nothing calls it yet; it is wired in step by step under #382/#386 and only
 where `tests/memory_residue.rs` and `tests/secret_stack.rs` stay green.
 
 ### Vector registers (#384)
@@ -101,6 +101,24 @@ registers the ABI promises to the caller (Windows xmm6–15). Not covered: AVX-5
 After a panic the unwinder uses registers itself, so the test only requires that the call's pattern is gone.
 The test fills every register with its own pattern, reads them back as the positive control, clears and reads again.
 `aarch64` is built and tested in CI only, not on a device of ours.
+
+### Locked heap scope (#384)
+
+`secret_heap::scope(size_kib, f)` (feature `secret-heap`) serves all allocations of the calling thread from its own region
+while `f` runs: `mmap`/`VirtualAlloc`, locked against swapping, excluded from dumps (Linux), empty in a forked child (Linux),
+created per call and overwritten completely afterwards. The program installs the allocator itself
+(`#[global_allocator] static A: SecretAlloc = SecretAlloc;`); the library never does. The return value must be pointer-free
+(`Plain`: numbers, arrays, tuples; `Vec`, `Box`, references and raw pointers are rejected at compile time, checked by
+`compile_fail` doctests). A panic in `f` is re-raised with a fixed message after the payload was dropped inside the region.
+Fail-closed: a full region returns null (infallible allocations abort the process, `try_reserve` reports the error), without `SecretAlloc` as
+global allocator `scope` returns `NotInstalled` and runs nothing, missing dump exclusion or fork wiping (Linux) fails the setup, and an
+allocation still alive after the call (cache, `Box::leak`, another thread) aborts the process before the region is touched. A panic
+is re-raised only with unwinding; a panicking payload destructor aborts. Measured demand and recommended sizes are in `secret_heap::sizes`
+(ML-DSA-87 about 183 KiB, AES-256-GCM about 8 KiB, Argon2id one block of `memory_kib`).
+Not covered: other threads (Argon2 `parallel`; start the `rayon` pool before the first scoped call), `async`, PQKeep's own
+`SecretBytes` (they lock pages themselves and belong outside a region), kernel copies. The test (`tests/secret_heap.rs`)
+shows the pattern in the locked region while the call runs (positive control) and nowhere afterwards, and checks
+exhaustion, a leaked allocation and the default panic hook in child processes. Nothing calls it yet.
 
 The stack probe's direct-call positive control keeps its test key live while scanning,
 after AEAD has returned. A retired frame is not a reliable control: subsequent calls

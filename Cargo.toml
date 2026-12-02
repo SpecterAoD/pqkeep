@@ -140,12 +140,12 @@ seccompiler = { version = "0.5.0", default-features = false }
 windows-registry = "0.6.1"
 
 [target.'cfg(target_os = "linux")'.dev-dependencies]
-pqkeep-platform = { version = "0.1.0", path = "platform/pqkeep-platform", features = ["secret-stack", "residue-scan"] }
+pqkeep-platform = { version = "0.1.0", path = "platform/pqkeep-platform", features = ["secret-stack", "secret-heap", "residue-scan"] }
 
 [target.'cfg(windows)'.dev-dependencies]
 # DE: Nur sichere eigene Testfixture, nicht im normalen Produktionsbaum.
 # EN: Safe own-console fixture only, excluded from normal production features.
-pqkeep-platform = { version = "0.1.0", path = "platform/pqkeep-platform", features = ["native-input-fixture", "residue-scan", "secret-stack"] }
+pqkeep-platform = { version = "0.1.0", path = "platform/pqkeep-platform", features = ["native-input-fixture", "residue-scan", "secret-stack", "secret-heap"] }
 
 # DE: `api` (Standard) baut den REST-Server `pqkeep serve` ein. Ohne das Feature
 #     (`--no-default-features`) entsteht eine reine CLI ohne Netzwerkcode.

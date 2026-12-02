@@ -78,6 +78,11 @@ jobs:
         run: |
           if command -v python3 >/dev/null; then py=python3; else py=python; fi
           "$py" scripts/ci_locked_exec.py test-secret-stack
+      - name: Heap-Bereich-Regression / secret heap regression
+        shell: bash
+        run: |
+          if command -v python3 >/dev/null; then py=python3; else py=python; fi
+          "$py" scripts/ci_locked_exec.py test-secret-heap
       - name: Tests mit gesperrtem Speicher / tests with locked memory
         shell: bash
         run: |
