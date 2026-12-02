@@ -121,6 +121,11 @@ Not covered: other threads (Argon2 `parallel`; start the `rayon` pool before the
 shows the pattern in the locked region while the call runs (positive control) and nowhere afterwards, and checks
 exhaustion, a leaked allocation and the default panic hook in child processes. Nothing calls it yet.
 
+### Entry point `hardened::run` (#386, step 2)
+
+`pqkeep_platform::hardened::run(kind, f)` (feature `hardened`) runs `f` on the secret stack with a locked heap region and wipes stack, region and
+vector registers afterwards. `Kind` (`Aead`, `Kdf { memory_kib }`, `Kem`, `Dsa`) selects the sizes from the `sizes` tables of both modules (ML-KEM: heap demand not measured yet, the ML-DSA value applies). The heap region is the inner layer because the stack pool allocates its own blocks, which would outlive the region. Errors (`HardenedError`) occur before the run, also `NotInstalled` without `SecretAlloc`. The limits of both parts apply. Nothing calls it yet (step 3).
+
 The stack probe's direct-call positive control keeps its test key live while scanning,
 after AEAD has returned. A retired frame is not a reliable control: subsequent calls
 may overwrite it. The protected-call check still requires zero caller-stack matches

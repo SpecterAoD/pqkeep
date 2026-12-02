@@ -17,7 +17,7 @@ static ALLOC: SecretAlloc = SecretAlloc;
 /// with a silent hook; the hook is process-wide, hence one shared lock for all such tests.
 static HOOK: Mutex<()> = Mutex::new(());
 
-fn silenced<R>(f: impl FnOnce() -> R) -> R {
+pub(crate) fn silenced<R>(f: impl FnOnce() -> R) -> R {
     let _guard = HOOK.lock().unwrap_or_else(PoisonError::into_inner);
     let hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(|_| {}));
