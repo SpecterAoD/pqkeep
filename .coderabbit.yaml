@@ -1,0 +1,8 @@
+# DE: Nur für den Prüfstand-Branch `SecurityCheck` (nicht für main). EN: Only for the `SecurityCheck` review snapshot (not for main).
+reviews:
+  poem: false
+  auto_review:
+    enabled: true
+    drafts: true
+    base_branches:
+      - review-base
