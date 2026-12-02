@@ -4176,13 +4176,13 @@
       },
       "test_refs": [
         {
-          "path": "scripts/test_check_binary.py",
+          "path": "tests/test_check_binary.py",
           "symbol": "test_pe",
           "kind": "python",
           "stage": "existing"
         },
         {
-          "path": "scripts/test_check_binary.py",
+          "path": "tests/test_check_binary.py",
           "symbol": "test_elf",
           "kind": "python",
           "stage": "existing"

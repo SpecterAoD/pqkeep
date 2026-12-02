@@ -22,10 +22,10 @@ cargo clippy --all-targets --no-default-features --locked -- -D warnings
 cargo test --locked
 cargo test --locked --no-default-features
 bash scripts/check_limits.sh
-python3 -m unittest discover -s scripts -p 'test_*.py'
+python3 -m unittest discover -s tests -p 'test_*.py'
 cargo deny check                     # needs: cargo install --locked cargo-deny
 python3 scripts/check_attack_matrix.py --summary
-python3 -m unittest discover -s scripts -p 'test_attack_matrix.py' -v
+python3 -m unittest discover -s tests -p 'test_attack_matrix.py' -v
 ```
 
 Clippy runs with `pedantic` warnings; `unwrap`, `expect`, `panic`, `todo`, `dbg!` are denied in

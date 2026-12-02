@@ -3,10 +3,10 @@
 #     erwartet Exit 1 sowie je eine Meldung pro Verstoß; ein sauberes Repo muss Exit 0 liefern.
 # EN: Negative test for check_limits.sh: builds a throwaway repo with violations and
 #     expects exit 1 and one message per violation; a clean repo must exit 0.
-# Usage: scripts/test_check_limits.sh   (aus dem Repo-Root / from the repo root)
+# Usage: tests/test_check_limits.sh   (aus dem Repo-Root / from the repo root)
 set -euo pipefail
 
-SCRIPT="$(cd "$(dirname "$0")" && pwd)/check_limits.sh"
+SCRIPT="$(cd "$(dirname "$0")/../scripts" && pwd)/check_limits.sh"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 

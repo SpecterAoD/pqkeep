@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Tests für check_translations.py mit einem temporären Git-Repository / tests with a temporary repo."""
+import script_path  # noqa: F401  (DE: scripts/ importierbar. EN: makes scripts/ importable.)
 import subprocess
 import tempfile
 import unittest

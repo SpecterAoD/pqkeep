@@ -37,7 +37,7 @@ follows with the next baseline run.
 - [attack-baseline.json](attack-baseline.json) contains separately versioned execution records.
 - `python3 scripts/check_attack_matrix.py --summary` prints a bilingual table without maintaining
   a second copy. Run from the repository root; omit `--summary` for validation only.
-- `python3 -m unittest discover -s scripts -p 'test_attack_matrix.py' -v` tests the validator.
+- `python3 -m unittest discover -s tests -p 'test_attack_matrix.py' -v` tests the validator.
 
 | Coverage status | Meaning |
 |---|---|

@@ -24,7 +24,7 @@ on:
       - ".github/workflows/release.yml"
       - ".github/workflows/build.yml"
       - "scripts/release_*.py"
-      - "scripts/test_release_*.py"
+      - "tests/test_release_*.py"
       - "scripts/check_binary.py"
       - "tests/hardening_memlock.rs"
       - "packaging/debian/**"
@@ -59,12 +59,12 @@ jobs:
           fetch-depth: 0
       - name: Skript-Tests / script tests
         run: |
-          python3 scripts/test_release_scripts.py
-          python3 -m unittest discover -s scripts -p 'test_release_trust*.py' -v
-          python3 -m unittest discover -s scripts -p 'test_release_ref.py' -v
-          python3 -m unittest discover -s scripts -p 'test_release_elf.py' -v
-          python3 -m unittest discover -s scripts -p 'test_release_deb*.py' -v
-          python3 -m unittest discover -s scripts -p 'test_release_manifest.py' -v
+          python3 tests/test_release_scripts.py
+          python3 -m unittest discover -s tests -p 'test_release_trust*.py' -v
+          python3 -m unittest discover -s tests -p 'test_release_ref.py' -v
+          python3 -m unittest discover -s tests -p 'test_release_elf.py' -v
+          python3 -m unittest discover -s tests -p 'test_release_deb*.py' -v
+          python3 -m unittest discover -s tests -p 'test_release_manifest.py' -v
       - name: Version, Zeitstempel, Tag-Signatur / version, timestamp, tag signature
         id: meta
         run: python3 scripts/release_ref.py

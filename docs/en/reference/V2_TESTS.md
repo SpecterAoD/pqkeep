@@ -6,7 +6,7 @@ Cross-cutting attack/platform evidence and open boundaries: [QA matrix](../secur
 V/C/U IDs remain authoritative here; documenting a case does not establish execution.
 
 Catalogue for [V2_DRAFT.md](V2_DRAFT.md). `reference` = executable Python reference in
-`scripts/test_v2_*.py` (runs in CI on Linux and Windows); `core` = implemented in the Rust core and
+`tests/test_v2_*.py` (runs in CI on Linux and Windows); `core` = implemented in the Rust core and
 checked in `tests/*.rs` or – for the U cases – via the command line; `planned` = **not implemented yet**, belongs to the named
 follow-up issue. Reference tests check encoding and rules, not the security of a Rust
 implementation.
@@ -39,7 +39,7 @@ implementation.
 ## Execution
 
 ```sh
-python3 -m unittest discover -s scripts -p 'test_v2_*.py' -v
+python3 -m unittest discover -s tests -p 'test_v2_*.py' -v
 ```
 
 V07 expected values were computed independently with

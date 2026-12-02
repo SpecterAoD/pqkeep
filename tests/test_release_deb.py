@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Negative Paket-/Versions-/Pfadtests; keine Systeminstallation."""
 
+import script_path  # noqa: F401  (DE: scripts/ importierbar. EN: makes scripts/ importable.)
 import io
 import gzip
 import hashlib

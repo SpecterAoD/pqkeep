@@ -17,13 +17,13 @@ on:
       - '.github/workflows/**'
       - '.github/zizmor-requirements.txt'
       - 'scripts/check_actions_policy.py'
-      - 'scripts/test_check_actions_policy.py'
+      - 'tests/test_check_actions_policy.py'
   pull_request:
     paths:
       - '.github/workflows/**'
       - '.github/zizmor-requirements.txt'
       - 'scripts/check_actions_policy.py'
-      - 'scripts/test_check_actions_policy.py'
+      - 'tests/test_check_actions_policy.py'
   workflow_dispatch:
 
 permissions:
@@ -39,7 +39,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Regeltests / rule tests
-        run: python3 -m unittest scripts/test_check_actions_policy.py -v
+        run: python3 -m unittest tests/test_check_actions_policy.py -v
       - name: Eigene Regeln / own rules
         run: python3 scripts/check_actions_policy.py
       # DE: Release-Binärdatei mit fester SHA-256 (wie gitleaks) statt `go install` – unabhängig vom

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Tests für release_manifest.py und die Paket-SBOM / tests for the manifest and package SBOM.
 
-Aufruf / usage: python3 -B -m unittest discover -s scripts -p 'test_release_*.py'
+Aufruf / usage: python3 -B -m unittest discover -s tests -p 'test_release_*.py'
 """
 
+import script_path  # noqa: F401  (DE: scripts/ importierbar. EN: makes scripts/ importable.)
 import hashlib
 import io
 import json
@@ -16,7 +17,6 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import release_manifest as rm  # noqa: E402
 import release_sbom as rb  # noqa: E402
 

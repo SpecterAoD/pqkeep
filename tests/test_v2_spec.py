@@ -3,9 +3,10 @@
 
 DE: Prüfen Kodierung, Regeln, Grenzen und AAD-Bindung – nicht Rust, nicht Kryptografie-Sicherheit.
 EN: Check encoding, rules, limits and AAD binding – not Rust, not cryptographic security.
-Aufruf / usage: python3 -m unittest discover -s scripts -p 'test_v2_*.py'
+Aufruf / usage: python3 -m unittest discover -s tests -p 'test_v2_*.py'
 """
 
+import script_path  # noqa: F401  (DE: scripts/ importierbar. EN: makes scripts/ importable.)
 import hashlib
 import unittest
 

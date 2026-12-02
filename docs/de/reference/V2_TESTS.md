@@ -5,7 +5,7 @@
 Übergreifende Angriffs-/Plattformnachweise und offene Grenzen: [QA-Matrix](../security/ATTACK_TEST_MATRIX.md).
 Die V/C/U-IDs bleiben hier maßgeblich; kein dokumentierter Fall gilt allein deshalb als ausgeführt.
 
-Zu [V2_DRAFT.md](V2_DRAFT.md). `reference` = ausführbare Python-Referenz in `scripts/test_v2_*.py`
+Zu [V2_DRAFT.md](V2_DRAFT.md). `reference` = ausführbare Python-Referenz in `tests/test_v2_*.py`
 (läuft in der CI auf Linux und Windows); `core` = im Rust-Core umgesetzt und in `tests/*.rs` geprüft
 oder – bei den U-Fällen – über die Kommandozeile; `planned` = **noch nicht umgesetzt**, gehört zum genannten Folge-Issue. Referenztests prüfen Kodierung und Regeln, nicht die Sicherheit einer Rust-Umsetzung.
 
@@ -37,7 +37,7 @@ oder – bei den U-Fällen – über die Kommandozeile; `planned` = **noch nicht
 ## Ausführung
 
 ```sh
-python3 -m unittest discover -s scripts -p 'test_v2_*.py' -v
+python3 -m unittest discover -s tests -p 'test_v2_*.py' -v
 ```
 
 V07-Sollwerte wurden unabhängig mit `cryptography` 41.0.7 berechnet; die Tests nutzen nur die

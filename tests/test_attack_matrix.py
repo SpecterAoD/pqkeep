@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """DE: Katalogvertrag und negative Grenzfälle. EN: Catalogue contract and negative boundaries."""
 
+import script_path  # noqa: F401  (DE: scripts/ importierbar. EN: makes scripts/ importable.)
 import copy
 import json
 import os

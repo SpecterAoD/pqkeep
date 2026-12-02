@@ -2,11 +2,12 @@
 """Tests für release_package.py und release_smoke.py / tests for the release scripts.
 
 DE: Prüft Archivnamen, Inhalt und Reproduzierbarkeit (zweimal packen = bitgleich) für tar.gz und
-    zip sowie die Trockenlauf-Ausgabe des Rauchtests. Aufruf: python3 scripts/test_release_scripts.py
+    zip sowie die Trockenlauf-Ausgabe des Rauchtests. Aufruf: python3 tests/test_release_scripts.py
 EN: Checks archive names, content and reproducibility (packing twice = bit-identical) for tar.gz
-    and zip, and the smoke test dry run. Usage: python3 scripts/test_release_scripts.py
+    and zip, and the smoke test dry run. Usage: python3 tests/test_release_scripts.py
 """
 
+import script_path  # noqa: F401  (DE: scripts/ importierbar. EN: makes scripts/ importable.)
 import hashlib
 import os
 import sys
@@ -14,7 +15,6 @@ import tarfile
 import tempfile
 import zipfile
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import release_package as rp  # noqa: E402
 import release_smoke as rs  # noqa: E402
 import release_sbom as rb  # noqa: E402

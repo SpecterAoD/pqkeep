@@ -1,4 +1,5 @@
 """DE: Echte temporäre Git-/SSH-Tag-Gegenproben. EN: Real temporary signed-tag tests."""
+import script_path  # noqa: F401  (DE: scripts/ importierbar. EN: makes scripts/ importable.)
 import os
 from pathlib import Path
 import subprocess

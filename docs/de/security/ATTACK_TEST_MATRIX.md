@@ -37,7 +37,7 @@ CI-Nachweis folgt mit dem nächsten Baseline-Lauf.
 [attack-baseline.json](../../en/security/attack-baseline.json) enthält separat versionierte Ausführungsnachweise.
 Vom Repository-Root `python3 scripts/check_attack_matrix.py --summary` für eine DE/EN-Tabelle
 aufrufen, ohne `--summary` nur zur Prüfung. Validator-Tests:
-`python3 -m unittest discover -s scripts -p 'test_attack_matrix.py' -v`.
+`python3 -m unittest discover -s tests -p 'test_attack_matrix.py' -v`.
 
 | Teststatus | Bedeutung |
 |---|---|

@@ -1,4 +1,5 @@
 """DE: Release-Jobgraph und minimale Rechte. EN: Release job graph and minimum permissions."""
+import script_path  # noqa: F401  (DE: scripts/ importierbar. EN: makes scripts/ importable.)
 from pathlib import Path
 import re
 import unittest
