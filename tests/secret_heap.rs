@@ -225,8 +225,10 @@ fn an_allocation_held_by_another_thread_ends_the_process() {
         let _ = secret_heap::scope(64, || {
             let held = Box::new([7u8; 64]);
             std::thread::spawn(move || {
-                std::thread::sleep(std::time::Duration::from_millis(500));
                 black_box(&held);
+                loop {
+                    std::thread::park();
+                }
             });
         });
         std::thread::sleep(std::time::Duration::from_secs(2));

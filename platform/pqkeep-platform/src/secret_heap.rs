@@ -10,7 +10,9 @@
 //! vor dem ersten Aufruf laufen, sonst bleibt seine Anlage im Bereich lebendig und der Prozess bricht ab. Die eigenen
 //! `SecretBytes` sperren Seiten selbst (Register mit eigenen Knoten, Entsperren beim Freigeben) und gehören nicht in
 //! einen Bereich; er ist für Aufrufe von Anbietern gedacht, deren Zwischenspeicher sonst im normalen Heap blieben.
-//! Windows: Der Arbeitssatz wird je Aufruf angehoben und nicht zurückgesetzt; verschachtelte Geheimstack-/Heap-Bereiche
+//! Ein Thread ohne Bereich, der eine Zuweisung aus dem Bereich vergrößert, kopiert sie in den normalen Heap (andere Threads
+//! sind nicht abgedeckt). Windows: Speicherabzüge sind extern geregelt, der Bereich ist davon nicht ausgenommen; ein Abbruch
+//! überschreibt ihn nicht. Der Arbeitssatz wird je Aufruf angehoben und nicht zurückgesetzt; verschachtelte Geheimstack-/Heap-Bereiche
 //! großer Summe können am Sperrlimit scheitern (Fehler, kein Lauf ohne Sperre).
 //! EN: Locked heap scope for sensitive calls (#384). Inside [`scope`], [`SecretAlloc`] serves every allocation of the thread
 //! from its own region locked against swapping (Linux: excluded from dumps, empty in a forked child) and overwrites
@@ -24,7 +26,9 @@
 //! the first call, or its setup stays alive in the region and the process aborts. PQKeep's own `SecretBytes` lock pages
 //! themselves (registry with its own nodes, unlock on release) and do not belong in a region; it is meant for provider
 //! calls whose temporaries would otherwise stay in the normal heap.
-//! Windows: the working set is raised per call and not restored; nested secret stack/heap regions of large total size
+//! A thread without a region that grows an allocation from the region copies it into the normal heap (other threads are not
+//! covered). Windows: dump policies are managed externally, the region is not excluded from them; an abort does not wipe it.
+//! The working set is raised per call and not restored; nested secret stack/heap regions of large total size
 //! can fail at the lock limit (an error, never a run without lock).
 
 use crate::secret_stack::wipe;
@@ -169,7 +173,10 @@ fn call<R>(f: impl FnOnce() -> R) -> Option<R> {
     match catch_unwind(AssertUnwindSafe(f)) {
         Ok(value) => Some(value),
         Err(payload) => {
-            if catch_unwind(AssertUnwindSafe(|| drop(payload))).is_err() {
+            // DE: Ergebnis bis zum Abbruch behalten: auch ein zweites Nutzlast-Drop kann panicken.
+            // EN: Keep the result until the abort: dropping a second payload can panic as well.
+            let result = catch_unwind(AssertUnwindSafe(|| drop(payload)));
+            if result.is_err() {
                 abort_with(b"pqkeep secret heap: panic payload destructor panicked, aborting\n");
             }
             None
