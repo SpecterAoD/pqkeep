@@ -175,6 +175,7 @@ Leeren im Kindprozess (Linux) lässt die Bereitstellung scheitern, und eine nach
 `Box::leak`, anderer Thread) beendet den Prozess, bevor der Bereich berührt wird. Ein Panic wird nur bei Unwinding weitergereicht;
 ein panickender Nutzlast-Destruktor bricht ab. Gemessener Bedarf und empfohlene Größen stehen in `secret_heap::sizes` (ML-DSA-87 etwa 183 KiB, AES-256-GCM
 etwa 8 KiB, Argon2id ein Block von `memory_kib`).
+`secret_heap::outside(f)` lässt Puffer, die sich selbst sperren und überschreiben (`SecretBytes` und Verwandte), innerhalb eines Bereichs aus dem System zuweisen; nur die Zwischenspeicher des Anbieters bleiben im Bereich (#386, Schritt 1).
 Nicht abgedeckt: andere Threads (Argon2 `parallel`; den `rayon`-Pool vor dem ersten Aufruf im Bereich starten), `async`,
 die eigenen `SecretBytes` von PQKeep (sie sperren Seiten selbst und gehören außerhalb eines Bereichs), Kopien im Kernel.
 Der Test (`tests/secret_heap.rs`) zeigt das Muster im gesperrten Bereich, solange der Aufruf läuft (Positivkontrolle), und

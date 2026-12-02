@@ -12,6 +12,8 @@ pub(super) struct Active {
     pub(super) len: usize,
     pub(super) used: Cell<usize>,
     pub(super) allocations: Cell<usize>,
+    /// DE: Zuweisungen gehen ans System (siehe `outside`). EN: Allocations go to the system (see `outside`).
+    pub(super) bypass: Cell<bool>,
 }
 
 std::thread_local! {
@@ -51,6 +53,10 @@ unsafe impl GlobalAlloc for SecretAlloc {
         }
         // SAFETY: `ACTIVE` zeigt nur während `run` auf ein lebendes `Active` dieses Threads.
         let region = unsafe { &*current };
+        if region.bypass.get() {
+            // SAFETY: Vorbedingungen von `GlobalAlloc::alloc` gelten unverändert.
+            return unsafe { System.alloc(layout) };
+        }
         let start = region
             .used
             .get()
@@ -79,7 +85,9 @@ unsafe impl GlobalAlloc for SecretAlloc {
     }
 
     unsafe fn alloc_zeroed(&self, layout: Layout) -> *mut u8 {
-        if active().is_null() {
+        let current = active();
+        // SAFETY: `ACTIVE` zeigt nur während `run` auf ein lebendes `Active` dieses Threads.
+        if current.is_null() || unsafe { (*current).bypass.get() } {
             // SAFETY: Vorbedingungen von `GlobalAlloc::alloc_zeroed` gelten unverändert.
             return unsafe { System.alloc_zeroed(layout) };
         }
@@ -103,8 +111,14 @@ unsafe impl GlobalAlloc for SecretAlloc {
         //     Heap kopiert. Null lässt den alten Block gültig (infallible Zuweisung bricht ab).
         // EN: A region block is grown only by the thread that owns its region; otherwise it would be copied into the
         //     normal heap. Null keeps the old block valid (an infallible allocation aborts).
-        // SAFETY: `ACTIVE` zeigt nur während `run` auf ein lebendes `Active` dieses Threads.
-        if owner.is_some_and(|slot| current.is_null() || unsafe { (*current).slot } != slot) {
+        let mine = if current.is_null() {
+            None
+        } else {
+            // SAFETY: `ACTIVE` zeigt nur während `run` auf ein lebendes `Active` dieses Threads.
+            let region = unsafe { &*current };
+            (!region.bypass.get()).then_some(region.slot)
+        };
+        if owner.is_some_and(|slot| mine != Some(slot)) {
             return ptr::null_mut();
         }
         // SAFETY: Die Vorbedingung garantiert, dass `new_size` mit der Ausrichtung ein gültiges Layout ergibt.

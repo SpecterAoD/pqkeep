@@ -150,6 +150,34 @@ pub fn scope_probed<R: Plain>(
     run(size_kib, f)
 }
 
+/// DE: Stellt `bypass` bei jedem Verlassen (auch bei Panic) zurück. EN: Restores `bypass` on every exit (also on panic).
+struct Outside<'a>(&'a Active, bool);
+
+impl Drop for Outside<'_> {
+    fn drop(&mut self) {
+        self.0.bypass.set(self.1);
+    }
+}
+
+/// DE: Führt `f` aus, wobei Zuweisungen dieses Threads ans System gehen, auch innerhalb eines Bereichs. Für Puffer, die
+/// sich selbst sperren und überschreiben (`SecretBytes` und Verwandte): Sie bleiben außerhalb, nur die Zwischenspeicher
+/// des Anbieters landen im Bereich. Außerhalb eines Bereichs ruft es nur `f` auf. Ein im Aufruf zugewiesener Block darf den
+/// Bereich überleben; ein Block aus dem Bereich kann dort nicht vergrößert werden (null).
+/// EN: Runs `f` with allocations of this thread going to the system, also inside a region. For buffers that lock and
+/// overwrite themselves (`SecretBytes` and relatives): they stay outside, only the provider's temporaries land in the
+/// region. Outside a region it just calls `f`. A block allocated in the call may outlive the region; a block from the
+/// region cannot be grown there (null).
+pub fn outside<R>(f: impl FnOnce() -> R) -> R {
+    let current = active();
+    if current.is_null() {
+        return f();
+    }
+    // SAFETY: `ACTIVE` zeigt nur während `run` auf ein lebendes `Active` dieses Threads.
+    let region = unsafe { &*current };
+    let _restore = Outside(region, region.bypass.replace(true));
+    f()
+}
+
 /// DE: Meldet und bricht ab, ohne zu blockieren und ohne den Bereich zu berühren. EN: Reports and aborts without blocking
 /// and without touching the region.
 fn abort_with(message: &[u8]) -> ! {
@@ -218,6 +246,7 @@ fn run<R: Plain>(size_kib: usize, f: impl FnOnce() -> R) -> Result<(R, Probe), S
         len,
         used: Cell::new(0),
         allocations: Cell::new(0),
+        bypass: Cell::new(false),
     };
     // DE: `ACTIVE` zeigt nur bis zum Zurücksetzen unten auf `region`. EN: `ACTIVE` points to `region` only until reset below.
     set_active(&raw const region);
