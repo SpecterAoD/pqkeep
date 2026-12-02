@@ -182,6 +182,11 @@ Der Test (`tests/secret_heap.rs`) zeigt das Muster im gesperrten Bereich, solang
 danach nirgends, und prüft Erschöpfung, eine liegen gebliebene Zuweisung und den Standard-Panic-Hook in Kindprozessen.
 Bisher ruft es nichts auf.
 
+### Eintrittspunkt `hardened::run` (#386, Schritt 2)
+
+`pqkeep_platform::hardened::run(kind, f)` (Feature `hardened`) führt `f` auf dem Geheimstack mit gesperrtem Heap-Bereich aus und löscht danach
+Stack, Bereich und Vektorregister. `Kind` (`Aead`, `Kdf { memory_kib }`, `Kem`, `Dsa`) wählt die Größen aus den `sizes`-Tabellen beider Module (ML-KEM: Heap-Bedarf noch nicht gemessen, es gilt der Wert von ML-DSA). Der Heap-Bereich liegt innen, weil der Stack-Pool eigene Blöcke anlegt, die den Bereich überleben würden. Fehler (`HardenedError`) treten vor dem Lauf auf, auch `NotInstalled` ohne `SecretAlloc`. Es gelten die Grenzen beider Teile. Noch ruft ihn nichts auf (Schritt 3).
+
 Die Positivkontrolle der Stackprobe hält ihren Testschlüssel nach der Rückkehr aus AEAD
 während der Suche lebend. Ein verlassener Frame ist keine zuverlässige Kontrolle:
 Spätere Aufrufe können ihn überschreiben. Nach dem geschützten Aufruf sind weiterhin

@@ -267,4 +267,4 @@ fn run<R: Plain>(size_kib: usize, f: impl FnOnce() -> R) -> Result<(R, Probe), S
 
 #[cfg(test)]
 #[path = "secret_heap_tests.rs"]
-mod tests;
+pub(crate) mod tests;
