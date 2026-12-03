@@ -177,9 +177,13 @@ existing approved own-process lock-budget runner.
 through the real code paths, it scans the process memory (Linux: `/proc/self/smaps` and `mem`; Windows:
 `VirtualQuery` and the working-set `Locked` bit, scanner in `pqkeep-platform` behind the `residue-scan` feature) for
 16-byte patterns of the seed, key, passphrase and derived secrets, while the objects live and after they are dropped.
-Hits in locked pages are allowed, hits anywhere else fail the test. The patterns are only held inverted so that they
-never appear in memory themselves, and a deliberate heap copy is the positive control. Not judged: the stack of the
-test thread, patterns that span two memory regions, values that exist only during the operation, kernel copies, swap and dumps.
+Hits in locked pages are allowed, hits anywhere else fail the test. An incomplete read or memory-region query now
+fails the measurement; adjacent regions are checked for a spanning pattern. The patterns are only held inverted so
+that they never appear in memory themselves, and a deliberate heap copy is the positive control. The process-wide
+residue cases run serially in CI because other test threads can remove mappings during a scan. The probe reads its
+own stack and heap through volatile raw-pointer accesses rather than creating slices over probe bytes. Not judged:
+the stack of the test thread, values that exist only during the operation, kernel copies, swap and dumps. The old
+#385/#386/#403 residue results must be re-collected on the final revision under Linux and Windows (#413).
 
 `tests/memory_residue_aead_stack.rs` (#386) also judges the calling thread's stack: after `aead::seal` and `aead::open`
 with key and plaintext in `SecretBytes`, no 16-byte prefix of the key (also round key 0) or the plaintext may lie on that
