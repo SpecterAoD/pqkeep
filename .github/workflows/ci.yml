@@ -71,8 +71,7 @@ jobs:
         run: |
           cargo test --locked --test terminal_input_windows
           cargo test --locked --no-default-features --features secret-alloc --test terminal_input_windows
-      # DE/EN: Stackregression früh prüfen, vollständige Suiten folgen unverändert.
-      # EN: Check stack regression early; full suites follow unchanged.
+      # DE/EN: Stackregression früh und ohne konkurrierende Mess-Threads prüfen.
       - name: Geheimstack-Regression / secret stack regression
         shell: bash
         run: |
@@ -83,6 +82,13 @@ jobs:
         run: |
           if command -v python3 >/dev/null; then py=python3; else py=python; fi
           "$py" scripts/ci_locked_exec.py test-secret-heap
+      # DE/EN: Prozessweite Scanner einzeln messen; parallele Test-Threads ändern die VMAs während des Scans.
+      - name: Rückstandsbelege / residue evidence
+        shell: bash
+        run: |
+          if command -v python3 >/dev/null; then py=python3; else py=python; fi
+          "$py" scripts/ci_locked_exec.py test-memory-residue
+          "$py" scripts/ci_locked_exec.py test-memory-residue-aead-stack
       - name: Tests mit gesperrtem Speicher / tests with locked memory
         shell: bash
         run: |
@@ -95,6 +101,10 @@ jobs:
         shell: bash
         run: |
           if command -v python3 >/dev/null; then py=python3; else py=python; fi
+          "$py" scripts/ci_locked_exec.py test-no-api-secret-stack
+          "$py" scripts/ci_locked_exec.py test-no-api-secret-heap
+          "$py" scripts/ci_locked_exec.py test-no-api-memory-residue
+          "$py" scripts/ci_locked_exec.py test-no-api-memory-residue-aead-stack
           "$py" scripts/ci_locked_exec.py test-no-api
       # DE/EN: Ohne SecretAlloc verweigert AEAD die Arbeit (#386) / without SecretAlloc AEAD refuses to run (#386).
       - name: AEAD ohne Allokator / AEAD without allocator

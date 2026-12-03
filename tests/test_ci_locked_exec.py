@@ -8,20 +8,33 @@ import ci_locked_exec as runner
 
 
 class LockedRunnerTests(unittest.TestCase):
+    def test_every_skipped_residue_case_has_a_serial_profile_in_both_modes(self):
+        cases = ('secret_stack', 'secret_heap', 'memory_residue',
+                 'memory_residue_aead_stack')
+        for case in cases:
+            profile = 'test-' + case.replace('_', '-')
+            for name in (profile, 'test-no-api-' + case.replace('_', '-')):
+                with self.subTest(name=name):
+                    command = runner.command_for(name)
+                    self.assertIn(case, command)
+                    self.assertEqual(command[-2:], ['--', '--test-threads=1'])
+
     def test_heap_regression_profile_is_fixed(self):
         self.assertEqual(runner.command_for('test-secret-heap'),
-                         ['cargo', 'test', '--locked', '--test', 'secret_heap'])
+                         ['cargo', 'test', '--locked', '--test', 'secret_heap',
+                          '--', '--test-threads=1'])
 
     def test_allocator_profiles_are_fixed(self):
         self.assertEqual(runner.command_for('test-no-api'),
                          ['cargo', 'test', '--locked', '--no-default-features',
-                          '--features', 'secret-alloc'])
+                          '--features', 'secret-alloc', *runner.RESIDUE_SKIP])
         self.assertEqual(runner.command_for('test-no-alloc'),
                          ['cargo', 'test', '--locked', '--no-default-features', '--lib',
                           'allocator_tests'])
 
     def test_stack_regression_profile_is_fixed_and_local_unprivileged(self):
-        command = ['cargo', 'test', '--locked', '--test', 'secret_stack']
+        command = ['cargo', 'test', '--locked', '--test', 'secret_stack',
+                   '--', '--test-threads=1']
         self.assertEqual(runner.command_for('test-secret-stack'), command)
         with patch.dict(os.environ, {}, clear=True), patch.object(runner.sys, 'platform', 'linux'), \
                 patch.object(runner.sys, 'argv', ['runner', 'test-secret-stack']), \
@@ -38,7 +51,8 @@ class LockedRunnerTests(unittest.TestCase):
                 patch.object(runner.os, 'execvp') as execute:
             runner.main()
             privileged.assert_not_called()
-            execute.assert_called_once_with('cargo', ['cargo', 'test', '--locked'])
+            execute.assert_called_once_with('cargo', ['cargo', 'test', '--locked',
+                                                      *runner.RESIDUE_SKIP])
 
     def test_linux_ci_changes_only_own_limit(self):
         import resource
@@ -55,7 +69,8 @@ class LockedRunnerTests(unittest.TestCase):
                 'sudo', '-n', 'prlimit', '--pid', '123',
                 '--memlock=2147483648:2147483648',
             ], check=True)
-            execute.assert_called_once_with('cargo', ['cargo', 'test', '--locked'])
+            execute.assert_called_once_with('cargo', ['cargo', 'test', '--locked',
+                                                      *runner.RESIDUE_SKIP])
 
     def test_windows_waits_and_propagates_failure_without_sudo(self):
         with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true'}, clear=True), \
@@ -67,7 +82,8 @@ class LockedRunnerTests(unittest.TestCase):
             with self.assertRaises(SystemExit) as raised:
                 runner.main()
             self.assertEqual(raised.exception.code, 7)
-            execute.assert_called_once_with(['cargo', 'test', '--locked'], check=False)
+            execute.assert_called_once_with(['cargo', 'test', '--locked',
+                                             *runner.RESIDUE_SKIP], check=False)
             replace.assert_not_called()
 
     def test_unknown_profiles_and_extra_arguments_never_execute(self):
