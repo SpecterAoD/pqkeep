@@ -156,22 +156,24 @@ fn classify_matches(
             let first = covered
                 .next()
                 .expect("matched bytes must belong to a region");
-            let mut stack =
-                first.name == "[stack]" || (first.start <= window.here && window.here < first.end);
-            let mut locked = first.locked_kb > 0;
-            for region in covered {
-                stack |= region.name == "[stack]"
+            let mut stack = false;
+            let mut first_open = None;
+            for region in std::iter::once(first).chain(covered) {
+                let in_stack = region.name == "[stack]"
                     || (region.start <= window.here && window.here < region.end);
-                locked &= region.locked_kb > 0;
+                stack |= in_stack;
+                if !in_stack && region.locked_kb == 0 && first_open.is_none() {
+                    first_open = Some(region);
+                }
             }
-            if stack {
-                hits.stack += 1;
-            } else if locked {
-                hits.locked += 1;
-            } else {
+            if let Some(open) = first_open {
                 hits.open += 1;
                 hits.places
-                    .push(format!("{} @{:#x}", first.name, first.start));
+                    .push(format!("{} @{:#x}", open.name, open.start));
+            } else if stack {
+                hits.stack += 1;
+            } else {
+                hits.locked += 1;
             }
         }
     }

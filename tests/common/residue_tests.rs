@@ -94,3 +94,19 @@ fn match_across_three_regions_keeps_its_open_start() {
     assert_eq!(hits[0].open, 1);
     assert_eq!(hits[0].locked, 0);
 }
+
+#[test]
+fn cross_boundary_stack_hit_does_not_exempt_open_memory() {
+    let data = std::array::from_fn::<_, 64, _>(|i| i as u8);
+    let mut stack = region(0, 32, 0);
+    stack.name = "[stack]".into();
+    let regions = [stack, region(32, 64, 0)];
+    let pattern = inverted(&data[24..40]);
+    let hits = scan_regions(&regions, &[&pattern], |at, buf| {
+        buf.copy_from_slice(&data[at as usize..at as usize + buf.len()]);
+        Ok(())
+    })
+    .unwrap();
+    assert_eq!(hits[0].open, 1);
+    assert_eq!(hits[0].stack, 0);
+}
