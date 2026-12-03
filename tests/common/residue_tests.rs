@@ -8,7 +8,7 @@ use std::io;
 fn zero_byte_process_read_is_incomplete() {
     let file = std::fs::File::open("/dev/null").unwrap();
     let mut buf = [0u8; 16];
-    let error = super::read_mem_exact(&file, 0, &mut buf).unwrap_err();
+    let error = super::linux_read::read_mem_exact(&file, 0, &mut buf).unwrap_err();
     assert_eq!(error.kind(), io::ErrorKind::UnexpectedEof);
 }
 

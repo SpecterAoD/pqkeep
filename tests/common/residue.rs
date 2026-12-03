@@ -111,53 +111,18 @@ fn regions() -> (Vec<Region>, String) {
     (regions, text)
 }
 
-/// DE: Durchsucht den Prozess in einem Durchgang nach allen (invertierten) Mustern; ein Ergebnis je Muster.
-/// EN: Scans the process in one pass for all (inverted) patterns; one result per pattern.
+#[cfg(target_os = "linux")]
+#[path = "residue_guard.rs"]
+mod guard;
+
+#[cfg(target_os = "linux")]
+#[path = "residue_linux_read.rs"]
+mod linux_read;
+/// DE: Durchsucht den Prozess in einem Durchgang nach allen invertierten Mustern.
+/// EN: Scans the process in one pass for all inverted patterns.
 #[cfg(target_os = "linux")]
 pub fn scan(needles: &[&[u8]]) -> Vec<Hits> {
-    use std::fs::File;
-
-    let mem = File::open("/proc/self/mem").unwrap();
-    let (regions, snapshot) = regions();
-    let result = scan_regions(&regions, needles, |at, buf| read_mem_exact(&mem, at, buf));
-    let result = result.map_err(|error| {
-        std::io::Error::new(
-            error.kind(),
-            format!(
-                "{error}; smaps buffer [{:#x}..{:#x})",
-                snapshot.as_ptr() as usize,
-                snapshot.as_ptr() as usize + snapshot.capacity()
-            ),
-        )
-    });
-    std::hint::black_box(&snapshot);
-    result.expect("incomplete scan of own process memory")
-}
-
-#[cfg(target_os = "linux")]
-fn read_mem_exact(mem: &std::fs::File, at: u64, buf: &mut [u8]) -> std::io::Result<()> {
-    use std::os::unix::fs::FileExt;
-
-    let mut filled = 0;
-    while filled < buf.len() {
-        let address = at + filled as u64;
-        match mem.read_at(&mut buf[filled..], address) {
-            Ok(0) => {
-                return Err(std::io::Error::new(
-                    std::io::ErrorKind::UnexpectedEof,
-                    format!("short process-memory read at {address:#x}"),
-                ));
-            }
-            Ok(n) => filled += n,
-            Err(error) => {
-                return Err(std::io::Error::new(
-                    error.kind(),
-                    format!("process-memory read at {address:#x}: {error}"),
-                ));
-            }
-        }
-    }
-    Ok(())
+    linux_read::scan(needles)
 }
 
 /// DE: Testbare Lesenaht; jeder fehlende Bytewert macht die ganze Messung ungültig.

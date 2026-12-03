@@ -178,7 +178,9 @@ through the real code paths, it scans the process memory (Linux: `/proc/self/sma
 `VirtualQuery` and the working-set `Locked` bit, scanner in `pqkeep-platform` behind the `residue-scan` feature) for
 16-byte patterns of the seed, key, passphrase and derived secrets, while the objects live and after they are dropped.
 Hits in locked pages are allowed, hits anywhere else fail the test. An incomplete read or memory-region query now
-fails the measurement; adjacent regions are checked for a spanning pattern. The patterns are only held inverted so
+fails the measurement; adjacent regions are checked for a spanning pattern.
+Linux guard pages that glibc installs inside a nominally writable mapping are excluded only when `/proc/self/pagemap`
+marks them as guards (bit 58); an incomplete pagemap read fails the measurement. The patterns are only held inverted so
 that they never appear in memory themselves, and a deliberate heap copy is the positive control. The process-wide
 residue cases run serially in CI because other test threads can remove mappings during a scan. The probe reads its
 own stack and heap through volatile raw-pointer accesses rather than creating slices over probe bytes. Not judged:

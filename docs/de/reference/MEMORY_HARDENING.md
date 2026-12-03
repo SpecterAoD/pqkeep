@@ -243,6 +243,8 @@ Working-Set-Bit `Locked`, Scanner in `pqkeep-platform` hinter dem Feature `resid
 Schlüssel, Passphrase und abgeleiteten Geheimnissen, solange die Objekte leben und nach dem Freigeben. Treffer in
 gesperrten Seiten sind erlaubt, Treffer anderswo lassen den Test fehlschlagen. Unvollständiges Lesen oder eine
 fehlgeschlagene Speicherbereichsabfrage macht die Messung ungültig; Muster über benachbarte Bereiche werden erfasst.
+Linux-Guard-Seiten, die glibc innerhalb einer als beschreibbar gelisteten Zuordnung anlegt, werden nur bei gesetztem
+Guard-Marker in `/proc/self/pagemap` (Bit 58) ausgeschlossen; eine fehlende Pagemap-Antwort macht die Messung ungültig.
 Die Muster liegen nur invertiert vor; eine absichtliche Heap-Kopie dient als Positivkontrolle. Prozessweite
 Rückstandsfälle laufen in der CI einzeln, weil andere Testthreads während einer Messung Bereiche entfernen können.
 Die Probe liest Stack und Heap über flüchtige Rohzeigerzugriffe, ohne Slices über die Messbytes zu bilden.
