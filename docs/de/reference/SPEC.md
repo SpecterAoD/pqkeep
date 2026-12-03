@@ -313,7 +313,7 @@ Jeder Schritt wird erst nach grünem `cargo test` und Freigabe abgeschlossen. Pr
 - [ ] Keine hartcodierten Geheimnisse, keine `unwrap()`/`expect()` in Produktionscode
 - [ ] Negativ- und Grenzwerttests vorhanden, nicht nur der Erfolgsfall
 - [ ] Regeln aus Abschnitt 8a erfüllt: fail-closed, Gleichheit Linux/Windows, Handles nach Prüfungen
-- [ ] Externes Review (CodeRabbit oder Codex) auf dem letzten Stand; jeder Review-Thread beantwortet (behoben / Issue / falsch mit Beleg); kein offener P0/P1/Major-Fund ohne Issue und Freigabe
+- [ ] Externes Review (CodeRabbit oder Codex) auf dem letzten Stand – oder, wenn der Prüfer ausfällt, eine im PR festgehaltene ausdrückliche Entscheidung des Maintainers; jeder Review-Thread beantwortet (behoben / Issue / falsch mit Beleg); kein offener P0/P1/Major-Fund ohne Issue und Freigabe
 - [ ] Jede neue oder geänderte Schutzaussage in der Doku nennt ihren Test oder ihre Codestelle
 - [ ] Kurze Zusammenfassung: was gebaut, was getestet, bekannte Einschränkungen
 

@@ -317,7 +317,7 @@ Each step is completed only after a green `cargo test` and approval. At most 300
 - [ ] No hard-coded secrets, no `unwrap()`/`expect()` in production code
 - [ ] Negative and boundary tests present, not only the success case
 - [ ] Rules of section 8a met: fail-closed, Linux/Windows parity, handles after checks
-- [ ] External review (CodeRabbit or Codex) on the latest state; every review thread answered (fixed / issue / false with evidence); no open P0/P1/major finding without an issue and approval
+- [ ] External review (CodeRabbit or Codex) on the latest state – or, if the reviewer is unavailable, an explicit maintainer decision recorded in the PR; every review thread answered (fixed / issue / false with evidence); no open P0/P1/major finding without an issue and approval
 - [ ] Every new or changed protection claim in the docs names its test or code location
 - [ ] Short summary: what was built, what was tested, known limitations
 
