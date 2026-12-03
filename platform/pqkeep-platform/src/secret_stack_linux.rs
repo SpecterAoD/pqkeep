@@ -79,15 +79,20 @@ impl Stack {
         unsafe { core::ptr::write_bytes(self.base(), CANARY, self.usable) };
     }
 
-    fn view(&self) -> &[u8] {
-        // SAFETY: Der benutzbare Teil ist initialisiert (beim Anlegen genullt) und wird gerade nicht beschrieben.
-        unsafe { core::slice::from_raw_parts(self.base(), self.usable) }
-    }
-
     /// DE: Tiefe vom oberen Ende bis zum ersten veränderten Byte. EN: Depth from the top to the first changed byte.
     fn high_water(&self) -> usize {
-        let view = self.view();
-        view.len() - view.iter().position(|&b| b != CANARY).unwrap_or(view.len())
+        let changed = (0..self.usable).find(|&at| {
+            // SAFETY: Eigener, vollständig mit Canary beschriebener und derzeit ausgesetzter Stack.
+            unsafe { core::ptr::read_volatile(self.base().add(at)) != CANARY }
+        });
+        self.usable - changed.unwrap_or(self.usable)
+    }
+
+    fn is_clean(&self) -> bool {
+        (0..self.usable).all(|at| {
+            // SAFETY: Der eigene Stack wurde unmittelbar zuvor vollständig genullt.
+            unsafe { core::ptr::read_volatile(self.base().add(at)) == 0 }
+        })
     }
 }
 
@@ -135,7 +140,7 @@ pub(super) fn run<R>(
     stack.wipe();
     let probe = probe.then(|| Probe {
         high_water,
-        clean: stack.view().iter().all(|&b| b == 0),
+        clean: stack.is_clean(),
         stack_kib: stack.usable / 1024,
         fresh,
     });
