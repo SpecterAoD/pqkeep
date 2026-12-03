@@ -17,15 +17,18 @@
 mod common;
 
 use common::residue::scan;
-use pqkeep_platform::secret_heap::{self, SecretAlloc};
+use pqkeep_platform::secret_heap;
 use pqkeep_platform::secret_stack;
 use std::hint::black_box;
 #[cfg(unix)]
 use std::os::unix::process::ExitStatusExt;
 use std::sync::atomic::{AtomicU8, Ordering};
 
+// DE: Mit Feature `secret-alloc` setzt die Bibliothek den Allokator selbst (#386).
+// EN: With feature `secret-alloc` the library installs the allocator itself (#386).
+#[cfg(not(feature = "secret-alloc"))]
 #[global_allocator]
-static ALLOC: SecretAlloc = SecretAlloc;
+static ALLOC: secret_heap::SecretAlloc = secret_heap::SecretAlloc;
 
 const CHILD: &str = "PQKEEP_SECRET_HEAP_CHILD";
 /// DE: 0 = Start, 1 = Muster liegt im Bereich, 2 = Messung fertig. EN: 0 = start, 1 = pattern in region, 2 = measured.

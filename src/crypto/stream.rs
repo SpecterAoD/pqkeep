@@ -16,7 +16,7 @@ use std::io::{Read, Write};
 
 use super::{SecretBytes, secret_state::SecretState};
 use aes_gcm::ProtectedAes256Gcm as Aes256Gcm;
-use aes_gcm::aead::{AeadInOut, Nonce};
+use aes_gcm::aead::Nonce;
 
 use crate::crypto::aead::TAG_LEN;
 pub(crate) use crate::crypto::stream_io::PlainHash;
@@ -82,15 +82,13 @@ impl Stream {
         let n = chunk.len().checked_sub(TAG_LEN).ok_or(Error::Decrypt)?;
         let mut out = SecretBytes::from_slice(&chunk[..n])?;
         let tag = <[u8; TAG_LEN]>::try_from(&chunk[n..]).map_err(|_| Error::Decrypt)?;
-        self.cipher
-            .get()
-            .decrypt_inout_detached(
-                &self.nonce(last),
-                self.aad.expose(),
-                out.expose_mut().into(),
-                &tag.into(),
-            )
-            .map_err(|_| Error::Decrypt)?;
+        super::aead::decrypt_in_place(
+            self.cipher.get(),
+            self.nonce(last).into(),
+            self.aad.expose(),
+            out.expose_mut(),
+            tag,
+        )?;
         self.advance()?;
         Ok(out)
     }

@@ -10,7 +10,7 @@ erzeugte Schlüssel werden nur in der Antwort zurückgegeben. Datei- und Ordnerv
 gibt es bewusst **nicht** über die API (SPEC Abschnitt 4a).
 
 Die API ist ein Cargo-Feature (`api`, standardmäßig an). Mit
-`cargo build --no-default-features` entsteht eine reine CLI ohne Netzwerkcode.
+`cargo build --no-default-features --features secret-alloc` entsteht eine reine CLI ohne Netzwerkcode.
 
 ## Start und Token
 

@@ -17,6 +17,7 @@ fn all_variants() -> Vec<Error> {
         Error::Unsupported,
         Error::InvalidSignature,
         Error::Sandbox,
+        Error::AllocatorMissing,
         Error::Io(std::io::ErrorKind::NotFound),
     ]
 }

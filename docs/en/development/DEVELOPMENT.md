@@ -18,9 +18,10 @@ working are in [`CONTRIBUTING.md`](../../../CONTRIBUTING.md), the code map in
 ```
 cargo fmt --all --check
 cargo clippy --all-targets --locked -- -D warnings
-cargo clippy --all-targets --no-default-features --locked -- -D warnings
+cargo clippy --all-targets --no-default-features --features secret-alloc --locked -- -D warnings
 cargo test --locked
-cargo test --locked --no-default-features
+cargo test --locked --no-default-features --features secret-alloc
+cargo test --locked --no-default-features --lib allocator_tests
 bash scripts/check_limits.sh
 python3 -m unittest discover -s tests -p 'test_*.py'
 cargo deny check                     # needs: cargo install --locked cargo-deny
@@ -62,7 +63,7 @@ cargo test --locked --lib crash_                # parent tests start isolated ch
 cargo test --locked --test files_recovery       # ordinary CLI/core with stale data
 cargo test --locked --test windows_storage_locks # native Windows only; 0 on Linux
 cargo test --locked --test crypto_stream_faults # ordinary STREAM I/O failures
-cargo test --locked --no-default-features       # without the REST API
+cargo test --locked --no-default-features --features secret-alloc # without the REST API
 ```
 
 - Integration tests live in `tests/`, grouped by prefix (`crypto_*`, `files_*`, `cli_*`, …);

@@ -23,6 +23,15 @@ pub mod sign;
 
 pub use error::{Error, Result};
 
+// DE: Gesperrter Heap-Bereich für AEAD (#386) braucht diesen globalen Allokator; außerhalb eines Bereichs reicht er an
+//     `System` weiter. Wer das Feature abschaltet, muss `SecretAlloc` selbst setzen, sonst `Error::AllocatorMissing`.
+// EN: The locked heap region for AEAD (#386) needs this global allocator; outside a region it forwards to `System`.
+//     Whoever disables the feature must install `SecretAlloc` themselves, otherwise `Error::AllocatorMissing`.
+#[cfg(all(feature = "secret-alloc", any(target_os = "linux", windows)))]
+#[global_allocator]
+static ALLOCATOR: pqkeep_platform::secret_heap::SecretAlloc =
+    pqkeep_platform::secret_heap::SecretAlloc;
+
 /// DE: Version der Bibliothek (aus `Cargo.toml`).
 /// EN: Library version (from `Cargo.toml`).
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

@@ -12,6 +12,14 @@ class LockedRunnerTests(unittest.TestCase):
         self.assertEqual(runner.command_for('test-secret-heap'),
                          ['cargo', 'test', '--locked', '--test', 'secret_heap'])
 
+    def test_allocator_profiles_are_fixed(self):
+        self.assertEqual(runner.command_for('test-no-api'),
+                         ['cargo', 'test', '--locked', '--no-default-features',
+                          '--features', 'secret-alloc'])
+        self.assertEqual(runner.command_for('test-no-alloc'),
+                         ['cargo', 'test', '--locked', '--no-default-features', '--lib',
+                          'allocator_tests'])
+
     def test_stack_regression_profile_is_fixed_and_local_unprivileged(self):
         command = ['cargo', 'test', '--locked', '--test', 'secret_stack']
         self.assertEqual(runner.command_for('test-secret-stack'), command)

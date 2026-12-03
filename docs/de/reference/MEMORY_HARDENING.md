@@ -139,15 +139,15 @@ ausführbarer Stack; Windows ASLR (High Entropy), DEP und Control Flow Guard
 (`.cargo/config.toml`). Hinweis: `strip` entfernt Symbole und verkleinert die Datei; bei einem
 Open-Source-Projekt erschwert das Reverse Engineering kaum, da der Quelltext öffentlich ist.
 
-## Geheimstack (#383, noch nicht eingebaut)
+## Geheimstack (#383)
 
 `pqkeep-platform` hat ein Feature `secret-stack` mit `secret_stack::run(size_kib, f)`: Es führt `f` auf einem eigenen Stack
 aus (Guard-Page darunter, gegen Auslagerung gesperrt, aus Speicherabzügen ausgenommen), überschreibt danach den ganzen
 Stack. Linux hält je Thread einen wiederverwendeten Stack und nutzt `mmap` mit `psm::on_stack`; Windows legt je Aufruf
 einen Fiber mit eingeblendetem, gesperrtem Stack an. Ein Panic in `f` wird auf dem fremden Stack abgefangen und nach dem Zurückwechseln
 weitergereicht; ein Überlauf endet abrupt an der Guard-Page. Gemessene Tiefen und empfohlene Größen stehen in
-`secret_stack::sizes`. Danach löscht er die Vektorregister (#384, siehe unten). Heap-Speicher des Aufrufs deckt der Heap-Bereich ab (unten); nicht abgedeckt: Kopien im Kernel. Bisher ruft es
-nichts auf; der Einbau erfolgt schrittweise unter #382/#386 und nur dort, wo `tests/memory_residue.rs` und
+`secret_stack::sizes`. Danach löscht er die Vektorregister (#384, siehe unten). Heap-Speicher des Aufrufs deckt der Heap-Bereich ab (unten); nicht abgedeckt: Kopien im Kernel. Der Einbau erfolgt
+schrittweise über `hardened::run` unter #382/#386 (AEAD seit Schritt 3) und nur dort, wo `tests/memory_residue.rs` und
 `tests/secret_stack.rs` grün bleiben.
 
 ### Vektorregister (#384)
@@ -166,7 +166,8 @@ eigenen Gerät.
 `secret_heap::scope(size_kib, f)` (Feature `secret-heap`) bedient alle Zuweisungen des aufrufenden Threads aus einem eigenen
 Bereich, solange `f` läuft: `mmap`/`VirtualAlloc`, gegen Auslagerung gesperrt, aus Speicherabzügen ausgenommen (Linux), im
 Kindprozess nach `fork` leer (Linux), je Aufruf angelegt und danach vollständig überschrieben. Das Programm setzt den
-Allokator selbst (`#[global_allocator] static A: SecretAlloc = SecretAlloc;`); die Bibliothek tut das nie. Der Rückgabewert
+Allokator selbst (`#[global_allocator] static A: SecretAlloc = SecretAlloc;`); `pqkeep-platform` tut das nie. Das Crate `pqkeep`
+tut es mit seinem Standard-Feature `secret-alloc`, siehe [Pflicht zum Allokator](#pflicht-zum-allokator). Der Rückgabewert
 muss zeigerfrei sein (`Plain`: Zahlen, Felder, Tupel; `Vec`, `Box`, Referenzen und Rohzeiger werden zur Übersetzungszeit
 abgelehnt, geprüft durch `compile_fail`-Doctests). Ein Panic in `f` wird mit fester Meldung weitergereicht, nachdem die
 Nutzlast im Bereich verworfen wurde. Fail-closed: Ein voller Bereich liefert null (infallible Zuweisungen brechen den Prozess ab, `try_reserve` meldet den Fehler), ohne
@@ -180,12 +181,35 @@ Nicht abgedeckt: andere Threads (Argon2 `parallel`; den `rayon`-Pool vor dem ers
 die eigenen `SecretBytes` von PQKeep (sie sperren Seiten selbst und gehören außerhalb eines Bereichs), Kopien im Kernel.
 Der Test (`tests/secret_heap.rs`) zeigt das Muster im gesperrten Bereich, solange der Aufruf läuft (Positivkontrolle), und
 danach nirgends, und prüft Erschöpfung, eine liegen gebliebene Zuweisung und den Standard-Panic-Hook in Kindprozessen.
-Bisher ruft es nichts auf.
+Aufgerufen über `hardened::run` (AEAD seit #386 Schritt 3).
 
 ### Eintrittspunkt `hardened::run` (#386, Schritt 2)
 
 `pqkeep_platform::hardened::run(kind, f)` (Feature `hardened`) führt `f` auf dem Geheimstack mit gesperrtem Heap-Bereich aus und löscht danach
-Stack, Bereich und Vektorregister. `Kind` (`Aead`, `Kdf { memory_kib }`, `Kem`, `Dsa`) wählt die Größen aus den `sizes`-Tabellen beider Module (ML-KEM: Heap-Bedarf noch nicht gemessen, es gilt der Wert von ML-DSA). Der Heap-Bereich liegt innen, weil der Stack-Pool eigene Blöcke anlegt, die den Bereich überleben würden. Fehler (`HardenedError`) treten vor dem Lauf auf, auch `NotInstalled` ohne `SecretAlloc`. Es gelten die Grenzen beider Teile. Noch ruft ihn nichts auf (Schritt 3).
+Stack, Bereich und Vektorregister. `Kind` (`Aead`, `Kdf { memory_kib }`, `Kem`, `Dsa`) wählt die Größen aus den `sizes`-Tabellen beider Module (ML-KEM: Heap-Bedarf noch nicht gemessen, es gilt der Wert von ML-DSA). Der Heap-Bereich liegt innen, weil der Stack-Pool eigene Blöcke anlegt, die den Bereich überleben würden. Fehler (`HardenedError`) treten vor dem Lauf auf, auch `NotInstalled` ohne `SecretAlloc`. Es gelten die Grenzen beider Teile. Seit Schritt 3 ruft AEAD ihn auf (unten).
+
+### AEAD über `hardened::run` (#386, Schritt 3)
+
+Schlüsselaufbau (`aead::cipher`), Verschlüsseln (`aead::seal_locked`, vom Stream-Format auch je Block genutzt) und
+Entschlüsseln (`aead::open`, `Stream::open`) von AES-256-GCM laufen in `hardened::run(Kind::Aead, …)`. Chiffrierzustand
+(`SecretState`) und Klartextpuffer (`SecretBytes`) sind vor dem Aufruf gesperrt; innen läuft nur die Rechnung, zurück kommen
+nur ein Erfolgsflag und der Tag (zeigerfrei). Scheitert die Bereitstellung, ist das ein Fehler, nie ein ungeschützter Lauf:
+`Error::AllocatorMissing` ohne `SecretAlloc`, sonst `Error::MemoryLock`. Jeder Aufruf sperrt zusätzlich einen frischen
+Heap-Bereich von 64 KiB und läuft auf einem Geheimstack von 64 KiB; unter Linux bleibt der gelöschte Stack je Thread zur
+Wiederverwendung gesperrt, jeder Thread, der AEAD genutzt hat, belegt also 64 KiB des Sperrbudgets. Aufrufe dürfen nicht verschachtelt werden: Unter Windows scheitert ein `hardened::run` in einem anderen (oder in
+`secret_stack::run`), weil der Thread schon ein Fiber ist (`Error::MemoryLock`); spätere Ketten dürfen AEAD deshalb nicht in
+einen eigenen gehärteten Lauf einschließen. Andere Zielsysteme als Linux und Windows haben keinen Eintrittspunkt; dort läuft AEAD direkt wie vor #386. Die mitgelieferten AES/GCM-Patches bleiben, bis Schritt 4 sie einzeln entfernt; `tests/memory_residue_aead_stack.rs`
+muss dann grün bleiben.
+
+### Pflicht zum Allokator
+
+Der gesperrte Heap-Bereich braucht `SecretAlloc` als globalen Allokator des Programms. Die Bibliothek `pqkeep` setzt ihn mit
+dem Feature `secret-alloc` (Standard) selbst; CLI, Server und Bibliotheksnutzer mit Standard-Features verhalten sich daher
+gleich. Ohne das Feature muss ein Programm selbst `#[global_allocator] static A: SecretAlloc = SecretAlloc;` deklarieren,
+sonst scheitert jede AEAD-Operation mit `Error::AllocatorMissing` (fail-closed, kein schwächerer Weg). Die Binärdateien von
+`pqkeep` bauen ohne das Feature nicht; eine reine CLI ohne Netzwerkcode entsteht mit
+`--no-default-features --features secret-alloc`. Programme mit eigenem globalen Allokator (z. B. `mimalloc`) können ihn noch
+nicht mit `SecretAlloc` kombinieren (#402).
 
 Die Positivkontrolle der Stackprobe hält ihren Testschlüssel nach der Rückkehr aus AEAD
 während der Suche lebend. Ein verlassener Frame ist keine zuverlässige Kontrolle:
@@ -220,5 +244,10 @@ Schlüssel, Passphrase und abgeleiteten Geheimnissen, solange die Objekte leben 
 gesperrten Seiten sind erlaubt, Treffer anderswo lassen den Test fehlschlagen. Die Muster liegen nur invertiert vor,
 damit sie selbst nicht im Speicher stehen; eine absichtliche Heap-Kopie dient als Positivkontrolle. Nicht bewertet:
 der Stack des Testthreads, Muster über zwei Speicherbereiche hinweg, Werte, die nur während der Operation existieren, Kopien im Kernel, Auslagerung und Dumps.
+
+`tests/memory_residue_aead_stack.rs` (#386) bewertet zusätzlich den Stack des aufrufenden Threads: Nach `aead::seal` und
+`aead::open` mit Schlüssel und Klartext in `SecretBytes` darf kein 16-Byte-Präfix des Schlüssels (zugleich Rundenschlüssel 0)
+oder des Klartexts auf diesem Stack oder sonst außerhalb gesperrter Seiten liegen; eine absichtlich lebende Stack-Kopie ist
+die Positivkontrolle.
 
 Die Arbeitsnotizen des Secret-Lebensdauer-Audits (#147: Arbeitsbereiche, Owner, geliehene Codecs) liegen im [Archiv](../../en/security/archive/MEMORY_HARDENING_147_NOTES.md).
