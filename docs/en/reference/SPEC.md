@@ -1,15 +1,17 @@
-# MASTER PROJECT SPECIFICATION v2.24: PQKeep (Core, CLI & API)
+# MASTER PROJECT SPECIFICATION v2.25: PQKeep (Core, CLI & API)
 
-> **Language note:** This English version is the authoritative one (version 2.24). The German
+> **Language note:** This English version is the authoritative one (version 2.25). The German
 > version [`SPEC.md`](../../de/reference/SPEC.md) is a translation and may lag behind; if they contradict each other,
 > the English version applies. Outstanding translation updates are tracked as issues (label
 > `needs translation`).
 >
-> **Sprachhinweis:** Diese englische Fassung (Version 2.24) ist maßgeblich. [`SPEC.md`](../../de/reference/SPEC.md) ist
+> **Sprachhinweis:** Diese englische Fassung (Version 2.25) ist maßgeblich. [`SPEC.md`](../../de/reference/SPEC.md) ist
 > die Übersetzung und kann zeitlich nachhinken; bei Widersprüchen gilt die englische Fassung.
 > Offene Übersetzungen werden als Issues geführt (Label `needs translation`).
 
 > Change v2.19 (2026-11-22, owner-authorized autonomous security fix through main): mandatory secret locking including KDF/HKDF workspaces; fail on unavailable locks, bounded input, wipe before release. Format/derivation bytes unchanged. See [LOCKED_SECRETS.md](../security/LOCKED_SECRETS.md).
+
+> Change v2.25 (2026-12-03, full review #405, decision SpecterAoD): new **section 8a engineering rules for security** – supported platforms Linux x86_64/aarch64 and Windows x86_64 only, all other targets must refuse to build (enforcement pending in #404); equal protection on Linux and Windows without lasting exceptions; fail-closed without weaker fallbacks; handles instead of paths after a check; findings confirmed by tests and code fixes proven red → green (the test fails before on every affected platform and passes on Linux and Windows after); mutation testing of protection code; external review of the latest commit, the author never resolves review threads; evidence matrix for every protection claim; Definition of Done extended accordingly.
 
 > Change v2.24 (2026-11-30, decision SpecterAoD): documentation language – **English is leading** (`README.md`, `docs/en/`), German translations (`README.de.md`, `docs/de/`) may lag behind; a substantive change of English documentation updates the German version in the same PR or opens a translation issue (`needs translation`). Code comments and CLI help stay bilingual.
 >
@@ -175,7 +177,7 @@ verified rollback are required. Register/compiler/OS limits are explicit; R7/R8 
 - Triggers: every push and pull request, matrix `ubuntu-latest` and `windows-latest`, Rust stable (+ MSRV job).
 - Required jobs: `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test --locked`, line limit check (max. 300), `cargo audit` or `cargo deny` (advisories, licences, banned crates).
 - Workflow hardening: `permissions: contents: read`, actions pinned to commit SHAs, Dependabot for Cargo and Actions, no `pull_request_target`.
-- **No secrets** in the repository or in workflows. Tests generate all passphrases and keys dynamically at runtime (generator, temporary directories via `tempfile`). Negative tests may use deliberately weak sample values as test data, but never real or reused secrets.
+- **No secrets** in the repository or in workflows. Tests generate all passphrases and keys dynamically at runtime (generator, temporary directories via `tempfile`). Negative tests may use deliberately weak sample values as test data, but never real or reused secrets. Published test vectors (KAT) and fuzz seeds are the only fixed keys allowed, marked as such (section 8a rule 10).
 - Additional checks: secret scanning with push protection (GitHub) and `gitleaks` in CI; test check "no `#[test]` in `src/` except `*_tests.rs`".
 - Release and signing: see section 5a.
 - Preview builds (weekly, `preview.yml`, #269): the same build as for releases (`build.yml`), published as a Sigstore-signed GitHub pre-release with build/SBOM attestations (never "Latest", the last four are kept); marked in the program (`+preview.` in `--version`, banner, window titles). Betas and releases stay unchanged; details in `docs/en/development/RELEASE.md`.
@@ -296,7 +298,7 @@ Each step is completed only after a green `cargo test` and approval. At most 300
 - Tests: HTTP integration tests for all endpoints (success, invalid input, missing auth, oversized bodies, manipulated containers, concurrency limit).
 
 ### Step 5a: Sandboxing (Linux)
-- Task: restrict privileges after startup. **Landlock**: file access only to the paths chosen by the user (CLI) or configured paths (API). **Seccomp-BPF**: only required system calls; in the CLI no network, no `execve`, no `ptrace`; the API additionally only `accept` on its own socket. Separate profiles for CLI and API, derived from the system calls actually used (incl. Argon2 threads). Older kernels without Landlock: warning instead of abort. Windows: no equivalent mechanism without major effort (AppContainer) – documented.
+- Task: restrict privileges after startup. **Landlock**: file access only to the paths chosen by the user (CLI) or configured paths (API). **Seccomp-BPF**: only required system calls; in the CLI no network, no `execve`, no `ptrace`; the API additionally only `accept` on its own socket. Separate profiles for CLI and API, derived from the system calls actually used (incl. Argon2 threads). Older kernels without Landlock: the sensitive operation does not run (section 8a rule 3; the code still only warns – change tracked in #411). Windows: an equivalent sandbox (e.g. AppContainer or a restricted token) is required (section 8a rule 2; tracked in #404).
 - Tests: forbidden accesses (file outside the allowed set, network in the CLI, `execve`) fail; normal flows (generate, encrypt/decrypt, API requests) work unchanged.
 
 ### Step 6: CI/CD & documentation
@@ -314,8 +316,11 @@ Each step is completed only after a green `cargo test` and approval. At most 300
 - [ ] `fmt`, `clippy -D warnings`, `cargo test --locked` green on Linux **and** Windows
 - [ ] No hard-coded secrets, no `unwrap()`/`expect()` in production code
 - [ ] Negative and boundary tests present, not only the success case
+- [ ] Rules of section 8a met: supported platforms only; the protection this step changes works the same on Linux and Windows and adds no new difference (remaining known gaps tracked in #404 until 0.1.0); fail-closed; handles after checks
+- [ ] Every finding handled in this step is settled per section 8a rule 5 (reproducing test, disproving evidence, or the stated reason why no test is possible); every code fix is shown red → green per rule 6 (documentation-only fixes: commit and reason); changed protection code has mutation results without surviving mutants (once #413 is set up)
+- [ ] External review (CodeRabbit or Codex) of the latest commit; every review thread answered with evidence per section 8a rule 8; no thread resolved by the author; no open P0/P1/major finding without an issue and maintainer approval
+- [ ] Every new or changed protection claim is in the evidence matrix with its test
 - [ ] Short summary: what was built, what was tested, known limitations
-
 
 Runtime follow-up #147: plaintext file staging is removed; detached-hash input,
 in-place AEAD workspaces, rekey framing and generated API tokens use locked storage.
@@ -501,6 +506,21 @@ without private return values. No private sponge conversion arrays or new unsafe
 casts. This protected mode may lose ARM SHA3 acceleration. KEM PKE also uses complete
 borrowed prelocked operation storage, including confidential recomputed candidate
 ciphertext. Native acceptance and DSA/AES/Argon2 proofs stay open; no full R6 closure.
+
+## 8a. Engineering rules for security (since v2.25)
+
+Background: the full review #405 (2026-12) found protection gaps in paths considered solved, Linux/Windows differences, review findings left unanswered for weeks, findings rated by reading code instead of testing, and tests that pass on measurement errors. These rules apply to every change.
+
+1. **Supported platforms.** Linux x86_64 and aarch64 (glibc ≥ 2.35, e.g. Ubuntu 22.04+, Debian 12+) and Windows x86_64 (Windows 10/11). Every other target (macOS, BSD, Windows ARM64, 32-bit, Android, iOS, …) is not supported and must refuse to build (`compile_error!`). Enforcement is tracked in #404; until it is in place, other targets are unsupported and untested – the build does not stop yet.
+2. **Equal protection on Linux and Windows.** Windows gets the same protection as Linux – no lasting exceptions. Known gaps (sandbox, crash dumps/WER, staging files, fiber stack edge, reparse points; list in #404) are bugs that must be closed before 0.1.0. A change that adds a new difference is not merged.
+3. **Fail-closed.** The protection path has no "best effort". Every result of a protection call (memory locking, dump/fork advice, ACLs, sandbox, process hardening) is checked; if it fails, the sensitive operation does not run. A weaker fallback is not allowed.
+4. **Handles instead of paths.** After a check (identity, owner, type), reading, writing, publishing and deleting go through the checked handle or descriptor. Cleanup never removes an object it has not proven to be its own.
+5. **Findings are confirmed by tests, not by reading.** A review finding counts as *confirmed* only when a test reproduces it and fails on Linux and Windows (or on the affected platform, stated with reason); otherwise it is *unconfirmed*, never "real" or "false" by assertion. *False* needs evidence as well (a test or a precise code proof). Where no test is possible (pure documentation), this is stated with reason.
+6. **Code fixes are proven red → green.** The reproducing test runs on Linux and Windows. A code fix is accepted only if the test fails before the change on every affected platform and passes after it on both systems (on an unaffected system it passes before and after). A documentation-only fix is settled with the commit and the reason why no test is possible (rules 5 and 8).
+7. **Tests must be able to fail.** A measurement error fails the test. Every residue or protection check has a positive control. The search pattern exists only in inverted form and never as a plain copy; plain bytes are allowed only in the object under test (locked) and in deliberate positive controls, which use a different value or run separately from the measurement they could distort. Protection code must be covered by mutation testing (`cargo-mutants`); a surviving mutant in protection code is a finding. Vendor patches must keep the upstream test suites building and passing. Both are set up in #413; until then, protection code without mutation results counts as *unverified* in the evidence matrix.
+8. **Review.** No merge without an external review (CodeRabbit or Codex) of the latest commit. If the reviewer is unavailable, the merge waits. Every review thread is answered with evidence: for a fixed finding the test and the commit; for a handed-over finding the issue number; for a false finding the disproving test or the precise code proof (rule 5); for a documentation-only finding the commit and the reason why no test is possible. The author never resolves review threads; a thread is resolved only after a re-review confirms the fix or by the maintainer. "Pre-existing" is accepted only with an issue number. Existing issues are checked before a new one is opened.
+9. **Evidence matrix.** The evidence matrix (`docs/en/security/EVIDENCE_MATRIX.md`, built under #405) lists every protection claim – in the documentation, in closed issues and in advisories – with the test that fails if the claim is false. A claim without such a test is marked *unverified* and is not presented as fact (#405). A contradiction between documentation and code is a bug (#414).
+10. **Terms.** "Functions ≤ 50" means 50 code lines without comments and blank lines (Clippy `too_many_lines`). "Test keys at runtime" applies to every test; exceptions are published test vectors (KAT) and fuzz seeds, marked as such.
 
 ## 9. Planned updates (after `v0.1.0-beta.1`)
 

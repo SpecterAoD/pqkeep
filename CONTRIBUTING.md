@@ -51,13 +51,15 @@ with the same layout as `docs/en/`, and `X.<language>.md` next to the root files
 - File limits: production files ≤ 300 lines, functions ≤ 50 lines, test files ≤ 400 lines;
   tests only in separate files (`tests/` or `*_tests.rs`).
 - `cargo fmt --check`, `cargo clippy --all-targets --locked -- -D warnings` (with and without
-  `--no-default-features`), `cargo test --locked`, `scripts/check_limits.sh` and `cargo deny check`
+  `--no-default-features --features secret-alloc`), `cargo test --locked`, `scripts/check_limits.sh` and `cargo deny check`
   must pass. The CI runs all of them.
 - No `unsafe`, no `unwrap()`/`expect()` in production code.
 - **Test policy:** new or changed functionality comes with tests in the same pull request – success
   cases plus negative and boundary cases (Definition of Done: [`docs/en/reference/SPEC.md`](docs/en/reference/SPEC.md), section 8).
-- Never commit secrets, keys or encrypted container files; tests create them at runtime.
+- Never commit secrets, keys or encrypted container files; tests create them at runtime (only published test vectors and fuzz seeds may be fixed, see SPEC section 8a rule 10).
 - Justify new dependencies (maintenance, licence, advisories).
+- Security engineering rules (supported platforms, equal protection on Linux and Windows, fail-closed,
+  findings confirmed by tests, red → green code fixes, mutation testing, review rules, evidence matrix): [`docs/en/reference/SPEC.md`](docs/en/reference/SPEC.md), section 8a.
 - Report vulnerabilities privately, see [`SECURITY.md`](SECURITY.md).
 
 ### AI assistance

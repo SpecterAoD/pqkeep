@@ -28,7 +28,7 @@ Formats, cryptography, threat model, specification.
 - [Container format (key file)](reference/FORMAT.md)
 - [Memory and process hardening](reference/MEMORY_HARDENING.md)
 - [Signature file format (`.pqsig`)](reference/SIGNATURE_FORMAT.md)
-- [MASTER PROJECT SPECIFICATION v2.24: PQKeep (Core, CLI & API)](reference/SPEC.md)
+- [MASTER PROJECT SPECIFICATION v2.25: PQKeep (Core, CLI & API)](reference/SPEC.md)
 - [Threat model](reference/THREAT_MODEL.md)
 - [Format v2: factor file and several recipients](reference/V2_DRAFT.md)
 - [Test catalogue v2](reference/V2_TESTS.md)

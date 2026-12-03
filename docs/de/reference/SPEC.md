@@ -1,8 +1,10 @@
-# MASTER-PROJEKT-SPEZIFIKATION v2.24: PQKeep (Core, CLI & API)
+# MASTER-PROJEKT-SPEZIFIKATION v2.25: PQKeep (Core, CLI & API)
 
 > **English version (authoritative):** [`SPEC.md` (Englisch)](../../en/reference/SPEC.md) – maßgeblich ist die englische Fassung; diese deutsche Übersetzung kann nachhinken, offene Übersetzungen laufen als Issues (Label `needs translation`). / The English version is authoritative; this German translation may lag behind, outstanding updates are tracked as issues (label `needs translation`).
 
 > Änderung v2.19 (22.11.2026, Eigentümerauftrag zur autonomen Sicherheitsbehebung bis main): Secret-Speicher einschließlich KDF-/HKDF-Arbeitspuffern zwingend sperren; Fehler statt ungesperrtem Fallback, begrenzte Eingaben und sichere Freigabe. Keine Änderung von Format-/Ableitungsbytes. Details: [LOCKED_SECRETS.md](../../en/security/LOCKED_SECRETS.md).
+
+> Änderung v2.25 (03.12.2026, Gesamtprüfung #405, Entscheidung SpecterAoD): neuer **Abschnitt 8a Entwicklungsregeln für Sicherheit** – unterstützt nur Linux x86_64/aarch64 und Windows x86_64, alle anderen Ziele müssen den Bau verweigern (Umsetzung offen in #404); gleicher Schutz unter Linux und Windows ohne dauerhafte Ausnahmen; fail-closed ohne schwächeren Rückfall; Handles statt Pfade nach einer Prüfung; Funde per Test bestätigt und Code-Behebungen rot → grün belegt (der Test scheitert vorher auf jeder betroffenen Plattform und besteht danach unter Linux und Windows); Mutationstests für Schutzcode; externes Review des letzten Commits, der Autor löst keine Review-Threads auf; Nachweis-Matrix für jede Schutzaussage; Definition of Done entsprechend erweitert.
 
 > Änderung v2.24 (30.11.2026, Entscheidung SpecterAoD): Dokusprache – **Englisch ist führend** (`README.md`, `docs/en/`), deutsche Übersetzungen (`README.de.md`, `docs/de/`) dürfen nachlaufen; eine inhaltliche Änderung der englischen Doku passt die deutsche im selben PR an oder legt ein Übersetzungs-Issue an (`needs translation`). Code-Kommentare und CLI-Hilfe bleiben zweisprachig.
 >
@@ -170,7 +172,7 @@ Register-/Compiler-/OS-Grenzen bleiben ausdrücklich begrenzt; R7/R8 separat off
 - Trigger: jeder Push und Pull Request, Matrix `ubuntu-latest` und `windows-latest`, Rust stable (+ MSRV-Job).
 - Pflicht-Jobs: `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test --locked`, Zeilenlimit-Check (max. 300), `cargo audit` oder `cargo deny` (Advisories, Lizenzen, verbotene Crates).
 - Workflow-Härtung: `permissions: contents: read`, Actions auf Commit-SHA pinnen, Dependabot für Cargo und Actions, kein `pull_request_target`.
-- **Keine Secrets** im Repository oder in Workflows. Tests erzeugen alle Passphrasen und Schlüssel zur Laufzeit dynamisch (Generator, temporäre Verzeichnisse via `tempfile`). Negativtests dürfen bewusst schwache Beispielwerte als Testdaten nutzen, aber nie echte oder wiederverwendete Geheimnisse.
+- **Keine Secrets** im Repository oder in Workflows. Tests erzeugen alle Passphrasen und Schlüssel zur Laufzeit dynamisch (Generator, temporäre Verzeichnisse via `tempfile`). Negativtests dürfen bewusst schwache Beispielwerte als Testdaten nutzen, aber nie echte oder wiederverwendete Geheimnisse. Veröffentlichte Testvektoren (KAT) und Fuzz-Startwerte sind die einzigen erlaubten festen Schlüssel, als solche markiert (Abschnitt 8a Regel 10).
 - Zusätzliche Prüfungen: Secret-Scanning mit Push Protection (GitHub) und `gitleaks` im CI; Test-Check „keine `#[test]` in `src/` außer `*_tests.rs`“.
 - Release und Signierung: siehe Abschnitt 5a.
 - Vorschau-Builds (wöchentlich, `preview.yml`, #269): derselbe Build wie bei Releases (`build.yml`), als Sigstore-signiertes GitHub-Pre-Release mit Build-/SBOM-Attestationen (nie „Latest“, die letzten vier bleiben); im Programm gekennzeichnet (`+preview.` in `--version`, Banner, Fenstertitel). Betas und Releases bleiben unverändert; Details in `docs/de/development/RELEASE.md`.
@@ -292,7 +294,7 @@ Jeder Schritt wird erst nach grünem `cargo test` und Freigabe abgeschlossen. Pr
 - Tests: HTTP-Integrationstests für alle Endpunkte (Erfolg, ungültige Eingabe, fehlende Auth, zu große Bodies, manipulierte Container, Parallelitätslimit).
 
 ### Schritt 5a: Sandboxing (Linux)
-- Aufgabe: Nach dem Start Rechte einschränken. **Landlock**: Dateizugriff nur auf die vom Nutzer gewählten Pfade (CLI) bzw. konfigurierte Pfade (API). **Seccomp-BPF**: nur benötigte Systemaufrufe; in der CLI kein Netzwerk, kein `execve`, kein `ptrace`; die API zusätzlich nur `accept` auf dem eigenen Socket. Profile getrennt für CLI und API, abgeleitet aus den tatsächlich genutzten Systemaufrufen (inkl. Argon2-Threads). Ältere Kernel ohne Landlock: Warnung statt Abbruch. Windows: kein gleichwertiges Verfahren ohne großen Aufwand (AppContainer) – dokumentiert.
+- Aufgabe: Nach dem Start Rechte einschränken. **Landlock**: Dateizugriff nur auf die vom Nutzer gewählten Pfade (CLI) bzw. konfigurierte Pfade (API). **Seccomp-BPF**: nur benötigte Systemaufrufe; in der CLI kein Netzwerk, kein `execve`, kein `ptrace`; die API zusätzlich nur `accept` auf dem eigenen Socket. Profile getrennt für CLI und API, abgeleitet aus den tatsächlich genutzten Systemaufrufen (inkl. Argon2-Threads). Ältere Kernel ohne Landlock: Die sensible Operation läuft nicht (Abschnitt 8a Regel 3; der Code warnt noch – Änderung in #411). Windows: Eine gleichwertige Sandbox (z. B. AppContainer oder eingeschränkter Token) ist Pflicht (Abschnitt 8a Regel 2; in #404).
 - Tests: verbotene Zugriffe (Datei außerhalb der Freigabe, Netzwerk in der CLI, `execve`) schlagen fehl; normale Abläufe (generate, encrypt/decrypt, API-Anfragen) funktionieren unverändert.
 
 ### Schritt 6: CI/CD & Dokumentation
@@ -310,8 +312,11 @@ Jeder Schritt wird erst nach grünem `cargo test` und Freigabe abgeschlossen. Pr
 - [ ] `fmt`, `clippy -D warnings`, `cargo test --locked` grün auf Linux **und** Windows
 - [ ] Keine hartcodierten Geheimnisse, keine `unwrap()`/`expect()` in Produktionscode
 - [ ] Negativ- und Grenzwerttests vorhanden, nicht nur der Erfolgsfall
+- [ ] Regeln aus Abschnitt 8a erfüllt: nur unterstützte Plattformen; der in diesem Schritt geänderte Schutz wirkt unter Linux und Windows gleich und führt keinen neuen Unterschied ein (übrige bekannte Lücken in #404 bis 0.1.0); fail-closed; Handles nach Prüfungen
+- [ ] Jeder in diesem Schritt behandelte Fund ist nach Abschnitt 8a Regel 5 geklärt (nachstellender Test, widerlegender Beleg oder begründet, warum kein Test möglich ist); jede Code-Behebung rot → grün nach Regel 6 belegt (reine Doku-Korrekturen: Commit und Begründung); geänderter Schutzcode hat Mutationsergebnisse ohne überlebende Mutanten (sobald #413 eingerichtet ist)
+- [ ] Externes Review (CodeRabbit oder Codex) des letzten Commits; jeder Review-Thread mit Beleg nach Abschnitt 8a Regel 8 beantwortet; kein Thread vom Autor aufgelöst; kein offener P0/P1/Major-Fund ohne Issue und Freigabe des Maintainers
+- [ ] Jede neue oder geänderte Schutzaussage steht mit ihrem Test in der Nachweis-Matrix
 - [ ] Kurze Zusammenfassung: was gebaut, was getestet, bekannte Einschränkungen
-
 
 Laufzeitnacharbeit #147: Zusätzliche Klartext-Dateipuffer entfernt; Signatur-Eingabe,
 In-place-AEAD, Rekey-Framing und erzeugte API-Tokens verwenden gesperrten Speicher.
@@ -505,6 +510,21 @@ Sponge-Konvertierungsarrays oder neuen unsafe-Casts. Auf ARM kann diese geschüt
 Variante Hardwarebeschleunigung kosten. KEM-PKE nutzt ebenfalls vollständig geliehene vorab gesperrte Operationsflächen,
 einschließlich vertraulichem internem Vergleichs-Chiffrat. Native Abnahme und
 DSA-/AES-/Argon2-Nachweise bleiben offen; kein R6-Gesamtabschluss.
+
+## 8a. Entwicklungsregeln für Sicherheit (seit v2.25)
+
+Hintergrund: Die Gesamtprüfung #405 (12/2026) fand Schutzlücken in als gelöst geltenden Pfaden, Unterschiede zwischen Linux und Windows, wochenlang unbeantwortete Review-Funde, Funde, die durch Lesen statt durch Tests bewertet wurden, und Tests, die bei Messfehlern bestehen. Diese Regeln gelten für jede Änderung.
+
+1. **Unterstützte Plattformen.** Linux x86_64 und aarch64 (glibc ≥ 2.35, z. B. Ubuntu 22.04+, Debian 12+) und Windows x86_64 (Windows 10/11). Alle anderen Ziele (macOS, BSD, Windows ARM64, 32 Bit, Android, iOS, …) sind nicht unterstützt und müssen den Bau verweigern (`compile_error!`). Die Umsetzung läuft in #404; bis dahin sind andere Ziele nicht unterstützt und ungetestet – der Bau stoppt noch nicht.
+2. **Gleicher Schutz unter Linux und Windows.** Windows erhält denselben Schutz wie Linux – ohne dauerhafte Ausnahmen. Bekannte Lücken (Sandbox, Speicherabzüge/WER, Zwischendateien, Fiber-Stack-Rand, Reparse-Punkte; Liste in #404) sind Fehler und vor 0.1.0 zu schließen. Eine Änderung, die einen neuen Unterschied einführt, wird nicht gemergt.
+3. **Fail-closed.** Im Schutzpfad gibt es kein „best effort“. Jeder Rückgabewert eines Schutzaufrufs (Speichersperre, Abzugs-/Fork-Hinweise, ACLs, Sandbox, Prozesshärtung) wird geprüft; scheitert er, läuft die sensible Operation nicht. Ein schwächerer Rückfall ist nicht zulässig.
+4. **Handles statt Pfade.** Nach einer Prüfung (Identität, Eigentümer, Typ) laufen Lesen, Schreiben, Veröffentlichen und Löschen über das geprüfte Handle bzw. den Deskriptor. Aufräumen entfernt nie ein Objekt, das nicht nachweislich das eigene ist.
+5. **Funde werden durch Tests bestätigt, nicht durch Lesen.** Ein Review-Fund gilt erst als *bestätigt*, wenn ein Test ihn nachstellt und unter Linux und Windows fehlschlägt (bzw. auf der betroffenen Plattform, mit Begründung); sonst ist er *unbestätigt* – nie „echt“ oder „falsch“ per Behauptung. Auch *falsch* braucht einen Beleg (Test oder genauer Codenachweis). Wo kein Test möglich ist (reine Doku), steht das mit Begründung dabei.
+6. **Code-Behebungen werden rot → grün belegt.** Der nachstellende Test läuft unter Linux und Windows. Eine Code-Behebung gilt nur, wenn der Test vor der Änderung auf jeder betroffenen Plattform scheitert und danach auf beiden Systemen besteht (auf einem nicht betroffenen System besteht er vorher und nachher). Eine reine Doku-Korrektur wird mit Commit und Begründung, warum kein Test möglich ist, abgeschlossen (Regeln 5 und 8).
+7. **Tests müssen scheitern können.** Ein Messfehler lässt den Test scheitern. Jede Rückstands- oder Schutzprüfung hat eine Positivkontrolle. Das Suchmuster liegt nur invertiert vor, nie als Klartextkopie; Klartext ist nur im geprüften Objekt (gesperrt) und in absichtlichen Positivkontrollen erlaubt, die einen anderen Wert nutzen oder getrennt von der Messung laufen, die sie verfälschen könnten. Schutzcode muss mit Mutationstests (`cargo-mutants`) geprüft werden; eine überlebende Mutante im Schutzcode ist ein Fund. Vendor-Patches müssen die Upstream-Testsuiten baubar und grün halten. Beides wird in #413 eingerichtet; bis dahin gilt Schutzcode ohne Mutationsergebnis in der Nachweis-Matrix als *ungeprüft*.
+8. **Review.** Kein Merge ohne externes Review (CodeRabbit oder Codex) des letzten Commits. Fällt der Prüfer aus, wartet der Merge. Jeder Review-Thread wird mit Beleg beantwortet: bei einem behobenen Fund Test und Commit; bei einem übergebenen Fund die Issue-Nummer; bei einem falschen Fund der widerlegende Test oder der genaue Codenachweis (Regel 5); bei einem reinen Doku-Fund der Commit und der Grund, warum kein Test möglich ist. Der Autor löst Review-Threads nie selbst auf; aufgelöst wird erst nach einer erneuten Prüfung, die die Behebung bestätigt, oder durch den Maintainer. „Bestand schon vorher“ gilt nur mit Issue-Nummer. Vor einem neuen Issue werden bestehende abgeglichen.
+9. **Nachweis-Matrix.** Die Nachweis-Matrix (`docs/en/security/EVIDENCE_MATRIX.md`, aufgebaut unter #405) führt jede Schutzaussage – in der Doku, in geschlossenen Issues und in Advisories – mit dem Test, der fehlschlägt, wenn die Aussage falsch ist. Eine Aussage ohne solchen Test ist als *ungeprüft* markiert und wird nicht als Tatsache dargestellt (#405). Ein Widerspruch zwischen Doku und Code ist ein Fehler (#414).
+10. **Begriffe.** „Funktionen ≤ 50“ heißt 50 Codezeilen ohne Kommentare und Leerzeilen (Clippy `too_many_lines`). „Testschlüssel zur Laufzeit“ gilt für jeden Test; Ausnahmen sind veröffentlichte Testvektoren (KAT) und Fuzz-Startwerte, als solche markiert.
 
 ## 9. Geplante Updates (nach `v0.1.0-beta.1`)
 

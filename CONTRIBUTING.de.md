@@ -51,14 +51,16 @@ derselben Gliederung wie `docs/en/` und `X.<Sprache>.md` neben den Dateien im Wu
 - Dateilimits: Produktion ≤ 300 Zeilen, Funktionen ≤ 50, Tests ≤ 400; Tests in eigenen Dateien
   (`tests/` oder `*_tests.rs`).
 - `cargo fmt --check`, `cargo clippy --all-targets --locked -- -D warnings` (mit und ohne
-  `--no-default-features`), `cargo test --locked`, `scripts/check_limits.sh` und
+  `--no-default-features --features secret-alloc`), `cargo test --locked`, `scripts/check_limits.sh` und
   `cargo deny check` müssen grün sein; die CI prüft alles.
 - Kein `unsafe`, kein `unwrap()`/`expect()` im Produktionscode.
 - **Testpflicht:** Neue oder geänderte Funktionen kommen mit Tests im selben Pull Request –
   Erfolgsfälle sowie Negativ- und Grenzfälle (Definition of Done: [`docs/de/reference/SPEC.md`](docs/de/reference/SPEC.md), Abschnitt 8).
 - Niemals Geheimnisse, Schlüssel oder Container-Dateien einchecken; Tests erzeugen sie zur
-  Laufzeit.
+  Laufzeit (fest nur veröffentlichte Testvektoren und Fuzz-Startwerte, siehe SPEC Abschnitt 8a Regel 10).
 - Neue Abhängigkeiten begründen (Wartung, Lizenz, Advisories).
+- Entwicklungsregeln für Sicherheit (unterstützte Plattformen, gleicher Schutz unter Linux und Windows,
+  fail-closed, Funde per Test bestätigt, Code-Behebung rot → grün, Mutationstests, Review-Regeln, Nachweis-Matrix): [`docs/de/reference/SPEC.md`](docs/de/reference/SPEC.md), Abschnitt 8a.
 - Sicherheitslücken nicht öffentlich melden, siehe [`SECURITY.md`](SECURITY.de.md).
 
 ### KI-Unterstützung
