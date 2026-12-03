@@ -1,0 +1,54 @@
+//! DE: Negativ- und Grenztests der Linux-Rückstandsmessung.
+//! EN: Negative and boundary tests for the Linux residue measurement.
+
+use super::{Region, inverted, scan_regions};
+use std::io;
+
+fn region(start: u64, end: u64, locked_kb: u64) -> Region {
+    Region {
+        name: "[test]".into(),
+        start,
+        end,
+        locked_kb,
+    }
+}
+
+#[test]
+fn incomplete_read_invalidates_measurement() {
+    let regions = [region(0, 64, 0)];
+    let pattern = inverted(&[0x91; 16]);
+    let result = scan_regions(&regions, &[&pattern], |_, buf| {
+        buf[..8].fill(0x91);
+        Err(io::Error::new(io::ErrorKind::UnexpectedEof, "short read"))
+    });
+    assert_eq!(result.unwrap_err().kind(), io::ErrorKind::UnexpectedEof);
+}
+
+#[test]
+fn adjacent_regions_preserve_cross_boundary_match_and_lock_state() {
+    let data = std::array::from_fn::<_, 64, _>(|i| i as u8);
+    let regions = [region(0, 32, 4), region(32, 64, 0)];
+    let pattern = inverted(&data[24..40]);
+    let hits = scan_regions(&regions, &[&pattern], |at, buf| {
+        buf.copy_from_slice(&data[at as usize..at as usize + buf.len()]);
+        Ok(())
+    })
+    .unwrap();
+    assert!(
+        hits[0].open >= 1,
+        "cross-region match must be counted as open"
+    );
+}
+
+#[test]
+fn separated_regions_do_not_form_a_match() {
+    let data = std::array::from_fn::<_, 64, _>(|i| i as u8);
+    let regions = [region(0, 32, 0), region(40, 64, 0)];
+    let pattern = inverted(&data[24..40]);
+    let hits = scan_regions(&regions, &[&pattern], |at, buf| {
+        buf.copy_from_slice(&data[at as usize..at as usize + buf.len()]);
+        Ok(())
+    })
+    .unwrap();
+    assert_eq!(hits[0].open, 0);
+}
