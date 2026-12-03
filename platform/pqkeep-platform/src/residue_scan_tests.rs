@@ -124,10 +124,11 @@ fn failed_next_region_clears_the_previous_overlap() {
 
 #[test]
 fn count_only_scan_does_not_need_lock_metadata() {
+    let mut data = vec![0; PAGE];
+    data[8..24].fill(0x91);
     let mut scan = scanner(&[0x91; 16]);
-    scan.region_count_only_with(PAGE, 1, |_, buf| {
-        buf.fill(0);
-        buf[8..24].fill(0x91);
+    scan.region_count_only_with(PAGE, 1, |at, buf| {
+        buf.copy_from_slice(&data[at - PAGE..at - PAGE + buf.len()]);
         Ok(())
     })
     .unwrap();
@@ -140,9 +141,8 @@ fn count_only_scan_does_not_need_lock_metadata() {
     let result = classified.region_with(
         PAGE,
         1,
-        |_, buf| {
-            buf.fill(0);
-            buf[8..24].fill(0x91);
+        |at, buf| {
+            buf.copy_from_slice(&data[at - PAGE..at - PAGE + buf.len()]);
             Ok(())
         },
         |_, _, _| Err(io::Error::other("working-set metadata unavailable")),
