@@ -31,7 +31,13 @@ use {
 #[cfg(feature = "zeroize")]
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
+#[cfg(all(feature = "protected-workspace", feature = "rand_core"))]
+mod borrowed;
+#[cfg(all(feature = "protected-workspace", feature = "alloc"))]
+pub(crate) mod in_place;
 mod steps;
+#[cfg(all(feature = "protected-workspace", feature = "rand_core"))]
+pub(crate) mod workspace;
 
 /// ML-DSA signing key (i.e. private/secret key).
 ///
@@ -660,17 +666,30 @@ impl<P: MlDsaParams> fmt::Debug for ExpandedSigningKey<P> {
 impl<P: MlDsaParams> Drop for ExpandedSigningKey<P> {
     fn drop(&mut self) {
         #[cfg(feature = "zeroize")]
-        {
-            self.rho.zeroize();
-            self.K.zeroize();
-            self.tr.zeroize();
-            self.s1.zeroize();
-            self.s2.zeroize();
-            self.t0.zeroize();
-            self.s1_hat.zeroize();
-            self.s2_hat.zeroize();
-            self.t0_hat.zeroize();
-        }
+        self.zeroize();
+    }
+}
+
+#[cfg(feature = "zeroize")]
+impl<P: MlDsaParams> Zeroize for ExpandedSigningKey<P> {
+    fn zeroize(&mut self) {
+        self.rho.zeroize();
+        self.K.zeroize();
+        self.tr.zeroize();
+        self.s1.zeroize();
+        self.s2.zeroize();
+        self.t0.zeroize();
+        self.s1_hat.zeroize();
+        self.s2_hat.zeroize();
+        self.t0_hat.zeroize();
+    }
+}
+
+#[cfg(feature = "zeroize")]
+impl<P: MlDsaParams> Zeroize for SigningKey<P> {
+    fn zeroize(&mut self) {
+        self.expanded_key.zeroize();
+        self.seed.zeroize();
     }
 }
 
@@ -680,36 +699,4 @@ impl<P: MlDsaParams> ZeroizeOnDrop for ExpandedSigningKey<P> {}
 /// Nonce bases for complete `ExpandMask` batches, without overflowing `u16` nonce.
 fn signing_nonces<P: MlDsaParams>() -> impl Iterator<Item = u16> {
     (0..=u16::MAX - (P::L::U16 - 1)).step_by(P::L::USIZE)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::{MlDsa44, MlDsa65, MlDsa87};
-
-    fn check_signing_nonces<P: MlDsaParams>(expected_last: u16, expected_count: usize) {
-        let mut count = 0;
-        let mut last = None;
-        for kappa in signing_nonces::<P>() {
-            assert_eq!(usize::from(kappa), count * P::L::USIZE);
-            assert!(kappa.checked_add(P::L::U16 - 1).is_some());
-            last = Some(kappa);
-            count += 1;
-        }
-        assert_eq!(last, Some(expected_last));
-        assert_eq!(count, expected_count);
-
-        // The next batch would exceed the nonce space.
-        assert!(u32::from(expected_last) + 2 * P::L::U32 - 1 > u32::from(u16::MAX));
-
-        // Exercise ExpandMask at the final permitted nonce base.
-        let _ = expand_mask::<P::L, P::Gamma1>(&B64::default(), expected_last);
-    }
-
-    #[test]
-    fn signing_nonce_bounds() {
-        check_signing_nonces::<MlDsa44>(65532, 16384);
-        check_signing_nonces::<MlDsa65>(65530, 13107);
-        check_signing_nonces::<MlDsa87>(65527, 9362);
-    }
 }

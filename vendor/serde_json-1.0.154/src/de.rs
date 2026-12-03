@@ -27,15 +27,71 @@ pub use crate::read::IoRead;
 
 //////////////////////////////////////////////////////////////////////////////
 
+/// DE: Host-Schutz für eine vorab reservierte und gesperrte Scratch-Allokation.
+/// EN: Host protection of a preallocated, already locked scratch allocation.
+#[cfg(feature = "std")]
+pub trait ScratchProtection: Send {
+    /// DE: Die gesamte Kapazität vor dem Entsperren löschen, ohne Reallokation.
+    /// EN: Wipe the entire capacity before unlocking, without reallocating.
+    fn wipe(&mut self, scratch: &mut Vec<u8>);
+}
+
+#[cfg(feature = "std")]
+#[path = "protected_error.rs"]
+mod protected_error;
+
+#[cfg(feature = "std")]
+#[path = "protected_slice.rs"]
+mod protected_slice;
+#[cfg(feature = "std")]
+pub use self::protected_slice::ProtectedScratchError;
+
+#[cfg(feature = "std")]
+pub(crate) fn private_errors_active() -> bool {
+    protected_error::active()
+}
+
+/// DE: Synchroner Parser mit geschütztem Scratch und redigierten Fehlerkonstruktoren.
+/// EN: Synchronous protected-scratch parsing without formatting rejected private values.
+/// Ordinary parsing APIs retain their previous error behavior. The scope cannot escape
+/// to another thread or async task; it is restored on success, error and unwind.
+#[cfg(feature = "std")]
+pub fn from_slice_with_protection<'a, T: de::Deserialize<'a>>(
+    input: &'a [u8],
+    scratch: Vec<u8>,
+    protection: alloc::boxed::Box<dyn ScratchProtection>,
+) -> Result<T> {
+    let _scope = protected_error::Guard::enter();
+    let mut parser = Deserializer::from_slice_with_protection(input, scratch, protection)?;
+    let value = T::deserialize(&mut parser)?;
+    parser.end()?;
+    Ok(value)
+}
+
 /// A structure that deserializes JSON into Rust values.
 pub struct Deserializer<R> {
     read: R,
     scratch: Vec<u8>,
+    #[cfg(feature = "std")]
+    scratch_protection: Option<alloc::boxed::Box<dyn ScratchProtection>>,
+    #[cfg(feature = "std")]
+    protected_bound: bool,
     remaining_depth: u8,
     #[cfg(feature = "float_roundtrip")]
     single_precision: bool,
     #[cfg(feature = "unbounded_depth")]
     disable_recursion_limit: bool,
+}
+
+#[cfg(feature = "std")]
+impl<R> Drop for Deserializer<R> {
+    fn drop(&mut self) {
+        if let Some(mut protection) = self.scratch_protection.take() {
+            protection.wipe(&mut self.scratch);
+            // DE/EN: Schutz nach Wipe, aber vor der Vec-Freigabe lösen / unlock before free.
+            drop(protection);
+        }
+    }
 }
 
 impl<'de, R> Deserializer<R>
@@ -60,6 +116,10 @@ where
         Deserializer {
             read,
             scratch: Vec::new(),
+            #[cfg(feature = "std")]
+            scratch_protection: None,
+            #[cfg(feature = "std")]
+            protected_bound: false,
             remaining_depth: 128,
             #[cfg(feature = "float_roundtrip")]
             single_precision: false,
@@ -85,6 +145,38 @@ where
 }
 
 impl<'a> Deserializer<read::SliceRead<'a>> {
+    /// DE: Nutzt die bereits vom Host gesperrte Scratch-Allokation.
+    /// EN: Use a scratch allocation already locked by the host.
+    ///
+    /// DE: Der Host muss die komplette Kapazität bis nach `wipe` gesperrt halten.
+    /// SliceRead und der iterative IgnoredAny-Stack benötigen jeweils höchstens
+    /// die Eingabelänge. Erweiterte Zahlenmodi sind nicht zugelassen.
+    /// EN: The host must retain the complete allocation lock through wiping. SliceRead
+    /// and iterative IgnoredAny each use at most input length. Extended
+    /// numeric modes are rejected; this entry point cannot fall back to plain scratch.
+    #[cfg(feature = "std")]
+    pub fn from_slice_with_protection(
+        bytes: &'a [u8],
+        scratch: Vec<u8>,
+        protection: alloc::boxed::Box<dyn ScratchProtection>,
+    ) -> Result<Self> {
+        let required = bytes.len().checked_add(128);
+        if cfg!(any(feature = "float_roundtrip", feature = "arbitrary_precision"))
+            || !scratch.is_empty()
+            || required.map_or(true, |n| scratch.capacity() < n)
+        {
+            return Err(Error::io(crate::io::Error::new(
+                crate::io::ErrorKind::InvalidInput,
+                "unsupported protected scratch capacity or numeric mode",
+            )));
+        }
+        let mut de = Self::from_slice(bytes);
+        de.scratch = scratch;
+        de.scratch_protection = Some(protection);
+        de.protected_bound = true;
+        Ok(de)
+    }
+
     /// Creates a JSON deserializer from a `&[u8]`.
     pub fn from_slice(bytes: &'a [u8]) -> Self {
         Deserializer::new(read::SliceRead::new(bytes))

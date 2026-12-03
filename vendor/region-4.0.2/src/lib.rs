@@ -471,3 +471,14 @@ mod tests {
     }
   }
 }
+
+/// DE: Reserviert nur beim eigenen Windows-Prozess das Working-Set-Budget zum Sperren.
+/// EN: Reserves working-set capacity for locking in the current Windows process only.
+/// This does not grant privileges or lock memory itself; callers must still lock every page.
+#[inline]
+pub fn prepare_lock_capacity(bytes: usize) -> Result<()> {
+    #[cfg(windows)]
+    { os::prepare_lock_capacity(bytes) }
+    #[cfg(not(windows))]
+    { let _ = bytes; Ok(()) }
+}

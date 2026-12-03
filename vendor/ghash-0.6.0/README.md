@@ -17,7 +17,7 @@ Its primary intended use is for implementing [AES-GCM][4].
 
 ### ⚠️ Warning: [Hazmat!][hazmat-link]
 
-Universal hash functions have subtle security properties and are primarily intended as a 
+Universal hash functions have subtle security properties and are primarily intended as a
 building block for constructions like AEAD algorithms.
 
 USE AT YOUR OWN RISK!

@@ -160,3 +160,11 @@ impl Keccak {
         self.with_backend(Closure::<ROUNDS, _>(f));
     }
 }
+
+/// DE: Vorhandene portable Keccak-f1600-Permutation mit geliehenem Scratch.
+/// EN: Existing portable Keccak-f1600 permutation with borrowed scratch.
+/// DE: Private Caller müssen state und scratch vor Befüllung sperren und löschen.
+/// EN: Private callers must prelock and wipe state and scratch before release.
+pub fn f1600_with_scratch(state: &mut State1600, scratch: &mut [u64; 5]) {
+    soft::keccak_p_with_scratch::<u64, F1600_ROUNDS>(state, scratch);
+}

@@ -52,10 +52,30 @@ pub(crate) trait Word:
     fn byte_repeat(b: u8) -> Self;
 
     /// Pack `Self::Blocks` input blocks into a bitsliced 8-row state slice.
-    fn bitslice(output: &mut [Self], input: &Array<Block, Self::Blocks>);
+    #[inline(always)]
+    fn bitslice(output: &mut [Self], input: &Array<Block, Self::Blocks>) {
+        Self::bitslice_with_scratch(output, input, &mut [Self::default(); 8]);
+    }
+    // DE/EN: Gesamten Scratch vor privater Befüllung sperren / prelock all scratch.
+    fn bitslice_with_scratch(
+        output: &mut [Self],
+        input: &Array<Block, Self::Blocks>,
+        scratch: &mut [Self; 8],
+    );
 
     /// Unpack a bitsliced 8-row state slice into `Self::Blocks` output blocks.
-    fn inv_bitslice(input: &[Self]) -> Array<Block, Self::Blocks>;
+    #[inline(always)]
+    fn inv_bitslice(input: &[Self]) -> Array<Block, Self::Blocks> {
+        let mut output = Array::default();
+        Self::inv_bitslice_into(input, &mut output, &mut [Self::default(); 8]);
+        output
+    }
+    // DE/EN: Ausgabe und Scratch vorab sperren / prelock output and scratch.
+    fn inv_bitslice_into(
+        input: &[Self],
+        output: &mut Array<Block, Self::Blocks>,
+        scratch: &mut [Self; 8],
+    );
 }
 
 impl Word for u32 {
@@ -82,7 +102,7 @@ impl Word for u32 {
     }
 
     /// Bitslice two 128-bit input blocks into a 256-bit internal state.
-    fn bitslice(output: &mut [u32], input: &Array<Block, U2>) {
+    fn bitslice_with_scratch(output: &mut [u32], input: &Array<Block, U2>, t: &mut [u32; 8]) {
         debug_assert_eq!(output.len(), 8);
         let input0 = input[0].as_slice();
         let input1 = input[1].as_slice();
@@ -97,26 +117,24 @@ impl Word for u32 {
 
         // Interleave the columns on input (note the order of input)
         //     b0 c1 c0 __ __ __ __ __ => c1 c0 b0 __ __ __ __ __
-        let mut t = [
-            u32::from_le_bytes(input0[0x00..0x04].try_into().unwrap()),
-            u32::from_le_bytes(input1[0x00..0x04].try_into().unwrap()),
-            u32::from_le_bytes(input0[0x04..0x08].try_into().unwrap()),
-            u32::from_le_bytes(input1[0x04..0x08].try_into().unwrap()),
-            u32::from_le_bytes(input0[0x08..0x0c].try_into().unwrap()),
-            u32::from_le_bytes(input1[0x08..0x0c].try_into().unwrap()),
-            u32::from_le_bytes(input0[0x0c..0x10].try_into().unwrap()),
-            u32::from_le_bytes(input1[0x0c..0x10].try_into().unwrap()),
-        ];
+        t[0] = read_word(&input0[0x00..0x04]);
+        t[1] = read_word(&input1[0x00..0x04]);
+        t[2] = read_word(&input0[0x04..0x08]);
+        t[3] = read_word(&input1[0x04..0x08]);
+        t[4] = read_word(&input0[0x08..0x0c]);
+        t[5] = read_word(&input1[0x08..0x0c]);
+        t[6] = read_word(&input0[0x0c..0x10]);
+        t[7] = read_word(&input1[0x0c..0x10]);
 
-        bitslice_swaps(&mut t);
+        bitslice_swaps(t);
 
         // Final bitsliced bit index, as desired:
         //     p2 p1 p0 r1 r0 c1 c0 b0
-        output[..8].copy_from_slice(&t);
+        output[..8].copy_from_slice(t);
     }
 
     /// Un-bitslice a 256-bit internal state into two 128-bit blocks.
-    fn inv_bitslice(input: &[u32]) -> Array<Block, U2> {
+    fn inv_bitslice_into(input: &[u32], output: &mut Array<Block, U2>, t: &mut [u32; 8]) {
         debug_assert_eq!(input.len(), 8);
 
         // Unbitslicing is a bit index manipulation. 256 bits of data means each bit is positioned
@@ -127,27 +145,23 @@ impl Word for u32 {
         // The initially bitsliced data groups first by bit position, then row, column, block:
         //     p2 p1 p0 r1 r0 c1 c0 b0
 
-        let mut t = [
-            input[0], input[1], input[2], input[3], input[4], input[5], input[6], input[7],
-        ];
+        t.copy_from_slice(&input[..8]);
 
-        bitslice_swaps(&mut t);
+        bitslice_swaps(t);
 
-        let mut output = Array::<Block, U2>::default();
         // De-interleave the columns on output (note the order of output)
         //     c1 c0 b0 __ __ __ __ __ => b0 c1 c0 __ __ __ __ __
-        output[0][0x00..0x04].copy_from_slice(&t[0].to_le_bytes());
-        output[0][0x04..0x08].copy_from_slice(&t[2].to_le_bytes());
-        output[0][0x08..0x0c].copy_from_slice(&t[4].to_le_bytes());
-        output[0][0x0c..0x10].copy_from_slice(&t[6].to_le_bytes());
-        output[1][0x00..0x04].copy_from_slice(&t[1].to_le_bytes());
-        output[1][0x04..0x08].copy_from_slice(&t[3].to_le_bytes());
-        output[1][0x08..0x0c].copy_from_slice(&t[5].to_le_bytes());
-        output[1][0x0c..0x10].copy_from_slice(&t[7].to_le_bytes());
+        write_word(t[0], &mut output[0][0x00..0x04]);
+        write_word(t[2], &mut output[0][0x04..0x08]);
+        write_word(t[4], &mut output[0][0x08..0x0c]);
+        write_word(t[6], &mut output[0][0x0c..0x10]);
+        write_word(t[1], &mut output[1][0x00..0x04]);
+        write_word(t[3], &mut output[1][0x04..0x08]);
+        write_word(t[5], &mut output[1][0x08..0x0c]);
+        write_word(t[7], &mut output[1][0x0c..0x10]);
 
         // Final AES bit index, as desired:
         //     b0 c1 c0 r1 r0 p2 p1 p0
-        output
     }
 }
 
@@ -192,7 +206,7 @@ impl Word for u64 {
     }
 
     /// Bitslice four 128-bit input blocks into a 512-bit internal state.
-    fn bitslice(output: &mut [u64], input: &Array<Block, U4>) {
+    fn bitslice_with_scratch(output: &mut [u64], input: &Array<Block, U4>, t: &mut [u64; 8]) {
         debug_assert_eq!(output.len(), 8);
 
         // Bitslicing is a bit index manipulation. 512 bits of data means each bit is positioned at
@@ -219,26 +233,24 @@ impl Word for u64 {
         //     __ __ c1 c0 r1 r0 __ __ __ => __ __ c0 r1 r0 c1 __ __ __
         // Reorder by relabeling (note the order of input)
         //     b1 b0 c0 __ __ __ __ __ __ => c0 b1 b0 __ __ __ __ __ __
-        let mut t = [
-            read_reordered(&input[0][0x00..0x0c]),
-            read_reordered(&input[1][0x00..0x0c]),
-            read_reordered(&input[2][0x00..0x0c]),
-            read_reordered(&input[3][0x00..0x0c]),
-            read_reordered(&input[0][0x04..0x10]),
-            read_reordered(&input[1][0x04..0x10]),
-            read_reordered(&input[2][0x04..0x10]),
-            read_reordered(&input[3][0x04..0x10]),
-        ];
+        t[0] = read_reordered(&input[0][0x00..0x0c]);
+        t[1] = read_reordered(&input[1][0x00..0x0c]);
+        t[2] = read_reordered(&input[2][0x00..0x0c]);
+        t[3] = read_reordered(&input[3][0x00..0x0c]);
+        t[4] = read_reordered(&input[0][0x04..0x10]);
+        t[5] = read_reordered(&input[1][0x04..0x10]);
+        t[6] = read_reordered(&input[2][0x04..0x10]);
+        t[7] = read_reordered(&input[3][0x04..0x10]);
 
-        bitslice_swaps(&mut t);
+        bitslice_swaps(t);
 
         // Final bitsliced bit index, as desired:
         //     p2 p1 p0 r1 r0 c1 c0 b1 b0
-        output[..8].copy_from_slice(&t);
+        output[..8].copy_from_slice(t);
     }
 
     /// Un-bitslice a 512-bit internal state into four 128-bit blocks.
-    fn inv_bitslice(input: &[u64]) -> Array<Block, U4> {
+    fn inv_bitslice_into(input: &[u64], output: &mut Array<Block, U4>, t: &mut [u64; 8]) {
         debug_assert_eq!(input.len(), 8);
 
         // Unbitslicing is a bit index manipulation. 512 bits of data means each bit is positioned
@@ -249,11 +261,9 @@ impl Word for u64 {
         // The initially bitsliced data groups first by bit position, then row, column, block:
         //     p2 p1 p0 r1 r0 c1 c0 b1 b0
 
-        let mut t = [
-            input[0], input[1], input[2], input[3], input[4], input[5], input[6], input[7],
-        ];
+        t.copy_from_slice(&input[..8]);
 
-        bitslice_swaps(&mut t);
+        bitslice_swaps(t);
 
         #[rustfmt::skip]
         fn write_reordered(columns: u64, output: &mut [u8]) {
@@ -267,7 +277,6 @@ impl Word for u64 {
             output[0xb] = (columns >> 0x38) as u8;
         }
 
-        let mut output = Array::<Block, U4>::default();
         // Reorder by relabeling (note the order of output)
         //     c0 b1 b0 __ __ __ __ __ __ => b1 b0 c0 __ __ __ __ __ __
         // Reorder each block's bytes on output
@@ -283,7 +292,6 @@ impl Word for u64 {
 
         // Final AES bit index, as desired:
         //     b1 b0 c1 c0 r1 r0 p2 p1 p0
-        output
     }
 }
 
@@ -321,4 +329,19 @@ fn bitslice_swaps<W: Word>(t: &mut [W; 8]) {
     delta_swap_2(t5, t1, 4, m2);
     delta_swap_2(t6, t2, 4, m2);
     delta_swap_2(t7, t3, 4, m2);
+}
+
+// DE: Skalarzugriff statt privater Konvertierungsarrays. EN: Scalar access avoids conversion arrays.
+#[inline(always)]
+fn read_word(input: &[u8]) -> u32 {
+    u32::from(input[0])
+        | (u32::from(input[1]) << 8)
+        | (u32::from(input[2]) << 16)
+        | (u32::from(input[3]) << 24)
+}
+#[inline(always)]
+fn write_word(value: u32, output: &mut [u8]) {
+    for (index, byte) in output.iter_mut().enumerate() {
+        *byte = (value >> (index * 8)) as u8;
+    }
 }

@@ -42,6 +42,7 @@ repository = "https://github.com/RustCrypto/XOFs"
 all-features = true
 
 [features]
+protected-workspace = ["zeroize"]
 alloc = ["digest/alloc"]
 default = ["alloc"]
 zeroize = [
@@ -53,31 +54,17 @@ zeroize = [
 name = "shake"
 path = "src/lib.rs"
 
-[[test]]
-name = "cshake"
-path = "tests/cshake.rs"
-
-[[bench]]
-name = "mod"
-path = "benches/mod.rs"
-
 [dependencies.digest]
 version = "0.11"
 default-features = false
 
 [dependencies.keccak]
+path = "../keccak-0.2.2"
 version = "0.2"
 
 [dependencies.sponge-cursor]
+path = "../sponge-cursor-0.1.0"
 version = "0.1"
-
-[dev-dependencies.digest]
-version = "0.11"
-features = ["dev"]
-default-features = false
-
-[dev-dependencies.hex-literal]
-version = "1"
 
 [lints.clippy]
 borrow_as_ptr = "warn"

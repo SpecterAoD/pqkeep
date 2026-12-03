@@ -175,3 +175,6 @@ impl<H: HmacImpl> GenericHkdf<H> {
         self.expand_multi_info(&[info], okm)
     }
 }
+
+mod in_place;
+pub use in_place::{InPlaceHmac, derive_first_block_in_place};

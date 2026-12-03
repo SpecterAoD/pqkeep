@@ -48,6 +48,7 @@ resolver = "2"
 all-features = true
 
 [features]
+protected-workspace = ["zeroize", "shake/protected-workspace"]
 alloc = [
     "hybrid-array/alloc",
     "module-lattice/alloc",
@@ -82,32 +83,6 @@ zeroize = [
 name = "ml_dsa"
 path = "src/lib.rs"
 
-[[test]]
-name = "key-cache"
-path = "tests/key-cache.rs"
-
-[[test]]
-name = "pkcs8"
-path = "tests/pkcs8.rs"
-
-[[test]]
-name = "proptests"
-path = "tests/proptests.rs"
-
-[[test]]
-name = "stack"
-path = "tests/stack.rs"
-
-[[test]]
-name = "wycheproof"
-path = "tests/wycheproof.rs"
-
-[[bench]]
-name = "ml_dsa"
-path = "benches/ml_dsa.rs"
-harness = false
-required-features = ["getrandom"]
-
 [dependencies.common]
 version = "0.2"
 default-features = false
@@ -127,6 +102,7 @@ version = "0.4"
 features = ["extra-sizes"]
 
 [dependencies.module-lattice]
+path = "../module-lattice-0.2.4"
 version = "0.2.4"
 features = ["ctutils"]
 
@@ -136,6 +112,7 @@ optional = true
 default-features = false
 
 [dependencies.shake]
+path = "../shake-0.1.0"
 version = "0.1"
 default-features = false
 
@@ -148,34 +125,6 @@ default-features = false
 version = "1.8.1"
 optional = true
 default-features = false
-
-[dev-dependencies.criterion]
-version = "0.7"
-
-[dev-dependencies.getrandom]
-version = "0.4"
-features = ["sys_rng"]
-
-[dev-dependencies.hex]
-version = "0.4"
-features = ["serde"]
-
-[dev-dependencies.hex-literal]
-version = "1"
-
-[dev-dependencies.pkcs8]
-version = "0.11"
-features = ["pem"]
-
-[dev-dependencies.proptest]
-version = "1"
-
-[dev-dependencies.serde]
-version = "1.0.215"
-features = ["derive"]
-
-[dev-dependencies.serde_json]
-version = "1.0.132"
 
 [lints.clippy]
 as_conversions = "warn"

@@ -63,8 +63,11 @@ impl Block {
     /// Load a block from a block-sized byte slice
     #[inline(always)]
     pub(crate) fn load(&mut self, input: &[u8; Block::SIZE]) {
-        for (i, chunk) in input.chunks(8).enumerate() {
-            self.0[i] = u64::from_le_bytes(chunk.try_into().expect("should be 8 bytes"));
+        for (target, chunk) in self.0.iter_mut().zip(input.chunks_exact(8)) {
+            *target = 0;
+            for (index, byte) in chunk.iter().enumerate() {
+                *target |= u64::from(*byte) << (index * 8);
+            }
         }
     }
 
@@ -75,13 +78,15 @@ impl Block {
     }
 
     /// NOTE: do not call this directly. It should only be called via
-    /// `Argon2::compress`.
+    /// `Argon2::compress_into`.
     #[inline(always)]
-    pub(crate) fn compress(rhs: &Self, lhs: &Self) -> Self {
-        let r = *rhs ^ lhs;
+    pub(crate) fn compress_into(rhs: &Self, lhs: &Self, r: &mut Self, q: &mut Self) {
+        for ((target, right), left) in r.0.iter_mut().zip(rhs.0.iter()).zip(lhs.0.iter()) {
+            *target = *right ^ *left;
+        }
 
         // Apply permutations rowwise
-        let mut q = r;
+        q.0.copy_from_slice(&r.0);
         for chunk in q.0.chunks_exact_mut(16) {
             #[rustfmt::skip]
             permute!(
@@ -109,8 +114,7 @@ impl Block {
             );
         }
 
-        q ^= &r;
-        q
+        *q ^= r;
     }
 }
 

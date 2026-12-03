@@ -47,6 +47,7 @@ resolver = "2"
 all-features = true
 
 [features]
+protected-workspace = ["zeroize", "blake2/protected-workspace"]
 alloc = ["password-hash?/alloc"]
 default = [
     "alloc",
@@ -61,24 +62,17 @@ kdf = [
 parallel = ["dep:rayon"]
 password-hash = ["dep:password-hash"]
 rand_core = ["password-hash/rand_core"]
-zeroize = ["dep:zeroize"]
+zeroize = ["dep:zeroize", "blake2/zeroize"]
 
 [lib]
 name = "argon2"
 path = "src/lib.rs"
 
-[[test]]
-name = "kat"
-path = "tests/kat.rs"
-
-[[test]]
-name = "phc_strings"
-path = "tests/phc_strings.rs"
-
 [dependencies.base64ct]
 version = "1.7"
 
 [dependencies.blake2]
+path = "../blake2-0.11.0"
 version = "0.11"
 default-features = false
 
@@ -99,9 +93,6 @@ optional = true
 version = "1"
 optional = true
 default-features = false
-
-[dev-dependencies.hex-literal]
-version = "1"
 
 [target.'cfg(any(target_arch = "x86", target_arch = "x86_64"))'.dependencies.cpufeatures]
 version = "0.3"

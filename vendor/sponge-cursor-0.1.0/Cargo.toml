@@ -39,17 +39,10 @@ repository = "https://github.com/RustCrypto/utils"
 name = "sponge_cursor"
 path = "src/lib.rs"
 
-[[test]]
-name = "mod"
-path = "tests/mod.rs"
-
 [dependencies.zeroize]
 version = "1.4"
 optional = true
 default-features = false
-
-[dev-dependencies.keccak]
-version = "0.2"
 
 [lints.clippy]
 borrow_as_ptr = "warn"

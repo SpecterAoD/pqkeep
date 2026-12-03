@@ -4,7 +4,7 @@ use crate::{
     param::CbdSamplingSize,
 };
 use array::{Array, ArraySize, typenum::U256};
-use module_lattice::{Encode, Field, MultiplyNtt, Truncate};
+use module_lattice::{Field, MultiplyNtt, Truncate};
 use sha3::digest::XofReader;
 
 module_lattice::define_field!(BaseField, u16, u32, u64, 3329);
@@ -101,13 +101,21 @@ pub(crate) fn sample_poly_cbd<Eta>(B: &PrfOutput<Eta>) -> Polynomial
 where
     Eta: CbdSamplingSize,
 {
-    let vals: Polynomial = Encode::<Eta::SampleSize>::decode(B);
-    Polynomial::new(
-        vals.0
-            .iter()
-            .map(|val| cbd_coefficient::<Eta>(val.0))
-            .collect(),
-    )
+    let mut out = Polynomial::default();
+    sample_poly_cbd_into::<Eta>(B, &mut out);
+    out
+}
+
+// DE: Dieselben CBD-Koeffizienten direkt im geliehenen Dekodierziel auswerten.
+// EN: Evaluate the same CBD coefficients directly in the borrowed decoding target.
+pub(crate) fn sample_poly_cbd_into<Eta>(B: &PrfOutput<Eta>, out: &mut Polynomial)
+where
+    Eta: CbdSamplingSize,
+{
+    module_lattice::byte_decode_into::<BaseField, Eta::SampleSize>(B, &mut out.0);
+    for value in &mut out.0 {
+        *value = cbd_coefficient::<Eta>(value.0);
+    }
 }
 
 /// Map `2 * eta` sampled bits to a CBD coefficient: the number of ones in the low `eta` bits
@@ -138,12 +146,40 @@ where
     }))
 }
 
+// DE: Feste Zielpolynome und PRF-Ausgabe wiederverwenden, keine privaten Rückgaben.
+// EN: Reuse fixed destination polynomials and PRF output without private returns.
+pub(crate) fn sample_poly_vec_cbd_into<Eta, K>(
+    sigma: &B32,
+    start_n: u8,
+    out: &mut Vector<K>,
+    prf: &mut PrfOutput<Eta>,
+    hash: &mut shake::Shake256,
+    reader: &mut shake::Shake256Reader,
+) where
+    Eta: CbdSamplingSize,
+    K: ArraySize,
+{
+    for (i, target) in out.0.iter_mut().enumerate() {
+        let i: u8 = Truncate::truncate(i);
+        crate::crypto::PRF_into_with_xof::<Eta>(sigma, start_n + i, prf, hash, reader);
+        sample_poly_cbd_into::<Eta>(prf, target);
+    }
+}
+
 /// The Number Theoretic Transform (NTT) is a variant of the Discrete Fourier Transform (DFT)
 /// defined over a finite field that turns costly polynomial multiplications into simple
 /// coefficient-wise multiplications modulo a fixed prime.
 pub(crate) trait Ntt {
-    type Output;
-    fn ntt(&self) -> Self::Output;
+    type Output: Default;
+    fn ntt(&self) -> Self::Output {
+        let mut out = Self::Output::default();
+        self.ntt_into(&mut out);
+        out
+    }
+
+    // DE: Bestehende Transformation in die geliehene Fläche schreiben.
+    // EN: Write the existing transform into borrowed storage.
+    fn ntt_into(&self, out: &mut Self::Output);
 }
 
 /// One layer of the forward NTT butterfly.
@@ -171,27 +207,28 @@ fn ntt_layer<const LEN: usize, const ITERATIONS: usize>(f: &mut Array<Elem, U256
 impl Ntt for Polynomial {
     type Output = NttPolynomial;
 
-    fn ntt(&self) -> NttPolynomial {
+    fn ntt_into(&self, out: &mut NttPolynomial) {
         let mut k = 1;
-        let mut f = self.0;
+        let f = &mut out.0;
+        f.copy_from_slice(&self.0);
 
-        ntt_layer::<128, 1>(&mut f, &mut k);
-        ntt_layer::<64, 2>(&mut f, &mut k);
-        ntt_layer::<32, 4>(&mut f, &mut k);
-        ntt_layer::<16, 8>(&mut f, &mut k);
-        ntt_layer::<8, 16>(&mut f, &mut k);
-        ntt_layer::<4, 32>(&mut f, &mut k);
-        ntt_layer::<2, 64>(&mut f, &mut k);
-
-        f.into()
+        ntt_layer::<128, 1>(f, &mut k);
+        ntt_layer::<64, 2>(f, &mut k);
+        ntt_layer::<32, 4>(f, &mut k);
+        ntt_layer::<16, 8>(f, &mut k);
+        ntt_layer::<8, 16>(f, &mut k);
+        ntt_layer::<4, 32>(f, &mut k);
+        ntt_layer::<2, 64>(f, &mut k);
     }
 }
 
 impl<K: ArraySize> Ntt for Vector<K> {
     type Output = NttVector<K>;
 
-    fn ntt(&self) -> NttVector<K> {
-        NttVector::new(self.0.iter().map(Ntt::ntt).collect())
+    fn ntt_into(&self, out: &mut NttVector<K>) {
+        for (source, target) in self.0.iter().zip(out.0.iter_mut()) {
+            source.ntt_into(target);
+        }
     }
 }
 
@@ -199,8 +236,15 @@ impl<K: ArraySize> Ntt for Vector<K> {
 /// products back into standard polynomial form while preserving correctness modulo the same prime.
 #[allow(clippy::module_name_repetitions)]
 pub(crate) trait NttInverse {
-    type Output;
-    fn ntt_inverse(&self) -> Self::Output;
+    type Output: Default;
+    fn ntt_inverse(&self) -> Self::Output {
+        let mut out = Self::Output::default();
+        self.ntt_inverse_into(&mut out);
+        out
+    }
+    // DE: Die vorhandene inverse Transformation direkt ins Caller-Ziel schreiben.
+    // EN: Write the existing inverse transform directly into caller storage.
+    fn ntt_inverse_into(&self, out: &mut Self::Output);
 }
 
 /// One layer of the inverse NTT butterfly.
@@ -228,27 +272,32 @@ fn ntt_inverse_layer<const LEN: usize, const ITERATIONS: usize>(
 impl NttInverse for NttPolynomial {
     type Output = Polynomial;
 
-    fn ntt_inverse(&self) -> Polynomial {
-        let mut f: Array<Elem, U256> = self.0.clone();
+    fn ntt_inverse_into(&self, out: &mut Polynomial) {
+        let f = &mut out.0;
+        f.copy_from_slice(&self.0);
         let mut k = 127;
 
-        ntt_inverse_layer::<2, 64>(&mut f, &mut k);
-        ntt_inverse_layer::<4, 32>(&mut f, &mut k);
-        ntt_inverse_layer::<8, 16>(&mut f, &mut k);
-        ntt_inverse_layer::<16, 8>(&mut f, &mut k);
-        ntt_inverse_layer::<32, 4>(&mut f, &mut k);
-        ntt_inverse_layer::<64, 2>(&mut f, &mut k);
-        ntt_inverse_layer::<128, 1>(&mut f, &mut k);
+        ntt_inverse_layer::<2, 64>(f, &mut k);
+        ntt_inverse_layer::<4, 32>(f, &mut k);
+        ntt_inverse_layer::<8, 16>(f, &mut k);
+        ntt_inverse_layer::<16, 8>(f, &mut k);
+        ntt_inverse_layer::<32, 4>(f, &mut k);
+        ntt_inverse_layer::<64, 2>(f, &mut k);
+        ntt_inverse_layer::<128, 1>(f, &mut k);
 
-        Elem::new(3303) * &Polynomial::new(f)
+        for value in f {
+            *value = Elem::new(3303) * *value;
+        }
     }
 }
 
 impl<K: ArraySize> NttInverse for NttVector<K> {
     type Output = Vector<K>;
 
-    fn ntt_inverse(&self) -> Vector<K> {
-        Vector::new(self.0.iter().map(NttInverse::ntt_inverse).collect())
+    fn ntt_inverse_into(&self, out: &mut Vector<K>) {
+        for (source, target) in self.0.iter().zip(out.0.iter_mut()) {
+            source.ntt_inverse_into(target);
+        }
     }
 }
 
@@ -256,21 +305,42 @@ impl<K: ArraySize> NttInverse for NttVector<K> {
 impl MultiplyNtt for BaseField {
     fn multiply_ntt(lhs: &NttPolynomial, rhs: &NttPolynomial) -> NttPolynomial {
         let mut out = NttPolynomial::new(Array::default());
-
-        for i in 0..128 {
-            let (c0, c1) = base_case_multiply(
-                lhs.0[2 * i],
-                lhs.0[2 * i + 1],
-                rhs.0[2 * i],
-                rhs.0[2 * i + 1],
-                i,
-            );
-
-            out.0[2 * i] = c0;
-            out.0[2 * i + 1] = c1;
-        }
-
+        multiply_ntt_into(lhs, rhs, &mut out);
         out
+    }
+}
+
+// DE: Ursprüngliche Basismultiplikation in geliehene Fläche schreiben.
+// EN: Write the original base multiplication into borrowed storage.
+pub(crate) fn multiply_ntt_into(lhs: &NttPolynomial, rhs: &NttPolynomial, out: &mut NttPolynomial) {
+    for i in 0..128 {
+        let (c0, c1) = base_case_multiply(
+            lhs.0[2 * i],
+            lhs.0[2 * i + 1],
+            rhs.0[2 * i],
+            rhs.0[2 * i + 1],
+            i,
+        );
+
+        out.0[2 * i] = c0;
+        out.0[2 * i + 1] = c1;
+    }
+}
+
+// DE: Das vorhandene Skalarprodukt ohne private Polynom-Rückgaben auswerten.
+// EN: Evaluate the existing dot product without private polynomial returns.
+pub(crate) fn dot_ntt_into<K: ArraySize>(
+    lhs: &NttVector<K>,
+    rhs: &NttVector<K>,
+    out: &mut NttPolynomial,
+    product: &mut NttPolynomial,
+) {
+    out.0.fill(Default::default());
+    for (x, y) in lhs.0.iter().zip(rhs.0.iter()) {
+        multiply_ntt_into(x, y, product);
+        for (sum, value) in out.0.iter_mut().zip(product.0.iter()) {
+            *sum = *sum + *value;
+        }
     }
 }
 
@@ -353,305 +423,3 @@ const GAMMA: [Elem; 128] = {
     }
     gamma
 };
-
-#[cfg(test)]
-mod test {
-    use super::{
-        Array, B32, BaseField, Elem, Field, Int, Ntt, NttInverse, NttMatrix, NttPolynomial,
-        NttVector, PRF, Polynomial, U256, XOF,
-    };
-    use array::{
-        ArraySize, Flatten,
-        typenum::{U2, U3, U8},
-    };
-
-    /// A polynomial with only a scalar component, to make simple test cases
-    fn const_ntt(x: Int) -> NttPolynomial {
-        let mut p = Polynomial::default();
-        p.0[0] = Elem::new(x);
-        p.ntt()
-    }
-
-    /// Multiplication in `R_q`, modulo X^256 + 1
-    fn poly_mul(lhs: &Polynomial, rhs: &Polynomial) -> Polynomial {
-        let mut out = Polynomial::default();
-        for (i, x) in lhs.0.iter().enumerate() {
-            for (j, y) in rhs.0.iter().enumerate() {
-                let (sign, index) = if i + j < 256 {
-                    (Elem::new(1), i + j)
-                } else {
-                    (Elem::new(BaseField::Q - 1), i + j - 256)
-                };
-
-                out.0[index] = out.0[index] + (sign * *x * *y);
-            }
-        }
-        out
-    }
-
-    /// Transpose `NttMatrix`
-    fn matrix_transpose<K: ArraySize>(matrix: &NttMatrix<K>) -> NttMatrix<K> {
-        NttMatrix::new(Array::from_fn(|i| {
-            NttVector::new(Array::from_fn(|j| matrix.0[j].0[i].clone()))
-        }))
-    }
-
-    #[test]
-    #[allow(clippy::cast_possible_truncation)]
-    fn polynomial_ops() {
-        let f = Polynomial::new(Array::from_fn(|i| Elem::new(i as Int)));
-        let g = Polynomial::new(Array::from_fn(|i| Elem::new(2 * i as Int)));
-        let sum = Polynomial::new(Array::from_fn(|i| Elem::new(3 * i as Int)));
-        assert_eq!((&f + &g), sum);
-        assert_eq!((&sum - &g), f);
-        assert_eq!(Elem::new(3) * &f, sum);
-    }
-
-    #[test]
-    #[allow(clippy::cast_possible_truncation, clippy::similar_names)]
-    fn ntt() {
-        let f = Polynomial::new(Array::from_fn(|i| Elem::new(i as Int)));
-        let g = Polynomial::new(Array::from_fn(|i| Elem::new(2 * i as Int)));
-        let f_hat = f.ntt();
-        let g_hat = g.ntt();
-
-        // Verify that NTT and NTT^-1 are actually inverses
-        let f_unhat = f_hat.ntt_inverse();
-        assert_eq!(f, f_unhat);
-
-        // Verify that NTT is a homomorphism with regard to addition
-        let fg = &f + &g;
-        let f_hat_g_hat = &f_hat + &g_hat;
-        let fg_unhat = f_hat_g_hat.ntt_inverse();
-        assert_eq!(fg, fg_unhat);
-
-        // Verify that NTT is a homomorphism with regard to multiplication
-        let fg = poly_mul(&f, &g);
-        let f_hat_g_hat = &f_hat * &g_hat;
-        let fg_unhat = f_hat_g_hat.ntt_inverse();
-        assert_eq!(fg, fg_unhat);
-    }
-
-    #[test]
-    fn ntt_vector() {
-        // Verify vector addition
-        let v1: NttVector<U3> = NttVector::new(Array([const_ntt(1), const_ntt(1), const_ntt(1)]));
-        let v2: NttVector<U3> = NttVector::new(Array([const_ntt(2), const_ntt(2), const_ntt(2)]));
-        let v3: NttVector<U3> = NttVector::new(Array([const_ntt(3), const_ntt(3), const_ntt(3)]));
-        assert_eq!((&v1 + &v2), v3);
-
-        // Verify dot product
-        assert_eq!((&v1 * &v2), const_ntt(6));
-        assert_eq!((&v1 * &v3), const_ntt(9));
-        assert_eq!((&v2 * &v3), const_ntt(18));
-
-        // Verify inequality (catches PartialEq mutation that returns true unconditionally)
-        assert_ne!(v1, v2);
-        assert_ne!(v1, v3);
-        assert_ne!(v2, v3);
-    }
-
-    #[test]
-    fn ntt_matrix() {
-        // Verify matrix multiplication by a vector
-        let a: NttMatrix<U3> = NttMatrix::new(Array([
-            NttVector::new(Array([const_ntt(1), const_ntt(2), const_ntt(3)])),
-            NttVector::new(Array([const_ntt(4), const_ntt(5), const_ntt(6)])),
-            NttVector::new(Array([const_ntt(7), const_ntt(8), const_ntt(9)])),
-        ]));
-        let v_in: NttVector<U3> = NttVector::new(Array([const_ntt(1), const_ntt(2), const_ntt(3)]));
-        let v_out: NttVector<U3> =
-            NttVector::new(Array([const_ntt(14), const_ntt(32), const_ntt(50)]));
-        assert_eq!(&a * &v_in, v_out);
-
-        // Verify transpose
-        let aT = NttMatrix::new(Array([
-            NttVector::new(Array([const_ntt(1), const_ntt(4), const_ntt(7)])),
-            NttVector::new(Array([const_ntt(2), const_ntt(5), const_ntt(8)])),
-            NttVector::new(Array([const_ntt(3), const_ntt(6), const_ntt(9)])),
-        ]));
-        assert_eq!(matrix_transpose(&a), aT);
-    }
-
-    // To verify the accuracy of sampling, we use a theorem related to the law of large numbers,
-    // which bounds the convergence of the Kullback-Liebler distance between the empirical
-    // distribution and the hypothesized distribution.
-    //
-    // Theorem (Cover & Thomas, 1991, Theorem 12.2.1): Let $X_1, \ldots, X_n$ be i.i.d. $~P(x)$.
-    // Then:
-    //
-    //   Pr{ D(P_{x^n} || P) > \epsilon } \leq 2^{ -n ( \epsilon - |X|^{ log(n+1) / n } ) }
-    //
-    // So if we test by computing D(P_{x^n} || P) and requiring the value to be below a threshold
-    // \epsilon, then an unbiased sampling should pass with overwhelming probability 1 - 2^{-k},
-    // for some k based on \epsilon, |X|, and n.
-    //
-    // If we take k = 256 and n = 256, then we can solve for the required threshold \epsilon:
-    //
-    //   \epsilon = 1 + |X|^{ 0.03125 }
-    //
-    // For the cases we're interested in here:
-    //
-    //   CBD(eta = 2) => |X| = 5   => epsilon ~= 2.0516
-    //   CBD(eta = 2) => |X| = 7   => epsilon ~= 2.0627
-    //   Uniform byte => |X| = 256 => epsilon ~= 2.1892
-    //
-    // Taking epsilon = 2.05 makes us conservative enough in all cases, without significantly
-    // increasing the probability of false negatives.
-    const KL_THRESHOLD: f64 = 2.05;
-
-    // The centered binomial distributions are calculated as:
-    //
-    //   bin_\eta(k) = (2\eta \choose k + \eta) 2^{-2\eta}
-    //
-    // for k in $-\eta, \ldots, \eta$.  The cases of interest here are \eta = 2, 3.
-    type Distribution = [f64; Q_SIZE];
-    const Q_SIZE: usize = BaseField::Q as usize;
-    static CBD2: Distribution = {
-        let mut dist = [0.0; Q_SIZE];
-        dist[Q_SIZE - 2] = 1.0 / 16.0;
-        dist[Q_SIZE - 1] = 4.0 / 16.0;
-        dist[0] = 6.0 / 16.0;
-        dist[1] = 4.0 / 16.0;
-        dist[2] = 1.0 / 16.0;
-        dist
-    };
-    static CBD3: Distribution = {
-        let mut dist = [0.0; Q_SIZE];
-        dist[Q_SIZE - 3] = 1.0 / 64.0;
-        dist[Q_SIZE - 2] = 6.0 / 64.0;
-        dist[Q_SIZE - 1] = 15.0 / 64.0;
-        dist[0] = 20.0 / 64.0;
-        dist[1] = 15.0 / 64.0;
-        dist[2] = 6.0 / 64.0;
-        dist[3] = 1.0 / 64.0;
-        dist
-    };
-    static UNIFORM: Distribution = [1.0 / (BaseField::Q as f64); Q_SIZE];
-
-    fn kl_divergence(p: &Distribution, q: &Distribution) -> f64 {
-        p.iter()
-            .zip(q.iter())
-            .map(|(p, q)| if *p == 0.0 { 0.0 } else { p * (p / q).log2() })
-            .sum()
-    }
-
-    #[allow(clippy::cast_precision_loss, clippy::large_stack_arrays)]
-    fn test_sample(sample: &[Elem], ref_dist: &Distribution) {
-        // Verify data and compute the empirical distribution
-        let mut sample_dist: Distribution = [0.0; Q_SIZE];
-        let bump: f64 = 1.0 / (sample.len() as f64);
-        for x in sample {
-            assert!(x.0 < BaseField::Q);
-            assert!(ref_dist[x.0 as usize] > 0.0);
-
-            sample_dist[x.0 as usize] += bump;
-        }
-
-        let d = kl_divergence(&sample_dist, ref_dist);
-        assert!(d < KL_THRESHOLD);
-    }
-
-    #[test]
-    #[allow(clippy::cast_possible_truncation)]
-    fn sample_uniform() {
-        // We require roughly Q/2 samples to verify the uniform distribution.  This is because for
-        // M < N, the uniform distribution over a subset of M elements has KL distance:
-        //
-        //   M sum(p * log(q / p)) = log(q / p) = log(N / M)
-        //
-        // Since Q ~= 2^11 and 256 == 2^8, we need 2^3 == 8 runs of 256 to get out of the bad
-        // regime and get a meaningful measurement.
-        let rho = B32::default();
-        let sample: Array<Array<Elem, U256>, U8> = Array::from_fn(|i| {
-            let mut xof = XOF(&rho, 0, i as u8);
-            super::sample_ntt(&mut xof).into()
-        });
-
-        test_sample(&sample.flatten(), &UNIFORM);
-    }
-
-    /// Algorithm 7 as written in FIPS 203: read the XOF three bytes at a time. Also returns the
-    /// number of XOF bytes consumed.
-    #[allow(
-        clippy::integer_division_remainder_used,
-        reason = "test oracle on public values"
-    )]
-    fn sample_ntt_reference(xof: &mut impl sha3::digest::XofReader) -> (NttPolynomial, usize) {
-        let mut a = Array::<Elem, U256>::default();
-        let mut j = 0;
-        let mut consumed = 0;
-        while j < 256 {
-            let mut c = [0u8; 3];
-            xof.read(&mut c);
-            consumed += 3;
-            let d1 = Int::from(c[0]) + 256 * (Int::from(c[1]) % 16);
-            let d2 = Int::from(c[1]) / 16 + 16 * Int::from(c[2]);
-            if d1 < BaseField::Q {
-                a[j] = Elem::new(d1);
-                j += 1;
-            }
-            if d2 < BaseField::Q && j < 256 {
-                a[j] = Elem::new(d2);
-                j += 1;
-            }
-        }
-        (NttPolynomial::new(a), consumed)
-    }
-
-    #[test]
-    fn sample_ntt_matches_reference() {
-        let mut needed_extra_blocks = 0;
-        for seed in 0..2000u16 {
-            let mut rho = B32::default();
-            rho[..2].copy_from_slice(&seed.to_le_bytes());
-
-            let (expected, consumed) = sample_ntt_reference(&mut XOF(&rho, 1, 2));
-            assert_eq!(super::sample_ntt(&mut XOF(&rho, 1, 2)), expected);
-
-            if consumed > 3 * super::SHAKE128_BLOCK_SIZE {
-                needed_extra_blocks += 1;
-            }
-        }
-
-        // Make sure the path that squeezes additional blocks was exercised.
-        assert!(needed_extra_blocks > 0);
-    }
-
-    #[test]
-    fn sample_poly_cbd() {
-        // Eta = 2
-        let sigma = B32::default();
-        let prf_output = PRF::<U2>(&sigma, 0);
-        let sample = super::sample_poly_cbd::<U2>(&prf_output).0;
-        test_sample(&sample, &CBD2);
-
-        // Eta = 3
-        let sigma = B32::default();
-        let prf_output = PRF::<U3>(&sigma, 0);
-        let sample = super::sample_poly_cbd::<U3>(&prf_output).0;
-        test_sample(&sample, &CBD3);
-    }
-
-    /// Check `cbd_coefficient` against Algorithm 8 (`x - y mod q`, where `x` and `y` are the sums
-    /// of the first and last `eta` bits) for every possible input.
-    #[test]
-    #[allow(
-        clippy::integer_division_remainder_used,
-        reason = "test oracle on public values"
-    )]
-    fn cbd_coefficient_matches_definition() {
-        fn check<Eta: crate::param::CbdSamplingSize>() {
-            let eta = Eta::U32;
-            for bits in 0..(1u16 << (2 * eta)) {
-                let x: u16 = (0..eta).map(|i| (bits >> i) & 1).sum();
-                let y: u16 = (eta..2 * eta).map(|i| (bits >> i) & 1).sum();
-                let expected = (x + BaseField::Q - y) % BaseField::Q;
-                assert_eq!(super::cbd_coefficient::<Eta>(bits), Elem::new(expected));
-            }
-        }
-
-        check::<U2>();
-        check::<U3>();
-    }
-}

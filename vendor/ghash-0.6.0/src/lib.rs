@@ -7,6 +7,10 @@
 #![warn(missing_docs)]
 
 pub use polyval::universal_hash;
+#[cfg(feature = "protected-workspace")]
+mod protected;
+#[cfg(feature = "protected-workspace")]
+pub use protected::ProtectedGHash;
 
 use polyval::{Polyval, hazmat::FieldElement};
 use universal_hash::{

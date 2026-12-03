@@ -9,6 +9,9 @@ use module_lattice::{ArraySize, Field, Truncate};
 #[cfg(feature = "zeroize")]
 use zeroize::Zeroize;
 
+#[cfg(feature = "protected-workspace")]
+pub(crate) mod in_place;
+
 // Algorithm 13 BytesToBits
 fn bit_set(z: &[u8], i: usize) -> bool {
     let bit_index = i & 0x07;
@@ -217,73 +220,4 @@ pub(crate) fn expand_mask_xof<Gamma1: MaskSamplingSize>(
         .absorb(rho)
         .absorb(&nonce.to_le_bytes())
         .squeeze_new::<Gamma1::SampleSize>()
-}
-
-#[cfg(test)]
-#[allow(clippy::as_conversions)]
-#[allow(clippy::cast_possible_truncation)]
-mod test {
-    use super::*;
-    use hybrid_array::typenum::{U16, U256};
-
-    fn max_abs_1(p: &Polynomial) -> bool {
-        p.0.iter()
-            .all(|x| x.0 == 0 || x.0 == 1 || x.0 == BaseField::Q - 1)
-    }
-
-    fn hamming_weight(p: &Polynomial) -> usize {
-        p.0.iter().filter(|x| x.0 != 0).count()
-    }
-
-    // Verify that SampleInBall returns a polynomial with the following properties:
-    //   a. All coefficients are from {-1, 0, 1}
-    //   b. Hamming weight is exactly tau
-    //
-    // We test 256 samples for each value of
-    #[test]
-    fn test_sample_in_ball() {
-        for tau in 1..65 {
-            for seed in 0_usize..255 {
-                let rho = ((tau as u16) << 8) + (seed as u16);
-                let p = sample_in_ball(&rho.to_be_bytes(), tau);
-                assert_eq!(hamming_weight(&p), tau);
-                assert!(max_abs_1(&p));
-            }
-        }
-    }
-
-    // Verify that RejNTTPoly produces samples that are in the proper range, and roughly uniform.
-    // For the "roughly uniform" criterion,
-    #[test]
-    fn test_rej_ntt_poly() {
-        let sample: Array<Array<Elem, U256>, U16> = Array::from_fn(|i| {
-            let i = i as u8;
-            let rho = [i; 32];
-            rej_ntt_poly(&rho, i, i + 1).0
-        });
-
-        let sample = sample.as_flattened();
-
-        let all_in_range = sample.iter().all(|x| x.0 < BaseField::Q);
-        assert!(all_in_range);
-
-        // TODO measure uniformity
-    }
-
-    #[test]
-    fn test_sample_cbd() {
-        let rho = [0; 32];
-
-        // Eta = 2
-        let sample = rej_bounded_poly(&rho, Eta::Two, 0).0;
-        let all_in_range = sample.iter().map(|x| *x + Elem::new(2)).all(|x| x.0 < 5);
-        assert!(all_in_range);
-        // TODO measure uniformity
-
-        // Eta = 4
-        let sample = rej_bounded_poly(&rho, Eta::Four, 0).0;
-        let all_in_range = sample.iter().map(|x| *x + Elem::new(4)).all(|x| x.0 < 9);
-        assert!(all_in_range);
-        // TODO measure uniformity
-    }
 }

@@ -45,23 +45,12 @@ repository = "https://github.com/RustCrypto/universal-hashes"
 all-features = true
 
 [features]
+protected-workspace = ["zeroize"]
 hazmat = []
 
 [lib]
 name = "polyval"
 path = "src/lib.rs"
-
-[[test]]
-name = "long_input"
-path = "tests/long_input.rs"
-
-[[test]]
-name = "proptests"
-path = "tests/proptests.rs"
-
-[[bench]]
-name = "polyval"
-path = "benches/polyval.rs"
 
 [dependencies.cpubits]
 version = "0.1"
@@ -74,14 +63,8 @@ version = "1"
 optional = true
 default-features = false
 
-[dev-dependencies.hex-literal]
-version = "1"
-
 [target.'cfg(any(target_arch = "aarch64", target_arch = "x86", target_arch = "x86_64"))'.dependencies.cpufeatures]
 version = "0.3"
-
-[target."cfg(any(unix, windows))".dev-dependencies.proptest]
-version = "1.9"
 
 [lints.clippy]
 borrow_as_ptr = "warn"

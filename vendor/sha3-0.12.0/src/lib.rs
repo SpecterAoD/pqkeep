@@ -21,7 +21,9 @@ use digest::{
     consts::{U28, U32, U48, U64, U72, U104, U136, U144, U200, U201},
     typenum::Unsigned,
 };
-use keccak::{Keccak, State1600};
+#[cfg(not(feature = "protected-workspace"))]
+use keccak::Keccak;
+use keccak::State1600;
 
 #[cfg(feature = "oid")]
 mod oids;
@@ -37,7 +39,10 @@ macro_rules! impl_sha3_variants {
         pub struct $name {
             state: State1600,
             cursor: sponge_cursor::SpongeCursor<{ <$rate_ty>::USIZE }>,
+            #[cfg(not(feature = "protected-workspace"))]
             keccak: Keccak,
+            #[cfg(feature = "protected-workspace")]
+            scratch: [u64; 5],
         }
 
         impl Reset for $name {
@@ -45,6 +50,19 @@ macro_rules! impl_sha3_variants {
             fn reset(&mut self) {
                 self.state = Default::default();
                 self.cursor = Default::default();
+                #[cfg(feature = "protected-workspace")]
+                self.scratch.fill(0);
+            }
+        }
+
+        impl $name {
+            // DE: Geschützte Variante teilt die portablen Schleifen und geliehenen Scratch.
+            // EN: Protected mode shares portable loops and borrowed scratch.
+            fn permute(&mut self) {
+                #[cfg(not(feature = "protected-workspace"))]
+                self.keccak.with_f1600(|f1600| f1600(&mut self.state));
+                #[cfg(feature = "protected-workspace")]
+                keccak::f1600_with_scratch(&mut self.state, &mut self.scratch);
             }
         }
 
@@ -53,9 +71,14 @@ macro_rules! impl_sha3_variants {
         impl Update for $name {
             #[inline]
             fn update(&mut self, data: &[u8]) {
+                #[cfg(not(feature = "protected-workspace"))]
                 self.keccak.with_f1600(|f1600| {
                     self.cursor.absorb_u64_le(&mut self.state, f1600, data);
                 });
+                #[cfg(feature = "protected-workspace")]
+                self.cursor.absorb_u64_le(&mut self.state, |state| {
+                    keccak::f1600_with_scratch(state, &mut self.scratch);
+                }, data);
             }
         }
 
@@ -70,20 +93,16 @@ macro_rules! impl_sha3_variants {
         impl FixedOutput for $name {
             fn finalize_into(mut self, dst: &mut Output<Self>) {
                 utils::pad::<$pad, { <$rate_ty>::USIZE }>(&mut self.state, &self.cursor);
-                self.keccak.with_f1600(|f1600| {
-                    f1600(&mut self.state);
-                    utils::read_state(&mut self.state, dst);
-                });
+                self.permute();
+                utils::read_state(&self.state, dst);
             }
         }
 
         impl FixedOutputReset for $name {
             fn finalize_into_reset(&mut self, dst: &mut Output<Self>) {
                 utils::pad::<$pad, { <$rate_ty>::USIZE }>(&mut self.state, &self.cursor);
-                self.keccak.with_f1600(|f1600| {
-                    f1600(&mut self.state);
-                    utils::read_state(&mut self.state, dst);
-                });
+                self.permute();
+                utils::read_state(&self.state, dst);
                 Reset::reset(self);
             }
         }
@@ -110,7 +129,10 @@ macro_rules! impl_sha3_variants {
                     .map(|(state, cursor)| Self {
                         state,
                         cursor,
+                        #[cfg(not(feature = "protected-workspace"))]
                         keccak: Keccak::new(),
+                        #[cfg(feature = "protected-workspace")]
+                        scratch: Default::default(),
                     })
             }
         }
@@ -130,7 +152,19 @@ macro_rules! impl_sha3_variants {
                     use digest::zeroize::Zeroize;
                     self.state.zeroize();
                     self.cursor.zeroize();
+                    #[cfg(feature = "protected-workspace")]
+                    self.scratch.zeroize();
                 }
+            }
+        }
+
+        #[cfg(feature = "zeroize")]
+        impl digest::zeroize::Zeroize for $name {
+            fn zeroize(&mut self) {
+                self.state.zeroize();
+                self.cursor.zeroize();
+                #[cfg(feature = "protected-workspace")]
+                self.scratch.zeroize();
             }
         }
 

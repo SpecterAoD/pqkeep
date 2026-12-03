@@ -130,3 +130,8 @@ blake2_mac_impl!(Blake2sMac, Blake2sVarCore, U32, "Blake2s MAC function");
 
 /// BLAKE2s-256 MAC state.
 pub type Blake2sMac256 = Blake2sMac<U32>;
+
+#[cfg(feature = "protected-workspace")]
+mod protected;
+#[cfg(feature = "protected-workspace")]
+pub use protected::ProtectedBlake2b;

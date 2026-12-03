@@ -29,7 +29,7 @@ the message sequence as powers (in the finite field sense) of `H`.
 ## Security
 
 ### ⚠️ Warning: [Hazmat!][hazmat-link]
-Universal hash functions have subtle security properties and are primarily intended as a 
+Universal hash functions have subtle security properties and are primarily intended as a
 building block for constructions like AEAD algorithms.
 
 USE AT YOUR OWN RISK!

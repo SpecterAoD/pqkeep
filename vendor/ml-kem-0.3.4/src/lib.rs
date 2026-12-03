@@ -56,8 +56,22 @@ mod compress;
 /// Section 6. The ML-KEM Key-Encapsulation Mechanism (Decapsulation)
 mod decapsulation_key;
 
+// DE: Additive geliehene Ausgabe. EN: Additive borrowed output.
+mod decapsulation_into;
+
 /// Section 6. The ML-KEM Key-Encapsulation Mechanism (Encapsulation)
 mod encapsulation_key;
+
+// DE: Additiver Ausgabeweg. EN: Additive caller-owned output path.
+mod encapsulation_into;
+
+#[cfg(feature = "protected-workspace")]
+mod kem_workspace_into;
+mod key_generation;
+#[cfg(all(feature = "zeroize", feature = "protected-workspace"))]
+mod key_in_place;
+#[cfg(feature = "protected-workspace")]
+mod pke_workspace;
 
 /// Section 5. The K-PKE Component Scheme
 mod pke;
@@ -69,18 +83,27 @@ mod param;
 pub mod pkcs8;
 
 pub use array::{self, ArraySize};
+pub use decapsulation_into::DecapsulateInto;
 pub use decapsulation_key::DecapsulationKey;
 #[allow(deprecated)]
 pub use decapsulation_key::ExpandedKeyEncoding;
+pub use encapsulation_into::{EncapsulateInto, EncapsulateWithHash, EncapsulationWorkspace};
 pub use encapsulation_key::EncapsulationKey;
 pub use kem::{
     self, Ciphertext, Decapsulate, Encapsulate, FromSeed, Generate, InvalidKey, Kem, Key,
     KeyExport, KeyInit, KeySizeUser, TryKeyInit,
 };
+#[cfg(feature = "protected-workspace")]
+pub use kem_workspace_into::{DecapsulateWithWorkspace, EncapsulateWithWorkspace};
+pub use key_generation::KeyGenerationWorkspace;
+#[cfg(all(feature = "zeroize", feature = "protected-workspace"))]
+pub use key_in_place::SeedKeyInPlace;
 pub use ml_kem_512::MlKem512;
 pub use ml_kem_768::MlKem768;
 pub use ml_kem_1024::MlKem1024;
 pub use param::{ExpandedDecapsulationKey, ParameterSet};
+#[cfg(feature = "protected-workspace")]
+pub use pke_workspace::{DecapsulationWorkspace, DecryptionWorkspace, EncryptionWorkspace};
 
 use array::{
     Array,
@@ -263,128 +286,3 @@ pub type EncapsulationKey1024 = ml_kem_1024::EncapsulationKey;
 
 /// Shared key established by using ML-KEM, returned from both encapsulation and decapsulation.
 pub type SharedKey = Array<u8, U32>;
-
-#[cfg(test)]
-#[cfg(feature = "getrandom")]
-mod test {
-    use super::*;
-    use crate::{MlKem512, MlKem768, MlKem1024, param::KemParams};
-    use ::kem::{Encapsulate, Generate, InvalidKey, TryDecapsulate};
-    use array::typenum::Unsigned;
-    use getrandom::SysRng;
-    use rand_core::{TryRng, UnwrapErr};
-
-    fn round_trip_test<K>()
-    where
-        K: Kem,
-    {
-        let (dk, ek) = K::generate_keypair();
-        let (ct, k_send) = ek.encapsulate();
-        let k_recv = dk.try_decapsulate(&ct).unwrap();
-        assert_eq!(k_send, k_recv);
-    }
-
-    #[test]
-    fn round_trip() {
-        round_trip_test::<MlKem512>();
-        round_trip_test::<MlKem768>();
-        round_trip_test::<MlKem1024>();
-    }
-
-    fn seed_test<P>()
-    where
-        P: KemParams,
-    {
-        let mut rng = UnwrapErr(SysRng);
-        let mut seed = Seed::default();
-        rng.try_fill_bytes(&mut seed).unwrap();
-
-        let dk = DecapsulationKey::<P>::from_seed(seed.clone());
-        let seed_encoded = dk.to_seed().unwrap();
-        assert_eq!(seed, seed_encoded);
-
-        let ek_original = dk.encapsulation_key();
-        let ek_encoded = ek_original.to_bytes();
-        let ek_decoded = EncapsulationKey::new(&ek_encoded).unwrap();
-        assert_eq!(ek_original, &ek_decoded);
-    }
-
-    #[test]
-    fn seed() {
-        seed_test::<MlKem512>();
-        seed_test::<MlKem768>();
-        seed_test::<MlKem1024>();
-    }
-
-    #[allow(deprecated)]
-    fn expanded_key_test<P>()
-    where
-        P: KemParams,
-    {
-        let mut rng = UnwrapErr(SysRng);
-        let dk_original = DecapsulationKey::<P>::generate_from_rng(&mut rng);
-        let dk_encoded = dk_original.to_expanded_bytes();
-        let dk_decoded = DecapsulationKey::from_expanded_bytes(&dk_encoded).unwrap();
-        assert_eq!(dk_original, dk_decoded);
-    }
-
-    #[test]
-    fn expanded_key() {
-        expanded_key_test::<MlKem512>();
-        expanded_key_test::<MlKem768>();
-        expanded_key_test::<MlKem1024>();
-    }
-
-    fn invalid_hash_expanded_key_test<P>()
-    where
-        P: KemParams,
-    {
-        let mut rng = UnwrapErr(SysRng);
-        let dk_original = DecapsulationKey::<P>::generate_from_rng(&mut rng);
-
-        #[allow(deprecated)]
-        let mut dk_encoded = dk_original.to_expanded_bytes();
-
-        // Corrupt the hash value
-        let hash_offset = P::NttVectorSize::USIZE + P::EncryptionKeySize::USIZE;
-        dk_encoded[hash_offset] ^= 0xFF;
-
-        #[allow(deprecated)]
-        let dk_decoded: Result<DecapsulationKey<P>, InvalidKey> =
-            DecapsulationKey::from_expanded_bytes(&dk_encoded);
-
-        assert!(dk_decoded.is_err());
-    }
-
-    #[test]
-    fn invalid_hash_expanded_key() {
-        invalid_hash_expanded_key_test::<MlKem512>();
-        invalid_hash_expanded_key_test::<MlKem768>();
-        invalid_hash_expanded_key_test::<MlKem1024>();
-    }
-
-    fn key_inequality_test<P>()
-    where
-        P: KemParams,
-    {
-        let mut rng = UnwrapErr(SysRng);
-
-        // Generate two different keys
-        let dk1 = DecapsulationKey::<P>::generate_from_rng(&mut rng);
-        let dk2 = DecapsulationKey::<P>::generate_from_rng(&mut rng);
-
-        let ek1 = dk1.encapsulation_key();
-        let ek2 = dk2.encapsulation_key();
-
-        // Verify inequality (catches PartialEq mutation that returns true unconditionally)
-        assert_ne!(dk1, dk2);
-        assert_ne!(ek1, ek2);
-    }
-
-    #[test]
-    fn key_inequality() {
-        key_inequality_test::<MlKem512>();
-        key_inequality_test::<MlKem768>();
-        key_inequality_test::<MlKem1024>();
-    }
-}

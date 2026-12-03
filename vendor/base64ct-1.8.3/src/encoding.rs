@@ -48,6 +48,16 @@ pub trait Encoding: Alphabet {
     /// ASCII-encoded Base64 string value.
     fn encode<'a>(src: &[u8], dst: &'a mut [u8]) -> Result<&'a str, InvalidLengthError>;
 
+    /// DE: Restblock nur in geliehenem, vor privatem Eingang gesperrtem Scratch.
+    /// EN: Remainder only in borrowed scratch, locked by the caller before private input.
+    /// Caller owns wiping and unlocking; existing alphabet and padding rules apply.
+    fn encode_with_scratch<'a>(
+        src: &[u8],
+        dst: &'a mut [u8],
+        input: &mut [u8; 3],
+        output: &mut [u8; 4],
+    ) -> Result<&'a str, InvalidLengthError>;
+
     /// Encode input byte slice into a [`String`] containing Base64.
     ///
     /// # Panics
@@ -183,32 +193,32 @@ impl<T: Alphabet> Encoding for T {
     }
 
     fn encode<'a>(src: &[u8], dst: &'a mut [u8]) -> Result<&'a str, InvalidLengthError> {
-        let elen = match encoded_len_inner(src.len(), T::PADDED) {
-            Some(v) => v,
-            None => return Err(InvalidLengthError),
-        };
+        Self::encode_with_scratch(src, dst, &mut [0; 3], &mut [0; 4])
+    }
 
+    fn encode_with_scratch<'a>(
+        src: &[u8],
+        dst: &'a mut [u8],
+        input: &mut [u8; 3],
+        output: &mut [u8; 4],
+    ) -> Result<&'a str, InvalidLengthError> {
+        let elen = encoded_len_inner(src.len(), T::PADDED).ok_or(InvalidLengthError)?;
         if elen > dst.len() {
             return Err(InvalidLengthError);
         }
-
         let dst = &mut dst[..elen];
-
         let mut src_chunks = src.chunks_exact(3);
         let mut dst_chunks = dst.chunks_exact_mut(4);
-
         for (s, d) in (&mut src_chunks).zip(&mut dst_chunks) {
             Self::encode_3bytes(s, d);
         }
-
         let src_rem = src_chunks.remainder();
-
+        input.fill(0);
+        output.fill(0);
+        input[..src_rem.len()].copy_from_slice(src_rem);
         if T::PADDED {
             if let Some(dst_rem) = dst_chunks.next() {
-                let mut tmp = [0u8; 3];
-                tmp[..src_rem.len()].copy_from_slice(src_rem);
-                Self::encode_3bytes(&tmp, dst_rem);
-
+                Self::encode_3bytes(input, dst_rem);
                 let flag = src_rem.len() == 1;
                 let mask = (flag as u8).wrapping_sub(1);
                 dst_rem[2] = (dst_rem[2] & mask) | (PAD & !mask);
@@ -216,19 +226,12 @@ impl<T: Alphabet> Encoding for T {
             }
         } else {
             let dst_rem = dst_chunks.into_remainder();
-
-            let mut tmp_in = [0u8; 3];
-            let mut tmp_out = [0u8; 4];
-            tmp_in[..src_rem.len()].copy_from_slice(src_rem);
-            Self::encode_3bytes(&tmp_in, &mut tmp_out);
-            dst_rem.copy_from_slice(&tmp_out[..dst_rem.len()]);
+            Self::encode_3bytes(input, output);
+            dst_rem.copy_from_slice(&output[..dst_rem.len()]);
         }
-
-        debug_assert!(str::from_utf8(dst).is_ok());
-
-        // SAFETY: values written by `encode_3bytes` are valid one-byte UTF-8 chars
-        #[allow(unsafe_code)]
-        Ok(unsafe { str::from_utf8_unchecked(dst) })
+        // DE: Sichere geliehene Sicht, keine private String-/Array-Kopie.
+        // EN: Safe borrowed view, without a private String/array copy.
+        str::from_utf8(dst).map_err(|_| InvalidLengthError)
     }
 
     #[cfg(feature = "alloc")]

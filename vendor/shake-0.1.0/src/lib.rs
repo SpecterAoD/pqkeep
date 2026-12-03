@@ -16,7 +16,9 @@ use digest::{
     common::AlgorithmName,
     consts::{U16, U32},
 };
-use keccak::{Keccak, State1600};
+#[cfg(not(feature = "protected-workspace"))]
+use keccak::Keccak;
+use keccak::State1600;
 use sponge_cursor::SpongeCursor;
 
 /// SHAKE128 hasher.
@@ -36,7 +38,10 @@ pub type Shake256Reader = ShakeReader<136>;
 pub struct Shake<const RATE: usize> {
     state: State1600,
     cursor: SpongeCursor<RATE>,
+    #[cfg(not(feature = "protected-workspace"))]
     keccak: Keccak,
+    #[cfg(feature = "protected-workspace")]
+    scratch: [u64; 5],
 }
 
 impl<const RATE: usize> Default for Shake<RATE> {
@@ -47,7 +52,10 @@ impl<const RATE: usize> Default for Shake<RATE> {
         Self {
             state: Default::default(),
             cursor: Default::default(),
+            #[cfg(not(feature = "protected-workspace"))]
             keccak: Keccak::new(),
+            #[cfg(feature = "protected-workspace")]
+            scratch: Default::default(),
         }
     }
 }
@@ -57,9 +65,18 @@ impl<const RATE: usize> HashMarker for Shake<RATE> {}
 impl<const RATE: usize> Update for Shake<RATE> {
     #[inline]
     fn update(&mut self, data: &[u8]) {
+        #[cfg(not(feature = "protected-workspace"))]
         self.keccak.with_f1600(|f1600| {
             self.cursor.absorb_u64_le(&mut self.state, f1600, data);
         });
+        #[cfg(feature = "protected-workspace")]
+        self.cursor.absorb_u64_le(
+            &mut self.state,
+            |state| {
+                keccak::f1600_with_scratch(state, &mut self.scratch);
+            },
+            data,
+        );
     }
 }
 
@@ -68,6 +85,8 @@ impl<const RATE: usize> Reset for Shake<RATE> {
     fn reset(&mut self) {
         self.state = Default::default();
         self.cursor = Default::default();
+        #[cfg(feature = "protected-workspace")]
+        self.scratch.fill(0);
     }
 }
 
@@ -90,28 +109,18 @@ impl<const RATE: usize> ExtendableOutput for Shake<RATE> {
 
     #[inline]
     fn finalize_xof(mut self) -> Self::Reader {
-        self.pad();
-        // Note that `ShakeReader` applies the permutation to the state before reading from it
-        Self::Reader {
-            state: self.state,
-            cursor: Default::default(),
-            keccak: self.keccak,
-        }
+        let mut out = Self::Reader::default();
+        self.finalize_reader_into(&mut out);
+        out
     }
 }
 
 impl<const RATE: usize> ExtendableOutputReset for Shake<RATE> {
     #[inline]
     fn finalize_xof_reset(&mut self) -> Self::Reader {
-        self.pad();
-        let state = self.state;
-        self.reset();
-        // Note that `ShakeReader` applies the permutation to the state before reading from it
-        Self::Reader {
-            state,
-            cursor: Default::default(),
-            keccak: self.keccak,
-        }
+        let mut out = Self::Reader::default();
+        self.finalize_reader_into(&mut out);
+        out
     }
 }
 
@@ -147,6 +156,8 @@ impl<const RATE: usize> Drop for Shake<RATE> {
             use digest::zeroize::Zeroize;
             self.state.zeroize();
             self.cursor.zeroize();
+            #[cfg(feature = "protected-workspace")]
+            self.scratch.zeroize();
         }
     }
 }
@@ -159,15 +170,27 @@ impl<const RATE: usize> digest::zeroize::ZeroizeOnDrop for Shake<RATE> {}
 pub struct ShakeReader<const RATE: usize> {
     state: State1600,
     cursor: SpongeCursor<RATE>,
+    #[cfg(not(feature = "protected-workspace"))]
     keccak: Keccak,
+    #[cfg(feature = "protected-workspace")]
+    scratch: [u64; 5],
 }
 
 impl<const RATE: usize> XofReader for ShakeReader<RATE> {
     #[inline]
     fn read(&mut self, buf: &mut [u8]) {
+        #[cfg(not(feature = "protected-workspace"))]
         self.keccak.with_f1600(|f1600| {
             self.cursor.squeeze_read_u64_le(&mut self.state, f1600, buf);
         });
+        #[cfg(feature = "protected-workspace")]
+        self.cursor.squeeze_read_u64_le(
+            &mut self.state,
+            |state| {
+                keccak::f1600_with_scratch(state, &mut self.scratch);
+            },
+            buf,
+        );
     }
 }
 
@@ -191,6 +214,8 @@ impl<const RATE: usize> Drop for ShakeReader<RATE> {
             use digest::zeroize::Zeroize;
             self.state.zeroize();
             self.cursor.zeroize();
+            #[cfg(feature = "protected-workspace")]
+            self.scratch.zeroize();
         }
     }
 }
@@ -203,4 +228,58 @@ impl CollisionResistance for Shake128 {
 
 impl CollisionResistance for Shake256 {
     type CollisionResistance = U32;
+}
+
+impl<const RATE: usize> Shake<RATE> {
+    /// DE: In vorhandenen Reader finalisieren; Caller muss beide Zustände vorab sperren.
+    /// EN: Finalize into an existing reader; caller must prelock both states.
+    pub fn finalize_reader_into(&mut self, out: &mut ShakeReader<RATE>) {
+        self.pad();
+        out.state.copy_from_slice(&self.state);
+        out.cursor = Default::default();
+        #[cfg(not(feature = "protected-workspace"))]
+        {
+            out.keccak = self.keccak;
+        }
+        #[cfg(feature = "protected-workspace")]
+        out.scratch.fill(0);
+        self.reset();
+    }
+}
+
+impl<const RATE: usize> Default for ShakeReader<RATE> {
+    fn default() -> Self {
+        const { assert!(matches!(RATE, 136 | 168)) }
+        Self {
+            state: Default::default(),
+            cursor: Default::default(),
+            #[cfg(not(feature = "protected-workspace"))]
+            keccak: Keccak::new(),
+            #[cfg(feature = "protected-workspace")]
+            scratch: Default::default(),
+        }
+    }
+}
+
+#[cfg(feature = "zeroize")]
+impl<const RATE: usize> digest::zeroize::ZeroizeOnDrop for ShakeReader<RATE> {}
+
+#[cfg(feature = "zeroize")]
+impl<const RATE: usize> digest::zeroize::Zeroize for Shake<RATE> {
+    fn zeroize(&mut self) {
+        self.state.zeroize();
+        self.cursor.zeroize();
+        #[cfg(feature = "protected-workspace")]
+        self.scratch.zeroize();
+    }
+}
+
+#[cfg(feature = "zeroize")]
+impl<const RATE: usize> digest::zeroize::Zeroize for ShakeReader<RATE> {
+    fn zeroize(&mut self) {
+        self.state.zeroize();
+        self.cursor.zeroize();
+        #[cfg(feature = "protected-workspace")]
+        self.scratch.zeroize();
+    }
 }
