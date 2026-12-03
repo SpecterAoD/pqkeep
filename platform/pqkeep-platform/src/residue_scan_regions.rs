@@ -47,6 +47,20 @@ impl Scanner {
         self.region_with(base, pages, read_own, locked_flags)
     }
 
+    pub(super) fn region_count_only(&mut self, base: usize, pages: usize) -> io::Result<()> {
+        self.region_count_only_with(base, pages, read_own)
+    }
+
+    pub(super) fn region_count_only_with(
+        &mut self,
+        base: usize,
+        pages: usize,
+        read: impl FnMut(usize, &mut [u8]) -> io::Result<()>,
+    ) -> io::Result<()> {
+        // DE/EN: count sums every category, so lock metadata cannot affect its result.
+        self.region_with(base, pages, read, |_, _, count| Ok(vec![false; count]))
+    }
+
     pub(super) fn region_with(
         &mut self,
         base: usize,

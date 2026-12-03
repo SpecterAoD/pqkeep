@@ -123,6 +123,37 @@ fn failed_next_region_clears_the_previous_overlap() {
 }
 
 #[test]
+fn count_only_scan_does_not_need_lock_metadata() {
+    let mut scan = scanner(&[0x91; 16]);
+    scan.region_count_only_with(PAGE, 1, |_, buf| {
+        buf.fill(0);
+        buf[8..24].fill(0x91);
+        Ok(())
+    })
+    .unwrap();
+    assert_eq!(
+        scan.hits[0].open + scan.hits[0].locked + scan.hits[0].stack,
+        1
+    );
+
+    let mut classified = scanner(&[0x91; 16]);
+    let result = classified.region_with(
+        PAGE,
+        1,
+        |_, buf| {
+            buf.fill(0);
+            buf[8..24].fill(0x91);
+            Ok(())
+        },
+        |_, _, _| Err(io::Error::other("working-set metadata unavailable")),
+    );
+    assert!(
+        result.is_err(),
+        "classified scan must fail without lock metadata"
+    );
+}
+
+#[test]
 fn failed_region_query_is_an_error() {
     let result = query_with(PAGE, |_, _| 0);
     assert!(result.is_err(), "incomplete query must fail");

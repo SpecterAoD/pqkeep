@@ -270,7 +270,7 @@ impl StackProbe {
                 if usable {
                     let from = base.max(self.low).div_ceil(PAGE) * PAGE;
                     self.scanner
-                        .region(from, (end.saturating_sub(from)) / PAGE)?;
+                        .region_count_only(from, (end.saturating_sub(from)) / PAGE)?;
                 }
             }
             Ok(())
