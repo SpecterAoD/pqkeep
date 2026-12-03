@@ -3,7 +3,7 @@
 **English** | [Deutsch](../../de/user/SERVER.md)
 
 PQKeep needs **no separate server variant**: the same program runs without a GUI, over SSH, in cron
-and systemd (optionally built without REST API and network code: `--no-default-features`).
+and systemd (optionally built without REST API and network code: `--no-default-features --features secret-alloc`).
 
 **Core idea – the server only holds the public key:** in **recipient mode** there is **no secret** on the
 server; a compromised server can read future data but **cannot open existing backups**. Create the key

@@ -5,8 +5,15 @@
 //! EN: AES-256-GCM (authenticated encryption) and generation of AES-256 keys.
 //! Nonce: 96 bits, freshly drawn from the OS CSPRNG for every encryption.
 //! The tag comparison is constant-time inside the crate.
+//!
+//! DE: Schlüsselaufbau, Ver- und Entschlüsseln laufen in `pqkeep_platform::hardened::run` (Geheimstack, gesperrter
+//! Heap-Bereich, Registerlöschung; #386). Puffer und Zustand sind vorher gesperrt angelegt, innen läuft nur die Rechnung.
+//! EN: Key schedule, encryption and decryption run in `pqkeep_platform::hardened::run` (secret stack, locked heap
+//! region, register clearing; #386). Buffers and state are locked beforehand, only the computation runs inside.
 
 use aes_gcm::aead::{AeadInOut, Nonce, consts};
+use pqkeep_platform::hardened::{self, HardenedError, Kind};
+use pqkeep_platform::secret_heap::{Plain, SecretHeapError};
 
 use super::secret_state::SecretState;
 use aes_gcm::ProtectedAes256Gcm as Aes256Gcm;
@@ -47,8 +54,42 @@ pub(crate) fn cipher(key: &[u8]) -> Result<SecretState<Aes256Gcm>> {
     // DE: Vollständigen öffentlichen Anfangszustand vor privatem Key-Schedule sperren.
     // EN: Prelock complete public initial state before private key scheduling.
     let mut state = SecretState::new(Aes256Gcm::default())?;
-    state.get_mut().initialize(key).map_err(|_| Error::Crypto)?;
+    let gcm = state.get_mut();
+    if !hardened_aead(|| gcm.initialize(key).is_ok())? {
+        return Err(Error::Crypto);
+    }
     Ok(state)
+}
+
+/// DE: Führt `f` gehärtet aus; ohne Allokator [`Error::AllocatorMissing`], sonst [`Error::MemoryLock`] (nie ungeschützt).
+/// EN: Runs `f` hardened; without allocator [`Error::AllocatorMissing`], else [`Error::MemoryLock`] (never unprotected).
+pub(crate) fn hardened_aead<R: Plain>(f: impl FnOnce() -> R) -> Result<R> {
+    hardened::run(Kind::Aead, f).map_err(|e| match e {
+        HardenedError::Heap(SecretHeapError::NotInstalled) => Error::AllocatorMissing,
+        _ => Error::MemoryLock,
+    })
+}
+
+/// DE: Entschlüsselt `work` an Ort und Stelle gehärtet; falscher Tag ergibt [`Error::Decrypt`].
+/// EN: Decrypts `work` in place, hardened; a wrong tag yields [`Error::Decrypt`].
+pub(crate) fn decrypt_in_place(
+    cipher: &Aes256Gcm,
+    nonce: [u8; NONCE_LEN],
+    aad: &[u8],
+    work: &mut [u8],
+    tag: [u8; TAG_LEN],
+) -> Result<()> {
+    let ok = hardened_aead(|| {
+        cipher
+            .decrypt_inout_detached(
+                &Nonce::<Aes256Gcm>::from(nonce),
+                aad,
+                work.into(),
+                &tag.into(),
+            )
+            .is_ok()
+    })?;
+    if ok { Ok(()) } else { Err(Error::Decrypt) }
 }
 
 /// DE: Verschlüsselt `plaintext` und authentifiziert zusätzlich `aad`.
@@ -90,9 +131,16 @@ where
     C: AeadInOut<NonceSize = consts::U12, TagSize = consts::U16>,
 {
     let mut work = SecretBytes::from_slice(plaintext)?;
-    let tag = cipher
-        .encrypt_inout_detached(&Nonce::<C>::from(nonce), aad, work.expose_mut().into())
-        .map_err(|_| Error::Crypto)?;
+    let buf = work.expose_mut();
+    let (ok, tag) = hardened_aead(|| {
+        match cipher.encrypt_inout_detached(&Nonce::<C>::from(nonce), aad, buf.into()) {
+            Ok(tag) => (true, <[u8; TAG_LEN]>::from(tag)),
+            Err(_) => (false, [0; TAG_LEN]),
+        }
+    })?;
+    if !ok {
+        return Err(Error::Crypto);
+    }
     // DE: Erst nach erfolgreicher Verschlüsselung in öffentlichen Speicher kopieren.
     // EN: Copy to public storage only after successful encryption.
     let mut ciphertext = Vec::new();
@@ -120,18 +168,13 @@ pub fn open(key: &[u8], nonce: &[u8], ciphertext: &[u8], aad: &[u8]) -> Result<S
     let n = ciphertext.len() - TAG_LEN;
     let mut plaintext = SecretBytes::from_slice(&ciphertext[..n])?;
     let tag = <[u8; TAG_LEN]>::try_from(&ciphertext[n..]).map_err(|_| Error::Decrypt)?;
-    cipher
-        .get()
-        .decrypt_inout_detached(
-            &Nonce::<Aes256Gcm>::from(nonce),
-            aad,
-            plaintext.expose_mut().into(),
-            &tag.into(),
-        )
-        .map_err(|_| Error::Decrypt)?;
+    decrypt_in_place(cipher.get(), nonce, aad, plaintext.expose_mut(), tag)?;
     Ok(plaintext)
 }
 
+#[cfg(all(test, not(feature = "secret-alloc")))]
+#[path = "aead_allocator_tests.rs"]
+mod allocator_tests;
 #[cfg(test)]
 #[path = "aead_locked_tests.rs"]
 mod tests;

@@ -18,9 +18,10 @@ in [`CONTRIBUTING.md`](../../../CONTRIBUTING.de.md), der Wegweiser durch den Cod
 ```
 cargo fmt --all --check
 cargo clippy --all-targets --locked -- -D warnings
-cargo clippy --all-targets --no-default-features --locked -- -D warnings
+cargo clippy --all-targets --no-default-features --features secret-alloc --locked -- -D warnings
 cargo test --locked
-cargo test --locked --no-default-features
+cargo test --locked --no-default-features --features secret-alloc
+cargo test --locked --no-default-features --lib allocator_tests
 bash scripts/check_limits.sh
 python3 -m unittest discover -s tests -p 'test_*.py'
 cargo deny check                     # vorher: cargo install --locked cargo-deny
@@ -62,7 +63,7 @@ cargo test --locked --lib crash_                # Parent-Tests starten isolierte
 cargo test --locked --test files_recovery       # normale CLI/Core mit alten Temps
 cargo test --locked --test windows_storage_locks # nur natives Windows; 0 auf Linux
 cargo test --locked --test crypto_stream_faults # normale STREAM-I/O-Fehler
-cargo test --locked --no-default-features       # ohne REST-API
+cargo test --locked --no-default-features --features secret-alloc # ohne REST-API
 ```
 
 - Integrationstests liegen in `tests/`, nach Präfix gruppiert (`crypto_*`, `files_*`, `cli_*`, …);

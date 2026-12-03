@@ -9,8 +9,8 @@ machine** (default `127.0.0.1:8787`). The server stores nothing: generated keys 
 the response. File and directory encryption is deliberately **not** available via the API (SPEC
 section 4a).
 
-The API is a cargo feature (`api`, on by default). `cargo build --no-default-features` builds a pure
-CLI without network code.
+The API is a cargo feature (`api`, on by default). `cargo build --no-default-features --features secret-alloc` builds a pure
+CLI without network code (`secret-alloc` is required, see [memory hardening](../reference/MEMORY_HARDENING.md#allocator-requirement)).
 
 ## Start and token
 

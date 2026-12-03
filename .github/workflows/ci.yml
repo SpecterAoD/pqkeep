@@ -63,14 +63,14 @@ jobs:
       - run: cargo clippy --all-targets --locked -- -D warnings
       # DE: Reine CLI ohne API/Netzwerkcode muss baubar bleiben.
       # EN: The pure CLI without API/network code must stay buildable.
-      - run: cargo clippy --all-targets --no-default-features --locked -- -D warnings
+      - run: cargo clippy --all-targets --no-default-features --features secret-alloc --locked -- -D warnings
       # DE/EN: Echte eigene Konsolenkinder vor langen Suiten / own console children before long suites.
       - name: Native Terminaleingabe / native terminal input
         if: matrix.os == 'windows-latest'
         shell: bash
         run: |
           cargo test --locked --test terminal_input_windows
-          cargo test --locked --no-default-features --test terminal_input_windows
+          cargo test --locked --no-default-features --features secret-alloc --test terminal_input_windows
       # DE/EN: Stackregression früh prüfen, vollständige Suiten folgen unverändert.
       # EN: Check stack regression early; full suites follow unchanged.
       - name: Geheimstack-Regression / secret stack regression
@@ -96,6 +96,13 @@ jobs:
         run: |
           if command -v python3 >/dev/null; then py=python3; else py=python; fi
           "$py" scripts/ci_locked_exec.py test-no-api
+      # DE/EN: Ohne SecretAlloc verweigert AEAD die Arbeit (#386) / without SecretAlloc AEAD refuses to run (#386).
+      - name: AEAD ohne Allokator / AEAD without allocator
+        if: matrix.os == 'ubuntu-latest' || matrix.os == 'windows-latest'
+        shell: bash
+        run: |
+          if command -v python3 >/dev/null; then py=python3; else py=python; fi
+          "$py" scripts/ci_locked_exec.py test-no-alloc
       - name: Gepinnte Provider / pinned providers
         shell: bash
         run: |
