@@ -17,7 +17,7 @@
 
 mod common;
 
-use common::residue::{StackProbe, inverted, scan};
+use common::residue::{StackProbe, scan};
 use pqkeep::crypto::{SecretBytes, aead};
 use std::hint::black_box;
 
@@ -38,9 +38,9 @@ fn locked((base, step): (u8, u8), len: usize) -> SecretBytes {
     out
 }
 
+/// DE: Direkt invertiert erzeugen; das Muster selbst darf nie im Heap liegen. EN: Built inverted; the raw pattern must never sit in the heap.
 fn needle((base, step): (u8, u8)) -> Vec<u8> {
-    let raw: Vec<u8> = (0..PATTERN).map(|i| byte(base, step, i)).collect();
-    inverted(&raw)
+    (0..PATTERN).map(|i| !byte(base, step, i)).collect()
 }
 
 /// DE: Mehrere Rahmen tiefer aufrufen, damit die Suche die Rahmen des Aufrufs nicht überschreibt.
