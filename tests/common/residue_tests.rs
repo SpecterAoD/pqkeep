@@ -4,6 +4,21 @@
 use super::{Region, inverted, scan_regions};
 use std::io;
 
+#[test]
+fn snapshot_is_retried_after_its_own_buffer_moves() {
+    let mut reads = 0;
+    let text = super::stable_snapshot(|buffer| {
+        reads += 1;
+        if reads == 1 {
+            buffer.extend(std::iter::repeat_n('x', buffer.capacity() + 1));
+        } else {
+            buffer.push_str("stable");
+        }
+    });
+    assert_eq!(reads, 2);
+    assert_eq!(text, "stable");
+}
+
 fn region(start: u64, end: u64, locked_kb: u64) -> Region {
     Region {
         name: "[test]".into(),

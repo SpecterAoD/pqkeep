@@ -10,6 +10,7 @@
     dead_code,
     clippy::unwrap_used,
     clippy::expect_used,
+    clippy::panic,
     clippy::cast_possible_truncation
 )]
 
@@ -46,8 +47,35 @@ pub(crate) struct Region {
 /// DE: Beschreibbare Speicherbereiche samt Gesperrt-Größe aus /proc/self/smaps.
 /// EN: Writable memory regions with their locked size from /proc/self/smaps.
 #[cfg(target_os = "linux")]
-fn regions() -> Vec<Region> {
-    let text = std::fs::read_to_string("/proc/self/smaps").unwrap();
+fn stable_snapshot(mut read: impl FnMut(&mut String)) -> String {
+    let mut text = String::with_capacity(1 << 20);
+    for _ in 0..4 {
+        text.clear();
+        let capacity = text.capacity();
+        read(&mut text);
+        // DE/EN: Eine Reallokation während des Lesens kann eine bereits gelistete VMA entfernen.
+        if text.capacity() == capacity {
+            return text;
+        }
+    }
+    panic!("smaps snapshot buffer did not stabilize");
+}
+
+#[cfg(target_os = "linux")]
+fn stable_smaps() -> String {
+    use std::io::Read;
+
+    stable_snapshot(|text| {
+        std::fs::File::open("/proc/self/smaps")
+            .unwrap()
+            .read_to_string(text)
+            .unwrap();
+    })
+}
+
+#[cfg(target_os = "linux")]
+fn regions() -> (Vec<Region>, String) {
+    let text = stable_smaps();
     let mut regions: Vec<Region> = Vec::new();
     let mut readable = false;
     for line in text.lines() {
@@ -79,7 +107,8 @@ fn regions() -> Vec<Region> {
                 line.split_whitespace().nth(1).unwrap().parse().unwrap();
         }
     }
-    regions
+    // DE/EN: Der smaps-String ist selbst Teil der Momentaufnahme und muss bis nach dem Scan leben.
+    (regions, text)
 }
 
 /// DE: Durchsucht den Prozess in einem Durchgang nach allen (invertierten) Mustern; ein Ergebnis je Muster.
@@ -90,8 +119,10 @@ pub fn scan(needles: &[&[u8]]) -> Vec<Hits> {
     use std::os::unix::fs::FileExt;
 
     let mem = File::open("/proc/self/mem").unwrap();
-    scan_regions(&regions(), needles, |at, buf| mem.read_exact_at(buf, at))
-        .expect("incomplete scan of own process memory")
+    let (regions, snapshot) = regions();
+    let result = scan_regions(&regions, needles, |at, buf| mem.read_exact_at(buf, at));
+    std::hint::black_box(&snapshot);
+    result.expect("incomplete scan of own process memory")
 }
 
 /// DE: Testbare Lesenaht; jeder fehlende Bytewert macht die ganze Messung ungültig.
@@ -321,7 +352,7 @@ mod tests;
 #[cfg(target_os = "linux")]
 fn stack_mappings(low: u64, high: u64) -> Vec<(u64, u64)> {
     let mut ranges: Vec<(u64, u64)> = Vec::new();
-    for region in regions() {
+    for region in regions().0 {
         let start = region.start.max(low);
         let end = region.end.min(high);
         if start >= end {
