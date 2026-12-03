@@ -19,9 +19,10 @@ pub(crate) fn pad<const PAD: u8, const RATE: usize>(
 pub(crate) fn read_state(state: &State1600, dst: &mut [u8]) {
     assert!(size_of_val(dst) <= size_of_val(state));
 
-    let chunks = dst.chunks_mut(size_of::<u64>());
-    for (src, dst) in state.iter().zip(chunks) {
-        dst.copy_from_slice(&src.to_le_bytes()[..dst.len()]);
+    // DE: Direkt aus Lanes schreiben, ohne privates Konvertierungsarray.
+    // EN: Write directly from lanes without a private conversion array.
+    for (i, byte) in dst.iter_mut().enumerate() {
+        *byte = lane_byte(state[i / 8], i % 8);
     }
 }
 
@@ -60,4 +61,10 @@ pub(crate) fn deserialize<const RATE: usize>(
 
     let cursor = SpongeCursor::new(*cursor_src)?;
     Some((state, cursor))
+}
+
+#[allow(clippy::cast_possible_truncation, reason = "masked to one byte")]
+#[inline(always)]
+fn lane_byte(word: u64, offset: usize) -> u8 {
+    ((word >> (8 * offset)) & 0xff) as u8
 }

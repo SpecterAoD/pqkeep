@@ -15,15 +15,58 @@ impl FieldElement {
     /// multiplications together with a bit-reversal trick to efficiently recover the high half.
     #[inline]
     pub(crate) fn karatsuba_mul(self, rhs: Self) -> Product {
+        let mut workspace = MultiplicationWorkspace::default();
+        workspace.product_into(&self, &rhs);
+        Product(workspace.product)
+    }
+}
+
+/// Unreduced 256-bit carryless product.
+pub(crate) struct Product([u64; 4]);
+
+impl Product {
+    /// Reduce the 256-bit carryless product of Karatsuba modulo the POLYVAL polynomial.
+    ///
+    /// This performs constant-time folding using shifts and XORs corresponding to the irreducible
+    /// polynomial `x^128 + x^127 + x^126 + x^121 + 1`.
+    ///
+    /// This is closely related to GHASH reduction but the bit order is reversed in POLYVAL.
+    #[inline]
+    pub(crate) fn mont_reduce(self) -> FieldElement {
+        let (v0, mut v1, mut v2, mut v3) = (self.0[0], self.0[1], self.0[2], self.0[3]);
+        v2 ^= v0 ^ (v0 >> 1) ^ (v0 >> 2) ^ (v0 >> 7);
+        v1 ^= (v0 << 63) ^ (v0 << 62) ^ (v0 << 57);
+        v3 ^= v1 ^ (v1 >> 1) ^ (v1 >> 2) ^ (v1 >> 7);
+        v2 ^= (v1 << 63) ^ (v1 << 62) ^ (v1 << 57);
+        (u128::from(v2) | u128::from(v3) << 64).into()
+    }
+}
+
+impl BitXor for Product {
+    type Output = Self;
+
+    #[inline]
+    fn bitxor(self, rhs: Self) -> Self::Output {
+        Self(array::from_fn(|n| self.0[n] ^ rhs.0[n]))
+    }
+}
+
+// DE/EN: Breites Produkt vor privater Befüllung sperren / prelock wide product.
+#[derive(Default)]
+pub(crate) struct MultiplicationWorkspace {
+    product: [u64; 4],
+}
+impl MultiplicationWorkspace {
+    fn product_into(&mut self, lhs: &FieldElement, rhs: &FieldElement) {
         // Karatsuba input decomposition for H
-        let (h0, h1) = self.to_u64x2();
+        let (h0, h1) = (lhs.read_u64(0), lhs.read_u64(8));
         let h0r = h0.reverse_bits();
         let h1r = h1.reverse_bits();
         let h2 = h0 ^ h1;
         let h2r = h0r ^ h1r;
 
         // Karatsuba input decomposition for Y
-        let (y0, y1) = rhs.to_u64x2();
+        let (y0, y1) = (rhs.read_u64(0), rhs.read_u64(8));
         let y0r = y0.reverse_bits();
         let y1r = y1.reverse_bits();
         let y2 = y0 ^ y1;
@@ -55,43 +98,55 @@ impl FieldElement {
         let v1 = z0h ^ z2;
         let v2 = z1 ^ z2h;
         let v3 = z1h;
-        Product([v0, v1, v2, v3])
+        self.product[0] = v0;
+        self.product[1] = v1;
+        self.product[2] = v2;
+        self.product[3] = v3;
     }
-
-    /// Splits into `(lo, hi)`.
-    #[inline]
-    fn to_u64x2(self) -> (u64, u64) {
-        let x = u128::from(self);
-        ((x & 0xFFFF_FFFF_FFFF_FFFF) as u64, (x >> 64) as u64)
+    #[cfg(feature = "protected-workspace")]
+    pub(crate) fn multiply_into(
+        &mut self,
+        lhs: &FieldElement,
+        rhs: &FieldElement,
+        out: &mut FieldElement,
+    ) {
+        self.product_into(lhs, rhs);
+        self.reduce_into(out);
     }
-}
-
-/// Unreduced 256-bit carryless product.
-pub(crate) struct Product([u64; 4]);
-
-impl Product {
-    /// Reduce the 256-bit carryless product of Karatsuba modulo the POLYVAL polynomial.
-    ///
-    /// This performs constant-time folding using shifts and XORs corresponding to the irreducible
-    /// polynomial `x^128 + x^127 + x^126 + x^121 + 1`.
-    ///
-    /// This is closely related to GHASH reduction but the bit order is reversed in POLYVAL.
-    #[inline]
-    pub(crate) fn mont_reduce(self) -> FieldElement {
-        let (v0, mut v1, mut v2, mut v3) = (self.0[0], self.0[1], self.0[2], self.0[3]);
+    #[cfg(feature = "protected-workspace")]
+    fn reduce_into(&mut self, out: &mut FieldElement) {
+        let (v0, mut v1, mut v2, mut v3) = (
+            self.product[0],
+            self.product[1],
+            self.product[2],
+            self.product[3],
+        );
         v2 ^= v0 ^ (v0 >> 1) ^ (v0 >> 2) ^ (v0 >> 7);
         v1 ^= (v0 << 63) ^ (v0 << 62) ^ (v0 << 57);
         v3 ^= v1 ^ (v1 >> 1) ^ (v1 >> 2) ^ (v1 >> 7);
         v2 ^= (v1 << 63) ^ (v1 << 62) ^ (v1 << 57);
-        (u128::from(v2) | u128::from(v3) << 64).into()
+        out.write_u128(u128::from(v2) | u128::from(v3) << 64);
+    }
+}
+#[cfg(feature = "zeroize")]
+impl zeroize::Zeroize for MultiplicationWorkspace {
+    fn zeroize(&mut self) {
+        zeroize::Zeroize::zeroize(&mut self.product);
     }
 }
 
-impl BitXor for Product {
-    type Output = Self;
-
-    #[inline]
-    fn bitxor(self, rhs: Self) -> Self::Output {
-        Self(array::from_fn(|n| self.0[n] ^ rhs.0[n]))
+impl FieldElement {
+    fn read_u64(&self, offset: usize) -> u64 {
+        let mut value = 0;
+        for (index, byte) in self.0[offset..offset + 8].iter().enumerate() {
+            value |= u64::from(*byte) << (index * 8);
+        }
+        value
+    }
+    #[cfg(feature = "protected-workspace")]
+    fn write_u128(&mut self, value: u128) {
+        for (index, byte) in self.0.iter_mut().enumerate() {
+            *byte = (value >> (index * 8)) as u8;
+        }
     }
 }

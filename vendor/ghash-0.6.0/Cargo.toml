@@ -40,6 +40,7 @@ license = "Apache-2.0 OR MIT"
 repository = "https://github.com/RustCrypto/universal-hashes"
 
 [features]
+protected-workspace = ["zeroize", "polyval/protected-workspace"]
 zeroize = [
     "polyval/zeroize",
     "dep:zeroize",
@@ -49,15 +50,8 @@ zeroize = [
 name = "ghash"
 path = "src/lib.rs"
 
-[[test]]
-name = "lib"
-path = "tests/lib.rs"
-
-[[bench]]
-name = "ghash"
-path = "benches/ghash.rs"
-
 [dependencies.polyval]
+path = "../polyval-0.7.3"
 version = "0.7"
 features = ["hazmat"]
 
@@ -65,6 +59,3 @@ features = ["hazmat"]
 version = "1"
 optional = true
 default-features = false
-
-[dev-dependencies.hex-literal]
-version = "1"

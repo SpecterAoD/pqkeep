@@ -9,6 +9,12 @@ macro_rules! blake2_impl {
         pub struct $name {
             h: [$vec; 2],
             t: u64,
+            #[cfg(feature = "protected-workspace")]
+            scratch_m: [$word; 16],
+            #[cfg(feature = "protected-workspace")]
+            scratch_v: [$vec; 4],
+            #[cfg(feature = "protected-workspace")]
+            scratch_message: $vec,
             #[cfg(feature = "reset")]
             h0: [$vec; 2],
         }
@@ -88,6 +94,12 @@ macro_rules! blake2_impl {
                     h0: h.clone(),
                     h,
                     t: 0,
+                    #[cfg(feature = "protected-workspace")]
+                    scratch_m: [0; 16],
+                    #[cfg(feature = "protected-workspace")]
+                    scratch_v: [$vec::new(0, 0, 0, 0); 4],
+                    #[cfg(feature = "protected-workspace")]
+                    scratch_message: $vec::new(0, 0, 0, 0),
                 }
             }
 
@@ -99,50 +111,78 @@ macro_rules! blake2_impl {
             ) {
                 self.compress(final_block, !0, flag);
                 let n = size_of::<$vec>();
-                out[..n].copy_from_slice(self.h[0].to_le().as_bytes());
-                out[n..].copy_from_slice(self.h[1].to_le().as_bytes());
+                #[cfg(feature = "protected-workspace")]
+                {
+                    self.h[0].write_le_into(&mut out[..n]);
+                    self.h[1].write_le_into(&mut out[n..]);
+                }
+                #[cfg(not(feature = "protected-workspace"))]
+                {
+                    out[..n].copy_from_slice(self.h[0].to_le().as_bytes());
+                    out[n..].copy_from_slice(self.h[1].to_le().as_bytes());
+                }
             }
 
             fn compress(&mut self, block: &Block<Self>, f0: $word, f1: $word) {
                 use $crate::consts::SIGMA;
 
                 #[cfg_attr(not(feature = "size_opt"), inline(always))]
-                fn quarter_round(v: &mut [$vec; 4], rd: u32, rb: u32, m: $vec) {
-                    v[0] = v[0].wrapping_add(v[1]).wrapping_add(m.from_le());
-                    v[3] = (v[3] ^ v[0]).rotate_right_const(rd);
-                    v[2] = v[2].wrapping_add(v[3]);
-                    v[1] = (v[1] ^ v[2]).rotate_right_const(rb);
+                fn quarter_round(v: &mut [$vec; 4], rd: u32, rb: u32, m: &$vec) {
+                    let [v0, v1, v2, v3] = v;
+                    v0.add_assign(v1);
+                    v0.add_le_assign(m);
+                    v3.xor_assign(v0);
+                    v3.rotate_right_assign(rd);
+                    v2.add_assign(v3);
+                    v1.xor_assign(v2);
+                    v1.rotate_right_assign(rb);
                 }
 
                 #[cfg_attr(not(feature = "size_opt"), inline(always))]
                 fn shuffle(v: &mut [$vec; 4]) {
-                    v[1] = v[1].shuffle_left_1();
-                    v[2] = v[2].shuffle_left_2();
-                    v[3] = v[3].shuffle_left_3();
+                    v[1].rotate_lanes_left(1);
+                    v[2].rotate_lanes_left(2);
+                    v[3].rotate_lanes_left(3);
                 }
 
                 #[cfg_attr(not(feature = "size_opt"), inline(always))]
                 fn unshuffle(v: &mut [$vec; 4]) {
-                    v[1] = v[1].shuffle_right_1();
-                    v[2] = v[2].shuffle_right_2();
-                    v[3] = v[3].shuffle_right_3();
+                    v[1].rotate_lanes_left(3);
+                    v[2].rotate_lanes_left(2);
+                    v[3].rotate_lanes_left(1);
                 }
 
                 #[cfg_attr(not(feature = "size_opt"), inline(always))]
-                fn round(v: &mut [$vec; 4], m: &[$word; 16], s: &[usize; 16]) {
-                    quarter_round(v, $R1, $R2, $vec::gather(m, s[0], s[2], s[4], s[6]));
-                    quarter_round(v, $R3, $R4, $vec::gather(m, s[1], s[3], s[5], s[7]));
-
+                fn round(v: &mut [$vec; 4], m: &[$word; 16], s: &[usize; 16], scratch: &mut $vec) {
+                    scratch.gather_into(m, s[0], s[2], s[4], s[6]);
+                    quarter_round(v, $R1, $R2, scratch);
+                    scratch.gather_into(m, s[1], s[3], s[5], s[7]);
+                    quarter_round(v, $R3, $R4, scratch);
                     shuffle(v);
-                    quarter_round(v, $R1, $R2, $vec::gather(m, s[8], s[10], s[12], s[14]));
-                    quarter_round(v, $R3, $R4, $vec::gather(m, s[9], s[11], s[13], s[15]));
+                    scratch.gather_into(m, s[8], s[10], s[12], s[14]);
+                    quarter_round(v, $R1, $R2, scratch);
+                    scratch.gather_into(m, s[9], s[11], s[13], s[15]);
+                    quarter_round(v, $R3, $R4, scratch);
                     unshuffle(v);
                 }
 
-                let mut m: [$word; 16] = Default::default();
+                #[cfg(not(feature = "protected-workspace"))]
+                let mut m_storage: [$word; 16] = Default::default();
+                #[cfg(not(feature = "protected-workspace"))]
+                let m = &mut m_storage;
+                #[cfg(feature = "protected-workspace")]
+                let m = &mut self.scratch_m;
                 let n = core::mem::size_of::<$word>();
                 for (v, chunk) in m.iter_mut().zip(block.chunks_exact(n)) {
-                    *v = $word::from_ne_bytes(chunk.try_into().unwrap());
+                    *v = 0;
+                    for (index, byte) in chunk.iter().enumerate() {
+                        let shift = if cfg!(target_endian = "little") {
+                            index * 8
+                        } else {
+                            (n - index - 1) * 8
+                        };
+                        *v |= $word::from(*byte) << shift;
+                    }
                 }
                 let h = &mut self.h;
 
@@ -153,30 +193,41 @@ macro_rules! blake2_impl {
                     _ => unreachable!(),
                 };
 
-                let mut v = [
-                    h[0],
-                    h[1],
-                    Self::iv0(),
-                    Self::iv1() ^ $vec::new(t0, t1, f0, f1),
-                ];
+                #[cfg(not(feature = "protected-workspace"))]
+                let mut v_storage = [$vec::new(0, 0, 0, 0); 4];
+                #[cfg(not(feature = "protected-workspace"))]
+                let v = &mut v_storage;
+                #[cfg(feature = "protected-workspace")]
+                let v = &mut self.scratch_v;
+                v[0].copy_from(&h[0]);
+                v[1].copy_from(&h[1]);
+                v[2] = Self::iv0();
+                v[3] = Self::iv1();
+                v[3].xor_words(t0, t1, f0, f1);
+                #[cfg(not(feature = "protected-workspace"))]
+                let mut message_storage = $vec::new(0, 0, 0, 0);
+                #[cfg(not(feature = "protected-workspace"))]
+                let message = &mut message_storage;
+                #[cfg(feature = "protected-workspace")]
+                let message = &mut self.scratch_message;
 
-                round(&mut v, &m, &SIGMA[0]);
-                round(&mut v, &m, &SIGMA[1]);
-                round(&mut v, &m, &SIGMA[2]);
-                round(&mut v, &m, &SIGMA[3]);
-                round(&mut v, &m, &SIGMA[4]);
-                round(&mut v, &m, &SIGMA[5]);
-                round(&mut v, &m, &SIGMA[6]);
-                round(&mut v, &m, &SIGMA[7]);
-                round(&mut v, &m, &SIGMA[8]);
-                round(&mut v, &m, &SIGMA[9]);
+                round(v, m, &SIGMA[0], message);
+                round(v, m, &SIGMA[1], message);
+                round(v, m, &SIGMA[2], message);
+                round(v, m, &SIGMA[3], message);
+                round(v, m, &SIGMA[4], message);
+                round(v, m, &SIGMA[5], message);
+                round(v, m, &SIGMA[6], message);
+                round(v, m, &SIGMA[7], message);
+                round(v, m, &SIGMA[8], message);
+                round(v, m, &SIGMA[9], message);
                 if $bytes::to_u8() == 64 {
-                    round(&mut v, &m, &SIGMA[0]);
-                    round(&mut v, &m, &SIGMA[1]);
+                    round(v, m, &SIGMA[0], message);
+                    round(v, m, &SIGMA[1], message);
                 }
 
-                h[0] = h[0] ^ (v[0] ^ v[2]);
-                h[1] = h[1] ^ (v[1] ^ v[3]);
+                h[0].xor_pair_assign(&v[0], &v[2]);
+                h[1].xor_pair_assign(&v[1], &v[3]);
             }
         }
 
@@ -248,13 +299,26 @@ macro_rules! blake2_impl {
             }
         }
 
+        #[cfg(feature = "zeroize")]
+        impl Zeroize for $name {
+            fn zeroize(&mut self) {
+                self.h.zeroize();
+                self.t.zeroize();
+                #[cfg(feature = "reset")]
+                self.h0.zeroize();
+                #[cfg(feature = "protected-workspace")]
+                {
+                    self.scratch_m.zeroize();
+                    self.scratch_v.zeroize();
+                    self.scratch_message.zeroize();
+                }
+            }
+        }
+
         impl Drop for $name {
             fn drop(&mut self) {
                 #[cfg(feature = "zeroize")]
-                {
-                    self.h.zeroize();
-                    self.t.zeroize();
-                }
+                self.zeroize();
             }
         }
 

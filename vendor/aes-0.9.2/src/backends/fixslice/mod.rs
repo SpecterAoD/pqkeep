@@ -25,6 +25,8 @@ mod mix_columns;
 mod sbox;
 mod utils;
 mod word;
+#[cfg(feature = "protected-workspace")]
+pub(crate) mod protected;
 
 use word::Word;
 

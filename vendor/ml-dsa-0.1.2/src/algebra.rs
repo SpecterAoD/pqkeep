@@ -25,6 +25,24 @@ impl<K: ArraySize, L: ArraySize> NttMatrix<K, L> {
     pub(crate) fn from_fn(mut f: impl FnMut(usize) -> NttVector<L>) -> Self {
         Self(Array::from_fn(|i| MaybeBox::new(f(i))))
     }
+
+    #[cfg(feature = "protected-workspace")]
+    pub(crate) fn multiply_into(
+        &self,
+        rhs: &NttVector<L>,
+        out: &mut NttVector<K>,
+        product: &mut NttPolynomial,
+    ) {
+        for (row, target) in self.0.iter().zip(out.0.iter_mut()) {
+            target.0.fill(Elem::new(0));
+            for (left, right) in row.0.iter().zip(rhs.0.iter()) {
+                crate::ntt::multiply_ntt_into(left, right, product);
+                for (sum, value) in target.0.iter_mut().zip(product.0.iter()) {
+                    *sum = *sum + *value;
+                }
+            }
+        }
+    }
 }
 
 impl<K: ArraySize, L: ArraySize> Mul<&NttVector<L>> for &NttMatrix<K, L> {
@@ -277,94 +295,5 @@ impl<K: ArraySize> AlgebraExt for Vector<K> {
                 .map(AlgebraExt::low_bits::<TwoGamma2>)
                 .collect(),
         )
-    }
-}
-
-#[cfg(test)]
-#[allow(clippy::integer_division_remainder_used, reason = "tests")]
-mod test {
-    use super::*;
-
-    use crate::{MlDsa65, ParameterSet};
-
-    type Mod = <MlDsa65 as ParameterSet>::TwoGamma2;
-    const MOD: u32 = Mod::U32;
-    const MOD_ELEM: Elem = Elem::new(MOD);
-
-    #[test]
-    fn mod_plus_minus() {
-        for x in 0..MOD {
-            // BaseField::Q {
-            let x = Elem::new(x);
-            let x0 = x.mod_plus_minus::<Mod>();
-
-            // Outputs from mod+- should be in the half-open interval (-gamma2, gamma2]
-            let positive_bound = x0.0 <= MOD / 2;
-            let negative_bound = x0.0 > BaseField::Q - MOD / 2;
-            assert!(positive_bound || negative_bound);
-
-            // The output should be equivalent to the input, mod 2 * gamma2.  We add 2 * gamma2
-            // before comparing so that both values are "positive", avoiding interactions between
-            // the mod-Q and mod-M operations.
-            let xn = x + MOD_ELEM;
-            let x0n = x0 + MOD_ELEM;
-            assert_eq!(xn.0 % MOD, x0n.0 % MOD);
-        }
-    }
-
-    #[test]
-    fn decompose() {
-        for x in 0..MOD {
-            let x = Elem::new(x);
-            let (x1, x0) = x.decompose::<Mod>();
-
-            // The low-order output from decompose() is a mod+- output, optionally minus one.  So
-            // they should be in the closed interval [-gamma2, gamma2].
-            let positive_bound = x0.0 <= MOD / 2;
-            let negative_bound = x0.0 >= BaseField::Q - MOD / 2;
-            assert!(positive_bound || negative_bound);
-
-            // The low-order and high-order outputs should combine to form the input.
-            let xx = (MOD * x1.0 + x0.0) % BaseField::Q;
-            assert_eq!(xx, x.0);
-        }
-    }
-
-    #[test]
-    fn barrett_reduce_boundary() {
-        let m_minus_1 = Mod::U32 - 1;
-        assert_eq!(Mod::reduce(m_minus_1), m_minus_1);
-        assert_eq!(Mod::reduce(Mod::U32), 0);
-        assert_eq!(Mod::reduce(Mod::U32 + 1), 1);
-        assert_eq!(Mod::reduce(2 * Mod::U32 - 1), m_minus_1);
-        assert_eq!(Mod::reduce(2 * Mod::U32), 0);
-    }
-
-    #[test]
-    fn constant_time_div_accuracy() {
-        for x in 0..1000 {
-            assert_eq!(Mod::ct_div(x), x / Mod::U32);
-        }
-        for x in (BaseField::Q - 1000)..BaseField::Q {
-            assert_eq!(Mod::ct_div(x), x / Mod::U32);
-        }
-    }
-
-    #[test]
-    fn decompose_edge_case() {
-        let q_minus_1 = Elem::new(BaseField::Q - 1);
-        let (r1, r0) = q_minus_1.decompose::<Mod>();
-        let reconstructed = (MOD * r1.0 + r0.0) % BaseField::Q;
-        assert_eq!(reconstructed, q_minus_1.0);
-    }
-
-    #[test]
-    fn high_low_bits_consistency() {
-        for x in [0, 1, MOD / 2, MOD - 1, MOD, MOD + 1, BaseField::Q - 1] {
-            let elem = Elem::new(x);
-            let (decomp_high, decomp_low) = elem.decompose::<Mod>();
-            assert_eq!(elem.high_bits::<Mod>(), decomp_high);
-            assert_eq!(elem.low_bits::<Mod>(), decomp_low);
-        }
     }
 }

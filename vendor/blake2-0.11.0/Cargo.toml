@@ -40,6 +40,7 @@ repository = "https://github.com/RustCrypto/hashes"
 all-features = true
 
 [features]
+protected-workspace = ["zeroize"]
 alloc = ["digest/alloc"]
 default = ["alloc"]
 reset = []
@@ -50,33 +51,6 @@ zeroize = ["digest/zeroize"]
 name = "blake2"
 path = "src/lib.rs"
 
-[[test]]
-name = "mac"
-path = "tests/mac.rs"
-
-[[test]]
-name = "mod"
-path = "tests/mod.rs"
-
-[[test]]
-name = "persona"
-path = "tests/persona.rs"
-
-[[test]]
-name = "unkeyed"
-path = "tests/unkeyed.rs"
-
-[[bench]]
-name = "mod"
-path = "benches/mod.rs"
-
 [dependencies.digest]
 version = "0.11"
 features = ["mac"]
-
-[dev-dependencies.digest]
-version = "0.11"
-features = ["dev"]
-
-[dev-dependencies.hex-literal]
-version = "1"

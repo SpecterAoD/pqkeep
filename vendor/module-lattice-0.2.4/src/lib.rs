@@ -21,15 +21,18 @@ mod maybe_box;
 
 /// Integer truncation support.
 mod truncate;
+mod vector_codec;
 
 pub use algebra::{
     Elem, Field, MultiplyNtt, NttMatrix, NttPolynomial, NttVector, Polynomial, Vector,
 };
 pub use encoding::{
     ArraySize, DecodedValue, Encode, EncodedPolynomial, EncodedPolynomialSize, EncodedVector,
-    EncodedVectorSize, EncodingSize, VectorEncodingSize, byte_decode, byte_encode,
+    EncodedVectorSize, EncodingSize, VectorEncodingSize, byte_decode, byte_decode_into,
+    byte_encode, byte_encode_into,
 };
 pub use maybe_box::MaybeBox;
 pub use truncate::Truncate;
+pub use vector_codec::{InvalidEncodingGeometry, byte_encode_vector_into};
 
 pub use ctutils;

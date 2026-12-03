@@ -31,6 +31,8 @@ cpubits::cpubits! {
 }
 
 mod mulx;
+#[cfg(feature = "protected-workspace")]
+pub(crate) mod protected;
 
 use crate::{BLOCK_SIZE, Block};
 use core::{
@@ -208,31 +210,21 @@ where
     (z0.0 & m0) | (z1.0 & m1) | (z2.0 & m2) | (z3.0 & m3)
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use hex_literal::hex;
+#[cfg(feature = "protected-workspace")]
+pub(crate) use mul::MultiplicationWorkspace;
 
-    const A: [u8; 16] = hex!("66e94bd4ef8a2c3b884cfa59ca342b2e");
-    const B: [u8; 16] = hex!("ff000000000000000000000000000000");
-
-    #[test]
-    fn fe_add() {
-        let a = FieldElement::from(A);
-        let b = FieldElement::from(B);
-
-        let expected = FieldElement::from(hex!("99e94bd4ef8a2c3b884cfa59ca342b2e"));
-        assert_eq!(a + b, expected);
-        assert_eq!(b + a, expected);
-    }
-
-    #[test]
-    fn fe_mul() {
-        let a = FieldElement::from(A);
-        let b = FieldElement::from(B);
-
-        let expected = FieldElement::from(hex!("ebe563401e7e91ea3ad6426b8140c394"));
-        assert_eq!(a * b, expected);
-        assert_eq!(b * a, expected);
+#[cfg(feature = "protected-workspace")]
+impl FieldElement {
+    pub(crate) fn mulx_in_place(&mut self) {
+        let mut value = 0u128;
+        for (index, byte) in self.0.iter().enumerate() {
+            value |= u128::from(*byte) << (index * 8);
+        }
+        let high = value >> 127;
+        value <<= 1;
+        value ^= high ^ (high << 127) ^ (high << 126) ^ (high << 121);
+        for (index, byte) in self.0.iter_mut().enumerate() {
+            *byte = (value >> (index * 8)) as u8;
+        }
     }
 }

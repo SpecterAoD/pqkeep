@@ -132,6 +132,9 @@ compile_error!("this crate builds on 32-bit and 64-bit platforms only");
 #[cfg(feature = "alloc")]
 extern crate alloc;
 
+#[cfg(feature = "protected-workspace")]
+extern crate std;
+
 mod algorithm;
 mod blake2b_long;
 mod block;
@@ -323,7 +326,7 @@ impl<'key> Argon2<'key> {
         Self::verify_inputs(pwd, salt)?;
 
         // Hashing all inputs
-        let initial_hash = self.initial_hash(pwd, salt, out);
+        let initial_hash = self.initial_hash(pwd, salt, out)?;
         self.fill_blocks(memory_blocks.as_mut(), initial_hash)?;
         self.finalize(memory_blocks.as_mut(), out)
     }
@@ -346,7 +349,7 @@ impl<'key> Argon2<'key> {
     ) -> Result<()> {
         Self::verify_inputs(pwd, salt)?;
 
-        let initial_hash = self.initial_hash(pwd, salt, &[]);
+        let initial_hash = self.initial_hash(pwd, salt, &[])?;
         self.fill_blocks(memory_blocks.as_mut(), initial_hash)
     }
 
@@ -428,7 +431,7 @@ impl<'key> Argon2<'key> {
                     0
                 };
 
-                let mut cur_index = lane * lane_length + slice * segment_length + first_block;
+                let cur_index = lane * lane_length + slice * segment_length + first_block;
                 let mut prev_index = if slice == 0 && first_block == 0 {
                     // Last block in current lane
                     cur_index + lane_length - 1
@@ -438,7 +441,7 @@ impl<'key> Argon2<'key> {
                 };
 
                 // Fill blocks in the segment
-                for block in first_block..segment_length {
+                for (cur_index, block) in (cur_index..).zip(first_block..segment_length) {
                     // Extract entropy
                     let rand = if data_independent_addressing {
                         let address_index = block % ADDRESSES_IN_BLOCK;
@@ -456,51 +459,7 @@ impl<'key> Argon2<'key> {
                         memory_view.get_block(prev_index).as_ref()[0]
                     };
 
-                    // Calculate source block index for compress function
-                    let ref_lane = if pass == 0 && slice == 0 {
-                        // Cannot reference other lanes yet
-                        lane
-                    } else {
-                        (rand >> 32) as usize % lanes
-                    };
-
-                    let reference_area_size = if pass == 0 {
-                        // First pass
-                        if slice == 0 {
-                            // First slice
-                            block - 1 // all but the previous
-                        } else if ref_lane == lane {
-                            // The same lane => add current segment
-                            slice * segment_length + block - 1
-                        } else {
-                            slice * segment_length - if block == 0 { 1 } else { 0 }
-                        }
-                    } else {
-                        // Second pass
-                        if ref_lane == lane {
-                            lane_length - segment_length + block - 1
-                        } else {
-                            lane_length - segment_length - if block == 0 { 1 } else { 0 }
-                        }
-                    };
-
-                    // 1.2.4. Mapping rand to 0..<reference_area_size-1> and produce
-                    // relative position
-                    let mut map = rand & 0xFFFFFFFF;
-                    map = (map * map) >> 32;
-                    let relative_position = reference_area_size
-                        - 1
-                        - ((reference_area_size as u64 * map) >> 32) as usize;
-
-                    // 1.2.5 Computing starting position
-                    let start_position = if pass != 0 && slice != SYNC_POINTS - 1 {
-                        (slice + 1) * segment_length
-                    } else {
-                        0
-                    };
-
-                    let lane_index = (start_position + relative_position) % lane_length;
-                    let ref_index = ref_lane * lane_length + lane_index;
+                    let ref_index = self.reference_index(rand, pass, slice, lane, block);
 
                     // Calculate new block
                     let result = self.compress(
@@ -515,7 +474,6 @@ impl<'key> Argon2<'key> {
                     };
 
                     prev_index = cur_index;
-                    cur_index += 1;
                 }
             });
         }
@@ -524,21 +482,33 @@ impl<'key> Argon2<'key> {
     }
 
     fn compress(&self, rhs: &Block, lhs: &Block) -> Block {
+        let mut r = Block::new();
+        let mut out = Block::new();
+        self.compress_into(rhs, lhs, &mut r, &mut out);
+        out
+    }
+
+    // DE: Gleiche CPU-Grenze mit geliehenem R/Ergebnis statt privater Block-Rückgabe.
+    // EN: Same CPU boundary with borrowed R/output instead of a returned private block.
+    fn compress_into(&self, rhs: &Block, lhs: &Block, r: &mut Block, out: &mut Block) {
         #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
         {
             /// Enable AVX2 optimizations.
             #[target_feature(enable = "avx2")]
-            unsafe fn compress_avx2(rhs: &Block, lhs: &Block) -> Block {
-                Block::compress(rhs, lhs)
+            unsafe fn compress_avx2(rhs: &Block, lhs: &Block, r: &mut Block, out: &mut Block) {
+                Block::compress_into(rhs, lhs, r, out);
             }
 
             if self.cpu_feat_avx2.get() {
-                // SAFETY: checked that AVX2 was detected.
-                return unsafe { compress_avx2(rhs, lhs) };
+                // DE: AVX2 erkannt; disjunkte exklusive Leihen erhalten Bounds und Eigentum.
+                // SAFETY: checked that AVX2 was detected. Disjoint mutable workspace
+                // borrows preserve the original block bounds and exclusive ownership.
+                unsafe { compress_avx2(rhs, lhs, r, out) };
+                return;
             }
         }
 
-        Block::compress(rhs, lhs)
+        Block::compress_into(rhs, lhs, r, out);
     }
 
     /// Get default configured [`Params`].
@@ -588,30 +558,15 @@ impl<'key> Argon2<'key> {
     }
 
     /// Hashes all the inputs into `blockhash[PREHASH_DIGEST_LEN]`.
-    #[allow(clippy::cast_possible_truncation)]
-    fn initial_hash(&self, pwd: &[u8], salt: &[u8], out: &[u8]) -> digest::Output<Blake2b512> {
+    fn initial_hash(
+        &self,
+        pwd: &[u8],
+        salt: &[u8],
+        out: &[u8],
+    ) -> Result<digest::Output<Blake2b512>> {
         let mut digest = Blake2b512::new();
-        digest.update(self.params.p_cost().to_le_bytes());
-        digest.update((out.len() as u32).to_le_bytes());
-        digest.update(self.params.m_cost().to_le_bytes());
-        digest.update(self.params.t_cost().to_le_bytes());
-        digest.update(self.version.to_le_bytes());
-        digest.update(self.algorithm.to_le_bytes());
-        digest.update((pwd.len() as u32).to_le_bytes());
-        digest.update(pwd);
-        digest.update((salt.len() as u32).to_le_bytes());
-        digest.update(salt);
-
-        if let Some(secret) = &self.secret {
-            digest.update((secret.len() as u32).to_le_bytes());
-            digest.update(secret);
-        } else {
-            digest.update(0u32.to_le_bytes());
-        }
-
-        digest.update((self.params.data().len() as u32).to_le_bytes());
-        digest.update(self.params.data());
-        digest.finalize()
+        self.absorb_initial_hash(pwd, salt, self.params.data(), out.len(), &mut digest)?;
+        Ok(digest.finalize())
     }
 
     const fn verify_inputs(pwd: &[u8], salt: &[u8]) -> Result<()> {
@@ -728,70 +683,10 @@ impl From<&Params> for Argon2<'_> {
     }
 }
 
-#[cfg(all(test, feature = "alloc", feature = "password-hash"))]
-#[allow(clippy::unwrap_used)]
-mod tests {
-    use crate::{
-        Algorithm, Argon2, CustomizedPasswordHasher, Params, PasswordHasher, PasswordVerifier,
-        Version,
-    };
+#[cfg(feature = "protected-workspace")]
+mod protected;
+#[cfg(feature = "protected-workspace")]
+pub use protected::{OperationWorkspace, WorkerWorkspace, WorkspaceError, WorkspaceInputs};
 
-    /// Example password only: don't use this as a real password!!!
-    const EXAMPLE_PASSWORD: &[u8] = b"hunter42";
-
-    /// Example salt value. Don't use a static salt value!!!
-    const EXAMPLE_SALT: &[u8] = b"example-salt";
-
-    #[test]
-    fn decoded_salt_too_short() {
-        let argon2 = Argon2::default();
-
-        // Too short: minimum size 8-bytes
-        let salt = b"weesalt";
-
-        let res =
-            argon2.hash_password_customized(EXAMPLE_PASSWORD, salt, None, None, Params::default());
-
-        assert_eq!(res, Err(password_hash::Error::SaltInvalid));
-    }
-
-    #[test]
-    fn password_hash_retains_configured_params() {
-        // Non-default but valid parameters
-        let t_cost = 4;
-        let m_cost = 2048;
-        let p_cost = 2;
-        let version = Version::V0x10;
-
-        let params = Params::new(m_cost, t_cost, p_cost, None).unwrap();
-        let hasher = Argon2::new(Algorithm::default(), version, params);
-        let hash = hasher
-            .hash_password_with_salt(EXAMPLE_PASSWORD, EXAMPLE_SALT)
-            .unwrap();
-
-        assert_eq!(hash.version.unwrap(), version.into());
-
-        for &(param, value) in &[("t", t_cost), ("m", m_cost), ("p", p_cost)] {
-            assert_eq!(
-                hash.params
-                    .get(param)
-                    .and_then(|p| p.decimal().ok())
-                    .unwrap(),
-                value,
-            );
-        }
-    }
-
-    #[test]
-    fn non_default_output_len_round_trip_should_verify() {
-        let params = Params::new(8, 1, 1, Some(16)).unwrap();
-        let hash = Argon2::new(Algorithm::Argon2id, Version::V0x13, params)
-            .hash_password_with_salt(EXAMPLE_PASSWORD, EXAMPLE_SALT)
-            .unwrap();
-
-        assert_eq!(
-            Argon2::default().verify_password(EXAMPLE_PASSWORD, &hash),
-            Ok(())
-        );
-    }
-}
+mod indexing;
+mod initial_hash;

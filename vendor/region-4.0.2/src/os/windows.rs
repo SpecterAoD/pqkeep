@@ -225,3 +225,24 @@ impl Protection {
     }
   }
 }
+
+// DE: Keine Rechteausweitung: eigenes Pseudohandle, vorhandene Benutzerrechte, keine Tokens.
+// EN: No privilege escalation: current-process pseudo-handle, existing rights, no token changes.
+pub fn prepare_lock_capacity(bytes: usize) -> Result<()> {
+  use windows_sys::Win32::System::Threading::{GetProcessWorkingSetSize, SetProcessWorkingSetSize};
+  use windows_sys::Win32::System::Threading::GetCurrentProcess;
+  let mut minimum = 0;
+  let mut maximum = 0;
+  // SAFETY: Current-process handle and valid, exclusive local output pointers.
+  let process = unsafe { GetCurrentProcess() };
+  if unsafe { GetProcessWorkingSetSize(process, &mut minimum, &mut maximum) } == 0 {
+    return Err(Error::last_os_error());
+  }
+  let needed = bytes.checked_add(16 * 1024 * 1024).ok_or(Error::InvalidParameter("lock capacity overflow"))?;
+  if minimum >= needed { return Ok(()); }
+  // SAFETY: Valid current-process handle and finite positive bounds, no memory pointers.
+  if unsafe { SetProcessWorkingSetSize(process, needed, maximum.max(needed)) } == 0 {
+    return Err(Error::last_os_error());
+  }
+  Ok(())
+}

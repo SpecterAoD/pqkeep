@@ -54,10 +54,10 @@ impl<D: Digest + BlockSizeUser> OutputSizeUser for SimpleHmac<D> {
 }
 
 impl<D: Digest + BlockSizeUser> FixedOutput for SimpleHmac<D> {
-    fn finalize_into(self, out: &mut Output<Self>) {
+    fn finalize_into(mut self, out: &mut Output<Self>) {
         let mut h = D::new();
         h.update(&self.opad_key);
-        h.update(self.digest.finalize());
+        h.update(core::mem::replace(&mut self.digest, D::new()).finalize());
         h.finalize_into(out);
     }
 }
@@ -66,4 +66,61 @@ impl<D: Digest + BlockSizeUser + fmt::Debug> fmt::Debug for SimpleHmac<D> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str("SimpleHmac { ... }")
     }
+}
+
+// DE: PQKeep-Ergänzung: Zustände bleiben in caller-owned, gesperrtem Speicher.
+// EN: PQKeep addition: state stays in caller-owned locked storage.
+impl<D> SimpleHmac<D>
+where
+    D: Digest + BlockSizeUser + digest::FixedOutputReset,
+{
+    /// Rekey in place; scratch must be caller-owned protected memory.
+    pub fn rekey_in_place(&mut self, key: &[u8], scratch: &mut Output<D>) {
+        use digest::typenum::Unsigned;
+        self.digest = D::new();
+        self.opad_key.fill(0);
+        let key = if key.len() > D::BlockSize::USIZE {
+            Digest::update(&mut self.digest, key);
+            digest::FixedOutputReset::finalize_into_reset(&mut self.digest, scratch);
+            scratch.as_slice()
+        } else {
+            key
+        };
+        self.opad_key[..key.len()].copy_from_slice(key);
+        self.opad_key.iter_mut().for_each(|b| *b ^= IPAD);
+        Digest::update(&mut self.digest, &self.opad_key);
+        self.opad_key.iter_mut().for_each(|b| *b ^= OPAD ^ IPAD);
+    }
+
+    /// Finalize without moving keyed state; scratch/out must be protected.
+    pub fn finalize_in_place(&mut self, scratch: &mut Output<D>, out: &mut Output<D>) {
+        digest::FixedOutputReset::finalize_into_reset(&mut self.digest, scratch);
+        Digest::update(&mut self.digest, &self.opad_key);
+        Digest::update(&mut self.digest, &*scratch);
+        digest::FixedOutputReset::finalize_into_reset(&mut self.digest, out);
+    }
+}
+
+#[cfg(feature = "zeroize")]
+impl<D: Digest + BlockSizeUser> Drop for SimpleHmac<D> {
+    fn drop(&mut self) {
+        use digest::zeroize::Zeroize;
+        self.opad_key.zeroize();
+    }
+}
+
+#[cfg(feature = "zeroize")]
+impl<D: Digest + BlockSizeUser + digest::zeroize::ZeroizeOnDrop> digest::zeroize::Zeroize
+    for SimpleHmac<D>
+{
+    fn zeroize(&mut self) {
+        self.digest = D::new();
+        self.opad_key.zeroize();
+    }
+}
+
+#[cfg(feature = "zeroize")]
+impl<D: Digest + BlockSizeUser + digest::zeroize::ZeroizeOnDrop> digest::zeroize::ZeroizeOnDrop
+    for SimpleHmac<D>
+{
 }

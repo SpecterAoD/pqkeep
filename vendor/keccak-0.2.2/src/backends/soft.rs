@@ -55,6 +55,16 @@ impl_lanesize!(u64, F1600_ROUNDS);
 /// # Panics
 /// If the `ROUNDS` is greater than `L::KECCAK_F_ROUND_COUNT`.
 pub(crate) fn keccak_p<L: LaneSize, const ROUNDS: usize>(state: &mut [L; PLEN]) {
+    let mut scratch = [L::default(); 5];
+    keccak_p_with_scratch::<L, ROUNDS>(state, &mut scratch);
+}
+
+// DE: Bestehende Permutationsschleifen teilen, Caller leiht alle fünf Scratch-Lanes.
+// EN: Share the existing permutation loops with five caller-borrowed scratch lanes.
+pub(crate) fn keccak_p_with_scratch<L: LaneSize, const ROUNDS: usize>(
+    state: &mut [L; PLEN],
+    array: &mut [L; 5],
+) {
     const { assert!(ROUNDS <= L::RC.len()) };
 
     // https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.202.pdf#page=25
@@ -66,7 +76,7 @@ pub(crate) fn keccak_p<L: LaneSize, const ROUNDS: usize>(state: &mut [L; PLEN]) 
     // Not unrolling this loop results in a much smaller function, plus
     // it positively influences performance due to the smaller load on I-cache
     for rc in round_consts {
-        let mut array = [L::default(); 5];
+        array.fill(L::default());
 
         // Theta
         for x in 0..5 {

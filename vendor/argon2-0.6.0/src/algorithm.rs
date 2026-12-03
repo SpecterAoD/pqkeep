@@ -77,11 +77,6 @@ impl Algorithm {
             Algorithm::Argon2id => ARGON2ID_IDENT,
         }
     }
-
-    /// Serialize primitive type as little endian bytes
-    pub(crate) const fn to_le_bytes(self) -> [u8; 4] {
-        (self as u32).to_le_bytes()
-    }
 }
 
 impl AsRef<str> for Algorithm {

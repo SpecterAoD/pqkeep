@@ -83,9 +83,15 @@
 //! # }
 
 pub use aead::{self, AeadCore, AeadInOut, Error, Key, KeyInit, KeySizeUser};
+#[cfg(feature = "protected-workspace")]
+extern crate std;
 
 #[cfg(feature = "aes")]
 pub use aes;
+#[cfg(feature = "protected-workspace")]
+mod protected;
+#[cfg(feature = "protected-workspace")]
+pub use protected::ProtectedAes256Gcm;
 
 use aead::{TagPosition, inout::InOutBuf};
 

@@ -131,6 +131,8 @@ pub use cipher;
 pub mod hazmat;
 
 mod backends;
+#[cfg(feature = "protected-workspace")]
+pub use backends::soft::fixslice::protected::{ProtectedAes256, InvalidBlockGeometry};
 
 use cipher::{
     AlgorithmName, BlockCipherDecClosure, BlockCipherDecrypt, BlockCipherEncClosure,

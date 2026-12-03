@@ -18,13 +18,6 @@ pub enum Version {
     V0x13 = 0x13,
 }
 
-impl Version {
-    /// Serialize version as little endian bytes
-    pub(crate) const fn to_le_bytes(self) -> [u8; 4] {
-        (self as u32).to_le_bytes()
-    }
-}
-
 impl From<Version> for u32 {
     fn from(version: Version) -> u32 {
         version as u32

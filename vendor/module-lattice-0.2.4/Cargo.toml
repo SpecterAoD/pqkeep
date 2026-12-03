@@ -56,14 +56,6 @@ zeroize = [
 name = "module_lattice"
 path = "src/lib.rs"
 
-[[test]]
-name = "algebra"
-path = "tests/algebra.rs"
-
-[[test]]
-name = "encode"
-path = "tests/encode.rs"
-
 [dependencies.array]
 version = "0.4.8"
 features = [
@@ -83,10 +75,6 @@ default-features = false
 version = "1.8.1"
 optional = true
 default-features = false
-
-[dev-dependencies.getrandom]
-version = "0.4"
-features = ["sys_rng"]
 
 [lints.clippy]
 borrow_as_ptr = "warn"

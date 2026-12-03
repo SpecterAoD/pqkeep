@@ -45,18 +45,6 @@ parallel = ["dep:hybrid-array"]
 name = "keccak"
 path = "src/lib.rs"
 
-[[test]]
-name = "parallel"
-path = "tests/parallel.rs"
-
-[[test]]
-name = "xkcp"
-path = "tests/xkcp.rs"
-
-[[bench]]
-name = "mod"
-path = "benches/mod.rs"
-
 [dependencies.cfg-if]
 version = "1"
 

@@ -91,7 +91,7 @@ impl<const RATE: usize> SpongeCursor<RATE> {
     pub fn absorb_u64_le<const N: usize>(
         &mut self,
         state: &mut [u64; N],
-        sponge: fn(&mut [u64; N]),
+        mut sponge: impl FnMut(&mut [u64; N]),
         mut data: &[u8],
     ) {
         const {
@@ -143,7 +143,7 @@ impl<const RATE: usize> SpongeCursor<RATE> {
     pub fn squeeze_read_u64_le<const N: usize>(
         &mut self,
         state: &mut [u64; N],
-        sponge: fn(&mut [u64; N]),
+        sponge: impl FnMut(&mut [u64; N]),
         buf: &mut [u8],
     ) {
         self.squeeze_inner_u64_le(
@@ -163,7 +163,7 @@ impl<const RATE: usize> SpongeCursor<RATE> {
     pub fn squeeze_xor_u64_le<const N: usize>(
         &mut self,
         state: &mut [u64; N],
-        sponge: fn(&mut [u64; N]),
+        sponge: impl FnMut(&mut [u64; N]),
         buf: &mut [u8],
     ) {
         self.squeeze_inner_u64_le(
@@ -180,7 +180,7 @@ impl<const RATE: usize> SpongeCursor<RATE> {
     fn squeeze_inner_u64_le<const N: usize>(
         &mut self,
         state: &mut [u64; N],
-        sponge: fn(&mut [u64; N]),
+        mut sponge: impl FnMut(&mut [u64; N]),
         mut buf: &mut [u8],
         process_partial: fn(&[u64; N], usize, &mut [u8]),
         process_full: fn(&[u64; N], &mut [u8; RATE]),

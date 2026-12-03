@@ -7,9 +7,6 @@ pub mod connect_info;
 pub mod path;
 pub mod rejection;
 
-#[cfg(feature = "ws")]
-pub mod ws;
-
 pub(crate) mod nested_path;
 #[cfg(feature = "original-uri")]
 mod original_uri;
@@ -74,10 +71,6 @@ pub use self::query::Query;
 #[cfg(feature = "original-uri")]
 #[doc(inline)]
 pub use self::original_uri::OriginalUri;
-
-#[cfg(feature = "ws")]
-#[doc(inline)]
-pub use self::ws::WebSocketUpgrade;
 
 // this is duplicated in `axum-extra/src/extract/form.rs`
 pub(super) fn has_content_type(headers: &HeaderMap, expected_content_type: &mime::Mime) -> bool {

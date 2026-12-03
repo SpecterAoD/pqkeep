@@ -89,10 +89,22 @@ where
 /// FIPS 203: Algorithm 4 `ByteEncode_d`.
 /// FIPS 204: Algorithm 16 `SimpleBitPack`.
 pub fn byte_encode<F: Field, D: EncodingSize>(vals: &DecodedValue<F>) -> EncodedPolynomial<D> {
+    let mut bytes = EncodedPolynomial::<D>::default();
+    byte_encode_into::<F, D>(vals, &mut bytes);
+    bytes
+}
+
+/// DE: Kodiert direkt in bestehende Caller-Ausgabe; kein privates Ausgabe-Array.
+/// EN: Encode directly into existing caller storage, without a private output array.
+pub fn byte_encode_into<F: Field, D: EncodingSize>(
+    vals: &DecodedValue<F>,
+    bytes: &mut EncodedPolynomial<D>,
+) {
     let val_step = D::ValueStep::USIZE;
     let byte_step = D::ByteStep::USIZE;
-
-    let mut bytes = EncodedPolynomial::<D>::default();
+    // DE: Dieselbe öffentliche Geometriegrenze wie das bisherige 16-Byte-Slice.
+    // EN: Preserve the public geometry bound of the former 16-byte conversion slice.
+    assert!(byte_step <= 16);
 
     let vc = vals.chunks(val_step);
     let bc = bytes.chunks_mut(byte_step);
@@ -103,29 +115,38 @@ pub fn byte_encode<F: Field, D: EncodingSize>(vals: &DecodedValue<F>) -> Encoded
             x |= vj << (D::USIZE * j);
         }
 
-        let xb = x.to_le_bytes();
-        b.copy_from_slice(&xb[..byte_step]);
+        for (j, byte) in b.iter_mut().enumerate() {
+            *byte = <u8 as Truncate<u128>>::truncate(x >> (8 * j));
+        }
     }
-
-    bytes
 }
 
 /// FIPS 203: Algorithm 5 `ByteDecode_d(F)`
 /// FIPS 204: Algorithm 18 `SimpleBitUnpack`
 pub fn byte_decode<F: Field, D: EncodingSize>(bytes: &EncodedPolynomial<D>) -> DecodedValue<F> {
+    let mut vals = DecodedValue::default();
+    byte_decode_into::<F, D>(bytes, &mut vals);
+    vals
+}
+
+/// DE: Dekodiert direkt ins Caller-Ziel; keine private Polynom-Rückgabe.
+/// EN: Decode directly into caller storage, without returning a private polynomial.
+pub fn byte_decode_into<F: Field, D: EncodingSize>(
+    bytes: &EncodedPolynomial<D>,
+    vals: &mut DecodedValue<F>,
+) {
     let val_step = D::ValueStep::USIZE;
     let byte_step = D::ByteStep::USIZE;
     let mask = (F::Int::one() << D::USIZE) - F::Int::one();
-
-    let mut vals = DecodedValue::default();
+    assert!(byte_step <= 16);
 
     let vc = vals.chunks_mut(val_step);
     let bc = bytes.chunks(byte_step);
     for (v, b) in vc.zip(bc) {
-        let mut xb = [0u8; 16];
-        xb[..byte_step].copy_from_slice(b);
-
-        let x = u128::from_le_bytes(xb);
+        let mut x = 0u128;
+        for (j, byte) in b.iter().enumerate() {
+            x |= u128::from(*byte) << (8 * j);
+        }
         for (j, vj) in v.iter_mut().enumerate() {
             let val = F::Int::truncate(x >> (D::USIZE * j));
             vj.0 = val & mask;
@@ -138,8 +159,6 @@ pub fn byte_decode<F: Field, D: EncodingSize>(bytes: &EncodedPolynomial<D>) -> D
             }
         }
     }
-
-    vals
 }
 
 /// Encoding trait.

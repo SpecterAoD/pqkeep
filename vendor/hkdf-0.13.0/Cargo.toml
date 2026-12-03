@@ -62,6 +62,7 @@ path = "benches/mod.rs"
 
 [dependencies.hmac]
 version = "0.13"
+path = "../hmac-0.13.0"
 
 [dependencies.kdf]
 version = "0.1"

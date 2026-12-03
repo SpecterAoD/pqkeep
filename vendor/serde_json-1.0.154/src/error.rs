@@ -313,6 +313,14 @@ pub(crate) enum ErrorCode {
 impl Error {
     #[cold]
     pub(crate) fn syntax(code: ErrorCode, line: usize, column: usize) -> Self {
+        // DE: Private Position vor Heap-Speicherung verwerfen, nicht danach löschen.
+        // EN: Discard private positions before heap retention, not after allocation.
+        #[cfg(feature = "std")]
+        let (line, column) = if crate::de::private_errors_active() {
+            (0, 0)
+        } else {
+            (line, column)
+        };
         Error {
             err: Box::new(ErrorImpl { code, line, column }),
         }
@@ -338,6 +346,12 @@ impl Error {
     where
         F: FnOnce(ErrorCode) -> Error,
     {
+        // DE: Den positionsberechnenden Callback im privaten Scope nie ausführen.
+        // EN: Never invoke the position-producing closure in the private scope.
+        #[cfg(feature = "std")]
+        if crate::de::private_errors_active() {
+            return self;
+        }
         if self.err.line == 0 {
             f(self.err.code)
         } else {
@@ -433,6 +447,12 @@ impl Debug for Error {
 impl de::Error for Error {
     #[cold]
     fn custom<T: Display>(msg: T) -> Error {
+        // DE: Vor Display/Allokation prüfen; nachträgliches Redigieren wäre zu spät.
+        // EN: Check before Display/allocation; redacting the finished String is too late.
+        #[cfg(feature = "std")]
+        if crate::de::private_errors_active() {
+            return make_error("invalid protected JSON value".into());
+        }
         make_error(msg.to_string())
     }
 

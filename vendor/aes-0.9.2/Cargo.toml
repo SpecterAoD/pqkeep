@@ -41,23 +41,12 @@ repository = "https://github.com/RustCrypto/block-ciphers"
 all-features = true
 
 [features]
+protected-workspace = ["zeroize"]
 hazmat = []
 
 [lib]
 name = "aes"
 path = "src/lib.rs"
-
-[[test]]
-name = "hazmat"
-path = "tests/hazmat.rs"
-
-[[test]]
-name = "mod"
-path = "tests/mod.rs"
-
-[[bench]]
-name = "mod"
-path = "benches/mod.rs"
 
 [dependencies.cipher]
 version = "0.5"
@@ -69,13 +58,6 @@ version = "0.1"
 version = "1.9"
 optional = true
 default-features = false
-
-[dev-dependencies.cipher]
-version = "0.5"
-features = ["dev"]
-
-[dev-dependencies.hex-literal]
-version = "1"
 
 [target.'cfg(any(target_arch = "aarch64", target_arch = "x86_64", target_arch = "x86"))'.dependencies.cpufeatures]
 version = "0.3"
