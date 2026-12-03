@@ -62,9 +62,21 @@ fn short_windows_read_is_an_error_and_wipes_partial_data() {
     let mut buf = [0u8; 16];
     let result = checked_read(&mut buf, |chunk| {
         chunk[..8].fill(0x91);
-        (true, 8)
+        Ok(8)
     });
-    assert!(result.is_err(), "short read must fail");
+    assert_eq!(result.unwrap_err().kind(), io::ErrorKind::UnexpectedEof);
+    assert_eq!(buf, [0; 16]);
+}
+
+#[test]
+fn failed_windows_read_keeps_os_error_and_wipes_partial_data() {
+    let mut buf = [0u8; 16];
+    let error = io::Error::from_raw_os_error(5);
+    let result = checked_read(&mut buf, |chunk| {
+        chunk[..8].fill(0x91);
+        Err(error)
+    });
+    assert_eq!(result.unwrap_err().raw_os_error(), Some(5));
     assert_eq!(buf, [0; 16]);
 }
 
@@ -81,6 +93,32 @@ fn missing_page_flags_are_an_error() {
         |_, _, _| Ok(Vec::new()),
     );
     assert!(result.is_err(), "incomplete classification must fail");
+    assert!(scan.buf.iter().all(|byte| *byte == 0));
+}
+
+#[test]
+fn failed_next_region_clears_the_previous_overlap() {
+    let mut scan = scanner(&[0x91; 16]);
+    scan.region_with(
+        PAGE,
+        1,
+        |_, buf| {
+            buf.fill(0x91);
+            Ok(())
+        },
+        |_, _, pages| Ok(vec![false; pages]),
+    )
+    .unwrap();
+    assert_ne!(scan.tail.len(), 0);
+    let result = scan.region_with(
+        2 * PAGE,
+        1,
+        |_, _| Err(io::Error::other("later read failed")),
+        |_, _, pages| Ok(vec![false; pages]),
+    );
+    assert!(result.is_err());
+    assert_eq!(scan.tail.len(), 0);
+    assert_eq!(scan.tail_end, 0);
     assert!(scan.buf.iter().all(|byte| *byte == 0));
 }
 

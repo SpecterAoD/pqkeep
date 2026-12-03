@@ -129,9 +129,8 @@ pub fn scan(needles: &[&[u8]]) -> Vec<Hits> {
 /// EN: Injectable read seam; any missing byte invalidates the entire measurement.
 #[cfg(target_os = "linux")]
 struct Window<'a> {
-    carry: usize,
-    previous: Option<&'a Region>,
-    region: &'a Region,
+    start: u64,
+    regions: &'a [Region],
     here: u64,
 }
 
@@ -148,23 +147,26 @@ fn classify_matches(
             if !matches(&buf[at..at + needle.len()], needle) {
                 continue;
             }
-            let first = if at < window.carry {
-                window.previous.unwrap_or(window.region)
-            } else {
-                window.region
-            };
-            let last = if at + needle.len() <= window.carry {
-                first
-            } else {
-                window.region
-            };
-            let first_stack =
+            let start = window.start + at as u64;
+            let end = start + needle.len() as u64;
+            let mut covered = window
+                .regions
+                .iter()
+                .filter(|r| r.start < end && start < r.end);
+            let first = covered
+                .next()
+                .expect("matched bytes must belong to a region");
+            let mut stack =
                 first.name == "[stack]" || (first.start <= window.here && window.here < first.end);
-            let last_stack =
-                last.name == "[stack]" || (last.start <= window.here && window.here < last.end);
-            if first_stack || last_stack {
+            let mut locked = first.locked_kb > 0;
+            for region in covered {
+                stack |= region.name == "[stack]"
+                    || (region.start <= window.here && window.here < region.end);
+                locked &= region.locked_kb > 0;
+            }
+            if stack {
                 hits.stack += 1;
-            } else if first.locked_kb > 0 && last.locked_kb > 0 {
+            } else if locked {
                 hits.locked += 1;
             } else {
                 hits.open += 1;
@@ -248,9 +250,8 @@ pub(crate) fn scan_regions(
                 &buf[..available],
                 count_until,
                 &Window {
-                    carry,
-                    previous,
-                    region: r,
+                    start: r.start + off as u64 - carry as u64,
+                    regions,
                     here,
                 },
             );

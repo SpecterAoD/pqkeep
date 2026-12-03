@@ -67,11 +67,30 @@ fn adjacent_regions_preserve_cross_boundary_match_and_lock_state() {
 fn separated_regions_do_not_form_a_match() {
     let data = std::array::from_fn::<_, 64, _>(|i| i as u8);
     let regions = [region(0, 32, 0), region(40, 64, 0)];
-    let pattern = inverted(&data[24..40]);
+    let joined = data[24..32]
+        .iter()
+        .chain(&data[40..48])
+        .copied()
+        .collect::<Vec<_>>();
+    let pattern = inverted(&joined);
     let hits = scan_regions(&regions, &[&pattern], |at, buf| {
         buf.copy_from_slice(&data[at as usize..at as usize + buf.len()]);
         Ok(())
     })
     .unwrap();
     assert_eq!(hits[0].open, 0);
+}
+
+#[test]
+fn match_across_three_regions_keeps_its_open_start() {
+    let data = std::array::from_fn::<_, 24, _>(|i| i as u8);
+    let regions = [region(0, 8, 0), region(8, 16, 4), region(16, 24, 4)];
+    let pattern = inverted(&data[7..17]);
+    let hits = scan_regions(&regions, &[&pattern], |at, buf| {
+        buf.copy_from_slice(&data[at as usize..at as usize + buf.len()]);
+        Ok(())
+    })
+    .unwrap();
+    assert_eq!(hits[0].open, 1);
+    assert_eq!(hits[0].locked, 0);
 }

@@ -36,6 +36,13 @@ impl Drop for Scanner {
 }
 
 impl Scanner {
+    pub(super) fn clear_tail(&mut self) {
+        wipe(&mut self.tail);
+        self.tail.clear();
+        self.tail_end = 0;
+        self.tail_locked = false;
+    }
+
     pub(super) fn region(&mut self, base: usize, pages: usize) -> io::Result<()> {
         self.region_with(base, pages, read_own, locked_flags)
     }
@@ -46,6 +53,20 @@ impl Scanner {
         pages: usize,
         mut read: impl FnMut(usize, &mut [u8]) -> io::Result<()>,
         mut flags_for: impl FnMut(usize, usize, usize) -> io::Result<Vec<bool>>,
+    ) -> io::Result<()> {
+        let result = self.region_with_inner(base, pages, &mut read, &mut flags_for);
+        if result.is_err() {
+            self.clear_tail();
+        }
+        result
+    }
+
+    fn region_with_inner(
+        &mut self,
+        base: usize,
+        pages: usize,
+        read: &mut impl FnMut(usize, &mut [u8]) -> io::Result<()>,
+        flags_for: &mut impl FnMut(usize, usize, usize) -> io::Result<Vec<bool>>,
     ) -> io::Result<()> {
         let overlap = self
             .needles
@@ -83,7 +104,7 @@ impl Scanner {
             done += batch;
         }
         if pages > 0 && overlap > 0 {
-            self.save_tail(base, pages, overlap, &mut read, &mut flags_for)?;
+            self.save_tail(base, pages, overlap, read, flags_for)?;
         }
         Ok(())
     }

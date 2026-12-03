@@ -72,13 +72,23 @@ fn locked_flags(base: usize, first: usize, pages: usize) -> io::Result<Vec<bool>
         .collect()
 }
 
-/// DE: Liest über das Betriebssystem in `buf`; liefert die Zahl gelesener Bytes (auch bei Teilerfolg).
-/// EN: Reads through the operating system into `buf`; returns the number of bytes read (also on partial success).
-fn checked_read(buf: &mut [u8], read: impl FnOnce(&mut [u8]) -> (bool, usize)) -> io::Result<()> {
-    let (ok, got) = read(buf);
-    if !ok || got != buf.len() {
+/// DE: Liest genau `buf.len()` Bytes; Fehler und Teillesen machen die Messung ungültig.
+/// EN: Reads exactly `buf.len()` bytes; errors and short reads invalidate the measurement.
+fn checked_read(
+    buf: &mut [u8],
+    read: impl FnOnce(&mut [u8]) -> io::Result<usize>,
+) -> io::Result<()> {
+    let result = read(buf);
+    let incomplete = !matches!(&result, Ok(got) if *got == buf.len());
+    if incomplete {
         wipe(buf);
-        return Err(io::Error::other("incomplete process-memory read"));
+    }
+    let got = result?;
+    if got != buf.len() {
+        return Err(io::Error::new(
+            io::ErrorKind::UnexpectedEof,
+            format!("incomplete process-memory read: {got}/{} bytes", buf.len()),
+        ));
     }
     Ok(())
 }
@@ -96,7 +106,11 @@ fn read_own(addr: usize, buf: &mut [u8]) -> io::Result<()> {
                 &raw mut got,
             )
         };
-        (ok != 0, got)
+        if ok == 0 {
+            Err(io::Error::last_os_error())
+        } else {
+            Ok(got)
+        }
     })
 }
 
@@ -227,8 +241,7 @@ impl StackProbe {
     /// # Errors
     /// Returns an error if a stack region cannot be queried, read completely, or classified.
     pub fn count(&mut self, inverted: &[u8]) -> io::Result<usize> {
-        wipe(&mut self.scanner.tail);
-        self.scanner.tail.clear();
+        self.scanner.clear_tail();
         self.scanner.needles = vec![inverted.to_vec()];
         // DE: Puffer an die Musterlänge anpassen (Überlappung). EN: Size the buffer to the pattern length (overlap).
         let need = BATCH_PAGES * PAGE + inverted.len();
@@ -236,32 +249,35 @@ impl StackProbe {
             self.scanner.buf.resize(need, 0);
         }
         self.scanner.hits = vec![Hits::default()];
-        let mut addr = self.low;
-        while addr < self.high {
-            let info = query_at(addr)?;
-            let (base, size) = (info.BaseAddress as usize, info.RegionSize);
-            let next = base
-                .checked_add(size)
-                .ok_or_else(|| io::Error::other("incomplete stack scan: address overflow"))?;
-            if next <= addr {
-                return Err(io::Error::other(
-                    "incomplete stack scan: VirtualQuery made no progress",
-                ));
+        let result = (|| {
+            let mut addr = self.low;
+            while addr < self.high {
+                let info = query_at(addr)?;
+                let (base, size) = (info.BaseAddress as usize, info.RegionSize);
+                let next = base
+                    .checked_add(size)
+                    .ok_or_else(|| io::Error::other("incomplete stack scan: address overflow"))?;
+                if next <= addr {
+                    return Err(io::Error::other(
+                        "incomplete stack scan: VirtualQuery made no progress",
+                    ));
+                }
+                let end = next.min(self.high);
+                addr = next;
+                let usable = info.State == MEM_COMMIT
+                    && info.Protect & (PAGE_READWRITE | PAGE_WRITECOPY) != 0
+                    && info.Protect & (PAGE_GUARD | PAGE_NOACCESS) == 0;
+                if usable {
+                    let from = base.max(self.low).div_ceil(PAGE) * PAGE;
+                    self.scanner
+                        .region(from, (end.saturating_sub(from)) / PAGE)?;
+                }
             }
-            let end = next.min(self.high);
-            addr = next;
-            let usable = info.State == MEM_COMMIT
-                && info.Protect & (PAGE_READWRITE | PAGE_WRITECOPY) != 0
-                && info.Protect & (PAGE_GUARD | PAGE_NOACCESS) == 0;
-            if usable {
-                let from = base.max(self.low).div_ceil(PAGE) * PAGE;
-                self.scanner
-                    .region(from, (end.saturating_sub(from)) / PAGE)?;
-            }
-        }
+            Ok(())
+        })();
         self.scanner.needles.clear();
-        wipe(&mut self.scanner.tail);
-        self.scanner.tail.clear();
+        self.scanner.clear_tail();
+        result?;
         let hit = self
             .scanner
             .hits
