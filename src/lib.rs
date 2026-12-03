@@ -27,7 +27,7 @@ pub use error::{Error, Result};
 //     `System` weiter. Wer das Feature abschaltet, muss `SecretAlloc` selbst setzen, sonst `Error::AllocatorMissing`.
 // EN: The locked heap region for AEAD (#386) needs this global allocator; outside a region it forwards to `System`.
 //     Whoever disables the feature must install `SecretAlloc` themselves, otherwise `Error::AllocatorMissing`.
-#[cfg(feature = "secret-alloc")]
+#[cfg(all(feature = "secret-alloc", any(target_os = "linux", windows)))]
 #[global_allocator]
 static ALLOCATOR: pqkeep_platform::secret_heap::SecretAlloc =
     pqkeep_platform::secret_heap::SecretAlloc;

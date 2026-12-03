@@ -107,7 +107,8 @@ The test fills every register with its own pattern, reads them back as the posit
 `secret_heap::scope(size_kib, f)` (feature `secret-heap`) serves all allocations of the calling thread from its own region
 while `f` runs: `mmap`/`VirtualAlloc`, locked against swapping, excluded from dumps (Linux), empty in a forked child (Linux),
 created per call and overwritten completely afterwards. The program installs the allocator itself
-(`#[global_allocator] static A: SecretAlloc = SecretAlloc;`); the library never does. The return value must be pointer-free
+(`#[global_allocator] static A: SecretAlloc = SecretAlloc;`); `pqkeep-platform` never does. The `pqkeep` crate does it with its
+default feature `secret-alloc`, see [Allocator requirement](#allocator-requirement). The return value must be pointer-free
 (`Plain`: numbers, arrays, tuples; `Vec`, `Box`, references and raw pointers are rejected at compile time, checked by
 `compile_fail` doctests). A panic in `f` is re-raised with a fixed message after the payload was dropped inside the region.
 Fail-closed: a full region returns null (infallible allocations abort the process, `try_reserve` reports the error), without `SecretAlloc` as
@@ -132,9 +133,11 @@ The AES-256-GCM key schedule (`aead::cipher`), encryption (`aead::seal_locked`, 
 decryption (`aead::open`, `Stream::open`) run in `hardened::run(Kind::Aead, …)`. The cipher state (`SecretState`) and the
 plaintext buffer (`SecretBytes`) are locked before the call; inside, only the computation runs, and only a success flag and
 the tag (pointer-free) come back. A failed setup is an error, never an unprotected run: `Error::AllocatorMissing` without
-`SecretAlloc`, otherwise `Error::MemoryLock`. Each call locks a fresh 64 KiB stack and a 64 KiB heap region in addition.
+`SecretAlloc`, otherwise `Error::MemoryLock`. Each call additionally locks a fresh 64 KiB heap region and runs on a 64 KiB secret stack; on Linux the
+wiped stack stays locked per thread for reuse, so every thread that has used AEAD keeps 64 KiB of the lock budget.
 Calls must not be nested: on Windows a `hardened::run` inside another one (or inside `secret_stack::run`) fails because the
 thread already is a fiber (`Error::MemoryLock`); later chains therefore must not wrap AEAD in a hardened run of their own.
+Targets other than Linux and Windows have no entry point; there AEAD runs directly as before #386.
 The vendored AES/GCM patches stay until step 4 removes them one by one; `tests/memory_residue_aead_stack.rs` must stay
 green then.
 

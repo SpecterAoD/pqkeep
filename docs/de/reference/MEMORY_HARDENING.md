@@ -166,7 +166,8 @@ eigenen Gerät.
 `secret_heap::scope(size_kib, f)` (Feature `secret-heap`) bedient alle Zuweisungen des aufrufenden Threads aus einem eigenen
 Bereich, solange `f` läuft: `mmap`/`VirtualAlloc`, gegen Auslagerung gesperrt, aus Speicherabzügen ausgenommen (Linux), im
 Kindprozess nach `fork` leer (Linux), je Aufruf angelegt und danach vollständig überschrieben. Das Programm setzt den
-Allokator selbst (`#[global_allocator] static A: SecretAlloc = SecretAlloc;`); die Bibliothek tut das nie. Der Rückgabewert
+Allokator selbst (`#[global_allocator] static A: SecretAlloc = SecretAlloc;`); `pqkeep-platform` tut das nie. Das Crate `pqkeep`
+tut es mit seinem Standard-Feature `secret-alloc`, siehe [Pflicht zum Allokator](#pflicht-zum-allokator). Der Rückgabewert
 muss zeigerfrei sein (`Plain`: Zahlen, Felder, Tupel; `Vec`, `Box`, Referenzen und Rohzeiger werden zur Übersetzungszeit
 abgelehnt, geprüft durch `compile_fail`-Doctests). Ein Panic in `f` wird mit fester Meldung weitergereicht, nachdem die
 Nutzlast im Bereich verworfen wurde. Fail-closed: Ein voller Bereich liefert null (infallible Zuweisungen brechen den Prozess ab, `try_reserve` meldet den Fehler), ohne
@@ -193,10 +194,11 @@ Schlüsselaufbau (`aead::cipher`), Verschlüsseln (`aead::seal_locked`, vom Stre
 Entschlüsseln (`aead::open`, `Stream::open`) von AES-256-GCM laufen in `hardened::run(Kind::Aead, …)`. Chiffrierzustand
 (`SecretState`) und Klartextpuffer (`SecretBytes`) sind vor dem Aufruf gesperrt; innen läuft nur die Rechnung, zurück kommen
 nur ein Erfolgsflag und der Tag (zeigerfrei). Scheitert die Bereitstellung, ist das ein Fehler, nie ein ungeschützter Lauf:
-`Error::AllocatorMissing` ohne `SecretAlloc`, sonst `Error::MemoryLock`. Jeder Aufruf sperrt zusätzlich je 64 KiB Stack und
-Heap-Bereich. Aufrufe dürfen nicht verschachtelt werden: Unter Windows scheitert ein `hardened::run` in einem anderen (oder in
+`Error::AllocatorMissing` ohne `SecretAlloc`, sonst `Error::MemoryLock`. Jeder Aufruf sperrt zusätzlich einen frischen
+Heap-Bereich von 64 KiB und läuft auf einem Geheimstack von 64 KiB; unter Linux bleibt der gelöschte Stack je Thread zur
+Wiederverwendung gesperrt, jeder Thread, der AEAD genutzt hat, belegt also 64 KiB des Sperrbudgets. Aufrufe dürfen nicht verschachtelt werden: Unter Windows scheitert ein `hardened::run` in einem anderen (oder in
 `secret_stack::run`), weil der Thread schon ein Fiber ist (`Error::MemoryLock`); spätere Ketten dürfen AEAD deshalb nicht in
-einen eigenen gehärteten Lauf einschließen. Die mitgelieferten AES/GCM-Patches bleiben, bis Schritt 4 sie einzeln entfernt; `tests/memory_residue_aead_stack.rs`
+einen eigenen gehärteten Lauf einschließen. Andere Zielsysteme als Linux und Windows haben keinen Eintrittspunkt; dort läuft AEAD direkt wie vor #386. Die mitgelieferten AES/GCM-Patches bleiben, bis Schritt 4 sie einzeln entfernt; `tests/memory_residue_aead_stack.rs`
 muss dann grün bleiben.
 
 ### Pflicht zum Allokator
