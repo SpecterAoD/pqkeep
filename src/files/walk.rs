@@ -1,0 +1,241 @@
+//! DE: Einlesen der Quelle: Einzeldatei oder Ordner (rekursiv, sortiert und damit
+//! reproduzierbar). Symlinks werden nie verfolgt. Symlinks, Geräte/Pipes, Namen
+//! ohne gültiges UTF-8 und nicht portable Namen werden übersprungen und gemeldet.
+//!
+//! EN: Reading the source: single file or directory (recursive, sorted and thus
+//! reproducible). Symlinks are never followed. Symlinks, devices/pipes, names
+//! without valid UTF-8 and non-portable names are skipped and reported.
+
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use super::paths::{self, MAX_ENTRIES};
+use super::source_open::{entry_identity, identity, list_dir};
+use crate::fs_identity::Identity;
+use crate::{Error, Result};
+
+/// DE: Grund für das Überspringen. EN: Reason for skipping.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum SkipReason {
+    /// DE: Symbolischer Link. EN: Symbolic link.
+    Symlink,
+    /// DE: Gerät, Pipe, Socket. EN: Device, pipe, socket.
+    Special,
+    /// DE: Name ist kein gültiges UTF-8. EN: Name is not valid UTF-8.
+    NonUtf8Name,
+    /// DE: Name nicht portabel (z. B. „CON“, „a:b“, zu lang/tief).
+    /// EN: Name not portable (e.g. "CON", "a:b", too long/deep).
+    InvalidName,
+}
+
+/// DE: Übersprungener Eintrag. EN: Skipped entry.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Skipped {
+    /// DE: Relativer Pfad (verlustbehaftet dargestellt). EN: Relative path (lossy).
+    pub path: String,
+    /// DE: Grund. EN: Reason.
+    pub reason: SkipReason,
+}
+
+/// DE: Art eines Quelleintrags. EN: Kind of source entry.
+pub(crate) enum SourceKind {
+    Dir,
+    File(u64),
+}
+
+/// DE: Quelleintrag mit relativem Archivpfad. EN: Source entry with relative archive path.
+pub(crate) struct SourceEntry {
+    pub rel: String,
+    pub abs: PathBuf,
+    pub kind: SourceKind,
+    /// DE: Identität beim Durchlauf (#338); `None` nur für den künstlichen Containerordner.
+    /// EN: Identity during the walk (#338); `None` only for the synthetic container directory.
+    pub id: Option<Identity>,
+}
+
+/// DE: Einzeldatei als einziger Eintrag (Name muss portabel sein).
+/// EN: Single file as the only entry (name must be portable).
+pub(crate) fn collect_file(path: &Path) -> Result<SourceEntry> {
+    let meta = fs::symlink_metadata(path)?;
+    if !meta.file_type().is_file() {
+        return Err(Error::InvalidInput { field: "source" });
+    }
+    let name = path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .ok_or(Error::InvalidInput { field: "path" })?;
+    paths::validate_only(name)?;
+    Ok(SourceEntry {
+        rel: name.to_owned(),
+        abs: path.to_path_buf(),
+        kind: SourceKind::File(meta.len()),
+        id: Some(identity(path)?),
+    })
+}
+
+/// DE: Ordner rekursiv; der Ordner selbst ist nicht Teil des Archivs.
+/// EN: Directory recursively; the directory itself is not part of the archive.
+pub(crate) fn collect_dir(root: &Path) -> Result<(Vec<SourceEntry>, Vec<Skipped>)> {
+    let (mut entries, mut skipped) = (Vec::new(), Vec::new());
+    collect_tree(root, "", &mut entries, &mut skipped)?;
+    entries.sort_by(|a, b| a.rel.cmp(&b.rel));
+    Ok((entries, skipped))
+}
+
+/// DE: Mehrere Quellen als ein Archiv (Mehrfachauswahl): Jede Quelle wird ein oberster Eintrag,
+/// Ordner samt Inhalt. Gleiche Namen (ohne Groß-/Kleinschreibung) → Abbruch; eine ausgewählte
+/// Verknüpfung wird übersprungen und gemeldet.
+/// EN: Several sources as one archive (multi-selection): each source becomes a top-level entry,
+/// directories with their content. Equal names (ignoring case) → abort; a selected symlink is
+/// skipped and reported.
+pub(crate) fn collect_many(sources: &[&Path]) -> Result<(Vec<SourceEntry>, Vec<Skipped>)> {
+    if sources.is_empty() || sources.len() as u64 > MAX_ENTRIES {
+        return Err(Error::InvalidInput { field: "source" });
+    }
+    let (mut entries, mut skipped) = (Vec::new(), Vec::new());
+    let mut names = std::collections::BTreeSet::new();
+    for src in sources {
+        let name = src
+            .file_name()
+            .and_then(|n| n.to_str())
+            .ok_or(Error::InvalidInput { field: "path" })?;
+        paths::validate_only(name)?;
+        if !names.insert(name.to_lowercase()) {
+            return Err(Error::InvalidInput { field: "duplicate" });
+        }
+        let kind = fs::symlink_metadata(src)?.file_type();
+        if kind.is_symlink() {
+            skipped.push(Skipped {
+                path: name.to_owned(),
+                reason: SkipReason::Symlink,
+            });
+        } else if kind.is_dir() {
+            entries.push(SourceEntry {
+                rel: name.to_owned(),
+                abs: src.to_path_buf(),
+                kind: SourceKind::Dir,
+                id: Some(identity(src)?),
+            });
+            collect_tree(src, &format!("{name}/"), &mut entries, &mut skipped)?;
+        } else {
+            entries.push(collect_file(src)?);
+        }
+    }
+    entries.sort_by(|a, b| a.rel.cmp(&b.rel));
+    Ok((entries, skipped))
+}
+
+/// DE: Wie [`collect_many`], aber alles unter dem obersten Ordner `root` (#315: zufälliger äußerer
+/// Name, der Containername bleibt im Archiv erhalten).
+/// EN: Like [`collect_many`], but everything below the top-level directory `root` (#315: random
+/// outer name, the container name is kept in the archive).
+pub(crate) fn collect_under(
+    sources: &[&Path],
+    root: &str,
+) -> Result<(Vec<SourceEntry>, Vec<Skipped>)> {
+    if paths::validate(root)?.len() != 1 {
+        return Err(Error::InvalidInput { field: "path" });
+    }
+    let (inner, skipped) = collect_many(sources)?;
+    let mut entries = Vec::with_capacity(inner.len() + 1);
+    entries.push(SourceEntry {
+        rel: root.to_owned(),
+        abs: PathBuf::new(),
+        kind: SourceKind::Dir,
+        id: None,
+    });
+    for mut entry in inner {
+        entry.rel = format!("{root}/{}", entry.rel);
+        paths::validate_only(&entry.rel)?;
+        entries.push(entry);
+    }
+    Ok((entries, skipped))
+}
+
+/// DE: Inhalt von `root` mit Präfix `base` anhängen. EN: Append the content of `root` with prefix `base`.
+fn collect_tree(
+    root: &Path,
+    base: &str,
+    entries: &mut Vec<SourceEntry>,
+    skipped: &mut Vec<Skipped>,
+) -> Result<()> {
+    if !fs::symlink_metadata(root)?.file_type().is_dir() {
+        return Err(Error::InvalidInput { field: "source" });
+    }
+    let mut stack = vec![(root.to_path_buf(), base.to_owned(), identity(root)?)];
+    // DE: Windows: alle besuchten Ordner bis zum Ende gesperrt halten (#338).
+    // EN: Windows: keep all visited directories locked until the end (#338).
+    let mut held = Vec::new();
+    while let Some((dir, prefix, id)) = stack.pop() {
+        let (mut children, handle) = list_dir(&dir, id)?;
+        if cfg!(windows) {
+            held.push(handle);
+        }
+        children.sort_by_key(fs::DirEntry::file_name);
+        // DE: Umgekehrt auf den Stapel, damit die Reihenfolge alphabetisch bleibt.
+        // EN: Pushed in reverse so that the order stays alphabetical.
+        let mut subdirs = Vec::new();
+        for child in children {
+            visit(&child, (&dir, &prefix), entries, skipped, &mut subdirs)?;
+            if entries.len() as u64 > MAX_ENTRIES {
+                return Err(Error::InvalidInput { field: "entries" });
+            }
+        }
+        stack.extend(subdirs.into_iter().rev());
+    }
+    Ok(())
+}
+
+fn visit(
+    child: &fs::DirEntry,
+    (dir, prefix): (&Path, &str),
+    entries: &mut Vec<SourceEntry>,
+    skipped: &mut Vec<Skipped>,
+    subdirs: &mut Vec<(PathBuf, String, Identity)>,
+) -> Result<()> {
+    let name = child.file_name();
+    let lossy = format!("{prefix}{}", name.to_string_lossy());
+    let mut skip = |reason| {
+        skipped.push(Skipped {
+            path: lossy.clone(),
+            reason,
+        });
+        Ok(())
+    };
+    let Some(name) = name.to_str() else {
+        return skip(SkipReason::NonUtf8Name);
+    };
+    let rel = format!("{prefix}{name}");
+    if paths::validate_only(&rel).is_err() {
+        return skip(SkipReason::InvalidName);
+    }
+    let file_type = child.file_type()?;
+    if file_type.is_symlink() {
+        return skip(SkipReason::Symlink);
+    }
+    // DE: Pfad aus dem Ordnerpfad (nicht aus dem Handle-Pfad der Auflistung).
+    // EN: Path from the directory path (not from the listing's handle path).
+    let abs = dir.join(name);
+    if file_type.is_dir() {
+        let (id, _) = entry_identity(child, &abs)?;
+        subdirs.push((abs.clone(), format!("{rel}/"), id));
+        entries.push(SourceEntry {
+            rel,
+            abs,
+            kind: SourceKind::Dir,
+            id: Some(id),
+        });
+    } else if file_type.is_file() {
+        let (id, size) = entry_identity(child, &abs)?;
+        entries.push(SourceEntry {
+            rel,
+            abs,
+            kind: SourceKind::File(size),
+            id: Some(id),
+        });
+    } else {
+        return skip(SkipReason::Special);
+    }
+    Ok(())
+}
