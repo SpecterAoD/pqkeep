@@ -5,6 +5,14 @@ use super::{Region, inverted, scan_regions};
 use std::io;
 
 #[test]
+fn zero_byte_process_read_is_incomplete() {
+    let file = std::fs::File::open("/dev/null").unwrap();
+    let mut buf = [0u8; 16];
+    let error = super::read_mem_exact(&file, 0, &mut buf).unwrap_err();
+    assert_eq!(error.kind(), io::ErrorKind::UnexpectedEof);
+}
+
+#[test]
 fn snapshot_is_retried_after_its_own_buffer_moves() {
     let mut reads = 0;
     let text = super::stable_snapshot(|buffer| {

@@ -116,13 +116,48 @@ fn regions() -> (Vec<Region>, String) {
 #[cfg(target_os = "linux")]
 pub fn scan(needles: &[&[u8]]) -> Vec<Hits> {
     use std::fs::File;
-    use std::os::unix::fs::FileExt;
 
     let mem = File::open("/proc/self/mem").unwrap();
     let (regions, snapshot) = regions();
-    let result = scan_regions(&regions, needles, |at, buf| mem.read_exact_at(buf, at));
+    let result = scan_regions(&regions, needles, |at, buf| read_mem_exact(&mem, at, buf));
+    let result = result.map_err(|error| {
+        std::io::Error::new(
+            error.kind(),
+            format!(
+                "{error}; smaps buffer [{:#x}..{:#x})",
+                snapshot.as_ptr() as usize,
+                snapshot.as_ptr() as usize + snapshot.capacity()
+            ),
+        )
+    });
     std::hint::black_box(&snapshot);
     result.expect("incomplete scan of own process memory")
+}
+
+#[cfg(target_os = "linux")]
+fn read_mem_exact(mem: &std::fs::File, at: u64, buf: &mut [u8]) -> std::io::Result<()> {
+    use std::os::unix::fs::FileExt;
+
+    let mut filled = 0;
+    while filled < buf.len() {
+        let address = at + filled as u64;
+        match mem.read_at(&mut buf[filled..], address) {
+            Ok(0) => {
+                return Err(std::io::Error::new(
+                    std::io::ErrorKind::UnexpectedEof,
+                    format!("short process-memory read at {address:#x}"),
+                ));
+            }
+            Ok(n) => filled += n,
+            Err(error) => {
+                return Err(std::io::Error::new(
+                    error.kind(),
+                    format!("process-memory read at {address:#x}: {error}"),
+                ));
+            }
+        }
+    }
+    Ok(())
 }
 
 /// DE: Testbare Lesenaht; jeder fehlende Bytewert macht die ganze Messung ungültig.
@@ -186,8 +221,10 @@ fn read_chunk(
         std::io::Error::new(
             error.kind(),
             format!(
-                "{} at {:#x}: {error}",
+                "{} [{:#x}..{:#x}) chunk {:#x}: {error}",
                 region.name,
+                region.start,
+                region.end,
                 region.start + off as u64
             ),
         )
