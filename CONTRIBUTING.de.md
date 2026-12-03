@@ -60,7 +60,7 @@ derselben Gliederung wie `docs/en/` und `X.<Sprache>.md` neben den Dateien im Wu
   Laufzeit.
 - Neue Abhängigkeiten begründen (Wartung, Lizenz, Advisories).
 - Entwicklungsregeln für Sicherheit (unterstützte Plattformen, gleicher Schutz unter Linux und Windows,
-  fail-closed, Funde per Test bestätigt, Behebung rot → grün, Mutationstests, Review-Regeln, Nachweis-Matrix): [`docs/de/reference/SPEC.md`](docs/de/reference/SPEC.md), Abschnitt 8a.
+  fail-closed, Funde per Test bestätigt, Code-Behebung rot → grün, Mutationstests, Review-Regeln, Nachweis-Matrix): [`docs/de/reference/SPEC.md`](docs/de/reference/SPEC.md), Abschnitt 8a.
 - Sicherheitslücken nicht öffentlich melden, siehe [`SECURITY.md`](SECURITY.de.md).
 
 ### KI-Unterstützung

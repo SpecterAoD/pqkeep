@@ -59,7 +59,7 @@ with the same layout as `docs/en/`, and `X.<language>.md` next to the root files
 - Never commit secrets, keys or encrypted container files; tests create them at runtime.
 - Justify new dependencies (maintenance, licence, advisories).
 - Security engineering rules (supported platforms, equal protection on Linux and Windows, fail-closed,
-  findings confirmed by tests, red → green fixes, mutation testing, review rules, evidence matrix): [`docs/en/reference/SPEC.md`](docs/en/reference/SPEC.md), section 8a.
+  findings confirmed by tests, red → green code fixes, mutation testing, review rules, evidence matrix): [`docs/en/reference/SPEC.md`](docs/en/reference/SPEC.md), section 8a.
 - Report vulnerabilities privately, see [`SECURITY.md`](SECURITY.md).
 
 ### AI assistance
