@@ -9,6 +9,7 @@
 
 use core::ffi::c_void;
 use core::mem::{size_of, zeroed};
+use std::io;
 use windows_sys::Win32::System::Diagnostics::Debug::ReadProcessMemory;
 use windows_sys::Win32::System::Memory::{
     MEM_COMMIT, MEMORY_BASIC_INFORMATION, PAGE_EXECUTE_READWRITE, PAGE_EXECUTE_WRITECOPY,
@@ -17,6 +18,7 @@ use windows_sys::Win32::System::Memory::{
 use windows_sys::Win32::System::ProcessStatus::{
     K32QueryWorkingSetEx, PSAPI_WORKING_SET_EX_INFORMATION,
 };
+use windows_sys::Win32::System::SystemInformation::{GetNativeSystemInfo, SYSTEM_INFO};
 use windows_sys::Win32::System::Threading::{GetCurrentProcess, GetCurrentThreadStackLimits};
 
 const PAGE: usize = 4096;
@@ -37,28 +39,15 @@ pub struct Hits {
     pub places: Vec<String>,
 }
 
-/// DE: Anfangspositionen aller Treffer, die vor `batch_len` beginnen (der Rest gehört zum nächsten Abschnitt).
-/// EN: Start offsets of all hits beginning before `batch_len` (the rest belongs to the next chunk).
-fn find_starts(chunk: &[u8], batch_len: usize, inverted: &[u8]) -> Vec<usize> {
-    if inverted.is_empty() || chunk.len() < inverted.len() {
-        return Vec::new();
-    }
-    chunk
-        .windows(inverted.len())
-        .enumerate()
-        .filter(|(at, w)| *at < batch_len && w.iter().zip(inverted).all(|(a, b)| !a == *b))
-        .map(|(at, _)| at)
-        .collect()
-}
-
-fn locked_flags(base: usize, first: usize, pages: usize) -> Vec<bool> {
+fn locked_flags(base: usize, first: usize, pages: usize) -> io::Result<Vec<bool>> {
     // SAFETY: Die Struktur besteht aus Zeigern/Ganzzahlen; Nullbytes sind ein gültiger Anfangswert.
     let zero: PSAPI_WORKING_SET_EX_INFORMATION = unsafe { zeroed() };
     let mut info = vec![zero; pages];
     for (i, item) in info.iter_mut().enumerate() {
         item.VirtualAddress = (base + (first + i) * PAGE) as *mut c_void;
     }
-    let bytes = u32::try_from(pages * size_of::<PSAPI_WORKING_SET_EX_INFORMATION>()).unwrap_or(0);
+    let bytes = u32::try_from(pages * size_of::<PSAPI_WORKING_SET_EX_INFORMATION>())
+        .map_err(|_| io::Error::other("working-set query too large"))?;
     // SAFETY: `info` hat genau `pages` initialisierte Einträge; der Aufruf schreibt nur deren Attribute.
     let ok = unsafe {
         K32QueryWorkingSetEx(
@@ -66,28 +55,49 @@ fn locked_flags(base: usize, first: usize, pages: usize) -> Vec<bool> {
             info.as_mut_ptr().cast::<c_void>(),
             bytes,
         )
-    } != 0;
+    };
+    if ok == 0 {
+        return Err(io::Error::last_os_error());
+    }
     // SAFETY: Die Union wurde vom Aufruf (oder mit Nullen) vollständig als Ganzzahl initialisiert.
     info.iter()
-        .map(|item| ok && (unsafe { item.VirtualAttributes.Flags } >> LOCKED_SHIFT) & 1 == 1)
+        .map(|item| {
+            // SAFETY: Der OS-Aufruf hat den Attributblock initialisiert.
+            let bits = unsafe { item.VirtualAttributes.Flags };
+            if bits & 1 == 0 {
+                return Err(io::Error::other("incomplete working-set classification"));
+            }
+            Ok((bits >> LOCKED_SHIFT) & 1 == 1)
+        })
         .collect()
 }
 
 /// DE: Liest über das Betriebssystem in `buf`; liefert die Zahl gelesener Bytes (auch bei Teilerfolg).
 /// EN: Reads through the operating system into `buf`; returns the number of bytes read (also on partial success).
-fn read_own(addr: usize, buf: &mut [u8]) -> usize {
-    let mut got = 0usize;
-    // SAFETY: `buf` ist ein gültiger, initialisierter Puffer der angegebenen Länge; das Betriebssystem prüft die Quelle.
-    unsafe {
-        ReadProcessMemory(
-            GetCurrentProcess(),
-            addr as *const c_void,
-            buf.as_mut_ptr().cast::<c_void>(),
-            buf.len(),
-            &raw mut got,
-        );
+fn checked_read(buf: &mut [u8], read: impl FnOnce(&mut [u8]) -> (bool, usize)) -> io::Result<()> {
+    let (ok, got) = read(buf);
+    if !ok || got != buf.len() {
+        wipe(buf);
+        return Err(io::Error::other("incomplete process-memory read"));
     }
-    got.min(buf.len())
+    Ok(())
+}
+
+fn read_own(addr: usize, buf: &mut [u8]) -> io::Result<()> {
+    checked_read(buf, |chunk| {
+        let mut got = 0usize;
+        // SAFETY: `chunk` ist ein gültiger, initialisierter Puffer; das Betriebssystem prüft die Quelle.
+        let ok = unsafe {
+            ReadProcessMemory(
+                GetCurrentProcess(),
+                addr as *const c_void,
+                chunk.as_mut_ptr().cast::<c_void>(),
+                chunk.len(),
+                &raw mut got,
+            )
+        };
+        (ok != 0, got)
+    })
 }
 
 fn wipe(buf: &mut [u8]) {
@@ -98,59 +108,46 @@ fn wipe(buf: &mut [u8]) {
     core::sync::atomic::compiler_fence(core::sync::atomic::Ordering::SeqCst);
 }
 
-struct Scanner {
-    needles: Vec<Vec<u8>>,
-    stack: (usize, usize),
-    buf: Vec<u8>,
-    hits: Vec<Hits>,
+#[path = "residue_scan_regions.rs"]
+mod regions;
+use regions::Scanner;
+#[cfg(test)]
+use regions::find_starts;
+
+fn query_with(
+    addr: usize,
+    query: impl FnOnce(usize, &mut MEMORY_BASIC_INFORMATION) -> usize,
+) -> io::Result<MEMORY_BASIC_INFORMATION> {
+    // SAFETY: Nullbytes sind für die reine Zeiger-/Ganzzahlstruktur gültig.
+    let mut info: MEMORY_BASIC_INFORMATION = unsafe { zeroed() };
+    if query(addr, &mut info) == 0 {
+        return Err(io::Error::other("incomplete scan: VirtualQuery failed"));
+    }
+    Ok(info)
 }
 
-impl Scanner {
-    fn region(&mut self, base: usize, pages: usize) {
-        let overlap = self
-            .needles
-            .iter()
-            .map(Vec::len)
-            .max()
-            .unwrap_or(1)
-            .saturating_sub(1);
-        let mut done = 0;
-        while done < pages {
-            let batch = (pages - done).min(BATCH_PAGES);
-            let batch_bytes = batch * PAGE;
-            let want = ((pages - done) * PAGE).min(batch_bytes + overlap);
-            let start = base + done * PAGE;
-            let got = read_own(start, &mut self.buf[..want]);
-            let flags = locked_flags(base, done, got.div_ceil(PAGE));
-            self.classify(start, got, batch_bytes, &flags);
-            wipe(&mut self.buf[..got]);
-            done += batch;
+fn query_at(addr: usize) -> io::Result<MEMORY_BASIC_INFORMATION> {
+    query_with(addr, |at, info| {
+        // SAFETY: `info` ist ein gültiges Ziel; die Abfrage liest keinen Speicherinhalt.
+        unsafe {
+            VirtualQuery(
+                at as *const c_void,
+                info,
+                size_of::<MEMORY_BASIC_INFORMATION>(),
+            )
         }
-    }
-
-    fn classify(&mut self, start: usize, got: usize, batch_bytes: usize, flags: &[bool]) {
-        for (needle, slot) in self.needles.iter().zip(self.hits.iter_mut()) {
-            for at in find_starts(&self.buf[..got], batch_bytes, needle) {
-                let (first, last) = (at / PAGE, (at + needle.len() - 1) / PAGE);
-                let all_locked = (first..=last).all(|p| flags.get(p).copied().unwrap_or(false));
-                let address = start + at;
-                if address >= self.stack.0 && address < self.stack.1 {
-                    slot.stack += 1;
-                } else if all_locked {
-                    slot.locked += 1;
-                } else {
-                    slot.open += 1;
-                    slot.places.push(format!("{address:#x}"));
-                }
-            }
-        }
-    }
+    })
 }
 
 /// DE: Durchsucht den eigenen Prozess in einem Durchgang nach allen invertierten Mustern (ein Ergebnis je Muster).
 /// EN: Scans the own process in one pass for all inverted patterns (one result per pattern).
-#[must_use]
-pub fn scan(needles: &[&[u8]]) -> Vec<Hits> {
+///
+/// # Errors
+/// Returns an error if a region cannot be queried, read completely, or classified.
+pub fn scan(needles: &[&[u8]]) -> io::Result<Vec<Hits>> {
+    if needles.iter().any(|n| n.is_empty() || n.len() > PAGE) {
+        return Err(io::Error::other("invalid residue pattern length"));
+    }
     let (mut stack_low, mut stack_high) = (0usize, 0usize);
     // SAFETY: Beide Zeiger zeigen auf gültige lokale Variablen.
     unsafe { GetCurrentThreadStackLimits(&raw mut stack_low, &raw mut stack_high) };
@@ -160,33 +157,39 @@ pub fn scan(needles: &[&[u8]]) -> Vec<Hits> {
         stack: (stack_low, stack_high),
         buf: vec![0u8; BATCH_PAGES * PAGE + overlap],
         hits: vec![Hits::default(); needles.len()],
+        tail: Vec::new(),
+        tail_end: 0,
+        tail_locked: false,
     };
+    // SAFETY: Nullbytes sind für die reine Zeiger-/Ganzzahlstruktur gültig; der Aufruf initialisiert alle Felder.
+    let mut system: SYSTEM_INFO = unsafe { zeroed() };
+    // SAFETY: `system` ist eine gültige schreibbare Struktur.
+    unsafe { GetNativeSystemInfo(&raw mut system) };
+    let maximum = system.lpMaximumApplicationAddress as usize;
     let mut addr = 0usize;
-    loop {
-        // SAFETY: Nullbytes sind ein gültiger Anfangswert für diese reine Ganzzahl-/Zeigerstruktur.
-        let mut info: MEMORY_BASIC_INFORMATION = unsafe { zeroed() };
-        // SAFETY: `info` ist ein gültiges Ziel der angegebenen Größe; die Abfrage liest keinen Speicherinhalt.
-        let got = unsafe {
-            VirtualQuery(
-                addr as *const c_void,
-                &raw mut info,
-                size_of::<MEMORY_BASIC_INFORMATION>(),
-            )
-        };
-        if got == 0 {
-            break;
-        }
+    while addr <= maximum {
+        let info = query_at(addr)?;
         let (base, size) = (info.BaseAddress as usize, info.RegionSize);
-        addr = base.saturating_add(size);
+        let next = base
+            .checked_add(size)
+            .ok_or_else(|| io::Error::other("incomplete scan: address overflow"))?;
+        if next <= addr {
+            return Err(io::Error::other(
+                "incomplete scan: VirtualQuery made no progress",
+            ));
+        }
+        addr = next;
         let writable = info.Protect
             & (PAGE_READWRITE | PAGE_WRITECOPY | PAGE_EXECUTE_READWRITE | PAGE_EXECUTE_WRITECOPY)
             != 0;
         if info.State == MEM_COMMIT && writable && info.Protect & (PAGE_GUARD | PAGE_NOACCESS) == 0
         {
-            scanner.region(base, size / PAGE);
+            scanner.region(base, size / PAGE)?;
         }
     }
-    scanner.hits
+    wipe(&mut scanner.tail);
+    wipe(&mut scanner.buf);
+    Ok(std::mem::take(&mut scanner.hits))
 }
 
 /// DE: Sucht gezielt im Stack des aufrufenden Threads (auch unterhalb des Stackzeigers, soweit eingeblendet). Die
@@ -211,13 +214,21 @@ impl StackProbe {
             stack: (0, 0),
             buf: vec![0u8; BATCH_PAGES * PAGE + 64],
             hits: Vec::new(),
+            tail: Vec::new(),
+            tail_end: 0,
+            tail_locked: false,
         };
         Self { low, high, scanner }
     }
 
     /// DE: Zählt Treffer des invertierten Musters im eingeblendeten Teil des Stacks.
     /// EN: Counts hits of the inverted pattern in the committed part of the stack.
-    pub fn count(&mut self, inverted: &[u8]) -> usize {
+    ///
+    /// # Errors
+    /// Returns an error if a stack region cannot be queried, read completely, or classified.
+    pub fn count(&mut self, inverted: &[u8]) -> io::Result<usize> {
+        wipe(&mut self.scanner.tail);
+        self.scanner.tail.clear();
         self.scanner.needles = vec![inverted.to_vec()];
         // DE: Puffer an die Musterlänge anpassen (Überlappung). EN: Size the buffer to the pattern length (overlap).
         let need = BATCH_PAGES * PAGE + inverted.len();
@@ -227,38 +238,37 @@ impl StackProbe {
         self.scanner.hits = vec![Hits::default()];
         let mut addr = self.low;
         while addr < self.high {
-            // SAFETY: Nullbytes sind ein gültiger Anfangswert für diese reine Ganzzahl-/Zeigerstruktur.
-            let mut info: MEMORY_BASIC_INFORMATION = unsafe { zeroed() };
-            // SAFETY: `info` ist ein gültiges Ziel der angegebenen Größe; die Abfrage liest keinen Speicherinhalt.
-            if unsafe {
-                VirtualQuery(
-                    addr as *const c_void,
-                    &raw mut info,
-                    size_of::<MEMORY_BASIC_INFORMATION>(),
-                )
-            } == 0
-            {
-                break;
-            }
+            let info = query_at(addr)?;
             let (base, size) = (info.BaseAddress as usize, info.RegionSize);
-            let end = base.saturating_add(size).min(self.high);
-            addr = base.saturating_add(size);
+            let next = base
+                .checked_add(size)
+                .ok_or_else(|| io::Error::other("incomplete stack scan: address overflow"))?;
+            if next <= addr {
+                return Err(io::Error::other(
+                    "incomplete stack scan: VirtualQuery made no progress",
+                ));
+            }
+            let end = next.min(self.high);
+            addr = next;
             let usable = info.State == MEM_COMMIT
                 && info.Protect & (PAGE_READWRITE | PAGE_WRITECOPY) != 0
                 && info.Protect & (PAGE_GUARD | PAGE_NOACCESS) == 0;
             if usable {
                 let from = base.max(self.low).div_ceil(PAGE) * PAGE;
-                self.scanner.region(from, (end.saturating_sub(from)) / PAGE);
+                self.scanner
+                    .region(from, (end.saturating_sub(from)) / PAGE)?;
             }
         }
         self.scanner.needles.clear();
+        wipe(&mut self.scanner.tail);
+        self.scanner.tail.clear();
         let hit = self
             .scanner
             .hits
             .first()
             .map_or(0, |h| h.locked + h.open + h.stack);
         self.scanner.hits.clear();
-        hit
+        Ok(hit)
     }
 }
 
