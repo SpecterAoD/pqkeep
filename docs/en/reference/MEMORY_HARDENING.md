@@ -133,6 +133,8 @@ decryption (`aead::open`, `Stream::open`) run in `hardened::run(Kind::Aead, …)
 plaintext buffer (`SecretBytes`) are locked before the call; inside, only the computation runs, and only a success flag and
 the tag (pointer-free) come back. A failed setup is an error, never an unprotected run: `Error::AllocatorMissing` without
 `SecretAlloc`, otherwise `Error::MemoryLock`. Each call locks a fresh 64 KiB stack and a 64 KiB heap region in addition.
+Calls must not be nested: on Windows a `hardened::run` inside another one (or inside `secret_stack::run`) fails because the
+thread already is a fiber (`Error::MemoryLock`); later chains therefore must not wrap AEAD in a hardened run of their own.
 The vendored AES/GCM patches stay until step 4 removes them one by one; `tests/memory_residue_aead_stack.rs` must stay
 green then.
 

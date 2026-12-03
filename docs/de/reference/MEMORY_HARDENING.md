@@ -194,7 +194,9 @@ Entschlüsseln (`aead::open`, `Stream::open`) von AES-256-GCM laufen in `hardene
 (`SecretState`) und Klartextpuffer (`SecretBytes`) sind vor dem Aufruf gesperrt; innen läuft nur die Rechnung, zurück kommen
 nur ein Erfolgsflag und der Tag (zeigerfrei). Scheitert die Bereitstellung, ist das ein Fehler, nie ein ungeschützter Lauf:
 `Error::AllocatorMissing` ohne `SecretAlloc`, sonst `Error::MemoryLock`. Jeder Aufruf sperrt zusätzlich je 64 KiB Stack und
-Heap-Bereich. Die mitgelieferten AES/GCM-Patches bleiben, bis Schritt 4 sie einzeln entfernt; `tests/memory_residue_aead_stack.rs`
+Heap-Bereich. Aufrufe dürfen nicht verschachtelt werden: Unter Windows scheitert ein `hardened::run` in einem anderen (oder in
+`secret_stack::run`), weil der Thread schon ein Fiber ist (`Error::MemoryLock`); spätere Ketten dürfen AEAD deshalb nicht in
+einen eigenen gehärteten Lauf einschließen. Die mitgelieferten AES/GCM-Patches bleiben, bis Schritt 4 sie einzeln entfernt; `tests/memory_residue_aead_stack.rs`
 muss dann grün bleiben.
 
 ### Pflicht zum Allokator

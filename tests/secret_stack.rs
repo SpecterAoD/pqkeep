@@ -15,7 +15,6 @@
 mod common;
 
 use common::residue::{StackProbe, inverted};
-use pqkeep::crypto::aead;
 use pqkeep_platform::secret_stack::{self, sizes};
 use std::hint::black_box;
 
@@ -46,9 +45,21 @@ fn with_fresh_key<R>(f: impl FnOnce(&[u8; 32]) -> R) -> R {
     result
 }
 
+/// DE: Unmittelbare AES-GCM-Rechnung ohne `hardened::run`: Das AEAD von `PQKeep` nutzt ihn seit #386 Schritt 3 selbst, und
+/// verschachtelt geht das unter Windows nicht (der Thread ist schon ein Fiber).
+/// EN: Direct AES-GCM computation without `hardened::run`: PQKeep's AEAD uses it itself since #386 step 3, and nesting
+/// does not work on Windows (the thread already is a fiber).
 fn seal_with_key(key: &[u8; 32]) -> usize {
-    let sealed = aead::seal(black_box(key), b"plaintext", b"aad").expect("seal (RLIMIT_MEMLOCK?)");
-    sealed.ciphertext.len()
+    use aes_gcm::ProtectedAes256Gcm;
+    use aes_gcm::aead::AeadInOut;
+    let mut gcm = ProtectedAes256Gcm::default();
+    gcm.initialize(black_box(key)).expect("initialize");
+    let mut buf = *b"plaintext";
+    let tag = gcm
+        .encrypt_inout_detached(&[0u8; 12].into(), b"aad", (&mut buf[..]).into())
+        .expect("encrypt");
+    black_box(&buf);
+    buf.len() + tag.len()
 }
 
 fn seal_with_fresh_key() -> usize {
