@@ -179,3 +179,52 @@ fn adjacent_regions_preserve_cross_boundary_match() {
     }
     assert_eq!(scan.hits[0].open, 1, "cross-region match must be open");
 }
+
+#[test]
+fn cross_boundary_stack_bytes_do_not_exempt_open_memory() {
+    let mut data = vec![0u8; 2 * PAGE];
+    data[PAGE - 8..PAGE + 8].copy_from_slice(b"unique-crossedge");
+    for stack in [(PAGE - 8, PAGE), (PAGE, PAGE + 8)] {
+        let mut scan = scanner(&data[PAGE - 8..PAGE + 8]);
+        scan.stack = stack;
+        for base in [0, PAGE] {
+            scan.region_with(
+                base,
+                1,
+                |at, buf| {
+                    buf.copy_from_slice(&data[at..at + buf.len()]);
+                    Ok(())
+                },
+                |_, _, pages| Ok(vec![false; pages]),
+            )
+            .unwrap();
+        }
+        assert_eq!(scan.hits[0].open, 1);
+        assert_eq!(scan.hits[0].stack, 0);
+    }
+}
+
+#[test]
+fn overlap_capture_uses_the_last_read_and_classification() {
+    let mut scan = scanner(&[0x91; 16]);
+    let mut reads = 0;
+    let mut queries = 0;
+    scan.region_with(
+        PAGE,
+        1,
+        |_, buf| {
+            reads += 1;
+            buf.fill(0);
+            Ok(())
+        },
+        |_, _, pages| {
+            queries += 1;
+            Ok(vec![true; pages])
+        },
+    )
+    .unwrap();
+    assert_eq!(reads, 1);
+    assert_eq!(queries, 1);
+    assert_eq!(scan.tail.len(), 15);
+    assert!(scan.tail_locked);
+}

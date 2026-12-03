@@ -18,6 +18,31 @@ pub(super) fn find_starts(chunk: &[u8], batch_len: usize, inverted: &[u8]) -> Ve
         .collect()
 }
 
+fn record_hit(
+    hits: &mut Hits,
+    stack: (usize, usize),
+    address: usize,
+    parts: impl IntoIterator<Item = (usize, usize, bool)>,
+) {
+    let mut touches_stack = false;
+    let mut open_outside_stack = false;
+    for (start, end, locked) in parts {
+        if start >= end {
+            continue;
+        }
+        touches_stack |= start < stack.1 && stack.0 < end;
+        open_outside_stack |= !locked && (start < stack.0 || end > stack.1);
+    }
+    if open_outside_stack {
+        hits.open += 1;
+        hits.places.push(format!("{address:#x}"));
+    } else if touches_stack {
+        hits.stack += 1;
+    } else {
+        hits.locked += 1;
+    }
+}
+
 pub(super) struct Scanner {
     pub(super) needles: Vec<Vec<u8>>,
     pub(super) stack: (usize, usize),
@@ -114,11 +139,11 @@ impl Scanner {
                 self.classify_boundary(base, want, &flags);
             }
             self.classify(start, want, batch_bytes, &flags);
+            if done + batch == pages && overlap > 0 {
+                self.save_tail(base, pages, overlap, want, &flags);
+            }
             wipe(&mut self.buf[..want]);
             done += batch;
-        }
-        if pages > 0 && overlap > 0 {
-            self.save_tail(base, pages, overlap, read, flags_for)?;
         }
         Ok(())
     }
@@ -128,33 +153,15 @@ impl Scanner {
         base: usize,
         pages: usize,
         overlap: usize,
-        read: &mut impl FnMut(usize, &mut [u8]) -> io::Result<()>,
-        flags_for: &mut impl FnMut(usize, usize, usize) -> io::Result<Vec<bool>>,
-    ) -> io::Result<()> {
+        want: usize,
+        flags: &[bool],
+    ) {
         let size = (pages * PAGE).min(overlap);
-        let start = base + pages * PAGE - size;
-        if let Err(error) = read(start, &mut self.buf[..size]) {
-            wipe(&mut self.buf[..size]);
-            return Err(error);
-        }
-        let locked = match flags_for(base, pages - 1, 1) {
-            Ok(flags) if flags.len() == 1 => flags[0],
-            Ok(_) => {
-                wipe(&mut self.buf[..size]);
-                return Err(io::Error::other("incomplete working-set classification"));
-            }
-            Err(error) => {
-                wipe(&mut self.buf[..size]);
-                return Err(error);
-            }
-        };
-        wipe(&mut self.tail);
-        self.tail.clear();
-        self.tail.extend(self.buf[..size].iter().map(|b| !b));
+        self.clear_tail();
+        self.tail
+            .extend(self.buf[want - size..want].iter().map(|b| !b));
         self.tail_end = base + pages * PAGE;
-        self.tail_locked = locked;
-        wipe(&mut self.buf[..size]);
-        Ok(())
+        self.tail_locked = flags.last().copied().unwrap_or(false);
     }
 
     fn classify_boundary(&mut self, base: usize, got: usize, flags: &[bool]) {
@@ -180,14 +187,15 @@ impl Scanner {
                     continue;
                 }
                 let address = base - carry + at;
-                if address >= self.stack.0 && address < self.stack.1 {
-                    hits.stack += 1;
-                } else if self.tail_locked && flags.first().copied().unwrap_or(false) {
-                    hits.locked += 1;
-                } else {
-                    hits.open += 1;
-                    hits.places.push(format!("{address:#x}"));
-                }
+                record_hit(
+                    hits,
+                    self.stack,
+                    address,
+                    [
+                        (address, base, self.tail_locked),
+                        (base, base + rest, flags.first().copied().unwrap_or(false)),
+                    ],
+                );
             }
         }
         wipe(&mut self.tail);
@@ -198,16 +206,20 @@ impl Scanner {
         for (needle, slot) in self.needles.iter().zip(self.hits.iter_mut()) {
             for at in find_starts(&self.buf[..got], batch_bytes, needle) {
                 let (first, last) = (at / PAGE, (at + needle.len() - 1) / PAGE);
-                let all_locked = (first..=last).all(|p| flags.get(p).copied().unwrap_or(false));
                 let address = start + at;
-                if address >= self.stack.0 && address < self.stack.1 {
-                    slot.stack += 1;
-                } else if all_locked {
-                    slot.locked += 1;
-                } else {
-                    slot.open += 1;
-                    slot.places.push(format!("{address:#x}"));
-                }
+                record_hit(
+                    slot,
+                    self.stack,
+                    address,
+                    (first..=last).map(|p| {
+                        let page = start + p * PAGE;
+                        (
+                            address.max(page),
+                            (address + needle.len()).min(page + PAGE),
+                            flags.get(p).copied().unwrap_or(false),
+                        )
+                    }),
+                );
             }
         }
     }

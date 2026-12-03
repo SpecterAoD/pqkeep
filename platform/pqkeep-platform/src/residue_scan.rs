@@ -237,10 +237,12 @@ impl StackProbe {
 
     /// DE: Zählt Treffer des invertierten Musters im eingeblendeten Teil des Stacks.
     /// EN: Counts hits of the inverted pattern in the committed part of the stack.
-    ///
     /// # Errors
     /// Returns an error if a stack region cannot be queried, read completely, or classified.
     pub fn count(&mut self, inverted: &[u8]) -> io::Result<usize> {
+        if inverted.is_empty() || inverted.len() > PAGE {
+            return Err(io::Error::other("invalid stack residue pattern length"));
+        }
         self.scanner.clear_tail();
         self.scanner.needles = vec![inverted.to_vec()];
         // DE: Puffer an die Musterlänge anpassen (Überlappung). EN: Size the buffer to the pattern length (overlap).
@@ -293,7 +295,6 @@ impl Default for StackProbe {
         Self::new()
     }
 }
-
 #[cfg(test)]
 #[path = "residue_scan_tests.rs"]
 mod tests;
