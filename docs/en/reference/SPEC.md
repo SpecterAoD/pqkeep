@@ -1,15 +1,17 @@
-# MASTER PROJECT SPECIFICATION v2.24: PQKeep (Core, CLI & API)
+# MASTER PROJECT SPECIFICATION v2.25: PQKeep (Core, CLI & API)
 
-> **Language note:** This English version is the authoritative one (version 2.24). The German
+> **Language note:** This English version is the authoritative one (version 2.25). The German
 > version [`SPEC.md`](../../de/reference/SPEC.md) is a translation and may lag behind; if they contradict each other,
 > the English version applies. Outstanding translation updates are tracked as issues (label
 > `needs translation`).
 >
-> **Sprachhinweis:** Diese englische Fassung (Version 2.24) ist maßgeblich. [`SPEC.md`](../../de/reference/SPEC.md) ist
+> **Sprachhinweis:** Diese englische Fassung (Version 2.25) ist maßgeblich. [`SPEC.md`](../../de/reference/SPEC.md) ist
 > die Übersetzung und kann zeitlich nachhinken; bei Widersprüchen gilt die englische Fassung.
 > Offene Übersetzungen werden als Issues geführt (Label `needs translation`).
 
 > Change v2.19 (2026-11-22, owner-authorized autonomous security fix through main): mandatory secret locking including KDF/HKDF workspaces; fail on unavailable locks, bounded input, wipe before release. Format/derivation bytes unchanged. See [LOCKED_SECRETS.md](../security/LOCKED_SECRETS.md).
+
+> Change v2.25 (2026-12-03, full review #405, decision SpecterAoD): new **section 8a engineering rules for security** – fail-closed without weaker fallbacks, Linux/Windows parity (unsupported targets refuse to build, #404), handles instead of paths after a check, mandatory external review with an answer for every thread, security tests fail on measurement errors, every protection claim names its evidence; Definition of Done extended accordingly.
 
 > Change v2.24 (2026-11-30, decision SpecterAoD): documentation language – **English is leading** (`README.md`, `docs/en/`), German translations (`README.de.md`, `docs/de/`) may lag behind; a substantive change of English documentation updates the German version in the same PR or opens a translation issue (`needs translation`). Code comments and CLI help stay bilingual.
 >
@@ -314,7 +316,22 @@ Each step is completed only after a green `cargo test` and approval. At most 300
 - [ ] `fmt`, `clippy -D warnings`, `cargo test --locked` green on Linux **and** Windows
 - [ ] No hard-coded secrets, no `unwrap()`/`expect()` in production code
 - [ ] Negative and boundary tests present, not only the success case
+- [ ] Rules of section 8a met: fail-closed, Linux/Windows parity, handles after checks
+- [ ] External review (CodeRabbit or Codex) on the latest state; every review thread answered (fixed / issue / false with evidence); no open P0/P1/major finding without an issue and approval
+- [ ] Every new or changed protection claim in the docs names its test or code location
 - [ ] Short summary: what was built, what was tested, known limitations
+
+## 8a. Engineering rules for security (since v2.25)
+
+Background: the full review #405 (2026-12) found protection gaps in paths considered solved, Linux/Windows differences, review findings left unanswered for weeks and tests that pass on measurement errors. These rules apply to every change.
+
+1. **Fail-closed.** The protection path has no "best effort". Every result of a protection call (memory locking, dump/fork advice, ACLs, sandbox, process hardening) is checked; if it fails, the sensitive operation does not run. A weaker fallback requires an issue, documentation and explicit maintainer approval.
+2. **Platform parity.** Linux and Windows get the same protections. A difference blocks the merge unless an issue and an explicit approval exist. Targets that are not supported refuse to build (`compile_error!`) instead of running with weaker protection (#404).
+3. **Handles instead of paths.** After a check (identity, owner, type), reading, writing, publishing and deleting go through the checked handle or descriptor. Operations on pathnames after a check are allowed only where a test shows that the directory cannot be written by others. Cleanup never removes an object it has not proven to be its own.
+4. **Review.** No merge without an external review on the latest state; if the reviewer is unavailable, wait or obtain an explicit maintainer decision – an own review does not replace it. Every review thread is answered: fixed (commit), handed over (issue number) or false (evidence). "Pre-existing" is accepted only with an issue number. Before opening an issue, existing issues are checked.
+5. **Security tests.** A measurement error fails the test. Every residue or protection check has a positive control, and probe patterns never appear in memory in plain form. Vendor patches keep the upstream test suites building and passing (#413).
+6. **Evidence in the docs.** Every protection claim names its test or code location. A contradiction between documentation and code is a bug (#414).
+7. **Terms.** "Functions ≤ 50" means 50 code lines without comments and blank lines (Clippy `too_many_lines`). "Test keys at runtime" applies to every test; exceptions are published test vectors (KAT) and fuzz seeds, marked as such.
 
 
 Runtime follow-up #147: plaintext file staging is removed; detached-hash input,
