@@ -17,12 +17,17 @@ class LockedRunnerTests(unittest.TestCase):
                 with self.subTest(name=name):
                     command = runner.command_for(name)
                     self.assertIn(case, command)
-                    self.assertEqual(command[-2:], ['--', '--test-threads=1'])
+                    self.assertEqual(command[-1], '--test-threads=1')
+                    if case in ('secret_stack', 'secret_heap'):
+                        self.assertEqual(command[-2], '--exact')
+                    else:
+                        self.assertEqual(command[-2], '--')
 
     def test_heap_regression_profile_is_fixed(self):
         self.assertEqual(runner.command_for('test-secret-heap'),
                          ['cargo', 'test', '--locked', '--test', 'secret_heap',
-                          '--', '--test-threads=1'])
+                          'copies_stay_in_the_locked_region_and_are_gone_afterwards',
+                          '--', '--exact', '--test-threads=1'])
 
     def test_allocator_profiles_are_fixed(self):
         self.assertEqual(runner.command_for('test-no-api'),
@@ -34,7 +39,8 @@ class LockedRunnerTests(unittest.TestCase):
 
     def test_stack_regression_profile_is_fixed_and_local_unprivileged(self):
         command = ['cargo', 'test', '--locked', '--test', 'secret_stack',
-                   '--', '--test-threads=1']
+                   'no_key_copy_stays_on_the_callers_stack',
+                   '--', '--exact', '--test-threads=1']
         self.assertEqual(runner.command_for('test-secret-stack'), command)
         with patch.dict(os.environ, {}, clear=True), patch.object(runner.sys, 'platform', 'linux'), \
                 patch.object(runner.sys, 'argv', ['runner', 'test-secret-stack']), \
