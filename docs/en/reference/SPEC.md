@@ -11,7 +11,7 @@
 
 > Change v2.19 (2026-11-22, owner-authorized autonomous security fix through main): mandatory secret locking including KDF/HKDF workspaces; fail on unavailable locks, bounded input, wipe before release. Format/derivation bytes unchanged. See [LOCKED_SECRETS.md](../security/LOCKED_SECRETS.md).
 
-> Change v2.25 (2026-12-03, full review #405, decision SpecterAoD): new **section 8a engineering rules for security** – supported platforms Linux x86_64/aarch64 and Windows x86_64 only, all other targets refuse to build (#404); equal protection on Linux and Windows without lasting exceptions; fail-closed without weaker fallbacks; handles instead of paths after a check; findings confirmed by tests and code fixes proven red → green on both systems; mutation testing of protection code; external review of the latest commit, the author never resolves review threads; evidence matrix for every protection claim; Definition of Done extended accordingly.
+> Change v2.25 (2026-12-03, full review #405, decision SpecterAoD): new **section 8a engineering rules for security** – supported platforms Linux x86_64/aarch64 and Windows x86_64 only, all other targets refuse to build (#404); equal protection on Linux and Windows without lasting exceptions; fail-closed without weaker fallbacks; handles instead of paths after a check; findings confirmed by tests and code fixes proven red → green (the test fails before on every affected platform and passes on Linux and Windows after); mutation testing of protection code; external review of the latest commit, the author never resolves review threads; evidence matrix for every protection claim; Definition of Done extended accordingly.
 
 > Change v2.24 (2026-11-30, decision SpecterAoD): documentation language – **English is leading** (`README.md`, `docs/en/`), German translations (`README.de.md`, `docs/de/`) may lag behind; a substantive change of English documentation updates the German version in the same PR or opens a translation issue (`needs translation`). Code comments and CLI help stay bilingual.
 >
@@ -298,7 +298,7 @@ Each step is completed only after a green `cargo test` and approval. At most 300
 - Tests: HTTP integration tests for all endpoints (success, invalid input, missing auth, oversized bodies, manipulated containers, concurrency limit).
 
 ### Step 5a: Sandboxing (Linux)
-- Task: restrict privileges after startup. **Landlock**: file access only to the paths chosen by the user (CLI) or configured paths (API). **Seccomp-BPF**: only required system calls; in the CLI no network, no `execve`, no `ptrace`; the API additionally only `accept` on its own socket. Separate profiles for CLI and API, derived from the system calls actually used (incl. Argon2 threads). Older kernels without Landlock: warning instead of abort. Windows: no equivalent mechanism without major effort (AppContainer) – documented.
+- Task: restrict privileges after startup. **Landlock**: file access only to the paths chosen by the user (CLI) or configured paths (API). **Seccomp-BPF**: only required system calls; in the CLI no network, no `execve`, no `ptrace`; the API additionally only `accept` on its own socket. Separate profiles for CLI and API, derived from the system calls actually used (incl. Argon2 threads). Older kernels without Landlock: the sensitive operation does not run (section 8a rule 3; the code still only warns – change tracked in #411). Windows: an equivalent sandbox (e.g. AppContainer or a restricted token) is required (section 8a rule 2; tracked in #404).
 - Tests: forbidden accesses (file outside the allowed set, network in the CLI, `execve`) fail; normal flows (generate, encrypt/decrypt, API requests) work unchanged.
 
 ### Step 6: CI/CD & documentation
@@ -316,7 +316,7 @@ Each step is completed only after a green `cargo test` and approval. At most 300
 - [ ] `fmt`, `clippy -D warnings`, `cargo test --locked` green on Linux **and** Windows
 - [ ] No hard-coded secrets, no `unwrap()`/`expect()` in production code
 - [ ] Negative and boundary tests present, not only the success case
-- [ ] Rules of section 8a met: supported platforms only, equal protection on Linux and Windows, fail-closed, handles after checks
+- [ ] Rules of section 8a met: supported platforms only; the protection this step changes works the same on Linux and Windows and adds no new difference (remaining known gaps tracked in #404 until 0.1.0); fail-closed; handles after checks
 - [ ] Every finding handled in this step is settled per section 8a rule 5 (reproducing test, disproving evidence, or the stated reason why no test is possible); every code fix is shown red → green per rule 6 (documentation-only fixes: commit and reason); changed protection code has mutation results without surviving mutants (once #413 is set up)
 - [ ] External review (CodeRabbit or Codex) of the latest commit; every review thread answered with evidence per section 8a rule 8; no thread resolved by the author; no open P0/P1/major finding without an issue and maintainer approval
 - [ ] Every new or changed protection claim is in the evidence matrix with its test
