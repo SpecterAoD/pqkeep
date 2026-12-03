@@ -177,7 +177,7 @@ verified rollback are required. Register/compiler/OS limits are explicit; R7/R8 
 - Triggers: every push and pull request, matrix `ubuntu-latest` and `windows-latest`, Rust stable (+ MSRV job).
 - Required jobs: `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test --locked`, line limit check (max. 300), `cargo audit` or `cargo deny` (advisories, licences, banned crates).
 - Workflow hardening: `permissions: contents: read`, actions pinned to commit SHAs, Dependabot for Cargo and Actions, no `pull_request_target`.
-- **No secrets** in the repository or in workflows. Tests generate all passphrases and keys dynamically at runtime (generator, temporary directories via `tempfile`). Negative tests may use deliberately weak sample values as test data, but never real or reused secrets.
+- **No secrets** in the repository or in workflows. Tests generate all passphrases and keys dynamically at runtime (generator, temporary directories via `tempfile`). Negative tests may use deliberately weak sample values as test data, but never real or reused secrets. Published test vectors (KAT) and fuzz seeds are the only fixed keys allowed, marked as such (section 8a rule 10).
 - Additional checks: secret scanning with push protection (GitHub) and `gitleaks` in CI; test check "no `#[test]` in `src/` except `*_tests.rs`".
 - Release and signing: see section 5a.
 - Preview builds (weekly, `preview.yml`, #269): the same build as for releases (`build.yml`), published as a Sigstore-signed GitHub pre-release with build/SBOM attestations (never "Latest", the last four are kept); marked in the program (`+preview.` in `--version`, banner, window titles). Betas and releases stay unchanged; details in `docs/en/development/RELEASE.md`.

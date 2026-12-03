@@ -57,7 +57,7 @@ derselben Gliederung wie `docs/en/` und `X.<Sprache>.md` neben den Dateien im Wu
 - **Testpflicht:** Neue oder geänderte Funktionen kommen mit Tests im selben Pull Request –
   Erfolgsfälle sowie Negativ- und Grenzfälle (Definition of Done: [`docs/de/reference/SPEC.md`](docs/de/reference/SPEC.md), Abschnitt 8).
 - Niemals Geheimnisse, Schlüssel oder Container-Dateien einchecken; Tests erzeugen sie zur
-  Laufzeit.
+  Laufzeit (fest nur veröffentlichte Testvektoren und Fuzz-Startwerte, siehe SPEC Abschnitt 8a Regel 10).
 - Neue Abhängigkeiten begründen (Wartung, Lizenz, Advisories).
 - Entwicklungsregeln für Sicherheit (unterstützte Plattformen, gleicher Schutz unter Linux und Windows,
   fail-closed, Funde per Test bestätigt, Code-Behebung rot → grün, Mutationstests, Review-Regeln, Nachweis-Matrix): [`docs/de/reference/SPEC.md`](docs/de/reference/SPEC.md), Abschnitt 8a.

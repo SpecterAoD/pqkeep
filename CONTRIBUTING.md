@@ -56,7 +56,7 @@ with the same layout as `docs/en/`, and `X.<language>.md` next to the root files
 - No `unsafe`, no `unwrap()`/`expect()` in production code.
 - **Test policy:** new or changed functionality comes with tests in the same pull request – success
   cases plus negative and boundary cases (Definition of Done: [`docs/en/reference/SPEC.md`](docs/en/reference/SPEC.md), section 8).
-- Never commit secrets, keys or encrypted container files; tests create them at runtime.
+- Never commit secrets, keys or encrypted container files; tests create them at runtime (only published test vectors and fuzz seeds may be fixed, see SPEC section 8a rule 10).
 - Justify new dependencies (maintenance, licence, advisories).
 - Security engineering rules (supported platforms, equal protection on Linux and Windows, fail-closed,
   findings confirmed by tests, red → green code fixes, mutation testing, review rules, evidence matrix): [`docs/en/reference/SPEC.md`](docs/en/reference/SPEC.md), section 8a.
