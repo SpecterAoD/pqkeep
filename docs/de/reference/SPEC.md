@@ -4,7 +4,7 @@
 
 > Änderung v2.19 (22.11.2026, Eigentümerauftrag zur autonomen Sicherheitsbehebung bis main): Secret-Speicher einschließlich KDF-/HKDF-Arbeitspuffern zwingend sperren; Fehler statt ungesperrtem Fallback, begrenzte Eingaben und sichere Freigabe. Keine Änderung von Format-/Ableitungsbytes. Details: [LOCKED_SECRETS.md](../../en/security/LOCKED_SECRETS.md).
 
-> Änderung v2.25 (03.12.2026, Gesamtprüfung #405, Entscheidung SpecterAoD): neuer **Abschnitt 8a Entwicklungsregeln für Sicherheit** – fail-closed ohne schwächeren Rückfall, Gleichheit Linux/Windows (nicht unterstützte Ziele verweigern den Bau, #404), Handles statt Pfade nach einer Prüfung, externes Review mit Antwort auf jeden Thread, Sicherheitstests scheitern bei Messfehlern, jede Schutzaussage nennt ihren Beleg; Definition of Done entsprechend erweitert.
+> Änderung v2.25 (03.12.2026, Gesamtprüfung #405, Entscheidung SpecterAoD): neuer **Abschnitt 8a Entwicklungsregeln für Sicherheit** – unterstützt nur Linux x86_64/aarch64 und Windows x86_64, alle anderen Ziele verweigern den Bau (#404); gleicher Schutz unter Linux und Windows ohne dauerhafte Ausnahmen; fail-closed ohne schwächeren Rückfall; Handles statt Pfade nach einer Prüfung; Funde per Test bestätigt und Behebungen rot → grün auf beiden Systemen belegt; Mutationstests für Schutzcode; externes Review des letzten Commits, der Autor löst keine Review-Threads auf; Nachweis-Matrix für jede Schutzaussage; Definition of Done entsprechend erweitert.
 
 > Änderung v2.24 (30.11.2026, Entscheidung SpecterAoD): Dokusprache – **Englisch ist führend** (`README.md`, `docs/en/`), deutsche Übersetzungen (`README.de.md`, `docs/de/`) dürfen nachlaufen; eine inhaltliche Änderung der englischen Doku passt die deutsche im selben PR an oder legt ein Übersetzungs-Issue an (`needs translation`). Code-Kommentare und CLI-Hilfe bleiben zweisprachig.
 >
@@ -312,23 +312,11 @@ Jeder Schritt wird erst nach grünem `cargo test` und Freigabe abgeschlossen. Pr
 - [ ] `fmt`, `clippy -D warnings`, `cargo test --locked` grün auf Linux **und** Windows
 - [ ] Keine hartcodierten Geheimnisse, keine `unwrap()`/`expect()` in Produktionscode
 - [ ] Negativ- und Grenzwerttests vorhanden, nicht nur der Erfolgsfall
-- [ ] Regeln aus Abschnitt 8a erfüllt: fail-closed, Gleichheit Linux/Windows, Handles nach Prüfungen
-- [ ] Externes Review (CodeRabbit oder Codex) auf dem letzten Stand – oder, wenn der Prüfer ausfällt, eine im PR festgehaltene ausdrückliche Entscheidung des Maintainers; jeder Review-Thread beantwortet (behoben / Issue / falsch mit Beleg); kein offener P0/P1/Major-Fund ohne Issue und Freigabe
-- [ ] Jede neue oder geänderte Schutzaussage in der Doku nennt ihren Test oder ihre Codestelle
+- [ ] Regeln aus Abschnitt 8a erfüllt: nur unterstützte Plattformen, gleicher Schutz unter Linux und Windows, fail-closed, Handles nach Prüfungen
+- [ ] Jeder in diesem Schritt behandelte Fund ist per Test nachgestellt; Behebungen rot → grün unter Linux und Windows belegt; Mutationstests des geänderten Schutzcodes ohne überlebende Mutanten
+- [ ] Externes Review (CodeRabbit oder Codex) des letzten Commits; jeder Review-Thread mit Test und Commit beantwortet; kein Thread vom Autor aufgelöst; kein offener P0/P1/Major-Fund ohne Issue und Freigabe des Maintainers
+- [ ] Jede neue oder geänderte Schutzaussage steht mit ihrem Test in der Nachweis-Matrix
 - [ ] Kurze Zusammenfassung: was gebaut, was getestet, bekannte Einschränkungen
-
-## 8a. Entwicklungsregeln für Sicherheit (seit v2.25)
-
-Hintergrund: Die Gesamtprüfung #405 (12/2026) fand Schutzlücken in als gelöst geltenden Pfaden, Unterschiede zwischen Linux und Windows, wochenlang unbeantwortete Review-Funde und Tests, die bei Messfehlern bestehen. Diese Regeln gelten für jede Änderung.
-
-1. **Fail-closed.** Im Schutzpfad gibt es kein „best effort“. Jeder Rückgabewert eines Schutzaufrufs (Speichersperre, Abzugs-/Fork-Hinweise, ACLs, Sandbox, Prozesshärtung) wird geprüft; scheitert er, läuft die sensible Operation nicht. Ein schwächerer Rückfall braucht Issue, Doku und ausdrückliche Freigabe des Maintainers.
-2. **Gleichheit der Plattformen.** Linux und Windows erhalten denselben Schutz. Ein Unterschied blockiert den Merge, außer es gibt ein Issue und eine ausdrückliche Freigabe. Nicht unterstützte Zielsysteme verweigern den Bau (`compile_error!`), statt schwächer geschützt zu laufen (#404).
-3. **Handles statt Pfade.** Nach einer Prüfung (Identität, Eigentümer, Typ) laufen Lesen, Schreiben, Veröffentlichen und Löschen über das geprüfte Handle bzw. den Deskriptor. Operationen auf Pfadnamen nach einer Prüfung nur, wo ein Test zeigt, dass der Ordner nicht fremd beschreibbar ist. Aufräumen entfernt nie ein Objekt, das nicht nachweislich das eigene ist.
-4. **Review.** Kein Merge ohne externes Review auf dem letzten Stand; fällt der Prüfer aus, wird gewartet oder der Maintainer entscheidet ausdrücklich – eine eigene Durchsicht ersetzt es nicht. Jeder Review-Thread wird beantwortet: behoben (Commit), übergeben (Issue-Nummer) oder falsch (Beleg). „Bestand schon vorher“ gilt nur mit Issue-Nummer. Vor einem neuen Issue werden bestehende abgeglichen.
-5. **Sicherheitstests.** Ein Messfehler lässt den Test scheitern. Jede Rückstands- oder Schutzprüfung hat eine Positivkontrolle, und Prüfmuster liegen nie im Klartext im Speicher. Vendor-Patches halten die Upstream-Testsuiten baubar und grün (#413).
-6. **Belege in der Doku.** Jede Schutzaussage nennt ihren Test oder ihre Codestelle. Ein Widerspruch zwischen Doku und Code ist ein Fehler (#414).
-7. **Begriffe.** „Funktionen ≤ 50“ heißt 50 Codezeilen ohne Kommentare und Leerzeilen (Clippy `too_many_lines`). „Testschlüssel zur Laufzeit“ gilt für jeden Test; Ausnahmen sind veröffentlichte Testvektoren (KAT) und Fuzz-Startwerte, als solche markiert.
-
 
 Laufzeitnacharbeit #147: Zusätzliche Klartext-Dateipuffer entfernt; Signatur-Eingabe,
 In-place-AEAD, Rekey-Framing und erzeugte API-Tokens verwenden gesperrten Speicher.
@@ -522,6 +510,21 @@ Sponge-Konvertierungsarrays oder neuen unsafe-Casts. Auf ARM kann diese geschüt
 Variante Hardwarebeschleunigung kosten. KEM-PKE nutzt ebenfalls vollständig geliehene vorab gesperrte Operationsflächen,
 einschließlich vertraulichem internem Vergleichs-Chiffrat. Native Abnahme und
 DSA-/AES-/Argon2-Nachweise bleiben offen; kein R6-Gesamtabschluss.
+
+## 8a. Entwicklungsregeln für Sicherheit (seit v2.25)
+
+Hintergrund: Die Gesamtprüfung #405 (12/2026) fand Schutzlücken in als gelöst geltenden Pfaden, Unterschiede zwischen Linux und Windows, wochenlang unbeantwortete Review-Funde, Funde, die durch Lesen statt durch Tests bewertet wurden, und Tests, die bei Messfehlern bestehen. Diese Regeln gelten für jede Änderung.
+
+1. **Unterstützte Plattformen.** Linux x86_64 und aarch64 (glibc ≥ 2.35, z. B. Ubuntu 22.04+, Debian 12+) und Windows x86_64 (Windows 10/11). Alle anderen Ziele (macOS, BSD, Windows ARM64, 32 Bit, Android, iOS, …) sind nicht unterstützt und verweigern den Bau (`compile_error!`, #404).
+2. **Gleicher Schutz unter Linux und Windows.** Windows erhält denselben Schutz wie Linux – ohne dauerhafte Ausnahmen. Bekannte Lücken (Sandbox, Speicherabzüge/WER, Zwischendateien, Fiber-Stack-Rand, Reparse-Punkte; Liste in #404) sind Fehler und vor 0.1.0 zu schließen. Eine Änderung, die einen neuen Unterschied einführt, wird nicht gemergt.
+3. **Fail-closed.** Im Schutzpfad gibt es kein „best effort“. Jeder Rückgabewert eines Schutzaufrufs (Speichersperre, Abzugs-/Fork-Hinweise, ACLs, Sandbox, Prozesshärtung) wird geprüft; scheitert er, läuft die sensible Operation nicht. Ein schwächerer Rückfall ist nicht zulässig.
+4. **Handles statt Pfade.** Nach einer Prüfung (Identität, Eigentümer, Typ) laufen Lesen, Schreiben, Veröffentlichen und Löschen über das geprüfte Handle bzw. den Deskriptor. Aufräumen entfernt nie ein Objekt, das nicht nachweislich das eigene ist.
+5. **Funde werden durch Tests bestätigt, nicht durch Lesen.** Ein Review-Fund gilt erst als *bestätigt*, wenn ein Test ihn nachstellt und unter Linux und Windows fehlschlägt (bzw. auf der betroffenen Plattform, mit Begründung); sonst ist er *unbestätigt* – nie „echt“ oder „falsch“ per Behauptung. Auch *falsch* braucht einen Beleg (Test oder genauer Codenachweis). Wo kein Test möglich ist (reine Doku), steht das mit Begründung dabei.
+6. **Behebungen werden rot → grün belegt.** Eine Behebung gilt nur mit dem nachstellenden Test, der vorher scheitert und nachher besteht, unter Linux und Windows.
+7. **Tests müssen scheitern können.** Ein Messfehler lässt den Test scheitern. Jede Rückstands- oder Schutzprüfung hat eine Positivkontrolle; Prüfmuster liegen nie im Klartext im Speicher. Schutzcode wird mit Mutationstests (`cargo-mutants`) geprüft; eine überlebende Mutante im Schutzcode ist ein Fund. Vendor-Patches halten die Upstream-Testsuiten baubar und grün (#413).
+8. **Review.** Kein Merge ohne externes Review (CodeRabbit oder Codex) des letzten Commits. Fällt der Prüfer aus, wartet der Merge. Jeder Review-Thread wird mit Test und Commit (oder dem übernehmenden Issue) beantwortet. Der Autor löst Review-Threads nie selbst auf; aufgelöst wird erst nach einer erneuten Prüfung, die die Behebung bestätigt, oder durch den Maintainer. „Bestand schon vorher“ gilt nur mit Issue-Nummer. Vor einem neuen Issue werden bestehende abgeglichen.
+9. **Nachweis-Matrix.** Jede Schutzaussage – in der Doku, in geschlossenen Issues und in Advisories – steht in einer Nachweis-Matrix mit dem Test, der fehlschlägt, wenn die Aussage falsch ist. Eine Aussage ohne solchen Test ist als *ungeprüft* markiert und wird nicht als Tatsache dargestellt (#405). Ein Widerspruch zwischen Doku und Code ist ein Fehler (#414).
+10. **Begriffe.** „Funktionen ≤ 50“ heißt 50 Codezeilen ohne Kommentare und Leerzeilen (Clippy `too_many_lines`). „Testschlüssel zur Laufzeit“ gilt für jeden Test; Ausnahmen sind veröffentlichte Testvektoren (KAT) und Fuzz-Startwerte, als solche markiert.
 
 ## 9. Geplante Updates (nach `v0.1.0-beta.1`)
 

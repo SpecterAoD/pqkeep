@@ -58,8 +58,8 @@ with the same layout as `docs/en/`, and `X.<language>.md` next to the root files
   cases plus negative and boundary cases (Definition of Done: [`docs/en/reference/SPEC.md`](docs/en/reference/SPEC.md), section 8).
 - Never commit secrets, keys or encrypted container files; tests create them at runtime.
 - Justify new dependencies (maintenance, licence, advisories).
-- Security engineering rules (fail-closed, Linux/Windows parity, handles after checks, review answers,
-  tests that fail on measurement errors): [`docs/en/reference/SPEC.md`](docs/en/reference/SPEC.md), section 8a.
+- Security engineering rules (supported platforms, equal protection on Linux and Windows, fail-closed,
+  findings confirmed by tests, red → green fixes, mutation testing, review rules, evidence matrix): [`docs/en/reference/SPEC.md`](docs/en/reference/SPEC.md), section 8a.
 - Report vulnerabilities privately, see [`SECURITY.md`](SECURITY.md).
 
 ### AI assistance

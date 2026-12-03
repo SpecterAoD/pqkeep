@@ -59,8 +59,8 @@ derselben Gliederung wie `docs/en/` und `X.<Sprache>.md` neben den Dateien im Wu
 - Niemals Geheimnisse, Schlüssel oder Container-Dateien einchecken; Tests erzeugen sie zur
   Laufzeit.
 - Neue Abhängigkeiten begründen (Wartung, Lizenz, Advisories).
-- Entwicklungsregeln für Sicherheit (fail-closed, Gleichheit Linux/Windows, Handles nach Prüfungen,
-  Antwort auf jeden Review-Thread, Tests scheitern bei Messfehlern): [`docs/de/reference/SPEC.md`](docs/de/reference/SPEC.md), Abschnitt 8a.
+- Entwicklungsregeln für Sicherheit (unterstützte Plattformen, gleicher Schutz unter Linux und Windows,
+  fail-closed, Funde per Test bestätigt, Behebung rot → grün, Mutationstests, Review-Regeln, Nachweis-Matrix): [`docs/de/reference/SPEC.md`](docs/de/reference/SPEC.md), Abschnitt 8a.
 - Sicherheitslücken nicht öffentlich melden, siehe [`SECURITY.md`](SECURITY.de.md).
 
 ### KI-Unterstützung
