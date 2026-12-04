@@ -37,12 +37,14 @@ def run_case(case, ref, root, profile='default'):
                         result.stdout, re.M | re.S)
     diagnostic = None
     if failure is not None:
-        panics = list(re.finditer(r"^thread '" + name + r"'(?: \(\d+\))? panicked at ", failure[1], re.M))
-        errors = list(re.finditer(r'^Error: .+$', failure[1], re.M))
-        candidates = [(match.start(), failure[1][match.start():]) for match in panics]
-        candidates.extend((match.start(), match[0]) for match in errors)
-        if candidates:
-            diagnostic = max(candidates)[1]
+        panics = list(re.finditer(r"^thread '" + name + r"'(?: \(\d+\))? panicked at [^\n]*\n([^\n]+)",
+                                 failure[1], re.M))
+        if panics:
+            diagnostic = panics[-1][1]
+        else:
+            errors = list(re.finditer(r'^Error: .+$', failure[1], re.M))
+            if errors:
+                diagnostic = errors[-1][0]
     if (result.returncode == 0 or not re.search(r'\brunning 1 test\b', output)
             or not re.search(r'\btest ' + name + r' \.\.\. FAILED\b', output)
             or diagnostic is None or ref['expected_message'] not in diagnostic):

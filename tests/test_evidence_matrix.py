@@ -181,6 +181,31 @@ class EvidenceMatrixTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 runner.run_case(case, ref, checker.ROOT)
 
+    def test_runner_rejects_cleanup_message_after_unrelated_panic(self):
+        case = {'id': 'QA1-FIND-001'}
+        ref = {'path': 'tests/bug.rs', 'symbol': 'repro', 'expected_message': 'known bug'}
+        output = ('running 1 test\ntest repro ... FAILED\n\nfailures:\n\n'
+                  "---- repro stdout ----\nthread 'repro' (22) panicked at "
+                  'tests/bug.rs:1:1:\nsetup failed\n'
+                  'note: run with RUST_BACKTRACE=1 to display a backtrace\n'
+                  'known bug from Drop\n\nfailures:\n    repro\n\n'
+                  'test result: FAILED. 0 passed; 1 failed\n')
+        with patch.object(runner.subprocess, 'run',
+                          return_value=subprocess.CompletedProcess([], 101, stdout=output, stderr='')):
+            with self.assertRaises(ValueError):
+                runner.run_case(case, ref, checker.ROOT)
+
+    def test_runner_accepts_multiline_panic_with_error_detail(self):
+        case = {'id': 'QA1-FIND-001'}
+        ref = {'path': 'tests/bug.rs', 'symbol': 'repro', 'expected_message': 'known bug'}
+        output = ('running 1 test\ntest repro ... FAILED\n\nfailures:\n\n'
+                  "---- repro stdout ----\nthread 'repro' (22) panicked at "
+                  'tests/bug.rs:1:1:\nknown bug\nError: secondary detail\n\n'
+                  'failures:\n    repro\n\ntest result: FAILED. 0 passed; 1 failed\n')
+        with patch.object(runner.subprocess, 'run',
+                          return_value=subprocess.CompletedProcess([], 101, stdout=output, stderr='')):
+            runner.run_case(case, ref, checker.ROOT)
+
     def test_runner_accepts_expected_returned_error(self):
         case = {'id': 'QA1-FIND-001'}
         ref = {'path': 'tests/bug.rs', 'symbol': 'repro', 'expected_message': 'known bug'}

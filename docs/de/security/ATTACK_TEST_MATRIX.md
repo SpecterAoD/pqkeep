@@ -82,8 +82,8 @@ und `expected_message`. Stillgelegte Funde behalten ID und Historie, haben aber 
 Fehlschlagtest und werden vom Runner übersprungen. Funde dürfen nicht das ununterstützte Windows ARM64
 betreffen. Der Runner startet jeden aktiven Nachstelltest einzeln mit `cargo test --locked --test <Ziel>
 <Symbol> -- --ignored --exact`. Erfolgreiche, fehlende oder anders scheiternde Tests lassen CI
-fehlschlagen; die erwartete Meldung muss in der Panic- oder Rückgabefehler-Diagnose genau dieses
-Tests stehen. Jede genannte
+fehlschlagen; die erwartete Meldung muss in der ersten Zeile der Panic-Meldung oder der
+Rückgabefehler-Zeile genau dieses Tests stehen. Jede genannte
 Feature-Konfiguration läuft einzeln: `default`, `no-default`
 (`--no-default-features --features secret-alloc`) und `api` (`--no-default-features --features
 api,secret-alloc`). Nachstelltests für Sicherheitslücken erscheinen erst mit der Behebung (#405).
