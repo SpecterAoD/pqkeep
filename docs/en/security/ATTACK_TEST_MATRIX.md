@@ -29,6 +29,10 @@ follows with the next baseline run.
 1.11.0: QA1-FS-008 – Windows fixed too (GHSA-9vh5-2vch-2r68, handle-based output); sources open: 65 cases.
 1.12.0: QA1-FS-008 covered – sources race-safe too (#338 PR 4): 65 cases.
 1.13.0: QA1-REC-003 – named leftovers detected on the next run, removed only after confirmation (#338 PR 5): 65 cases.
+2.0.0 (#405 A1): schema 2 adds claims, findings and can-fail evidence. All 43 formerly covered
+cases become partial until a negative control or mutation with a run record proves the test can fail.
+QA1-FS-008 additionally records the confirmed races in #338. Historical baseline passes remain
+historical execution records; they do not upgrade a case to covered under schema 2.
 [Execution evidence](FAULT_RECOVERY_EVIDENCE.md) pins signed source/CI; broad original gaps stay open.
 
 ### Files, status and execution
@@ -38,10 +42,12 @@ follows with the next baseline run.
 - `python3 scripts/check_attack_matrix.py --summary` prints a bilingual table without maintaining
   a second copy. Run from the repository root; omit `--summary` for validation only.
 - `python3 -m unittest discover -s tests -p 'test_attack_matrix.py' -v` tests the validator.
+- `python3 scripts/evidence_matrix.py --check` checks the generated [evidence view](EVIDENCE_MATRIX.md).
+- `python3 scripts/run_expected_failures.py` runs every platform-relevant expected-failure test.
 
 | Coverage status | Meaning |
 |---|---|
-| `covered` | Existing automatic assertions cover this narrowly described case on its stated platforms |
+| `covered` | Existing automatic assertions and recorded can-fail evidence cover this narrowly described case |
 | `partial` | Some variants, preconditions or evidence are missing |
 | `missing` | No dedicated test/evidence found, including guarantees the product does not offer |
 | `manual` | Controlled manual verification is needed; not executed merely by documenting it |
@@ -54,15 +60,18 @@ Execution uses `passed`, `failed`, `skipped`, `not-run` or `unknown` in baseline
 A documented test, successful compilation or green parent job is not a passed security assertion.
 Empty evidence references mean **no recorded execution**, even when a test exists.
 
-### Data contract, version 1
+### Data contract, version 2
 
-Both documents require integer `schema_version: 1`; unknown fields and duplicate JSON keys fail.
+Both documents require integer `schema_version: 2`; unknown fields and duplicate JSON keys fail.
 Matrix: `matrix_version` (SemVer), `reviewed_source_commit` (full 40-character SHA), `cases`.
 Baseline: `baseline_version` (SemVer), matching `matrix_version`, `evidence`.
 
 | Case field | Contract |
 |---|---|
 | `id`, `category`, `component_paths` | Stable `QA1-<CRY/FMT/FS/MEM/ISO/REC/API/PLT>-NNN`, category, existing component files |
+| `kind` | Required `attack`, `claim` or `finding`; claim/finding IDs use `QA1-CLAIM-NNN` / `QA1-FIND-NNN` |
+| `claim_sources` | Claims only: nonempty `{type: doc\|issue\|advisory, ref}` list; documents use `docs/...#anchor`, issues `#123`, advisories `GHSA-...` |
+| `can_fail_evidence` | `{type: mutation\|negative-control, ref, run}` list; `covered` requires at least one recorded proof |
 | `scenario`, `expected_behavior`, `boundary`, `preconditions` | Objects with nonempty, equally maintained `de` and `en` text |
 | `implementation_state`, `coverage_status`, `automation` | Independent implementation, scoped test coverage and automation states |
 | `platforms`, `features` | OS/architecture profiles and relevant default/no-default/api feature conditions; individual test cfg conditions still apply |
@@ -73,6 +82,12 @@ Baseline: `baseline_version` (SemVer), matching `matrix_version`, `evidence`.
 | `retired`, `replacement` | Keep retired IDs visible; optional replacement must exist and differ |
 
 Test kinds: `rust-integration`, `rust-unit`, `doctest`, `python`, `fuzz`, `manual`.
+Findings require an issue and an existing integration-test reference with stage `expected-failure`
+and `expected_message`. The runner invokes each one separately with `cargo test --locked --test
+<target> <symbol> -- --ignored --exact`; success, no selected test, or a failure without the expected
+message fails CI. Reproduction tests for vulnerabilities are published only with the fix (#405).
+The generated bilingual evidence view lists only `claim` and `finding` cases. A1 adds neither.
+`covered` is the schema-2 meaning of *verified* under SPEC 8a rule 9; other states are unverified.
 The validator checks local file/symbol presence, **not** language semantics, compiled attributes,
 assertion strength or the truth of a CI result. It never imports referenced files, executes stored
 commands or accesses the network. Absolute/traversal paths and symlinks escaping the repository fail.
@@ -134,11 +149,13 @@ B2: [fuzz run 43667929295](https://github.com/SpecterAoD/pqkeep/actions/runs/436
 and B1; this remains historical evidence. Pinned nightly, bounded time/RSS/maxinput and a seed
 make an experiment describable, not bit-identical across environments.
 
-The existing `ci.yml:test` now validates the catalogue and runs its Python tests on all four
-native runners. Default Rust tests run on Ubuntu latest, Ubuntu 22.04, Ubuntu 22.04 ARM64 and
+The existing `ci.yml:test` validates the catalogue, checks the generated view, runs the Python
+tests and runs expected failures on all four native runners. The expected-failure list is empty
+in A1. Default Rust tests run on Ubuntu latest, Ubuntu 22.04, Ubuntu 22.04 ARM64 and
 Windows latest. No-default runtime tests additionally run once on Ubuntu latest and Windows latest;
-Ubuntu 22.04 and ARM64 retain no-default clippy compilation only. No new workflow or required
-check is introduced. Fuzz triggers/budgets remain unchanged; a catalogue edit alone does not run fuzzing.
+Ubuntu 22.04 and ARM64 retain no-default clippy compilation only. No new workflow is introduced;
+expected failures are a new required step in the existing test job. Fuzz triggers/budgets remain
+unchanged; a catalogue edit alone does not run fuzzing.
 
 Known limits remain explicit in each case: valid whole-file replay is accepted; no trusted
 freshness register/global version floor exists. Relabelled versions, weak KDF settings and modified

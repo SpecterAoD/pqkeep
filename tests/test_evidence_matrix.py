@@ -1,0 +1,113 @@
+"""DE/EN: Schema-v2-, Generator- und Expected-Failure-Grenzfälle."""
+
+import copy
+import subprocess
+import unittest
+from unittest.mock import patch
+
+import script_path  # noqa: F401
+import check_attack_matrix as checker
+import evidence_matrix
+import run_expected_failures as runner
+
+
+class EvidenceMatrixTests(unittest.TestCase):
+    def setUp(self):
+        self.matrix = checker.load(checker.ROOT / 'docs/en/security/attack-matrix.json')
+        self.baseline = checker.load(checker.ROOT / 'docs/en/security/attack-baseline.json')
+
+    def validate(self):
+        return checker.validate(checker.ROOT, self.matrix, self.baseline)
+
+    def test_covered_requires_can_fail_evidence(self):
+        item = self.matrix['cases'][0]
+        item['coverage_status'] = 'covered'
+        item['gap'] = item['next_evidence'] = None
+        with self.assertRaises(ValueError):
+            self.validate()
+
+    def test_claim_requires_source(self):
+        item = copy.deepcopy(self.matrix['cases'][0])
+        item.update(id='QA1-CLAIM-001', kind='claim', claim_sources=[],
+                    evidence_refs=[], coverage_status='partial', gap={'de': 'Fehlt', 'en': 'Missing'},
+                    next_evidence={'de': 'Prüfen', 'en': 'Check'})
+        self.matrix['cases'].append(item)
+        with self.assertRaises(ValueError):
+            self.validate()
+        item['claim_sources'] = [{'type': 'issue', 'ref': '#405'}]
+        self.validate()
+        item['claim_sources'][0]['extra'] = 'typo'
+        with self.assertRaises(ValueError):
+            self.validate()
+
+    def test_claim_source_types_and_unsafe_document(self):
+        item = copy.deepcopy(self.matrix['cases'][0])
+        item.update(id='QA1-CLAIM-001', kind='claim', evidence_refs=[],
+                    claim_sources=[{'type': 'doc', 'ref': 'docs/en/reference/SPEC.md#security'}])
+        self.matrix['cases'].append(item)
+        self.validate()
+        for source in ({'type': 'doc', 'ref': 'docs/en/reference/SPEC.md:L522'},
+                       {'type': 'advisory', 'ref': 'GHSA-9vh5-2vch-2r68'}):
+            item['claim_sources'] = [source]
+            self.validate()
+        for source in ({'type': 'doc', 'ref': '../SPEC.md#security'},
+                       {'type': 'issue', 'ref': '#0'},
+                       {'type': 'advisory', 'ref': 'invalid'}):
+            item['claim_sources'] = [source]
+            with self.assertRaises(ValueError):
+                self.validate()
+
+    def test_finding_requires_expected_failure_and_message(self):
+        item = copy.deepcopy(self.matrix['cases'][0])
+        item.update(id='QA1-FIND-001', kind='finding', evidence_refs=[], coverage_status='partial',
+                    gap={'de': 'Offen', 'en': 'Open'}, next_evidence={'de': 'Fix', 'en': 'Fix'})
+        self.matrix['cases'].append(item)
+        with self.assertRaises(ValueError):
+            self.validate()
+        ref = item['test_refs'][0]
+        ref.update(stage='expected-failure', expected_message='known bug')
+        self.validate()
+        del ref['expected_message']
+        with self.assertRaises(ValueError):
+            self.validate()
+        ref['expected_message'] = 'known bug'
+        item['issues'] = []
+        with self.assertRaises(ValueError):
+            self.validate()
+
+    def test_generator_is_deterministic_and_check_detects_stale(self):
+        one = evidence_matrix.render(self.matrix, 'en')
+        self.assertEqual(one, evidence_matrix.render(self.matrix, 'en'))
+        self.assertIn('No claims or findings', one)
+        with self.assertRaises(ValueError):
+            evidence_matrix.verify('stale', one)
+        evidence_matrix.verify(one, one)
+
+    def test_generator_renders_claim_source_and_status(self):
+        item = copy.deepcopy(self.matrix['cases'][0])
+        item.update(id='QA1-CLAIM-001', kind='claim', claim_sources=[{'type': 'issue', 'ref': '#405'}])
+        self.matrix['cases'].append(item)
+        rendered = evidence_matrix.render(self.matrix, 'en')
+        self.assertIn('QA1-CLAIM-001', rendered)
+        self.assertIn('issue: #405', rendered)
+        self.assertIn('tests/crypto_tamper.rs::every_ciphertext_and_tag_byte', rendered)
+
+    def test_runner_rejects_success_missing_and_wrong_failure(self):
+        case = {'id': 'QA1-FIND-001', 'kind': 'finding', 'platforms': ['linux-x86_64'],
+                'test_refs': [{'path': 'tests/bug.rs', 'symbol': 'repro', 'kind': 'rust-integration',
+                               'stage': 'expected-failure', 'expected_message': 'known bug'}]}
+        for output in ('running 1 test\ntest repro ... ok\n', 'running 0 tests\n',
+                       'running 1 test\ntest repro ... FAILED\nother error\n'):
+            with self.subTest(output=output), patch.object(runner.subprocess, 'run',
+                    return_value=subprocess.CompletedProcess([], 0 if 'ok' in output else 101,
+                                                              stdout=output, stderr='')):
+                with self.assertRaises(ValueError):
+                    runner.run_case(case, case['test_refs'][0], checker.ROOT)
+        output = 'running 1 test\ntest repro ... FAILED\nknown bug\n1 failed\n'
+        with patch.object(runner.subprocess, 'run',
+                          return_value=subprocess.CompletedProcess([], 101, stdout=output, stderr='')):
+            runner.run_case(case, case['test_refs'][0], checker.ROOT)
+
+
+if __name__ == '__main__':
+    unittest.main()

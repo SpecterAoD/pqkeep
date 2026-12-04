@@ -29,6 +29,10 @@ CI-Nachweis folgt mit dem nächsten Baseline-Lauf.
 1.11.0: QA1-FS-008 – auch Windows behoben (GHSA-9vh5-2vch-2r68, handlebasierte Ausgabe); Quellen offen: 65 Fälle.
 1.12.0: QA1-FS-008 abgedeckt – auch Quellen race-sicher (#338 PR 4): 65 Fälle.
 1.13.0: QA1-REC-003 – benannte Reste beim nächsten Lauf erkannt, nur nach Rückfrage entfernt (#338 PR 5): 65 Fälle.
+2.0.0 (#405 A1): Schema 2 ergänzt Schutzaussagen, Funde und Kann-scheitern-Belege. Die bisher
+43 abgedeckten Fälle sind bis zu einer Negativkontrolle oder Mutation mit Laufnachweis teilweise.
+QA1-FS-008 nennt zusätzlich die bestätigten Rennen aus #338. Historische Baseline-Erfolge werten
+Fälle unter Schema 2 nicht automatisch zu `covered` auf.
 [Ausführungsnachweise](FAULT_RECOVERY_EVIDENCE.md) verknüpfen Quelle/CI; breite Altlücken bleiben offen.
 
 ### Dateien, Status und Ausführung
@@ -38,10 +42,12 @@ CI-Nachweis folgt mit dem nächsten Baseline-Lauf.
 Vom Repository-Root `python3 scripts/check_attack_matrix.py --summary` für eine DE/EN-Tabelle
 aufrufen, ohne `--summary` nur zur Prüfung. Validator-Tests:
 `python3 -m unittest discover -s tests -p 'test_attack_matrix.py' -v`.
+`python3 scripts/evidence_matrix.py --check` prüft die erzeugte [Nachweis-Sicht](EVIDENCE_MATRIX.md).
+`python3 scripts/run_expected_failures.py` führt alle passenden erwarteten Fehlschläge aus.
 
 | Teststatus | Bedeutung |
 |---|---|
-| `covered` | Vorhandene automatische Assertions decken den eng beschriebenen Fall auf den genannten Plattformen ab |
+| `covered` | Automatische Assertions und Kann-scheitern-Laufnachweis decken den eng beschriebenen Fall ab |
 | `partial` | Varianten, Voraussetzungen oder Nachweise fehlen teilweise |
 | `missing` | Kein dedizierter Test/Nachweis, auch bei nicht angebotener Schutzgarantie |
 | `manual` | Kontrollierte manuelle Prüfung nötig; Dokumentation führt sie nicht aus |
@@ -53,9 +59,9 @@ aufrufen, ohne `--summary` nur zur Prüfung. Validator-Tests:
 `passed`, `failed`, `skipped`, `not-run`, `unknown`. Dokumentation, Kompilierung und grüne Elternjobs
 sind keine bestandenen Sicherheitsassertions. Leere Nachweisverweise bedeuten keine erfasste Ausführung.
 
-### Datenvertrag, Version 1
+### Datenvertrag, Version 2
 
-Beide Dokumente verlangen Integer `schema_version: 1`; unbekannte Felder und doppelte JSON-Schlüssel
+Beide Dokumente verlangen Integer `schema_version: 2`; unbekannte Felder und doppelte JSON-Schlüssel
 scheitern. Matrix: SemVer `matrix_version`, volle `reviewed_source_commit`-SHA, `cases`.
 Baseline: eigene SemVer `baseline_version`, passende `matrix_version`, `evidence`.
 
@@ -65,9 +71,21 @@ gleichwertigen DE/EN-Texten; unabhängige Implementierungs-/Abdeckungs-/Automati
 OS/Architektur-/Featurebedingungen; konkrete Testpfade/Symbole; Workflow-/Job-/Runner-/Gatezuordnung;
 P1–P3, Issues, v2-IDs und Nachweisverweise; offene Variante und nächster Nachweis; Stilllegung/Ersatz.
 `gap`/`next_evidence` sind nur bei covered null. `retired` erhält alte IDs; Ersatz muss existieren.
+Pflichtfeld `kind` ist `attack`, `claim` oder `finding`; neue IDs heißen `QA1-CLAIM-NNN` bzw.
+`QA1-FIND-NNN`. Nur Claims haben `claim_sources`: nichtleere Liste aus `{type, ref}` mit Typ
+`doc` (`docs/...#Anker`), `issue` (`#123`) oder `advisory` (`GHSA-...`). Jeder Fall hat die Liste
+`can_fail_evidence` mit `{type: mutation|negative-control, ref, run}`. `covered` verlangt einen
+vorhandenen automatischen Test und mindestens einen solchen Laufbeleg; nur `covered` ist im Sinne
+von SPEC 8a Regel 9 *verifiziert*. Alle anderen Status bleiben ungeprüft.
+Ein Fund braucht ein Issue und einen vorhandenen Integrationstest mit Stufe `expected-failure` und
+`expected_message`. Der Runner startet jeden einzeln mit `cargo test --locked --test <Ziel>
+<Symbol> -- --ignored --exact`. Bestehende, fehlende oder anders scheiternde Tests lassen CI
+fehlschlagen. Nachstelltests für Sicherheitslücken erscheinen erst mit der Behebung (#405).
+Die zweisprachige erzeugte Nachweis-Sicht zeigt nur `claim` und `finding`; A1 enthält noch keine.
 
 Testarten: `rust-integration`, `rust-unit`, `doctest`, `python`, `fuzz`, `manual`.
-Test- und CI-Verweise unterscheiden `existing`/`planned`; geplante Verweise belegen weder covered
+Test- und CI-Verweise unterscheiden `existing`/`planned`; Testverweise zusätzlich
+`expected-failure`. Geplante Verweise belegen weder covered
 noch passed. Der Validator prüft Dateipfade und Symbolpräsenz, keinen Sprachparser, kompilierte
 Attribute, Aussagekraft von Assertions oder Wahrheit eines CI-Ergebnisses. Kein Import referenzierter
 Dateien, kein Ausführen gespeicherter Kommandos und kein Netz. Absolute/Traversal-Pfade und aus dem
@@ -116,10 +134,12 @@ B2: [Fuzz-Lauf 43667929295](https://github.com/SpecterAoD/pqkeep/actions/runs/43
 unverändert; dennoch historischer Lauf. Feste Nightly, Seed und begrenzte Zeit/RSS/Eingabelänge
 beschreiben die Kampagne, garantieren keine identischen Durchläufe auf anderer Hardware.
 
-`ci.yml:test` prüft Katalog und Python-Tests auf vier nativen Runnern. Default-Rust läuft auf Ubuntu
+`ci.yml:test` prüft Katalog, erzeugte Sicht und Python-Tests und führt erwartete Fehlschläge auf
+vier nativen Runnern aus. Deren Liste ist in A1 leer. Default-Rust läuft auf Ubuntu
 latest, Ubuntu 22.04, Ubuntu 22.04 ARM64 und Windows latest. No-default-Runtime zusätzlich je einmal
-Ubuntu latest und Windows latest; Ubuntu 22.04/ARM64 behalten No-default-Clippy. Kein neuer Workflow
-oder Pflichtcheck. Fuzz-Auslöser/Budgets unverändert; Katalogänderung allein startet kein Fuzzing.
+Ubuntu latest und Windows latest; Ubuntu 22.04/ARM64 behalten No-default-Clippy. Kein neuer Workflow;
+der erwartete Fehlschlag ist ein neuer Pflichtschritt im bestehenden Testjob. Fuzz-Auslöser/Budgets
+unverändert; Katalogänderung allein startet kein Fuzzing.
 
 Grenzen in jedem Fall: gültiges Replay wird akzeptiert, kein Frischeregister/globaler Versionsboden.
 Versionsumschreiben, schwache KDF und Slot-Manipulation werden im konkreten Testscope abgewiesen.

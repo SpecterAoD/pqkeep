@@ -34,19 +34,21 @@ class AttackMatrixTests(unittest.TestCase):
             item = copy.deepcopy(original)
             item.update(id=f'QA1-{category}-001', component_paths=['src/secret.rs'],
                         platforms=['linux-x86_64'], features=['default'], evidence_refs=[],
+                        can_fail_evidence=[{'type': 'negative-control', 'ref': 'test control', 'run': 'CI run'}],
+                        coverage_status='covered', gap=None, next_evidence=None,
                         test_refs=[{'path': 'tests/sample.rs', 'symbol': 'assertion',
                                     'kind': 'rust-integration', 'stage': 'existing'}],
                         ci_refs=[{'workflow': '.github/workflows/ci.yml', 'job': 'test',
                                   'matrix_filter': ['ubuntu-latest'], 'gate': 'optional', 'stage': 'existing'}])
             self.cases.append(item)
-        self.matrix = {'schema_version': 1, 'matrix_version': '1.0.0',
+        self.matrix = {'schema_version': 2, 'matrix_version': '2.0.0',
                        'reviewed_source_commit': 'a' * 40, 'cases': self.cases}
         record = copy.deepcopy(checker.load(checker.ROOT / 'docs/en/security/attack-baseline.json')['evidence'][0])
         record.update(id='proof', source_commit='a' * 40, platform='linux-x86_64',
                       scope=[{'case_id': self.cases[0]['id'], 'test_refs': copy.deepcopy(self.cases[0]['test_refs'])}])
         self.cases[0]['evidence_refs'] = ['proof']
-        self.baseline = {'schema_version': 1, 'baseline_version': '1.0.0',
-                         'matrix_version': '1.0.0', 'evidence': [record]}
+        self.baseline = {'schema_version': 2, 'baseline_version': '2.0.0',
+                         'matrix_version': '2.0.0', 'evidence': [record]}
 
     def validate(self):
         return checker.validate(self.root, self.matrix, self.baseline)
@@ -98,7 +100,7 @@ class AttackMatrixTests(unittest.TestCase):
         self.invalid()
 
     def test_version_and_sha_boundaries(self):
-        for field, value in [('schema_version', True), ('schema_version', 2), ('matrix_version', '01.0.0'),
+        for field, value in [('schema_version', True), ('schema_version', 1), ('matrix_version', '01.0.0'),
                              ('matrix_version', '1.0'), ('reviewed_source_commit', 'short')]:
             old = self.matrix[field]
             self.matrix[field] = value
