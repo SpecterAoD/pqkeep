@@ -2,7 +2,6 @@
 """DE/EN: Generate the bilingual evidence views from the authoritative JSON matrix."""
 
 import argparse
-from pathlib import Path
 import sys
 
 from check_attack_matrix import ROOT, load, validate

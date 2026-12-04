@@ -1,7 +1,7 @@
 """DE/EN: Offline matrix case and reference validation."""
 
 import json
-from pathlib import Path, PurePosixPath
+from pathlib import PurePosixPath
 import re
 
 STATUSES = {'covered', 'partial', 'missing', 'manual', 'not-applicable'}
@@ -129,8 +129,8 @@ def ci_reference(root, ref):
 
 def case_proofs(root, item):
     expected_failures = [ref for ref in item['test_refs'] if ref['stage'] == 'expected-failure']
-    require(bool(expected_failures) == (item['kind'] == 'finding'),
-            'Expected-failure nur für Findings / expected-failure only for findings')
+    require(bool(expected_failures) == (item['kind'] == 'finding' and not item['retired']),
+            'Expected-failure nur für aktive Findings / expected-failure only for active findings')
     if item['kind'] == 'claim':
         sequence(item['claim_sources'], 1)
         for source in item['claim_sources']:
@@ -159,6 +159,9 @@ def case(root, item):
     selection(item['automation'], {'automated', 'automatable', 'manual', 'not-applicable'})
     strings(item['platforms'], 1)
     require(set(item['platforms']) <= PLATFORMS, 'Plattform / platform')
+    if item['kind'] == 'finding':
+        require('windows-arm64' not in item['platforms'],
+                'Windows ARM64 nicht unterstützt / Windows ARM64 is unsupported')
     strings(item['features'], 1)
     require(set(item['features']) <= {'default', 'no-default', 'api'}, 'Features / features')
     for field, check in [('test_refs', reference), ('ci_refs', ci_reference)]:

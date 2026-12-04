@@ -75,6 +75,28 @@ class EvidenceMatrixTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.validate()
 
+    def test_retired_finding_needs_no_expected_failure(self):
+        item = copy.deepcopy(self.matrix['cases'][0])
+        item.update(id='QA1-FIND-001', kind='finding', retired=True, evidence_refs=[],
+                    coverage_status='partial', gap={'de': 'Behoben', 'en': 'Fixed'},
+                    next_evidence={'de': 'Archiviert', 'en': 'Archived'})
+        self.matrix['cases'].append(item)
+        self.validate()
+        item['test_refs'][0]['stage'] = 'expected-failure'
+        item['test_refs'][0]['expected_message'] = 'known bug'
+        with self.assertRaises(ValueError):
+            self.validate()
+
+    def test_finding_rejects_unsupported_windows_arm64(self):
+        item = copy.deepcopy(self.matrix['cases'][0])
+        item.update(id='QA1-FIND-001', kind='finding', evidence_refs=[], coverage_status='partial',
+                    platforms=['windows-arm64'], gap={'de': 'Offen', 'en': 'Open'},
+                    next_evidence={'de': 'Fix', 'en': 'Fix'})
+        item['test_refs'][0].update(stage='expected-failure', expected_message='known bug')
+        self.matrix['cases'].append(item)
+        with self.assertRaises(ValueError):
+            self.validate()
+
     def test_generator_is_deterministic_and_check_detects_stale(self):
         one = evidence_matrix.render(self.matrix, 'en')
         self.assertEqual(one, evidence_matrix.render(self.matrix, 'en'))
@@ -93,7 +115,7 @@ class EvidenceMatrixTests(unittest.TestCase):
         self.assertIn('tests/crypto_tamper.rs::every_ciphertext_and_tag_byte', rendered)
 
     def test_runner_rejects_success_missing_and_wrong_failure(self):
-        case = {'id': 'QA1-FIND-001', 'kind': 'finding', 'platforms': ['linux-x86_64'],
+        case = {'id': 'QA1-FIND-001', 'kind': 'finding', 'retired': False, 'platforms': ['linux-x86_64'],
                 'test_refs': [{'path': 'tests/bug.rs', 'symbol': 'repro', 'kind': 'rust-integration',
                                'stage': 'expected-failure', 'expected_message': 'known bug'}]}
         for output in ('running 1 test\ntest repro ... ok\n', 'running 0 tests\n',
@@ -103,17 +125,39 @@ class EvidenceMatrixTests(unittest.TestCase):
                                                               stdout=output, stderr='')):
                 with self.assertRaises(ValueError):
                     runner.run_case(case, case['test_refs'][0], checker.ROOT)
-        output = 'running 1 test\ntest repro ... FAILED\nknown bug\n1 failed\n'
+        output = ('running 1 test\ntest repro ... FAILED\n\nfailures:\n'
+                  '---- repro stdout ----\nknown bug\n\nfailures:\n    repro\n')
         with patch.object(runner.subprocess, 'run',
                           return_value=subprocess.CompletedProcess([], 101, stdout=output, stderr='')):
             runner.run_case(case, case['test_refs'][0], checker.ROOT)
 
+    def test_runner_rejects_message_outside_selected_failure(self):
+        case = {'id': 'QA1-FIND-001'}
+        ref = {'path': 'tests/bug.rs', 'symbol': 'repro', 'expected_message': 'known bug'}
+        output = ('known bug in compiler warning\nrunning 1 test\ntest repro ... FAILED\n\n'
+                  'failures:\n---- repro stdout ----\nother error\n\nfailures:\n    repro\n')
+        with patch.object(runner.subprocess, 'run',
+                          return_value=subprocess.CompletedProcess([], 101, stdout=output, stderr='')):
+            with self.assertRaises(ValueError):
+                runner.run_case(case, ref, checker.ROOT)
+
+    def test_runner_skips_retired_findings(self):
+        case = {'id': 'QA1-FIND-001', 'kind': 'finding', 'retired': True,
+                'platforms': ['linux-x86_64'], 'features': ['default'], 'test_refs': []}
+        with patch.object(runner, 'load', side_effect=[{'cases': [case]}, {}]), \
+                patch.object(runner, 'validate'), patch.object(runner, 'current_platform',
+                return_value='linux-x86_64'), patch.object(runner, 'run_case') as run, \
+                patch('sys.argv', ['run_expected_failures.py']):
+            runner.main()
+        run.assert_not_called()
+
     def test_runner_uses_each_declared_feature_profile(self):
-        case = {'id': 'QA1-FIND-001', 'kind': 'finding', 'platforms': ['linux-x86_64'],
+        case = {'id': 'QA1-FIND-001', 'kind': 'finding', 'retired': False, 'platforms': ['linux-x86_64'],
                 'features': ['default', 'no-default', 'api'],
                 'test_refs': [{'path': 'tests/bug.rs', 'symbol': 'repro', 'kind': 'rust-integration',
                                'stage': 'expected-failure', 'expected_message': 'known bug'}]}
-        output = 'running 1 test\ntest repro ... FAILED\nknown bug\n1 failed\n'
+        output = ('running 1 test\ntest repro ... FAILED\n\nfailures:\n'
+                  '---- repro stdout ----\nknown bug\n\nfailures:\n    repro\n')
         result = subprocess.CompletedProcess([], 101, stdout=output, stderr='')
         with patch.object(runner, 'load', side_effect=[{'cases': [case]}, {}]), \
                 patch.object(runner, 'validate'), patch.object(runner, 'current_platform',

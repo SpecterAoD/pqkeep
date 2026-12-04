@@ -82,10 +82,12 @@ Baseline: `baseline_version` (SemVer), matching `matrix_version`, `evidence`.
 | `retired`, `replacement` | Keep retired IDs visible; optional replacement must exist and differ |
 
 Test kinds: `rust-integration`, `rust-unit`, `doctest`, `python`, `fuzz`, `manual`.
-Findings require an issue and an existing integration-test reference with stage `expected-failure`
-and `expected_message`. The runner invokes each one separately with `cargo test --locked --test
+Active findings require an issue and an existing integration-test reference with stage `expected-failure`
+and `expected_message`. Retired findings retain their ID and history, but have no active
+expected-failure test and are skipped by the runner. Findings cannot target unsupported Windows ARM64.
+The runner invokes each active reproduction separately with `cargo test --locked --test
 <target> <symbol> -- --ignored --exact`; success, no selected test, or a failure without the expected
-message fails CI. Each declared feature profile runs separately: `default`, `no-default`
+message in that test's failure block fails CI. Each declared feature profile runs separately: `default`, `no-default`
 (`--no-default-features --features secret-alloc`) and `api` (`--no-default-features --features
 api,secret-alloc`). Reproduction tests for vulnerabilities are published only with the fix (#405).
 The generated bilingual evidence view lists only `claim` and `finding` cases. A1 adds neither.

@@ -32,9 +32,11 @@ def run_case(case, ref, root, profile='default'):
     result = subprocess.run(command, cwd=root, capture_output=True, text=True, check=False)
     output = result.stdout + '\n' + result.stderr
     name = re.escape(ref['symbol'])
+    failure = re.search(r'^---- ' + name + r' stdout ----\s*\n(.*?)(?=^---- |^failures:|^test result:|\Z)',
+                        result.stdout, re.M | re.S)
     if (result.returncode == 0 or not re.search(r'\brunning 1 test\b', output)
             or not re.search(r'\btest ' + name + r' \.\.\. FAILED\b', output)
-            or ref['expected_message'] not in output):
+            or failure is None or ref['expected_message'] not in failure[1]):
         raise ValueError(f"Expected-failure invalid: {case['id']}::{ref['symbol']} [{profile}] "
                          f'(exit={result.returncode}); output tail: {output[-1200:]}')
 
@@ -50,7 +52,7 @@ def main():
     validate(ROOT, matrix, baseline)
     count = 0
     for case in matrix['cases']:
-        if case['kind'] != 'finding' or selected_platform not in case['platforms']:
+        if case['kind'] != 'finding' or case['retired'] or selected_platform not in case['platforms']:
             continue
         for ref in case['test_refs']:
             if ref['stage'] == 'expected-failure':

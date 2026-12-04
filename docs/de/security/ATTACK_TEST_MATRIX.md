@@ -77,10 +77,13 @@ Pflichtfeld `kind` ist `attack`, `claim` oder `finding`; neue IDs heißen `QA1-C
 `can_fail_evidence` mit `{type: mutation|negative-control, ref, run}`. `covered` verlangt einen
 vorhandenen automatischen Test und mindestens einen solchen Laufbeleg; nur `covered` ist im Sinne
 von SPEC 8a Regel 9 *verifiziert*. Alle anderen Status bleiben ungeprüft.
-Ein Fund braucht ein Issue und einen vorhandenen Integrationstest mit Stufe `expected-failure` und
-`expected_message`. Der Runner startet jeden einzeln mit `cargo test --locked --test <Ziel>
-<Symbol> -- --ignored --exact`. Bestehende, fehlende oder anders scheiternde Tests lassen CI
-fehlschlagen. Jede genannte Feature-Konfiguration läuft einzeln: `default`, `no-default`
+Ein aktiver Fund braucht ein Issue und einen vorhandenen Integrationstest mit Stufe `expected-failure`
+und `expected_message`. Stillgelegte Funde behalten ID und Historie, haben aber keinen aktiven
+Fehlschlagtest und werden vom Runner übersprungen. Funde dürfen nicht das ununterstützte Windows ARM64
+betreffen. Der Runner startet jeden aktiven Nachstelltest einzeln mit `cargo test --locked --test <Ziel>
+<Symbol> -- --ignored --exact`. Erfolgreiche, fehlende oder anders scheiternde Tests lassen CI
+fehlschlagen; die erwartete Meldung muss im Fehlerblock genau dieses Tests stehen. Jede genannte
+Feature-Konfiguration läuft einzeln: `default`, `no-default`
 (`--no-default-features --features secret-alloc`) und `api` (`--no-default-features --features
 api,secret-alloc`). Nachstelltests für Sicherheitslücken erscheinen erst mit der Behebung (#405).
 Die zweisprachige erzeugte Nachweis-Sicht zeigt nur `claim` und `finding`; A1 enthält noch keine.
