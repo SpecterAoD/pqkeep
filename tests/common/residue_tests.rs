@@ -110,3 +110,21 @@ fn cross_boundary_stack_hit_does_not_exempt_open_memory() {
     assert_eq!(hits[0].open, 1);
     assert_eq!(hits[0].stack, 0);
 }
+
+#[test]
+fn open_hits_record_one_location_per_region_and_keep_the_count() {
+    let regions = [region(0, 64, 0), region(4096, 4160, 0)];
+    let pattern = inverted(&[0u8; 4]);
+    let hits = scan_regions(&regions, &[&pattern], |_, buf| {
+        buf.fill(0);
+        Ok(())
+    })
+    .unwrap();
+    assert_eq!(hits[0].open, 2 * 61, "every hit is counted");
+    assert_eq!(
+        hits[0].places.len(),
+        2,
+        "one location per region: {:?}",
+        hits[0].places
+    );
+}

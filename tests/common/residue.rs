@@ -168,8 +168,12 @@ fn classify_matches(
             }
             if let Some(open) = first_open {
                 hits.open += 1;
-                hits.places
-                    .push(format!("{} @{:#x}", open.name, open.start));
+                // DE/EN: Jeden Treffer zählen, den Ort aber nur einmal je Bereich festhalten / count every hit, record
+                // each region once.
+                let place = format!("{} @{:#x}", open.name, open.start);
+                if hits.places.last() != Some(&place) {
+                    hits.places.push(place);
+                }
             } else if stack {
                 hits.stack += 1;
             } else {

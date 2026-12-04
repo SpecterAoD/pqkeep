@@ -245,6 +245,10 @@ gesperrten Seiten sind erlaubt, Treffer anderswo lassen den Test fehlschlagen. U
 fehlgeschlagene Speicherbereichsabfrage macht die Messung ungültig; Muster über benachbarte Bereiche werden erfasst.
 Linux-Guard-Seiten, die glibc innerhalb einer als beschreibbar gelisteten Zuordnung anlegt, werden nur bei gesetztem
 Guard-Marker in `/proc/self/pagemap` (Bit 58) ausgeschlossen; eine fehlende Pagemap-Antwort macht die Messung ungültig.
+Diesen Marker meldet der Kernel erst ab Linux 6.15. Legt eine glibc solche leichten Guards unter Linux 6.13/6.14 an,
+bleibt der unmarkierte Guard im Scan, das Lesen scheitert und der Rückstandstest scheitert fail-closed (eine unlesbare
+Seite gilt nie als Guard). Die Rückstandstests daher auf einem Kernel ≥ 6.15 oder mit einer glibc mit herkömmlichen
+Guard-Zuordnungen ausführen.
 Die Muster liegen nur invertiert vor; eine absichtliche Heap-Kopie dient als Positivkontrolle. Prozessweite
 Rückstandsfälle laufen in der CI einzeln, weil andere Testthreads während einer Messung Bereiche entfernen können.
 Die Probe liest Stack und Heap über flüchtige Rohzeigerzugriffe, ohne Slices über die Messbytes zu bilden.
