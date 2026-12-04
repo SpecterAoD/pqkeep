@@ -9,6 +9,7 @@
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/SpecterAoD/pqkeep/badge)](https://scorecard.dev/viewer/?uri=github.com/SpecterAoD/pqkeep)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/16717/badge)](https://www.bestpractices.dev/projects/16717)
+[![Code Review - CodeRabbit](https://img.shields.io/badge/Code%20Review-CodeRabbit-FF570A)](https://www.coderabbit.ai/)
 [![Sponsor](https://img.shields.io/badge/Sponsor-%E2%9D%A4-db61a2?logo=githubsponsors)](https://github.com/sponsors/SpecterAoD)
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-Buy%20me%20a%20coffee-ff5e5b?logo=kofi&logoColor=white)](https://ko-fi.com/specteraod)
 
@@ -167,6 +168,23 @@ planned and approved by the maintainer before implementation, goes through a pul
 on Linux and Windows (formatting, lints, tests, known-answer tests, dependency audit) and is
 merged only by the maintainer. AI-assisted commits carry a `Co-Authored-By` trailer. AI
 assistance is not a substitute for an independent security review.
+
+#### AI-assisted code reviews with CodeRabbit
+
+As the independent developer and maintainer of PQKeep, I use CodeRabbit as an additional tool for AI-assisted code reviews.
+
+Its detailed and security-focused feedback has proven particularly valuable when reviewing security-critical Rust code, cryptographic implementations, and protected memory management.
+
+I genuinely appreciate the depth and quality of CodeRabbit’s reviews and their contribution to improving the code quality, reliability, and security of PQKeep.
+
+AI-assisted code reviews complement, but do not replace, automated testing, independent security audits, and verification by the maintainer.
+
+<a href="https://www.coderabbit.ai/">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://www.coderabbit.ai/content/assets/white-typemark.svg" />
+    <img src="https://www.coderabbit.ai/content/assets/orange-typemark.svg" alt="CodeRabbit logo – AI-assisted code review" width="180" />
+  </picture>
+</a>
 
 **Contributions are welcome** – code, tests, documentation and translations; English is enough.
 Start with [`CONTRIBUTING.md`](CONTRIBUTING.md) and the
