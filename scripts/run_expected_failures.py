@@ -32,7 +32,8 @@ def run_case(case, ref, root, profile='default'):
     result = subprocess.run(command, cwd=root, capture_output=True, text=True, check=False)
     output = result.stdout + '\n' + result.stderr
     name = re.escape(ref['symbol'])
-    failure = re.search(r'^---- ' + name + r' stdout ----\s*\n(.*?)(?=^---- |^failures:|^test result:|\Z)',
+    failure = re.search(r'^---- ' + name + r' stdout ----\n(.*?)^failures:\n[ \t]+' + name
+                        + r'\n\n(?=^test result: FAILED\.)',
                         result.stdout, re.M | re.S)
     if (result.returncode == 0 or not re.search(r'\brunning 1 test\b', output)
             or not re.search(r'\btest ' + name + r' \.\.\. FAILED\b', output)

@@ -125,8 +125,9 @@ class EvidenceMatrixTests(unittest.TestCase):
                                                               stdout=output, stderr='')):
                 with self.assertRaises(ValueError):
                     runner.run_case(case, case['test_refs'][0], checker.ROOT)
-        output = ('running 1 test\ntest repro ... FAILED\n\nfailures:\n'
-                  '---- repro stdout ----\nknown bug\n\nfailures:\n    repro\n')
+        output = ('running 1 test\ntest repro ... FAILED\n\nfailures:\n\n'
+                  '---- repro stdout ----\nknown bug\n\nfailures:\n    repro\n\n'
+                  'test result: FAILED. 0 passed; 1 failed\n')
         with patch.object(runner.subprocess, 'run',
                           return_value=subprocess.CompletedProcess([], 101, stdout=output, stderr='')):
             runner.run_case(case, case['test_refs'][0], checker.ROOT)
@@ -135,11 +136,22 @@ class EvidenceMatrixTests(unittest.TestCase):
         case = {'id': 'QA1-FIND-001'}
         ref = {'path': 'tests/bug.rs', 'symbol': 'repro', 'expected_message': 'known bug'}
         output = ('known bug in compiler warning\nrunning 1 test\ntest repro ... FAILED\n\n'
-                  'failures:\n---- repro stdout ----\nother error\n\nfailures:\n    repro\n')
+                  'failures:\n\n---- repro stdout ----\nother error\n\nfailures:\n'
+                  '    repro\n\ntest result: FAILED. 0 passed; 1 failed\n')
         with patch.object(runner.subprocess, 'run',
                           return_value=subprocess.CompletedProcess([], 101, stdout=output, stderr='')):
             with self.assertRaises(ValueError):
                 runner.run_case(case, ref, checker.ROOT)
+
+    def test_runner_accepts_failures_text_inside_selected_test(self):
+        case = {'id': 'QA1-FIND-001'}
+        ref = {'path': 'tests/bug.rs', 'symbol': 'repro', 'expected_message': 'known bug'}
+        output = ('running 1 test\ntest repro ... FAILED\n\nfailures:\n\n'
+                  '---- repro stdout ----\nfailures: preparing fixture\nknown bug\n\n'
+                  'failures:\n    repro\n\ntest result: FAILED. 0 passed; 1 failed\n')
+        with patch.object(runner.subprocess, 'run',
+                          return_value=subprocess.CompletedProcess([], 101, stdout=output, stderr='')):
+            runner.run_case(case, ref, checker.ROOT)
 
     def test_runner_skips_retired_findings(self):
         case = {'id': 'QA1-FIND-001', 'kind': 'finding', 'retired': True,
@@ -156,8 +168,9 @@ class EvidenceMatrixTests(unittest.TestCase):
                 'features': ['default', 'no-default', 'api'],
                 'test_refs': [{'path': 'tests/bug.rs', 'symbol': 'repro', 'kind': 'rust-integration',
                                'stage': 'expected-failure', 'expected_message': 'known bug'}]}
-        output = ('running 1 test\ntest repro ... FAILED\n\nfailures:\n'
-                  '---- repro stdout ----\nknown bug\n\nfailures:\n    repro\n')
+        output = ('running 1 test\ntest repro ... FAILED\n\nfailures:\n\n'
+                  '---- repro stdout ----\nknown bug\n\nfailures:\n    repro\n\n'
+                  'test result: FAILED. 0 passed; 1 failed\n')
         result = subprocess.CompletedProcess([], 101, stdout=output, stderr='')
         with patch.object(runner, 'load', side_effect=[{'cases': [case]}, {}]), \
                 patch.object(runner, 'validate'), patch.object(runner, 'current_platform',
