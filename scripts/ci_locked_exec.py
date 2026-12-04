@@ -1,16 +1,22 @@
 #!/usr/bin/env python3
 """DE: Freigegebene CI-Testprofile. EN: Approved fixed CI test profiles and lock budget."""
 import os
+import re
 import subprocess
 import sys
 
 BUDGET = 2 * 1024**3
 NIGHTLY = 'nightly-2026-11-01'
+# DE: Belegfälle (Testdatei, Testname): laufen nur in eigenen Profilen; dort muss genau dieser Test bestehen.
+# EN: Evidence cases (test file, test name): run only in their own profiles, where exactly this test must pass.
+EVIDENCE = (
+    ('secret_stack', 'no_key_copy_stays_on_the_callers_stack'),
+    ('secret_heap', 'copies_stay_in_the_locked_region_and_are_gone_afterwards'),
+    ('memory_residue', 'no_secret_outside_locked_memory'),
+    ('memory_residue_aead_stack', 'aead_leaves_no_key_or_plaintext_outside_locked_memory'),
+)
 # DE/EN: Prozessweite Scanner einzeln ausführen; andere Tests können während einer Messung mmap/munmap auslösen.
-RESIDUE_SKIP = ('--', '--skip', 'no_secret_outside_locked_memory', '--skip',
-                'copies_stay_in_the_locked_region_and_are_gone_afterwards', '--skip',
-                'no_key_copy_stays_on_the_callers_stack', '--skip',
-                'aead_leaves_no_key_or_plaintext_outside_locked_memory')
+RESIDUE_SKIP = ('--',) + tuple(arg for _, name in EVIDENCE for arg in ('--skip', name))
 PROFILES = (
     ('test-secret-stack', ('cargo', 'test', '--locked', '--test', 'secret_stack',
                            'no_key_copy_stays_on_the_callers_stack', '--', '--exact', '--test-threads=1')),
@@ -74,6 +80,32 @@ def command_for(profile):
     raise SystemExit('Unknown CI test profile')
 
 
+def evidence_for(profile):
+    """DE: Name des Belegtests eines Profils oder None. EN: Evidence test name of a profile or None."""
+    for case, name in EVIDENCE:
+        suffix = case.replace('_', '-')
+        if profile in ('test-' + suffix, 'test-no-api-' + suffix):
+            return name
+    return None
+
+
+def run_with_evidence(command, name):
+    """DE: Führt aus, spiegelt die Ausgabe und scheitert, wenn `name` nicht bestanden hat.
+    EN: Runs, mirrors the output and fails unless `name` passed."""
+    passed = re.compile(r'^test (?:\S+::)?' + re.escape(name) + r' \.\.\. ok$')
+    process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                               text=True, errors='replace')
+    seen = False
+    for line in process.stdout:
+        sys.stdout.write(line)
+        seen = seen or bool(passed.match(line.strip()))
+    code = process.wait()
+    if code:
+        raise SystemExit(code)
+    if not seen:
+        raise SystemExit('Evidence test did not run or pass: ' + name)
+
+
 def main():
     """DE/EN: Nur eigenes Linux-CI-Prozesslimit / only own Linux CI process limit."""
     if len(sys.argv) != 2:
@@ -94,6 +126,10 @@ def main():
         if resource.getrlimit(resource.RLIMIT_MEMLOCK) != (BUDGET, BUDGET):
             raise SystemExit('CI memlock budget was not applied')
     # DE: Keine Shell, keine Tests mit sudo. EN: No shell, no tests under sudo.
+    name = evidence_for(sys.argv[1])
+    if name is not None:
+        run_with_evidence(command, name)
+        return
     if sys.platform == 'win32':
         raise SystemExit(subprocess.run(command, check=False).returncode)
     os.execvp(command[0], command)

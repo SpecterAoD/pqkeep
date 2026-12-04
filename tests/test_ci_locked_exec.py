@@ -42,13 +42,16 @@ class LockedRunnerTests(unittest.TestCase):
                    'no_key_copy_stays_on_the_callers_stack',
                    '--', '--exact', '--test-threads=1']
         self.assertEqual(runner.command_for('test-secret-stack'), command)
+        ok = ['test no_key_copy_stays_on_the_callers_stack ... ok\n']
         with patch.dict(os.environ, {}, clear=True), patch.object(runner.sys, 'platform', 'linux'), \
                 patch.object(runner.sys, 'argv', ['runner', 'test-secret-stack']), \
                 patch.object(runner.subprocess, 'run') as privileged, \
-                patch.object(runner.os, 'execvp') as execute:
+                patch.object(runner.subprocess, 'Popen', return_value=FakeProcess(ok)) as start, \
+                patch.object(runner.os, 'execvp') as execute, patch.object(runner.sys, 'stdout'):
             runner.main()
             privileged.assert_not_called()
-            execute.assert_called_once_with('cargo', command)
+            execute.assert_not_called()
+            self.assertEqual(start.call_args.args[0], command)
 
     def test_local_never_invokes_sudo(self):
         with patch.dict(os.environ, {}, clear=True), patch.object(runner.sys, 'platform', 'linux'), \
@@ -127,6 +130,71 @@ class LockedRunnerTests(unittest.TestCase):
                 runner.main()
             privilege.assert_not_called()
             execute.assert_not_called()
+
+
+class FakeProcess:
+    """DE/EN: Ersatz für `subprocess.Popen` mit fester Ausgabe / Popen stand-in with fixed output."""
+
+    def __init__(self, lines, code=0):
+        self.stdout = iter(lines)
+        self.code = code
+
+    def wait(self):
+        return self.code
+
+
+def run_profile(profile, lines, code=0):
+    """DE/EN: Führt ein Profil lokal mit fester Testausgabe aus / runs a profile with fixed output."""
+    with patch.dict(os.environ, {}, clear=True), patch.object(runner.sys, 'platform', 'linux'), \
+            patch.object(runner.sys, 'argv', ['runner', profile]), \
+            patch.object(runner.subprocess, 'Popen', return_value=FakeProcess(lines, code)) as start, \
+            patch.object(runner.os, 'execvp') as replace, \
+            patch.object(runner.sys, 'stdout'):
+        runner.main()
+    return start, replace
+
+
+class EvidenceProfileTests(unittest.TestCase):
+    """DE: Belegprofile scheitern, wenn ihr benannter Test nicht lief (SPEC 8a Regel 7).
+    EN: Evidence profiles fail when their named test did not run (SPEC 8a rule 7)."""
+
+    def test_zero_tests_run_is_a_failure(self):
+        lines = ['running 0 tests\n', 'test result: ok. 0 passed; 0 failed\n']
+        with self.assertRaises(SystemExit) as raised:
+            run_profile('test-secret-stack', lines)
+        self.assertIn('no_key_copy_stays_on_the_callers_stack', str(raised.exception.code))
+
+    def test_other_test_passing_is_not_evidence(self):
+        lines = ['test overflow_ends_abruptly_in_a_child_process ... ok\n']
+        with self.assertRaises(SystemExit):
+            run_profile('test-no-api-memory-residue', lines)
+
+    def test_named_test_passing_is_accepted_with_or_without_module_path(self):
+        cases = {
+            'test-memory-residue': 'test no_secret_outside_locked_memory ... ok\r\n',
+            'test-no-api-secret-heap':
+                'test copies_stay_in_the_locked_region_and_are_gone_afterwards ... ok\n',
+            'test-memory-residue-aead-stack':
+                'test tests::aead_leaves_no_key_or_plaintext_outside_locked_memory ... ok\n',
+        }
+        for profile, line in cases.items():
+            with self.subTest(profile=profile):
+                start, replace = run_profile(profile, ['running 1 test\n', line])
+                start.assert_called_once()
+                replace.assert_not_called()
+
+    def test_failing_command_keeps_its_exit_code(self):
+        lines = ['test no_key_copy_stays_on_the_callers_stack ... FAILED\n']
+        with self.assertRaises(SystemExit) as raised:
+            run_profile('test-secret-stack', lines, code=101)
+        self.assertEqual(raised.exception.code, 101)
+
+    def test_full_suites_skip_exactly_the_evidence_tests(self):
+        names = [name for _, name in runner.EVIDENCE]
+        skipped = [runner.RESIDUE_SKIP[i + 1] for i, arg in enumerate(runner.RESIDUE_SKIP)
+                   if arg == '--skip']
+        self.assertEqual(sorted(skipped), sorted(names))
+        self.assertEqual(len(names), 4)
 
 
 if __name__ == '__main__':
