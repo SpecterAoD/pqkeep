@@ -90,7 +90,8 @@ The runner invokes each active reproduction separately with `cargo test --locked
 message in that test's failure block fails CI. Each declared feature profile runs separately: `default`, `no-default`
 (`--no-default-features --features secret-alloc`) and `api` (`--no-default-features --features
 api,secret-alloc`). Reproduction tests for vulnerabilities are published only with the fix (#405).
-The generated bilingual evidence view lists only `claim` and `finding` cases. A1 adds neither.
+The generated bilingual evidence view lists only `claim` and `finding` cases, with lifecycle
+and replacement separate from coverage status. A1 adds neither kind.
 `covered` is the schema-2 meaning of *verified* under SPEC 8a rule 9; other states are unverified.
 The validator checks local file/symbol presence, **not** language semantics, compiled attributes,
 assertion strength or the truth of a CI result. It never imports referenced files, executes stored

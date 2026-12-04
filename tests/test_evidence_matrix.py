@@ -114,6 +114,20 @@ class EvidenceMatrixTests(unittest.TestCase):
         self.assertIn('issue: #405', rendered)
         self.assertIn('tests/crypto_tamper.rs::every_ciphertext_and_tag_byte', rendered)
 
+    def test_generator_shows_active_and_retired_findings_in_both_languages(self):
+        active = copy.deepcopy(self.matrix['cases'][0])
+        active.update(id='QA1-FIND-001', kind='finding', retired=False, replacement=None)
+        retired = copy.deepcopy(active)
+        retired.update(id='QA1-FIND-002', retired=True, replacement='QA1-FIND-001')
+        self.matrix['cases'].extend((active, retired))
+        for language, lifecycle, inactive in (('en', 'active', 'retired'),
+                                               ('de', 'aktiv', 'stillgelegt')):
+            with self.subTest(language=language):
+                rendered = evidence_matrix.render(self.matrix, language)
+                self.assertIn(f'| QA1-FIND-001 | finding |', rendered)
+                self.assertIn(f'| {lifecycle} | — |', rendered)
+                self.assertIn(f'| {inactive} | QA1-FIND-001 |', rendered)
+
     def test_runner_rejects_success_missing_and_wrong_failure(self):
         case = {'id': 'QA1-FIND-001', 'kind': 'finding', 'retired': False, 'platforms': ['linux-x86_64'],
                 'test_refs': [{'path': 'tests/bug.rs', 'symbol': 'repro', 'kind': 'rust-integration',

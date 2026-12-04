@@ -86,7 +86,8 @@ fehlschlagen; die erwartete Meldung muss im Fehlerblock genau dieses Tests stehe
 Feature-Konfiguration läuft einzeln: `default`, `no-default`
 (`--no-default-features --features secret-alloc`) und `api` (`--no-default-features --features
 api,secret-alloc`). Nachstelltests für Sicherheitslücken erscheinen erst mit der Behebung (#405).
-Die zweisprachige erzeugte Nachweis-Sicht zeigt nur `claim` und `finding`; A1 enthält noch keine.
+Die zweisprachige erzeugte Nachweis-Sicht zeigt nur `claim` und `finding`; Lebenszyklus und Ersatz
+stehen getrennt vom Abdeckungsstatus. A1 enthält noch keine Fälle dieser Arten.
 
 Testarten: `rust-integration`, `rust-unit`, `doctest`, `python`, `fuzz`, `manual`.
 Test- und CI-Verweise unterscheiden `existing`/`planned`; Testverweise zusätzlich

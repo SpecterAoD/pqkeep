@@ -19,8 +19,10 @@ def render(matrix, language):
             'Nur `covered` ist verifiziert; `partial` bleibt ungeprüft.' if language == 'de' else
             'Generated view of [attack-matrix.json](attack-matrix.json). '
             'Only `covered` is verified; `partial` remains unverified.')
-    labels = ('ID', 'Art', 'Aussage', 'Herkunft', 'Test', 'Kann-scheitern-Beleg', 'Status', 'Plattformen') if language == 'de' else (
-        'ID', 'Kind', 'Claim / finding', 'Source', 'Test', 'Can-fail evidence', 'Status', 'Platforms')
+    labels = ('ID', 'Art', 'Aussage', 'Herkunft', 'Test', 'Kann-scheitern-Beleg', 'Status',
+              'Lebenszyklus', 'Ersatz', 'Plattformen') if language == 'de' else (
+        'ID', 'Kind', 'Claim / finding', 'Source', 'Test', 'Can-fail evidence', 'Status',
+        'Lifecycle', 'Replacement', 'Platforms')
     rows = [heading, '', note, '', '| ' + ' | '.join(labels) + ' |',
             '| ' + ' | '.join('---' for _ in labels) + ' |']
     selected = sorted((item for item in matrix['cases'] if item['kind'] in {'claim', 'finding'}),
@@ -30,8 +32,11 @@ def render(matrix, language):
         source_text = ', '.join(f"{s['type']}: {s['ref']}" if isinstance(s, dict) else s for s in sources)
         tests = ', '.join(f"{ref['path']}::{ref['symbol']} ({ref['stage']})" for ref in item['test_refs']) or '—'
         proofs = ', '.join(f"{proof['type']}: {proof['ref']} ({proof['run']})" for proof in item['can_fail_evidence']) or '—'
+        lifecycle = ('stillgelegt' if language == 'de' else 'retired') if item['retired'] else (
+            'aktiv' if language == 'de' else 'active')
         values = (item['id'], item['kind'], item['expected_behavior'][language], source_text,
-                  tests, proofs, item['coverage_status'], ', '.join(item['platforms']))
+                  tests, proofs, item['coverage_status'], lifecycle, item['replacement'] or '—',
+                  ', '.join(item['platforms']))
         rows.append('| ' + ' | '.join(cell(value) for value in values) + ' |')
     if not selected:
         rows += ['', 'Noch keine Schutzaussagen oder Funde erfasst.' if language == 'de' else
