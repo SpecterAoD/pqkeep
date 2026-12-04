@@ -9,6 +9,7 @@
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/SpecterAoD/pqkeep/badge)](https://scorecard.dev/viewer/?uri=github.com/SpecterAoD/pqkeep)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/16717/badge)](https://www.bestpractices.dev/projects/16717)
+[![Code Review - CodeRabbit](https://img.shields.io/badge/Code%20Review-CodeRabbit-FF570A)](https://www.coderabbit.ai/)
 [![Sponsor](https://img.shields.io/badge/Sponsor-%E2%9D%A4-db61a2?logo=githubsponsors)](https://github.com/sponsors/SpecterAoD)
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-Buy%20me%20a%20coffee-ff5e5b?logo=kofi&logoColor=white)](https://ko-fi.com/specteraod)
 
@@ -175,6 +176,23 @@ freigegeben, läuft per Pull Request durch die CI unter Linux und Windows (Forma
 Tests, Known-Answer-Tests, Abhängigkeitsprüfung) und wird nur vom Maintainer gemergt.
 KI-gestützte Commits tragen einen `Co-Authored-By`-Vermerk. Das ersetzt kein unabhängiges
 Sicherheitsreview.
+
+#### KI-gestützte Code-Reviews mit CodeRabbit
+
+Als unabhängiger Entwickler und Maintainer von PQKeep nutze ich CodeRabbit als zusätzliches Werkzeug für KI-gestützte Code-Reviews.
+
+Die detaillierten und sicherheitsorientierten Rückmeldungen haben sich insbesondere bei der Prüfung sicherheitskritischen Rust-Codes, kryptografischer Implementierungen und geschützter Speicherverwaltung als besonders wertvoll erwiesen.
+
+Ich schätze die Tiefe und Qualität der CodeRabbit-Reviews außerordentlich und ihren Beitrag zur Verbesserung der Codequalität, Zuverlässigkeit und Sicherheit von PQKeep.
+
+KI-gestützte Code-Reviews ergänzen automatisierte Tests, unabhängige Sicherheitsaudits und die Prüfung durch den Maintainer, ersetzen diese jedoch nicht.
+
+<a href="https://www.coderabbit.ai/">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://www.coderabbit.ai/content/assets/white-typemark.svg" />
+    <img src="https://www.coderabbit.ai/content/assets/orange-typemark.svg" alt="CodeRabbit-Logo – KI-gestützte Code-Reviews" width="180" />
+  </picture>
+</a>
 
 **Mitwirkung ist willkommen** – Code, Tests, Dokumentation und Übersetzungen; Englisch genügt.
 Einstieg: [`CONTRIBUTING.md`](CONTRIBUTING.de.md) und die
