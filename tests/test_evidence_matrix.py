@@ -108,6 +108,25 @@ class EvidenceMatrixTests(unittest.TestCase):
                           return_value=subprocess.CompletedProcess([], 101, stdout=output, stderr='')):
             runner.run_case(case, case['test_refs'][0], checker.ROOT)
 
+    def test_runner_uses_each_declared_feature_profile(self):
+        case = {'id': 'QA1-FIND-001', 'kind': 'finding', 'platforms': ['linux-x86_64'],
+                'features': ['default', 'no-default', 'api'],
+                'test_refs': [{'path': 'tests/bug.rs', 'symbol': 'repro', 'kind': 'rust-integration',
+                               'stage': 'expected-failure', 'expected_message': 'known bug'}]}
+        output = 'running 1 test\ntest repro ... FAILED\nknown bug\n1 failed\n'
+        result = subprocess.CompletedProcess([], 101, stdout=output, stderr='')
+        with patch.object(runner, 'load', side_effect=[{'cases': [case]}, {}]), \
+                patch.object(runner, 'validate'), patch.object(runner, 'current_platform',
+                return_value='linux-x86_64'), patch.object(runner, 'run_case') as run, \
+                patch('sys.argv', ['run_expected_failures.py']):
+            runner.main()
+        self.assertEqual(['default', 'no-default', 'api'], [call.args[3] for call in run.call_args_list])
+        with patch.object(runner.subprocess, 'run', return_value=result) as cargo:
+            for profile in case['features']:
+                runner.run_case(case, case['test_refs'][0], checker.ROOT, profile)
+                command = cargo.call_args.args[0]
+                self.assertEqual(runner.FEATURE_FLAGS[profile], command[3:3 + len(runner.FEATURE_FLAGS[profile])])
+
 
 if __name__ == '__main__':
     unittest.main()

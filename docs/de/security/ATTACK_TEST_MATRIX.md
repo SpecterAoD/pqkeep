@@ -80,7 +80,9 @@ von SPEC 8a Regel 9 *verifiziert*. Alle anderen Status bleiben ungeprüft.
 Ein Fund braucht ein Issue und einen vorhandenen Integrationstest mit Stufe `expected-failure` und
 `expected_message`. Der Runner startet jeden einzeln mit `cargo test --locked --test <Ziel>
 <Symbol> -- --ignored --exact`. Bestehende, fehlende oder anders scheiternde Tests lassen CI
-fehlschlagen. Nachstelltests für Sicherheitslücken erscheinen erst mit der Behebung (#405).
+fehlschlagen. Jede genannte Feature-Konfiguration läuft einzeln: `default`, `no-default`
+(`--no-default-features --features secret-alloc`) und `api` (`--no-default-features --features
+api,secret-alloc`). Nachstelltests für Sicherheitslücken erscheinen erst mit der Behebung (#405).
 Die zweisprachige erzeugte Nachweis-Sicht zeigt nur `claim` und `finding`; A1 enthält noch keine.
 
 Testarten: `rust-integration`, `rust-unit`, `doctest`, `python`, `fuzz`, `manual`.

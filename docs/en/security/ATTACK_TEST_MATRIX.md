@@ -85,7 +85,9 @@ Test kinds: `rust-integration`, `rust-unit`, `doctest`, `python`, `fuzz`, `manua
 Findings require an issue and an existing integration-test reference with stage `expected-failure`
 and `expected_message`. The runner invokes each one separately with `cargo test --locked --test
 <target> <symbol> -- --ignored --exact`; success, no selected test, or a failure without the expected
-message fails CI. Reproduction tests for vulnerabilities are published only with the fix (#405).
+message fails CI. Each declared feature profile runs separately: `default`, `no-default`
+(`--no-default-features --features secret-alloc`) and `api` (`--no-default-features --features
+api,secret-alloc`). Reproduction tests for vulnerabilities are published only with the fix (#405).
 The generated bilingual evidence view lists only `claim` and `finding` cases. A1 adds neither.
 `covered` is the schema-2 meaning of *verified* under SPEC 8a rule 9; other states are unverified.
 The validator checks local file/symbol presence, **not** language semantics, compiled attributes,

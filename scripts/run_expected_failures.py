@@ -9,6 +9,12 @@ import sys
 
 from check_attack_matrix import ROOT, load, validate
 
+FEATURE_FLAGS = {
+    'default': [],
+    'no-default': ['--no-default-features', '--features', 'secret-alloc'],
+    'api': ['--no-default-features', '--features', 'api,secret-alloc'],
+}
+
 
 def current_platform():
     system = platform.system().lower()
@@ -19,16 +25,17 @@ def current_platform():
     return f'{system}-{arch}'
 
 
-def run_case(case, ref, root):
+def run_case(case, ref, root, profile='default'):
     target = ref['path'].split('/')[-1][:-3]
-    command = ['cargo', 'test', '--locked', '--test', target, ref['symbol'], '--', '--ignored', '--exact']
+    command = ['cargo', 'test', '--locked', *FEATURE_FLAGS[profile], '--test', target,
+               ref['symbol'], '--', '--ignored', '--exact']
     result = subprocess.run(command, cwd=root, capture_output=True, text=True, check=False)
     output = result.stdout + '\n' + result.stderr
     name = re.escape(ref['symbol'])
     if (result.returncode == 0 or not re.search(r'\brunning 1 test\b', output)
             or not re.search(r'\btest ' + name + r' \.\.\. FAILED\b', output)
             or ref['expected_message'] not in output):
-        raise ValueError(f"Expected-failure invalid: {case['id']}::{ref['symbol']} "
+        raise ValueError(f"Expected-failure invalid: {case['id']}::{ref['symbol']} [{profile}] "
                          f'(exit={result.returncode}); output tail: {output[-1200:]}')
 
 
@@ -47,8 +54,9 @@ def main():
             continue
         for ref in case['test_refs']:
             if ref['stage'] == 'expected-failure':
-                run_case(case, ref, ROOT)
-                count += 1
+                for profile in case['features']:
+                    run_case(case, ref, ROOT, profile)
+                    count += 1
     print(f'OK: expected failures {selected_platform}: {count}')
 
 
