@@ -15,7 +15,7 @@ fn zero_byte_process_read_is_incomplete() {
 #[test]
 fn snapshot_is_retried_after_its_own_buffer_moves() {
     let mut reads = 0;
-    let text = super::stable_snapshot(|buffer| {
+    let text = super::linux_read::stable_snapshot(|buffer| {
         reads += 1;
         if reads == 1 {
             buffer.extend(std::iter::repeat_n('x', buffer.capacity() + 1));

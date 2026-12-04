@@ -47,35 +47,8 @@ pub(crate) struct Region {
 /// DE: Beschreibbare Speicherbereiche samt Gesperrt-Größe aus /proc/self/smaps.
 /// EN: Writable memory regions with their locked size from /proc/self/smaps.
 #[cfg(target_os = "linux")]
-fn stable_snapshot(mut read: impl FnMut(&mut String)) -> String {
-    let mut text = String::with_capacity(1 << 20);
-    for _ in 0..4 {
-        text.clear();
-        let capacity = text.capacity();
-        read(&mut text);
-        // DE/EN: Eine Reallokation während des Lesens kann eine bereits gelistete VMA entfernen.
-        if text.capacity() == capacity {
-            return text;
-        }
-    }
-    panic!("smaps snapshot buffer did not stabilize");
-}
-
-#[cfg(target_os = "linux")]
-fn stable_smaps() -> String {
-    use std::io::Read;
-
-    stable_snapshot(|text| {
-        std::fs::File::open("/proc/self/smaps")
-            .unwrap()
-            .read_to_string(text)
-            .unwrap();
-    })
-}
-
-#[cfg(target_os = "linux")]
 fn regions() -> (Vec<Region>, String) {
-    let text = stable_smaps();
+    let text = linux_read::stable_smaps();
     let mut regions: Vec<Region> = Vec::new();
     let mut readable = false;
     for line in text.lines() {
@@ -149,10 +122,12 @@ fn classify_matches(
             }
             let start = window.start + at as u64;
             let end = start + needle.len() as u64;
-            let mut covered = window
-                .regions
+            // DE/EN: Bereiche sind nach Adresse sortiert: erst den ersten betroffenen suchen, dann nur bis `end` laufen /
+            // regions are sorted by address: find the first covered one, then walk only up to `end`.
+            let first_index = window.regions.partition_point(|r| r.end <= start);
+            let mut covered = window.regions[first_index..]
                 .iter()
-                .filter(|r| r.start < end && start < r.end);
+                .take_while(|r| r.start < end);
             let first = covered
                 .next()
                 .expect("matched bytes must belong to a region");
@@ -231,6 +206,11 @@ pub(crate) fn scan_regions(
     let mut all = vec![Hits::default(); needles.len()];
     let width = needles.iter().map(|n| n.len()).max().unwrap_or(1);
     assert!(needles.iter().all(|n| !n.is_empty()));
+    // DE/EN: Die Bereichssuche setzt sortierte, getrennte Bereiche voraus / lookup needs sorted, disjoint regions.
+    assert!(
+        regions.windows(2).all(|w| w[0].end <= w[1].start),
+        "regions not sorted"
+    );
     let overlap = width - 1;
     let mut buf = vec![0u8; (1 << 20) + overlap];
     let mut carry = 0usize;

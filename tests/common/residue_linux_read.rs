@@ -52,3 +52,28 @@ pub(super) fn read_mem_exact(mem: &File, at: u64, buf: &mut [u8]) -> io::Result<
     }
     Ok(())
 }
+
+pub(super) fn stable_snapshot(mut read: impl FnMut(&mut String)) -> String {
+    let mut text = String::with_capacity(1 << 20);
+    for _ in 0..4 {
+        text.clear();
+        let capacity = text.capacity();
+        read(&mut text);
+        // DE/EN: Eine Reallokation während des Lesens kann eine bereits gelistete VMA entfernen.
+        if text.capacity() == capacity {
+            return text;
+        }
+    }
+    panic!("smaps snapshot buffer did not stabilize");
+}
+
+pub(super) fn stable_smaps() -> String {
+    use std::io::Read;
+
+    stable_snapshot(|text| {
+        std::fs::File::open("/proc/self/smaps")
+            .unwrap()
+            .read_to_string(text)
+            .unwrap();
+    })
+}
