@@ -1,6 +1,6 @@
 //! DE: Tests der Treffer-Grenzlogik des Rückstandsscanners. EN: Tests of the residue scanner's hit-boundary logic.
 
-use super::{Hits, PAGE, Scanner, checked_read, find_starts, query_with};
+use super::{Hits, PAGE, Scanner, checked_read, find_starts, query_with, read_own};
 use std::io;
 
 fn inv(bytes: &[u8]) -> Vec<u8> {
@@ -77,6 +77,16 @@ fn failed_windows_read_keeps_os_error_and_wipes_partial_data() {
         Err(error)
     });
     assert_eq!(result.unwrap_err().raw_os_error(), Some(5));
+    assert_eq!(buf, [0; 16]);
+}
+
+#[test]
+fn unreadable_address_reports_the_os_error() {
+    // DE: Adresse 0 ist in keinem Windows-Prozess eingeblendet; der echte OS-Fehler muss erhalten bleiben.
+    // EN: Address 0 is never mapped in a Windows process; the real OS error must be preserved.
+    let mut buf = [0x5au8; 16];
+    let error = read_own(0, &mut buf).unwrap_err();
+    assert!(error.raw_os_error().is_some(), "OS error lost: {error}");
     assert_eq!(buf, [0; 16]);
 }
 
