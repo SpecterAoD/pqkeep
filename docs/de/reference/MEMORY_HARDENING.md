@@ -241,9 +241,19 @@ Die [Auditproben](../../en/security/SECRET_LIFETIME_TESTS.md) trennen gemessene 
 echten Codepfade durchsucht er den Prozessspeicher (Linux: `/proc/self/smaps` und `mem`; Windows: `VirtualQuery` und das
 Working-Set-Bit `Locked`, Scanner in `pqkeep-platform` hinter dem Feature `residue-scan`) nach 16-Byte-Mustern von Seed,
 Schlüssel, Passphrase und abgeleiteten Geheimnissen, solange die Objekte leben und nach dem Freigeben. Treffer in
-gesperrten Seiten sind erlaubt, Treffer anderswo lassen den Test fehlschlagen. Die Muster liegen nur invertiert vor,
-damit sie selbst nicht im Speicher stehen; eine absichtliche Heap-Kopie dient als Positivkontrolle. Nicht bewertet:
-der Stack des Testthreads, Muster über zwei Speicherbereiche hinweg, Werte, die nur während der Operation existieren, Kopien im Kernel, Auslagerung und Dumps.
+gesperrten Seiten sind erlaubt, Treffer anderswo lassen den Test fehlschlagen. Unvollständiges Lesen oder eine
+fehlgeschlagene Speicherbereichsabfrage macht die Messung ungültig; Muster über benachbarte Bereiche werden erfasst.
+Linux-Guard-Seiten, die glibc innerhalb einer als beschreibbar gelisteten Zuordnung anlegt, werden nur bei gesetztem
+Guard-Marker in `/proc/self/pagemap` (Bit 58) ausgeschlossen; eine fehlende Pagemap-Antwort macht die Messung ungültig.
+Diesen Marker meldet der Kernel erst ab Linux 6.15. Legt eine glibc solche leichten Guards unter Linux 6.13/6.14 an,
+bleibt der unmarkierte Guard im Scan, das Lesen scheitert und der Rückstandstest scheitert fail-closed (eine unlesbare
+Seite gilt nie als Guard). Die Rückstandstests daher auf einem Kernel ≥ 6.15 oder mit einer glibc mit herkömmlichen
+Guard-Zuordnungen ausführen.
+Die Muster liegen nur invertiert vor; eine absichtliche Heap-Kopie dient als Positivkontrolle. Prozessweite
+Rückstandsfälle laufen in der CI einzeln, weil andere Testthreads während einer Messung Bereiche entfernen können.
+Die Probe liest Stack und Heap über flüchtige Rohzeigerzugriffe, ohne Slices über die Messbytes zu bilden.
+Nicht bewertet: der Stack des Testthreads, Werte nur während der Operation, Kopien im Kernel, Auslagerung und Dumps.
+Die alten Belege zu #385/#386/#403 müssen am finalen Stand unter Linux und Windows neu erhoben werden (#413).
 
 `tests/memory_residue_aead_stack.rs` (#386) bewertet zusätzlich den Stack des aufrufenden Threads: Nach `aead::seal` und
 `aead::open` mit Schlüssel und Klartext in `SecretBytes` darf kein 16-Byte-Präfix des Schlüssels (zugleich Rundenschlüssel 0)

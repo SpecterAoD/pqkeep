@@ -73,10 +73,10 @@ impl Arena {
 
     /// DE: Sind die ersten `used` Bytes alle Null? EN: Are the first `used` bytes all zero?
     pub(super) fn is_zero(&self, used: usize) -> bool {
-        // SAFETY: `used` liegt im Bereich, der beim Anlegen genullt wurde und gerade von niemandem beschrieben wird.
-        unsafe { core::slice::from_raw_parts(self.base, used.min(self.len)) }
-            .iter()
-            .all(|&b| b == 0)
+        (0..used.min(self.len)).all(|at| {
+            // SAFETY: Eigener, vollständig genullter Bereich; kein anderer Thread beschreibt ihn.
+            unsafe { core::ptr::read_volatile(self.base.add(at)) == 0 }
+        })
     }
 }
 

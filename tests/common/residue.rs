@@ -10,6 +10,7 @@
     dead_code,
     clippy::unwrap_used,
     clippy::expect_used,
+    clippy::panic,
     clippy::cast_possible_truncation
 )]
 
@@ -36,7 +37,7 @@ fn matches(window: &[u8], inverted: &[u8]) -> bool {
 }
 
 #[cfg(target_os = "linux")]
-struct Region {
+pub(crate) struct Region {
     name: String,
     start: u64,
     end: u64,
@@ -46,8 +47,8 @@ struct Region {
 /// DE: Beschreibbare Speicherbereiche samt Gesperrt-Größe aus /proc/self/smaps.
 /// EN: Writable memory regions with their locked size from /proc/self/smaps.
 #[cfg(target_os = "linux")]
-fn regions() -> Vec<Region> {
-    let text = std::fs::read_to_string("/proc/self/smaps").unwrap();
+fn regions() -> (Vec<Region>, String) {
+    let text = linux_read::stable_smaps();
     let mut regions: Vec<Region> = Vec::new();
     let mut readable = false;
     for line in text.lines() {
@@ -79,69 +80,182 @@ fn regions() -> Vec<Region> {
                 line.split_whitespace().nth(1).unwrap().parse().unwrap();
         }
     }
-    regions
+    // DE/EN: Der smaps-String ist selbst Teil der Momentaufnahme und muss bis nach dem Scan leben.
+    (regions, text)
 }
 
-/// DE: Durchsucht den Prozess in einem Durchgang nach allen (invertierten) Mustern; ein Ergebnis je Muster.
-/// EN: Scans the process in one pass for all (inverted) patterns; one result per pattern.
+#[cfg(target_os = "linux")]
+#[path = "residue_guard.rs"]
+mod guard;
+
+#[cfg(target_os = "linux")]
+#[path = "residue_linux_read.rs"]
+mod linux_read;
+/// DE: Durchsucht den Prozess in einem Durchgang nach allen invertierten Mustern.
+/// EN: Scans the process in one pass for all inverted patterns.
 #[cfg(target_os = "linux")]
 pub fn scan(needles: &[&[u8]]) -> Vec<Hits> {
-    use std::fs::File;
-    use std::os::unix::fs::FileExt;
+    linux_read::scan(needles)
+}
 
-    let marker = 0u8;
-    let here = std::hint::black_box(&raw const marker) as usize as u64;
-    let mem = File::open("/proc/self/mem").unwrap();
-    // DE: Ein einziger Lesepuffer, nach jedem Abschnitt überschrieben. EN: One read buffer, wiped after each chunk.
-    let mut buf = vec![0u8; 1 << 20];
-    let mut all = vec![Hits::default(); needles.len()];
-    let overlap = needles.iter().map(|n| n.len()).max().unwrap_or(1) - 1;
-    for r in &regions() {
-        let is_stack = r.name == "[stack]" || (r.start <= here && here < r.end);
-        let len = (r.end - r.start) as usize;
-        let mut off = 0usize;
-        let mut found = vec![0usize; needles.len()];
-        while off < len {
-            let n = (len - off).min(buf.len());
-            if mem
-                .read_exact_at(&mut buf[..n], r.start + off as u64)
-                .is_err()
-            {
-                break;
+/// DE: Testbare Lesenaht; jeder fehlende Bytewert macht die ganze Messung ungültig.
+/// EN: Injectable read seam; any missing byte invalidates the entire measurement.
+#[cfg(target_os = "linux")]
+struct Window<'a> {
+    start: u64,
+    regions: &'a [Region],
+    here: u64,
+}
+
+#[cfg(target_os = "linux")]
+fn classify_matches(
+    all: &mut [Hits],
+    needles: &[&[u8]],
+    buf: &[u8],
+    count_until: usize,
+    window: &Window<'_>,
+) {
+    for (hits, needle) in all.iter_mut().zip(needles) {
+        for at in 0..count_until.min(buf.len().saturating_sub(needle.len() - 1)) {
+            if !matches(&buf[at..at + needle.len()], needle) {
+                continue;
             }
-            for (slot, needle) in found.iter_mut().zip(needles) {
-                *slot += buf[..n]
-                    .windows(needle.len())
-                    .filter(|w| matches(w, needle))
-                    .count();
-            }
-            zeroize::Zeroize::zeroize(&mut buf[..n]);
-            if off + n >= len {
-                break;
-            }
-            // DE: Überlappung, damit Treffer an Abschnittsgrenzen nicht verloren gehen.
-            off += n - overlap;
-        }
-        for (hits, found) in all.iter_mut().zip(found) {
-            if is_stack {
-                hits.stack += found;
-            } else if r.locked_kb > 0 {
-                hits.locked += found;
-            } else {
-                hits.open += found;
-                if found > 0 {
-                    hits.places
-                        .push(format!("{} @{:#x} x{found}", r.name, r.start));
+            let start = window.start + at as u64;
+            let end = start + needle.len() as u64;
+            // DE/EN: Bereiche sind nach Adresse sortiert: erst den ersten betroffenen suchen, dann nur bis `end` laufen /
+            // regions are sorted by address: find the first covered one, then walk only up to `end`.
+            let first_index = window.regions.partition_point(|r| r.end <= start);
+            let mut covered = window.regions[first_index..]
+                .iter()
+                .take_while(|r| r.start < end);
+            let first = covered
+                .next()
+                .expect("matched bytes must belong to a region");
+            let mut stack = false;
+            let mut first_open = None;
+            for region in std::iter::once(first).chain(covered) {
+                let in_stack = region.name == "[stack]"
+                    || (region.start <= window.here && window.here < region.end);
+                stack |= in_stack;
+                if !in_stack && region.locked_kb == 0 && first_open.is_none() {
+                    first_open = Some(region);
                 }
+            }
+            if let Some(open) = first_open {
+                hits.open += 1;
+                // DE/EN: Jeden Treffer zählen, den Ort aber nur einmal je Bereich festhalten / count every hit, record
+                // each region once.
+                let place = format!("{} @{:#x}", open.name, open.start);
+                if hits.places.last() != Some(&place) {
+                    hits.places.push(place);
+                }
+            } else if stack {
+                hits.stack += 1;
+            } else {
+                hits.locked += 1;
             }
         }
     }
-    all
+}
+
+#[cfg(target_os = "linux")]
+fn read_chunk(
+    read: &mut impl FnMut(u64, &mut [u8]) -> std::io::Result<()>,
+    region: &Region,
+    off: usize,
+    chunk: &mut [u8],
+) -> std::io::Result<()> {
+    read(region.start + off as u64, chunk).map_err(|error| {
+        std::io::Error::new(
+            error.kind(),
+            format!(
+                "{} [{:#x}..{:#x}) chunk {:#x}: {error}",
+                region.name,
+                region.start,
+                region.end,
+                region.start + off as u64
+            ),
+        )
+    })
+}
+
+#[cfg(target_os = "linux")]
+fn held_overlap(
+    regions: &[Region],
+    index: usize,
+    off: usize,
+    chunk: usize,
+    overlap: usize,
+) -> usize {
+    let region = &regions[index];
+    let continues = off + chunk < (region.end - region.start) as usize
+        || regions
+            .get(index + 1)
+            .is_some_and(|next| next.start == region.end);
+    if continues { overlap } else { 0 }
+}
+
+#[cfg(target_os = "linux")]
+pub(crate) fn scan_regions(
+    regions: &[Region],
+    needles: &[&[u8]],
+    mut read: impl FnMut(u64, &mut [u8]) -> std::io::Result<()>,
+) -> std::io::Result<Vec<Hits>> {
+    let marker = 0u8;
+    let here = std::hint::black_box(&raw const marker) as usize as u64;
+    let mut all = vec![Hits::default(); needles.len()];
+    let width = needles.iter().map(|n| n.len()).max().unwrap_or(1);
+    assert!(needles.iter().all(|n| !n.is_empty()));
+    // DE/EN: Die Bereichssuche setzt sortierte, getrennte Bereiche voraus / lookup needs sorted, disjoint regions.
+    assert!(
+        regions.windows(2).all(|w| w[0].end <= w[1].start),
+        "regions not sorted"
+    );
+    let overlap = width - 1;
+    let mut buf = vec![0u8; (1 << 20) + overlap];
+    let mut carry = 0usize;
+    let mut previous: Option<&Region> = None;
+    for (index, r) in regions.iter().enumerate() {
+        if previous.is_none_or(|p| p.end != r.start) {
+            carry = 0;
+        }
+        let len = (r.end - r.start) as usize;
+        let mut off = 0usize;
+        while off < len {
+            let n = (len - off).min(1 << 20);
+            if let Err(error) = read_chunk(&mut read, r, off, &mut buf[carry..carry + n]) {
+                zeroize::Zeroize::zeroize(&mut buf);
+                return Err(error);
+            }
+            let available = carry + n;
+            let hold = held_overlap(regions, index, off, n, overlap).min(available);
+            let count_until = available - hold;
+            classify_matches(
+                &mut all,
+                needles,
+                &buf[..available],
+                count_until,
+                &Window {
+                    start: r.start + off as u64 - carry as u64,
+                    regions,
+                    here,
+                },
+            );
+            buf.copy_within(count_until..available, 0);
+            zeroize::Zeroize::zeroize(&mut buf[hold..available]);
+            carry = hold;
+            off += n;
+            previous = Some(r);
+        }
+    }
+    zeroize::Zeroize::zeroize(&mut buf);
+    Ok(all)
 }
 
 #[cfg(windows)]
 pub fn scan(needles: &[&[u8]]) -> Vec<Hits> {
     pqkeep_platform::residue_scan::scan(needles)
+        .expect("incomplete Windows residue scan")
         .into_iter()
         .map(|f| Hits {
             locked: f.locked,
@@ -216,6 +330,10 @@ impl StackProbe {
     }
 }
 
+#[cfg(all(test, target_os = "linux"))]
+#[path = "residue_tests.rs"]
+mod tests;
+
 // DE: Nur aktuelle lesbare Stackteile; benachbarte VMA-Teile zusammenführen, damit
 // ein Muster über eine Sperr-/VMA-Grenze hinweg nicht verloren geht.
 // EN: Current readable stack parts only; merge adjacent VMAs so patterns spanning
@@ -223,7 +341,7 @@ impl StackProbe {
 #[cfg(target_os = "linux")]
 fn stack_mappings(low: u64, high: u64) -> Vec<(u64, u64)> {
     let mut ranges: Vec<(u64, u64)> = Vec::new();
-    for region in regions() {
+    for region in regions().0 {
         let start = region.start.max(low);
         let end = region.end.min(high);
         if start >= end {
@@ -250,6 +368,8 @@ impl StackProbe {
     }
 
     pub fn count(&mut self, inverted: &[u8]) -> usize {
-        self.0.count(inverted)
+        self.0
+            .count(inverted)
+            .expect("incomplete Windows stack scan")
     }
 }

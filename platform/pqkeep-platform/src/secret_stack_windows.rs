@@ -152,18 +152,20 @@ fn finish(ctx: &Ctx<'_>) -> Probe {
     let len = (ctx.high - ctx.low) & !7;
     let start = ctx.low as *mut u8;
     let high_water = if ctx.probe {
-        // SAFETY: Der Fiber ist ausgesetzt, der Bereich ist gesperrt, eingeblendet und gehört uns.
-        let view = unsafe { core::slice::from_raw_parts(start, len) };
-        len - view.iter().position(|&b| b != CANARY).unwrap_or(len)
+        let changed = (0..len).find(|&at| {
+            // SAFETY: Eigener, vollständig mit Canary beschriebener und derzeit ausgesetzter Fiber-Stack.
+            unsafe { core::ptr::read_volatile(start.add(at)) != CANARY }
+        });
+        len - changed.unwrap_or(len)
     } else {
         0
     };
     // SAFETY: Wie oben; 8-Byte-Ausrichtung ist durch Seitenausrichtung des Stacks gegeben.
     unsafe { wipe(start, len) };
-    // SAFETY: Der Bereich ist unverändert gültig; wir lesen ihn nur.
-    let clean = unsafe { core::slice::from_raw_parts(start, len) }
-        .iter()
-        .all(|&b| b == 0);
+    let clean = (0..len).all(|at| {
+        // SAFETY: Der eigene Bereich wurde unmittelbar zuvor vollständig genullt.
+        unsafe { core::ptr::read_volatile(start.add(at)) == 0 }
+    });
     // SAFETY: Gleicher Bereich wie bei `VirtualLock`.
     unsafe { VirtualUnlock(ctx.low as *const c_void, ctx.high - ctx.low) };
     Probe {
