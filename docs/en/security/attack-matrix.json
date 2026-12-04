@@ -1,10 +1,11 @@
 {
-  "schema_version": 1,
-  "matrix_version": "1.13.0",
+  "schema_version": 2,
+  "matrix_version": "2.0.0",
   "reviewed_source_commit": "ab65cd0cf736366acf2d6fad8569fe76b291c2da",
   "cases": [
     {
       "id": "QA1-CRY-001",
+      "kind": "attack",
       "category": "Crypto",
       "component_paths": [
         "src/crypto/aead.rs",
@@ -23,7 +24,7 @@
         "en": "Individual AEAD inputs; not a general side-channel proof."
       },
       "implementation_state": "implemented",
-      "coverage_status": "covered",
+      "coverage_status": "partial",
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
@@ -82,13 +83,21 @@
         "B1-windows-x86_64",
         "B1-linux-arm64"
       ],
-      "gap": null,
-      "next_evidence": null,
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
       "retired": false,
       "replacement": null
     },
     {
       "id": "QA1-CRY-002",
+      "kind": "attack",
       "category": "Crypto",
       "component_paths": [
         "src/crypto/wrap.rs",
@@ -107,7 +116,7 @@
         "en": "Public recipient/key-kind prechecks have distinct errors; secret failures are generic."
       },
       "implementation_state": "implemented",
-      "coverage_status": "covered",
+      "coverage_status": "partial",
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
@@ -166,13 +175,21 @@
         "B1-windows-x86_64",
         "B1-linux-arm64"
       ],
-      "gap": null,
-      "next_evidence": null,
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
       "retired": false,
       "replacement": null
     },
     {
       "id": "QA1-CRY-003",
+      "kind": "attack",
       "category": "Crypto",
       "component_paths": [
         "src/crypto/mod.rs",
@@ -191,7 +208,7 @@
         "en": "Selected vectors, not FIPS 140 validation or an external audit."
       },
       "implementation_state": "implemented",
-      "coverage_status": "covered",
+      "coverage_status": "partial",
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
@@ -334,13 +351,21 @@
         "B1-windows-x86_64",
         "B1-linux-arm64"
       ],
-      "gap": null,
-      "next_evidence": null,
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
       "retired": false,
       "replacement": null
     },
     {
       "id": "QA1-CRY-004",
+      "kind": "attack",
       "category": "Crypto",
       "component_paths": [
         "src/crypto/kdf.rs"
@@ -358,7 +383,7 @@
         "en": "Checks parameter bounds, not actual allocator OOM."
       },
       "implementation_state": "implemented",
-      "coverage_status": "covered",
+      "coverage_status": "partial",
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
@@ -423,13 +448,21 @@
         "B1-windows-x86_64",
         "B1-linux-arm64"
       ],
-      "gap": null,
-      "next_evidence": null,
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
       "retired": false,
       "replacement": null
     },
     {
       "id": "QA1-CRY-005",
+      "kind": "attack",
       "category": "Crypto",
       "component_paths": [
         "src/crypto/stream.rs",
@@ -448,7 +481,7 @@
         "en": "The primitive may emit authenticated prefix chunks; only the file API delays publication until full verification."
       },
       "implementation_state": "implemented",
-      "coverage_status": "covered",
+      "coverage_status": "partial",
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
@@ -507,13 +540,21 @@
         "B1-windows-x86_64",
         "B1-linux-arm64"
       ],
-      "gap": null,
-      "next_evidence": null,
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
       "retired": false,
       "replacement": null
     },
     {
       "id": "QA1-CRY-006",
+      "kind": "attack",
       "category": "Crypto",
       "component_paths": [
         "src/crypto/rng.rs"
@@ -590,6 +631,7 @@
         "B1-windows-x86_64",
         "B1-linux-arm64"
       ],
+      "can_fail_evidence": [],
       "gap": {
         "de": "Stichproben belegen beobachtete Unterschiede, keine mathematische Kollisionsfreiheit.",
         "en": "Samples show observed differences, not mathematical collision freedom."
@@ -603,6 +645,7 @@
     },
     {
       "id": "QA1-CRY-007",
+      "kind": "attack",
       "category": "Crypto",
       "component_paths": [
         "src/sign/mod.rs",
@@ -621,7 +664,7 @@
         "en": "A signature demonstrates key possession, not identity or freshness without external trust."
       },
       "implementation_state": "implemented",
-      "coverage_status": "covered",
+      "coverage_status": "partial",
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
@@ -758,13 +801,21 @@
         "B1-windows-x86_64",
         "B1-linux-arm64"
       ],
-      "gap": null,
-      "next_evidence": null,
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
       "retired": false,
       "replacement": null
     },
     {
       "id": "QA1-FMT-001",
+      "kind": "attack",
       "category": "Container",
       "component_paths": [
         "src/files/format.rs",
@@ -784,7 +835,7 @@
         "en": "Property tests parse; mutated key files are not generally unlocked."
       },
       "implementation_state": "implemented",
-      "coverage_status": "covered",
+      "coverage_status": "partial",
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
@@ -867,13 +918,21 @@
         "B1-windows-x86_64",
         "B1-linux-arm64"
       ],
-      "gap": null,
-      "next_evidence": null,
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
       "retired": false,
       "replacement": null
     },
     {
       "id": "QA1-FMT-002",
+      "kind": "attack",
       "category": "Container",
       "component_paths": [
         "src/files/format.rs",
@@ -893,7 +952,7 @@
         "en": "Deterministic read-budget test; fuzz max input is below the allowed header budget."
       },
       "implementation_state": "implemented",
-      "coverage_status": "covered",
+      "coverage_status": "partial",
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
@@ -954,13 +1013,21 @@
         "B1-windows-x86_64",
         "B1-linux-arm64"
       ],
-      "gap": null,
-      "next_evidence": null,
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
       "retired": false,
       "replacement": null
     },
     {
       "id": "QA1-FMT-003",
+      "kind": "attack",
       "category": "Container",
       "component_paths": [
         "src/files/format.rs",
@@ -980,7 +1047,7 @@
         "en": "v1 decrypt samples every seventh header byte; check mutates every byte of a small v1 file. v2 coverage varies by access path."
       },
       "implementation_state": "implemented",
-      "coverage_status": "covered",
+      "coverage_status": "partial",
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
@@ -1076,13 +1143,21 @@
         "B1-windows-x86_64",
         "B1-linux-arm64"
       ],
-      "gap": null,
-      "next_evidence": null,
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
       "retired": false,
       "replacement": null
     },
     {
       "id": "QA1-FMT-004",
+      "kind": "attack",
       "category": "Container",
       "component_paths": [
         "src/files/format.rs",
@@ -1102,7 +1177,7 @@
         "en": "Establishes slot-list binding, not revocation of old complete copies."
       },
       "implementation_state": "implemented",
-      "coverage_status": "covered",
+      "coverage_status": "partial",
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
@@ -1171,13 +1246,21 @@
         "B1-windows-x86_64",
         "B1-linux-arm64"
       ],
-      "gap": null,
-      "next_evidence": null,
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
       "retired": false,
       "replacement": null
     },
     {
       "id": "QA1-FMT-005",
+      "kind": "attack",
       "category": "Container",
       "component_paths": [
         "src/files/format.rs",
@@ -1197,7 +1280,7 @@
         "en": "Relabelling versions is tampering; valid old files are a separate case."
       },
       "implementation_state": "implemented",
-      "coverage_status": "covered",
+      "coverage_status": "partial",
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
@@ -1253,13 +1336,21 @@
         "B1-windows-x86_64",
         "B1-linux-arm64"
       ],
-      "gap": null,
-      "next_evidence": null,
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
       "retired": false,
       "replacement": null
     },
     {
       "id": "QA1-FMT-006",
+      "kind": "attack",
       "category": "Container",
       "component_paths": [
         "src/files/format.rs",
@@ -1279,7 +1370,7 @@
         "en": "The format has no freshness register. Accepting replay is characterized behavior, not anti-replay protection."
       },
       "implementation_state": "implemented",
-      "coverage_status": "covered",
+      "coverage_status": "partial",
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
@@ -1338,13 +1429,21 @@
         "PR251-windows-latest-default",
         "PR251-windows-latest-no-default"
       ],
-      "gap": null,
-      "next_evidence": null,
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
       "retired": false,
       "replacement": null
     },
     {
       "id": "QA1-FMT-007",
+      "kind": "attack",
       "category": "Container",
       "component_paths": [
         "src/files/format.rs",
@@ -1429,6 +1528,7 @@
         "PR251-windows-latest-default",
         "PR251-windows-latest-no-default"
       ],
+      "can_fail_evidence": [],
       "gap": {
         "de": "v1 bleibt absichtlich unterstützt; kein globaler Mindestversionszustand.",
         "en": "v1 remains intentionally supported; no global minimum-version state."
@@ -1442,6 +1542,7 @@
     },
     {
       "id": "QA1-FMT-008",
+      "kind": "attack",
       "category": "Container",
       "component_paths": [
         "src/files/format.rs",
@@ -1496,6 +1597,7 @@
         "B1-windows-x86_64",
         "B1-linux-arm64"
       ],
+      "can_fail_evidence": [],
       "gap": {
         "de": "Aktuelle Parser sind keine veröffentlichten alten Binaries; kein Altbinary-Lauf.",
         "en": "Current parsers are not released older binaries; no old-binary execution."
@@ -1509,6 +1611,7 @@
     },
     {
       "id": "QA1-FMT-009",
+      "kind": "attack",
       "category": "Container",
       "component_paths": [
         "src/files/format.rs",
@@ -1612,6 +1715,7 @@
         "B2-pqkf_header_v2",
         "B2-stream_tamper"
       ],
+      "can_fail_evidence": [],
       "gap": {
         "de": "Nur Linux x86_64; acht historische Kampagnen. 64-KiB-Maxinput für Header erreicht nicht jeden zulässigen Header.",
         "en": "Linux x86_64 only; eight historical campaigns. The 64-KiB header input ceiling cannot reach every allowed header."
@@ -1625,6 +1729,7 @@
     },
     {
       "id": "QA1-FS-001",
+      "kind": "attack",
       "category": "Filesystem",
       "component_paths": [
         "src/fsutil.rs",
@@ -1644,7 +1749,7 @@
         "en": "Controlled authenticated archives and path limits, not proof against every filesystem race."
       },
       "implementation_state": "implemented",
-      "coverage_status": "covered",
+      "coverage_status": "partial",
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
@@ -1715,13 +1820,21 @@
         "B1-windows-x86_64",
         "B1-linux-arm64"
       ],
-      "gap": null,
-      "next_evidence": null,
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
       "retired": false,
       "replacement": null
     },
     {
       "id": "QA1-FS-002",
+      "kind": "attack",
       "category": "Filesystem",
       "component_paths": [
         "src/fsutil.rs",
@@ -1741,7 +1854,7 @@
         "en": "Static links; not replacement between check and open. Unix-only tests."
       },
       "implementation_state": "implemented",
-      "coverage_status": "covered",
+      "coverage_status": "partial",
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
@@ -1798,13 +1911,21 @@
         "B1-linux-x86_64",
         "B1-linux-arm64"
       ],
-      "gap": null,
-      "next_evidence": null,
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
       "retired": false,
       "replacement": null
     },
     {
       "id": "QA1-FS-003",
+      "kind": "attack",
       "category": "Filesystem",
       "component_paths": [
         "src/fsutil.rs",
@@ -1846,6 +1967,7 @@
       ],
       "v2_ids": [],
       "evidence_refs": [],
+      "can_fail_evidence": [],
       "gap": {
         "de": "Keine vollständige native Reparse-/Junction-/Cross-User-Matrix vorhanden.",
         "en": "No full native reparse/junction/cross-user matrix exists."
@@ -1859,6 +1981,7 @@
     },
     {
       "id": "QA1-FS-004",
+      "kind": "attack",
       "category": "Filesystem",
       "component_paths": [
         "src/fsutil.rs",
@@ -1878,7 +2001,7 @@
         "en": "Existing static targets; hardlink fallback and directory publication have documented races."
       },
       "implementation_state": "implemented",
-      "coverage_status": "covered",
+      "coverage_status": "partial",
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
@@ -1937,13 +2060,21 @@
         "B1-windows-x86_64",
         "B1-linux-arm64"
       ],
-      "gap": null,
-      "next_evidence": null,
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
       "retired": false,
       "replacement": null
     },
     {
       "id": "QA1-FS-005",
+      "kind": "attack",
       "category": "Filesystem",
       "component_paths": [
         "src/fsutil.rs",
@@ -1963,7 +2094,7 @@
         "en": "Key files warn for loose modes; factor and passphrase files reject them. No Windows ACL claim."
       },
       "implementation_state": "implemented",
-      "coverage_status": "covered",
+      "coverage_status": "partial",
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
@@ -2026,13 +2157,21 @@
         "B1-linux-x86_64",
         "B1-linux-arm64"
       ],
-      "gap": null,
-      "next_evidence": null,
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
       "retired": false,
       "replacement": null
     },
     {
       "id": "QA1-FS-006",
+      "kind": "attack",
       "category": "Filesystem",
       "component_paths": [
         "src/fsutil.rs",
@@ -2074,6 +2213,7 @@
       ],
       "v2_ids": [],
       "evidence_refs": [],
+      "can_fail_evidence": [],
       "gap": {
         "de": "Windows erbt Verzeichnis-ACLs, keine eigene ACL-Prüfung implementiert (#129).",
         "en": "Windows inherits directory ACLs; no dedicated ACL validation implemented (#129)."
@@ -2087,6 +2227,7 @@
     },
     {
       "id": "QA1-FS-007",
+      "kind": "attack",
       "category": "Filesystem",
       "component_paths": [
         "src/fsutil.rs",
@@ -2142,6 +2283,7 @@
         "B1-windows-x86_64",
         "B1-linux-arm64"
       ],
+      "can_fail_evidence": [],
       "gap": {
         "de": "Fehlendes Verzeichnis ist kein Rechteentzug oder simulierter voller Datenträger.",
         "en": "A missing directory is not permission revocation or a simulated full disk."
@@ -2155,6 +2297,7 @@
     },
     {
       "id": "QA1-FS-008",
+      "kind": "attack",
       "category": "Filesystem",
       "component_paths": [
         "docs/en/security/FILE_IO_RACES.md",
@@ -2181,7 +2324,7 @@
         "en": "Documented TOCTOU/publication/FAT boundaries; no deterministic race test."
       },
       "implementation_state": "implemented",
-      "coverage_status": "covered",
+      "coverage_status": "partial",
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
@@ -2281,13 +2424,21 @@
       ],
       "v2_ids": [],
       "evidence_refs": [],
-      "gap": null,
-      "next_evidence": null,
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405); bestätigte Rennen aus #338 zusätzlich offen.",
+        "en": "Can-fail evidence missing (#405); confirmed races from #338 also remain open."
+      },
+      "next_evidence": {
+        "de": "Rennen aus #338 beheben und Negativkontrolle oder Mutation mit Laufnachweis ergänzen.",
+        "en": "Fix the races from #338 and add a negative control or mutation with run evidence."
+      },
       "retired": false,
       "replacement": null
     },
     {
       "id": "QA1-MEM-001",
+      "kind": "attack",
       "category": "Memory",
       "component_paths": [
         "src/crypto/secret.rs",
@@ -2307,7 +2458,7 @@
         "en": "Type and explicit-buffer checks; no read of freed memory or full lifetime guarantee."
       },
       "implementation_state": "implemented",
-      "coverage_status": "covered",
+      "coverage_status": "partial",
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
@@ -2373,13 +2524,21 @@
         "B1-windows-x86_64",
         "B1-linux-arm64"
       ],
-      "gap": null,
-      "next_evidence": null,
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
       "retired": false,
       "replacement": null
     },
     {
       "id": "QA1-MEM-002",
+      "kind": "attack",
       "category": "Memory",
       "component_paths": [
         "src/crypto/secret.rs",
@@ -2483,6 +2642,7 @@
         "B1-windows-x86_64",
         "B1-linux-arm64"
       ],
+      "can_fail_evidence": [],
       "gap": {
         "de": "Compiler-/Crate-/FFI-Kopien und Abort ohne Drop nicht vollständig nachweisbar.",
         "en": "Compiler/crate/FFI copies and abort without Drop are not fully proven."
@@ -2496,6 +2656,7 @@
     },
     {
       "id": "QA1-MEM-003",
+      "kind": "attack",
       "category": "Memory",
       "component_paths": [
         "src/crypto/secret.rs",
@@ -2569,6 +2730,7 @@
         "B1-windows-x86_64",
         "B1-linux-arm64"
       ],
+      "can_fail_evidence": [],
       "gap": {
         "de": "Sperrfehler werden gezählt und verweigern Secret-Instanzen. Linux-Limit-null-Test ohne root-Ausnahme; kein nativer Windows-Limit-Verweigerungstest.",
         "en": "Count lock failures and refuse secret instances. Linux zero-limit test has no root exception; native Windows lock-limit denial is not tested."
@@ -2582,6 +2744,7 @@
     },
     {
       "id": "QA1-MEM-004",
+      "kind": "attack",
       "category": "Memory",
       "component_paths": [
         "src/crypto/secret.rs",
@@ -2601,7 +2764,7 @@
         "en": "Linux settings checked, not a real dump/debugger attack or protection from administrators."
       },
       "implementation_state": "implemented",
-      "coverage_status": "covered",
+      "coverage_status": "partial",
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
@@ -2646,13 +2809,21 @@
         "B1-linux-x86_64",
         "B1-linux-arm64"
       ],
-      "gap": null,
-      "next_evidence": null,
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
       "retired": false,
       "replacement": null
     },
     {
       "id": "QA1-MEM-005",
+      "kind": "attack",
       "category": "Memory",
       "component_paths": [
         "src/crypto/secret.rs",
@@ -2694,6 +2865,7 @@
       ],
       "v2_ids": [],
       "evidence_refs": [],
+      "can_fail_evidence": [],
       "gap": {
         "de": "WER nicht zuverlässig vom Programm abgeschaltet; manuelle VM-Prüfung nicht ausgeführt.",
         "en": "WER cannot reliably be disabled by the application; manual VM inspection not performed."
@@ -2707,6 +2879,7 @@
     },
     {
       "id": "QA1-MEM-006",
+      "kind": "attack",
       "category": "Memory",
       "component_paths": [
         "src/crypto/secret.rs",
@@ -2750,6 +2923,7 @@
       ],
       "v2_ids": [],
       "evidence_refs": [],
+      "can_fail_evidence": [],
       "gap": {
         "de": "KDF-Budget ist Prävention, kein echter OS-/Allocator-OOM-Nachweis.",
         "en": "KDF budgeting is prevention, not actual OS/allocator OOM evidence."
@@ -2763,6 +2937,7 @@
     },
     {
       "id": "QA1-ISO-001",
+      "kind": "attack",
       "category": "Isolation",
       "component_paths": [
         "src/hardening/sandbox/mod.rs"
@@ -2828,6 +3003,7 @@
       ],
       "v2_ids": [],
       "evidence_refs": [],
+      "can_fail_evidence": [],
       "gap": {
         "de": "Ohne Landlock werden Teilproben übersprungen; grüne Tests allein belegen keine aktive Pfadisolation.",
         "en": "Without Landlock some probes are skipped; green tests alone do not establish active path isolation."
@@ -2841,6 +3017,7 @@
     },
     {
       "id": "QA1-ISO-002",
+      "kind": "attack",
       "category": "Isolation",
       "component_paths": [
         "src/hardening/sandbox/mod.rs"
@@ -2858,7 +3035,7 @@
         "en": "Seccomp on Linux x86_64/aarch64 only; individual syscall probes, not complete escape-proofness."
       },
       "implementation_state": "implemented",
-      "coverage_status": "covered",
+      "coverage_status": "partial",
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
@@ -2915,13 +3092,21 @@
         "B1-linux-x86_64",
         "B1-linux-arm64"
       ],
-      "gap": null,
-      "next_evidence": null,
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
       "retired": false,
       "replacement": null
     },
     {
       "id": "QA1-ISO-003",
+      "kind": "attack",
       "category": "Isolation",
       "component_paths": [
         "src/hardening/sandbox/mod.rs"
@@ -2961,6 +3146,7 @@
       ],
       "v2_ids": [],
       "evidence_refs": [],
+      "can_fail_evidence": [],
       "gap": {
         "de": "Windows meldet unsupported; keine Sandbox implementiert.",
         "en": "Windows reports unsupported; no sandbox implemented."
@@ -2974,6 +3160,7 @@
     },
     {
       "id": "QA1-ISO-004",
+      "kind": "attack",
       "category": "Isolation",
       "component_paths": [
         "src/hardening/sandbox/mod.rs"
@@ -3037,6 +3224,7 @@
         "B1-windows-x86_64",
         "B1-linux-arm64"
       ],
+      "can_fail_evidence": [],
       "gap": {
         "de": "Bestehende Kindprozess-Tests prüfen Argumente/Cleanup, keine vollständigen Handle-/Cross-User-Grenzen.",
         "en": "Existing child-process tests check arguments/cleanup, not full inherited-handle/cross-user boundaries."
@@ -3050,6 +3238,7 @@
     },
     {
       "id": "QA1-ISO-005",
+      "kind": "attack",
       "category": "Isolation",
       "component_paths": [
         "src/hardening/sandbox/mod.rs"
@@ -3091,6 +3280,7 @@
       ],
       "v2_ids": [],
       "evidence_refs": [],
+      "can_fail_evidence": [],
       "gap": {
         "de": "Der geplante IPC-Daemon existiert noch nicht. Die vorhandene REST-API ist separat erfasst.",
         "en": "The planned IPC daemon does not exist yet. The existing REST API is covered separately."
@@ -3104,6 +3294,7 @@
     },
     {
       "id": "QA1-REC-001",
+      "kind": "attack",
       "category": "Recovery",
       "component_paths": [
         "src/files/output.rs",
@@ -3122,7 +3313,7 @@
         "en": "Ordinary error return/cleanup; abort and power loss are separate open cases."
       },
       "implementation_state": "implemented",
-      "coverage_status": "covered",
+      "coverage_status": "partial",
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
@@ -3175,13 +3366,21 @@
         "B1-windows-x86_64",
         "B1-linux-arm64"
       ],
-      "gap": null,
-      "next_evidence": null,
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
       "retired": false,
       "replacement": null
     },
     {
       "id": "QA1-REC-002",
+      "kind": "attack",
       "category": "Recovery",
       "component_paths": [
         "src/files/output.rs",
@@ -3252,6 +3451,7 @@
         "B1-linux-x86_64",
         "B1-linux-arm64"
       ],
+      "can_fail_evidence": [],
       "gap": {
         "de": "Zeitbasierter Abbruch unter Linux, kein deterministischer Schreibpunkt; Helper auch Windows.",
         "en": "Timed cancellation on Linux, not a deterministic write-point failure; helper also on Windows."
@@ -3265,6 +3465,7 @@
     },
     {
       "id": "QA1-REC-003",
+      "kind": "attack",
       "category": "Recovery",
       "component_paths": [
         "src/cli/context_child.rs",
@@ -3340,6 +3541,7 @@
       ],
       "v2_ids": [],
       "evidence_refs": [],
+      "can_fail_evidence": [],
       "gap": {
         "de": "Linux: Datei-/Stromziele namenlos (O_TMPFILE), nach Kill kein Rest (Test). Benannte Reste (Ordnerziele, Dateisysteme ohne O_TMPFILE) werden beim nächsten erfolgreichen Lauf erkannt und nur nach Rückfrage entfernt (Test). Offen: physische Reste nach Stromausfall.",
         "en": "Linux: file/stream targets unnamed (O_TMPFILE), no leftover after a kill (tested). Named leftovers (directory targets, file systems without O_TMPFILE) are detected on the next successful run and removed only after confirmation (tested). Open: physical remnants after power loss."
@@ -3353,6 +3555,7 @@
     },
     {
       "id": "QA1-REC-004",
+      "kind": "attack",
       "category": "Recovery",
       "component_paths": [
         "src/files/output.rs",
@@ -3371,7 +3574,7 @@
         "en": "check validates integrity, not freshness; listing assertions do not audit all syscalls."
       },
       "implementation_state": "implemented",
-      "coverage_status": "covered",
+      "coverage_status": "partial",
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
@@ -3454,13 +3657,21 @@
         "B1-windows-x86_64",
         "B1-linux-arm64"
       ],
-      "gap": null,
-      "next_evidence": null,
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
       "retired": false,
       "replacement": null
     },
     {
       "id": "QA1-API-001",
+      "kind": "attack",
       "category": "CLI/API",
       "component_paths": [
         "src/cli/mod.rs",
@@ -3479,7 +3690,7 @@
         "en": "With api feature only; scoped auth/schema/leak assertions, not a full memory analysis."
       },
       "implementation_state": "implemented",
-      "coverage_status": "covered",
+      "coverage_status": "partial",
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
@@ -3549,13 +3760,21 @@
         "B1-windows-x86_64",
         "B1-linux-arm64"
       ],
-      "gap": null,
-      "next_evidence": null,
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
       "retired": false,
       "replacement": null
     },
     {
       "id": "QA1-API-002",
+      "kind": "attack",
       "category": "CLI/API",
       "component_paths": [
         "src/cli/mod.rs",
@@ -3574,7 +3793,7 @@
         "en": "HTTP/budget limits, not allocator OOM or unlimited load simulation."
       },
       "implementation_state": "implemented",
-      "coverage_status": "covered",
+      "coverage_status": "partial",
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
@@ -3644,13 +3863,21 @@
         "B1-windows-x86_64",
         "B1-linux-arm64"
       ],
-      "gap": null,
-      "next_evidence": null,
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
       "retired": false,
       "replacement": null
     },
     {
       "id": "QA1-API-003",
+      "kind": "attack",
       "category": "CLI/API",
       "component_paths": [
         "src/cli/mod.rs",
@@ -3867,6 +4094,7 @@
         "B1-windows-x86_64",
         "B1-linux-arm64"
       ],
+      "can_fail_evidence": [],
       "gap": {
         "de": "Endliche CLI-Fehler-/Ausgabevarianten; unattended ist Unix-only, keine vollständige Secret-Pfadanalyse.",
         "en": "Finite CLI error/output variants; unattended is Unix-only, not a complete secret-path analysis."
@@ -3880,6 +4108,7 @@
     },
     {
       "id": "QA1-API-004",
+      "kind": "attack",
       "category": "CLI/API",
       "component_paths": [
         "src/cli/mod.rs",
@@ -3941,6 +4170,7 @@
         "PR251-ubuntu-latest-no-default",
         "PR251-windows-latest-no-default"
       ],
+      "can_fail_evidence": [],
       "gap": {
         "de": "Kein zusätzlicher No-default-Runtime-Lauf auf Ubuntu 22.04/ARM64; ausdrücklich außerhalb dieser CI-Erweiterung.",
         "en": "No additional no-default runtime run on Ubuntu 22.04/ARM64; explicitly outside this CI expansion."
@@ -3954,6 +4184,7 @@
     },
     {
       "id": "QA1-PLT-001",
+      "kind": "attack",
       "category": "Platforms",
       "component_paths": [
         ".github/workflows/ci.yml"
@@ -3971,7 +4202,7 @@
         "en": "Test counts include probe entry points and do not count cfg/internal skips."
       },
       "implementation_state": "implemented",
-      "coverage_status": "covered",
+      "coverage_status": "partial",
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
@@ -4024,13 +4255,21 @@
         "PR251-windows-latest-default",
         "PR251-windows-latest-no-default"
       ],
-      "gap": null,
-      "next_evidence": null,
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
       "retired": false,
       "replacement": null
     },
     {
       "id": "QA1-PLT-002",
+      "kind": "attack",
       "category": "Platforms",
       "component_paths": [
         ".github/workflows/ci.yml"
@@ -4079,6 +4318,7 @@
       "evidence_refs": [
         "B1-linux-arm64"
       ],
+      "can_fail_evidence": [],
       "gap": {
         "de": "Native ARM64-CI bisher nur 4096-Byte-Seiten; 64-KiB-VM-Nachweis fehlt.",
         "en": "Native ARM64 CI has only used 4096-byte pages; 64-KiB VM evidence missing."
@@ -4092,6 +4332,7 @@
     },
     {
       "id": "QA1-PLT-003",
+      "kind": "attack",
       "category": "Platforms",
       "component_paths": [
         ".github/workflows/ci.yml"
@@ -4130,6 +4371,7 @@
       ],
       "v2_ids": [],
       "evidence_refs": [],
+      "can_fail_evidence": [],
       "gap": {
         "de": "Windows ARM64 ist kein aktuelles CI-/Releaseziel; keine native Unterstützung behauptet.",
         "en": "Windows ARM64 is not a current CI/release target; no native support claimed."
@@ -4143,6 +4385,7 @@
     },
     {
       "id": "QA1-PLT-004",
+      "kind": "attack",
       "category": "Platforms",
       "component_paths": [
         ".github/workflows/ci.yml"
@@ -4160,7 +4403,7 @@
         "en": "Static binary properties, not a complete exploit or reproducibility proof."
       },
       "implementation_state": "implemented",
-      "coverage_status": "covered",
+      "coverage_status": "partial",
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
@@ -4207,13 +4450,21 @@
       ],
       "v2_ids": [],
       "evidence_refs": [],
-      "gap": null,
-      "next_evidence": null,
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
       "retired": false,
       "replacement": null
     },
     {
       "id": "QA1-REC-005",
+      "kind": "attack",
       "category": "Recovery",
       "component_paths": [
         "src/envelope/io.rs",
@@ -4232,7 +4483,7 @@
         "en": "AES v1/v2, exclusive test roots, ordinary error return; no crash/power-loss guarantee."
       },
       "implementation_state": "implemented",
-      "coverage_status": "covered",
+      "coverage_status": "partial",
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
@@ -4318,13 +4569,21 @@
         "B152-windows-latest-default",
         "B152-windows-latest-no-default"
       ],
-      "gap": null,
-      "next_evidence": null,
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
       "retired": false,
       "replacement": null
     },
     {
       "id": "QA1-REC-015",
+      "kind": "attack",
       "category": "Recovery",
       "component_paths": [
         "src/fsutil.rs",
@@ -4344,7 +4603,7 @@
         "en": "Only the cfg(test) lib binary; parent/symlink escape probe is Unix-only; no production hook interface."
       },
       "implementation_state": "implemented",
-      "coverage_status": "covered",
+      "coverage_status": "partial",
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
@@ -4448,13 +4707,21 @@
         "B152-windows-latest-default",
         "B152-windows-latest-no-default"
       ],
-      "gap": null,
-      "next_evidence": null,
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
       "retired": false,
       "replacement": null
     },
     {
       "id": "QA1-REC-006",
+      "kind": "attack",
       "category": "Recovery",
       "component_paths": [
         "src/crypto/factor.rs",
@@ -4473,7 +4740,7 @@
         "en": "0/1/31 bytes and complete 32 bytes before sync; no crash/ACL guarantee."
       },
       "implementation_state": "implemented",
-      "coverage_status": "covered",
+      "coverage_status": "partial",
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
@@ -4529,13 +4796,21 @@
         "B152-windows-latest-default",
         "B152-windows-latest-no-default"
       ],
-      "gap": null,
-      "next_evidence": null,
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
       "retired": false,
       "replacement": null
     },
     {
       "id": "QA1-REC-007",
+      "kind": "attack",
       "category": "Recovery",
       "component_paths": [
         "src/files/encrypt.rs",
@@ -4555,7 +4830,7 @@
         "en": "v1/v2, file/tree, synthetic 64-KiB boundaries; injected Unsupported only, no real FAT."
       },
       "implementation_state": "implemented",
-      "coverage_status": "covered",
+      "coverage_status": "partial",
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
@@ -4623,13 +4898,21 @@
         "B152-windows-latest-default",
         "B152-windows-latest-no-default"
       ],
-      "gap": null,
-      "next_evidence": null,
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
       "retired": false,
       "replacement": null
     },
     {
       "id": "QA1-REC-008",
+      "kind": "attack",
       "category": "Recovery",
       "component_paths": [
         "src/files/decrypt.rs",
@@ -4648,7 +4931,7 @@
         "en": "v1/v2, empty/nested directories; own temps may remain on cleanup error; no kill."
       },
       "implementation_state": "implemented",
-      "coverage_status": "covered",
+      "coverage_status": "partial",
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
@@ -4716,13 +4999,21 @@
         "B152-windows-latest-default",
         "B152-windows-latest-no-default"
       ],
-      "gap": null,
-      "next_evidence": null,
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
       "retired": false,
       "replacement": null
     },
     {
       "id": "QA1-REC-009",
+      "kind": "attack",
       "category": "Recovery",
       "component_paths": [
         "src/crypto/factor.rs",
@@ -4741,7 +5032,7 @@
         "en": "Ordinary error return with another call in the same process; no process restart or secure erasure."
       },
       "implementation_state": "implemented",
-      "coverage_status": "covered",
+      "coverage_status": "partial",
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
@@ -4809,13 +5100,21 @@
         "B152-windows-latest-default",
         "B152-windows-latest-no-default"
       ],
-      "gap": null,
-      "next_evidence": null,
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
       "retired": false,
       "replacement": null
     },
     {
       "id": "QA1-REC-014",
+      "kind": "attack",
       "category": "Recovery",
       "component_paths": [
         "src/fsutil.rs"
@@ -4833,7 +5132,7 @@
         "en": "Only Unix hook asserted; Windows no-op only cfg review; no OS/power-loss persistence."
       },
       "implementation_state": "implemented",
-      "coverage_status": "covered",
+      "coverage_status": "partial",
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
@@ -4879,13 +5178,21 @@
         "B152-ubuntu-22.04-default",
         "B152-ubuntu-22.04-arm-default"
       ],
-      "gap": null,
-      "next_evidence": null,
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
       "retired": false,
       "replacement": null
     },
     {
       "id": "QA1-FS-009",
+      "kind": "attack",
       "category": "Filesystem",
       "component_paths": [
         "src/envelope/io.rs",
@@ -4906,7 +5213,7 @@
         "en": "share_mode(0), cfg(windows), uninstrumented API; no general antivirus/ACL/reparse/Windows-filesystem proof."
       },
       "implementation_state": "implemented",
-      "coverage_status": "covered",
+      "coverage_status": "partial",
       "automation": "automated",
       "platforms": [
         "windows-x86_64"
@@ -4966,13 +5273,21 @@
         "B152-windows-latest-no-default",
         "B152-windows-initial-sharing-failed"
       ],
-      "gap": null,
-      "next_evidence": null,
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
       "retired": false,
       "replacement": null
     },
     {
       "id": "QA1-REC-010",
+      "kind": "attack",
       "category": "Recovery",
       "component_paths": [
         "src/fsutil.rs",
@@ -4993,7 +5308,7 @@
         "en": "AES keys v1/v2, own libtest children: before open/after create/after one byte/before publish."
       },
       "implementation_state": "implemented",
-      "coverage_status": "covered",
+      "coverage_status": "partial",
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
@@ -5067,13 +5382,21 @@
         "B152-windows-latest-default",
         "B152-windows-latest-no-default"
       ],
-      "gap": null,
-      "next_evidence": null,
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
       "retired": false,
       "replacement": null
     },
     {
       "id": "QA1-REC-011",
+      "kind": "attack",
       "category": "Recovery",
       "component_paths": [
         "src/fsutil.rs",
@@ -5094,7 +5417,7 @@
         "en": "Process termination with running kernel; no OS/power-loss/cache durability."
       },
       "implementation_state": "implemented",
-      "coverage_status": "covered",
+      "coverage_status": "partial",
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
@@ -5162,13 +5485,21 @@
         "B152-windows-latest-default",
         "B152-windows-latest-no-default"
       ],
-      "gap": null,
-      "next_evidence": null,
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
       "retired": false,
       "replacement": null
     },
     {
       "id": "QA1-REC-012",
+      "kind": "attack",
       "category": "Recovery",
       "component_paths": [
         "src/fsutil.rs",
@@ -5189,7 +5520,7 @@
         "en": "Fresh libtest process plus ordinary CLI inspect/core checks; no startup scavenger/recovery service or historical release binaries."
       },
       "implementation_state": "implemented",
-      "coverage_status": "covered",
+      "coverage_status": "partial",
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
@@ -5269,13 +5600,21 @@
         "B152-windows-latest-default",
         "B152-windows-latest-no-default"
       ],
-      "gap": null,
-      "next_evidence": null,
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
       "retired": false,
       "replacement": null
     },
     {
       "id": "QA1-REC-013",
+      "kind": "attack",
       "category": "Recovery",
       "component_paths": [
         "src/fsutil.rs",
@@ -5296,7 +5635,7 @@
         "en": "Test-driven sequence of real envelope calls, not a production batch/UI cancellation proof; CLI cleanup child creates synthetic remnants."
       },
       "implementation_state": "implemented",
-      "coverage_status": "covered",
+      "coverage_status": "partial",
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
@@ -5352,13 +5691,21 @@
         "B152-windows-latest-default",
         "B152-windows-latest-no-default"
       ],
-      "gap": null,
-      "next_evidence": null,
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
       "retired": false,
       "replacement": null
     },
     {
       "id": "QA1-FMT-010",
+      "kind": "attack",
       "category": "Container",
       "component_paths": [
         "src/files/signer_v3.rs",
@@ -5379,7 +5726,7 @@
         "en": "A signature demonstrates key possession, not the sender's identity; a recipient can re-encrypt the content under their own name."
       },
       "implementation_state": "implemented",
-      "coverage_status": "covered",
+      "coverage_status": "partial",
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
@@ -5477,13 +5824,21 @@
       ],
       "v2_ids": [],
       "evidence_refs": [],
-      "gap": null,
-      "next_evidence": null,
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
       "retired": false,
       "replacement": null
     },
     {
       "id": "QA1-FMT-011",
+      "kind": "attack",
       "category": "Container",
       "component_paths": [
         "src/files/format_v4.rs",
@@ -5504,7 +5859,7 @@
         "en": "Core only (#316 step 1); padding, anonymous recipients and hidden sender follow with their own cases."
       },
       "implementation_state": "implemented",
-      "coverage_status": "covered",
+      "coverage_status": "partial",
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
@@ -5573,13 +5928,21 @@
       ],
       "v2_ids": [],
       "evidence_refs": [],
-      "gap": null,
-      "next_evidence": null,
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
       "retired": false,
       "replacement": null
     },
     {
       "id": "QA1-FMT-012",
+      "kind": "attack",
       "category": "Container",
       "component_paths": [
         "src/files/format_v4.rs",
@@ -5600,7 +5963,7 @@
         "en": "Padding hides the exact size, not its order of magnitude (PADMÉ leaks O(log log L) bits), nor the number or timing of files."
       },
       "implementation_state": "implemented",
-      "coverage_status": "covered",
+      "coverage_status": "partial",
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
@@ -5668,13 +6031,21 @@
       ],
       "v2_ids": [],
       "evidence_refs": [],
-      "gap": null,
-      "next_evidence": null,
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
       "retired": false,
       "replacement": null
     },
     {
       "id": "QA1-FMT-013",
+      "kind": "attack",
       "category": "Container",
       "component_paths": [
         "src/files/anon_v4.rs",
@@ -5764,6 +6135,7 @@
       ],
       "v2_ids": [],
       "evidence_refs": [],
+      "can_fail_evidence": [],
       "gap": {
         "de": "Formaler ANO-CCA-Nachweis für FIPS 203 ML-KEM fehlt; Tests zeigen nur Format- und Ablaufregeln.",
         "en": "A formal ANO-CCA proof for FIPS 203 ML-KEM is missing; tests only cover format and flow rules."
@@ -5777,6 +6149,7 @@
     },
     {
       "id": "QA1-FMT-014",
+      "kind": "attack",
       "category": "Container",
       "component_paths": [
         "src/files/tail_v4.rs",
@@ -5798,7 +6171,7 @@
         "en": "Anyone who can decrypt the file sees the sender. A recipient knows the file key and can re-encrypt the stream; the signature covers the header (incl. slots and key commitment), plaintext hash and lengths, so re-wrapping for others fails. The visible bit and about 7 KB of size reveal that a sender is hidden."
       },
       "implementation_state": "implemented",
-      "coverage_status": "covered",
+      "coverage_status": "partial",
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
@@ -5890,13 +6263,21 @@
       ],
       "v2_ids": [],
       "evidence_refs": [],
-      "gap": null,
-      "next_evidence": null,
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
       "retired": false,
       "replacement": null
     },
     {
       "id": "QA1-FMT-015",
+      "kind": "attack",
       "category": "Container",
       "component_paths": [
         "src/crypto/stream.rs",
@@ -5919,7 +6300,7 @@
         "en": "The counter limit (2^32 chunks) is only established by code reading (test hook in src/crypto only after #147); file races while publishing belong to #338."
       },
       "implementation_state": "implemented",
-      "coverage_status": "covered",
+      "coverage_status": "partial",
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
@@ -5987,8 +6368,15 @@
       ],
       "v2_ids": [],
       "evidence_refs": [],
-      "gap": null,
-      "next_evidence": null,
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
       "retired": false,
       "replacement": null
     }

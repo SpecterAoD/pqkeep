@@ -123,7 +123,14 @@ jobs:
         run: |
           if command -v python3 >/dev/null; then py=python3; else py=python; fi
           "$py" scripts/check_attack_matrix.py
+          "$py" scripts/evidence_matrix.py --check
           "$py" -m unittest discover -s tests -p 'test_attack_matrix.py' -v
+          "$py" -m unittest discover -s tests -p 'test_evidence_matrix.py' -v
+      - name: Erwartete Fehlschläge / expected failures
+        shell: bash
+        run: |
+          if command -v python3 >/dev/null; then py=python3; else py=python; fi
+          "$py" scripts/run_expected_failures.py
       # DE: Beispiele nativ testen; fehlende Werkzeuge dürfen hier nicht übersprungen werden.
       # EN: Test examples natively; missing tools must not be skipped here.
       - name: Backup-Monitoring (Linux / Bash)
