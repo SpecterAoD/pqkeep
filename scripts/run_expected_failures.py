@@ -35,9 +35,17 @@ def run_case(case, ref, root, profile='default'):
     failure = re.search(r'^---- ' + name + r' stdout ----\n(.*?)^failures:\n[ \t]+' + name
                         + r'\n\n(?=^test result: FAILED\.)',
                         result.stdout, re.M | re.S)
+    diagnostic = None
+    if failure is not None:
+        panics = list(re.finditer(r"^thread '" + name + r"'(?: \(\d+\))? panicked at ", failure[1], re.M))
+        errors = list(re.finditer(r'^Error: .+$', failure[1], re.M))
+        candidates = [(match.start(), failure[1][match.start():]) for match in panics]
+        candidates.extend((match.start(), match[0]) for match in errors)
+        if candidates:
+            diagnostic = max(candidates)[1]
     if (result.returncode == 0 or not re.search(r'\brunning 1 test\b', output)
             or not re.search(r'\btest ' + name + r' \.\.\. FAILED\b', output)
-            or failure is None or ref['expected_message'] not in failure[1]):
+            or diagnostic is None or ref['expected_message'] not in diagnostic):
         raise ValueError(f"Expected-failure invalid: {case['id']}::{ref['symbol']} [{profile}] "
                          f'(exit={result.returncode}); output tail: {output[-1200:]}')
 

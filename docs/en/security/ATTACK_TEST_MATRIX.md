@@ -87,7 +87,7 @@ and `expected_message`. Retired findings retain their ID and history, but have n
 expected-failure test and are skipped by the runner. Findings cannot target unsupported Windows ARM64.
 The runner invokes each active reproduction separately with `cargo test --locked --test
 <target> <symbol> -- --ignored --exact`; success, no selected test, or a failure without the expected
-message in that test's failure block fails CI. Each declared feature profile runs separately: `default`, `no-default`
+message in that test's panic or returned-error diagnostic fails CI. Each declared feature profile runs separately: `default`, `no-default`
 (`--no-default-features --features secret-alloc`) and `api` (`--no-default-features --features
 api,secret-alloc`). Reproduction tests for vulnerabilities are published only with the fix (#405).
 The generated bilingual evidence view lists only `claim` and `finding` cases, with lifecycle
