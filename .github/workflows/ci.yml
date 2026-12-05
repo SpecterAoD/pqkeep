@@ -113,6 +113,19 @@ jobs:
         run: |
           if command -v python3 >/dev/null; then py=python3; else py=python; fi
           "$py" scripts/ci_locked_exec.py test-no-alloc
+      # DE/EN: Nicht unterstützte Architekturen müssen den Bau verweigern (SPEC 8a Regel 1, #404); riscv64 als Probe.
+      - name: Nicht unterstützte Architektur / unsupported architecture refuses to build
+        if: matrix.os == 'ubuntu-latest'
+        shell: bash
+        run: |
+          rustup target add riscv64gc-unknown-linux-gnu
+          out="$(mktemp -d)"
+          if rustc --edition 2024 --crate-type lib --target riscv64gc-unknown-linux-gnu \
+               platform/pqkeep-platform/src/clear_regs.rs -o "$out/probe.rlib" 2> "$out/err"; then
+            echo "clear_regs.rs built for an unsupported architecture" >&2
+            exit 1
+          fi
+          grep -F "unsupported target architecture" "$out/err"
       - name: Gepinnte Provider / pinned providers
         shell: bash
         run: |
