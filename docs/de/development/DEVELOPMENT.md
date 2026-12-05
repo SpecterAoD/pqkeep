@@ -111,6 +111,26 @@ Ziele: `fuzz/fuzz_targets/` (Schlüsseldateien, öffentliche Schlüssel, `.pqkf`
 Archivpfade, Stream-Manipulation, Passphrasen, API-Anfragen). Der wöchentliche Workflow `fuzz.yml`
 führt alle aus.
 
+### Mutationstests
+
+Mutationstests (`cargo-mutants`, #413) prüfen, ob die Tests des Schutzcodes absichtliche Codeänderungen
+bemerken (SPEC Abschnitt 8a Regel 7). Die Bereiche (Paket, Dateien, Plattform, gebaute Testziele) stehen
+fest in `scripts/mutants_run.py`; der Workflow `mutants.yml` führt sie wöchentlich (Nacht zu Samstag,
+01:17 UTC) und auf Anforderung aus, aufgeteilt auf parallele Jobs unter Linux x86_64, Linux aarch64 und
+Windows. `scripts/mutants_report.py` fasst zusammen: Eine Mutante gilt nur als überlebt, wenn sie auf jeder
+Plattform überlebt, auf der ihr Code übersetzt wurde; ein fehlender oder unvollständiger Teil lässt den
+Lauf scheitern. Das Ergebnis steht als Kommentar im Sammel-Issue #425.
+
+```
+cargo install --locked cargo-mutants --version 27.1.0
+python3 scripts/mutants_run.py main-crypto 0/4 /tmp/mutants-crypto   # ein Teil lokal (Linux)
+```
+
+Jede überlebte Mutante ist entweder eine Testlücke (Test ergänzen, der mit der Mutante scheitert und ohne
+sie besteht) oder eine gleichwertige Mutante: Ausschluss in `.cargo/mutants.toml` nur mit schriftlicher
+Begründung in #425 und Freigabe des Maintainers. Code unter `tests/` (z. B. den Linux-Rückstandsscanner)
+mutiert `cargo-mutants` nicht; dort bleiben Mutationen von Hand.
+
 ### Pull Requests
 
 Klein, ein Thema, englischer Titel. Die CI muss grün sein; Review-Kommentare werden vor dem Merge
