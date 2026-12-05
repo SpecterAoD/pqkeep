@@ -125,7 +125,7 @@ jobs:
             echo "clear_regs.rs built for an unsupported architecture" >&2
             exit 1
           fi
-          grep -F "unsupported target architecture" "$out/err"
+          grep -F "unsupported target architecture" "$out/err" || { cat "$out/err" >&2; exit 1; }
       - name: Gepinnte Provider / pinned providers
         shell: bash
         run: |

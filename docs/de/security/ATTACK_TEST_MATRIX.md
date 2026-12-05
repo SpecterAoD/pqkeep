@@ -33,6 +33,9 @@ CI-Nachweis folgt mit dem nächsten Baseline-Lauf.
 43 abgedeckten Fälle sind bis zu einer Negativkontrolle oder Mutation mit Laufnachweis teilweise.
 QA1-FS-008 nennt zusätzlich die bestätigten Rennen aus #338. Historische Baseline-Erfolge werten
 Fälle unter Schema 2 nicht automatisch zu `covered` auf.
+2.1.0 (#404, #428): erste Schutzaussage QA1-CLAIM-001 – die Registerlöschung verweigert auf nicht
+unterstützten Architekturen den Bau (riscv64-Probe in der CI, Negativkontrolle belegt); teilweise, weil die Probe ein
+CI-Schritt und kein Testziel ist.
 [Ausführungsnachweise](FAULT_RECOVERY_EVIDENCE.md) verknüpfen Quelle/CI; breite Altlücken bleiben offen.
 
 ### Dateien, Status und Ausführung

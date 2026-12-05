@@ -33,6 +33,8 @@ follows with the next baseline run.
 cases become partial until a negative control or mutation with a run record proves the test can fail.
 QA1-FS-008 additionally records the confirmed races in #338. Historical baseline passes remain
 historical execution records; they do not upgrade a case to covered under schema 2.
+2.1.0 (#404, #428): first claim QA1-CLAIM-001 – register clearing refuses to build on unsupported
+architectures (riscv64 CI probe, negative control recorded); partial because the probe is a CI step, not a test target.
 [Execution evidence](FAULT_RECOVERY_EVIDENCE.md) pins signed source/CI; broad original gaps stay open.
 
 ### Files, status and execution

@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "matrix_version": "2.0.0",
+  "matrix_version": "2.1.0",
   "reviewed_source_commit": "ab65cd0cf736366acf2d6fad8569fe76b291c2da",
   "cases": [
     {
@@ -6379,6 +6379,86 @@
       },
       "retired": false,
       "replacement": null
+    },
+    {
+      "id": "QA1-CLAIM-001",
+      "kind": "claim",
+      "category": "Platforms",
+      "component_paths": [
+        "platform/pqkeep-platform/src/clear_regs.rs",
+        ".github/workflows/ci.yml"
+      ],
+      "scenario": {
+        "de": "Plattform-Crate mit Registerlöschung für eine nicht unterstützte Architektur übersetzen (riscv64).",
+        "en": "Compile the platform crate's register clearing for an unsupported architecture (riscv64)."
+      },
+      "expected_behavior": {
+        "de": "Der Bau scheitert mit „unsupported target architecture“; kein Lauf ohne Registerlöschung.",
+        "en": "The build fails with \"unsupported target architecture\"; no run without register clearing."
+      },
+      "boundary": {
+        "de": "Belegt nur `clear_regs.rs`; die übrige Bauverweigerung nicht unterstützter Ziele folgt in #404.",
+        "en": "Covers `clear_regs.rs` only; the remaining build refusal for unsupported targets follows in #404."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Rust-Ziel `riscv64gc-unknown-linux-gnu` (nur `rust-std`) in der CI installiert.",
+        "en": "Rust target `riscv64gc-unknown-linux-gnu` (rust-std only) installed in CI."
+      },
+      "test_refs": [],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P1",
+      "issues": [
+        404,
+        425
+      ],
+      "v2_ids": [],
+      "evidence_refs": [],
+      "gap": {
+        "de": "Die Probe ist ein CI-Schritt, kein Testziel; `covered` verlangt einen Testverweis.",
+        "en": "The probe is a CI step, not a test target; `covered` requires a test reference."
+      },
+      "next_evidence": {
+        "de": "Probe als Testziel abbilden oder CI-Schritte als Testverweis im Schema zulassen (#405).",
+        "en": "Express the probe as a test target or allow CI steps as test references in the schema (#405)."
+      },
+      "retired": false,
+      "replacement": null,
+      "can_fail_evidence": [
+        {
+          "type": "negative-control",
+          "ref": ".github/workflows/ci.yml: Nicht unterstützte Architektur / unsupported architecture refuses to build",
+          "run": "PR #428: rustc on clear_regs.rs for riscv64 exited 0 before the change and 1 after; the CI step run locally failed on the previous code"
+        }
+      ],
+      "claim_sources": [
+        {
+          "type": "doc",
+          "ref": "docs/en/reference/MEMORY_HARDENING.md#vector-registers-384"
+        },
+        {
+          "type": "issue",
+          "ref": "#404"
+        }
+      ]
     }
   ]
 }

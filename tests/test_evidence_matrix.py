@@ -28,7 +28,7 @@ class EvidenceMatrixTests(unittest.TestCase):
 
     def test_claim_requires_source(self):
         item = copy.deepcopy(self.matrix['cases'][0])
-        item.update(id='QA1-CLAIM-001', kind='claim', claim_sources=[],
+        item.update(id='QA1-CLAIM-999', kind='claim', claim_sources=[],
                     evidence_refs=[], coverage_status='partial', gap={'de': 'Fehlt', 'en': 'Missing'},
                     next_evidence={'de': 'Prüfen', 'en': 'Check'})
         self.matrix['cases'].append(item)
@@ -42,7 +42,7 @@ class EvidenceMatrixTests(unittest.TestCase):
 
     def test_claim_source_types_and_unsafe_document(self):
         item = copy.deepcopy(self.matrix['cases'][0])
-        item.update(id='QA1-CLAIM-001', kind='claim', evidence_refs=[],
+        item.update(id='QA1-CLAIM-999', kind='claim', evidence_refs=[],
                     claim_sources=[{'type': 'doc', 'ref': 'docs/en/reference/SPEC.md#security'}])
         self.matrix['cases'].append(item)
         self.validate()
@@ -100,17 +100,21 @@ class EvidenceMatrixTests(unittest.TestCase):
     def test_generator_is_deterministic_and_check_detects_stale(self):
         one = evidence_matrix.render(self.matrix, 'en')
         self.assertEqual(one, evidence_matrix.render(self.matrix, 'en'))
-        self.assertIn('No claims or findings', one)
+        # DE/EN: Leerfall an einer Kopie nur mit Angriffsfällen, unabhängig von echten Einträgen /
+        # empty case on a copy with attack cases only, independent of real entries.
+        attacks = copy.deepcopy(self.matrix)
+        attacks['cases'] = [c for c in attacks['cases'] if c['kind'] == 'attack']
+        self.assertIn('No claims or findings', evidence_matrix.render(attacks, 'en'))
         with self.assertRaises(ValueError):
             evidence_matrix.verify('stale', one)
         evidence_matrix.verify(one, one)
 
     def test_generator_renders_claim_source_and_status(self):
         item = copy.deepcopy(self.matrix['cases'][0])
-        item.update(id='QA1-CLAIM-001', kind='claim', claim_sources=[{'type': 'issue', 'ref': '#405'}])
+        item.update(id='QA1-CLAIM-999', kind='claim', claim_sources=[{'type': 'issue', 'ref': '#405'}])
         self.matrix['cases'].append(item)
         rendered = evidence_matrix.render(self.matrix, 'en')
-        self.assertIn('QA1-CLAIM-001', rendered)
+        self.assertIn('QA1-CLAIM-999', rendered)
         self.assertIn('issue: #405', rendered)
         self.assertIn('tests/crypto_tamper.rs::every_ciphertext_and_tag_byte', rendered)
 

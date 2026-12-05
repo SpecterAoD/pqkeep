@@ -34,8 +34,8 @@ macro_rules! vector_asm {
     };
 }
 
-/// DE: Setzt alle Vektorregister auf 0; `false`, wenn die Architektur nicht unterstützt wird.
-/// EN: Sets all vector registers to 0; `false` if the architecture is not supported.
+/// DE: Setzt alle Vektorregister auf 0 und liefert `true`; andere Architekturen verweigern den Bau (#404).
+/// EN: Sets all vector registers to 0 and returns `true`; other architectures refuse to build (#404).
 #[cfg(target_arch = "x86_64")]
 #[inline(never)]
 #[allow(clippy::must_use_candidate)] // DE/EN: Rückgabe darf ignoriert werden / result may be ignored
@@ -65,8 +65,8 @@ fn clear_sse() {
     }
 }
 
-/// DE: Setzt alle Vektorregister auf 0; `false`, wenn die Architektur nicht unterstützt wird.
-/// EN: Sets all vector registers to 0; `false` if the architecture is not supported.
+/// DE: Setzt alle Vektorregister auf 0 und liefert `true`; andere Architekturen verweigern den Bau (#404).
+/// EN: Sets all vector registers to 0 and returns `true`; other architectures refuse to build (#404).
 #[cfg(target_arch = "aarch64")]
 #[inline(never)]
 #[allow(clippy::must_use_candidate)] // DE/EN: Rückgabe darf ignoriert werden / result may be ignored
