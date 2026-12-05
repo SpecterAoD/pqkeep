@@ -1,0 +1,127 @@
+# DE: Wöchentliche Mutationstests des Schutzcodes (#413, SPEC 8a Regel 7). Feste Bereiche aus
+#     `scripts/mutants_run.py`, aufgeteilt auf parallele Jobs; plattformabhängiger Code läuft auf seiner
+#     Plattform (Linux x86_64, Linux aarch64, Windows). `scripts/mutants_report.py` fasst zusammen: Eine
+#     Mutante gilt nur als überlebt, wenn sie überall überlebt, wo ihr Code übersetzt wurde; fehlende
+#     oder unvollständige Teile lassen den Lauf scheitern. Ergebnis als Kommentar im Sammel-Issue #425.
+#     Kein Lauf bei Pull Requests.
+# EN: Weekly mutation tests of the protection code (#413, SPEC 8a rule 7). Fixed areas from
+#     `scripts/mutants_run.py`, sharded across parallel jobs; platform-specific code runs on its
+#     platform. `scripts/mutants_report.py` merges the runs (missed only if missed everywhere the code
+#     was compiled; missing or incomplete shards fail) and comments the result on tracking issue #425.
+#     No pull-request runs.
+name: Mutation tests
+
+on:
+  schedule:
+    - cron: "17 1 * * 6"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutants
+  cancel-in-progress: false
+
+env:
+  CARGO_MUTANTS_VERSION: "27.1.0"
+  TRACKING_ISSUE: "425"
+
+jobs:
+  mutants:
+    name: Mutanten / mutants (${{ matrix.area }} ${{ matrix.k }}/${{ matrix.n }} ${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { area: platform-linux, os: ubuntu-latest, k: 0, n: 1 }
+          - { area: platform-linux, os: ubuntu-22.04-arm, k: 0, n: 1 }
+          - { area: platform-windows, os: windows-latest, k: 0, n: 2 }
+          - { area: platform-windows, os: windows-latest, k: 1, n: 2 }
+          - { area: residue-windows, os: windows-latest, k: 0, n: 2 }
+          - { area: residue-windows, os: windows-latest, k: 1, n: 2 }
+          - { area: main-crypto, os: ubuntu-latest, k: 0, n: 4 }
+          - { area: main-crypto, os: ubuntu-latest, k: 1, n: 4 }
+          - { area: main-crypto, os: ubuntu-latest, k: 2, n: 4 }
+          - { area: main-crypto, os: ubuntu-latest, k: 3, n: 4 }
+          - { area: main-hardening, os: ubuntu-latest, k: 0, n: 4 }
+          - { area: main-hardening, os: ubuntu-latest, k: 1, n: 4 }
+          - { area: main-hardening, os: ubuntu-latest, k: 2, n: 4 }
+          - { area: main-hardening, os: ubuntu-latest, k: 3, n: 4 }
+          - { area: main-files, os: ubuntu-latest, k: 0, n: 6 }
+          - { area: main-files, os: ubuntu-latest, k: 1, n: 6 }
+          - { area: main-files, os: ubuntu-latest, k: 2, n: 6 }
+          - { area: main-files, os: ubuntu-latest, k: 3, n: 6 }
+          - { area: main-files, os: ubuntu-latest, k: 4, n: 6 }
+          - { area: main-files, os: ubuntu-latest, k: 5, n: 6 }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup show active-toolchain || rustup toolchain install
+      - name: cargo-mutants
+        run: cargo install --locked cargo-mutants --version "$CARGO_MUTANTS_VERSION"
+        shell: bash
+      - name: Mutanten / mutants
+        shell: bash
+        env:
+          AREA: ${{ matrix.area }}
+          SHARD: ${{ matrix.k }}/${{ matrix.n }}
+        run: |
+          if command -v python3 >/dev/null; then py=python3; else py=python; fi
+          "$py" scripts/mutants_run.py "$AREA" "$SHARD" mutants-result
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: mutants-${{ matrix.area }}-${{ matrix.os }}-${{ matrix.k }}-of-${{ matrix.n }}
+          path: mutants-result
+          if-no-files-found: warn
+          retention-days: 14
+
+  report:
+    name: Auswertung / report
+    needs: mutants
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: mutants-*
+          path: runs
+      - name: Zusammenfassen / summarise
+        id: summary
+        shell: bash
+        run: |
+          set +e
+          python3 scripts/mutants_report.py \
+            --expect platform-linux:linux-x86_64:1 --expect platform-linux:linux-aarch64:1 \
+            --expect platform-windows:win32-amd64:2 --expect residue-windows:win32-amd64:2 \
+            --expect main-crypto:linux-x86_64:4 --expect main-hardening:linux-x86_64:4 \
+            --expect main-files:linux-x86_64:6 \
+            --out report.md runs/*
+          echo "code=$?" >> "$GITHUB_OUTPUT"
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Sammel-Issue / tracking issue
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          { echo "Lauf / run: $RUN_URL (Commit ${GITHUB_SHA::7})"; echo; cat report.md; } > comment.md
+          gh issue comment "$TRACKING_ISSUE" --repo "$GITHUB_REPOSITORY" --body-file comment.md
+      - name: Ergebnis / result
+        shell: bash
+        env:
+          CODE: ${{ steps.summary.outputs.code }}
+        run: |
+          # DE/EN: 1 = unvollständig, 2 = überlebte Mutanten / 1 = incomplete, 2 = missed mutants.
+          test "$CODE" = 0

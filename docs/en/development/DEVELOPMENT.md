@@ -110,6 +110,26 @@ cd fuzz && cargo +nightly fuzz run pqkf_header -- -max_total_time=60
 Targets: `fuzz/fuzz_targets/` (key files, public keys, `.pqkf` headers v1/v2, archive paths,
 stream tampering, passphrases, API requests). The weekly workflow `fuzz.yml` runs all of them.
 
+### Mutation tests
+
+Mutation tests (`cargo-mutants`, #413) check that the tests of the protection code notice deliberate code
+changes (SPEC section 8a rule 7). The areas (package, files, platform, built test targets) are fixed in
+`scripts/mutants_run.py`; the workflow `mutants.yml` runs them weekly (night to Saturday, 01:17 UTC) and on
+demand, sharded across parallel jobs on Linux x86_64, Linux aarch64 and Windows.
+`scripts/mutants_report.py` merges the runs: a mutant counts as missed only if it survives on every platform
+where its code was compiled, and a missing or incomplete shard fails the run. The result is commented on
+tracking issue #425.
+
+```
+cargo install --locked cargo-mutants --version 27.1.0
+python3 scripts/mutants_run.py main-crypto 0/4 /tmp/mutants-crypto   # one shard locally (Linux)
+```
+
+Every surviving mutant is either a test gap (add a test that fails with the mutant and passes without it)
+or an equivalent mutant: excluded in `.cargo/mutants.toml` only with a written reason in #425 and maintainer
+approval. `cargo-mutants` does not mutate code under `tests/` (e.g. the Linux residue scanner); hand
+mutations remain the check there.
+
 ### Pull requests
 
 Small, one topic, English title. The CI must be green; review comments are resolved before merging
