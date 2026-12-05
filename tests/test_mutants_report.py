@@ -16,8 +16,14 @@ GAP = 'src/c.rs:3:1: replace h -> bool with false'
 def write_run(root, name, area, platform, shard, lists, complete=True):
     run = pathlib.Path(root) / name
     (run / 'mutants.out').mkdir(parents=True)
+    if not complete:
+        code = 4
+    elif lists.get('timeout'):
+        code = 3
+    else:
+        code = 2 if lists.get('missed') else 0
     meta = {'area': area, 'platform': platform, 'shard': shard,
-            'exit_code': 2 if complete else 4, 'complete': complete}
+            'exit_code': code, 'complete': complete}
     (run / 'run.json').write_text(json.dumps(meta))
     for outcome in report.OUTCOMES:
         (run / 'mutants.out' / f'{outcome}.txt').write_text('\n'.join(lists.get(outcome, [])))
@@ -68,6 +74,21 @@ class MutantsReportTests(unittest.TestCase):
         runs = [write_run(self.tmp.name, 'a', 'main-files', 'linux', '0/1', {}, complete=False)]
         self.assertEqual(self.run_report(runs, ['main-files:linux:1']), 1)
         self.assertIn('incomplete run', self.out.read_text())
+
+    def test_exit_code_two_without_missed_mutants_fails(self):
+        run = write_run(self.tmp.name, 'a', 'main-files', 'linux', '0/1', {'caught': [GAP]})
+        record = run / 'run.json'
+        meta = json.loads(record.read_text())
+        meta['exit_code'] = 2
+        record.write_text(json.dumps(meta))
+
+        self.assertEqual(self.run_report([run], ['main-files:linux:1']), 1)
+        self.assertIn('unreadable run a: ValueError', self.out.read_text())
+        self.assertIn('Erkannt / detected: 0', self.out.read_text())
+
+    def test_empty_shard_with_exit_code_zero_is_valid(self):
+        run = write_run(self.tmp.name, 'a', 'main-files', 'linux', '0/1', {})
+        self.assertEqual(self.run_report([run], ['main-files:linux:1']), 0)
 
     def test_missing_result_lists_fail(self):
         run = write_run(self.tmp.name, 'a', 'main-files', 'linux', '0/1', {'caught': [GAP]})

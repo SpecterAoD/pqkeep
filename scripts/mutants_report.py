@@ -38,6 +38,8 @@ def load_run(directory):
         path = out / f'{outcome}.txt'
         lists[outcome] = ([line for line in path.read_text(encoding='utf-8').splitlines() if line]
                           if path.exists() else None)
+    if code == 2 and not lists['missed']:
+        raise ValueError('run exit code 2 requires missed mutants')
     return meta, lists
 
 
