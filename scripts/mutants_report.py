@@ -41,7 +41,7 @@ def check_complete(runs, expected):
         label = f"{meta['area']} {meta['platform']} {meta['shard']}"
         if not meta.get('complete'):
             problems.append(f"incomplete run {label} (exit {meta.get('exit_code')})")
-        elif any(lists[o] is None for o in ('caught', 'missed')):
+        elif any(lists[o] is None for o in OUTCOMES):
             problems.append(f'result lists missing in {label}')
     return problems
 

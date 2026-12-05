@@ -4,6 +4,7 @@ import json
 import pathlib
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import mutants_report as report
 
@@ -80,6 +81,21 @@ class MutantsReportTests(unittest.TestCase):
         text = self.out.read_text()
         self.assertIn('unreadable run broken', text)
         self.assertIn('missing shard main-files linux 0/1', text)
+
+    def test_every_outcome_list_is_required(self):
+        for outcome in report.OUTCOMES:
+            with self.subTest(outcome=outcome):
+                run = write_run(self.tmp.name, f'r-{outcome}', 'main-files', 'linux', '0/1',
+                                {'caught': [GAP]})
+                (run / 'mutants.out' / f'{outcome}.txt').unlink()
+                self.assertEqual(self.run_report([run], ['main-files:linux:1']), 1)
+
+    def test_malformed_expect_is_a_usage_error(self):
+        for value in ['main-files:linux', 'main-files:linux:x', 'a:b:c:1', 'main-files:linux:0']:
+            with self.subTest(value=value), self.assertRaises(SystemExit) as raised, \
+                    patch('sys.stderr'):
+                report.main(['--expect', value, '--out', str(self.out)])
+            self.assertEqual(raised.exception.code, 2)
 
 
 if __name__ == '__main__':
