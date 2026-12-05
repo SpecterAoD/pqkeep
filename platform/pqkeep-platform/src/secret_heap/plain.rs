@@ -7,22 +7,6 @@
 ///
 /// # Safety
 /// DE/EN: The type must contain no pointer, reference or handle, directly or indirectly.
-///
-/// ```compile_fail,E0277
-/// let _ = pqkeep_platform::secret_heap::scope(64, || vec![1u8]);
-/// ```
-///
-/// ```compile_fail,E0277
-/// let _ = pqkeep_platform::secret_heap::scope(64, || &[1u8, 2][..]);
-/// ```
-///
-/// ```compile_fail,E0277
-/// let _ = pqkeep_platform::secret_heap::scope(64, || Box::new(1u8));
-/// ```
-///
-/// ```compile_fail,E0277
-/// let _ = pqkeep_platform::secret_heap::scope(64, || core::ptr::null::<u8>());
-/// ```
 pub unsafe trait Plain: Copy + 'static {}
 
 macro_rules! plain {

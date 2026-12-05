@@ -171,8 +171,9 @@ Kindprozess nach `fork` leer (Linux), je Aufruf angelegt und danach vollständig
 Allokator selbst (`#[global_allocator] static A: SecretAlloc = SecretAlloc;`); `pqkeep-platform` tut das nie. Das Crate `pqkeep`
 tut es mit seinem Standard-Feature `secret-alloc`, siehe [Pflicht zum Allokator](#pflicht-zum-allokator). Der Rückgabewert
 muss zeigerfrei sein (`Plain`: Zahlen, Felder, Tupel; `Vec`, `Box`, Referenzen und Rohzeiger werden zur Übersetzungszeit
-abgelehnt, geprüft durch `compile_fail`-Doctests). Ein Panic in `f` wird mit fester Meldung weitergereicht, nachdem die
-Nutzlast im Bereich verworfen wurde. Fail-closed: Ein voller Bereich liefert null (infallible Zuweisungen brechen den Prozess ab, `try_reserve` meldet den Fehler), ohne
+abgelehnt, geprüft durch den [Plattform-Integrationstest](../../../platform/pqkeep-platform/tests/compile_fail_tests.rs)
+unter Ubuntu x86_64 mit Stable-Rust). Ein Panic in `f` wird mit fester Meldung weitergereicht, nachdem die Nutzlast im
+Bereich verworfen wurde. Fail-closed: Ein voller Bereich liefert null (infallible Zuweisungen brechen den Prozess ab, `try_reserve` meldet den Fehler), ohne
 `SecretAlloc` als globalen Allokator liefert `scope` `NotInstalled` und führt nichts aus, fehlender Dump-Ausschluss oder fehlendes
 Leeren im Kindprozess (Linux) lässt die Bereitstellung scheitern, und eine nach dem Aufruf noch lebende Zuweisung (Zwischenspeicher,
 `Box::leak`, anderer Thread) beendet den Prozess, bevor der Bereich berührt wird. Ein Panic wird nur bei Unwinding weitergereicht;

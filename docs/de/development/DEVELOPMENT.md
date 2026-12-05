@@ -76,6 +76,24 @@ cargo test --locked --no-default-features --features secret-alloc # ohne REST-AP
   `cargo test` dauert wenige Minuten.
 - CLI-Tests starten das echte Programm (`common::pqkeep`) mit einem temporären Arbeitsordner.
 
+### Snapshots für Compilerfehler
+
+Die Diagnosen mit Stable-Rust unter Ubuntu x86_64 vergleichen. Das ist die Referenz des
+verbindlichen CI-Schritts auf `ubuntu-latest`. Normale Testläufe ignorieren beide Snapshot-Tests.
+
+```bash
+cargo +stable test --locked --test compile_fail_tests -- --ignored
+cargo +stable test --locked --no-default-features --features secret-alloc --test compile_fail_tests -- --ignored
+cargo +stable test --locked -p pqkeep-platform --all-features --test compile_fail_tests -- --ignored
+```
+
+Nach einem Stable-Rust-Upgrade den ersten und dritten Befehl mit `TRYBUILD=overwrite`
+ausführen, um beide Snapshot-Sätze auf der Referenzplattform zu aktualisieren. Jede geänderte
+`.stderr`-Datei ausdrücklich prüfen: Jeder Testfall muss weiterhin an der vorgesehenen
+Trait-Schranke, fehlenden Methode oder Typabweichung scheitern. Sachfremde Fehler ablehnen.
+Danach alle drei Befehle ohne `TRYBUILD=overwrite` erneut ausführen. Die Snapshots erst
+nach erfolgreichem Vergleich übernehmen.
+
 ### Die Sandbox (Linux)
 
 Jeder Befehl schränkt sich vor der ersten Eingabe selbst ein (Landlock für Pfade, Seccomp für

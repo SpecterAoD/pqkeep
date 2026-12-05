@@ -1,0 +1,26 @@
+error[E0277]: the trait bound `*const u8: Plain` is not satisfied
+ --> tests/ui/plain_rejects_pointer.rs:2:13
+  |
+2 |     let _ = pqkeep_platform::secret_heap::scope(64, || core::ptr::null::<u8>());
+  |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the trait `Plain` is not implemented for `*const u8`
+  |
+help: the trait `Plain` is implemented for `u8`
+ --> src/secret_heap/plain.rs
+  |
+  |           unsafe impl Plain for $t {}
+  |           ^^^^^^^^^^^^^^^^^^^^^^^^
+...
+  | / plain!(
+  | |     (),
+  | |     bool,
+  | |     char,
+... |
+  | |     f64
+  | | );
+  | |_- in this macro invocation
+note: required by a bound in `pqkeep_platform::secret_heap::scope`
+ --> src/secret_heap.rs
+  |
+  | pub fn scope<R: Plain>(size_kib: usize, f: impl FnOnce() -> R) -> Result<R, SecretHeapError> {
+  |                 ^^^^^ required by this bound in `scope`
+  = note: this error originates in the macro `plain` (in Nightly builds, run with -Z macro-backtrace for more info)

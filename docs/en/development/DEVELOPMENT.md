@@ -76,6 +76,23 @@ cargo test --locked --no-default-features --features secret-alloc # without the 
   minutes, not hours.
 - CLI tests start the real binary (`common::pqkeep`) with a temporary directory as working directory.
 
+### Compile-fail snapshots
+
+Compare diagnostics on Ubuntu x86_64 with stable Rust, the baseline used by the
+mandatory `ubuntu-latest` CI step. Ordinary test runs leave the two snapshot harnesses ignored.
+
+```bash
+cargo +stable test --locked --test compile_fail_tests -- --ignored
+cargo +stable test --locked --no-default-features --features secret-alloc --test compile_fail_tests -- --ignored
+cargo +stable test --locked -p pqkeep-platform --all-features --test compile_fail_tests -- --ignored
+```
+
+After a stable Rust upgrade, prefix the first and third commands with `TRYBUILD=overwrite`
+to refresh the two sets of snapshots on that baseline. Explicitly review every changed
+`.stderr` file: each fixture must still fail for its intended trait bound, missing method
+or type mismatch. Reject unrelated errors. Then run all three commands again without
+`TRYBUILD=overwrite` and require a successful comparison before accepting the snapshots.
+
 ### The sandbox (Linux)
 
 Every command restricts itself before reading any input (Landlock for paths, seccomp for system

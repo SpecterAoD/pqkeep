@@ -19,18 +19,8 @@ use crate::Result;
 /// DE: Geheime Bytefolge, die beim Drop genullt wird.
 /// EN: Secret byte sequence that is zeroed on drop.
 ///
-/// DE: Die folgenden Beispiele dürfen **nicht** kompilieren (kein `Debug`/`Clone`).
-/// EN: The following examples must **not** compile (no `Debug`/`Clone`).
-///
-/// ```compile_fail
-/// let s = pqkeep::crypto::SecretBytes::new(vec![1, 2, 3]).unwrap();
-/// println!("{s:?}");
-/// ```
-///
-/// ```compile_fail
-/// let s = pqkeep::crypto::SecretBytes::new(vec![1, 2, 3]).unwrap();
-/// let t = s.clone();
-/// ```
+/// DE: Unterstützt weder `Debug` noch `Clone`.
+/// EN: Supports neither `Debug` nor `Clone`.
 pub struct SecretBytes {
     inner: SecretState<SecretBuffer<u8>>,
 }
