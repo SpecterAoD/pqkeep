@@ -126,10 +126,22 @@ cargo install --locked cargo-mutants --version 27.1.0
 python3 scripts/mutants_run.py main-crypto 0/4 /tmp/mutants-crypto   # ein Teil lokal (Linux)
 ```
 
+**Lokale Läufe verändern den Checkout.** Das Skript nutzt `--in-place`: Ein abgebrochener Lauf kann eine
+Mutation im Arbeitsverzeichnis hinterlassen. Lokal nur in einem Wegwerf-Checkout laufen lassen (z. B.
+`git worktree add --detach …`), dort während des Laufs nichts ändern oder committen und danach `git status`
+prüfen. Die CI läuft auf Wegwerf-Rechnern.
+
 Jede überlebte Mutante ist entweder eine Testlücke (Test ergänzen, der mit der Mutante scheitert und ohne
 sie besteht) oder eine gleichwertige Mutante: Ausschluss in `.cargo/mutants.toml` nur mit schriftlicher
 Begründung in #425 und Freigabe des Maintainers. Code unter `tests/` (z. B. den Linux-Rückstandsscanner)
 mutiert `cargo-mutants` nicht; dort bleiben Mutationen von Hand.
+
+Eine überlebte Mutante in Code, den die Plattform des Laufs nicht übersetzt (`cfg`-Zweig einer anderen
+Plattform), ist weder Testlücke noch gleichwertig: Sie braucht einen Lauf auf einer Plattform, die den Code
+übersetzt. Die Hauptcrate-Bereiche laufen deshalb auch unter Windows. Code, den keine unterstützte Plattform
+übersetzt – z. B. der Rückfall in `clear_regs.rs` für andere Architekturen als x86_64 und aarch64 –, überlebt
+immer; er steht in #425, bis der Maintainer entscheidet (enger Ausschluss mit schriftlicher Begründung oder
+Entfernen, sobald nicht unterstützte Ziele den Bau verweigern, #404).
 
 ### Pull Requests
 

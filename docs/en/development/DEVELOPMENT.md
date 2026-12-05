@@ -125,10 +125,21 @@ cargo install --locked cargo-mutants --version 27.1.0
 python3 scripts/mutants_run.py main-crypto 0/4 /tmp/mutants-crypto   # one shard locally (Linux)
 ```
 
+**Local runs change the checkout.** The runner uses `--in-place`: an interrupted run can leave a mutation in
+the working tree. Run locally only in a disposable checkout (e.g. `git worktree add --detach …`), do not edit
+or commit there while it runs, and check `git status` afterwards. The CI runs on throwaway runners.
+
 Every surviving mutant is either a test gap (add a test that fails with the mutant and passes without it)
 or an equivalent mutant: excluded in `.cargo/mutants.toml` only with a written reason in #425 and maintainer
 approval. `cargo-mutants` does not mutate code under `tests/` (e.g. the Linux residue scanner); hand
 mutations remain the check there.
+
+A survivor in code that the run's platform does not compile (another platform's `cfg` branch) is neither a
+test gap nor an equivalent mutant: it needs a run on a platform that compiles it. The main-crate areas
+therefore also run on Windows. Code that no supported platform compiles – e.g. the fallback in
+`clear_regs.rs` for architectures other than x86_64 and aarch64 – always survives; it is listed in #425 until
+the maintainer decides on it (narrow exclusion with written reason, or removal once unsupported targets
+refuse to build, #404).
 
 ### Pull requests
 

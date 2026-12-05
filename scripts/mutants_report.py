@@ -20,6 +20,8 @@ OUTCOMES = ('caught', 'timeout', 'missed', 'unviable')
 def load_run(directory):
     """DE: Ein Lauf: Metadaten und Mutanten je Ergebnis. EN: One run: metadata and mutants per outcome."""
     meta = json.loads((directory / 'run.json').read_text(encoding='utf-8'))
+    if not isinstance(meta, dict) or not {'area', 'platform', 'shard', 'complete'} <= meta.keys():
+        raise ValueError('run record lacks required fields')
     out = directory / 'mutants.out'
     lists = {}
     for outcome in OUTCOMES:

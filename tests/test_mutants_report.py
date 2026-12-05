@@ -97,6 +97,15 @@ class MutantsReportTests(unittest.TestCase):
                 report.main(['--expect', value, '--out', str(self.out)])
             self.assertEqual(raised.exception.code, 2)
 
+    def test_run_record_without_required_keys_is_unreadable_but_reported(self):
+        for index, content in enumerate(['{}', '[]', '{"area": "main-files", "platform": "linux"}']):
+            with self.subTest(content=content):
+                run = pathlib.Path(self.tmp.name) / f'r{index}'
+                (run / 'mutants.out').mkdir(parents=True)
+                (run / 'run.json').write_text(content)
+                self.assertEqual(self.run_report([run], ['main-files:linux:1']), 1)
+                self.assertIn('unreadable run', self.out.read_text())
+
 
 if __name__ == '__main__':
     unittest.main()

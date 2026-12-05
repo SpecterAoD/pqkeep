@@ -18,6 +18,14 @@ class MutantsRunTests(unittest.TestCase):
                 with self.subTest(area=area, pattern=pattern):
                     self.assertTrue(list(root.glob(pattern)), f'{pattern} matches nothing')
 
+    def test_main_crate_areas_also_run_on_windows_with_the_same_files(self):
+        for name in ('main-crypto', 'main-hardening', 'main-files'):
+            with self.subTest(name=name):
+                linux, windows = runner.AREAS[name], runner.AREAS[name + '-windows']
+                self.assertEqual((linux[0], windows[0]), ('linux', 'win32'))
+                self.assertEqual(linux[3], windows[3])
+                self.assertTrue(set(linux[4]) <= set(windows[4]))
+
     def test_command_is_fixed_per_area_and_shard(self):
         command = runner.command_for('main-crypto', '3/8', 'out')
         self.assertEqual(command[:4], ['cargo', 'mutants', '--in-place', '--no-shuffle'])
@@ -57,6 +65,18 @@ class MutantsRunTests(unittest.TestCase):
                 self.assertTrue(record['platform'].startswith('linux-'))
                 self.assertEqual(record['complete'], complete)
                 self.assertEqual(record['exit_code'], code)
+
+    def test_interrupted_retry_never_leaves_a_complete_record(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {}, clear=True), \
+                patch.object(runner.sys, 'argv', ['x', 'main-files', '0/1', tmp]), \
+                patch.object(runner.sys, 'platform', 'linux'), \
+                patch.object(runner.subprocess, 'run', side_effect=KeyboardInterrupt):
+            record = pathlib.Path(tmp) / 'run.json'
+            record.write_text(json.dumps({'area': 'main-files', 'shard': '0/1',
+                                          'platform': 'linux-x86_64', 'complete': True}))
+            with self.assertRaises(KeyboardInterrupt):
+                runner.main()
+            self.assertFalse(json.loads(record.read_text())['complete'])
 
 
 if __name__ == '__main__':

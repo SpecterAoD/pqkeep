@@ -6,7 +6,7 @@
 #     Kein Lauf bei Pull Requests.
 # EN: Weekly mutation tests of the protection code (#413, SPEC 8a rule 7). Fixed areas from
 #     `scripts/mutants_run.py`, sharded across parallel jobs; platform-specific code runs on its
-#     platform. `scripts/mutants_report.py` merges the runs (missed only if missed everywhere the code
+#     platform (main-crate Windows branches on Windows). `scripts/mutants_report.py` merges the runs (missed only if missed everywhere the code
 #     was compiled; missing or incomplete shards fail) and comments the result on tracking issue #425.
 #     No pull-request runs.
 name: Mutation tests
@@ -56,6 +56,15 @@ jobs:
           - { area: main-files, os: ubuntu-latest, k: 3, n: 6 }
           - { area: main-files, os: ubuntu-latest, k: 4, n: 6 }
           - { area: main-files, os: ubuntu-latest, k: 5, n: 6 }
+          - { area: main-crypto-windows, os: windows-latest, k: 0, n: 3 }
+          - { area: main-crypto-windows, os: windows-latest, k: 1, n: 3 }
+          - { area: main-crypto-windows, os: windows-latest, k: 2, n: 3 }
+          - { area: main-hardening-windows, os: windows-latest, k: 0, n: 3 }
+          - { area: main-hardening-windows, os: windows-latest, k: 1, n: 3 }
+          - { area: main-hardening-windows, os: windows-latest, k: 2, n: 3 }
+          - { area: main-files-windows, os: windows-latest, k: 0, n: 3 }
+          - { area: main-files-windows, os: windows-latest, k: 1, n: 3 }
+          - { area: main-files-windows, os: windows-latest, k: 2, n: 3 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -107,6 +116,8 @@ jobs:
             --expect platform-windows:win32-amd64:2 --expect residue-windows:win32-amd64:2 \
             --expect main-crypto:linux-x86_64:4 --expect main-hardening:linux-x86_64:4 \
             --expect main-files:linux-x86_64:6 \
+            --expect main-crypto-windows:win32-amd64:3 --expect main-hardening-windows:win32-amd64:3 \
+            --expect main-files-windows:win32-amd64:3 \
             --out report.md runs/*
           echo "code=$?" >> "$GITHUB_OUTPUT"
           cat report.md >> "$GITHUB_STEP_SUMMARY"

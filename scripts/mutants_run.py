@@ -49,6 +49,14 @@ AREAS = {
                     '--test=envelope_io', '--test=rekey_io', '--test=files_roundtrip',
                     '--test=cli_leftovers')),
 }
+# DE: Der Hauptcrate hat Windows-Zweige (`cfg(windows)`, z. B. Rechte von Faktordateien, Ausgabe per Handle); sie
+#     werden nur unter Windows übersetzt und deshalb dort mutiert – gleiche Dateien, zusätzlich Windows-Testziele.
+# EN: The main crate has Windows branches; they compile only on Windows and are mutated there – same files plus
+#     Windows test targets.
+WINDOWS_TESTS = {'main-files': ('--test=windows_storage_locks', '--test=rekey_windows')}
+for _name in ('main-crypto', 'main-hardening', 'main-files'):
+    _, _pkg, _features, _files, _args = AREAS[_name]
+    AREAS[_name + '-windows'] = ('win32', _pkg, _features, _files, _args + WINDOWS_TESTS.get(_name, ()))
 SHARD = re.compile(r'^(0|[1-9][0-9]?)/([1-9][0-9]?)$')
 # DE: cargo-mutants: 0 alles erkannt, 2 überlebte Mutanten, 3 Zeitüberschreitungen – der Lauf ist
 #     vollständig und wird ausgewertet. Alles andere (z. B. 4 = Grundlauf rot) ist ein Fehler.
@@ -91,10 +99,15 @@ def main():
         raise SystemExit(f'Area {area} runs on {AREAS[area][0]}, not {sys.platform}')
     ci_locked_exec.apply_linux_ci_budget()
     outdir.mkdir(parents=True, exist_ok=True)
+    record = outdir / 'run.json'
+    run = {'area': area, 'shard': shard, 'platform': platform_label(), 'exit_code': None,
+           'complete': False}
+    # DE/EN: Erst unvollständig festhalten; nur ein zu Ende gelaufener Lauf überschreibt das /
+    # record as incomplete first; only a finished run overwrites it.
+    record.write_text(json.dumps(run, indent=2) + '\n', encoding='utf-8')
     code = subprocess.run(command, check=False).returncode
-    run = {'area': area, 'shard': shard, 'platform': platform_label(), 'exit_code': code,
-           'complete': code in COMPLETE}
-    (outdir / 'run.json').write_text(json.dumps(run, indent=2) + '\n', encoding='utf-8')
+    run.update(exit_code=code, complete=code in COMPLETE)
+    record.write_text(json.dumps(run, indent=2) + '\n', encoding='utf-8')
     if code not in COMPLETE:
         raise SystemExit(code or 1)
 
