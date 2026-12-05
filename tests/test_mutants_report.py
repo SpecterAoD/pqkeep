@@ -1,0 +1,86 @@
+"""DE: Auswertung der Mutationsläufe (#413). EN: Report of the mutation runs (#413)."""
+import script_path  # noqa: F401  (DE: scripts/ importierbar. EN: makes scripts/ importable.)
+import json
+import pathlib
+import tempfile
+import unittest
+
+import mutants_report as report
+
+LINUX_ONLY = 'src/a.rs:1:1: replace f with ()'
+ARM_BRANCH = 'src/b.rs:2:1: replace g -> bool with true'
+GAP = 'src/c.rs:3:1: replace h -> bool with false'
+
+
+def write_run(root, name, area, platform, shard, lists, complete=True):
+    run = pathlib.Path(root) / name
+    (run / 'mutants.out').mkdir(parents=True)
+    meta = {'area': area, 'platform': platform, 'shard': shard,
+            'exit_code': 2 if complete else 4, 'complete': complete}
+    (run / 'run.json').write_text(json.dumps(meta))
+    for outcome in report.OUTCOMES:
+        (run / 'mutants.out' / f'{outcome}.txt').write_text('\n'.join(lists.get(outcome, [])))
+    return run
+
+
+class MutantsReportTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.out = pathlib.Path(self.tmp.name) / 'report.md'
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def run_report(self, runs, expect):
+        args = [a for e in expect for a in ('--expect', e)] + ['--out', str(self.out)]
+        return report.main(args + [str(r) for r in runs])
+
+    def test_mutant_caught_on_another_platform_is_not_missed(self):
+        runs = [write_run(self.tmp.name, 'x86', 'platform-linux', 'linux', '0/1',
+                          {'missed': [ARM_BRANCH], 'caught': [LINUX_ONLY]}),
+                write_run(self.tmp.name, 'win', 'platform-windows', 'win32', '0/1',
+                          {'caught': [ARM_BRANCH]})]
+        code = self.run_report(runs, ['platform-linux:linux:1', 'platform-windows:win32:1'])
+        self.assertEqual(code, 0)
+        self.assertNotIn(ARM_BRANCH, self.out.read_text())
+
+    def test_mutant_missed_everywhere_is_a_finding(self):
+        runs = [write_run(self.tmp.name, 'a', 'platform-linux', 'linux', '0/1', {'missed': [GAP]}),
+                write_run(self.tmp.name, 'b', 'platform-windows', 'win32', '0/1', {'missed': [GAP]})]
+        code = self.run_report(runs, ['platform-linux:linux:1', 'platform-windows:win32:1'])
+        self.assertEqual(code, 2)
+        self.assertIn(f'`{GAP}` (linux, win32)', self.out.read_text())
+
+    def test_timeout_counts_as_detected(self):
+        runs = [write_run(self.tmp.name, 'a', 'platform-linux', 'linux', '0/1', {'timeout': [GAP]}),
+                write_run(self.tmp.name, 'b', 'platform-windows', 'win32', '0/1', {'missed': [GAP]})]
+        code = self.run_report(runs, ['platform-linux:linux:1', 'platform-windows:win32:1'])
+        self.assertEqual(code, 0)
+        self.assertIn('Erkannt / detected: 1 ·', self.out.read_text())
+
+    def test_missing_shard_fails_even_without_missed_mutants(self):
+        runs = [write_run(self.tmp.name, 'a', 'main-files', 'linux', '0/2', {'caught': [GAP]})]
+        self.assertEqual(self.run_report(runs, ['main-files:linux:2']), 1)
+        self.assertIn('missing shard main-files linux 1/2', self.out.read_text())
+
+    def test_incomplete_run_fails(self):
+        runs = [write_run(self.tmp.name, 'a', 'main-files', 'linux', '0/1', {}, complete=False)]
+        self.assertEqual(self.run_report(runs, ['main-files:linux:1']), 1)
+        self.assertIn('incomplete run', self.out.read_text())
+
+    def test_missing_result_lists_fail(self):
+        run = write_run(self.tmp.name, 'a', 'main-files', 'linux', '0/1', {'caught': [GAP]})
+        (run / 'mutants.out' / 'missed.txt').unlink()
+        self.assertEqual(self.run_report([run], ['main-files:linux:1']), 1)
+
+    def test_run_without_record_is_reported_not_crashing(self):
+        broken = pathlib.Path(self.tmp.name) / 'broken'
+        broken.mkdir()
+        self.assertEqual(self.run_report([broken], ['main-files:linux:1']), 1)
+        text = self.out.read_text()
+        self.assertIn('unreadable run broken', text)
+        self.assertIn('missing shard main-files linux 0/1', text)
+
+
+if __name__ == '__main__':
+    unittest.main()

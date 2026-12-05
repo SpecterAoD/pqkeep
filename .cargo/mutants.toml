@@ -1,0 +1,9 @@
+# DE: Gemeinsame Einstellungen für cargo-mutants (#413). Bereiche, Dateien und Testziele stehen fest in
+#     `scripts/mutants_run.py`. Ausschlüsse gleichwertiger Mutanten (Verhalten unverändert) nur mit
+#     schriftlicher Begründung im Sammel-Issue #425 und Freigabe des Maintainers; jeder Eintrag nennt
+#     den Kommentar. Testlücken werden nie ausgeschlossen, sondern mit einem Test geschlossen.
+# EN: Shared cargo-mutants settings (#413). Areas, files and test targets are fixed in
+#     `scripts/mutants_run.py`. Equivalent mutants (unchanged behaviour) are excluded only with a
+#     written reason in tracking issue #425 and maintainer approval; every entry names the comment.
+#     Test gaps are never excluded but closed with a test.
+exclude_re = []

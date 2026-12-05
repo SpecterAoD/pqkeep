@@ -106,25 +106,32 @@ def run_with_evidence(command, name):
         raise SystemExit('Evidence test did not run or pass: ' + name)
 
 
+def apply_linux_ci_budget():
+    """DE: Nur in der Linux-CI: Sperrbudget des eigenen Prozesses anheben, nie als root.
+    EN: Linux CI only: raise the own process's lock budget, never as root."""
+    if sys.platform != 'linux' or os.environ.get('GITHUB_ACTIONS') != 'true':
+        return
+    import resource
+
+    original_uid = os.geteuid()
+    if original_uid == 0:
+        raise SystemExit('CI tests must run unprivileged')
+    subprocess.run([
+        'sudo', '-n', 'prlimit', '--pid', str(os.getpid()),
+        f'--memlock={BUDGET}:{BUDGET}',
+    ], check=True)
+    if os.geteuid() != original_uid:
+        raise SystemExit('CI test user changed')
+    if resource.getrlimit(resource.RLIMIT_MEMLOCK) != (BUDGET, BUDGET):
+        raise SystemExit('CI memlock budget was not applied')
+
+
 def main():
     """DE/EN: Nur eigenes Linux-CI-Prozesslimit / only own Linux CI process limit."""
     if len(sys.argv) != 2:
         raise SystemExit('Usage: ci_locked_exec.py PROFILE')
     command = command_for(sys.argv[1])
-    if sys.platform == 'linux' and os.environ.get('GITHUB_ACTIONS') == 'true':
-        import resource
-
-        original_uid = os.geteuid()
-        if original_uid == 0:
-            raise SystemExit('CI tests must run unprivileged')
-        subprocess.run([
-            'sudo', '-n', 'prlimit', '--pid', str(os.getpid()),
-            f'--memlock={BUDGET}:{BUDGET}',
-        ], check=True)
-        if os.geteuid() != original_uid:
-            raise SystemExit('CI test user changed')
-        if resource.getrlimit(resource.RLIMIT_MEMLOCK) != (BUDGET, BUDGET):
-            raise SystemExit('CI memlock budget was not applied')
+    apply_linux_ci_budget()
     # DE: Keine Shell, keine Tests mit sudo. EN: No shell, no tests under sudo.
     name = evidence_for(sys.argv[1])
     if name is not None:

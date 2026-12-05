@@ -151,6 +151,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           python3 -m unittest discover -s tests -p 'test_ci_locked_exec.py' -v
+          python3 -m unittest discover -s tests -p 'test_mutants_*.py' -v
           python3 scripts/ci_locked_exec.py terminal
       - name: Backup-Monitoring (Windows / PowerShell)
         if: runner.os == 'Windows'
