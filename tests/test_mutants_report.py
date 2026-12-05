@@ -106,6 +106,22 @@ class MutantsReportTests(unittest.TestCase):
                 self.assertEqual(self.run_report([run], ['main-files:linux:1']), 1)
                 self.assertIn('unreadable run', self.out.read_text())
 
+    def test_run_record_values_are_type_checked_and_consistent(self):
+        bad = [
+            {'complete': 'false', 'exit_code': 4},
+            {'complete': True, 'exit_code': 4},
+            {'complete': False, 'exit_code': 2},
+            {'area': [], 'complete': True, 'exit_code': 0},
+            {'complete': True, 'exit_code': '0'},
+        ]
+        for index, change in enumerate(bad):
+            with self.subTest(change=change):
+                run = write_run(self.tmp.name, f'v{index}', 'main-files', 'linux', '0/1', {})
+                meta = json.loads((run / 'run.json').read_text())
+                meta.update(change)
+                (run / 'run.json').write_text(json.dumps(meta))
+                self.assertEqual(self.run_report([run], ['main-files:linux:1']), 1)
+
 
 if __name__ == '__main__':
     unittest.main()

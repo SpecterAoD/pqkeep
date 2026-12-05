@@ -15,6 +15,8 @@ import pathlib
 import sys
 
 OUTCOMES = ('caught', 'timeout', 'missed', 'unviable')
+# DE/EN: Wie `mutants_run.COMPLETE`: Exit-Codes eines vollständigen Laufs / exit codes of a complete run.
+COMPLETE_CODES = {0, 2, 3}
 
 
 def load_run(directory):
@@ -22,6 +24,14 @@ def load_run(directory):
     meta = json.loads((directory / 'run.json').read_text(encoding='utf-8'))
     if not isinstance(meta, dict) or not {'area', 'platform', 'shard', 'complete'} <= meta.keys():
         raise ValueError('run record lacks required fields')
+    if not all(isinstance(meta[k], str) for k in ('area', 'platform', 'shard')):
+        raise ValueError('run record identifiers must be strings')
+    code = meta.get('exit_code')
+    if not isinstance(meta['complete'], bool) or (code is not None and (
+            isinstance(code, bool) or not isinstance(code, int))):
+        raise ValueError('run record has invalid complete/exit_code types')
+    if meta['complete'] != (code in COMPLETE_CODES):
+        raise ValueError('run record completion contradicts its exit code')
     out = directory / 'mutants.out'
     lists = {}
     for outcome in OUTCOMES:
