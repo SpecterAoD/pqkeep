@@ -139,9 +139,9 @@ mutiert `cargo-mutants` nicht; dort bleiben Mutationen von Hand.
 Eine überlebte Mutante in Code, den die Plattform des Laufs nicht übersetzt (`cfg`-Zweig einer anderen
 Plattform), ist weder Testlücke noch gleichwertig: Sie braucht einen Lauf auf einer Plattform, die den Code
 übersetzt. Die Hauptcrate-Bereiche laufen deshalb auch unter Windows. Code, den keine unterstützte Plattform
-übersetzt – z. B. der Rückfall in `clear_regs.rs` für andere Architekturen als x86_64 und aarch64 –, überlebt
-immer; er steht in #425, bis der Maintainer entscheidet (enger Ausschluss mit schriftlicher Begründung oder
-Entfernen, sobald nicht unterstützte Ziele den Bau verweigern, #404).
+übersetzt, überlebt immer. Solcher Code wird entfernt statt ausgeschlossen: Nicht unterstützte Ziele verweigern
+den Bau (#404); der frühere Rückfall in `clear_regs.rs` für andere Architekturen ist ein `compile_error!`
+(Entscheidung in #425, #428).
 
 ### Pull Requests
 

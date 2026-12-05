@@ -136,10 +136,9 @@ mutations remain the check there.
 
 A survivor in code that the run's platform does not compile (another platform's `cfg` branch) is neither a
 test gap nor an equivalent mutant: it needs a run on a platform that compiles it. The main-crate areas
-therefore also run on Windows. Code that no supported platform compiles – e.g. the fallback in
-`clear_regs.rs` for architectures other than x86_64 and aarch64 – always survives; it is listed in #425 until
-the maintainer decides on it (narrow exclusion with written reason, or removal once unsupported targets
-refuse to build, #404).
+therefore also run on Windows. Code that no supported platform compiles always survives. Such code
+is removed rather than excluded: unsupported targets refuse to build (#404); the former fallback in
+`clear_regs.rs` for other architectures is a `compile_error!` (decision in #425, #428).
 
 ### Pull requests
 
