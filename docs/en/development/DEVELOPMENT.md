@@ -137,9 +137,8 @@ mutations remain the check there.
 A survivor in code that the run's platform does not compile (another platform's `cfg` branch) is neither a
 test gap nor an equivalent mutant: it needs a run on a platform that compiles it. The main-crate areas
 therefore also run on Windows. Code that no supported platform compiles always survives. Such code
-is removed rather than excluded: unsupported targets refuse to build (#404); #428 replaces the fallback
-in `clear_regs.rs` for other architectures with a `compile_error!` (decision in #425). Until #428 is
-merged, the fallback's mutant survives everywhere and stays listed.
+is removed rather than excluded: unsupported targets refuse to build (#404); the former fallback
+in `clear_regs.rs` for other architectures is a `compile_error!` since #428 (decision in #425).
 
 ### Pull requests
 

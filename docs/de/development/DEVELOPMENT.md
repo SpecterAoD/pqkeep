@@ -140,9 +140,8 @@ Eine überlebte Mutante in Code, den die Plattform des Laufs nicht übersetzt (`
 Plattform), ist weder Testlücke noch gleichwertig: Sie braucht einen Lauf auf einer Plattform, die den Code
 übersetzt. Die Hauptcrate-Bereiche laufen deshalb auch unter Windows. Code, den keine unterstützte Plattform
 übersetzt, überlebt immer. Solcher Code wird entfernt statt ausgeschlossen: Nicht unterstützte Ziele verweigern
-den Bau (#404); #428 ersetzt den Rückfall in `clear_regs.rs` für andere Architekturen durch ein
-`compile_error!` (Entscheidung in #425). Bis #428 gemergt ist, überlebt die Mutante des Rückfalls überall
-und bleibt gelistet.
+den Bau (#404); der frühere Rückfall in `clear_regs.rs` für andere Architekturen ist seit #428 ein
+`compile_error!` (Entscheidung in #425).
 
 ### Pull Requests
 
