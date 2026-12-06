@@ -121,4 +121,5 @@ cases, including checks of implicit rejection according to FIPS 203.
   127.0.0.1; for network access a reverse proxy with TLS is intended ([`API.md`](../user/API.md)). This
   keeps the TLS library and its own security advisories out of the program.
 - **Optional second factor** (SPEC 5b) came only after the beta as a factor file with its own format
-  version 2 (issues #39–#41, [V2_DRAFT.md](V2_DRAFT.md)); without `--factor-file` everything stays v1.
+  version 2 (issues #39–#41, [V2_DRAFT.md](V2_DRAFT.md)). For unsigned file/directory encryption without a v4 feature, a single factorless slot uses v1;
+  a factor file or multiple slots selects v2.

@@ -1,14 +1,15 @@
-//! DE: Dateischlüssel aus einem v2-Header gewinnen (`docs/en/reference/V2_DRAFT.md`). Der eigene Zugang wird
-//! über öffentliche Daten gefunden (Passphrase-Zugang an erster Stelle bzw. sichtbare
-//! Empfänger-ID, D1). Alles, was ohne Geheimnis prüfbar ist, wird **vor** der Ableitung
-//! geprüft: Faktordatei verlangt, aber nicht angegeben (oder umgekehrt); eigener Schlüssel
-//! nicht unter den Empfängern. Danach gibt es nur noch einheitlich [`Error::Decrypt`].
+//! DE: Dateischlüssel aus einem v2–v4-Header gewinnen. Passphrase-Zugang, sichtbare Empfänger-ID
+//! und fehlender oder unerwarteter Faktor werden vor der Ableitung geprüft. Fehlschlag der
+//! Hüllen-Authentisierung ergibt `Decrypt`. Bei anonymen Zugängen wird nach einem solchen Fehler
+//! der nächste Zugang versucht; ohne Treffer folgt `InvalidInput` (`anonymous_recipient`).
+//! Andere Fehler werden weitergegeben, etwa `KdfParams`, `MemoryLock`, `Crypto` oder
+//! `AllocatorMissing`, soweit sie auf dem jeweiligen Pfad auftreten.
 //!
-//! EN: Obtaining the file key from a v2 header (`docs/en/reference/V2_DRAFT.md`). The own slot is found via
-//! public data (passphrase slot in first place or visible recipient ID, D1). Everything that can
-//! be checked without a secret is checked **before** deriving: factor file required but not
-//! given (or vice versa); own key not among the recipients. After that there is only the
-//! uniform [`Error::Decrypt`].
+//! EN: Obtaining a file key from a v2–v4 header. The passphrase slot, visible recipient ID and
+//! missing or unexpected factor are checked before derivation. Wrap authentication failure is
+//! `Decrypt`. Anonymous trials continue on that error; if none match, the result is
+//! `InvalidInput` (`anonymous_recipient`). Other failures, such as `KdfParams`, `MemoryLock`,
+//! `Crypto` or `AllocatorMissing`, propagate on applicable paths.
 
 use sha3::{Digest, Sha3_256};
 
@@ -35,7 +36,9 @@ use crate::{Error, Result};
 /// DE/EN: [`Error::Decrypt`] (falsche Passphrase/Faktordatei/Schlüssel, Manipulation / wrong
 /// passphrase/factor file/key, tampering), [`Error::InvalidInput`] mit `key_kind` (Datei hat
 /// keinen solchen Zugang / file has no such slot), `factor_required`, `factor_unused`,
-/// `recipient` (eigener Schlüssel nicht dabei / own key not included), [`Error::KdfParams`].
+/// `recipient` (eigener Schlüssel nicht dabei / own key not included), `anonymous_recipient` (kein anonymer
+/// Treffer / no anonymous match). Weitere Fehler werden weitergegeben / Other failures propagate:
+/// [`Error::KdfParams`], [`Error::MemoryLock`], [`Error::Crypto`], [`Error::AllocatorMissing`].
 pub(super) fn unwrap_key(header: &HeaderV2, unlock: &Unlock<'_>) -> Result<SecretBytes> {
     match unlock {
         Unlock::Passphrase(passphrase) => with_passphrase(header, passphrase, None),

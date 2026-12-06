@@ -156,7 +156,7 @@ arguments – only a hidden prompt, `--passphrase-stdin` or `--passphrase-file` 
   planned before 1.0.
 - **Validation status:** the libraries implement FIPS 203 and FIPS 204 but are **not FIPS 140
   validated** modules. PQKeep is not suitable where FIPS 140 validated cryptography is required.
-- **Platforms:** the sandbox is Linux only; on Windows there is no equivalent.
+- **Platforms:** the sandbox is Linux only. The missing Windows equivalent is a known parity gap under [SPEC §8a, rule 2](docs/en/reference/SPEC.md#8a-engineering-rules-for-security-since-v225), tracked in [#404](https://github.com/SpecterAoD/pqkeep/issues/404).
 
 ### How this project is developed
 

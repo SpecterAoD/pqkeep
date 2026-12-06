@@ -164,7 +164,7 @@ verwenden; `--passphrase-file` wird nicht unterstützt. Siehe [`docs/de/user/REK
 - **Validierung:** Die Bibliotheken setzen FIPS 203 und FIPS 204 um, sind aber **keine
   FIPS-140-validierten** Module. PQKeep eignet sich nicht, wo FIPS-140-validierte Kryptografie
   vorgeschrieben ist.
-- **Plattformen:** Die Sandbox gibt es nur unter Linux; unter Windows fehlt ein Gegenstück.
+- **Plattformen:** Die Sandbox gibt es nur unter Linux. Das fehlende Windows-Gegenstück ist eine bekannte Schutzlücke gemäß [SPEC §8a, Regel 2](docs/de/reference/SPEC.md#8a-entwicklungsregeln-für-sicherheit-seit-v225), erfasst in [#404](https://github.com/SpecterAoD/pqkeep/issues/404).
 
 ### Wie das Projekt entwickelt wird
 

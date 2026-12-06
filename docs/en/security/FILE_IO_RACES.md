@@ -2,7 +2,7 @@
 
 **English** | [Deutsch](../../de/security/FILE_IO_RACES.md)
 
-**Status:** 2026-11-27, PR 1 (current state, threat model, tests). Implementation in PR 2–5 in the
+**Historical snapshot:** 2026-11-27, PR 1 (threat model and tests before the fixes below). Implementation in PR 2–5 in the
 approved order: publication Linux → Windows → sources → leftovers.
 
 **Threat model:** a *trusted* directory is written only by the user (races are robustness, not
@@ -12,7 +12,7 @@ administrator is out of scope. Goals: (1) never read and encrypt anything but th
 (2) never overwrite or replace a foreign target, (3) never write outside the chosen path, (4) never
 unverified plaintext under the target name, (5) ideally no named plaintext leftover after a kill.
 
-**Current state:** temporary outputs use `create_new` (O_EXCL, no symlink following), random
+**State at PR 1 (before fixes):** temporary outputs use `create_new` (O_EXCL, no symlink following), random
 names, Linux 0600/0700 – holds. File targets are published via a hard link that fails if the name
 exists – holds, atomic (test enforced). **Gaps:** the fallback without hard links (e.g. FAT) and
 directory publication are check-then-`rename`, which replaces a target created in between (POSIX

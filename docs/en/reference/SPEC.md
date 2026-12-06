@@ -210,8 +210,8 @@ All published artefacts (release, beta, release candidate) must be signed and ve
 - **Downgrade protection:** Containers with too old a `format_version` or too weak KDF parameters are rejected or opened only with an explicit warning/confirmation.
 - **Check file permissions on loading:** On Linux a warning for `group/world`-readable containers. On Windows storage in the user profile with a restricted ACL.
 - **No clipboard, no history:** Passphrases are never copied to the clipboard automatically, never passed as an argument (shell history) and not shown in the terminal (exception: generator, only on explicit request).
-- **Core dumps and swap:** Disable core dumps for the process and lock memory pages holding secrets (`mlock`/`VirtualLock`), in isolated documented modules. Memory locking is mandatory (no fallback); document process/OS/compiler limits separately.
-- **Compiler/linker hardening:** `overflow-checks = true` also in release, `lto`, `codegen-units = 1`, `strip`, `panic = "abort"` (release only; destructors do not run on panic – acceptable because core dumps are disabled). Linux: PIE, full RELRO (`-z relro -z now`), NX stack. Windows: ASLR (high entropy), DEP, Control Flow Guard. A CI job checks these properties on the built release binary (`scripts/check_binary.py`).
+- **Core dumps and swap:** Secret pages must be locked (`mlock`/`VirtualLock`), with no unlocked fallback. Linux CLI startup sets and verifies a zero core dump limit and non-dumpable status before processing. On Windows, process hardening verifies WER NOHEAP, which only limits WER heap reporting. Broader dump policy is externally managed; equivalent dump protection is a known gap ([#404](https://github.com/SpecterAoD/pqkeep/issues/404), [#411](https://github.com/SpecterAoD/pqkeep/issues/411)). Library callers own their process policy.
+- **Compiler/linker hardening:** `overflow-checks = true` also in release, `lto`, `codegen-units = 1`, `strip`, `panic = "abort"` (release only; destructors do not run on panic). Linux: PIE, full RELRO (`-z relro -z now`), NX stack. Windows: ASLR (high entropy), DEP, Control Flow Guard. A CI job checks these properties on the built release binary (`scripts/check_binary.py`).
 - **Supply chain:** `cargo deny` with allowlists for licences and sources, plus a weekly scheduled advisory run (`.github/workflows/audit.yml`), as few dependencies as possible, optionally `cargo vet`, OpenSSF Scorecard workflow, Dependabot, 2FA for all maintainers.
 - **Fuzzing:** `cargo-fuzz` for container parsers and API input, regularly via a scheduled workflow.
 - **API additionally:** Optional TLS (rustls) with modern cipher suites, token stored only as a hash, lockout after repeated failed attempts, security headers, no CORS by default.
@@ -268,7 +268,7 @@ Each step is completed only after a green `cargo test` and approval. At most 300
 
 ### Step 2a: Memory and process hardening (`hardening/`)
 - Task: lock memory pages holding secrets (mlock/VirtualLock, page counter), core dump block and "not dumpable" (Linux), immediate zeroing after use; without own `unsafe` code. Details: `docs/en/reference/MEMORY_HARDENING.md`.
-- Tests: lock/unlock, shared pages, continuing when locking is forbidden, core dump limit.
+- Tests: lock/unlock, shared pages, failure before sensitive processing when required locking is denied (no unlocked fallback), core dump limit.
 
 ### Step 2b: Word lists and word model (`security/dictionary.rs`)
 - Task: entropy estimation by the word model (letter sequences at most like words, list words ≈ 12.9 bits, digits log2(10), repeated separators 1 bit) with embedded word lists (EFF, BIP-39, German Diceware lists); reason "consists mostly of words".
@@ -529,7 +529,7 @@ Each update is its own step with plan, approval, tests and Definition of Done. O
 ### U1: Digital signatures (ML-DSA-87)
 - Sign a file with one's own private ML-DSA key; detached signature file (`<file>.pqsig`) with format version, algorithm, key ID of the signer, SHA3-512 of the file, timestamp, context string and signature. Large files are hashed streaming (not loaded into memory). Format: `docs/en/reference/SIGNATURE_FORMAT.md` (v1, ML-DSA-87 only; file name not signed; timestamp is a claim of the signer).
 - Verify with the public key: output clearly `[VERIFIED]` or `[INVALID]` (exit code 0 or ≠ 0); display of the signer's key ID/fingerprint.
-- **Honest assessment:** The signature proves that the file is unchanged and was signed by the holder of the private key. Who that holder is must be confirmed via the fingerprint through a second channel. It is **not** a qualified electronic signature under eIDAS (that would require a qualified certificate and a trust service provider); it is therefore not "legally binding" in the legal sense.
+- **Honest assessment:** The signature proves that the file is unchanged and was signed by the holder of the private key. Who that holder is must be confirmed via the fingerprint through a second channel. It is **not** a qualified electronic signature under eIDAS (that would require a qualified certificate and a trust service provider). Non-qualification alone does not determine legal effect.
 - Extension for `.pqkf`: optional sender signature in the container (replaces the earlier entry "optional ML-DSA signature of the sender").
   - EN: Implemented (#44) as format v3 ([V3_SIGNED.md](V3_SIGNED.md)): `pqkeep encrypt --sign-with <key>` (optional `--sign-factor-file`), `decrypt`/`check` always verify and name the sender, `--signer <pub>` requires a specific sender (else exit code 7, no output); `inspect` shows the sender unverified. Menu and context menu offer the signature since #287; the REST API does not (no file encryption there).
 

@@ -3,7 +3,7 @@
 [English](../../en/security/FILE_IO_RACES.md) | **Deutsch**
 
 
-**Stand:** 27.11.2026, PR 1 (Ist-Zustand, Bedrohungsmodell, Tests). Umsetzung in PR 2–5,
+**Historischer Stand:** 27.11.2026, PR 1 (Bedrohungsmodell und Tests vor den unten beschriebenen Behebungen). Umsetzung in PR 2–5,
 Reihenfolge freigegeben: Veröffentlichung Linux → Windows → Quellen → Reste.
 
 ## Bedrohungsmodell

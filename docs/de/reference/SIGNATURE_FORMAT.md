@@ -18,7 +18,7 @@ Datei. Befehle: `pqkeep sign --key k.key.json <datei>` und `pqkeep verify --pub 
 - **Beweist nicht, wer dieser Inhaber ist.** Der Fingerabdruck (Schlüssel-ID) des Signierers muss auf
   einem zweiten Weg bestätigt werden (persönlich, Telefon, bekannte Webseite).
 - **Keine qualifizierte elektronische Signatur nach eIDAS** (dafür wären ein qualifiziertes Zertifikat
-  und ein Vertrauensdiensteanbieter nötig); „rechtssicher“ im juristischen Sinn ist sie damit nicht.
+  und ein Vertrauensdiensteanbieter nötig). Allein daraus folgt keine Aussage über ihre Rechtswirkung.
 - **Zeitstempel:** Angabe des Signierers nach seiner Systemuhr, signiert und damit nicht nachträglich
   änderbar – aber kein vertrauenswürdiger Zeitnachweis.
 - **Dateiname:** nicht signiert. Eine umbenannte Datei bleibt gültig signiert.
