@@ -74,7 +74,117 @@ Windows (PowerShell): `Expand-Archive pqkeep-<version>-x86_64-pc-windows-msvc.zi
 program into a folder on your search path (for the context menu put `pqkeepw.exe` next to it, see
 [INTEGRATION.md](INTEGRATION.md)). The Windows program is not signed, so SmartScreen may warn on the
 first start ([signing policy](../../../CODE_SIGNING_POLICY.md)). The Linux archives bring neither man pages nor
-the `CAP_IPC_LOCK` capability; for locked memory see the next section.
+the `CAP_IPC_LOCK` capability; see [Locked memory](#locked-memory-memlock) for details.
+
+### Shell completions and man page for archives
+
+Before running these commands, make sure `pqkeep` is on your `PATH` in the shell
+you want to set up. All steps below are for your user account. After setup,
+open a new shell and press Tab after typing `pqkeep en` to try the completion.
+
+#### Bash
+
+Run this to generate the completion and add a `source` line to `~/.bashrc`
+(only if it is not there yet, so running it again is safe).
+Start an interactive, non-login Bash (run `bash`) so it reads `~/.bashrc`.
+
+```bash
+mkdir -p "$HOME/.local/share/bash-completion/completions"
+pqkeep completions bash > "$HOME/.local/share/bash-completion/completions/pqkeep" &&
+  { grep -qxF 'source "$HOME/.local/share/bash-completion/completions/pqkeep"' "$HOME/.bashrc" 2>/dev/null ||
+    printf '\n%s\n' 'source "$HOME/.local/share/bash-completion/completions/pqkeep"' >> "$HOME/.bashrc"; }
+```
+
+#### Zsh
+
+```zsh
+mkdir -p "$HOME/.zsh/completions"
+pqkeep completions zsh > "$HOME/.zsh/completions/_pqkeep"
+```
+
+Add this line to `~/.zshrc` (or to `$ZDOTDIR/.zshrc` if you use `ZDOTDIR`).
+Put it before any existing `compinit` call, including one run by a framework
+or plugin manager.
+
+```zsh
+fpath=("$HOME/.zsh/completions" "${fpath[@]}")
+```
+
+If your configuration does not already initialize completion, add these
+lines immediately after the `fpath` line:
+
+```zsh
+autoload -Uz compinit
+compinit
+```
+
+#### Fish
+
+Run these commands in Fish. If `XDG_CONFIG_HOME` is set and nonempty, Fish looks
+for user completions there under `fish/completions` instead of under `~/.config`.
+
+```fish
+set -l pqkeep_fish_config ~/.config/fish
+if set -q XDG_CONFIG_HOME; and test -n "$XDG_CONFIG_HOME"
+    set pqkeep_fish_config "$XDG_CONFIG_HOME/fish"
+end
+mkdir -p "$pqkeep_fish_config/completions"
+pqkeep completions fish > "$pqkeep_fish_config/completions/pqkeep.fish"
+```
+
+#### PowerShell
+
+Run this in the PowerShell edition and host you use. It adds the completion
+command to your current user profile once (only an active top-level line counts,
+not one in a comment or function; a profile with `dynamicparam`, `begin`,
+`process` or `end` blocks is left unchanged with a warning), leaving its existing contents intact.
+Open a new session in the same host that loads profiles.
+
+Profiles are scripts: with the execution policy `Restricted` – the default of
+Windows PowerShell 5.1 on Windows client systems – the profile is not loaded and
+completion stays unavailable. Check with `Get-ExecutionPolicy`; to allow local
+scripts for your account only (no administrator rights), run
+`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`. PowerShell 7 uses
+`RemoteSigned` by default on Windows. See `Get-Help about_Execution_Policies`.
+
+```powershell
+New-Item -ItemType Directory -Force -Path (Split-Path -Parent $PROFILE) | Out-Null
+$line = 'pqkeep completions powershell | Out-String | Invoke-Expression'
+$ast = $null
+if (Test-Path -LiteralPath $PROFILE) {
+    $ast = [System.Management.Automation.Language.Parser]::ParseFile($PROFILE, [ref]$null, [ref]$null)
+}
+if ($null -eq $ast) { Add-Content -LiteralPath $PROFILE -Value $line }
+elseif ($ast.DynamicParamBlock -or $ast.BeginBlock -or $ast.ProcessBlock -or
+        ($ast.EndBlock -and -not $ast.EndBlock.Unnamed)) {
+    Write-Warning "Profile uses dynamicparam/begin/process/end blocks - add this line yourself: $line"
+}
+elseif (@($ast.EndBlock.Statements | ForEach-Object { $_.Extent.Text }) -notcontains $line) {
+    Add-Content -LiteralPath $PROFILE -Value ([Environment]::NewLine + $line)
+}
+```
+
+#### Man page (Linux)
+
+Run these commands in a POSIX shell such as Bash or Zsh.
+
+```sh
+mkdir -p "$HOME/.local/share/man/man1"
+pqkeep --lang en man > "$HOME/.local/share/man/man1/pqkeep.1"
+man pqkeep
+```
+
+`man` searches `~/.local/share/man` when `~/.local/bin` is on your `PATH`
+(for example because `pqkeep` lives there). If `man` does not find the page, or
+shows a different copy (for example a localized one from an installed package),
+open the generated file directly:
+
+```sh
+man "$HOME/.local/share/man/man1/pqkeep.1"
+```
+
+Generating the German page with `pqkeep --lang de man` at the same
+`pqkeep.1` path replaces the English page.
 
 ### Locked memory (memlock)
 
