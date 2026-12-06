@@ -1,6 +1,29 @@
 # File I/O races (#338)
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:1cb455e86acdcf2e1b17321b641faf69149f4c2141204fec59ca73a84e150145 -->
+
 **English** | [Deutsch](../../de/security/FILE_IO_RACES.md)
+
+## #338 working patch: acceptance pending
+
+On Linux, output preparation holds the chosen parent open. Unnamed files are linked from the open descriptor. A named temporary file must be private and owned by the effective user. Named staging requires a user- or root-owned parent that other accounts cannot write, or a sticky parent with hard-link protection for no-replace operations. Explicit replacement refuses shared parents. Missing atomic no-replace support, policy denial and ambiguous permission errors do not permit a check-then-rename. An unprotected shared parent can still receive an unnamed file by descriptor if the kernel permits it.
+
+At baseline `d62ffa1`, unprivileged x86_64 Linux controls on XFS exercised both descriptor-link routes and atomic directory rename; the encrypted workspace mount refused unnamed files and supported atomic directory rename. The working patch passed the Linux race selection on XFS. File selection checks type, identity and length; writes to the same inode are not a content snapshot.
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:c5be226089b8f65f5efc3539e18f139c7a74166229c35a645041a209bae38c14 -->
+
+Additional Linux x86_64 checks: With an empty mount over `/proc` in a private mount namespace, an unprivileged CLI encryption returned Unsupported and left no output or staging entry. The positive control published successfully on XFS. An injected seven-case matrix verified that permission, quota, space, and I/O errors cannot enter named rename fallback, and that strict publication rejects unsupported links. Ordinary publication refused when the injected atomic rename capability was unavailable. These injected results are distinct from filesystem capability measurements.
+
+**Compatibility:** the affected Windows output paths currently refuse before named staging. Windows namespace, termination and different-account plaintext protection (#412), Linux aarch64, and combined Landlock/seccomp remain unverified. No Windows parity or release acceptance is claimed. Use directories writable only by your account. Named residue is possible after process death; use LUKS or BitLocker for physical persistence. The following sections describe earlier revisions.
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 **Historical snapshot:** 2026-11-27, PR 1 (threat model and tests before the fixes below). Implementation in PR 2–5 in the
 approved order: publication Linux → Windows → sources → leftovers.

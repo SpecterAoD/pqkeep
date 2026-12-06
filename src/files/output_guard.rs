@@ -50,7 +50,10 @@ impl Guard {
             return Err(crate::fs_identity::replaced().into());
         }
         let id = Identity::of(&handle)?;
-        let via = crate::fs_identity::handle_path(&handle);
+        let via = Some(
+            crate::fs_identity::handle_path(&handle)
+                .ok_or_else(|| std::io::Error::from(std::io::ErrorKind::Unsupported))?,
+        );
         Ok(Some(Self { handle, id, via }))
     }
 
@@ -126,6 +129,9 @@ pub(super) fn make_temp_dir(temp: &Path) -> std::io::Result<()> {
 /// name stays untouched. If it is already under the target name (failure after publishing),
 /// everything stays as it is.
 pub(super) fn cleanup(temp: &Path, target: &Path, is_dir: bool, guard: Option<Guard>) {
+    if guard.is_none() {
+        return;
+    }
     if let Some(g) = guard.as_ref().filter(|g| is_own(target, g.id)) {
         // DE: Datei per Hardlink veröffentlicht: nur den eigenen Temporärnamen entfernen.
         // EN: File published via hard link: only remove our own temporary name.

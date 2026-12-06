@@ -5,7 +5,7 @@ use std::fs::{self, File};
 use std::path::Path;
 use std::time::{Duration, SystemTime};
 
-use super::{find, is_temp_name, remove};
+use super::{find, is_temp_name};
 
 const HEX16: &str = "0123456789abcdef";
 
@@ -72,8 +72,13 @@ fn finds_old_directory_and_removes_it() {
     }
     let found = find(&dir.path().join("tree"));
     assert_eq!(found, vec![leftover.clone()]);
-    remove(&leftover).unwrap();
-    assert!(!leftover.exists());
+    #[cfg(target_os = "linux")]
+    {
+        super::candidates(&dir.path().join("tree"))[0]
+            .remove()
+            .unwrap();
+        assert!(!leftover.exists());
+    }
 }
 
 #[cfg(unix)]
@@ -131,4 +136,18 @@ fn also_adds_the_source_based_name_once() {
     let found = super::ALSO.lock().unwrap().take().map(|base| find(&base));
     assert_eq!(found, Some(vec![leftover]));
     assert!(super::ALSO.lock().unwrap().is_none());
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn changed_recovery_candidate_is_left_in_place() {
+    let dir = tempfile::tempdir().unwrap();
+    let name = format!(".out.tmp-{HEX16}");
+    let original = old_file(dir.path(), &name);
+    let found = super::candidates(&dir.path().join("out"));
+    assert_eq!(found.len(), 1);
+    fs::rename(&original, dir.path().join("saved")).unwrap();
+    let other = old_file(dir.path(), &name);
+    assert!(found[0].remove().is_err());
+    assert!(other.exists());
 }

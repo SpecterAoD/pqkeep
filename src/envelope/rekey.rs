@@ -42,6 +42,8 @@ impl<'a> RekeyOptions<'a> {
 /// EN: Validated regular encrypted-key snapshot. No process lock/CAS: directories must be
 /// trusted and have only one writer. See `docs/en/security/REKEY_DESIGN.md`.
 pub struct RekeyFile {
+    parent: std::sync::Arc<crate::fs_parent::Parent>,
+    source: std::fs::File,
     path: PathBuf,
     original: String,
     key: KeyFile,
@@ -55,9 +57,12 @@ impl RekeyFile {
     /// DE/EN: [`Error::Io`], [`Error::InvalidInput`], [`Error::Unsupported`], [`Error::KdfParams`].
     pub fn open(path: &Path) -> Result<Self> {
         let path = rekey_paths::resolve(path)?;
-        let (original, warnings) = rekey_paths::read(&path)?;
+        let parent = std::sync::Arc::new(crate::fs_parent::Parent::open(&path)?);
+        let (original, warnings, source) = rekey_paths::read(&parent, &path)?;
         let key = KeyFile::from_json(&original)?;
         Ok(Self {
+            parent,
+            source,
             path,
             original,
             key,
@@ -102,20 +107,33 @@ impl RekeyFile {
         let targets = rekey_paths::targets(&self.path, options)?;
         let key = self.key.rekey(old, new, factor, options.params.as_ref())?;
         let json = key.to_json()?;
-        self.unchanged()?;
+        self.unchanged(targets.in_place)?;
         if let Some(backup) = &targets.backup {
             io::write_atomic_strict(backup, self.original.as_bytes())?;
         }
-        self.unchanged()?;
+        self.unchanged(targets.in_place)?;
         if targets.in_place {
-            io::write_atomic(&targets.output, json.as_bytes(), Overwrite::Yes)
+            io::overwrite_rekey(
+                std::sync::Arc::clone(&self.parent),
+                &targets.output,
+                json.as_bytes(),
+            )
         } else {
             io::write_atomic_strict(&targets.output, json.as_bytes())
         }
     }
 
-    fn unchanged(&self) -> Result<()> {
-        if rekey_paths::read(&self.path)?.0 != self.original {
+    fn unchanged(&self, in_place: bool) -> Result<()> {
+        let source = self.parent.at(&self.path)?;
+        if in_place {
+            self.parent.named(true)?;
+            rekey_paths::check_links(&source)?;
+        }
+        let (text, _, reopened) = rekey_paths::read(&self.parent, &self.path)?;
+        if text != self.original
+            || crate::fs_identity::Identity::of(&reopened)?
+                != crate::fs_identity::Identity::of(&self.source)?
+        {
             return Err(Error::InvalidInput {
                 field: "rekey_changed",
             });

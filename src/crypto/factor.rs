@@ -12,12 +12,13 @@
 //! explicit request, never overwriting (Linux 0600). Windows: no ACL check possible without
 //! `unsafe` (documented limit).
 
-use std::fs::{self, File, Metadata, OpenOptions};
+use std::fs::{self, Metadata};
 use std::io::{Read, Write};
 use std::path::Path;
 
 use crate::crypto::{SecretBytes, rng};
-use crate::fsutil::{handle_of, open_new, publish_no_overwrite, sync_dir, temp_path};
+use crate::fsutil::temp_path;
+use crate::prepared_file::PreparedFile;
 use crate::{Error, Result};
 
 #[cfg(test)]
@@ -58,10 +59,13 @@ impl Factor {
     /// mit `factor` (keine reguläre Datei, nicht genau 32 Bytes / not a regular file, not exactly
     /// 32 bytes) oder `factor_permissions` (zu offene Rechte / too open permissions).
     pub fn read(path: &Path) -> Result<Self> {
-        if !fs::symlink_metadata(path)?.is_file() {
-            return Err(FIELD);
-        }
-        let mut file = open_existing(path)?;
+        let mut file = pqkeep_platform::open_regular_nofollow(path).map_err(|err| {
+            if err.kind() == std::io::ErrorKind::InvalidData {
+                FIELD
+            } else {
+                err.into()
+            }
+        })?;
         let meta = file.metadata()?;
         if !meta.is_file() {
             return Err(FIELD);
@@ -95,57 +99,20 @@ impl Factor {
         }
         let bytes = rng::secret(FACTOR_LEN)?;
         let temp = temp_path(path)?;
-        // DE: Nur nach eigenem Anlegen aufräumen; eine fremde Kollision gehört uns nicht.
-        // EN: Clean up only after own creation; a foreign collision is not ours.
-        let file = open_new(&temp)?;
-        let result = write_and_publish(file, &temp, path, bytes.expose());
-        if result.is_err() {
-            // DE: Aufräumen; Fehler hier sind zweitrangig. EN: Clean up; errors here are secondary.
-            #[cfg(test)]
-            if checkpoint(&temp, Point::BeforeRemoveFile).is_err() {
-                return result;
-            }
-            let _ = fs::remove_file(&temp);
-        }
-        result
+        let (prepared, mut file) = PreparedFile::named(&temp, path, false)?;
+        #[cfg(test)]
+        checkpoint(&temp, Point::AfterTempCreate)?;
+        file.write_all(bytes.expose())?;
+        file.sync_all()?;
+        drop(file);
+        prepared.commit(false)?;
+        Ok(())
     }
 
     /// DE: Die 32 Bytes (nur für die Schlüsselableitung). EN: The 32 bytes (key derivation only).
     pub(crate) fn expose(&self) -> &[u8] {
         self.0.expose()
     }
-}
-
-fn write_and_publish(
-    mut file: crate::fsutil::OutputFile,
-    temp: &Path,
-    path: &Path,
-    data: &[u8],
-) -> Result<()> {
-    #[cfg(test)]
-    checkpoint(temp, Point::AfterTempCreate)?;
-    file.write_all(data)?;
-    file.sync_all()?;
-    let handle = handle_of(&file)?;
-    drop(file);
-    publish_no_overwrite(temp, &handle, path)?;
-    sync_dir(path);
-    Ok(())
-}
-
-fn open_existing(path: &Path) -> std::io::Result<File> {
-    let mut options = OpenOptions::new();
-    options.read(true);
-    #[cfg(target_os = "linux")]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        // DE: O_NOFOLLOW: kein Link, auch wenn der Name nach der Prüfung getauscht wird.
-        //     O_NONBLOCK: eine FIFO ohne Schreiber blockiert das Öffnen nicht.
-        // EN: O_NOFOLLOW: no link, even if the name is swapped after the check.
-        //     O_NONBLOCK: a FIFO without writer does not block opening.
-        options.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
-    }
-    options.open(path)
 }
 
 /// DE: Rechte und Eigentümer (Linux). EN: Permissions and owner (Linux).
@@ -166,3 +133,7 @@ fn permissions_ok(_meta: &Metadata) -> bool {
 #[cfg(test)]
 #[path = "factor_cleanup_owner_tests.rs"]
 mod cleanup_owner_tests;
+
+#[cfg(all(test, target_os = "linux"))]
+#[path = "factor_race_338_tests.rs"]
+mod race_338_tests;

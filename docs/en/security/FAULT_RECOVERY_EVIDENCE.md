@@ -1,6 +1,19 @@
 # Fault recovery evidence
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:2109ae0e4c5ac9c25628b8c896a6dbf8dcfe237ff9e0b44aead883b2d2fede20 -->
+
 **English** | [Deutsch](../../de/security/FAULT_RECOVERY_EVIDENCE.md)
+
+## #338 recovery changes (working tree based on `d62ffa1`)
+
+On Linux the candidate and its parent remain open across the confirmation prompt. Removal rechecks identity, ownership and age; a directory also requires a bounded tree of owned, protected entries on the same device. A changed candidate is retained. A separate cancellation path checks the operation tag and the protected tree. Where safe removal is unavailable, leave the candidate in place. Default-no and noninteractive notice-only behavior are unchanged.
+
+A Linux x86_64 unit check retained the replacement after consent. In the six-target integration run the process-kill and rekey suites passed; two leftover-dialog assertions failed on this host, which reports Landlock unavailable. Native Windows disposition, termination and #412 integration evidence is still required. Process termination tests do not establish power-loss durability or physical erasure.
+
+
+<!-- /coderabbit-ai-generated:v1 -->
 [Main CI 44838917029](https://github.com/SpecterAoD/pqkeep/actions/runs/44838917029/job/136642157083)
 exposed a BrokenPipe race: a restart child without a pause could exit before the parent sent
 an unneeded continuation byte. This is a test-protocol failure, not a storage failure. The owner

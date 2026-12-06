@@ -10,7 +10,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use super::paths::{self, MAX_ENTRIES};
-use super::source_open::{entry_identity, identity, list_dir};
+use super::source_open::{is_link, list_dir, observe};
 use crate::fs_identity::Identity;
 use crate::{Error, Result};
 
@@ -56,9 +56,8 @@ pub(crate) struct SourceEntry {
 
 /// DE: Einzeldatei als einziger Eintrag (Name muss portabel sein).
 /// EN: Single file as the only entry (name must be portable).
-pub(crate) fn collect_file(path: &Path) -> Result<SourceEntry> {
-    let meta = fs::symlink_metadata(path)?;
-    if !meta.file_type().is_file() {
+pub(crate) fn collect_file(path: &Path, meta: &fs::Metadata, id: Identity) -> Result<SourceEntry> {
+    if is_link(meta) || !meta.is_file() {
         return Err(Error::InvalidInput { field: "source" });
     }
     let name = path
@@ -70,15 +69,15 @@ pub(crate) fn collect_file(path: &Path) -> Result<SourceEntry> {
         rel: name.to_owned(),
         abs: path.to_path_buf(),
         kind: SourceKind::File(meta.len()),
-        id: Some(identity(path)?),
+        id: Some(id),
     })
 }
 
 /// DE: Ordner rekursiv; der Ordner selbst ist nicht Teil des Archivs.
 /// EN: Directory recursively; the directory itself is not part of the archive.
-pub(crate) fn collect_dir(root: &Path) -> Result<(Vec<SourceEntry>, Vec<Skipped>)> {
+pub(crate) fn collect_dir(root: &Path, id: Identity) -> Result<(Vec<SourceEntry>, Vec<Skipped>)> {
     let (mut entries, mut skipped) = (Vec::new(), Vec::new());
-    collect_tree(root, "", &mut entries, &mut skipped)?;
+    collect_tree(root, id, "", &mut entries, &mut skipped)?;
     entries.sort_by(|a, b| a.rel.cmp(&b.rel));
     Ok((entries, skipped))
 }
@@ -104,22 +103,22 @@ pub(crate) fn collect_many(sources: &[&Path]) -> Result<(Vec<SourceEntry>, Vec<S
         if !names.insert(name.to_lowercase()) {
             return Err(Error::InvalidInput { field: "duplicate" });
         }
-        let kind = fs::symlink_metadata(src)?.file_type();
-        if kind.is_symlink() {
+        let (meta, id) = observe(src)?;
+        if is_link(&meta) {
             skipped.push(Skipped {
                 path: name.to_owned(),
                 reason: SkipReason::Symlink,
             });
-        } else if kind.is_dir() {
+        } else if meta.is_dir() {
             entries.push(SourceEntry {
                 rel: name.to_owned(),
                 abs: src.to_path_buf(),
                 kind: SourceKind::Dir,
-                id: Some(identity(src)?),
+                id: Some(id),
             });
-            collect_tree(src, &format!("{name}/"), &mut entries, &mut skipped)?;
+            collect_tree(src, id, &format!("{name}/"), &mut entries, &mut skipped)?;
         } else {
-            entries.push(collect_file(src)?);
+            entries.push(collect_file(src, &meta, id)?);
         }
     }
     entries.sort_by(|a, b| a.rel.cmp(&b.rel));
@@ -156,21 +155,22 @@ pub(crate) fn collect_under(
 /// DE: Inhalt von `root` mit Präfix `base` anhängen. EN: Append the content of `root` with prefix `base`.
 fn collect_tree(
     root: &Path,
+    root_id: Identity,
     base: &str,
     entries: &mut Vec<SourceEntry>,
     skipped: &mut Vec<Skipped>,
 ) -> Result<()> {
-    if !fs::symlink_metadata(root)?.file_type().is_dir() {
-        return Err(Error::InvalidInput { field: "source" });
-    }
-    let mut stack = vec![(root.to_path_buf(), base.to_owned(), identity(root)?)];
+    let mut stack = vec![(root.to_path_buf(), base.to_owned(), root_id)];
     // DE: Windows: alle besuchten Ordner bis zum Ende gesperrt halten (#338).
     // EN: Windows: keep all visited directories locked until the end (#338).
     let mut held = Vec::new();
     while let Some((dir, prefix, id)) = stack.pop() {
-        let (mut children, handle) = list_dir(&dir, id)?;
+        let (mut children, handle, parents) = list_dir(&dir, id)?;
         if cfg!(windows) {
-            held.push(handle);
+            if held.is_empty() {
+                held.extend(parents);
+            }
+            held.push(handle.try_clone()?);
         }
         children.sort_by_key(fs::DirEntry::file_name);
         // DE: Umgekehrt auf den Stapel, damit die Reihenfolge alphabetisch bleibt.
@@ -210,15 +210,12 @@ fn visit(
     if paths::validate_only(&rel).is_err() {
         return skip(SkipReason::InvalidName);
     }
-    let file_type = child.file_type()?;
-    if file_type.is_symlink() {
+    let (meta, id) = observe(&child.path())?;
+    if is_link(&meta) {
         return skip(SkipReason::Symlink);
     }
-    // DE: Pfad aus dem Ordnerpfad (nicht aus dem Handle-Pfad der Auflistung).
-    // EN: Path from the directory path (not from the listing's handle path).
     let abs = dir.join(name);
-    if file_type.is_dir() {
-        let (id, _) = entry_identity(child, &abs)?;
+    if meta.is_dir() {
         subdirs.push((abs.clone(), format!("{rel}/"), id));
         entries.push(SourceEntry {
             rel,
@@ -226,12 +223,11 @@ fn visit(
             kind: SourceKind::Dir,
             id: Some(id),
         });
-    } else if file_type.is_file() {
-        let (id, size) = entry_identity(child, &abs)?;
+    } else if meta.is_file() {
         entries.push(SourceEntry {
             rel,
             abs,
-            kind: SourceKind::File(size),
+            kind: SourceKind::File(meta.len()),
             id: Some(id),
         });
     } else {

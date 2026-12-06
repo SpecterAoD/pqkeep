@@ -128,41 +128,6 @@ pub(crate) fn handle_path(file: &File) -> Option<PathBuf> {
         .then_some(path)
 }
 
-/// DE: Verlinkt das offene Objekt als `target` (scheitert, wenn `target` existiert). `Ok(false)`:
-/// über den Deskriptor nicht möglich (kein `/proc`, Sandbox) – der Aufrufer nimmt den Namen und
-/// prüft danach. EN: Links the open object as `target` (fails if it exists). `Ok(false)`: not
-/// possible via the descriptor (no `/proc`, sandbox) – the caller uses the name and verifies.
-#[cfg(target_os = "linux")]
-pub(crate) fn link_handle(file: &File, target: &Path) -> io::Result<bool> {
-    use rustix::fs::{AtFlags, CWD, linkat};
-    let Some(source) = handle_path(file) else {
-        return Ok(false);
-    };
-    match linkat(CWD, &source, CWD, target, AtFlags::SYMLINK_FOLLOW) {
-        Ok(()) => Ok(true),
-        Err(rustix::io::Errno::EXIST) => Err(ErrorKind::AlreadyExists.into()),
-        Err(_) => Ok(false),
-    }
-}
-
-/// DE: Windows: genau das offene Objekt per Handle umbenennen (ohne Ersetzen, atomar).
-/// EN: Windows: rename exactly the open object via the handle (no replace, atomic).
-#[cfg(windows)]
-pub(crate) fn link_handle(file: &File, target: &Path) -> io::Result<bool> {
-    match pqkeep_platform::rename_no_replace(file, target) {
-        Ok(()) => Ok(true),
-        Err(e) if e.kind() == ErrorKind::AlreadyExists => Err(e),
-        Err(_) => Ok(false),
-    }
-}
-
-/// DE: Andere Systeme: immer über den Namen. EN: Other systems: always via the name.
-#[cfg(not(any(target_os = "linux", windows)))]
-#[allow(clippy::unnecessary_wraps)] // DE/EN: gleiche Signatur wie unter Linux / same signature as on Linux
-pub(crate) fn link_handle(_file: &File, _target: &Path) -> io::Result<bool> {
-    Ok(false)
-}
-
 /// DE: Eigenen Temporärnamen freigeben (Windows über das Handle, da ohne „Löschen teilen“ offen).
 /// EN: Release our own temporary name (Windows via the handle, as it is open without delete sharing).
 pub(crate) fn release_name(temp: &Path, handle: &File) -> io::Result<()> {
@@ -191,7 +156,7 @@ pub(crate) fn rename_handle(
     {
         let _ = from;
         if replace {
-            pqkeep_platform::rename_replace(handle, to)
+            pqkeep_platform::publish_pending(handle, to, true)
         } else {
             pqkeep_platform::rename_no_replace(handle, to)
         }
@@ -207,24 +172,31 @@ pub(crate) fn rename_handle(
     }
 }
 
-/// DE: Umbenennen ohne Ersetzen (Linux `renameat2(RENAME_NOREPLACE)`); wo das Dateisystem es nicht
-/// kann: prüfen und umbenennen. EN: Rename without replacing (Linux `renameat2(RENAME_NOREPLACE)`);
-/// where the file system cannot: check and rename.
+/// DE: Atomar ohne Ersetzen umbenennen. EN: Rename atomically without replacement.
 pub(crate) fn rename_noreplace(from: &Path, to: &Path) -> io::Result<()> {
     #[cfg(target_os = "linux")]
     {
         use rustix::fs::{CWD, RenameFlags, renameat_with};
-        match renameat_with(CWD, from, CWD, to, RenameFlags::NOREPLACE) {
-            Ok(()) => return Ok(()),
-            Err(rustix::io::Errno::EXIST) => return Err(ErrorKind::AlreadyExists.into()),
-            Err(rustix::io::Errno::INVAL | rustix::io::Errno::NOSYS) => {}
-            Err(e) => return Err(e.into()),
+        renameat_with(CWD, from, CWD, to, RenameFlags::NOREPLACE).map_err(Into::into)
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::{MetadataExt, OpenOptionsExt};
+        let handle = fs::OpenOptions::new()
+            .access_mode(windows::DELETE | windows::READ_ATTRIBUTES)
+            .share_mode(windows::SHARE_NO_DELETE)
+            .custom_flags(windows::NO_FOLLOW)
+            .open(from)?;
+        if handle.metadata()?.file_attributes() & 0x400 != 0 {
+            return Err(replaced());
         }
+        pqkeep_platform::rename_no_replace(&handle, to)
     }
-    if fs::symlink_metadata(to).is_ok() {
-        return Err(ErrorKind::AlreadyExists.into());
+    #[cfg(not(any(target_os = "linux", windows)))]
+    {
+        let _ = (from, to);
+        Err(ErrorKind::Unsupported.into())
     }
-    fs::rename(from, to)
 }
 
 /// DE: Leert einen Ordner über einen Pfad (z. B. den Handle-Pfad), ohne Symlinks zu folgen.

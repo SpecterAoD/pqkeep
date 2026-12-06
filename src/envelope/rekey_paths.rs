@@ -1,7 +1,7 @@
 //! DE: Enge Pfad-/Handleprüfungen für Rekey, keine Zusage gegen fremde Verzeichnisschreiber.
 //! EN: Narrow rekey path/handle checks; no guarantee against hostile directory writers.
 
-use std::fs::{self, OpenOptions};
+use std::fs;
 use std::io::{ErrorKind, Read};
 use std::path::{Path, PathBuf};
 
@@ -37,30 +37,27 @@ pub(super) fn resolve(path: &Path) -> Result<PathBuf> {
     }
 }
 
-pub(super) fn read(path: &Path) -> Result<(String, Vec<FileWarning>)> {
-    if !fs::symlink_metadata(path)?.file_type().is_file() {
-        return Err(INVALID);
-    }
-    let mut options = OpenOptions::new();
-    options.read(true);
-    #[cfg(target_os = "linux")]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        options.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
-    }
-    let file = options.open(path)?;
-    if !file.metadata()?.is_file() {
-        return Err(INVALID);
-    }
+pub(super) fn read(
+    parent: &crate::fs_parent::Parent,
+    path: &Path,
+) -> Result<(String, Vec<FileWarning>, fs::File)> {
+    let file = parent.read(path).map_err(|e| {
+        if e.kind() == ErrorKind::InvalidData {
+            INVALID
+        } else {
+            e.into()
+        }
+    })?;
     let warnings = io::permission_warnings(&file)?;
     let mut text = String::new();
-    file.take((MAX_FILE_BYTES + 1) as u64)
+    (&file)
+        .take((MAX_FILE_BYTES + 1) as u64)
         .read_to_string(&mut text)
         .map_err(|_| INVALID)?;
     if text.len() > MAX_FILE_BYTES {
         return Err(INVALID);
     }
-    Ok((text, warnings))
+    Ok((text, warnings, file))
 }
 
 pub(super) fn targets(source: &Path, options: &RekeyOptions<'_>) -> Result<Targets> {
@@ -98,7 +95,7 @@ pub(super) fn targets(source: &Path, options: &RekeyOptions<'_>) -> Result<Targe
 }
 
 #[cfg(unix)]
-fn check_links(source: &Path) -> Result<()> {
+pub(super) fn check_links(source: &Path) -> Result<()> {
     use std::os::unix::fs::MetadataExt;
     if fs::symlink_metadata(source)?.nlink() != 1 {
         return Err(INVALID);
@@ -108,6 +105,6 @@ fn check_links(source: &Path) -> Result<()> {
 
 #[cfg(not(unix))]
 #[allow(clippy::unnecessary_wraps)]
-fn check_links(_source: &Path) -> Result<()> {
+pub(super) fn check_links(_source: &Path) -> Result<()> {
     Ok(())
 }

@@ -16,8 +16,10 @@ pub mod envelope;
 pub mod error;
 pub mod files;
 mod fs_identity;
+mod fs_parent;
 mod fsutil;
 pub mod hardening;
+mod prepared_file;
 pub mod security;
 pub mod sign;
 

@@ -11,6 +11,8 @@ mod discover;
 mod entries;
 #[cfg(target_os = "linux")]
 mod linux;
+#[cfg(target_os = "linux")]
+mod linux_write;
 #[cfg(any(target_os = "linux", windows))]
 mod manifest;
 mod platform;

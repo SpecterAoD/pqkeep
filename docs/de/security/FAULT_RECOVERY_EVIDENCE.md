@@ -1,6 +1,19 @@
 # Nachweise für Fehler und Wiederanlauf
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:e6cd070ef05bfeab120c1ac62ac3ffb634d0ddf41d668a8fe0fee3af5c3d3c74 -->
+
 [English](../../en/security/FAULT_RECOVERY_EVIDENCE.md) | **Deutsch**
+
+## Wiederanlauf in #338 (Arbeitsstand auf Basis `d62ffa1`)
+
+Unter Linux bleiben Kandidat und Elternordner während der Rückfrage geöffnet. Vor dem Entfernen werden Identität, Eigentümer und Alter geprüft; bei Ordnern muss außerdem ein begrenzter Baum geschützter eigener Einträge auf demselben Gerät vorliegen. Ausgetauschte Kandidaten bleiben erhalten. Beim Abbruch eines laufenden Vorgangs prüft ein separater Pfad die Vorgangskennung und den geschützten Baum. Ist das sichere Entfernen nicht möglich, bleibt der Rest liegen. Vorauswahl Nein und der reine Hinweis ohne Terminal bleiben erhalten.
+
+Ein Test unter Linux x86_64 bestätigte, dass ein Ersatz nach Zustimmung erhalten bleibt. Im Integrationslauf mit sechs Testzielen bestanden Prozessabbruch und Rekey. Zwei Restedialog-Prüfungen schlugen auf diesem Host ohne Landlock fehl. Native Windows-Nachweise für Löschmarkierung, Abbruch und Integration mit #412 fehlen. Prozessabbruch belegt weder Beständigkeit bei Stromausfall noch physisches Löschen.
+
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Issue #152: A–D am 17.11.2026, E am 20.11.2026 freigegeben. PR #279 erfasst finale lokale
 Prüfungen und PR-CI; Merge und Issue-Abschluss am 21.11.2026 ausdrücklich freigegeben.

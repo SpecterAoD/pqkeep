@@ -3,7 +3,6 @@
 //! EN: Encrypting a file or directory into `target` (atomic, no overwriting).
 //! Fresh file key and nonce prefix for every operation.
 
-use std::fs;
 use std::io::{BufWriter, Write};
 use std::path::Path;
 
@@ -79,12 +78,17 @@ fn encrypt_with(
     signer: Option<&UnlockedKey>,
     options: EncryptOptions,
 ) -> Result<Report> {
-    let is_dir = fs::symlink_metadata(source)?.file_type().is_dir();
+    let (meta, id) = super::source_open::observe(source)?;
+    let is_dir = meta.is_dir() && !super::source_open::is_link(&meta);
     let (entries, skipped, content) = if is_dir {
-        let (e, s) = walk::collect_dir(source)?;
+        let (e, s) = walk::collect_dir(source, id)?;
         (e, s, Content::Directory)
     } else {
-        (vec![walk::collect_file(source)?], Vec::new(), Content::File)
+        (
+            vec![walk::collect_file(source, &meta, id)?],
+            Vec::new(),
+            Content::File,
+        )
     };
     let job = Job {
         target,

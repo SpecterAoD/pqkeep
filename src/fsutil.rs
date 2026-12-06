@@ -13,10 +13,12 @@ use std::sync::OnceLock;
 
 use crate::crypto::rng;
 use crate::envelope::hex_encode;
-use crate::fs_identity::{
-    Identity, is_own, link_handle, release_name, rename_handle, replaced, verify,
-};
+use crate::fs_identity::{Identity, is_own, release_name, rename_handle, replaced, verify};
 use crate::{Error, Result};
+
+#[cfg(all(test, target_os = "linux"))]
+#[path = "fsutil_race_338_tests.rs"]
+mod race_338_tests;
 
 // DE: Nur Lib-Tests erhalten einen Wrapper. EN: Only lib tests receive a wrapper.
 #[cfg(not(test))]
@@ -71,8 +73,23 @@ pub(crate) fn temp_path(path: &Path) -> Result<PathBuf> {
 
 /// DE: Neue Datei, darf nicht existieren (Linux 0600). EN: New file, must not exist (Linux 0600).
 pub(crate) fn open_new(path: &Path) -> std::io::Result<OutputFile> {
+    open_new_at(path, path)
+}
+
+/// DE: Stagingdatei; unter Windows vor dem ersten Schreiben zur Löschung markieren.
+/// EN: Mark the Windows staging file for deletion before the first write.
+pub(crate) fn open_stage_at(path: &Path, logical: &Path) -> std::io::Result<OutputFile> {
+    let file = open_new_at(path, logical)?;
+    #[cfg(windows)]
+    pqkeep_platform::delete_on_close(&handle_of(&file)?)?;
+    Ok(file)
+}
+
+fn open_new_at(path: &Path, logical: &Path) -> std::io::Result<OutputFile> {
+    #[cfg(not(test))]
+    let _ = logical;
     #[cfg(test)]
-    checkpoint(path, Point::BeforeOpen)?;
+    checkpoint(logical, Point::BeforeOpen)?;
     let mut options = OpenOptions::new();
     options.write(true).create_new(true);
     #[cfg(unix)]
@@ -93,43 +110,48 @@ pub(crate) fn open_new(path: &Path) -> std::io::Result<OutputFile> {
             .share_mode(SHARE_NO_DELETE);
     }
     let file = options.open(path)?;
+    #[cfg(target_os = "linux")]
+    require_private_file(&file)?;
     #[cfg(test)]
-    let file = OutputFile::new(file, path);
+    let file = OutputFile::new(file, logical);
     Ok(file)
 }
 
-/// DE: Linux: namenlose Datei (`O_TMPFILE`) im Ordner von `pseudo` – nach Kill oder Absturz bleibt
-/// kein benannter Rest (#338). `Ok(None)`, wenn das Dateisystem es nicht kann oder die Datei nicht
-/// über ihren Deskriptor veröffentlicht werden könnte; dann nimmt der Aufrufer [`open_new`].
-/// `pseudo` (der Temporärname) dient nur Tests und Meldungen.
-/// EN: Linux: unnamed file (`O_TMPFILE`) in the directory of `pseudo` – no named leftover after a
-/// kill or crash (#338). `Ok(None)` if the file system cannot or the file could not be published
-/// via its descriptor; the caller then uses [`open_new`]. `pseudo` (the temporary name) only serves
-/// tests and messages.
 #[cfg(target_os = "linux")]
-#[allow(clippy::unnecessary_wraps)] // DE/EN: Fehler nur über Test-Haltepunkte / errors only via test checkpoints
-pub(crate) fn open_unnamed(pseudo: &Path) -> std::io::Result<Option<OutputFile>> {
-    use rustix::fs::{CWD, Mode, OFlags, openat};
+fn require_private_file(file: &fs::File) -> std::io::Result<()> {
+    use std::os::unix::fs::MetadataExt;
+    let meta = file.metadata()?;
+    if meta.is_file()
+        && meta.uid() == rustix::process::geteuid().as_raw()
+        && meta.mode().trailing_zeros() >= 6
+    {
+        Ok(())
+    } else {
+        Err(ErrorKind::PermissionDenied.into())
+    }
+}
+
+/// DE: Namenlose Datei im gehaltenen Verzeichnis; nur fehlende Unterstützung erlaubt Fallback.
+/// EN: Unnamed file in the held directory; only missing support permits fallback.
+#[cfg(target_os = "linux")]
+pub(crate) fn open_unnamed_at(
+    parent: &crate::fs_parent::Parent,
+    logical: &Path,
+) -> std::io::Result<Option<OutputFile>> {
     #[cfg(test)]
     if NAMED_ONLY.with(std::cell::Cell::get) {
         return Ok(None);
     }
     #[cfg(test)]
-    checkpoint(pseudo, Point::BeforeOpen)?;
-    let dir = pseudo
-        .parent()
-        .filter(|p| !p.as_os_str().is_empty())
-        .unwrap_or(Path::new("."));
-    let flags = OFlags::TMPFILE | OFlags::WRONLY | OFlags::CLOEXEC;
-    let Ok(fd) = openat(CWD, dir, flags, Mode::from_raw_mode(0o600)) else {
+    checkpoint(logical, Point::BeforeOpen)?;
+    #[cfg(not(test))]
+    let _ = logical;
+    let Some(file) = pqkeep_platform::unnamed_output(parent.handle())? else {
         return Ok(None);
     };
-    let file = fs::File::from(fd);
-    if crate::fs_identity::handle_path(&file).is_none() {
-        return Ok(None);
-    }
+    require_private_file(&file)?;
     #[cfg(test)]
-    let file = OutputFile::new(file, pseudo);
+    let file = OutputFile::new(file, logical);
     Ok(Some(file))
 }
 
@@ -156,7 +178,10 @@ pub(crate) fn named_temps_only() -> impl Drop {
 /// DE: Außer Linux keine namenlosen Dateien. EN: No unnamed files outside Linux.
 #[cfg(not(target_os = "linux"))]
 #[allow(clippy::unnecessary_wraps)] // DE/EN: gleiche Signatur wie unter Linux / same signature as on Linux
-pub(crate) fn open_unnamed(_pseudo: &Path) -> std::io::Result<Option<OutputFile>> {
+pub(crate) fn open_unnamed_at(
+    _parent: &crate::fs_parent::Parent,
+    _logical: &Path,
+) -> std::io::Result<Option<OutputFile>> {
     Ok(None)
 }
 
@@ -170,59 +195,37 @@ pub(crate) fn handle_of(file: &OutputFile) -> std::io::Result<fs::File> {
     file.try_clone_file()
 }
 
-/// DE: Veröffentlicht die über `handle` offene Datei `temp` als `path`, ohne zu überschreiben.
-/// EN: Publishes the file `temp`, open via `handle`, as `path` without overwriting.
-pub(crate) fn publish_no_overwrite(
-    temp: &Path,
-    handle: &fs::File,
-    path: &Path,
-) -> std::io::Result<()> {
-    publish(temp, handle, path, true)
-}
-
-/// DE: Rekey: ohne Hardlinks kein unsicherer Fallback. EN: Rekey: no weak fallback without links.
-pub(crate) fn publish_no_overwrite_strict(
-    temp: &Path,
-    handle: &fs::File,
-    path: &Path,
-) -> std::io::Result<()> {
-    publish(temp, handle, path, false)
-}
-
-/// DE: Linux: über den Deskriptor verlinken, sonst über den Namen. EN: Link via descriptor or name.
-fn link(temp: &Path, handle: &fs::File, path: &Path) -> std::io::Result<()> {
-    if link_handle(handle, path)? {
-        return Ok(());
-    }
-    fs::hard_link(temp, path)
-}
-
-fn publish(
-    temp: &Path,
+pub(crate) fn publish(
+    parent: &crate::fs_parent::Parent,
+    (temp, logical): (&Path, &Path),
     handle: &fs::File,
     path: &Path,
     allow_fallback: bool,
+    named: bool,
 ) -> std::io::Result<()> {
+    #[cfg(not(test))]
+    let _ = logical;
     let id = Identity::of(handle)?;
     #[cfg(test)]
-    checkpoint(temp, Point::BeforePublish)?;
+    checkpoint(logical, Point::BeforePublish)?;
     #[cfg(test)]
-    let linked = checkpoint(temp, Point::BeforeHardLink).and_then(|()| link(temp, handle, path));
+    let linked =
+        checkpoint(logical, Point::BeforeHardLink).and_then(|()| parent.link(handle, path));
     #[cfg(not(test))]
-    let linked = link(temp, handle, path);
+    let linked = parent.link(handle, path);
     match linked {
         Ok(()) => {
             #[cfg(test)]
-            checkpoint(temp, Point::AfterPublish)?;
+            checkpoint(logical, Point::AfterPublish)?;
             // DE: Abweichung: Fehler melden, aber nichts unter dem Zielnamen entfernen – der Eintrag
             //     ist dann nicht nachweislich unserer (Codex-Fund #358).
             // EN: Mismatch: report an error but remove nothing under the target name – the entry
             //     is then not provably ours (Codex finding #358).
             verify(path, id)?;
             #[cfg(test)]
-            checkpoint(temp, Point::BeforeRemoveFile)?;
+            checkpoint(logical, Point::BeforeRemoveFile)?;
             // DE: Nur den eigenen Temporärnamen entfernen. EN: Only remove our own temporary name.
-            if is_own(temp, id) {
+            if named && is_own(temp, id) {
                 release_name(temp, handle)?;
             }
             Ok(())
@@ -234,13 +237,13 @@ fn publish(
                 return Err(ErrorKind::AlreadyExists.into());
             }
             #[cfg(test)]
-            checkpoint(temp, Point::BeforeRename)?;
+            checkpoint(logical, Point::BeforeRename)?;
             if !is_own(temp, id) {
                 return Err(replaced());
             }
             rename_handle(handle, temp, path, false)?;
             #[cfg(test)]
-            checkpoint(path, Point::AfterPublish)?;
+            checkpoint(logical, Point::AfterPublish)?;
             verify(path, id)
         }
         Err(e) => Err(e),
@@ -249,9 +252,11 @@ fn publish(
 
 #[cfg(unix)]
 /// DE: fsync des Elternordners (best effort). EN: fsync of the parent directory (best effort).
-pub(crate) fn sync_dir(path: &Path) {
+pub(crate) fn sync_dir(logical: &Path, path: &Path) {
+    #[cfg(not(test))]
+    let _ = logical;
     #[cfg(test)]
-    if checkpoint(path, Point::BeforeDirSync).is_err() {
+    if checkpoint(logical, Point::BeforeDirSync).is_err() {
         return;
     }
     let dir = path
@@ -265,4 +270,4 @@ pub(crate) fn sync_dir(path: &Path) {
 }
 
 #[cfg(not(unix))]
-pub(crate) fn sync_dir(_path: &Path) {}
+pub(crate) fn sync_dir(_logical: &Path, _path: &Path) {}

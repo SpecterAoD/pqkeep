@@ -15,7 +15,7 @@ mod windows_fs;
 pub use windows::{current_wer_flags, is_console, suppress_wer_heap_reporting, write_console};
 #[cfg(windows)]
 pub use windows_fs::{
-    create_private_dir, delete_on_close, file_id, is_private_own, persistent_acls,
+    create_private_dir, delete_on_close, file_id, is_private_own, persistent_acls, publish_pending,
     rename_no_replace, rename_replace,
 };
 #[cfg(windows)]
@@ -53,3 +53,23 @@ pub mod secret_stack;
 
 mod encoded_path;
 pub use encoded_path::EncodedPath;
+
+mod source_file;
+#[cfg(target_os = "linux")]
+pub use source_file::open_regular_at;
+pub use source_file::open_regular_nofollow;
+
+#[cfg(windows)]
+mod parent_chain;
+#[cfg(windows)]
+pub use parent_chain::hold_ancestors;
+
+#[cfg(target_os = "linux")]
+mod linux_parent;
+#[cfg(target_os = "linux")]
+pub use linux_parent::{open_directory, open_parent};
+
+#[cfg(target_os = "linux")]
+mod linux_publish;
+#[cfg(target_os = "linux")]
+pub use linux_publish::{link_output, unnamed_output};

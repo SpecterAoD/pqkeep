@@ -11,7 +11,7 @@
 //! same way and must be regular files with the identity and size seen during the walk – otherwise
 //! abort without output (`source_changed`).
 
-use std::fs::{self, File, OpenOptions};
+use std::fs::{self, File};
 use std::path::Path;
 
 use crate::fs_identity::Identity;
@@ -24,45 +24,27 @@ pub(crate) fn changed() -> Error {
     }
 }
 
-/// DE: Linux: Ordner mit `O_DIRECTORY`, Dateien mit `O_NONBLOCK` – ein dazwischen gesetztes FIFO
-/// blockiert nie beim Öffnen und wird danach als „keine reguläre Datei“ abgewiesen (Codex-Fund #365).
-/// EN: Linux: directories with `O_DIRECTORY`, files with `O_NONBLOCK` – a FIFO swapped in never
-/// blocks on open and is then rejected as "not a regular file" (Codex finding #365).
-fn options(dir: bool) -> OpenOptions {
-    let mut options = OpenOptions::new();
-    options.read(true);
-    #[cfg(target_os = "linux")]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        let kind = if dir {
-            libc::O_DIRECTORY
-        } else {
-            libc::O_NONBLOCK
-        };
-        options.custom_flags(libc::O_NOFOLLOW | libc::O_CLOEXEC | kind);
-    }
-    #[cfg(not(target_os = "linux"))]
-    let _ = dir;
-    #[cfg(windows)]
-    {
-        use std::os::windows::fs::OpenOptionsExt;
-        // DE/EN: FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_BACKUP_SEMANTICS
-        options.custom_flags(crate::fs_identity::windows::NO_FOLLOW);
-    }
-    options
-}
-
 /// DE: Öffnen ohne Folgen; ein Symlink am Ende wird zu `source_changed`.
 /// EN: Open without following; a symlink at the end becomes `source_changed`.
-fn open_nofollow(path: &Path, dir: bool) -> Result<File> {
-    let file = options(dir).open(path).map_err(|e| {
-        // DE/EN: ELOOP = Symlink, ENOTDIR = kein Ordner / symlink, not a directory
-        #[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", windows))]
+fn open_directory(path: &Path) -> Result<File> {
+    #[cfg(target_os = "linux")]
+    let file = pqkeep_platform::open_directory(path).map_err(|e| {
         if matches!(e.raw_os_error(), Some(libc::ELOOP | libc::ENOTDIR)) {
-            return changed();
+            changed()
+        } else {
+            e.into()
         }
-        Error::from(e)
     })?;
+    #[cfg(windows)]
+    let file = {
+        use std::os::windows::fs::OpenOptionsExt;
+        std::fs::OpenOptions::new()
+            .read(true)
+            .custom_flags(crate::fs_identity::windows::NO_FOLLOW)
+            .share_mode(crate::fs_identity::windows::SHARE_NO_DELETE)
+            .open(path)?
+    };
     #[cfg(windows)]
     {
         use std::os::windows::fs::MetadataExt;
@@ -74,9 +56,35 @@ fn open_nofollow(path: &Path, dir: bool) -> Result<File> {
     Ok(file)
 }
 
-/// DE: Identität eines Eintrags beim Durchlauf (ohne Folgen). EN: Identity of an entry while walking.
-pub(crate) fn identity(path: &Path) -> Result<Identity> {
-    Ok(Identity::at(path)?)
+#[cfg(not(any(target_os = "linux", windows)))]
+fn open_directory(_: &Path) -> Result<File> {
+    Err(std::io::Error::from(std::io::ErrorKind::Unsupported).into())
+}
+
+/// DE: Typ, Größe und Identität zusammen erfassen. EN: Observe type, length and identity together.
+pub(crate) fn observe(path: &Path) -> Result<(fs::Metadata, Identity)> {
+    #[cfg(windows)]
+    {
+        let file = crate::fs_identity::windows::open_attributes(path)?;
+        Ok((file.metadata()?, Identity::of(&file)?))
+    }
+    #[cfg(not(windows))]
+    {
+        let meta = fs::symlink_metadata(path)?;
+        let id = crate::fs_identity::from(&meta);
+        Ok((meta, id))
+    }
+}
+
+pub(crate) fn is_link(meta: &fs::Metadata) -> bool {
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        if meta.file_attributes() & 0x400 != 0 {
+            return true;
+        }
+    }
+    meta.file_type().is_symlink()
 }
 
 /// DE: Ordner `dir` mit erwarteter Identität `expected` auflisten (nur über sein Handle). Das
@@ -85,16 +93,15 @@ pub(crate) fn identity(path: &Path) -> Result<Identity> {
 /// EN: List directory `dir` with expected identity `expected` (only via its handle). The handle is
 /// returned: on Windows the caller keeps it until the walk ends so no visited directory can be
 /// renamed or replaced.
-pub(crate) fn list_dir(dir: &Path, expected: Identity) -> Result<(Vec<fs::DirEntry>, File)> {
+pub(crate) fn list_dir(
+    dir: &Path,
+    expected: Identity,
+) -> Result<(Vec<fs::DirEntry>, File, Vec<File>)> {
     #[cfg(windows)]
-    let handle = {
-        use std::os::windows::fs::OpenOptionsExt;
-        let mut options = options(true);
-        options.share_mode(crate::fs_identity::windows::SHARE_NO_DELETE);
-        options.open(dir)?
-    };
+    let parents = pqkeep_platform::hold_ancestors(dir)?;
     #[cfg(not(windows))]
-    let handle = open_nofollow(dir, true)?;
+    let parents = Vec::new();
+    let handle = open_directory(dir)?;
     if !handle.metadata()?.is_dir() || Identity::of(&handle)? != expected {
         return Err(changed());
     }
@@ -103,31 +110,23 @@ pub(crate) fn list_dir(dir: &Path, expected: Identity) -> Result<(Vec<fs::DirEnt
     #[cfg(not(target_os = "linux"))]
     let source = dir.to_path_buf();
     let entries = fs::read_dir(&source)?.collect::<std::io::Result<Vec<_>>>()?;
-    Ok((entries, handle))
-}
-
-/// DE: Identität und Größe eines aufgelisteten Eintrags: Unix relativ zum geprüften Ordner-Handle
-/// (`fstatat` ohne Folgen), Windows über den Pfad, während alle besuchten Ordner gesperrt sind.
-/// EN: Identity and size of a listed entry: Unix relative to the checked directory handle
-/// (`fstatat` without following), Windows via the path while all visited directories are locked.
-pub(crate) fn entry_identity(child: &fs::DirEntry, abs: &Path) -> Result<(Identity, u64)> {
-    #[cfg(unix)]
-    {
-        let _ = abs;
-        let meta = child.metadata()?;
-        Ok((crate::fs_identity::from(&meta), meta.len()))
-    }
-    #[cfg(not(unix))]
-    {
-        let _ = child;
-        Ok((Identity::at(abs)?, fs::symlink_metadata(abs)?.len()))
-    }
+    Ok((entries, handle, parents))
 }
 
 /// DE: Quelldatei öffnen: reguläre Datei, gleiche Identität und Größe wie beim Durchlauf.
 /// EN: Open a source file: regular file, same identity and size as during the walk.
 pub(crate) fn open_file(path: &Path, expected: Identity, size: u64) -> Result<File> {
-    let file = open_nofollow(path, false)?;
+    let file = pqkeep_platform::open_regular_nofollow(path).map_err(|e| {
+        #[cfg(target_os = "linux")]
+        if matches!(e.raw_os_error(), Some(libc::ELOOP | libc::ENOTDIR)) {
+            return changed();
+        }
+        if e.kind() == std::io::ErrorKind::InvalidData {
+            changed()
+        } else {
+            e.into()
+        }
+    })?;
     let meta = file.metadata()?;
     if !meta.is_file() || meta.len() != size || Identity::of(&file)? != expected {
         return Err(changed());

@@ -68,7 +68,7 @@ pub fn file_id(file: &File) -> io::Result<(u32, u64)> {
 /// # Errors
 /// DE/EN: `AlreadyExists`, wenn das Ziel existiert, sonst Win32-Fehler / if the target exists.
 pub fn rename_no_replace(file: &File, target: &Path) -> io::Result<()> {
-    rename_by_handle(file, target, false)
+    rename_by_handle(file, target, false, false)
 }
 
 /// DE: Wie [`rename_no_replace`], ersetzt aber ein vorhandenes Ziel (Überschreiben auf Wunsch).
@@ -76,11 +76,23 @@ pub fn rename_no_replace(file: &File, target: &Path) -> io::Result<()> {
 /// # Errors
 /// DE/EN: Win32-Fehler / Win32 error.
 pub fn rename_replace(file: &File, target: &Path) -> io::Result<()> {
-    rename_by_handle(file, target, true)
+    rename_by_handle(file, target, true, false)
 }
 
-fn rename_by_handle(file: &File, target: &Path, replace: bool) -> io::Result<()> {
+/// DE: Eine vorher zur Löschung markierte Datei veröffentlichen. Bei Fehlschlag erneut markieren.
+/// EN: Publish a file previously marked for deletion. Restore its disposition on rename failure.
+/// Bei Abbruch zwischen Freigabe und Umbenennen kann ein Name verbleiben.
+/// Termination between clearing disposition and renaming can leave a name.
+///
+/// # Errors
+/// DE/EN: Win32-Fehler, auch bei bestehendem Ziel ohne Ersetzen / Win32 error, including collision.
+pub fn publish_pending(file: &File, target: &Path, replace: bool) -> io::Result<()> {
+    rename_by_handle(file, target, replace, true)
+}
+
+fn rename_by_handle(file: &File, target: &Path, replace: bool, pending: bool) -> io::Result<()> {
     let target = std::path::absolute(target)?;
+    let _parents = crate::hold_ancestors(&target)?;
     let name: Vec<u16> = target.as_os_str().encode_wide().collect();
     let name_bytes = name.len() * 2;
     let offset = std::mem::offset_of!(FILE_RENAME_INFO, FileName);
@@ -97,17 +109,20 @@ fn rename_by_handle(file: &File, target: &Path, replace: bool) -> io::Result<()>
         let dest = (&raw mut (*info).FileName).cast::<u16>();
         std::ptr::copy_nonoverlapping(name.as_ptr(), dest, name.len());
     }
+    let size = size_u32(size)?;
+    if pending {
+        disposition(file, false)?;
+    }
     // SAFETY: Valid handle owned by `file`; `info` points to `size` initialized bytes that Win32
     // only reads during the call.
     let ok = unsafe {
-        SetFileInformationByHandle(
-            file.as_raw_handle(),
-            FileRenameInfo,
-            info.cast(),
-            size_u32(size)?,
-        )
+        SetFileInformationByHandle(file.as_raw_handle(), FileRenameInfo, info.cast(), size)
     };
-    check(ok)
+    let result = check(ok);
+    if pending && result.is_err() {
+        disposition(file, true)?;
+    }
+    result
 }
 
 /// DE: Markiert das offene Objekt zum Löschen beim Schließen (über das Handle, nicht den Namen).
@@ -115,7 +130,11 @@ fn rename_by_handle(file: &File, target: &Path, replace: bool) -> io::Result<()>
 /// # Errors
 /// DE/EN: Win32-Fehler / Win32 error.
 pub fn delete_on_close(file: &File) -> io::Result<()> {
-    let info = FILE_DISPOSITION_INFO { DeleteFile: true };
+    disposition(file, true)
+}
+
+fn disposition(file: &File, delete: bool) -> io::Result<()> {
+    let info = FILE_DISPOSITION_INFO { DeleteFile: delete };
     let size = size_u32(std::mem::size_of::<FILE_DISPOSITION_INFO>())?;
     // SAFETY: Valid handle owned by `file`; `info` is an initialized value read during the call.
     check(unsafe {

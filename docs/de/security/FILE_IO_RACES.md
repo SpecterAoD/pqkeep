@@ -1,6 +1,29 @@
 # Datei-Races
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:3054cb64f26348b3247924b8e34f0b37f2713520a298dc65acc4621dba5d14fc -->
+
 [English](../../en/security/FILE_IO_RACES.md) | **Deutsch**
+
+## Arbeitsstand #338: Abnahme ausstehend
+
+Unter Linux bleibt der gewählte Zielordner während der Vorbereitung offen. Namenlose Dateien werden über den offenen Deskriptor verlinkt. Benannte Temporärdateien müssen privat sein und dem effektiven Benutzer gehören. Der Elternordner muss dem Benutzer oder root gehören und gegen fremde Schreibzugriffe geschützt sein; bei Veröffentlichung ohne Ersetzen ist auch ein Sticky-Ordner mit Hardlink-Schutz zulässig. Ausdrückliches Ersetzen in geteilten Ordnern wird abgelehnt. Fehlendes atomares Umbenennen, Richtlinien- und Berechtigungsfehler erlauben kein Prüfen mit anschließendem Ersetzen. Unterstützt der Kernel das Verlinken über den Deskriptor, kann eine namenlose Datei auch in einem fremd beschreibbaren Ordner veröffentlicht werden.
+
+Auf Basis `d62ffa1` belegten unprivilegierte Kontrollen unter Linux x86_64 auf XFS beide Deskriptor-Linkwege und atomares Umbenennen von Ordnern. Das verschlüsselte Arbeitsdateisystem lehnte namenlose Dateien ab und unterstützte atomares Umbenennen. Die Linux-Race-Tests des Arbeitsstands bestanden auf XFS. Typ, Identität und Länge beim Öffnen schützen nicht vor Inhaltsänderungen am selben Inode.
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:3639f9bd8aed6cbc688b2dc4144ded8358466a9ac44813844c3ac8b002564b2f -->
+
+Weitere Prüfungen unter Linux x86_64: Mit einem leeren Dateisystem über `/proc` in einem privaten Mount-Namensraum meldete die Verschlüsselung als unprivilegierter Benutzer „nicht unterstützt“. Es blieben weder Ausgabe noch Staging-Eintrag zurück. Die Positivkontrolle auf XFS veröffentlichte erfolgreich. Sieben injizierte Fälle bestätigten, dass Berechtigungs-, Quota-, Platz- und E/A-Fehler keinen Rückfall auf Umbenennen erlauben und dass der strikte Pfad bei fehlender Link-Unterstützung abbricht. Der normale Pfad verweigerte die Veröffentlichung bei injiziertem Ausfall des atomaren Umbenennens. Diese Ergebnisse sind von Dateisystemmessungen zu unterscheiden.
+
+**Kompatibilität:** Die betroffenen Windows-Ausgaben werden derzeit vor dem benannten Staging abgelehnt. Windows-Namensraum, Prozessabbruch und Klartextschutz gegenüber anderen Konten (#412), Linux aarch64 und Landlock mit seccomp sind unbestätigt. Keine Windows-Parität oder Freigabe. Nur vom eigenen Konto beschreibbare Ordner verwenden. Nach Prozessabbruch sind benannte Reste möglich; gegen physische Persistenz LUKS oder BitLocker verwenden. Die folgenden Abschnitte beschreiben frühere Revisionen.
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 
 **Historischer Stand:** 27.11.2026, PR 1 (Bedrohungsmodell und Tests vor den unten beschriebenen Behebungen). Umsetzung in PR 2–5,

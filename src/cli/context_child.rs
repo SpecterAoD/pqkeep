@@ -10,7 +10,7 @@
 //! `target (n)`); finished targets stay.
 
 use std::io::{BufRead, BufReader, Read};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::mpsc::{self, Sender};
 use std::thread::{self, JoinHandle};
@@ -205,6 +205,7 @@ pub(super) fn finish(
 
 /// DE: Ist `name` eine Temporärausgabe mit Kennung `tag` für `base` oder einen freien Namen davon?
 /// EN: Is `name` a temporary output with tag `tag` for `base` or a free name of it?
+#[cfg(any(target_os = "linux", test))]
 pub(super) fn own_temp(name: &str, base: &str, tag: &str) -> bool {
     let Some(rest) = name.strip_prefix('.') else {
         return false;
@@ -233,31 +234,18 @@ pub(super) fn own_temp(name: &str, base: &str, tag: &str) -> bool {
 
 /// DE: Entfernt eigene Temporärausgaben neben den Zielen. EN: Removes own temporary output next to targets.
 pub(super) fn clean_temps(targets: &[PathBuf], tag: &str) {
+    #[cfg(target_os = "linux")]
     for target in targets {
-        let (Some(dir), Some(base)) =
-            (target.parent(), target.file_name().and_then(|n| n.to_str()))
-        else {
+        let Some(base) = target.file_name().and_then(|n| n.to_str()) else {
             continue;
         };
-        let Ok(list) = std::fs::read_dir(dir) else {
+        let Ok(parent) = pqkeep_platform::open_parent(target) else {
             continue;
         };
-        for entry in list.flatten() {
-            let name = entry.file_name();
-            if name.to_str().is_some_and(|n| own_temp(n, base, tag)) {
-                remove(&entry.path());
-            }
-        }
+        super::temps::clean_tagged(parent, |name| own_temp(name, base, tag));
     }
-}
-
-fn remove(path: &Path) {
-    let is_dir = std::fs::symlink_metadata(path).is_ok_and(|m| m.is_dir());
-    let _ = if is_dir {
-        std::fs::remove_dir_all(path)
-    } else {
-        std::fs::remove_file(path)
-    };
+    #[cfg(not(target_os = "linux"))]
+    let _ = (targets, tag);
 }
 
 #[cfg(test)]

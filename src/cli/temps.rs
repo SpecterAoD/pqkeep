@@ -21,6 +21,10 @@ use pqkeep::security::Lang;
 
 use super::io::{CliResult, Failure, localize};
 
+#[path = "temps_candidate.rs"]
+mod candidate;
+use candidate::Candidate;
+
 /// DE: Mindestalter eines Rests. EN: Minimum age of a leftover.
 const MIN_AGE: Duration = Duration::from_secs(600);
 
@@ -93,6 +97,10 @@ fn old_enough(path: &Path, meta: &std::fs::Metadata) -> bool {
         if seen > MAX_ENTRIES || age.is_none_or(|age| age < MIN_AGE) {
             return false;
         }
+        #[cfg(windows)]
+        if std::os::windows::fs::MetadataExt::file_attributes(&meta) & 0x400 != 0 {
+            return false;
+        }
         if meta.file_type().is_dir() {
             let Ok(list) = std::fs::read_dir(&path) else {
                 return false;
@@ -116,13 +124,13 @@ fn own(meta: &std::fs::Metadata) -> bool {
     meta.uid() == rustix::process::geteuid().as_raw()
 }
 
-#[cfg(not(unix))]
+#[cfg(not(any(unix, windows)))]
 fn own(_meta: &std::fs::Metadata) -> bool {
     true
 }
 
 /// DE: Reste neben `target`. EN: Leftovers next to `target`.
-pub(super) fn find(target: &Path) -> Vec<PathBuf> {
+fn candidates(target: &Path) -> Vec<Candidate> {
     let (Some(base), dir) = (
         target.file_name().and_then(|n| n.to_str()),
         target.parent().filter(|p| !p.as_os_str().is_empty()),
@@ -130,52 +138,89 @@ pub(super) fn find(target: &Path) -> Vec<PathBuf> {
         return Vec::new();
     };
     let dir = dir.unwrap_or(Path::new("."));
-    let Ok(list) = std::fs::read_dir(dir) else {
+    #[cfg(target_os = "linux")]
+    let Ok(parent) = candidate::parent(dir) else {
         return Vec::new();
     };
-    let mut found: Vec<PathBuf> = list
+    #[cfg(target_os = "linux")]
+    let Ok(anchored) = candidate::via(&parent) else {
+        return Vec::new();
+    };
+    #[cfg(target_os = "linux")]
+    let scan = anchored.as_path();
+    #[cfg(not(target_os = "linux"))]
+    let scan = dir;
+    let Ok(list) = std::fs::read_dir(scan) else {
+        return Vec::new();
+    };
+    let mut found: Vec<Candidate> = list
         .flatten()
         .filter(|e| {
             e.file_name()
                 .to_str()
                 .is_some_and(|n| is_temp_name(n, base))
         })
-        .filter(|e| {
-            std::fs::symlink_metadata(e.path()).is_ok_and(|meta| {
-                !meta.file_type().is_symlink() && own(&meta) && old_enough(&e.path(), &meta)
-            })
+        .filter_map(|e| {
+            let path = dir.join(e.file_name());
+            #[cfg(target_os = "linux")]
+            return candidate::inspect(path, &parent).ok();
+            #[cfg(windows)]
+            return candidate::inspect_windows(path).ok();
+            #[cfg(not(any(target_os = "linux", windows)))]
+            {
+                let meta = std::fs::symlink_metadata(&path).ok()?;
+                (!meta.file_type().is_symlink() && own(&meta) && old_enough(&path, &meta))
+                    .then_some(Candidate { path })
+            }
         })
-        .map(|e| dir.join(e.file_name()))
         .collect();
-    found.sort();
+    found.sort_by(|a, b| a.path.cmp(&b.path));
     found
 }
 
-/// DE: Entfernt einen Rest (Datei oder Ordner, kein Symlink). EN: Removes a leftover.
-pub(super) fn remove(path: &Path) -> std::io::Result<()> {
-    let meta = std::fs::symlink_metadata(path)?;
-    if meta.file_type().is_dir() {
-        std::fs::remove_dir_all(path)
-    } else {
-        std::fs::remove_file(path)
+/// DE: Nach Abbruch nur im geschützten Zielordner aufräumen.
+/// EN: After cancellation clean up only inside a protected destination.
+#[cfg(target_os = "linux")]
+pub(super) fn clean_tagged(dir: std::fs::File, matches: impl Fn(&str) -> bool) {
+    let Ok(root) = candidate::via(&dir) else {
+        return;
+    };
+    let Ok(list) = std::fs::read_dir(root) else {
+        return;
+    };
+    let parent = std::sync::Arc::new(dir);
+    for entry in list.flatten() {
+        if entry.file_name().to_str().is_some_and(&matches)
+            && let Ok(item) = candidate::acquire(entry.path(), &parent, false)
+        {
+            let _ = item.remove_checked(false);
+        }
     }
+}
+
+#[cfg(test)]
+fn find(target: &Path) -> Vec<PathBuf> {
+    candidates(target).into_iter().map(|c| c.path).collect()
 }
 
 /// DE: Nach erfolgreichem Vorgang: Reste neben `target` melden bzw. nach Rückfrage entfernen.
 /// EN: After a successful operation: report leftovers next to `target` or remove them on request.
 pub(super) fn check(lang: Lang, target: &Path) {
-    let mut found = find(target);
+    let mut found = candidates(target);
     if let Some(base) = ALSO.lock().ok().and_then(|mut slot| slot.take()) {
-        found.extend(find(&base));
-        found.sort();
-        found.dedup();
+        found.extend(candidates(&base));
+        found.sort_by(|a, b| a.path.cmp(&b.path));
+        found.dedup_by(|a, b| a.path == b.path);
     }
     if found.is_empty() || DIALOG_CHILD.load(Ordering::Relaxed) {
         return;
     }
     // DE: Maskiert – Steuerzeichen im Namen dürfen das Terminal nicht steuern (Codex-Fund #366).
     // EN: Escaped – control characters in names must not drive the terminal (Codex finding #366).
-    let names: Vec<String> = found.iter().map(|p| super::files_cmd::shown(p)).collect();
+    let names: Vec<String> = found
+        .iter()
+        .map(|p| super::files_cmd::shown(&p.path))
+        .collect();
     let header = localize(
         "Reste früherer abgebrochener Läufe gefunden (temporäre, evtl. unverschlüsselte Daten) / leftovers of earlier aborted runs found (temporary, possibly unencrypted data)",
         lang,
@@ -194,7 +239,7 @@ pub(super) fn check(lang: Lang, target: &Path) {
         .interact()
         .unwrap_or(false);
     if yes {
-        let failed = found.iter().filter(|p| remove(p).is_err()).count();
+        let failed = found.iter().filter(|p| p.remove().is_err()).count();
         let done = localize("Reste entfernt / leftovers removed", lang);
         eprintln!("{done}: {}/{}", found.len() - failed, found.len());
     }
@@ -203,17 +248,20 @@ pub(super) fn check(lang: Lang, target: &Path) {
 /// DE: Kontextmenü: nach Erfolg Reste neben den Zielen im Dialog nennen, Vorauswahl Nein.
 /// EN: Context menu: after success name leftovers next to the targets in the dialog, default no.
 pub(super) fn ask_dialog(dlg: &super::dialog::Dialog, lang: Lang, targets: &[PathBuf]) {
-    let found: Vec<PathBuf> = targets.iter().flat_map(|t| find(t)).collect();
+    let found: Vec<_> = targets.iter().flat_map(|t| candidates(t)).collect();
     if found.is_empty() {
         return;
     }
-    let names: Vec<String> = found.iter().map(|p| super::files_cmd::shown(p)).collect();
+    let names: Vec<String> = found
+        .iter()
+        .map(|p| super::files_cmd::shown(&p.path))
+        .collect();
     let question = localize(
         "Reste früherer abgebrochener Läufe gefunden (temporäre, evtl. unverschlüsselte Daten). Entfernen? / Leftovers of earlier aborted runs found (temporary, possibly unencrypted data). Remove them?",
         lang,
     );
     if dlg.question_no(&format!("{question}\n\n{}", names.join("\n"))) {
-        let failed = found.iter().filter(|p| remove(p).is_err()).count();
+        let failed = found.iter().filter(|p| p.remove().is_err()).count();
         if failed > 0 {
             let text = localize(
                 "Nicht alle Reste entfernt / not all leftovers removed",

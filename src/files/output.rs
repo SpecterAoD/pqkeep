@@ -15,8 +15,9 @@ use std::path::{Path, PathBuf};
 
 use super::output_guard::{Guard, cleanup, make_temp_dir};
 use crate::fs_identity::{is_own, rename_handle, rename_noreplace, replaced, verify};
+use crate::fs_parent::Parent;
 use crate::fsutil::{
-    OutputFile, open_new, open_unnamed, publish_no_overwrite, sync_dir, temp_path,
+    OutputFile, open_new, open_stage_at, open_unnamed_at, publish, sync_dir, temp_path,
 };
 use crate::{Error, Result};
 
@@ -26,26 +27,23 @@ use crate::fault_io_tests::{Point, checkpoint};
 /// DE: Temporäre Ausgabe mit Aufräumen bei Fehlern. EN: Temporary output with cleanup on failure.
 pub(crate) struct TempOutput {
     temp: PathBuf,
+    parent: Parent,
+    logical: PathBuf,
+    named: bool,
     target: PathBuf,
+    logical_target: PathBuf,
     is_dir: bool,
     published: bool,
     /// DE: Eigenes offenes Objekt (#338). EN: Own open object (#338).
     guard: Option<Guard>,
 }
 
-/// DE: Temporärdatei: unter Linux namenlos, sonst benannt (#338). EN: Unnamed on Linux, else named.
-fn new_file(temp: &Path) -> Result<OutputFile> {
-    match open_unnamed(temp)? {
-        Some(file) => Ok(file),
-        None => Ok(open_new(temp)?),
-    }
-}
-
 fn ensure_absent(target: &Path) -> Result<()> {
-    if fs::symlink_metadata(target).is_ok() {
-        return Err(Error::Io(ErrorKind::AlreadyExists));
+    match fs::symlink_metadata(target) {
+        Ok(_) => Err(Error::Io(ErrorKind::AlreadyExists)),
+        Err(e) if e.kind() == ErrorKind::NotFound => Ok(()),
+        Err(e) => Err(e.into()),
     }
-    Ok(())
 }
 
 fn dir_builder() -> DirBuilder {
@@ -62,66 +60,48 @@ fn dir_builder() -> DirBuilder {
 impl TempOutput {
     /// DE: Temporärdatei für ein Dateiziel. EN: Temporary file for a file target.
     pub fn file(target: &Path) -> Result<(Self, OutputFile)> {
-        ensure_absent(target)?;
-        let temp = temp_path(target)?;
-        let file = new_file(&temp)?;
-        let output = Self::new(temp, target, false, Some(Guard::file(&file)?));
-        #[cfg(test)]
-        if let Err(error) = checkpoint(&output.temp, Point::AfterTempCreate) {
-            drop(file);
-            return Err(error.into());
-        }
-        Ok((output, file))
+        Self::file_near(target, target)
     }
 
-    /// DE: Temporärdatei neben `base` (Name der Quelle) für das Ziel `target` (#315): so findet das
-    /// Kontextmenü eigene Reste auch, wenn der Originalname vorher unbekannt war.
-    /// EN: Temporary file next to `base` (the source's name) for the target `target` (#315): this
-    /// way the context menu finds own leftovers even if the original name was unknown before.
+    /// DE: Temporärdatei mit Namen von base. EN: Temporary file named after base.
     pub fn file_near(base: &Path, target: &Path) -> Result<(Self, OutputFile)> {
-        ensure_absent(target)?;
-        let temp = temp_path(base)?;
-        let file = new_file(&temp)?;
-        let guard = Guard::file(&file)?;
-        Ok((Self::new(temp, target, false, Some(guard)), file))
+        let mut output = Self::new(base, target, false)?;
+        ensure_absent(&output.target)?;
+        let file = if let Some(file) = open_unnamed_at(&output.parent, &output.logical)? {
+            file
+        } else {
+            output.parent.named(false)?;
+            output.named = true;
+            open_stage_at(&output.temp, &output.logical)?
+        };
+        output.guard = Some(Guard::file(&file)?);
+        #[cfg(test)]
+        checkpoint(&output.logical, Point::AfterTempCreate)?;
+        Ok((output, file))
     }
 
     /// DE: Temporärordner für ein Ordnerziel. EN: Temporary directory for a directory target.
     pub fn dir(target: &Path) -> Result<Self> {
-        ensure_absent(target)?;
-        let temp = temp_path(target)?;
-        make_temp_dir(&temp)?;
-        let mut output = Self::new(temp, target, true, None);
-        #[cfg(test)]
-        checkpoint(&output.temp, Point::AfterTempCreate)?;
-        output.guard = match Guard::dir(&output.temp) {
-            Ok(guard) => guard,
-            Err(error) => {
-                // DE: Nicht nachweislich unser Ordner: nichts aufräumen. EN: Not provably ours: no cleanup.
-                output.published = true;
-                return Err(error);
-            }
-        };
-        Ok(output)
+        let output = Self::new(target, target, true)?;
+        ensure_absent(&output.target)?;
+        output.prepare_dir()
     }
 
-    /// DE: Temporärordner neben `base`, ohne Ziel (Originalname wird erst beim Entpacken bekannt,
-    /// #315); veröffentlicht wird mit [`Self::publish_child`].
-    /// EN: Temporary directory next to `base`, without a target (the original name is only known
-    /// while extracting, #315); published with [`Self::publish_child`].
+    /// DE: Temporärordner für unbekanntes Ziel. EN: Temporary directory for an unknown target.
     pub fn scratch_dir(base: &Path) -> Result<Self> {
-        let temp = temp_path(base)?;
-        make_temp_dir(&temp)?;
-        let mut output = Self::new(temp, base, true, None);
-        output.guard = match Guard::dir(&output.temp) {
-            Ok(guard) => guard,
-            Err(error) => {
-                // DE: Nicht nachweislich unser Ordner: nichts aufräumen. EN: Not provably ours: no cleanup.
-                output.published = true;
-                return Err(error);
-            }
-        };
-        Ok(output)
+        Self::new(base, base, true)?.prepare_dir()
+    }
+
+    fn prepare_dir(mut self) -> Result<Self> {
+        self.parent.named(false)?;
+        make_temp_dir(&self.temp)?;
+        self.guard = Guard::dir(&self.temp)?;
+        let guard = self.guard.as_ref().ok_or_else(replaced)?;
+        self.named = true;
+        #[cfg(test)]
+        checkpoint(&self.logical, Point::AfterTempCreate)?;
+        verify(&self.temp, guard.id)?;
+        Ok(self)
     }
 
     /// DE: Veröffentlicht den Unterordner `child` als `target` (ohne Überschreiben) und entfernt
@@ -129,29 +109,43 @@ impl TempOutput {
     /// EN: Publishes the subdirectory `child` as `target` (no overwriting) and removes the then
     /// empty temporary directory.
     pub fn publish_child(mut self, child: &str, target: &Path) -> Result<()> {
-        ensure_absent(target)?;
+        if target.parent() != self.logical_target.parent() {
+            return Err(Error::InvalidInput { field: "path" });
+        }
+        let anchored = self.parent.at(target)?;
+        self.parent.named(false)?;
+        ensure_absent(&anchored)?;
         // DE: Quelle über das Handle (#338). EN: Source via the handle (#338).
         let source = self.path().join(child);
         let id = crate::fs_identity::Identity::at(&source)?;
-        rename_noreplace(&source, target)?;
-        verify(target, id)?;
-        sync_dir(target);
+        rename_noreplace(&source, &anchored)?;
+        verify(&anchored, id)?;
+        sync_dir(target, &anchored);
         self.published = true;
         // DE: Handle schließen (Windows: sonst kein Entfernen möglich). EN: Close the handle first.
-        if self.guard.take().is_none_or(|g| is_own(&self.temp, g.id)) {
+        if self.guard.take().is_some_and(|g| is_own(&self.temp, g.id)) {
             let _ = fs::remove_dir(&self.temp);
         }
         Ok(())
     }
 
-    fn new(temp: PathBuf, target: &Path, is_dir: bool, guard: Option<Guard>) -> Self {
-        Self {
-            temp,
-            target: target.to_path_buf(),
-            is_dir,
-            published: false,
-            guard,
+    fn new(base: &Path, target: &Path, is_dir: bool) -> Result<Self> {
+        if base.parent() != target.parent() {
+            return Err(Error::InvalidInput { field: "path" });
         }
+        let parent = Parent::open(target)?;
+        let logical = temp_path(base)?;
+        Ok(Self {
+            temp: parent.at(&logical)?,
+            target: parent.at(target)?,
+            logical_target: target.to_path_buf(),
+            parent,
+            logical,
+            is_dir,
+            named: false,
+            published: false,
+            guard: None,
+        })
     }
 
     /// DE: Pfad der Temporärausgabe; Ordner unter Linux über das Handle (`/proc/self/fd/N`), damit
@@ -165,37 +159,46 @@ impl TempOutput {
             .unwrap_or(&self.temp)
     }
 
-    /// DE: Veröffentlicht unter dem Zielnamen. Ordner: Prüfen + Umbenennen (unter
-    /// POSIX ersetzt `rename` einen leeren Zielordner, daher die Prüfung direkt davor).
-    /// EN: Publishes under the target name. Directories: check + rename (on POSIX
-    /// `rename` replaces an empty target directory, hence the check right before).
+    /// DE: Das vorbereitete Objekt ohne Ersetzen veröffentlichen.
+    /// EN: Publish the prepared object without replacing an existing entry.
     pub fn publish(mut self) -> Result<()> {
         if self.is_dir {
             ensure_absent(&self.target)?;
             #[cfg(test)]
-            checkpoint(&self.temp, Point::BeforePublish)?;
+            checkpoint(&self.logical, Point::BeforePublish)?;
             #[cfg(test)]
-            checkpoint(&self.temp, Point::BeforeRename)?;
+            checkpoint(&self.logical, Point::BeforeRename)?;
             // DE: Nur das eigene Objekt, ohne Ersetzen, danach prüfen (#338).
             // EN: Only our own object, without replacing, verified afterwards (#338).
+            self.parent.named(false)?;
             let id = self.guard.as_ref().map(|g| g.id);
             if id.is_some_and(|id| !is_own(&self.temp, id)) {
                 return Err(replaced().into());
             }
             match &self.guard {
                 Some(g) => rename_handle(&g.handle, &self.temp, &self.target, false)?,
-                None => rename_noreplace(&self.temp, &self.target)?,
+                None => return Err(replaced().into()),
             }
             #[cfg(test)]
-            checkpoint(&self.target, Point::AfterPublish)?;
+            checkpoint(&self.logical_target, Point::AfterPublish)?;
             if let Some(id) = id {
                 verify(&self.target, id)?;
             }
         } else {
             let guard = self.guard.as_ref().ok_or_else(replaced)?;
-            publish_no_overwrite(&self.temp, &guard.handle, &self.target)?;
+            if self.named {
+                self.parent.named(false)?;
+            }
+            publish(
+                &self.parent,
+                (&self.temp, &self.logical),
+                &guard.handle,
+                &self.target,
+                self.named,
+                self.named,
+            )?;
         }
-        sync_dir(&self.target);
+        sync_dir(&self.logical_target, &self.target);
         self.published = true;
         Ok(())
     }
@@ -203,14 +206,14 @@ impl TempOutput {
 
 impl Drop for TempOutput {
     fn drop(&mut self) {
-        if self.published {
+        if self.published || !self.named || self.parent.named(false).is_err() {
             return;
         }
         // DE: Nur die eigene, selbst angelegte Temporärausgabe wird entfernt.
         // EN: Only our own, self-created temporary output is removed.
         #[cfg(test)]
         if checkpoint(
-            &self.temp,
+            &self.logical,
             if self.is_dir {
                 Point::BeforeRemoveDirAll
             } else {

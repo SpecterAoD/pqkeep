@@ -6,7 +6,6 @@
 //! Thunar shares one file with foreign actions and therefore lives in `thunar.rs`.
 
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
 use pqkeep::Error;
@@ -25,26 +24,7 @@ pub(super) fn io_fail(lang: Lang) -> impl Fn(std::io::Error) -> Failure {
     move |e| Failure::from_error(&Error::from(e), lang)
 }
 
-/// DE: Temporärdatei schreiben, Rechte am Handle setzen (`fchmod`, kein `chmod`), umbenennen.
-/// EN: Write a temporary file, set the mode on the handle (`fchmod`, no `chmod`), rename.
-pub(super) fn write_atomic(path: &Path, content: &str, mode: u32) -> std::io::Result<()> {
-    use std::io::Write;
-    let name = path
-        .file_name()
-        .map(|n| n.to_string_lossy().into_owned())
-        .unwrap_or_default();
-    let temp = path.with_file_name(format!(".{name}.pqkeep-tmp"));
-    let _ = fs::remove_file(&temp);
-    let mut file = fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(&temp)?;
-    file.write_all(content.as_bytes())?;
-    file.set_permissions(fs::Permissions::from_mode(mode))?;
-    file.sync_all()?;
-    drop(file);
-    fs::rename(&temp, path)
-}
+use super::linux_write::write_atomic;
 
 /// DE: Sandbox nur mit Schreibrecht in den (vorhandenen) Zielordnern.
 /// EN: Sandbox with write access only to the (existing) target folders.

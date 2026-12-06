@@ -67,3 +67,29 @@ fn private_dir_is_created_once() {
     std::fs::create_dir(&plain).unwrap();
     assert!(!is_private_own(&open_dir(&plain)).unwrap());
 }
+
+#[test]
+fn pending_file_collision_restores_deletion_and_success_keeps_bytes() {
+    use std::io::Write;
+    let dir = tempfile::tempdir().unwrap();
+    let target = dir.path().join("target");
+    std::fs::write(&target, b"existing").unwrap();
+    let stage = dir.path().join("stage");
+    let mut file = open_own(&stage);
+    delete_on_close(&file).unwrap();
+    file.write_all(b"verified").unwrap();
+    let err = publish_pending(&file, &target, false).unwrap_err();
+    assert_eq!(err.kind(), io::ErrorKind::AlreadyExists);
+    drop(file);
+    assert!(!stage.exists());
+    assert_eq!(std::fs::read(&target).unwrap(), b"existing");
+
+    let mut file = open_own(&stage);
+    delete_on_close(&file).unwrap();
+    file.write_all(b"verified").unwrap();
+    let output = dir.path().join("output");
+    publish_pending(&file, &output, false).unwrap();
+    drop(file);
+    assert!(!stage.exists());
+    assert_eq!(std::fs::read(output).unwrap(), b"verified");
+}

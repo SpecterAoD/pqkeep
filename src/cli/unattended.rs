@@ -9,7 +9,7 @@
 //! without `unsafe` (documented limitation). `--batch` never prompts but aborts with a clear message.
 //! No environment variables.
 
-use std::fs::{self, File, OpenOptions};
+use std::fs;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -76,19 +76,6 @@ pub fn pass_file() -> Option<&'static Path> {
     PASS_FILE.get().map(PathBuf::as_path)
 }
 
-fn open(path: &Path) -> std::io::Result<File> {
-    let mut options = OpenOptions::new();
-    options.read(true);
-    #[cfg(target_os = "linux")]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        // DE: O_NONBLOCK: eine FIFO ohne Schreiber blockiert das Öffnen nicht (reguläre Dateien
-        //     lesen trotzdem normal). EN: O_NONBLOCK: a FIFO without writer does not block opening.
-        options.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
-    }
-    options.open(path)
-}
-
 /// DE: Rechte und Eigentümer (Linux). EN: Permissions and owner (Linux).
 #[cfg(target_os = "linux")]
 // DE: Maske 0o077 (Gruppe/andere) ist lesbarer als `trailing_zeros`. EN: Mask is clearer.
@@ -125,16 +112,13 @@ fn read_checked(path: &Path, lang: Lang) -> CliResult<Passphrase> {
     let s = texts(lang);
     let invalid = || Failure::new(code::USAGE, s.invalid);
     let io = |e: std::io::Error| Failure::from_error(&e.into(), lang);
-    // DE: Vor dem Öffnen: nur reguläre Dateien (keine Verknüpfung, FIFO, Gerät, Socket).
-    // EN: Before opening: regular files only (no link, FIFO, device, socket).
-    if !fs::symlink_metadata(path)
-        .map_err(io)?
-        .file_type()
-        .is_file()
-    {
-        return Err(invalid());
-    }
-    let file = open(path).map_err(|_| invalid())?;
+    let file = pqkeep_platform::open_regular_nofollow(path).map_err(|e| {
+        if e.kind() == std::io::ErrorKind::InvalidData {
+            invalid()
+        } else {
+            io(e)
+        }
+    })?;
     let meta = file.metadata().map_err(io)?;
     if !meta.is_file() {
         return Err(invalid());

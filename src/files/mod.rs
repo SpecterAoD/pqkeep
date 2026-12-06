@@ -31,6 +31,9 @@ mod original;
 mod output;
 mod output_guard;
 pub mod paths;
+#[cfg(all(test, target_os = "linux"))]
+#[path = "race_338_directory_tests.rs"]
+mod race_338_directory_tests;
 #[cfg(test)]
 #[path = "race_source_tests.rs"]
 mod race_source_tests;

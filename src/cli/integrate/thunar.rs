@@ -9,7 +9,6 @@
 
 use std::fs;
 use std::io::ErrorKind;
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -17,7 +16,8 @@ use pqkeep::security::Lang;
 
 use super::discover::{find_in_path, terminal};
 use super::entries::{self, Action, Launch};
-use super::linux::{io_fail, write_atomic};
+use super::linux::io_fail;
+use super::linux_write::{backup, write_atomic};
 use super::manifest::{FileState, Manifest};
 use super::uca;
 use crate::cli::integrate_text::IntegrateTexts;
@@ -151,16 +151,11 @@ pub(super) fn stamp(secs: u64) -> String {
 fn save(s: &IntegrateTexts, path: &Path, doc: &str, existed: bool) -> std::io::Result<()> {
     let mut mode = 0o644;
     if existed {
-        mode = fs::metadata(path)?.permissions().mode() & 0o777;
         let now = SystemTime::now().duration_since(UNIX_EPOCH);
         let secs = now.map_or(0, |d| d.as_secs());
         let base = format!("uca.xml.pqkeep-bak_{}", stamp(secs));
-        let backup = std::iter::once(base.clone())
-            .chain((2..100).map(|n| format!("{base}-{n}")))
-            .map(|name| path.with_file_name(name))
-            .find(|p| !p.exists())
-            .ok_or(ErrorKind::AlreadyExists)?;
-        fs::copy(path, &backup)?;
+        let (backup, original_mode) = backup(path, &base)?;
+        mode = original_mode;
         println!("{}: {}", s.msg_backup, backup.display());
     }
     write_atomic(path, doc, mode)
