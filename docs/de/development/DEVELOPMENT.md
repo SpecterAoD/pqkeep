@@ -111,6 +111,38 @@ Ziele: `fuzz/fuzz_targets/` (Schlüsseldateien, öffentliche Schlüssel, `.pqkf`
 Archivpfade, Stream-Manipulation, Passphrasen, API-Anfragen). Der wöchentliche Workflow `fuzz.yml`
 führt alle aus.
 
+### Mutationstests
+
+Mutationstests (`cargo-mutants`, #413) prüfen, ob die Tests des Schutzcodes absichtliche Codeänderungen
+bemerken (SPEC Abschnitt 8a Regel 7). Die Bereiche (Paket, Dateien, Plattform, gebaute Testziele) stehen
+fest in `scripts/mutants_run.py`; der Workflow `mutants.yml` führt sie wöchentlich (Nacht zu Dienstag,
+01:17 UTC) und auf Anforderung aus, aufgeteilt auf parallele Jobs unter Linux x86_64, Linux aarch64 und
+Windows. `scripts/mutants_report.py` fasst zusammen: Eine Mutante gilt nur als überlebt, wenn sie auf jeder
+Plattform überlebt, auf der ihr Code übersetzt wurde; ein fehlender oder unvollständiger Teil lässt den
+Lauf scheitern. Das Ergebnis steht als Kommentar im Sammel-Issue #425.
+
+```
+cargo install --locked cargo-mutants --version 27.1.0
+python3 scripts/mutants_run.py main-crypto 0/4 /tmp/mutants-crypto   # ein Teil lokal (Linux)
+```
+
+**Lokale Läufe verändern den Checkout.** Das Skript nutzt `--in-place`: Ein abgebrochener Lauf kann eine
+Mutation im Arbeitsverzeichnis hinterlassen. Lokal nur in einem Wegwerf-Checkout laufen lassen (z. B.
+`git worktree add --detach …`), dort während des Laufs nichts ändern oder committen und danach `git status`
+prüfen. Die CI läuft auf Wegwerf-Rechnern.
+
+Jede überlebte Mutante ist entweder eine Testlücke (Test ergänzen, der mit der Mutante scheitert und ohne
+sie besteht) oder eine gleichwertige Mutante: Ausschluss in `.cargo/mutants.toml` nur mit schriftlicher
+Begründung in #425 und Freigabe des Maintainers. Code unter `tests/` (z. B. den Linux-Rückstandsscanner)
+mutiert `cargo-mutants` nicht; dort bleiben Mutationen von Hand.
+
+Eine überlebte Mutante in Code, den die Plattform des Laufs nicht übersetzt (`cfg`-Zweig einer anderen
+Plattform), ist weder Testlücke noch gleichwertig: Sie braucht einen Lauf auf einer Plattform, die den Code
+übersetzt. Die Hauptcrate-Bereiche laufen deshalb auch unter Windows. Code, den keine unterstützte Plattform
+übersetzt, überlebt immer. Solcher Code wird entfernt statt ausgeschlossen: Nicht unterstützte Ziele verweigern
+den Bau (#404); der frühere Rückfall in `clear_regs.rs` für andere Architekturen ist seit #428 ein
+`compile_error!` (Entscheidung in #425).
+
 ### Pull Requests
 
 Klein, ein Thema, englischer Titel. Die CI muss grün sein; Review-Kommentare werden vor dem Merge
