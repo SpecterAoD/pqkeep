@@ -114,7 +114,7 @@ stream tampering, passphrases, API requests). The weekly workflow `fuzz.yml` run
 
 Mutation tests (`cargo-mutants`, #413) check that the tests of the protection code notice deliberate code
 changes (SPEC section 8a rule 7). The areas (package, files, platform, built test targets) are fixed in
-`scripts/mutants_run.py`; the workflow `mutants.yml` runs them weekly (night to Saturday, 01:17 UTC) and on
+`scripts/mutants_run.py`; the workflow `mutants.yml` runs them weekly (night to Tuesday, 01:17 UTC) and on
 demand, sharded across parallel jobs on Linux x86_64, Linux aarch64 and Windows.
 `scripts/mutants_report.py` merges the runs: a mutant counts as missed only if it survives on every platform
 where its code was compiled, and a missing or incomplete shard fails the run. The result is commented on
@@ -137,8 +137,9 @@ mutations remain the check there.
 A survivor in code that the run's platform does not compile (another platform's `cfg` branch) is neither a
 test gap nor an equivalent mutant: it needs a run on a platform that compiles it. The main-crate areas
 therefore also run on Windows. Code that no supported platform compiles always survives. Such code
-is removed rather than excluded: unsupported targets refuse to build (#404); the former fallback in
-`clear_regs.rs` for other architectures is a `compile_error!` (decision in #425, #428).
+is removed rather than excluded: unsupported targets refuse to build (#404); #428 replaces the fallback
+in `clear_regs.rs` for other architectures with a `compile_error!` (decision in #425). Until #428 is
+merged, the fallback's mutant survives everywhere and stays listed.
 
 ### Pull requests
 

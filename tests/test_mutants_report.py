@@ -86,6 +86,16 @@ class MutantsReportTests(unittest.TestCase):
         self.assertIn('unreadable run a: ValueError', self.out.read_text())
         self.assertIn('Erkannt / detected: 0', self.out.read_text())
 
+    def test_exit_code_three_without_timeouts_fails(self):
+        run = write_run(self.tmp.name, 'a', 'main-files', 'linux', '0/1', {'caught': [GAP]})
+        record = run / 'run.json'
+        meta = json.loads(record.read_text())
+        meta['exit_code'] = 3
+        record.write_text(json.dumps(meta))
+
+        self.assertEqual(self.run_report([run], ['main-files:linux:1']), 1)
+        self.assertIn('unreadable run a: ValueError', self.out.read_text())
+
     def test_empty_shard_with_exit_code_zero_is_valid(self):
         run = write_run(self.tmp.name, 'a', 'main-files', 'linux', '0/1', {})
         self.assertEqual(self.run_report([run], ['main-files:linux:1']), 0)

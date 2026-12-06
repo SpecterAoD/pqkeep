@@ -40,6 +40,8 @@ def load_run(directory):
                           if path.exists() else None)
     if code == 2 and not lists['missed']:
         raise ValueError('run exit code 2 requires missed mutants')
+    if code == 3 and not lists['timeout']:
+        raise ValueError('run exit code 3 requires timed-out mutants')
     return meta, lists
 
 

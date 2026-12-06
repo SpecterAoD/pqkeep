@@ -115,7 +115,7 @@ führt alle aus.
 
 Mutationstests (`cargo-mutants`, #413) prüfen, ob die Tests des Schutzcodes absichtliche Codeänderungen
 bemerken (SPEC Abschnitt 8a Regel 7). Die Bereiche (Paket, Dateien, Plattform, gebaute Testziele) stehen
-fest in `scripts/mutants_run.py`; der Workflow `mutants.yml` führt sie wöchentlich (Nacht zu Samstag,
+fest in `scripts/mutants_run.py`; der Workflow `mutants.yml` führt sie wöchentlich (Nacht zu Dienstag,
 01:17 UTC) und auf Anforderung aus, aufgeteilt auf parallele Jobs unter Linux x86_64, Linux aarch64 und
 Windows. `scripts/mutants_report.py` fasst zusammen: Eine Mutante gilt nur als überlebt, wenn sie auf jeder
 Plattform überlebt, auf der ihr Code übersetzt wurde; ein fehlender oder unvollständiger Teil lässt den
@@ -140,8 +140,9 @@ Eine überlebte Mutante in Code, den die Plattform des Laufs nicht übersetzt (`
 Plattform), ist weder Testlücke noch gleichwertig: Sie braucht einen Lauf auf einer Plattform, die den Code
 übersetzt. Die Hauptcrate-Bereiche laufen deshalb auch unter Windows. Code, den keine unterstützte Plattform
 übersetzt, überlebt immer. Solcher Code wird entfernt statt ausgeschlossen: Nicht unterstützte Ziele verweigern
-den Bau (#404); der frühere Rückfall in `clear_regs.rs` für andere Architekturen ist ein `compile_error!`
-(Entscheidung in #425, #428).
+den Bau (#404); #428 ersetzt den Rückfall in `clear_regs.rs` für andere Architekturen durch ein
+`compile_error!` (Entscheidung in #425). Bis #428 gemergt ist, überlebt die Mutante des Rückfalls überall
+und bleibt gelistet.
 
 ### Pull Requests
 
