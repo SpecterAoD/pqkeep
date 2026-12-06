@@ -143,7 +143,7 @@ fn foreign_actions_survive_install_and_uninstall_byte_for_byte() {
     let (code, out, err) = run(&e, &["integrate", "install"]);
     assert_eq!(code, 0, "{err}");
     assert!(
-        out.contains("Mode: Windows") && out.contains("Backup"),
+        out.contains("Mode: Dialogs (zenity/kdialog)") && out.contains("Backup"),
         "{out}"
     );
     let doc = fs::read_to_string(&e.uca).unwrap();

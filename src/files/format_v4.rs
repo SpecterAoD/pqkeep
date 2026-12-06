@@ -5,22 +5,21 @@
 //! ```text
 //! M = "PQKFENC\0" ‖ U16(4) ‖ U8(inhalt) ‖ U32(65536) ‖ nonce_prefix[7] ‖ U16(optionen) ‖ U8(n)
 //!     ‖ zugang_1..n ‖ [absenderblock wie v3, nur SIGNED – endet mit commit] | commit[32]
-//! T = U64(länge nutzdaten) ‖ U64(länge füllung = 0) ‖ "PQKFEND\0"
+//! T = [verborgener absenderblock, nur HIDDEN_SENDER] ‖ U64(länge nutzdaten) ‖ U64(länge füllung) ‖ "PQKFEND\0"
 //! commit = SHA3-256("PQKeep/file/v4\0" ‖ "commit\0" ‖ dateischlüssel)
 //! ```
 //!
-//! Umgesetzt sind `SIGNED`, `PAD` (Füllung nach PADMÉ, nur Nullbytes, kanonische Länge) und
-//! `ANON` (anonyme ML-KEM-1024-Empfänger, **experimentell**, #340); `HIDDEN_SENDER` ist reserviert
-//! und „nicht unterstützt“, ebenso unbekannte Bits. v4 wird nur geschrieben, wenn eine Option es
-//! verlangt (Inhalt 3, `PAD` oder `ANON`); sonst ist v4 ungültig (D3 bleibt kanonisch).
+//! Umgesetzt sind `SIGNED`, `PAD` (kanonisches PADMÉ-Padding aus Nullbytes), `ANON`
+//! (anonyme ML-KEM-1024-Empfänger, **experimentell**, #340) und `HIDDEN_SENDER`.
+//! Sichtbarer (`SIGNED`) und verborgener Absender schließen einander aus. Unbekannte Bits sind
+//! nicht unterstützt. v4 erfordert einen Strom, `PAD`, `ANON` oder `HIDDEN_SENDER`.
 //!
-//! EN: Format v4 (`docs/en/reference/V4_DRAFT.md`, #316/#83): v2 header with version 4, U16 option bits after
-//! the nonce prefix and a key commitment `commit` in every v4 file; new content type 3 "stream". A
-//! stream's plaintext ends with a trailer (layout above). `SIGNED`, `PAD` (PADMÉ padding, zero bytes
-//! only, canonical length) and `ANON` (anonymous ML-KEM-1024 recipients, **experimental**, #340) are
-//! implemented; `HIDDEN_SENDER` is reserved and "unsupported", like unknown bits. v4 is only written
-//! when an option requires it (content 3, `PAD` or `ANON`); otherwise v4 is invalid (D3 stays
-//! canonical).
+//! EN: Format v4 (`docs/en/reference/V4_DRAFT.md`, #316/#83): v2 header with version 4, U16 option
+//! bits after the nonce prefix and a key commitment in every v4 file; content type 3 is a stream.
+//! Its plaintext ends with a trailer (layout above). `SIGNED`, `PAD` (canonical zero-byte PADMÉ
+//! padding), `ANON` (anonymous ML-KEM-1024 recipients, **experimental**, #340) and `HIDDEN_SENDER`
+//! are implemented. Visible (`SIGNED`) and hidden senders are mutually exclusive. Unknown bits
+//! are unsupported. v4 requires a stream, `PAD`, `ANON` or `HIDDEN_SENDER`.
 
 use sha3::Sha3_256;
 
@@ -36,13 +35,13 @@ pub const VERSION_V4: u16 = 4;
 /// DE: Domäne für Hüllen-AAD und Schlüsselbindung. EN: Domain for wrap AAD and key commitment.
 pub const DOMAIN_V4: &[u8] = b"PQKeep/file/v4\0";
 
-/// DE: Füllung (reserviert). EN: Padding (reserved).
+/// DE: Füllung nach PADMÉ. EN: PADMÉ padding.
 pub const OPT_PAD: u16 = 0x0001;
-/// DE: Anonyme Empfänger (reserviert). EN: Anonymous recipients (reserved).
+/// DE: Anonyme Empfänger (experimentell). EN: Anonymous recipients (experimental).
 pub const OPT_ANON: u16 = 0x0002;
 /// DE: Sichtbarer Absender wie v3. EN: Visible sender as in v3.
 pub const OPT_SIGNED: u16 = 0x0004;
-/// DE: Verborgener Absender (reserviert). EN: Hidden sender (reserved).
+/// DE: Verborgener Absender im verschlüsselten Teil. EN: Hidden sender in the encrypted body.
 pub const OPT_HIDDEN_SENDER: u16 = 0x0008;
 
 /// DE: Kennung am Ende des Trailers. EN: Marker at the end of the trailer.
@@ -148,7 +147,7 @@ pub fn check_commit_v4(v4: &V4, file_key: &[u8]) -> Result<()> {
 /// EN: Checks option bits, content and sender of a v4 header (before any derivation).
 ///
 /// # Errors
-/// DE/EN: [`Error::Unsupported`] (reservierte/unbekannte Bits / reserved/unknown bits),
+/// DE/EN: [`Error::Unsupported`] (unbekannte Bits / unknown bits),
 /// [`Error::InvalidInput`] (Feld `header`).
 pub fn check_v4(content: Content, v4: &V4, signer: Option<&Signer>) -> Result<()> {
     if v4.options & !(OPT_SIGNED | OPT_PAD | OPT_ANON | OPT_HIDDEN_SENDER) != 0 {

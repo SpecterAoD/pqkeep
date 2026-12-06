@@ -41,7 +41,10 @@ Before 1.0 only the latest release (and `main`) receives fixes.
 ### Status
 
 No external security audit has been performed yet. The cryptographic libraries implement FIPS 203
-and FIPS 204 but are not FIPS 140 validated. `zeroize` and memory locking are best effort. See
+and FIPS 204 but are not FIPS 140 validated. Zeroization is best effort: `zeroize` cannot guarantee
+removal of copies outside managed buffers.
+Required secret memory locking must succeed before sensitive processing; there is no unlocked
+fallback. See
 [`docs/en/reference/THREAT_MODEL.md`](docs/en/reference/THREAT_MODEL.md).
 
 ---

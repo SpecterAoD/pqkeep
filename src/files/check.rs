@@ -15,18 +15,22 @@ use crate::envelope::PublicKeyFile;
 /// EN: Checks `source` completely without writing anything; the report counts like `decrypt`.
 ///
 /// # Errors
-/// DE/EN: wie / as [`super::decrypt`]: [`Error::Decrypt`] (falscher Schlüssel/Manipulation /
-/// wrong key/tampering), [`Error::InvalidInput`] (Header, Archiv, Pfad, Prüfsumme, Schlüsselart,
-/// Faktordatei / header, archive, path, checksum, key kind, factor file), [`Error::Unsupported`],
-/// [`Error::Io`].
+/// DE/EN: wie / as [`super::decrypt`]: [`crate::Error::Decrypt`] (falscher Schlüssel/Manipulation /
+/// wrong key/tampering), [`crate::Error::InvalidInput`] (Header, Archiv, Pfad, Prüfsumme, Schlüsselart,
+/// Faktordatei / header, archive, path, checksum, key kind, factor file), [`crate::Error::Unsupported`],
+/// [`crate::Error::Io`].
 pub fn check(source: &Path, unlock: &Unlock<'_>) -> Result<Report> {
     check_with(source, unlock, None)
 }
 
-/// DE: Wie [`check`]; mit `signer` muss die Datei von genau diesem Absender signiert sein.
-/// Signierte Dateien (Format v3) werden immer geprüft; der Bericht nennt den Absender.
-/// EN: Like [`check`]; with `signer` the file must be signed by exactly this sender. Signed files
-/// (format v3) are always verified; the report names the sender.
+/// DE: Wie [`check`]; `signer` verlangt eine Signatur dieses Absenders. Bei sichtbaren Absendern
+/// wird der Header vor der Schlüsselableitung verglichen; die Signatur wird nach dem Lesen des
+/// Inhalts vor Erfolg geprüft. Die Identität eines verborgenen v4-Absenders
+/// wird erst nach Entschlüsselung der Nutzdaten geprüft. Der Bericht nennt den geprüften Absender.
+/// EN: Like [`check`]; `signer` requires a signature from that sender. For a visible sender, the
+/// header is matched before key derivation; the signature is verified after consuming the body
+/// and before success. A hidden v4 sender's identity is checked after decrypting
+/// the payload. The report identifies the verified sender.
 ///
 /// # Errors
 /// DE/EN: wie [`check`]; [`crate::Error::InvalidSignature`].

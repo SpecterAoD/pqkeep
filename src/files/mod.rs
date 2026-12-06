@@ -1,16 +1,14 @@
-//! DE: Datei- und Ordnerverschlüsselung (Spezifikation Abschnitt 4a). Eine
-//! verschlüsselte Datei enthält immer ein kleines Archiv: Einzeldatei = Archiv mit
-//! einem Eintrag, Ordner = Archiv mit allen Einträgen. Schutz per Passphrase
-//! (Argon2id) oder für einen ML-KEM-Empfänger. Nicht über die API verfügbar.
-//! Format: `docs/en/reference/FILE_FORMAT.md`. Mit Faktordatei oder mehreren Zugängen entsteht Format v2
-//! (`docs/en/reference/V2_DRAFT.md`), sonst weiterhin v1; gelesen wird beides.
+//! DE: Datei- und Ordnerverschlüsselung (SPEC §4a) und rohe v4-Ströme. Datei- und Ordnerinhalte
+//! sind Archive; rohe Ströme enthalten keine Archiveinträge. Gelesen wird v1–v4. Ohne v4-Merkmal
+//! ergibt ein unsignierter Zugang ohne Faktor v1, ein Faktor oder mehrere unsignierte Zugänge v2,
+//! eine sichtbare Signatur v3. Ströme, PAD, ANON oder verborgene Absender ergeben v4.
+//! Die Datei- und Stromfunktionen stehen nicht über die HTTP-API zur Verfügung.
 //!
-//! EN: File and directory encryption (specification section 4a). An encrypted
-//! file always contains a small archive: single file = archive with one entry,
-//! directory = archive with all entries. Protection by passphrase (Argon2id) or
-//! for an ML-KEM recipient. Not available via the API. Format: `docs/en/reference/FILE_FORMAT.md`.
-//! A factor file or several access slots produce format v2 (`docs/en/reference/V2_DRAFT.md`), anything
-//! else still v1; both are read.
+//! EN: File and directory encryption (SPEC §4a) and raw v4 streams. Files and directories use
+//! archive entries; raw streams have none. Reads v1–v4. Without a v4 feature, unsigned output uses
+//! v1 for one factorless slot and v2 with a factor or multiple slots. Visible signing uses v3.
+//! Streams, PAD, ANON or hidden senders use v4. These operations are not available via the HTTP API.
+//! See `docs/en/reference/FILE_FORMAT.md`.
 
 mod anon_v4;
 mod archive;
@@ -92,7 +90,8 @@ pub const EXTENSION: &str = "pqkf";
 /// v1–v3 stay byte for byte. Provisional until #98.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct EncryptOptions {
-    /// DE: Füllung nach PADMÉ (verbirgt die genaue Größe, #316). EN: PADMÉ padding (hides the exact size).
+    /// DE: PADMÉ-Füllung verrät weniger über die Inhaltslänge (#316).
+    /// EN: PADMÉ padding reduces information leaked about content length (#316).
     pub pad: bool,
     /// DE: Anonyme Empfänger ohne ID, nur ML-KEM-1024 – **experimentell** (#316, #340).
     /// EN: Anonymous recipients without ID, ML-KEM-1024 only – **experimental** (#316, #340).
@@ -114,12 +113,10 @@ pub enum Protection<'a> {
     /// DE: Öffentlicher ML-KEM-Schlüssel des Empfängers (`*.pub.json`).
     /// EN: Recipient's public ML-KEM key (`*.pub.json`).
     Recipient(&'a PublicKeyFile),
-    /// DE: Mehrere Zugänge zu einer Datei: höchstens eine Passphrase (optional mit Faktordatei)
-    /// und bis zu 64 Empfänger, mindestens ein Zugang. Ein einzelner Zugang ohne Faktordatei
-    /// wird weiter als v1 geschrieben, alles andere als v2.
-    /// EN: Several access slots for one file: at most one passphrase (optional factor file) and
-    /// up to 64 recipients, at least one slot. A single slot without factor file is still
-    /// written as v1, everything else as v2.
+    /// DE: Mindestens ein Zugang: höchstens eine Passphrase (optional mit Faktor) und bis zu
+    /// 64 Empfänger. Die Formatwahl hängt auch von Inhalt, Signatur und v4-Optionen ab.
+    /// EN: At least one slot: at most one passphrase (optional factor) and up to 64 recipients.
+    /// Format selection also depends on content, signing and v4 options.
     Slots {
         /// DE: Passphrase-Zugang. EN: Passphrase slot.
         passphrase: Option<PassphraseAccess<'a>>,
@@ -141,12 +138,13 @@ pub struct PassphraseAccess<'a> {
 
 /// DE: Schlüssel zum Entschlüsseln. EN: Key for decrypting.
 pub enum Unlock<'a> {
-    /// DE: Passphrase. EN: Passphrase.
+    /// DE: Passphrase für einen Zugang ohne Faktor; ein verlangter Faktor darf nicht fehlen.
+    /// EN: Passphrase for a slot without a factor; omitting a required factor is an error.
     Passphrase(&'a Passphrase),
-    /// DE: Passphrase und Faktordatei (nur v2). Passt die Datei nicht dazu (v1 oder Zugang
-    /// ohne Faktor), ist das ein Fehler – der Faktor wird nie still ignoriert.
-    /// EN: Passphrase and factor file (v2 only). If the file does not match (v1 or slot without
-    /// factor) this is an error – the factor is never silently ignored.
+    /// DE: Passphrase und Faktordatei für einen Zugang mit Faktor (v2–v4). Ein unerwarteter
+    /// Faktor wird abgewiesen, auch bei v1.
+    /// EN: Passphrase and factor file for a factor slot (v2–v4). An unexpected factor is
+    /// rejected, including on v1.
     PassphraseWithFactor {
         /// DE: Passphrase. EN: Passphrase.
         passphrase: &'a Passphrase,
@@ -168,8 +166,8 @@ pub struct Report {
     pub bytes: u64,
     /// DE: Übersprungene Einträge (nur beim Verschlüsseln). EN: Skipped entries (encrypting only).
     pub skipped: Vec<Skipped>,
-    /// DE: Geprüfter Absender (nur Format v3, beim Entschlüsseln/Prüfen).
-    /// EN: Verified sender (format v3 only, when decrypting/checking).
+    /// DE: Geprüfter Absender (Format v3 und v4, sichtbar oder verborgen; beim Entschlüsseln/Prüfen).
+    /// EN: Verified sender (formats v3 and v4, visible or hidden; when decrypting/checking).
     pub signer: Option<SignedBy>,
 }
 

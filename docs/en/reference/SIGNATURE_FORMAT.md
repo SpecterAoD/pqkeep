@@ -18,7 +18,7 @@ content (SPEC section 9, U1). Usually stored as `<file>.pqsig` next to the file.
 - **Does not prove who that holder is.** The signer's fingerprint (key ID) has to be confirmed through a
   second channel (in person, by phone, a known web page).
 - **Not a qualified electronic signature under eIDAS** (that would need a qualified certificate and a
-  trust service provider); it is therefore not "legally binding" in the legal sense.
+  trust service provider). Non-qualification alone does not determine legal effect.
 - **Timestamp:** the signer's claim according to their system clock, signed and therefore not changeable
   afterwards – but not a trusted proof of time.
 - **File name:** not signed. A renamed file stays validly signed.

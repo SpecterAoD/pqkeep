@@ -5,13 +5,14 @@
 > Format zu #316 (Padding, anonyme Empfänger, verborgener Absender) **gemeinsam mit #83**
 > (Strom-Modus: Verschlüsseln von stdin), SPEC v2.21, Abschnitt 9 U5 und S2. Beide ändern Inhalt
 > bzw. Header; deshalb **ein** Versionsschema für alles. Umgesetzt in eigenen
-> PRs (siehe [Umsetzung](#umsetzung)). Alles ist **optional und standardmäßig aus**: ohne Option
-> bleiben v1/v2/v3 **Byte für Byte** unverändert (D3). Zufällige äußere Namen (#315) brauchen kein
+> PRs (siehe [Umsetzung](#umsetzung)). Bei Datei-/Ordnerverschlüsselung ohne Padding, anonyme
+> Empfänger oder verborgenen Absender bleiben v1/v2/v3 Byte für Byte unverändert (D3). Ströme
+> nutzen immer v4. Zufällige äußere Namen (#315) brauchen kein
 > neues Format und sind bereits umgesetzt ([FILE_FORMAT.md](FILE_FORMAT.md)).
 
 ## Ziele
 
-- **Padding** (`--pad`): die genaue Größe des Inhalts nicht verraten.
+- **Padding** (`--pad`): weniger über die genaue Inhaltslänge preisgeben.
 - **Anonyme Empfänger** (`--anonymous-recipients`): keine Empfänger-IDs im Klartext; Dateien lassen sich
   nicht mehr über Schlüssel-IDs einander oder Personen zuordnen.
 - **Verborgener Absender** (`--hide-sender`, nur mit `--sign-with`): Absenderschlüssel und Signatur nur
@@ -22,6 +23,10 @@
 - Stufe `--privacy high` = zufälliger Name (#315) + Padding + anonyme Empfänger + verborgener Absender
   (soweit anwendbar); Menü und Kontextmenü bieten nur die Stufe; Voreinstellungen später über
   Profil/Einrichtung (#136, #48–#50).
+  Nutzt mindestens ein Empfänger kein ML-KEM-1024, gibt die Stufe einen Hinweis aus, lässt alle
+  Empfänger-IDs sichtbar und behält die übrigen anwendbaren Einstellungen bei. Ein explizites
+  `--anonymous-recipients` lehnt diese Empfängerauswahl ab. Anonymität ist experimentell (#340)
+  und mit `--no-anonymous-recipients` abwählbar.
 
 ## Entscheidungen (P1–P9)
 
@@ -129,7 +134,8 @@ entschlüsselt (Temporärdatei, am Ende auf die Nutzlänge gekürzt, dann veröf
 
 ## Bedrohungsmodell (Ergänzung)
 
-- **Padding** verbirgt die genaue Größe, nicht die Größenordnung; Anzahl der Dateien, Header-Größe
+- **Padding** verringert Rückschlüsse auf die Länge, verbirgt aber nicht die Größenordnung; manche
+  Längen brauchen keine zusätzlichen Füllbytes. Anzahl der Dateien, Header-Größe
   (Zahl der Zugänge) und Zeitpunkte bleiben sichtbar. Mehrfaches Verschlüsseln desselben Inhalts ergibt
   dieselbe gepolsterte Länge.
 - **Anonyme Empfänger:** verbirgt, *für wen* eine Datei ist; die **Anzahl** der Zugänge bleibt sichtbar

@@ -30,8 +30,9 @@ deployment, host privilege change or repository-protection change.
 |---|---|
 | Argon2 | Caller-owned typed locked Block storage passed to existing RustCrypto API; entire working allocation wiped while locked. |
 | HKDF/HMAC | Existing provider extract/expand steps with locked HMAC state, scratch, PRK and output; no hidden key-state cloning. |
-| AES-GCM/STREAM | Stable locked provider state; plaintext decrypted in place directly inside SecretBytes. |
-| Archive/STREAM buffers | Explicit buffers fixed/locked; consumed encrypt buffer wiped. Outer std buffers and allocating AEAD copies remain audit A1/A2. |
+| AES-GCM/STREAM | EN: Locked provider state; decryption in place in `SecretBytes`. `seal_locked` (also used per STREAM chunk) copies plaintext into locked work storage, encrypts it in place and only then produces a ciphertext `Vec`. DE: Gesperrter Provider-Zustand; Entschlüsselung direkt in `SecretBytes`. `seal_locked` (auch pro STREAM-Block) kopiert Klartext in einen gesperrten Arbeitspuffer, verschlüsselt dort und erzeugt erst danach einen Chiffrat-`Vec`. |
+| Archive/STREAM buffers | EN: Fixed locked plaintext buffers replace standard plaintext staging on these paths; the consumed encryption buffer is wiped. DE: Fest dimensionierte gesperrte Klartextpuffer ersetzen auf diesen Pfaden die Standard-Klartextpufferung; der verbrauchte Verschlüsselungspuffer wird gelöscht. |
+| Detached signature hashing / Hashing abgesetzter Signaturen | EN: `digest_reader` reads into locked `SecretBytes` and hashes through `LockedHash`. DE: `digest_reader` liest in gesperrte `SecretBytes` und hasht mit `LockedHash`. |
 | stdin passwords | Raw duplicated OS handle, bounded direct reads into locked memory; no stdio line buffering or read-ahead into the next secret. |
 | password files | Existing owner/type/mode checks, bounded direct reads into locked storage; no growing Vec/String. |
 | terminal | Existing console provider reads keys without echo; full input and confirmation stay in locked buffers. |
@@ -45,12 +46,21 @@ Format vorgesehenen ersten Expand-Block. Gegenproben müssen den bisherigen Vert
 EN: Provider patches are documented with provenance; no replacement Argon2/AES/SHA3/RNG.
 The HKDF adapter returns exactly the first expand block required by current formats.
 
-DE: [Audit #147](SECRET_LIFETIME_AUDIT.md) erfasst weitere vorgelagerte Kopien, darunter
-Rekey-, Signatur-Hash-, HTTP-/Tokenpfade und Provider-Konstruktion. Diese Tabelle belegt
-konkrete gesperrte Speicherorte, keine lückenlose Sperre aller Secret-Kopien. Nacharbeit
-ist erforderlich; die strenge Sperrpolicy bleibt bestehen.
-EN: Audit147 records remaining rekey/hash/HTTP/token/provider-construction copies. Evidence
-for specific locked allocations does not establish complete coverage; retain strict policy.
+DE: Das [Audit #147](SECRET_LIFETIME_AUDIT.md) beschreibt den Stand vom 23.11.2026
+(`94b230446026f37ad987995f6ea119cf32ee4fc9`). Standard-Klartextpufferung auf den oben genannten
+Pfaden (A1), die allokierende AEAD-Klartextkopie (A2) und der Eingabepuffer für abgesetzte
+Signaturen (A4) sind für diese Pfade historische Befunde. Die Tabelle belegt nur konkrete
+Speicherorte: Aufruferpuffer werden nicht nachträglich geschützt, Provider-/Compilerkopien
+sind nicht vollständig erfasst, und eine lückenlose Sperre im gesamten Prozess ist nicht belegt.
+Die strenge Sperrpolicy gilt weiterhin.
+
+EN: [Audit #147](SECRET_LIFETIME_AUDIT.md) records the 2026-11-23 snapshot
+(`94b230446026f37ad987995f6ea119cf32ee4fc9`). Standard plaintext staging on the paths above
+(A1), the allocating AEAD plaintext copy (A2) and the detached-signature input buffer (A4)
+are historical findings for those specific paths. The table describes specific allocations:
+caller-owned buffers gain no retroactive protection, provider/compiler copies are not fully
+accounted for, and complete process-wide coverage has not been established. The strict
+locking policy still applies.
 
 ## Platform behavior / Plattformverhalten
 

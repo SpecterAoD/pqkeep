@@ -24,12 +24,15 @@ use crate::crypto::{SecretBytes, aead, rng};
 use crate::envelope::UnlockedKey;
 use crate::{Error, Result};
 
-/// DE: Verschlüsselt alles aus `source` bis EOF als Strom (Format v4) nach `target`; mit `signer`
-/// zusätzlich sichtbar signiert (Bit SIGNED). Konstanter Speicher; `target` erhält die Bytes
-/// direkt (keine Temporärdatei) – bei Abbruch bleibt eine unlesbare, nie still unvollständige Datei.
-/// EN: Encrypts everything from `source` until EOF as a stream (format v4) into `target`; with
-/// `signer` additionally signed visibly (bit SIGNED). Constant memory; `target` receives the bytes
-/// directly (no temporary file) – on abort an unreadable, never silently incomplete file remains.
+/// DE: Verschlüsselt `source` bis EOF als v4-Strom mit konstantem Speicher. Mit `signer` wird
+/// sichtbar signiert, außer bei `hide_sender`. Der direkte Ausgang kann bei einem Fehler leer
+/// bleiben, Teilbytes oder einen vollständigen gültigen Strom enthalten (z. B. bei spätem
+/// Flush-Fehler). [`encrypt_stream_to`] versucht die Veröffentlichung aus einer Temporärdatei
+/// erst nach erfolgreicher Verschlüsselung und Synchronisierung.
+/// EN: Encrypts `source` until EOF as a v4 stream using constant memory. With `signer`, the stream
+/// is visibly signed unless `hide_sender` is set. On error the direct sink may contain no bytes,
+/// partial bytes or a complete valid stream (for example, after a late flush error).
+/// [`encrypt_stream_to`] attempts publication from a temporary file only after encryption and sync succeed.
 ///
 /// # Errors
 /// DE/EN: [`Error::Io`] (u. a. `BrokenPipe`), [`Error::InvalidInput`] (Empfänger / recipient),

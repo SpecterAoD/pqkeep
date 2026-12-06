@@ -124,4 +124,5 @@ Seed-basierte Fälle, darunter Prüfungen der impliziten Ablehnung nach FIPS 203
   127.0.0.1; für Netzzugriff ist ein Reverse Proxy mit TLS vorgesehen ([`API.md`](../user/API.md)). Das hält
   die TLS-Bibliothek samt eigener Sicherheitsmeldungen aus dem Programm heraus.
 - **Optionaler zweiter Faktor** (SPEC 5b) kam erst nach der Beta als Faktordatei mit eigener
-  Formatversion 2 (Issues #39–#41, [V2_DRAFT.md](V2_DRAFT.md)); ohne `--factor-file` bleibt alles v1.
+  Formatversion 2 (Issues #39–#41, [V2_DRAFT.md](V2_DRAFT.md)). Bei unsignierter Datei-/Ordnerverschlüsselung ohne v4-Merkmal nutzt ein einzelner Zugang ohne Faktor v1;
+  eine Faktordatei oder mehrere Zugänge wählen v2.

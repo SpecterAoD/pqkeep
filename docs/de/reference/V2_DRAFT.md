@@ -4,8 +4,8 @@
 
 > **Freigegebener Entwurf; im Rust-Core umgesetzt. Über die Kommandozeile ist die Faktordatei nutzbar**
 > (`pqkeep factor`, `--factor-file`; Stand 13.11.2026, #41), mehrere Empfänger über `--to` mehrfach und
-> `--with-passphrase` (Stand 14.11.2026, #47). Ohne diese Optionen schreibt die Kommandozeile weiter nur v1
-> ([FORMAT.md](FORMAT.md), [FILE_FORMAT.md](FILE_FORMAT.md)). Ein Entwurf für U0 (#39, zweiter Faktor) und
+> `--with-passphrase` (Stand 14.11.2026, #47). Bei unsignierter Datei-/Ordnerverschlüsselung ohne v4-Merkmal nutzt ein
+> einzelner Zugang ohne Faktor v1; ein Faktor oder mehrere Zugänge wählen v2 (siehe [FILE_FORMAT.md](FILE_FORMAT.md)). Ein Entwurf für U0 (#39, zweiter Faktor) und
 > U2 (#45, mehrere Empfänger) zusammen, damit es **einen** Formatwechsel gibt statt zwei.
 > TPM/FIDO2 sind ausgelagert (Recherche-Issue #89); ihre Nummern bleiben reserviert.
 
@@ -23,7 +23,7 @@
 |---|---|---|---|
 | D1 | Empfänger-IDs im Header | **sichtbar** (wie v1): eigener Zugang wird sofort gefunden | verborgen: Probe-Entschlüsselung aller Zugänge (mehr Privatsphäre, bis zu 64 KEM-Operationen) |
 | D2 | Passphrase und Empfänger in einer Datei | **erlaubt** (z. B. eigener Zugang + Admin-Schlüssel) | getrennt: entweder Passphrase oder Empfänger |
-| D3 | Wann wird v2 geschrieben? | **nur wenn nötig** (Faktor, mehrere Zugänge); sonst weiter v1 – ältere Versionen bleiben lesefähig | immer v2 |
+| D3 | Wann wird v2 geschrieben? | Bei unsignierter Datei-/Ordnerverschlüsselung ohne v4-Merkmal: v2 mit Faktor oder mehreren Zugängen, sonst v1 | immer v2 |
 | D4 | Faktordatei mit zu offenen Rechten (Linux) beim Lesen | **ablehnen** (wie SSH bei Schlüsseldateien) | nur warnen |
 
 ## Faktordatei

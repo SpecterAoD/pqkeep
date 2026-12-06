@@ -2316,12 +2316,12 @@
         "en": "Replace a source file between check/open, race target publication or use the FAT fallback."
       },
       "expected_behavior": {
-        "de": "Bekannte Grenze, kein universeller Schutz; spätere deterministische Prüfung",
-        "en": "known boundary, future deterministic checks"
+        "de": "Ziel (noch nicht vollständig erreicht, siehe #338): geprüfte Quellen lesen oder abbrechen; konkurrierend angelegte Ziele erhalten; Austausch von Temporärausgaben darf Schreiben oder Veröffentlichung nicht umleiten.",
+        "en": "Target (not yet fully met, see #338): read checked sources or fail, preserve targets created concurrently, and prevent temporary output replacement from redirecting writes or publication."
       },
       "boundary": {
-        "de": "Dokumentierte TOCTOU-/Publish-/FAT-Grenzen; keine deterministische Race-Prüfung.",
-        "en": "Documented TOCTOU/publication/FAT boundaries; no deterministic race test."
+        "de": "Deterministische Haltepunkte: Quellersatz, Dateiziel und erzwungener Rückfall ohne Hardlinks unter Linux und Windows; Quell-/Eltern-Symlinks, Ordnerziel und Temporärdateitausch unter Unix; Temporärordnertausch unter Linux sowie Umbenennungs- und Austauschprüfungen für Temporärausgaben unter Windows.",
+        "en": "Deterministic checkpoints cover source replacement, file publication and forced no-hard-link fallback on Linux and Windows; source/parent symlinks, directory publication and temporary file replacement on Unix; temporary directory replacement on Linux and temporary output rename/replacement checks on Windows."
       },
       "implementation_state": "implemented",
       "coverage_status": "partial",
@@ -2426,12 +2426,12 @@
       "evidence_refs": [],
       "can_fail_evidence": [],
       "gap": {
-        "de": "Kann-scheitern-Beleg fehlt (#405); bestätigte Rennen aus #338 zusätzlich offen.",
-        "en": "Can-fail evidence missing (#405); confirmed races from #338 also remain open."
+        "de": "Bestätigte Rennen aus #338 (P0) sind offen. Kann-scheitern-Beleg fehlt (#405). Der erzwungene Rückfall belegt keine Abdeckung aller Dateisysteme, etwa FAT.",
+        "en": "Confirmed races from #338 (P0) remain open. Can-fail evidence is missing (#405). Forcing the fallback does not establish coverage on every filesystem, including FAT."
       },
       "next_evidence": {
-        "de": "Rennen aus #338 beheben und Negativkontrolle oder Mutation mit Laufnachweis ergänzen.",
-        "en": "Fix the races from #338 and add a negative control or mutation with run evidence."
+        "de": "Rennen aus #338 beheben; für die beschriebenen Fälle Negativkontrolle oder Mutation mit Laufnachweis erfassen; Dateisystemgrenzen separat prüfen.",
+        "en": "Fix the races from #338; record a negative control or mutation run for the described cases; verify filesystem-specific boundaries separately."
       },
       "retired": false,
       "replacement": null
