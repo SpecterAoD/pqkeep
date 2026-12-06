@@ -135,8 +135,9 @@ pqkeep completions fish > "$pqkeep_fish_config/completions/pqkeep.fish"
 #### PowerShell
 
 Run this in the PowerShell edition and host you use. It adds the completion
-command to your current user profile once (only an active top-level line counts,
-not one in a comment or function), leaving its existing contents intact.
+command to your current user profile once (only an active line counts, not one in
+a comment or function; a profile with `begin`/`process`/`end` blocks is left
+unchanged with a warning), leaving its existing contents intact.
 Open a new session in the same host that loads profiles.
 
 Profiles are scripts: with the execution policy `Restricted` – the default of
@@ -149,12 +150,15 @@ scripts for your account only (no administrator rights), run
 ```powershell
 New-Item -ItemType Directory -Force -Path (Split-Path -Parent $PROFILE) | Out-Null
 $line = 'pqkeep completions powershell | Out-String | Invoke-Expression'
-$exists = Test-Path -LiteralPath $PROFILE
-$present = $exists -and ([System.Management.Automation.Language.Parser]::ParseFile(
-    $PROFILE, [ref]$null, [ref]$null).EndBlock.Statements.Extent.Text -contains $line)
-if (-not $present) {
-    Add-Content -LiteralPath $PROFILE -Value ($(if ($exists) { [Environment]::NewLine }) + $line)
+$ast = if (Test-Path -LiteralPath $PROFILE) {
+    [System.Management.Automation.Language.Parser]::ParseFile($PROFILE, [ref]$null, [ref]$null)
 }
+$blocks = @($ast.BeginBlock, $ast.ProcessBlock, $ast.EndBlock) | Where-Object { $_ }
+if ($blocks.Statements.Extent.Text -contains $line) { 'pqkeep: already set up' }
+elseif ($blocks | Where-Object { -not $_.Unnamed }) {
+    Write-Warning "Profile uses begin/process/end blocks - add this line inside one of them: $line"
+}
+else { Add-Content -LiteralPath $PROFILE -Value ($(if ($ast) { [Environment]::NewLine }) + $line) }
 ```
 
 #### Man page (Linux)

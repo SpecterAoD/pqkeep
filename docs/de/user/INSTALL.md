@@ -153,8 +153,8 @@ pqkeep completions fish > "$pqkeep_fish_config/completions/pqkeep.fish"
 
 Führe dies in der PowerShell-Edition und im Host aus, die du verwendest. Der
 Befehl zur Vervollständigung wird einmal in dein Benutzerprofil eingetragen
-(es zählt nur eine aktive Zeile auf oberster Ebene, nicht in Kommentar oder
-Funktion); der vorhandene Inhalt bleibt erhalten. Öffne eine neue Sitzung im
+(es zählt nur eine aktive Zeile, nicht in Kommentar oder Funktion; ein Profil
+mit `begin`-/`process`-/`end`-Blöcken bleibt mit einer Warnung unverändert); der vorhandene Inhalt bleibt erhalten. Öffne eine neue Sitzung im
 selben Host, die das Profil lädt.
 
 Profile sind Skripte: Mit der Ausführungsrichtlinie `Restricted` – Standard von
@@ -167,12 +167,15 @@ unter Windows standardmäßig `RemoteSigned`. Siehe `Get-Help about_Execution_Po
 ```powershell
 New-Item -ItemType Directory -Force -Path (Split-Path -Parent $PROFILE) | Out-Null
 $line = 'pqkeep completions powershell | Out-String | Invoke-Expression'
-$exists = Test-Path -LiteralPath $PROFILE
-$present = $exists -and ([System.Management.Automation.Language.Parser]::ParseFile(
-    $PROFILE, [ref]$null, [ref]$null).EndBlock.Statements.Extent.Text -contains $line)
-if (-not $present) {
-    Add-Content -LiteralPath $PROFILE -Value ($(if ($exists) { [Environment]::NewLine }) + $line)
+$ast = if (Test-Path -LiteralPath $PROFILE) {
+    [System.Management.Automation.Language.Parser]::ParseFile($PROFILE, [ref]$null, [ref]$null)
 }
+$blocks = @($ast.BeginBlock, $ast.ProcessBlock, $ast.EndBlock) | Where-Object { $_ }
+if ($blocks.Statements.Extent.Text -contains $line) { 'pqkeep: already set up' }
+elseif ($blocks | Where-Object { -not $_.Unnamed }) {
+    Write-Warning "Profile uses begin/process/end blocks - add this line inside one of them: $line"
+}
+else { Add-Content -LiteralPath $PROFILE -Value ($(if ($ast) { [Environment]::NewLine }) + $line) }
 ```
 
 #### Manpage (Linux)
