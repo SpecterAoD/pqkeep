@@ -88,7 +88,121 @@ Windows (PowerShell): `Expand-Archive pqkeep-<Version>-x86_64-pc-windows-msvc.zi
 Programm in einen Ordner im Suchpfad kopieren (für das Kontextmenü `pqkeepw.exe` daneben, siehe
 [INTEGRATION.md](INTEGRATION.md)). Das Windows-Programm ist nicht signiert, SmartScreen kann beim
 ersten Start warnen ([Signaturrichtlinie](../../../CODE_SIGNING_POLICY.de.md)). Die Linux-Archive bringen weder
-Manpages noch die Fähigkeit `CAP_IPC_LOCK` mit; zum gesperrten Speicher siehe den nächsten Abschnitt.
+Manpages noch die Fähigkeit `CAP_IPC_LOCK` mit; siehe [Gesperrter Speicher](#gesperrter-speicher-memlock).
+
+### Shell-Vervollständigung und Manpage für Archive
+
+Stelle vor dem Ausführen sicher, dass `pqkeep` in der gewünschten Shell über
+`PATH` erreichbar ist. Alle Schritte gelten nur für dein Benutzerkonto. Öffne
+danach eine neue Shell, tippe `pqkeep en` und drücke Tab, um die
+Vervollständigung auszuprobieren.
+
+#### Bash
+
+Führe dies aus, um die Vervollständigung zu erzeugen und eine `source`-Zeile in
+`~/.bashrc` einzutragen (nur wenn sie noch fehlt; erneutes Ausführen ist also
+unbedenklich). Starte eine interaktive Bash ohne Login
+(mit `bash`), damit sie `~/.bashrc` liest.
+
+```bash
+mkdir -p "$HOME/.local/share/bash-completion/completions"
+pqkeep completions bash > "$HOME/.local/share/bash-completion/completions/pqkeep" &&
+  { grep -qxF 'source "$HOME/.local/share/bash-completion/completions/pqkeep"' "$HOME/.bashrc" 2>/dev/null ||
+    printf '\n%s\n' 'source "$HOME/.local/share/bash-completion/completions/pqkeep"' >> "$HOME/.bashrc"; }
+```
+
+#### Zsh
+
+```zsh
+mkdir -p "$HOME/.zsh/completions"
+pqkeep completions zsh > "$HOME/.zsh/completions/_pqkeep"
+```
+
+Füge diese Zeile in `~/.zshrc` ein (oder in `$ZDOTDIR/.zshrc`, wenn du
+`ZDOTDIR` verwendest). Sie muss vor einem vorhandenen `compinit`-Aufruf stehen,
+auch wenn ein Framework oder Plugin-Manager ihn ausführt.
+
+```zsh
+fpath=("$HOME/.zsh/completions" "${fpath[@]}")
+```
+
+Falls deine Konfiguration die Vervollständigung noch nicht initialisiert,
+füge direkt nach der `fpath`-Zeile diese Zeilen hinzu:
+
+```zsh
+autoload -Uz compinit
+compinit
+```
+
+#### Fish
+
+Führe diese Befehle in Fish aus. Wenn `XDG_CONFIG_HOME` gesetzt und nicht leer
+ist, sucht Fish dort unter `fish/completions` nach Vervollständigungsdateien
+für den Benutzer, statt unter `~/.config`.
+
+```fish
+set -l pqkeep_fish_config ~/.config/fish
+if set -q XDG_CONFIG_HOME; and test -n "$XDG_CONFIG_HOME"
+    set pqkeep_fish_config "$XDG_CONFIG_HOME/fish"
+end
+mkdir -p "$pqkeep_fish_config/completions"
+pqkeep completions fish > "$pqkeep_fish_config/completions/pqkeep.fish"
+```
+
+#### PowerShell
+
+Führe dies in der PowerShell-Edition und im Host aus, die du verwendest. Der
+Befehl zur Vervollständigung wird einmal in dein Benutzerprofil eingetragen
+(es zählt nur eine aktive Zeile auf oberster Ebene, nicht in Kommentar oder
+Funktion; ein Profil mit `dynamicparam`-, `begin`-, `process`- oder `end`-Blöcken
+bleibt mit einer Warnung unverändert); der vorhandene Inhalt bleibt erhalten. Öffne eine neue Sitzung im
+selben Host, die das Profil lädt.
+
+Profile sind Skripte: Mit der Ausführungsrichtlinie `Restricted` – Standard von
+Windows PowerShell 5.1 auf Windows-Clientsystemen – wird das Profil nicht geladen
+und die Vervollständigung fehlt. Prüfen mit `Get-ExecutionPolicy`; lokale Skripte
+nur für dein Konto (ohne Administratorrechte) erlaubst du mit
+`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`. PowerShell 7 verwendet
+unter Windows standardmäßig `RemoteSigned`. Siehe `Get-Help about_Execution_Policies`.
+
+```powershell
+New-Item -ItemType Directory -Force -Path (Split-Path -Parent $PROFILE) | Out-Null
+$line = 'pqkeep completions powershell | Out-String | Invoke-Expression'
+$ast = $null
+if (Test-Path -LiteralPath $PROFILE) {
+    $ast = [System.Management.Automation.Language.Parser]::ParseFile($PROFILE, [ref]$null, [ref]$null)
+}
+if ($null -eq $ast) { Add-Content -LiteralPath $PROFILE -Value $line }
+elseif ($ast.DynamicParamBlock -or $ast.BeginBlock -or $ast.ProcessBlock -or
+        ($ast.EndBlock -and -not $ast.EndBlock.Unnamed)) {
+    Write-Warning "Profile uses dynamicparam/begin/process/end blocks - add this line yourself: $line"
+}
+elseif (@($ast.EndBlock.Statements | ForEach-Object { $_.Extent.Text }) -notcontains $line) {
+    Add-Content -LiteralPath $PROFILE -Value ([Environment]::NewLine + $line)
+}
+```
+
+#### Manpage (Linux)
+
+Führe diese Befehle in einer POSIX-Shell wie Bash oder Zsh aus.
+
+```sh
+mkdir -p "$HOME/.local/share/man/man1"
+pqkeep --lang de man > "$HOME/.local/share/man/man1/pqkeep.1"
+man pqkeep
+```
+
+`man` durchsucht `~/.local/share/man`, wenn `~/.local/bin` im `PATH` liegt (etwa
+weil `pqkeep` dort liegt). Falls `man` die Seite nicht findet oder eine andere
+Kopie anzeigt (etwa eine übersetzte aus einem installierten Paket), öffne die
+erzeugte Datei direkt:
+
+```sh
+man "$HOME/.local/share/man/man1/pqkeep.1"
+```
+
+Wenn du mit `pqkeep --lang en man` die englische Seite am selben Pfad
+`pqkeep.1` erzeugst, ersetzt sie die deutsche Seite.
 
 ### Gesperrter Speicher (memlock)
 
