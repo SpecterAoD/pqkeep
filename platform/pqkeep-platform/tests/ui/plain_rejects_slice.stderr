@@ -1,0 +1,16 @@
+error[E0277]: the trait bound `&[u8]: Plain` is not satisfied
+ --> tests/ui/plain_rejects_slice.rs:2:13
+  |
+2 |     let _ = pqkeep_platform::secret_heap::scope(64, || &[1u8, 2][..]);
+  |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the trait `Plain` is not implemented for `&[u8]`
+  |
+help: the trait `Plain` is implemented for `[T; N]`
+ --> src/secret_heap/plain.rs
+  |
+  | unsafe impl<T: Plain, const N: usize> Plain for [T; N] {}
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+note: required by a bound in `pqkeep_platform::secret_heap::scope`
+ --> src/secret_heap.rs
+  |
+  | pub fn scope<R: Plain>(size_kib: usize, f: impl FnOnce() -> R) -> Result<R, SecretHeapError> {
+  |                 ^^^^^ required by this bound in `scope`

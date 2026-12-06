@@ -106,6 +106,16 @@ jobs:
           "$py" scripts/ci_locked_exec.py test-no-api-memory-residue
           "$py" scripts/ci_locked_exec.py test-no-api-memory-residue-aead-stack
           "$py" scripts/ci_locked_exec.py test-no-api
+      # DE: Linux und Windows gleichwertig (SPEC 8a Regel 1). EN: Linux and Windows alike (SPEC 8a rule 1).
+      - name: Compilerdiagnosen / compile-fail snapshots
+        if: matrix.os == 'ubuntu-latest' || matrix.os == 'windows-latest'
+        # DE: bash (-e) bricht beim ersten Fehler ab; pwsh wertet nur den letzten Exit-Code aus.
+        # EN: bash (-e) stops at the first failure; pwsh only checks the last exit code.
+        shell: bash
+        run: |
+          cargo +stable test --locked --test compile_fail_tests -- --ignored
+          cargo +stable test --locked --no-default-features --features secret-alloc --test compile_fail_tests -- --ignored
+          cargo +stable test --locked -p pqkeep-platform --all-features --test compile_fail_tests -- --ignored
       # DE/EN: Ohne SecretAlloc verweigert AEAD die Arbeit (#386) / without SecretAlloc AEAD refuses to run (#386).
       - name: AEAD ohne Allokator / AEAD without allocator
         if: matrix.os == 'ubuntu-latest' || matrix.os == 'windows-latest'
@@ -180,6 +190,7 @@ jobs:
           persist-credentials: false
       - run: rustup toolchain install "$MSRV" --profile minimal
       - run: cargo "+$MSRV" check --all-targets --locked
+      - run: cargo "+$MSRV" check --locked -p pqkeep-platform --all-targets --all-features
 
   limits:
     name: Zeilenlimits / line limits

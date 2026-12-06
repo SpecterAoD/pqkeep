@@ -156,14 +156,9 @@ impl Assessment {
 }
 
 /// DE: Passphrase, die alle Regeln erfüllt. Nur über `TryFrom<Passphrase>` erzeugbar;
-/// eine ungeprüfte [`Passphrase`] passt nicht (folgendes Beispiel kompiliert nicht).
+/// eine ungeprüfte [`Passphrase`] ist kein Ersatz.
 /// EN: Passphrase that meets all rules. Only constructible via `TryFrom<Passphrase>`;
-/// an unchecked [`Passphrase`] does not fit (the following example does not compile).
-///
-/// ```compile_fail
-/// use pqkeep::security::{Passphrase, StrongPassphrase};
-/// let p: StrongPassphrase = Passphrase::new("weak").unwrap();
-/// ```
+/// an unchecked [`Passphrase`] cannot be used in its place.
 pub struct StrongPassphrase {
     inner: Passphrase,
     entropy_bits: f64,

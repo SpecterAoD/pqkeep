@@ -112,7 +112,8 @@ created per call and overwritten completely afterwards. The program installs the
 (`#[global_allocator] static A: SecretAlloc = SecretAlloc;`); `pqkeep-platform` never does. The `pqkeep` crate does it with its
 default feature `secret-alloc`, see [Allocator requirement](#allocator-requirement). The return value must be pointer-free
 (`Plain`: numbers, arrays, tuples; `Vec`, `Box`, references and raw pointers are rejected at compile time, checked by
-`compile_fail` doctests). A panic in `f` is re-raised with a fixed message after the payload was dropped inside the region.
+the [platform integration harness](../../../platform/pqkeep-platform/tests/compile_fail_tests.rs) on Ubuntu x86_64 and
+Windows x86_64 with stable Rust). A panic in `f` is re-raised with a fixed message after the payload was dropped inside the region.
 Fail-closed: a full region returns null (infallible allocations abort the process, `try_reserve` reports the error), without `SecretAlloc` as
 global allocator `scope` returns `NotInstalled` and runs nothing, missing dump exclusion or fork wiping (Linux) fails the setup, and an
 allocation still alive after the call (cache, `Box::leak`, another thread) aborts the process before the region is touched. A panic
