@@ -148,8 +148,9 @@ scripts for your account only (no administrator rights), run
 ```powershell
 New-Item -ItemType Directory -Force -Path (Split-Path -Parent $PROFILE) | Out-Null
 $line = 'pqkeep completions powershell | Out-String | Invoke-Expression'
-if (-not ((Test-Path -LiteralPath $PROFILE) -and (Select-String -LiteralPath $PROFILE -SimpleMatch -Quiet $line))) {
-    Add-Content -LiteralPath $PROFILE -Value ([Environment]::NewLine + $line)
+$exists = Test-Path -LiteralPath $PROFILE
+if (-not ($exists -and (Select-String -LiteralPath $PROFILE -Quiet -Pattern ('^\s*' + [regex]::Escape($line) + '\s*$')))) {
+    Add-Content -LiteralPath $PROFILE -Value ($(if ($exists) { [Environment]::NewLine }) + $line)
 }
 ```
 
@@ -164,12 +165,12 @@ man pqkeep
 ```
 
 `man` searches `~/.local/share/man` when `~/.local/bin` is on your `PATH`
-(for example because `pqkeep` lives there). If `man` does not find the page, or picks a different copy, put the user man
-directory first for this invocation. The trailing colon keeps the default
-search paths, and any existing `MANPATH` entries are retained.
+(for example because `pqkeep` lives there). If `man` does not find the page, or
+shows a different copy (for example a localized one from an installed package),
+open the generated file directly:
 
 ```sh
-MANPATH="$HOME/.local/share/man:${MANPATH:+$MANPATH:}" man pqkeep
+man "$HOME/.local/share/man/man1/pqkeep.1"
 ```
 
 Generating the German page with `pqkeep --lang de man` at the same

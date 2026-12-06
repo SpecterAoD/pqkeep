@@ -166,8 +166,9 @@ unter Windows standardmäßig `RemoteSigned`. Siehe `Get-Help about_Execution_Po
 ```powershell
 New-Item -ItemType Directory -Force -Path (Split-Path -Parent $PROFILE) | Out-Null
 $line = 'pqkeep completions powershell | Out-String | Invoke-Expression'
-if (-not ((Test-Path -LiteralPath $PROFILE) -and (Select-String -LiteralPath $PROFILE -SimpleMatch -Quiet $line))) {
-    Add-Content -LiteralPath $PROFILE -Value ([Environment]::NewLine + $line)
+$exists = Test-Path -LiteralPath $PROFILE
+if (-not ($exists -and (Select-String -LiteralPath $PROFILE -Quiet -Pattern ('^\s*' + [regex]::Escape($line) + '\s*$')))) {
+    Add-Content -LiteralPath $PROFILE -Value ($(if ($exists) { [Environment]::NewLine }) + $line)
 }
 ```
 
@@ -182,13 +183,12 @@ man pqkeep
 ```
 
 `man` durchsucht `~/.local/share/man`, wenn `~/.local/bin` im `PATH` liegt (etwa
-weil `pqkeep` dort liegt). Falls `man` die Seite nicht findet oder eine andere Kopie anzeigt, setze das
-Manpage-Verzeichnis deines Benutzers für diesen Aufruf an die erste Stelle.
-Der Doppelpunkt am Ende erhält die Standardsuchpfade; vorhandene Einträge in
-`MANPATH` bleiben ebenfalls erhalten.
+weil `pqkeep` dort liegt). Falls `man` die Seite nicht findet oder eine andere
+Kopie anzeigt (etwa eine übersetzte aus einem installierten Paket), öffne die
+erzeugte Datei direkt:
 
 ```sh
-MANPATH="$HOME/.local/share/man:${MANPATH:+$MANPATH:}" man pqkeep
+man "$HOME/.local/share/man/man1/pqkeep.1"
 ```
 
 Wenn du mit `pqkeep --lang en man` die englische Seite am selben Pfad
