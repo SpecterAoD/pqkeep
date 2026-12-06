@@ -119,13 +119,7 @@ jobs:
         shell: bash
         run: |
           rustup target add riscv64gc-unknown-linux-gnu
-          out="$(mktemp -d)"
-          if rustc --edition 2024 --crate-type lib --target riscv64gc-unknown-linux-gnu \
-               platform/pqkeep-platform/src/clear_regs.rs -o "$out/probe.rlib" 2> "$out/err"; then
-            echo "clear_regs.rs built for an unsupported architecture" >&2
-            exit 1
-          fi
-          grep -F "unsupported target architecture" "$out/err" || { cat "$out/err" >&2; exit 1; }
+          python3 -m unittest discover -s tests -p 'test_unsupported_arch.py' -v
       - name: Gepinnte Provider / pinned providers
         shell: bash
         run: |

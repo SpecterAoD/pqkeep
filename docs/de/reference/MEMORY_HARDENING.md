@@ -154,7 +154,8 @@ schrittweise über `hardened::run` unter #382/#386 (AEAD seit Schritt 3) und nur
 
 `clear_regs::clear_vector_registers()` setzt alle Vektorregister auf null; `secret_stack::run` ruft es bei jedem Verlassen
 auf, auch nach einem Panic. `x86_64`: `vzeroall` (AVX) oder `pxor` auf xmm0–15; `aarch64`: `movi` auf v0–v31; andere
-Architekturen verweigern den Bau (`compile_error!`, #404). Alle Register sind als verändert erklärt, daher sichert und stellt der
+Architekturen verweigern den Bau, wenn dieses Modul gebaut wird (Feature `secret-stack`, `compile_error!`; allgemeine
+Bauverweigerung: #404, Test `tests/test_unsupported_arch.py`). Alle Register sind als verändert erklärt, daher sichert und stellt der
 Compiler die Register wieder her, die die ABI dem Aufrufer zusichert (Windows xmm6–15). Nicht abgedeckt: AVX-512
 (zmm16–31, Maskenregister) und SVE. Nach einem Panic nutzt der Unwinder selbst Register; der Test verlangt dort nur,
 dass das Muster des Aufrufs verschwunden ist. Der Test füllt jedes Register mit eigenem Muster, liest es als

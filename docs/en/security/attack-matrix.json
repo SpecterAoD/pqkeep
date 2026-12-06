@@ -6386,7 +6386,8 @@
       "category": "Platforms",
       "component_paths": [
         "platform/pqkeep-platform/src/clear_regs.rs",
-        ".github/workflows/ci.yml"
+        ".github/workflows/ci.yml",
+        "tests/test_unsupported_arch.py"
       ],
       "scenario": {
         "de": "Plattform-Crate mit Registerlöschung für eine nicht unterstützte Architektur übersetzen (riscv64).",
@@ -6397,11 +6398,11 @@
         "en": "The build fails with \"unsupported target architecture\"; no run without register clearing."
       },
       "boundary": {
-        "de": "Belegt nur `clear_regs.rs`; die übrige Bauverweigerung nicht unterstützter Ziele folgt in #404.",
-        "en": "Covers `clear_regs.rs` only; the remaining build refusal for unsupported targets follows in #404."
+        "de": "Belegt nur `clear_regs.rs`, das nur mit Feature `secret-stack` unter Linux/Windows gebaut wird; die allgemeine Bauverweigerung nicht unterstützter Ziele folgt in #404.",
+        "en": "Covers `clear_regs.rs` only, which is compiled only with feature `secret-stack` on Linux/Windows; the general build refusal for unsupported targets follows in #404."
       },
       "implementation_state": "implemented",
-      "coverage_status": "partial",
+      "coverage_status": "covered",
       "automation": "automated",
       "platforms": [
         "linux-x86_64"
@@ -6413,7 +6414,14 @@
         "de": "Rust-Ziel `riscv64gc-unknown-linux-gnu` (nur `rust-std`) in der CI installiert.",
         "en": "Rust target `riscv64gc-unknown-linux-gnu` (rust-std only) installed in CI."
       },
-      "test_refs": [],
+      "test_refs": [
+        {
+          "kind": "python",
+          "path": "tests/test_unsupported_arch.py",
+          "symbol": "UnsupportedArchTests::test_clear_regs_refuses_riscv64",
+          "stage": "existing"
+        }
+      ],
       "ci_refs": [
         {
           "workflow": ".github/workflows/ci.yml",
@@ -6432,21 +6440,15 @@
       ],
       "v2_ids": [],
       "evidence_refs": [],
-      "gap": {
-        "de": "Die Probe ist ein CI-Schritt, kein Testziel; `covered` verlangt einen Testverweis.",
-        "en": "The probe is a CI step, not a test target; `covered` requires a test reference."
-      },
-      "next_evidence": {
-        "de": "Probe als Testziel abbilden oder CI-Schritte als Testverweis im Schema zulassen (#405).",
-        "en": "Express the probe as a test target or allow CI steps as test references in the schema (#405)."
-      },
+      "gap": null,
+      "next_evidence": null,
       "retired": false,
       "replacement": null,
       "can_fail_evidence": [
         {
           "type": "negative-control",
-          "ref": ".github/workflows/ci.yml: Nicht unterstützte Architektur / unsupported architecture refuses to build",
-          "run": "PR #428: rustc on clear_regs.rs for riscv64 exited 0 before the change and 1 after; the CI step run locally failed on the previous code"
+          "ref": "tests/test_unsupported_arch.py::test_clear_regs_refuses_riscv64",
+          "run": "PR #428: the test fails on clear_regs.rs from 1910310^ (rustc exit 0) and passes on the change (rustc exit 1 with the expected message)"
         }
       ],
       "claim_sources": [
