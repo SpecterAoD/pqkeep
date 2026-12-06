@@ -166,8 +166,8 @@ pub struct Report {
     pub bytes: u64,
     /// DE: Übersprungene Einträge (nur beim Verschlüsseln). EN: Skipped entries (encrypting only).
     pub skipped: Vec<Skipped>,
-    /// DE: Geprüfter Absender (nur Format v3, beim Entschlüsseln/Prüfen).
-    /// EN: Verified sender (format v3 only, when decrypting/checking).
+    /// DE: Geprüfter Absender (Format v3 und v4, sichtbar oder verborgen; beim Entschlüsseln/Prüfen).
+    /// EN: Verified sender (formats v3 and v4, visible or hidden; when decrypting/checking).
     pub signer: Option<SignedBy>,
 }
 

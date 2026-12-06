@@ -109,7 +109,7 @@ static EN: IntegrateTexts = IntegrateTexts {
     arg_action: "install, uninstall or status",
     arg_all: "Set up for all supported file managers, not only those found",
     arg_dry_run: "Only show what would happen",
-    arg_terminal: "Ask in a terminal or console instead of windows",
+    arg_terminal: "Ask in a terminal or console instead of dialogs",
     lbl_mode: "Mode",
     mode_dialog: "Dialogs (zenity/kdialog)",
     mode_dialog_win: "Dialogs (pqkeepw.exe, PowerShell)",

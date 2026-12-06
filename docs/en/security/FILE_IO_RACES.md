@@ -36,6 +36,9 @@ sharing (others cannot rename it), temporary directories get a protected access 
 SYSTEM) with an owner check after opening (only on volumes with access lists; FAT has neither
 rights nor junctions), publication/overwrite go via the handle and identity is
 volume + file index. Since PR 4 sources are protected too (identity recorded during the walk, directories listed via their handle, files opened without following and checked for identity and size); no race test is ignored any more.
+**Still open:** further races confirmed in the overall review (#405) are tracked in #338 (P0), and
+on systems other than Linux and Windows the fallback paths still check and then rename. Until #338
+is closed, use trusted target directories only (owner-only or sticky).
 **Planned remedy:** PR 2 Linux – unnamed `O_TMPFILE` outputs published with `linkat` (fails if the
 target exists; `AT_EMPTY_PATH` first, else `/proc/self/fd`), directories via
 `renameat2(RENAME_NOREPLACE)`, fallback to today's path only where the file system cannot – never

@@ -37,6 +37,10 @@ Sticky-Bit (Hinweis aus dem Review von #357; Advisory GHSA-9vh5-2vch-2r68) ist u
 (beta.6) und Windows (beta.7) behoben, ebenso das Ersetzen bei Ordnern und im Rückfallweg. Die Tests stellen alle Fälle über
 Test-Haltepunkte (nur `cfg(test)`, kein produktiver Hook) deterministisch nach; seit PR 4 sind auch die Quellen geschützt, kein Race-Test ist mehr ignoriert.
 
+**Weiter offen:** In der Gesamtprüfung (#405) bestätigte weitere Rennen verfolgt #338 (P0); auf
+anderen Systemen als Linux und Windows prüfen die Rückfallwege weiterhin und benennen dann um. Bis
+#338 geschlossen ist, nur vertrauenswürdige Zielordner verwenden (nur Eigentümer oder Sticky-Bit).
+
 ## Geplante Abhilfe
 
 - **Erledigt (Linux und Windows):** Ausgabe über Handles statt Pfade, Veröffentlichen ohne Ersetzen,
