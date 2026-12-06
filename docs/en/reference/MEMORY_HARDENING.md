@@ -97,7 +97,8 @@ where `tests/memory_residue.rs` and `tests/secret_stack.rs` stay green.
 `clear_regs::clear_vector_registers()` sets all vector registers to zero; `secret_stack::run` calls it on every exit,
 also after a panic. `x86_64`: `vzeroall` (AVX) or `pxor` on xmm0–15; `aarch64`: `movi` on v0–v31; other architectures
 refuse to build when this module is compiled (feature `secret-stack`, `compile_error!`; general build refusal: #404,
-test `tests/test_unsupported_arch.py`). All registers are declared as clobbered, so the compiler saves and restores the
+test `tests/test_unsupported_arch.py`; **unverified**: no mutation result, see QA1-CLAIM-001 in the
+[evidence matrix](../security/EVIDENCE_MATRIX.md)). All registers are declared as clobbered, so the compiler saves and restores the
 registers the ABI promises to the caller (Windows xmm6–15). Not covered: AVX-512 (zmm16–31, mask registers) and SVE.
 After a panic the unwinder uses registers itself, so the test only requires that the call's pattern is gone.
 The test fills every register with its own pattern, reads them back as the positive control, clears and reads again.

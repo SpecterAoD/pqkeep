@@ -6402,7 +6402,7 @@
         "en": "Covers `clear_regs.rs` only, which is compiled only with feature `secret-stack` on Linux/Windows; the general build refusal for unsupported targets follows in #404."
       },
       "implementation_state": "implemented",
-      "coverage_status": "covered",
+      "coverage_status": "partial",
       "automation": "automated",
       "platforms": [
         "linux-x86_64"
@@ -6440,8 +6440,14 @@
       ],
       "v2_ids": [],
       "evidence_refs": [],
-      "gap": null,
-      "next_evidence": null,
+      "gap": {
+        "de": "Kein Mutationsergebnis nach SPEC 8a Regel 7: cargo-mutants erzeugt für den `compile_error!`-Block keine Mutante; Hand-Mutationen (3/3 erkannt) genügen der Regel nicht (Entscheidung des Maintainers, 06.12.2026). Daher unbelegt.",
+        "en": "No mutation result under SPEC section 8a rule 7: cargo-mutants generates no mutant for the `compile_error!` block; hand mutations (3/3 caught) do not satisfy the rule (maintainer decision, 2026-12-06). Therefore unverified."
+      },
+      "next_evidence": {
+        "de": "Mutationsbeleg durch das Mutationswerkzeug aus #413 für diesen Block oder eine vom Maintainer freigegebene Regel für Code ohne erzeugbare Mutanten.",
+        "en": "Mutation evidence from the #413 mutation tooling for this block, or a maintainer-approved rule for code without generatable mutants."
+      },
       "retired": false,
       "replacement": null,
       "can_fail_evidence": [
