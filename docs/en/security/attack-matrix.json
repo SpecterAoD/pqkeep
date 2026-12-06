@@ -2470,8 +2470,8 @@
         "no-default"
       ],
       "preconditions": {
-        "de": "Nur synthetische Testdaten; OS-/Featurebedingungen der referenzierten Tests beachten. Compilerdiagnosen werden nur unter Ubuntu x86_64 mit Stable-Rust verglichen.",
-        "en": "Synthetic test data only; observe OS/feature conditions of referenced tests. Diagnostic snapshots are compared only on Ubuntu x86_64 with stable Rust."
+        "de": "Nur synthetische Testdaten; OS-/Featurebedingungen der referenzierten Tests beachten. Compilerdiagnosen werden mit Stable-Rust unter Ubuntu x86_64 und Windows x86_64 verglichen.",
+        "en": "Synthetic test data only; observe OS/feature conditions of referenced tests. Diagnostic snapshots are compared with stable Rust on Ubuntu x86_64 and Windows x86_64."
       },
       "test_refs": [
         {

@@ -106,8 +106,9 @@ jobs:
           "$py" scripts/ci_locked_exec.py test-no-api-memory-residue
           "$py" scripts/ci_locked_exec.py test-no-api-memory-residue-aead-stack
           "$py" scripts/ci_locked_exec.py test-no-api
+      # DE: Linux und Windows gleichwertig (SPEC 8a Regel 1). EN: Linux and Windows alike (SPEC 8a rule 1).
       - name: Compilerdiagnosen / compile-fail snapshots
-        if: matrix.os == 'ubuntu-latest'
+        if: matrix.os == 'ubuntu-latest' || matrix.os == 'windows-latest'
         run: |
           cargo +stable test --locked --test compile_fail_tests -- --ignored
           cargo +stable test --locked --no-default-features --features secret-alloc --test compile_fail_tests -- --ignored

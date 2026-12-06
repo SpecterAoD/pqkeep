@@ -1,7 +1,7 @@
 //! DE: Compilerprüfungen für die öffentliche API. EN: Compile-fail checks for the public API.
 
 #[test]
-#[ignore = "diagnostic snapshots run in the dedicated Ubuntu x86_64 stable CI step"]
+#[ignore = "diagnostic snapshots run in the dedicated stable CI step (Ubuntu x86_64, Windows x86_64)"]
 fn plain_return_contract() {
     let cases = trybuild::TestCases::new();
     cases.compile_fail("tests/ui/plain_rejects_vec.rs");
