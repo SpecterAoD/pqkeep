@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "matrix_version": "2.0.0",
+  "matrix_version": "2.1.0",
   "reviewed_source_commit": "ab65cd0cf736366acf2d6fad8569fe76b291c2da",
   "cases": [
     {
@@ -6379,6 +6379,99 @@
       },
       "retired": false,
       "replacement": null
+    },
+    {
+      "id": "QA1-CLAIM-001",
+      "kind": "claim",
+      "category": "Platforms",
+      "component_paths": [
+        "platform/pqkeep-platform/src/clear_regs.rs",
+        ".github/workflows/ci.yml",
+        "tests/test_unsupported_arch.py"
+      ],
+      "scenario": {
+        "de": "Plattform-Crate mit Registerlöschung für eine nicht unterstützte Architektur übersetzen (riscv64).",
+        "en": "Compile the platform crate's register clearing for an unsupported architecture (riscv64)."
+      },
+      "expected_behavior": {
+        "de": "`rustc` weist `clear_regs.rs` für riscv64 mit „unsupported target architecture“ ab; die allgemeine Bauverweigerung der Crate ist eine eigene Aussage unter #404.",
+        "en": "`rustc` rejects `clear_regs.rs` for riscv64 with \"unsupported target architecture\"; the general crate build refusal is a separate claim under #404."
+      },
+      "boundary": {
+        "de": "Belegt nur `clear_regs.rs`, das nur mit Feature `secret-stack` unter Linux/Windows gebaut wird; die allgemeine Bauverweigerung nicht unterstützter Ziele folgt in #404.",
+        "en": "Covers `clear_regs.rs` only, which is compiled only with feature `secret-stack` on Linux/Windows; the general build refusal for unsupported targets follows in #404."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Rust-Ziel `riscv64gc-unknown-linux-gnu` (nur `rust-std`) in der CI installiert.",
+        "en": "Rust target `riscv64gc-unknown-linux-gnu` (rust-std only) installed in CI."
+      },
+      "test_refs": [
+        {
+          "kind": "python",
+          "path": "tests/test_unsupported_arch.py",
+          "symbol": "UnsupportedArchTests::test_clear_regs_refuses_riscv64",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P1",
+      "issues": [
+        404,
+        425
+      ],
+      "v2_ids": [],
+      "evidence_refs": [],
+      "gap": {
+        "de": "Kein Mutationsergebnis nach SPEC 8a Regel 7: cargo-mutants erzeugt für den `compile_error!`-Block keine Mutante; Hand-Mutationen (3/3 erkannt) genügen der Regel nicht (Entscheidung des Maintainers, 06.12.2026). Daher unbelegt.",
+        "en": "No mutation result under SPEC section 8a rule 7: cargo-mutants generates no mutant for the `compile_error!` block; hand mutations (3/3 caught) do not satisfy the rule (maintainer decision, 2026-12-06). Therefore unverified."
+      },
+      "next_evidence": {
+        "de": "Mutationsbeleg durch das Mutationswerkzeug aus #413 für diesen Block oder eine vom Maintainer freigegebene Regel für Code ohne erzeugbare Mutanten.",
+        "en": "Mutation evidence from the #413 mutation tooling for this block, or a maintainer-approved rule for code without generatable mutants."
+      },
+      "retired": false,
+      "replacement": null,
+      "can_fail_evidence": [
+        {
+          "type": "negative-control",
+          "ref": "tests/test_unsupported_arch.py::test_clear_regs_refuses_riscv64",
+          "run": "PR #428: the test fails on clear_regs.rs from 1910310^ (rustc exit 0) and passes on the change (rustc exit 1 with the expected message)"
+        },
+        {
+          "type": "mutation",
+          "ref": "platform/pqkeep-platform/src/clear_regs.rs: compile_error! block (hand mutations; cargo-mutants generates no mutant for it)",
+          "run": "PR #428 on bedfdd5: removing the compile_error! block, adding riscv64 to its cfg and changing its message each fail tests/test_unsupported_arch.py (3/3 caught)"
+        }
+      ],
+      "claim_sources": [
+        {
+          "type": "doc",
+          "ref": "docs/en/reference/MEMORY_HARDENING.md#vector-registers-384"
+        },
+        {
+          "type": "issue",
+          "ref": "#404"
+        }
+      ]
     }
   ]
 }

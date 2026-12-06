@@ -113,6 +113,13 @@ jobs:
         run: |
           if command -v python3 >/dev/null; then py=python3; else py=python; fi
           "$py" scripts/ci_locked_exec.py test-no-alloc
+      # DE/EN: Nicht unterstützte Architekturen müssen den Bau verweigern (SPEC 8a Regel 1, #404); riscv64 als Probe.
+      - name: Nicht unterstützte Architektur / unsupported architecture refuses to build
+        if: matrix.os == 'ubuntu-latest'
+        shell: bash
+        run: |
+          rustup target add riscv64gc-unknown-linux-gnu
+          python3 -m unittest discover -s tests -p 'test_unsupported_arch.py' -v
       - name: Gepinnte Provider / pinned providers
         shell: bash
         run: |
