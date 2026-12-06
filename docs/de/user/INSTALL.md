@@ -153,8 +153,9 @@ pqkeep completions fish > "$pqkeep_fish_config/completions/pqkeep.fish"
 
 Führe dies in der PowerShell-Edition und im Host aus, die du verwendest. Der
 Befehl zur Vervollständigung wird einmal in dein Benutzerprofil eingetragen
-(es zählt nur eine aktive Zeile auf oberster Ebene, nicht in Kommentar oder Funktion); der vorhandene Inhalt bleibt erhalten. Öffne eine neue Sitzung im selben Host, die
-das Profil lädt.
+(es zählt nur eine aktive Zeile auf oberster Ebene, nicht in Kommentar oder
+Funktion); der vorhandene Inhalt bleibt erhalten. Öffne eine neue Sitzung im
+selben Host, die das Profil lädt.
 
 Profile sind Skripte: Mit der Ausführungsrichtlinie `Restricted` – Standard von
 Windows PowerShell 5.1 auf Windows-Clientsystemen – wird das Profil nicht geladen
