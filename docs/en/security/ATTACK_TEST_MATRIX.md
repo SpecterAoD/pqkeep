@@ -34,7 +34,8 @@ cases become partial until a negative control or mutation with a run record prov
 QA1-FS-008 additionally records the confirmed races in #338. Historical baseline passes remain
 historical execution records; they do not upgrade a case to covered under schema 2.
 2.1.0 (#404, #428): first claim QA1-CLAIM-001 – register clearing refuses to build on unsupported
-architectures when the module is compiled (riscv64 test `tests/test_unsupported_arch.py`, negative control recorded).
+architectures when the module is compiled (riscv64 test `tests/test_unsupported_arch.py`, negative control recorded); status `partial`, **unverified** until a
+mutation result exists (SPEC 8a rule 7).
 [Execution evidence](FAULT_RECOVERY_EVIDENCE.md) pins signed source/CI; broad original gaps stay open.
 
 ### Files, status and execution
