@@ -27,18 +27,27 @@ output; pointed out in the review of #357), fixed with priority; until then use 
 directories only (owner-only or sticky). `src/files/race_tests.rs` reproduces them deterministically via test checkpoints
 (`cfg(test)` only, no productive hook); the gap tests are `#[ignore]` until PR 2 or PR 4 fixes them.
 
-**Status:** on Linux the replacement of the temporary output (GHSA-9vh5-2vch-2r68), directory
-replacement and the fallback replacement are fixed – handle-based output (directories opened
+**Status:** on Linux the replacement of the temporary output (GHSA-9vh5-2vch-2r68) is fixed, and
+directory and fallback replacement are fixed where the file system supports
+`renameat2(RENAME_NOREPLACE)` – handle-based output (directories opened
 without following symlinks, owner/0700 checked, written via `/proc/self/fd/N`; files linked via the
 open descriptor), publication without replacing (`renameat2(RENAME_NOREPLACE)`) and device/inode
 verification, also for key and factor files; on **Windows** the output is opened without delete
 sharing (others cannot rename it), temporary directories get a protected access list (owner,
 SYSTEM) with an owner check after opening (only on volumes with access lists; FAT has neither
 rights nor junctions), publication/overwrite go via the handle and identity is
-volume + file index. Since PR 4 sources are protected too (identity recorded during the walk, directories listed via their handle, files opened without following and checked for identity and size); no race test is ignored any more.
-**Still open:** further races confirmed in the overall review (#405) are tracked in #338 (P0), and
-on systems other than Linux and Windows the fallback paths still check and then rename. Until #338
-is closed, use trusted target directories only (owner-only or sticky).
+volume + file index. Since PR 4 sources are protected too on Linux and Windows (identity recorded during the walk, directories listed via their handle, files opened without following and checked for identity and size); no race test is ignored any more.
+**Still open** (#338, P0):
+- further races confirmed in the overall review (#405);
+- Linux: on file systems that reject `renameat2(RENAME_NOREPLACE)` (`EINVAL`/`ENOSYS`, e.g. FAT),
+  file fallback and directory publication still check the name and then rename (`rename_noreplace`);
+- other systems than Linux and Windows: directory publication is name-based, source directories are
+  listed by path and source files are opened following symlinks. These targets are unsupported and
+  are to refuse to build (#404).
+
+Until #338 is closed, use target and source directories that only your own account can write
+(not shared, not sticky-bit directories). This does not protect against other processes running
+under your own account, nor against root or an administrator.
 **Planned remedy:** PR 2 Linux – unnamed `O_TMPFILE` outputs published with `linkat` (fails if the
 target exists; `AT_EMPTY_PATH` first, else `/proc/self/fd`), directories via
 `renameat2(RENAME_NOREPLACE)`, fallback to today's path only where the file system cannot – never
