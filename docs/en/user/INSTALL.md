@@ -135,8 +135,8 @@ pqkeep completions fish > "$pqkeep_fish_config/completions/pqkeep.fish"
 #### PowerShell
 
 Run this in the PowerShell edition and host you use. It adds the completion
-command to your current user profile once (commented-out lines do not count),
-leaving its existing contents intact.
+command to your current user profile once (only an active top-level line counts,
+not one in a comment or function), leaving its existing contents intact.
 Open a new session in the same host that loads profiles.
 
 Profiles are scripts: with the execution policy `Restricted` – the default of
@@ -150,8 +150,8 @@ scripts for your account only (no administrator rights), run
 New-Item -ItemType Directory -Force -Path (Split-Path -Parent $PROFILE) | Out-Null
 $line = 'pqkeep completions powershell | Out-String | Invoke-Expression'
 $exists = Test-Path -LiteralPath $PROFILE
-$present = $exists -and ([System.Management.Automation.Language.Parser]::ParseFile($PROFILE, [ref]$null, [ref]$null).FindAll(
-    { $args[0] -is [System.Management.Automation.Language.PipelineAst] }, $true).Extent.Text -contains $line)
+$present = $exists -and ([System.Management.Automation.Language.Parser]::ParseFile(
+    $PROFILE, [ref]$null, [ref]$null).EndBlock.Statements.Extent.Text -contains $line)
 if (-not $present) {
     Add-Content -LiteralPath $PROFILE -Value ($(if ($exists) { [Environment]::NewLine }) + $line)
 }
