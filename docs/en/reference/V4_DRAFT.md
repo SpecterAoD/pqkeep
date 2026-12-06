@@ -5,13 +5,13 @@
 > Format for #316 (padding, anonymous recipients, hidden sender) **together with #83** (stream mode:
 > encrypting from stdin), SPEC v2.21, section 9 U5 and S2. Both change content or header, hence **one**
 > version scheme. Implemented in separate PRs (see [Implementation](#implementation) and the status
-> notes). Everything is **optional and off by default**: without an option v1/v2/v3 stay **byte for byte**
-> (D3). Random outer names (#315) need no new format and are already implemented
-> ([FILE_FORMAT.md](FILE_FORMAT.md)).
+> notes). For file/directory encryption without padding, recipient anonymity or a hidden sender,
+> v1/v2/v3 remain byte for byte unchanged (D3). Streams always use v4. Random outer names
+> (#315) need no new format and are already implemented ([FILE_FORMAT.md](FILE_FORMAT.md)).
 
 ## Goals
 
-- **Padding** (`--pad`): do not reveal the exact size of the content.
+- **Padding** (`--pad`): reduce leakage of the exact content length.
 - **Anonymous recipients** (`--anonymous-recipients`): no recipient IDs in the clear; files can no longer
   be attributed to each other or to persons through key IDs.
 - **Hidden sender** (`--hide-sender`, only with `--sign-with`): sender key and signature only in the
@@ -22,6 +22,9 @@
 - Level `--privacy high` = random name (#315) + padding + anonymous recipients + hidden sender (where
   applicable); menu and context menu offer only the level; presets later via profile/setup (#136,
   #48–#50).
+  If any recipient does not use ML-KEM-1024, the preset emits a notice, leaves all recipient IDs
+  visible and retains the other applicable privacy settings. Explicit `--anonymous-recipients`
+  rejects that set. Anonymity is experimental (#340); opt out with `--no-anonymous-recipients`.
 
 ## Decisions (P1–P9)
 
@@ -129,7 +132,8 @@ payload length at the end, then published); never to stdout.
 
 ## Threat model (addendum)
 
-- **Padding** hides the exact size, not the order of magnitude; the number of files, header size (number
+- **Padding** reduces length leakage; it does not conceal the order of magnitude, and some lengths
+  need no extra padding. The number of files, header size (number
   of slots) and timestamps stay visible. Encrypting the same content several times yields the same padded
   length.
 - **Anonymous recipients:** hides *for whom* a file is; the **number** of slots stays visible (decoy slots

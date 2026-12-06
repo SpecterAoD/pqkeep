@@ -18,4 +18,6 @@ Lücken in fremden Crates ohne PQKeep-spezifische Auswirkung, Befunde nur mit ab
 (z. B. `--no-sandbox`).
 
 Vor 1.0 wird nur die jeweils neueste Version unterstützt. Kein externes Audit; Bibliotheken nicht
-FIPS-140-validiert; `zeroize` und Speichersperre sind Best Effort.
+FIPS-140-validiert. Beim Löschen gibt es keine vollständige Garantie: `zeroize` erfasst Kopien außerhalb
+verwalteter Puffer nicht zuverlässig. Erforderliche Speichersperren müssen vor der sensiblen
+Verarbeitung gelingen; es gibt keinen ungesperrten Rückfall.

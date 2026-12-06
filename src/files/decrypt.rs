@@ -40,11 +40,14 @@ pub fn decrypt(source: &Path, target: &Path, unlock: &Unlock<'_>) -> Result<Repo
     decrypt_with(source, target, unlock, None)
 }
 
-/// DE: Wie [`decrypt`]; mit `signer` muss die Datei von genau diesem Absender signiert sein
-/// (Format v3, geprüft vor jeder Ableitung). Signierte Dateien werden immer geprüft; der Bericht
-/// nennt den Absender.
-/// EN: Like [`decrypt`]; with `signer` the file must be signed by exactly this sender (format v3,
-/// checked before any derivation). Signed files are always verified; the report names the sender.
+/// DE: Wie [`decrypt`]; `signer` verlangt eine Signatur dieses Absenders. Bei sichtbaren Absendern
+/// wird der Header vor der Schlüsselableitung verglichen; die Signatur wird nach dem Lesen des
+/// Inhalts vor Erfolg oder Veröffentlichung geprüft. Die Identität eines verborgenen v4-Absenders
+/// wird erst nach Entschlüsselung der Nutzdaten geprüft. Der Bericht nennt den geprüften Absender.
+/// EN: Like [`decrypt`]; `signer` requires a signature from that sender. For a visible sender, the
+/// header is matched before key derivation; the signature is verified after consuming the body
+/// and before success or publication. A hidden v4 sender's identity is checked after decrypting
+/// the payload. The report identifies the verified sender.
 ///
 /// # Errors
 /// DE/EN: wie [`decrypt`]; [`Error::InvalidSignature`] (unsigniert, anderer Absender, Signatur

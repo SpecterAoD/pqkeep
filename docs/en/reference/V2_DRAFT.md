@@ -4,8 +4,8 @@
 
 > **Approved draft; implemented in the Rust core. The factor file is usable from the command line**
 > (`pqkeep factor`, `--factor-file`; 2026-11-13, #41), several recipients through repeated `--to` and
-> `--with-passphrase` (2026-11-14, #47). Without these options the command line still writes v1 only
-> ([FORMAT.md](FORMAT.md), [FILE_FORMAT.md](FILE_FORMAT.md)). One draft for U0 (#39, second factor) and
+> `--with-passphrase` (2026-11-14, #47). For unsigned file/directory encryption without a v4 feature, one factorless slot
+> uses v1 and a factor or multiple slots selects v2 (see [FILE_FORMAT.md](FILE_FORMAT.md)). One draft for U0 (#39, second factor) and
 > U2 (#45, several recipients) so there is **one** format change instead of two. TPM/FIDO2 were moved to a
 > research issue (#89); their numbers stay reserved.
 
@@ -23,7 +23,7 @@
 |---|---|---|---|
 | D1 | Recipient IDs in the header | **visible** (like v1): your own slot is found immediately | hidden: trial decryption of all slots (more privacy, up to 64 KEM operations) |
 | D2 | Passphrase and recipients in one file | **allowed** (for example own slot + admin key) | separate: either passphrase or recipients |
-| D3 | When is v2 written? | **only when needed** (factor, several slots); otherwise v1 stays – older versions remain able to read | always v2 |
+| D3 | When is v2 written? | For unsigned file/directory encryption without a v4 feature: v2 with a factor or multiple slots, otherwise v1 | always v2 |
 | D4 | Factor file with too open permissions (Linux) when reading | **reject** (like SSH for key files) | warn only |
 
 ## Factor file

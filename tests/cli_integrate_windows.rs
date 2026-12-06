@@ -115,7 +115,10 @@ fn install_writes_all_verbs_and_is_idempotent() {
     let e = Env::new();
     let (code, out, err) = e.run(&["install"]);
     assert_eq!(code, 0, "{out}{err}");
-    assert!(out.contains("Mode: Windows (pqkeepw.exe"), "{out}");
+    assert!(
+        out.contains("Mode: Dialogs (pqkeepw.exe, PowerShell)"),
+        "{out}"
+    );
     for verb in VERBS {
         let cmd = e.command(verb);
         assert!(cmd.starts_with(&format!("\"{LAUNCHER}\" ")), "{cmd}");

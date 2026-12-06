@@ -1,7 +1,9 @@
-//! DE: Header beim Verschlüsseln: v1, wenn ein einzelner Zugang ohne Faktordatei genügt (ältere
-//! Versionen bleiben lesefähig), sonst v2; mit Absender immer v3 (`docs/en/reference/V3_SIGNED.md`).
-//! EN: Header when encrypting: v1 if a single slot without factor file suffices (older versions
-//! can still read it), else v2; with a sender always v3 (`docs/en/reference/V3_SIGNED.md`).
+//! DE: Ohne v4-Merkmal: v1 für unsignierte Datei-/Ordnerausgabe mit einem Zugang ohne Faktor,
+//! v2 für unsignierte Ausgabe mit Faktor oder mehreren Zugängen, v3 für sichtbare Signatur.
+//! Ströme, PAD, ANON und verborgene Absender wählen v4.
+//! EN: Without a v4 feature: v1 for unsigned file/directory output with one factorless slot,
+//! v2 for unsigned output with a factor or multiple slots, v3 for visible signing.
+//! Streams, PAD, ANON and hidden senders select v4.
 
 use super::encrypt_v2;
 use super::format::{Content, FileHeader, HeaderMode};
@@ -14,10 +16,8 @@ use crate::envelope::{KEY_ID_LEN, PublicKeyFile};
 use crate::security::StrongPassphrase;
 use crate::{Error, Result};
 
-/// DE: Kodierter Header und Strom-AAD. Schreibt v1, wenn ein einzelner Zugang ohne Faktordatei
-/// genügt (ältere Versionen bleiben lesefähig), sonst v2.
-/// EN: Encoded header and stream AAD. Writes v1 if a single slot without factor file suffices
-/// (older versions can still read it), else v2.
+/// DE: Kodierter Header und Strom-AAD nach den Formatregeln dieses Moduls.
+/// EN: Encoded header and stream AAD using this module's format rules.
 pub(super) fn build(
     content: Content,
     prefix: [u8; PREFIX_LEN],
@@ -30,8 +30,8 @@ pub(super) fn build(
     let needs_v4 =
         options.pad || options.anonymous || options.hide_sender || content == Content::Stream;
     if signer.is_some() || needs_v4 {
-        // DE: Mit Absender immer v3, Ströme immer v4 (auch bei einem einzelnen Zugang).
-        // EN: With a sender always v3, streams always v4 (even for a single slot).
+        // DE: Eine sichtbare Signatur wählt v3, sofern kein v4-Merkmal vorliegt.
+        // EN: Visible signing selects v3 unless a v4 feature is present.
         let header = v3_header(content, prefix, protection, file_key, (signer, options))?;
         return Ok((header.encode()?, header.stream_aad()?));
     }
@@ -69,7 +69,7 @@ pub(super) fn build(
     Ok((v1.encode(), v1.stream_aad()))
 }
 
-/// DE: v3-Header: jeder Schutz als Zugänge wie v2. EN: v3 header: every protection as v2 slots.
+/// DE: v3/v4-Header mit Zugängen wie v2. EN: v3/v4 header with slots as in v2.
 fn v3_header(
     content: Content,
     prefix: [u8; PREFIX_LEN],

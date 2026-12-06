@@ -73,12 +73,14 @@ impl Pending {
     }
 }
 
-/// DE: Prüft eine v1/v2-Quelle vollständig und liefert erst dann ihre Metadaten.
-/// Kein Dateischreiben, kein Temp-Spool, keine vorläufigen Ergebnisse. Nutzdaten werden
-/// gestreamt verworfen; Metadaten/Prüfstrukturen wachsen innerhalb der List-Grenzen.
-/// EN: Fully verifies one v1/v2 source before returning metadata. No file writes,
-/// temporary spool or provisional output. Payload is streamed/discarded; metadata and
-/// validation structures grow within listing caps. No constant-total-memory guarantee.
+/// DE: Prüft eine v1–v4-Quelle vollständig und liefert Archiveinträge in Archivreihenfolge.
+/// Der Bericht kann den geprüften Absender nennen. Rohe v4-Ströme liefern keine Einträge;
+/// der Bericht zählt eine Datei und die Nutzdatenlänge. Keine Dateiausgabe oder vorläufigen
+/// Ergebnisse; Nutzdaten werden gestreamt verworfen, Metadaten unterliegen den List-Grenzen.
+/// EN: Fully verifies a v1–v4 source and returns entries in archive order. The report can name
+/// the verified signer. A raw v4 stream has no entries; the report counts one file and its
+/// payload length. No file writes or provisional results; payload is streamed and discarded,
+/// and metadata is subject to listing caps.
 ///
 /// # Errors
 /// DE/EN: wie / as [`super::check`], zusätzlich / additionally

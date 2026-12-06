@@ -21,4 +21,4 @@ labels: ["type:feature"]
 
 ## Out of scope / Nicht Teil davon
 
-Definition of Done: see / siehe [`docs/en/reference/SPEC.md`](../../docs/en/reference/SPEC.md), section / Abschnitt 8.
+Definition of Done: see / siehe [`docs/en/reference/SPEC.md`](https://github.com/SpecterAoD/pqkeep/blob/main/docs/en/reference/SPEC.md#8-definition-of-done-per-step), section / Abschnitt 8.

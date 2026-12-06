@@ -1,13 +1,13 @@
-//! DE: Datei-Races (#338, PR 1): deterministische Tests über Test-Haltepunkte (nur `cfg(test)`):
-//! ein konkurrierender Prozess legt das Ziel zwischen Prüfung und Veröffentlichung an oder tauscht
-//! die Quelle zwischen Durchlauf und Öffnen gegen einen Symlink. Was heute schon hält, ist scharf;
-//! bekannte Lücken sind mit `#[ignore]` markiert und werden mit PR 2 (Veröffentlichung) bzw. PR 4
-//! (Quellen) scharf geschaltet – `cargo test -- --ignored` zeigt den heutigen Stand.
-//! EN: File races (#338, PR 1): deterministic tests via test checkpoints (`cfg(test)` only): a
-//! concurrent process creates the target between check and publication or swaps the source for a
-//! symlink between walk and open. What already holds is enforced; known gaps are marked
-//! `#[ignore]` and get enforced with PR 2 (publication) or PR 4 (sources) – `cargo test --
-//! --ignored` shows today's state.
+//! DE: Aktive deterministische Datei-Race-Tests (#338) über Haltepunkte nur für `cfg(test)`.
+//! Dateiziele und erzwungener Rückfall ohne Hardlinks werden unter Linux und Windows geprüft;
+//! Ordnerziele, Quell-Symlinks und Temporärdateitausch unter Unix, Temporärordnertausch und
+//! namenlose Ausgabe unter Linux, Umbenennen und Austausch von Temporärausgaben unter Windows.
+//! Weitere Quellprüfungen stehen in `race_source_tests.rs`.
+//! EN: Active deterministic file race tests (#338) using checkpoints only under `cfg(test)`.
+//! File targets and forced no-hard-link fallback run on Linux and Windows; directory targets,
+//! source symlinks and temporary file swaps on Unix; temporary directory swaps and unnamed
+//! output on Linux; and temporary output rename and replacement checks on Windows.
+//! See `race_source_tests.rs` for more source checks.
 #![allow(clippy::unwrap_used)]
 
 use std::io::ErrorKind;
