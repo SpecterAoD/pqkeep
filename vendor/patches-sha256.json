@@ -83,32 +83,32 @@
       "sha256": "5f033bd6003c5e16bf487e0cbd2b3373d26060c820b5d25adf6923caed9fa322"
     }
   ],
-  "serde_json-1.0.154": [
+  "serde_json-1.0.157": [
     {
-      "path": "src/de.rs",
-      "sha256": "0613734c44e2c174555786d3784484b90c4823e4f2af1eff8da79919d13a1efd"
+      "sha256": "9277ca1ab65b72bda6aef74ec61fa64e9c34aafae74ddbbc78f8360dee63d678",
+      "path": "src/de.rs"
     },
     {
-      "path": "src/error.rs",
-      "sha256": "a86d1fac8d45ac49649158f847d7e06588919a7f21d62a01679da6c91b9789a8"
+      "sha256": "ae3713bc243e334bbe0f25253f34cd0fe0232851694fb295540c3ca9aa2093e4",
+      "path": "src/error.rs"
     },
     {
-      "path": "src/protected_error.rs",
-      "sha256": "f53687c578a9d514e69e7159238838beec760318b4b7afc946313a0bb57d4828"
+      "sha256": "f53687c578a9d514e69e7159238838beec760318b4b7afc946313a0bb57d4828",
+      "path": "src/protected_error.rs"
     },
     {
-      "path": "src/read.rs",
-      "sha256": "332462f8a1153a1a84b405cf435e29204600f357efde02cea1ff3f9cc241a688"
+      "sha256": "28a763f8a12eaffbc5a24bc72be8cc014806383fd53a323aae52f3ec2705084c",
+      "path": "src/protected_slice.rs"
     },
     {
-      "path": "src/protected_slice.rs",
-      "sha256": "28a763f8a12eaffbc5a24bc72be8cc014806383fd53a323aae52f3ec2705084c"
+      "sha256": "91e45b7cfa44ae9372a3a1704649124ae7104b90743ae733fb356293e49caf62",
+      "path": "src/read.rs"
     }
   ],
   "axum-0.8.9": [
     {
       "path": "Cargo.toml",
-      "sha256": "ba5eb2921b0a0164a7a57bc7fe18a9a8593b359198d25984aca4d01fb657d9aa"
+      "sha256": "11b55ca780dd049a0ca406232d68c779f1091a1e3694d9143db8003dfe6d28fe"
     },
     {
       "path": "src/extract/mod.rs",

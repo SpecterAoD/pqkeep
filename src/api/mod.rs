@@ -19,6 +19,9 @@ mod handlers;
 mod locked_json;
 mod middleware;
 mod protected_buffer;
+#[cfg(test)]
+#[path = "rustsec_tests.rs"]
+mod rustsec_tests;
 mod secret_input;
 mod server;
 pub mod token;
