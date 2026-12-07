@@ -427,178 +427,178 @@
       "sha256": "a9406f2cf45bb2f3574371a60cab20a60733f36fee65828c4f395f1fcf31e520"
     }
   ],
-  "serde_json-1.0.154": [
+  "serde_json-1.0.157": [
     {
-      "path": ".cargo_vcs_info.json",
-      "sha256": "a9a6d9ef759ddad8ea9dcfb0940bfbe8f0ed0b632573f7c2c777b14b711b4ece"
+      "sha256": "eb2ec9a4646cb8f29a48474fdcf89a88db77934ffc8ecc137dde42c0487b337a",
+      "path": "Cargo.toml"
     },
     {
-      "path": "Cargo.toml",
-      "sha256": "548aafeb7c702b69b9de950033f10b59f70baf38592d275d8ca8cff19f7750c3"
+      "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+      "path": "LICENSE-APACHE"
     },
     {
-      "path": "LICENSE-APACHE",
-      "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+      "path": "LICENSE-MIT"
     },
     {
-      "path": "LICENSE-MIT",
-      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+      "sha256": "10cb8c14d9d29f29a031329747b352fc149a689b449ee5a8abb43712695aed72",
+      "path": "README.md"
     },
     {
-      "path": "README.md",
-      "sha256": "10cb8c14d9d29f29a031329747b352fc149a689b449ee5a8abb43712695aed72"
+      "sha256": "e87cf487b7637484c9740ff4c90be56e82dd72acadb10c8dd7d6b54e9f371c80",
+      "path": "build.rs"
     },
     {
-      "path": "build.rs",
-      "sha256": "a681e754be844c7dbef957f5d2d00b01f37c5dca160ef1055a8d8f975697a881"
+      "sha256": "5e40d198a365b523633a22a33f48d188a4416b263fd1194b41447c9c965b398f",
+      "path": "src/de.rs"
     },
     {
-      "path": "src/de.rs",
-      "sha256": "cb55666913c47d86130e7bd48a9c35081ea9a4bb0e2c45ab6429912d905629c5"
+      "sha256": "f37a72858bc1f4e815b4fe84c21b865c1f81406406f8080322817bdf1b358b9d",
+      "path": "src/error.rs"
     },
     {
-      "path": "src/error.rs",
-      "sha256": "a13add05a63adf53d89e37effa03221d897a60486cfe360a5a958c0dd2a7e90d"
+      "sha256": "60ba28f67a9acaecf8964b611efba416b13f9f2bae4befc329fdf0e037293802",
+      "path": "src/io/core.rs"
     },
     {
-      "path": "src/io/core.rs",
-      "sha256": "60ba28f67a9acaecf8964b611efba416b13f9f2bae4befc329fdf0e037293802"
+      "sha256": "fd1ed5080495cab21117f6f7d3c2c9e3687cad0c69a0cd087b08a145a9e672da",
+      "path": "src/io/mod.rs"
     },
     {
-      "path": "src/io/mod.rs",
-      "sha256": "fd1ed5080495cab21117f6f7d3c2c9e3687cad0c69a0cd087b08a145a9e672da"
+      "sha256": "f832c469cd7999d26ba9b76baa69b257a212a7edb3dfdf9b1d1bb35e8da85fa9",
+      "path": "src/iter.rs"
     },
     {
-      "path": "src/iter.rs",
-      "sha256": "f832c469cd7999d26ba9b76baa69b257a212a7edb3dfdf9b1d1bb35e8da85fa9"
+      "sha256": "54d599033e5a182a3076a0ba23a3550bf8680c99399b0313166b3c42c85b35b9",
+      "path": "src/lexical/algorithm.rs"
     },
     {
-      "path": "src/lexical/algorithm.rs",
-      "sha256": "54d599033e5a182a3076a0ba23a3550bf8680c99399b0313166b3c42c85b35b9"
+      "sha256": "26f39d52008225a6b377d7246d326940d44200e160a7b4652733e712e1a45a04",
+      "path": "src/lexical/bhcomp.rs"
     },
     {
-      "path": "src/lexical/bhcomp.rs",
-      "sha256": "26f39d52008225a6b377d7246d326940d44200e160a7b4652733e712e1a45a04"
+      "sha256": "db688e8112389998d0f91906f6857e28f9b510a8b4065ad476c8e8be2f77becf",
+      "path": "src/lexical/bignum.rs"
     },
     {
-      "path": "src/lexical/bignum.rs",
-      "sha256": "db688e8112389998d0f91906f6857e28f9b510a8b4065ad476c8e8be2f77becf"
+      "sha256": "0e127398691f8042c19cde209e7f4b0161f0f3150342430145929f711e6fdac8",
+      "path": "src/lexical/cached.rs"
     },
     {
-      "path": "src/lexical/cached.rs",
-      "sha256": "0e127398691f8042c19cde209e7f4b0161f0f3150342430145929f711e6fdac8"
+      "sha256": "0f8f74a22cb7d871322a9893bffd0255ca10bf9dffd13afb2462dd3d7f51805f",
+      "path": "src/lexical/cached_float80.rs"
     },
     {
-      "path": "src/lexical/cached_float80.rs",
-      "sha256": "0f8f74a22cb7d871322a9893bffd0255ca10bf9dffd13afb2462dd3d7f51805f"
+      "sha256": "9502805adbc3da059131d1fac0a802e17065b36cd7472606b3af24e3241d5cb8",
+      "path": "src/lexical/digit.rs"
     },
     {
-      "path": "src/lexical/digit.rs",
-      "sha256": "9502805adbc3da059131d1fac0a802e17065b36cd7472606b3af24e3241d5cb8"
+      "sha256": "3d9f6de6245533bcb101dfd718cfed61d59dc293f6768cedae28aa13ace164f5",
+      "path": "src/lexical/errors.rs"
     },
     {
-      "path": "src/lexical/errors.rs",
-      "sha256": "3d9f6de6245533bcb101dfd718cfed61d59dc293f6768cedae28aa13ace164f5"
+      "sha256": "51f19443008e8884b15c7d5d4b1f1cfbd5673a9d1da02f1af39fcf20e315f01f",
+      "path": "src/lexical/exponent.rs"
     },
     {
-      "path": "src/lexical/exponent.rs",
-      "sha256": "51f19443008e8884b15c7d5d4b1f1cfbd5673a9d1da02f1af39fcf20e315f01f"
+      "sha256": "fe356213c92a049f4bef2f58bc0e3a26866ca06b8c1d74d0f961c5b883852cad",
+      "path": "src/lexical/float.rs"
     },
     {
-      "path": "src/lexical/float.rs",
-      "sha256": "fe356213c92a049f4bef2f58bc0e3a26866ca06b8c1d74d0f961c5b883852cad"
+      "sha256": "18d697b846b44ecb61bfaaa3b881e0696f9b7bb6be582623e9d3a8a176a48d2f",
+      "path": "src/lexical/large_powers.rs"
     },
     {
-      "path": "src/lexical/large_powers.rs",
-      "sha256": "18d697b846b44ecb61bfaaa3b881e0696f9b7bb6be582623e9d3a8a176a48d2f"
+      "sha256": "c70b57a727960beec258758a4d4a1050f8eaf3b4e60027c663a2bfb0246e0153",
+      "path": "src/lexical/large_powers32.rs"
     },
     {
-      "path": "src/lexical/large_powers32.rs",
-      "sha256": "c70b57a727960beec258758a4d4a1050f8eaf3b4e60027c663a2bfb0246e0153"
+      "sha256": "e7af83ce3159b5fc4669fc5a231e767d8af21bacaece52a0a48951198965b197",
+      "path": "src/lexical/large_powers64.rs"
     },
     {
-      "path": "src/lexical/large_powers64.rs",
-      "sha256": "e7af83ce3159b5fc4669fc5a231e767d8af21bacaece52a0a48951198965b197"
+      "sha256": "75a7e4f34cb7907ecd7d5730ac3eb010a9482224fcb4290b5cfd6ad47f3a6013",
+      "path": "src/lexical/math.rs"
     },
     {
-      "path": "src/lexical/math.rs",
-      "sha256": "75a7e4f34cb7907ecd7d5730ac3eb010a9482224fcb4290b5cfd6ad47f3a6013"
+      "sha256": "ace2ccea2cd541f019a84b9eeb3b9ecd88daf6bccbe9edf0eac00b62704f47c4",
+      "path": "src/lexical/mod.rs"
     },
     {
-      "path": "src/lexical/mod.rs",
-      "sha256": "ace2ccea2cd541f019a84b9eeb3b9ecd88daf6bccbe9edf0eac00b62704f47c4"
+      "sha256": "2d06111d28616221995f7b4d4f13625b8d902884921268b0e02e544f871a5339",
+      "path": "src/lexical/num.rs"
     },
     {
-      "path": "src/lexical/num.rs",
-      "sha256": "2d06111d28616221995f7b4d4f13625b8d902884921268b0e02e544f871a5339"
+      "sha256": "c2bfac4c70a19938ced61e991f4ec606764887cf12bac1a0978b5b5318a56aac",
+      "path": "src/lexical/parse.rs"
     },
     {
-      "path": "src/lexical/parse.rs",
-      "sha256": "c2bfac4c70a19938ced61e991f4ec606764887cf12bac1a0978b5b5318a56aac"
+      "sha256": "4762af3612880b17468ff2a1bb800c8e99f08330ae439699dd53d8dc5463ad13",
+      "path": "src/lexical/rounding.rs"
     },
     {
-      "path": "src/lexical/rounding.rs",
-      "sha256": "4762af3612880b17468ff2a1bb800c8e99f08330ae439699dd53d8dc5463ad13"
+      "sha256": "bc1ed053dd63d45ac9c35302f18de9f00d94027f28af4ab749c9248439de832a",
+      "path": "src/lexical/shift.rs"
     },
     {
-      "path": "src/lexical/shift.rs",
-      "sha256": "bc1ed053dd63d45ac9c35302f18de9f00d94027f28af4ab749c9248439de832a"
+      "sha256": "73c56b7b83310c6fefa898fb94771c65bdc251c1579ab105151da43935ea02be",
+      "path": "src/lexical/small_powers.rs"
     },
     {
-      "path": "src/lexical/small_powers.rs",
-      "sha256": "73c56b7b83310c6fefa898fb94771c65bdc251c1579ab105151da43935ea02be"
+      "sha256": "87bed1dfddf867fd5a86bbb260e5e12e1a1d1586b4841c7456ead5c7611a4769",
+      "path": "src/lib.rs"
     },
     {
-      "path": "src/lib.rs",
-      "sha256": "e3c3f2864cea66bac10c78dfc312ed8e1de43d2b7410d83bdd352a1c4b339104"
+      "sha256": "94dda91c847e819a95e64d655eb066dfa44ed69712064016c3fe862c34ef92e6",
+      "path": "src/macros.rs"
     },
     {
-      "path": "src/macros.rs",
-      "sha256": "94dda91c847e819a95e64d655eb066dfa44ed69712064016c3fe862c34ef92e6"
+      "sha256": "1ba8afd6c643740462171713fd523966920bd726af37963cb8f21e76e9beb69f",
+      "path": "src/map.rs"
     },
     {
-      "path": "src/map.rs",
-      "sha256": "1ba8afd6c643740462171713fd523966920bd726af37963cb8f21e76e9beb69f"
+      "sha256": "5cf1e7e46001fd46860c906d9c353d950632af742cbb7c154049ca22d3925073",
+      "path": "src/number.rs"
     },
     {
-      "path": "src/number.rs",
-      "sha256": "1730b1c1a9b2a75f9e52b165191ca77cb3dbd82fec3b23f41f097f4f07f3410e"
+      "sha256": "9b39963118a8150bb2911abb307582451f677cd2b6958a668cf245a3c9a0e496",
+      "path": "src/raw.rs"
     },
     {
-      "path": "src/raw.rs",
-      "sha256": "0e6ae2ade492a3c5c090dfaf31f03ff4e54123a5a47b59def5f1b3dcc035a2e3"
+      "sha256": "562cc8a8ba0560d589512002e8f4f5746765d327994731e8a99c3a7b07f8cc2f",
+      "path": "src/read.rs"
     },
     {
-      "path": "src/read.rs",
-      "sha256": "523eec008a92c1be499978ee96bce7a8dc7d6ddff9a63b5ed404c19d01fb953a"
+      "sha256": "f2b8cc0b97e30c49dbc58698fa22c14a7d56ea616cdb57b067835a59af49a75f",
+      "path": "src/ser.rs"
     },
     {
-      "path": "src/ser.rs",
-      "sha256": "f2b8cc0b97e30c49dbc58698fa22c14a7d56ea616cdb57b067835a59af49a75f"
+      "sha256": "ceda1bf415aafde89caa83bf275811b70d393717d4e1038e0c61822d2da02993",
+      "path": "src/value/de.rs"
     },
     {
-      "path": "src/value/de.rs",
-      "sha256": "ceda1bf415aafde89caa83bf275811b70d393717d4e1038e0c61822d2da02993"
+      "sha256": "ae4b5f93b27e578fa40e3a8d25d0df2032fe40b680cddb15963e47cbd56db613",
+      "path": "src/value/from.rs"
     },
     {
-      "path": "src/value/from.rs",
-      "sha256": "ae4b5f93b27e578fa40e3a8d25d0df2032fe40b680cddb15963e47cbd56db613"
+      "sha256": "f1404ed12e795a5553da4bdf72835c441a5e0cc0f6e794fee875eaa887d65319",
+      "path": "src/value/index.rs"
     },
     {
-      "path": "src/value/index.rs",
-      "sha256": "f1404ed12e795a5553da4bdf72835c441a5e0cc0f6e794fee875eaa887d65319"
+      "sha256": "7d13455b3b90b837f85ecb8177c619efc77555f6e69b6a2f0518b231cfd13e29",
+      "path": "src/value/mod.rs"
     },
     {
-      "path": "src/value/mod.rs",
-      "sha256": "6331d59ea362a74b6cd3d302d08114a63a73a384ff56fef737de29edea2f8d91"
+      "sha256": "c565f7886d3bdf5dd39b8c99acca17091c251f15b3c257addf5d02f414fd0571",
+      "path": "src/value/partial_eq.rs"
     },
     {
-      "path": "src/value/partial_eq.rs",
-      "sha256": "c565f7886d3bdf5dd39b8c99acca17091c251f15b3c257addf5d02f414fd0571"
+      "sha256": "11f2b7daa1eba826d4086d5497f73729478dd7647bff77deccde5e47b0f126f2",
+      "path": "src/value/ser.rs"
     },
     {
-      "path": "src/value/ser.rs",
-      "sha256": "11f2b7daa1eba826d4086d5497f73729478dd7647bff77deccde5e47b0f126f2"
+      "sha256": "4857712a0cca6f6cca04c40878237db4afc5801386f4931b5ff08e264400cc6c",
+      "path": "tests/regression/issue1364.rs"
     }
   ],
   "axum-0.8.9": [

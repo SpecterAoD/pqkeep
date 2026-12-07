@@ -6,6 +6,17 @@ German release notes: see `docs/releases/`.
 
 ## [Unreleased]
 
+- **Security: serde_json 1.0.157** (#435): RUSTSEC-2026-0649 and RUSTSEC-2026-0650. The patched
+  `vendor/serde_json` (feature `raw_value`, enabled by `axum`) and the test-only registry copy move
+  from 1.0.154 to 1.0.157; PQKeep's patches re-applied cleanly, upstream tests pass. PQKeep itself
+  deserializes untrusted API requests into typed structures, not `Value`/`RawValue`; both advisories
+  were reproduced at library level (tests/serde_json_rustsec.rs).
+  DE: **Sicherheit: serde_json 1.0.157** (#435): RUSTSEC-2026-0649/-0650. Das gepatchte
+  `vendor/serde_json` (Feature `raw_value` über `axum`) und die Registry-Kopie nur für Tests gehen
+  von 1.0.154 auf 1.0.157; die PQKeep-Patches ließen sich sauber neu anwenden, die Upstream-Tests
+  bestehen. PQKeep selbst deserialisiert fremde API-Anfragen in typisierte Strukturen, nicht in
+  `Value`/`RawValue`; beide Meldungen sind auf Bibliotheksebene nachgestellt.
+
 - **Native path owner prerequisite** (#147): add a fallible, prelocked ConfidentialPath
   owner with lossless native encoding and redacted Debug. Existing production path
   consumers remain unchanged; this does not close R7/R8.
