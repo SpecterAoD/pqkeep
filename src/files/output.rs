@@ -59,9 +59,11 @@ fn ensure_bindable_parent(target: &Path) -> Result<()> {
             .parent()
             .filter(|p| !p.as_os_str().is_empty())
             .unwrap_or(Path::new("."));
+        // DE: O_PATH: kein Leserecht nötig (z. B. 0300), nur die Identität (#434-Review).
+        // EN: O_PATH: no read permission needed (e.g. 0300), only the identity (#434 review).
         let parent = fs::OpenOptions::new()
             .read(true)
-            .custom_flags(libc::O_DIRECTORY | libc::O_CLOEXEC)
+            .custom_flags(libc::O_PATH | libc::O_DIRECTORY | libc::O_CLOEXEC)
             .open(dir)?;
         if crate::fs_identity::handle_path(&parent).is_none() {
             crate::fs_policy::ensure_unshared_parent(target)?;

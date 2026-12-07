@@ -99,3 +99,17 @@ fn race_338_emptiness_is_read_from_the_opened_directory() {
     fs::rename(root.path().join("moved"), &name).unwrap();
     assert!(super::output_guard::is_empty(&empty).unwrap());
 }
+
+#[test]
+fn race_338_directory_output_into_write_only_parent_still_works() {
+    // DE: 0300 (schreiben, durchsuchen, nicht lesen) ging vor #434 – die neue Prüfung darf das nicht
+    //     brechen (#434-Review). EN: 0300 worked before #434 – the new probe must not break it.
+    let root = tempfile::tempdir().unwrap();
+    let parent = root.path().join("dropbox");
+    fs::create_dir(&parent).unwrap();
+    fs::set_permissions(&parent, fs::Permissions::from_mode(0o300)).unwrap();
+    let result = super::output::TempOutput::dir(&parent.join("out")).and_then(|o| o.publish());
+    fs::set_permissions(&parent, fs::Permissions::from_mode(0o700)).unwrap();
+    result.unwrap();
+    assert!(parent.join("out").is_dir());
+}
