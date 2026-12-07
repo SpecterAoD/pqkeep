@@ -6,6 +6,17 @@ German release notes: see `docs/releases/`.
 
 ## [Unreleased]
 
+- **File races, part 1** (#338): fixes the three races confirmed in the overall review. On
+  Linux, key files, factor files and the named file fallback are no longer staged, and key files
+  are no longer replaced, in directories writable by other accounts (refused with a clear message
+  before anything is written; own directories with umask 0002 stay usable). Folder decryption
+  never adopts or empties a substituted directory; Windows cleans up via handles.
+  DE: **Datei-Races, Teil 1** (#338): behebt die drei in der Gesamtprüfung bestätigten Rennen.
+  Unter Linux keine benannten Zwischendateien und kein Ersetzen von Schlüsseldateien mehr in
+  Ordnern, die andere Konten beschreiben können (klare Meldung, nichts geschrieben; eigene
+  Ordner bei umask 0002 bleiben nutzbar). Ordner-Entschlüsselung übernimmt oder leert nie einen
+  untergeschobenen Ordner; Windows räumt über Handles auf.
+
 - **Security: serde_json 1.0.157** (#435): RUSTSEC-2026-0649 and RUSTSEC-2026-0650. The patched
   `vendor/serde_json` (feature `raw_value`, enabled by `axum`) and the test-only registry copy move
   from 1.0.154 to 1.0.157; PQKeep's patches re-applied cleanly, upstream tests pass. PQKeep itself

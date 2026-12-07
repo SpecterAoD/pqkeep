@@ -6472,6 +6472,114 @@
           "ref": "#404"
         }
       ]
+    },
+    {
+      "id": "QA1-CLAIM-002",
+      "kind": "claim",
+      "category": "File I/O",
+      "component_paths": [
+        "src/fs_policy.rs",
+        "src/envelope/io.rs",
+        "src/crypto/factor.rs",
+        "src/files/output.rs",
+        "src/files/output_guard.rs",
+        "platform/pqkeep-platform/src/own_group_linux.rs"
+      ],
+      "scenario": {
+        "de": "Schlüssel-/Faktordatei in einem fremd beschreibbaren Ordner anlegen oder ersetzen; beim Entschlüsseln eines Ordners einen fremden Ordner mit Inhalt unter den Temporärnamen schieben.",
+        "en": "Create or replace a key/factor file in a foreign-writable directory; substitute a foreign directory with content under the temporary name while decrypting a folder."
+      },
+      "expected_behavior": {
+        "de": "Linux: Anlegen/Ersetzen wird vor jeder Änderung mit `shared_directory` abgelehnt; der untergeschobene Ordner wird nicht übernommen und behält seinen Inhalt. Eigene Ordner mit privater Gruppe (umask 0002) und Sticky-Ordner von root bleiben nutzbar.",
+        "en": "Linux: creating/replacing is refused with `shared_directory` before any change; the substituted directory is not adopted and keeps its content. Own directories with a private group (umask 0002) and root's sticky directories stay usable."
+      },
+      "boundary": {
+        "de": "Angreifer ist ein anderes Konto; Prozesse des eigenen Kontos und root sind außerhalb des Bedrohungsmodells. Andere Konten mit derselben primären Gruppe werden nicht erkannt. Windows-Aufräumen über Handles ist separat getestet.",
+        "en": "The attacker is another account; processes of our own account and root are out of scope. Other accounts sharing the primary group are not detected. Windows cleanup via handles is tested separately."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Tests laufen als normales Konto in temporären Ordnern mit gesetzten Rechten.",
+        "en": "Tests run as a regular account in temporary directories with set modes."
+      },
+      "test_refs": [
+        {
+          "kind": "rust-unit",
+          "path": "src/envelope/io_race_338_tests.rs",
+          "symbol": "race_338_new_key_in_world_writable_directory_is_refused_without_trace",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "src/envelope/io_race_338_tests.rs",
+          "symbol": "race_338_replacing_a_key_in_world_writable_directory_is_refused",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "src/files/race_338_tests.rs",
+          "symbol": "race_338_substituted_temp_dir_keeps_its_content",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "src/files/race_338_tests.rs",
+          "symbol": "race_338_factor_in_world_writable_directory_is_refused",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P1",
+      "issues": [
+        338
+      ],
+      "v2_ids": [],
+      "evidence_refs": [],
+      "gap": {
+        "de": "Kein Mutationsergebnis (SPEC 8a Regel 7); daher unbelegt.",
+        "en": "No mutation result (SPEC section 8a rule 7); therefore unverified."
+      },
+      "next_evidence": {
+        "de": "Mutationslauf aus #413 für `fs_policy.rs` und die Aufräumwege.",
+        "en": "Mutation run from #413 for `fs_policy.rs` and the cleanup paths."
+      },
+      "retired": false,
+      "replacement": null,
+      "can_fail_evidence": [
+        {
+          "type": "negative-control",
+          "ref": "src/envelope/io_race_338_tests.rs, src/files/race_338_tests.rs",
+          "run": "#338 PR 1: the four tests fail on main d62ffa1 and pass with the change"
+        }
+      ],
+      "claim_sources": [
+        {
+          "type": "doc",
+          "ref": "docs/en/security/FILE_IO_RACES.md:40"
+        },
+        {
+          "type": "issue",
+          "ref": "#338"
+        }
+      ]
     }
   ]
 }

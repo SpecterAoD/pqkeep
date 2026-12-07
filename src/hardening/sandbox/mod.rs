@@ -120,6 +120,8 @@ impl SandboxReport {
 /// cannot be created or seccomp fails on a supported architecture.
 #[cfg(target_os = "linux")]
 pub fn apply(profile: &Profile) -> Result<SandboxReport> {
+    // DE: Gruppen sind danach nicht mehr lesbar (#338). EN: Groups are unreadable afterwards (#338).
+    crate::fs_policy::prime();
     let landlock = landlock::restrict(profile).map_err(|()| Error::Sandbox)?;
     let seccomp = seccomp::install(profile).map_err(|()| Error::Sandbox)?;
     Ok(SandboxReport { landlock, seccomp })

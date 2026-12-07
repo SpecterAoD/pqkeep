@@ -33,12 +33,17 @@ pub(crate) struct TempOutput {
     guard: Option<Guard>,
 }
 
-/// DE: Temporärdatei: unter Linux namenlos, sonst benannt (#338). EN: Unnamed on Linux, else named.
+/// DE: Temporärdatei: unter Linux namenlos, sonst benannt (#338); benannt unter Linux nur in nicht
+/// fremd beschreibbaren Ordnern, weil Veröffentlichen und Aufräumen dann über den Namen laufen.
+/// EN: Unnamed on Linux, else named (#338); named on Linux only in directories that are not
+/// foreign-writable, because publishing and cleanup then work by name.
 fn new_file(temp: &Path) -> Result<OutputFile> {
-    match open_unnamed(temp)? {
-        Some(file) => Ok(file),
-        None => Ok(open_new(temp)?),
+    if let Some(file) = open_unnamed(temp)? {
+        return Ok(file);
     }
+    #[cfg(target_os = "linux")]
+    crate::fs_policy::ensure_unshared_parent(temp)?;
+    Ok(open_new(temp)?)
 }
 
 fn ensure_absent(target: &Path) -> Result<()> {

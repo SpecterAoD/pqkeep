@@ -16,6 +16,7 @@ pub mod envelope;
 pub mod error;
 pub mod files;
 mod fs_identity;
+pub(crate) mod fs_policy;
 mod fsutil;
 pub mod hardening;
 pub mod security;
