@@ -50,6 +50,7 @@ fn new_file(temp: &Path) -> Result<OutputFile> {
 /// dann nur in nicht fremd beschreibbaren Ordnern (#338). EN: Linux: without `/proc/self/fd`, writing
 /// and cleanup of a temporary directory work by name – then only in directories that are not
 /// foreign-writable (#338).
+#[cfg_attr(not(target_os = "linux"), allow(clippy::unnecessary_wraps))] // DE/EN: gleiche Signatur / same signature
 fn ensure_bindable_parent(target: &Path) -> Result<()> {
     #[cfg(target_os = "linux")]
     {
