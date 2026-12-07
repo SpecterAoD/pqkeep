@@ -108,7 +108,8 @@ fn race_338_directory_output_into_write_only_parent_still_works() {
     let parent = root.path().join("dropbox");
     fs::create_dir(&parent).unwrap();
     fs::set_permissions(&parent, fs::Permissions::from_mode(0o300)).unwrap();
-    let result = super::output::TempOutput::dir(&parent.join("out")).and_then(|o| o.publish());
+    let result = super::output::TempOutput::dir(&parent.join("out"))
+        .and_then(super::output::TempOutput::publish);
     fs::set_permissions(&parent, fs::Permissions::from_mode(0o700)).unwrap();
     result.unwrap();
     assert!(parent.join("out").is_dir());
