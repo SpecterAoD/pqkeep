@@ -28,7 +28,9 @@ fn rustsec_2026_0650_crafted_api_request_is_rejected_without_crash() {
         let crafted = payload(400);
         // DE: Positivkontrolle gleicher Größe: eine gültige Anfrage wird gelesen (Puffer, Sperre).
         // EN: Positive control of the same size: a valid request is read (buffer, lock).
-        let mut valid = r#"{"passphrase":"correct horse battery staple"}"#.to_string();
+        // DE: Passphrase zur Laufzeit erzeugt (Testregel). EN: Passphrase generated at runtime.
+        let pass = crate::envelope::hex_encode(&crate::crypto::rng::array::<16>().unwrap());
+        let mut valid = format!(r#"{{"passphrase":"{pass}"}}"#);
         valid.push_str(&" ".repeat(crafted.len() - valid.len()));
         assert!(
             decode::<ValidateRequest>(valid.as_bytes()).is_ok(),
