@@ -41,10 +41,11 @@ Test-Haltepunkte (nur `cfg(test)`, kein produktiver Hook) deterministisch nach; 
 **Behoben mit #338 PR 1:** die drei in der Gesamtprüfung (#405) bestätigten Rennen. Unter Linux
 werden benannte Zwischendateien (Schlüssel-, Faktordateien, Datei-Rückfall ohne `O_TMPFILE`) und
 das Ersetzen einer vorhandenen Schlüsseldatei mit „Zielordner für andere Konten beschreibbar“
-abgelehnt, bevor etwas angelegt wird, wenn der Zielordner fremd beschreibbar ist: Eigentümer ist
+abgelehnt, bevor die betroffene Datei angelegt oder ersetzt wird (ein Rekey an Ort und Stelle kann
+seine Sicherung schon geschrieben haben), wenn der Zielordner fremd beschreibbar ist: Eigentümer ist
 ein anderes Konto (nicht root), oder – ohne Sticky-Bit – „andere“, eine andere als die eigene
 private Gruppe oder eine Zugriffs-ACL mit Schreibmaske erlauben das Schreiben (eigene
-`0775`-Ordner bei umask 0002 bleiben nutzbar). Grenze: Ein anderes Konto mit derselben primären
+`0775`-Ordner bei umask 0002 ohne solche ACL bleiben nutzbar). Grenze: Ein anderes Konto mit derselben primären
 Gruppe (gleiche GID) wird nicht erkannt – in diesem Fall keine gruppenschreibbaren Ordner
 verwenden. Ein
 Temporärordner beim Entschlüsseln eines Ordners wird nur übernommen, wenn er leer ist; aufgeräumt wird über den eigenen Deskriptor (nur ohne `/proc/self/fd` über den Namen, siehe Teil 2), danach wird er nur entfernt, wenn er leer ist. Unter Windows

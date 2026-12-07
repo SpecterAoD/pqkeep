@@ -39,10 +39,11 @@ rights nor junctions), publication/overwrite go via the handle and identity is
 volume + file index. Since PR 4 sources are protected too on Linux and Windows (identity recorded during the walk, directories listed via their handle, files opened without following and checked for identity and size); no race test is ignored any more.
 **Fixed by #338 PR 1:** the three races confirmed in the overall review (#405). On Linux, named
 staging files (key files, factor files, the file fallback without `O_TMPFILE`) and replacing an
-existing key file are refused with "target directory writable by other accounts" before anything
-is created, if the target directory is foreign-writable: owned by another account (not root), or –
+existing key file are refused with "target directory writable by other accounts" before the
+affected file is staged or replaced (an in-place rekey may already have written its backup), if the target directory is foreign-writable: owned by another account (not root), or –
 without the sticky bit – writable by others, by a group other than the user's own private group, or
-with an access ACL whose mask grants write (so own `0775` directories with umask 0002 stay usable).
+with an access ACL whose mask grants write (so own `0775` directories with umask 0002 and without
+such an ACL stay usable).
 Limit: another account that shares the user's primary group (same GID) is not detected – do not
 rely on group-writable directories in that setup. A temporary directory for decrypting a
 folder is only adopted if it is empty, and cleanup empties it via its own descriptor (by name only

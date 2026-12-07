@@ -16,8 +16,8 @@ German release notes: see `docs/releases/`.
   private group (umask 0002) without a write-mask ACL stay usable. On Linux, folder decryption
   never adopts a substituted directory that has content and empties its temporary directory via
   its own descriptor (by name only if `/proc/self/fd` is unavailable); Windows cleans up via
-  handles. The CLI sandbox now also allows reading extended
-  attributes (`getxattr`) to detect ACLs.
+  handles. The CLI sandbox now also allows `fgetxattr` (extended
+  attributes of already opened files only) to detect ACLs.
   DE: **Datei-Races, Teil 1** (#338): behebt die drei in der Gesamtprüfung bestätigten Rennen.
   Unter Linux keine benannten Zwischendateien und kein Ersetzen von Schlüsseldateien mehr in
   Ordnern, in denen andere Konten Einträge umbenennen oder ersetzen können (fremder Eigentümer,
@@ -28,7 +28,8 @@ German release notes: see `docs/releases/`.
   bleiben nutzbar. Unter Linux übernimmt die Ordner-Entschlüsselung nie einen untergeschobenen
   Ordner mit Inhalt und leert ihren Temporärordner über den eigenen Deskriptor (nur ohne
   `/proc/self/fd` über den Namen); Windows räumt über Handles auf. Die
-  CLI-Sandbox erlaubt zusätzlich das Lesen erweiterter Attribute (`getxattr`) zur ACL-Erkennung.
+  CLI-Sandbox erlaubt zusätzlich `fgetxattr` (erweiterte Attribute nur geöffneter Dateien) zur
+  ACL-Erkennung.
 
 - **Security: serde_json 1.0.157** (#435): RUSTSEC-2026-0649 and RUSTSEC-2026-0650. The patched
   `vendor/serde_json` (feature `raw_value`, enabled by `axum`) and the test-only registry copy move

@@ -131,9 +131,11 @@ const CLI: &[i64] = &[
     libc::SYS_getcwd,
     libc::SYS_geteuid,
     libc::SYS_ppoll,
-    // DE: Nur lesend: Hat ein Zielordner eine Zugriffs-ACL (#338, `fs_policy`)? Keine Dateiinhalte.
-    // EN: Read-only: does a target directory have an access ACL (#338, `fs_policy`)? No file content.
-    libc::SYS_getxattr,
+    // DE: Nur lesend und nur auf geöffneten Deskriptoren (also nur, was Landlock öffnen lässt): Hat
+    //     ein Zielordner eine Zugriffs-ACL (#338, `fs_policy`)? Keine Dateiinhalte.
+    // EN: Read-only and only on opened descriptors (so only what Landlock lets us open): does a
+    //     target directory have an access ACL (#338, `fs_policy`)? No file content.
+    libc::SYS_fgetxattr,
 ];
 
 /// DE: Nur `x86_64` (`aarch64` kennt diese Aufrufe nicht). EN: `x86_64` only (absent on `aarch64`).

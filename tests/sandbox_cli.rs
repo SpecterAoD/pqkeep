@@ -57,6 +57,18 @@ fn run_probe(probe: &str, root: &Path) -> &'static str {
         }
         "write_outside" => ok_or_err(&std::fs::write(root.join("aussen.txt"), b"x")),
         "symlink_target" => ok_or_err(&std::os::unix::fs::symlink("/etc", ziel.join("s"))),
+        "xattr_target" => ok_or_err(
+            &std::fs::File::open(&ziel)
+                .and_then(|f| Ok(rustix::fs::fgetxattr_query(&f, "user.pqkeep")?)),
+        ),
+        "xattr_other_path" => ok_or_err(&rustix::fs::getxattr_query(
+            root.join("fremd.txt"),
+            "user.pqkeep",
+        )),
+        "xattr_other_fd" => ok_or_err(
+            &std::fs::File::open(root.join("fremd.txt"))
+                .and_then(|f| Ok(rustix::fs::fgetxattr_query(&f, "user.pqkeep")?)),
+        ),
         "tcp_connect" => ok_or_err(&std::net::TcpStream::connect("127.0.0.1:9")),
         "exec" => {
             let _err = Command::new("/bin/true").exec();
@@ -71,6 +83,10 @@ fn probe(name: &str) -> (Output, PathBuf, tempfile::TempDir) {
     std::fs::write(dir.path().join("quelle.txt"), b"quelle").unwrap();
     std::fs::write(dir.path().join("fremd.txt"), b"geheim").unwrap();
     std::fs::create_dir(dir.path().join("ziel")).unwrap();
+    for path in [dir.path().join("fremd.txt"), dir.path().join("ziel")] {
+        rustix::fs::setxattr(&path, "user.pqkeep", b"x", rustix::fs::XattrFlags::empty())
+            .expect("file system for tests must support user xattrs");
+    }
     let out = Command::new(std::env::current_exe().unwrap())
         .args([
             "--exact",
@@ -171,4 +187,23 @@ fn zz_missing_entry() {
     let r = sandbox::apply(&Profile::Cli(access));
     println!("MISSING={}", if r.is_ok() { "ok" } else { "err" });
     std::process::exit(0);
+}
+
+/// DE: #338: Erweiterte Attribute nur von Ordnern, die die Sandbox öffnen lässt – nicht von Dateien
+/// außerhalb der Freigaben, weder über den Pfad noch über das Öffnen.
+/// EN: #338: extended attributes only of directories the sandbox lets us open – not of files
+/// outside the permitted paths, neither by path nor by opening.
+#[test]
+fn extended_attributes_only_inside_permitted_paths() {
+    let (out, _, _dir) = probe("xattr_target");
+    assert!(
+        result(&out).contains("RESULT=ok"),
+        "xattr_target: {}",
+        result(&out)
+    );
+    for name in ["xattr_other_path", "xattr_other_fd"] {
+        let (out, _, _dir) = probe(name);
+        let denied = result(&out).contains("RESULT=err") || out.status.signal() == Some(SIGSYS);
+        assert!(denied, "{name}: {} {:?}", result(&out), out.status);
+    }
 }

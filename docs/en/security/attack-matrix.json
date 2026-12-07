@@ -6491,12 +6491,12 @@
         "en": "Create or replace a key/factor file in a foreign-writable directory; substitute a foreign directory with content under the temporary name while decrypting a folder."
       },
       "expected_behavior": {
-        "de": "Linux: Anlegen/Ersetzen wird vor jeder Änderung mit `shared_directory` abgelehnt; der untergeschobene Ordner wird nicht übernommen und behält seinen Inhalt. Eine Zugriffs-ACL mit Schreibmaske zählt als fremd beschreibbar. Eigene Ordner mit privater Gruppe (umask 0002) und Sticky-Ordner von root bleiben nutzbar.",
-        "en": "Linux: creating/replacing is refused with `shared_directory` before any change; the substituted directory is not adopted and keeps its content. An access ACL whose mask grants write counts as foreign-writable. Own directories with a private group (umask 0002) and root's sticky directories stay usable."
+        "de": "Linux: Anlegen/Ersetzen wird bevor die betroffene Datei angelegt oder ersetzt wird (ein Rekey an Ort und Stelle kann seine Sicherung schon geschrieben haben) mit `shared_directory` abgelehnt; der untergeschobene Ordner wird nicht übernommen und behält seinen Inhalt. Eine Zugriffs-ACL mit Schreibmaske zählt als fremd beschreibbar. Eigene Ordner mit privater Gruppe (umask 0002) ohne ACL mit Schreibmaske und Sticky-Ordner von root bleiben nutzbar.",
+        "en": "Linux: creating/replacing is refused with `shared_directory` before the affected file is staged or replaced (an in-place rekey may already have written its backup); the substituted directory is not adopted and keeps its content. An access ACL whose mask grants write counts as foreign-writable. Own directories with a private group (umask 0002) without a write-mask ACL and root's sticky directories stay usable."
       },
       "boundary": {
-        "de": "Angreifer ist ein anderes Konto; Prozesse des eigenen Kontos und root sind außerhalb des Bedrohungsmodells. Andere Konten mit derselben primären Gruppe (gleiche GID) werden nicht erkannt. Die CLI-Seccomp-Liste erlaubt `getxattr` (nur Metadaten). Windows-Aufräumen über Handles ist separat getestet.",
-        "en": "The attacker is another account; processes of our own account and root are out of scope. Other accounts sharing the primary group (same GID) are not detected. The CLI seccomp list allows `getxattr` (metadata only). Windows cleanup via handles is tested separately."
+        "de": "Angreifer ist ein anderes Konto; Prozesse des eigenen Kontos und root sind außerhalb des Bedrohungsmodells. Andere Konten mit derselben primären Gruppe (gleiche GID) werden nicht erkannt. Die CLI-Seccomp-Liste erlaubt `fgetxattr` (nur Metadaten geöffneter Dateien). Windows-Aufräumen über Handles ist separat getestet.",
+        "en": "The attacker is another account; processes of our own account and root are out of scope. Other accounts sharing the primary group (same GID) are not detected. The CLI seccomp list allows `fgetxattr` (metadata of opened files only). Windows cleanup via handles is tested separately."
       },
       "implementation_state": "implemented",
       "coverage_status": "partial",
@@ -6552,6 +6552,12 @@
           "kind": "rust-unit",
           "path": "src/envelope/io_race_338_tests.rs",
           "symbol": "race_338_acl_is_detected_regardless_of_the_runner_group",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "tests/sandbox_cli.rs",
+          "symbol": "extended_attributes_only_inside_permitted_paths",
           "stage": "existing"
         }
       ],

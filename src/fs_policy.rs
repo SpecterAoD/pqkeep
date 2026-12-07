@@ -108,9 +108,15 @@ pub(crate) fn facts_of(dir: &Path) -> std::io::Result<DirFacts> {
 
 /// DE: Linux: hat der Ordner eine Zugriffs-ACL? Unklare Fehler zählen als „ja“ (lehnt eher ab).
 /// EN: Linux: does the directory have an access ACL? Unclear errors count as "yes" (fail closed).
+/// DE: Über einen geöffneten Deskriptor (`fgetxattr`): Die Sandbox erlaubt nur das und damit nur
+/// Ordner, die Landlock öffnen lässt. EN: Via an opened descriptor (`fgetxattr`): the sandbox only
+/// allows that, and thus only directories that Landlock lets us open.
 #[cfg(target_os = "linux")]
 fn has_access_acl(dir: &Path) -> bool {
-    match rustix::fs::getxattr_query(dir, "system.posix_acl_access") {
+    let Ok(handle) = std::fs::File::open(dir) else {
+        return true;
+    };
+    match rustix::fs::fgetxattr_query(&handle, "system.posix_acl_access") {
         Ok(len) => len > 0,
         Err(rustix::io::Errno::NODATA | rustix::io::Errno::NOTSUP) => false,
         Err(_) => true,

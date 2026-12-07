@@ -17,7 +17,7 @@ two kernel mechanisms (SPEC step 5a):
 
 | Use | Files (Landlock) | System calls (seccomp) |
 |---|---|---|
-| `generate` | target directory of `--out` (create, write, rename, remove) | file calls (incl. reading a directory's access ACL, #338), threads; no network |
+| `generate` | target directory of `--out` (create, write, rename, remove) | file calls (incl. reading a directory's access ACL via an opened handle, #338), threads; no network |
 | `export` | read the key file, target directory | as above |
 | `inspect` | read the file shown | as above |
 | `encrypt` / `decrypt` | read the source (file or directory recursively), read `--key` or each `--to` file, target directory | as above |
@@ -67,9 +67,9 @@ report the problem then (distribution, kernel, `pqkeep --verbose`).
 - **Old kernel without Landlock:** a warning, seccomp stays active. Partial support (for example kernel
   6.8: files and TCP yes, signal scope no) shows up as `landlock=partial`.
 - **Seccomp only on `x86_64` and `aarch64`** (a limit of seccompiler); otherwise a warning.
-- **Extended attributes:** the CLI may read extended attributes (`getxattr`, needed to detect ACLs,
-  #338). Landlock does not restrict this, so code running inside PQKeep could read a known extended
-  attribute (not file content) of an otherwise reachable file outside the listed paths.
+- **Extended attributes:** the CLI may read extended attributes only of opened files (`fgetxattr`,
+  needed to detect ACLs, #338) – and Landlock only lets it open the listed paths. Path-based
+  `getxattr` stays forbidden (test `extended_attributes_only_inside_permitted_paths`).
 - The target directory is writable as a whole (see above).
 - Behind a reverse proxy the API stays restricted to its socket; the proxy itself is not part of the
   sandbox.
