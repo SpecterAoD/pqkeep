@@ -8,7 +8,12 @@ const ME: Me = Me {
 };
 
 fn dir(owner: u32, group: u32, mode: u32) -> DirFacts {
-    DirFacts { owner, group, mode }
+    DirFacts {
+        owner,
+        group,
+        mode,
+        acl: false,
+    }
 }
 
 #[test]
@@ -46,4 +51,18 @@ fn directories_of_other_accounts_are_foreign_writable() {
     // DE: Der Eigentümer kann Einträge umbenennen, auch mit Sticky-Bit. EN: The owner can rename entries.
     assert!(foreign_writable(dir(1001, 1001, 0o1777), ME));
     assert!(foreign_writable(dir(1001, 1001, 0o755), ME));
+}
+
+#[test]
+fn an_access_acl_removes_the_private_group_exception() {
+    let with_acl = DirFacts {
+        acl: true,
+        ..dir(1000, 1000, 0o775)
+    };
+    assert!(foreign_writable(with_acl, ME));
+    let read_only_mask = DirFacts {
+        acl: true,
+        ..dir(1000, 1000, 0o755)
+    };
+    assert!(!foreign_writable(read_only_mask, ME));
 }

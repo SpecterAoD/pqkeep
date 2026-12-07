@@ -42,8 +42,9 @@ Test-Haltepunkte (nur `cfg(test)`, kein produktiver Hook) deterministisch nach; 
 werden benannte Zwischendateien (Schlüssel-, Faktordateien, Datei-Rückfall ohne `O_TMPFILE`) und
 das Ersetzen einer vorhandenen Schlüsseldatei mit „Zielordner für andere Konten beschreibbar“
 abgelehnt, bevor etwas angelegt wird, wenn der Zielordner fremd beschreibbar ist: Eigentümer ist
-ein anderes Konto (nicht root), oder – ohne Sticky-Bit – „andere“ oder eine andere als die eigene
-private Gruppe dürfen schreiben (eigene `0775`-Ordner bei umask 0002 bleiben nutzbar). Ein
+ein anderes Konto (nicht root), oder – ohne Sticky-Bit – „andere“, eine andere als die eigene
+private Gruppe oder eine Zugriffs-ACL mit Schreibmaske erlauben das Schreiben (eigene
+`0775`-Ordner bei umask 0002 bleiben nutzbar). Ein
 Temporärordner beim Entschlüsseln eines Ordners wird nur übernommen, wenn er leer ist; aufgeräumt
 wird nur über den eigenen Deskriptor, danach wird er nur entfernt, wenn er leer ist. Unter Windows
 löscht das Aufräumen nach einem Fehler die Zwischendatei über ihr Handle, ein Temporärordner wird

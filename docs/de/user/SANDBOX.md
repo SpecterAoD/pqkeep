@@ -18,7 +18,7 @@ Netz senden. Umgesetzt mit zwei Kernel-Mechanismen (SPEC Schritt 5a):
 
 | Einsatz | Dateien (Landlock) | Systemaufrufe (Seccomp) |
 |---|---|---|
-| `generate` | Zielordner von `--out` (anlegen, schreiben, umbenennen, entfernen) | Dateiaufrufe, Threads; kein Netzwerk |
+| `generate` | Zielordner von `--out` (anlegen, schreiben, umbenennen, entfernen) | Dateiaufrufe (auch Lesen der Zugriffs-ACL eines Ordners, #338), Threads; kein Netzwerk |
 | `export` | Schlüsseldatei lesen, Zielordner | wie oben |
 | `inspect` | die angezeigte Datei lesen | wie oben |
 | `encrypt` / `decrypt` | Quelle lesen (Datei oder Ordner rekursiv), `--key` bzw. jede `--to`-Datei lesen, Zielordner | wie oben |

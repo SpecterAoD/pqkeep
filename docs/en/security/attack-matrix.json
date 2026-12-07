@@ -6483,15 +6483,16 @@
         "src/crypto/factor.rs",
         "src/files/output.rs",
         "src/files/output_guard.rs",
-        "platform/pqkeep-platform/src/own_group_linux.rs"
+        "platform/pqkeep-platform/src/own_group_linux.rs",
+        "src/hardening/sandbox/syscalls.rs"
       ],
       "scenario": {
         "de": "Schlüssel-/Faktordatei in einem fremd beschreibbaren Ordner anlegen oder ersetzen; beim Entschlüsseln eines Ordners einen fremden Ordner mit Inhalt unter den Temporärnamen schieben.",
         "en": "Create or replace a key/factor file in a foreign-writable directory; substitute a foreign directory with content under the temporary name while decrypting a folder."
       },
       "expected_behavior": {
-        "de": "Linux: Anlegen/Ersetzen wird vor jeder Änderung mit `shared_directory` abgelehnt; der untergeschobene Ordner wird nicht übernommen und behält seinen Inhalt. Eigene Ordner mit privater Gruppe (umask 0002) und Sticky-Ordner von root bleiben nutzbar.",
-        "en": "Linux: creating/replacing is refused with `shared_directory` before any change; the substituted directory is not adopted and keeps its content. Own directories with a private group (umask 0002) and root's sticky directories stay usable."
+        "de": "Linux: Anlegen/Ersetzen wird vor jeder Änderung mit `shared_directory` abgelehnt; der untergeschobene Ordner wird nicht übernommen und behält seinen Inhalt. Eine Zugriffs-ACL mit Schreibmaske zählt als fremd beschreibbar. Eigene Ordner mit privater Gruppe (umask 0002) und Sticky-Ordner von root bleiben nutzbar.",
+        "en": "Linux: creating/replacing is refused with `shared_directory` before any change; the substituted directory is not adopted and keeps its content. An access ACL whose mask grants write counts as foreign-writable. Own directories with a private group (umask 0002) and root's sticky directories stay usable."
       },
       "boundary": {
         "de": "Angreifer ist ein anderes Konto; Prozesse des eigenen Kontos und root sind außerhalb des Bedrohungsmodells. Andere Konten mit derselben primären Gruppe werden nicht erkannt. Windows-Aufräumen über Handles ist separat getestet.",
@@ -6534,6 +6535,18 @@
           "path": "src/files/race_338_tests.rs",
           "symbol": "race_338_factor_in_world_writable_directory_is_refused",
           "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "src/envelope/io_race_338_tests.rs",
+          "symbol": "race_338_acl_write_for_another_account_is_foreign_writable",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "tests/cli_shared_dir.rs",
+          "symbol": "generate_in_world_writable_directory_is_refused_with_message",
+          "stage": "existing"
         }
       ],
       "ci_refs": [
@@ -6568,6 +6581,11 @@
           "type": "negative-control",
           "ref": "src/envelope/io_race_338_tests.rs, src/files/race_338_tests.rs",
           "run": "#338 PR 1: the four tests fail on main d62ffa1 and pass with the change"
+        },
+        {
+          "type": "negative-control",
+          "ref": "src/envelope/io_race_338_tests.rs::race_338_acl_write_for_another_account_is_foreign_writable",
+          "run": "#338 PR 1: fails on bd37ce3 (before the ACL check), passes after"
         }
       ],
       "claim_sources": [

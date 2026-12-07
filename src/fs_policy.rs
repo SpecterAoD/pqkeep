@@ -15,8 +15,8 @@ use crate::Result;
 /// NSS; `getegid` verbietet der Seccomp-Filter).
 /// EN: Determines facts that are unavailable once the sandbox runs (groups via NSS; the seccomp
 /// filter forbids `getegid`).
+#[cfg(target_os = "linux")]
 pub(crate) fn prime() {
-    #[cfg(target_os = "linux")]
     let _ = me();
 }
 
@@ -38,6 +38,9 @@ pub(crate) struct DirFacts {
     pub owner: u32,
     pub group: u32,
     pub mode: u32,
+    /// DE: Erweiterte Zugriffs-ACL vorhanden (die Gruppenbits zeigen dann nur die Maske).
+    /// EN: Extended access ACL present (the group bits then only show the mask).
+    pub acl: bool,
 }
 
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
@@ -60,7 +63,10 @@ pub(crate) fn foreign_writable(dir: DirFacts, me: Me) -> bool {
     let trusted_owner = dir.owner == me.uid || dir.owner == 0;
     let sticky = dir.mode & 0o1000 != 0;
     let others = dir.mode & 0o002 != 0;
-    let group = dir.mode & 0o020 != 0 && !(dir.group == me.gid && me.group_private);
+    // DE: Mit ACL kann die Maske benannten Konten Schreibrecht geben → keine Ausnahme für die
+    //     private Gruppe. EN: With an ACL the mask may grant named accounts write access → no
+    //     private-group exception.
+    let group = dir.mode & 0o020 != 0 && !(dir.group == me.gid && me.group_private && !dir.acl);
     !trusted_owner || (!sticky && (others || group))
 }
 
@@ -68,6 +74,7 @@ pub(crate) fn foreign_writable(dir: DirFacts, me: Me) -> bool {
 /// [`crate::Error::InvalidInput`] (`shared_directory`). Andere Systeme: immer erlaubt.
 /// EN: Linux: the directory of `path` must not be foreign-writable, else
 /// [`crate::Error::InvalidInput`] (`shared_directory`). Other systems: always allowed.
+#[cfg_attr(not(target_os = "linux"), allow(clippy::unnecessary_wraps))] // DE/EN: gleiche Signatur / same signature
 pub(crate) fn ensure_unshared_parent(path: &Path) -> Result<()> {
     #[cfg(target_os = "linux")]
     {
@@ -81,6 +88,7 @@ pub(crate) fn ensure_unshared_parent(path: &Path) -> Result<()> {
             owner: meta.uid(),
             group: meta.gid(),
             mode: meta.mode(),
+            acl: has_access_acl(dir),
         };
         if foreign_writable(facts, me()) {
             return Err(crate::Error::InvalidInput {
@@ -91,6 +99,17 @@ pub(crate) fn ensure_unshared_parent(path: &Path) -> Result<()> {
     #[cfg(not(target_os = "linux"))]
     let _ = path;
     Ok(())
+}
+
+/// DE: Linux: hat der Ordner eine Zugriffs-ACL? Unklare Fehler zählen als „ja“ (lehnt eher ab).
+/// EN: Linux: does the directory have an access ACL? Unclear errors count as "yes" (fail closed).
+#[cfg(target_os = "linux")]
+fn has_access_acl(dir: &Path) -> bool {
+    match rustix::fs::getxattr_query(dir, "system.posix_acl_access") {
+        Ok(len) => len > 0,
+        Err(rustix::io::Errno::NODATA | rustix::io::Errno::NOTSUP) => false,
+        Err(_) => true,
+    }
 }
 
 #[cfg(test)]

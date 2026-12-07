@@ -41,8 +41,8 @@ volume + file index. Since PR 4 sources are protected too on Linux and Windows (
 staging files (key files, factor files, the file fallback without `O_TMPFILE`) and replacing an
 existing key file are refused with "target directory writable by other accounts" before anything
 is created, if the target directory is foreign-writable: owned by another account (not root), or –
-without the sticky bit – writable by others or by a group other than the user's own private group
-(so own `0775` directories with umask 0002 stay usable). A temporary directory for decrypting a
+without the sticky bit – writable by others, by a group other than the user's own private group, or
+with an access ACL whose mask grants write (so own `0775` directories with umask 0002 stay usable). A temporary directory for decrypting a
 folder is only adopted if it is empty, and cleanup empties it only via its own descriptor and then
 removes it only if empty. On Windows, cleanup after a failure deletes the staging file via its
 handle, and a temporary directory is emptied while its handle is held. Tests:

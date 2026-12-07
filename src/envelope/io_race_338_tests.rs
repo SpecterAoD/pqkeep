@@ -70,3 +70,41 @@ fn race_338_own_group_writable_directory_follows_the_private_group() {
         shared_refusal(&result);
     }
 }
+
+/// DE: Rohe POSIX-ACL: Eigentümer rwx, Konto 65534 rwx, Gruppe r-x, Maske rwx, andere r-x.
+/// EN: Raw POSIX ACL: owner rwx, account 65534 rwx, group r-x, mask rwx, others r-x.
+fn acl_granting_another_account_write() -> Vec<u8> {
+    let mut acl = 2u32.to_le_bytes().to_vec();
+    for (tag, perm, id) in [
+        (0x01u16, 7u16, u32::MAX),
+        (0x02, 7, 65534),
+        (0x04, 5, u32::MAX),
+        (0x10, 7, u32::MAX),
+        (0x20, 5, u32::MAX),
+    ] {
+        acl.extend_from_slice(&tag.to_le_bytes());
+        acl.extend_from_slice(&perm.to_le_bytes());
+        acl.extend_from_slice(&id.to_le_bytes());
+    }
+    acl
+}
+
+#[test]
+fn race_338_acl_write_for_another_account_is_foreign_writable() {
+    let root = tempfile::tempdir().unwrap();
+    chmod(root.path(), 0o775);
+    rustix::fs::setxattr(
+        root.path(),
+        "system.posix_acl_access",
+        &acl_granting_another_account_write(),
+        rustix::fs::XattrFlags::empty(),
+    )
+    .expect("file system for tests must support POSIX ACLs");
+    let keys = Keys::new(false);
+    shared_refusal(&save(
+        &keys.old,
+        &root.path().join("key.json"),
+        Overwrite::No,
+    ));
+    assert_eq!(fs::read_dir(root.path()).unwrap().count(), 0);
+}

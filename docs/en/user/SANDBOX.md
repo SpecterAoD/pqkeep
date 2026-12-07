@@ -17,7 +17,7 @@ two kernel mechanisms (SPEC step 5a):
 
 | Use | Files (Landlock) | System calls (seccomp) |
 |---|---|---|
-| `generate` | target directory of `--out` (create, write, rename, remove) | file calls, threads; no network |
+| `generate` | target directory of `--out` (create, write, rename, remove) | file calls (incl. reading a directory's access ACL, #338), threads; no network |
 | `export` | read the key file, target directory | as above |
 | `inspect` | read the file shown | as above |
 | `encrypt` / `decrypt` | read the source (file or directory recursively), read `--key` or each `--to` file, target directory | as above |
