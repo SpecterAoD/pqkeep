@@ -64,3 +64,19 @@ fn rustsec_2026_0649_raw_value_from_map_is_validated() {
         "role injected: {out}"
     );
 }
+
+/// DE: Grundlage der Doku in `vendor/serde_json/src/raw.rs`: der reservierte Schlüssel wird in jeder
+/// Tiefe abgelehnt, auch in Arrays (#436). EN: Basis of the documentation in `raw.rs`: the reserved
+/// key is rejected at any depth, including inside arrays (#436).
+#[test]
+fn raw_value_reserved_key_is_rejected_at_any_depth() {
+    for input in [
+        r#"{"$serde_json::private::RawValue":"1"}"#,
+        r#"{"outer":{"$serde_json::private::RawValue":"1"}}"#,
+        r#"[{"$serde_json::private::RawValue":"1"}]"#,
+    ] {
+        assert!(serde_json::from_str::<&RawValue>(input).is_err(), "{input}");
+    }
+    // DE/EN: Positivkontrolle / positive control.
+    assert!(serde_json::from_str::<&RawValue>(r#"{"outer":{"key":"1"}}"#).is_ok());
+}
