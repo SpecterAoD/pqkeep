@@ -55,8 +55,7 @@ impl Guard {
         //     wird nie übernommen (und daher nie geleert) – #338.
         // EN: A just created directory is empty; a substituted foreign directory with content is
         //     never adopted (and therefore never emptied) – #338.
-        let listing = via.as_deref().unwrap_or(temp);
-        if std::fs::read_dir(listing)?.next().is_some() {
+        if !is_empty(&handle)? {
             return Err(crate::fs_identity::replaced().into());
         }
         Ok(Some(Self { handle, id, via }))
@@ -104,6 +103,21 @@ impl Guard {
     pub(super) fn dir(_temp: &Path) -> Result<Option<Self>> {
         Ok(None)
     }
+}
+
+/// DE: Linux: ist der geöffnete Ordner leer? Gelesen über den Deskriptor (`openat(fd, ".")`), nicht
+/// über den Namen – auch ohne `/proc` an das geöffnete Objekt gebunden (#338).
+/// EN: Linux: is the opened directory empty? Read via the descriptor (`openat(fd, ".")`), not by
+/// name – bound to the opened object even without `/proc` (#338).
+#[cfg(target_os = "linux")]
+pub(super) fn is_empty(handle: &File) -> std::io::Result<bool> {
+    for entry in rustix::fs::Dir::read_from(handle)? {
+        let name = entry?.file_name().to_bytes().to_vec();
+        if name != b"." && name != b".." {
+            return Ok(false);
+        }
+    }
+    Ok(true)
 }
 
 /// DE: Neuer Temporärordner: Unix 0700, Windows mit geschützter Zugriffsliste (nur Eigentümer,

@@ -6559,6 +6559,24 @@
           "path": "tests/sandbox_cli.rs",
           "symbol": "extended_attributes_only_inside_permitted_paths",
           "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "src/files/race_338_tests.rs",
+          "symbol": "race_338_without_proc_directory_output_needs_an_unshared_parent",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "src/files/race_338_tests.rs",
+          "symbol": "race_338_emptiness_is_read_from_the_opened_directory",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "src/fs_policy_tests.rs",
+          "symbol": "a_fifo_as_parent_does_not_block",
+          "stage": "existing"
         }
       ],
       "ci_refs": [
@@ -6598,6 +6616,11 @@
           "type": "negative-control",
           "ref": "src/envelope/io_race_338_tests.rs::race_338_acl_write_for_another_account_is_foreign_writable",
           "run": "#338 PR 1: fails on bd37ce3 (before the ACL check), passes after"
+        },
+        {
+          "type": "mutation",
+          "ref": "src/files/output.rs ensure_bindable_parent; src/fs_policy.rs O_DIRECTORY/is_dir",
+          "run": "#434 review: removing either guard makes race_338_without_proc_directory_output_needs_an_unshared_parent / a_fifo_as_parent_does_not_block fail"
         }
       ],
       "claim_sources": [

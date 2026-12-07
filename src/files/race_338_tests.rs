@@ -60,3 +60,42 @@ fn race_338_factor_in_world_writable_directory_is_refused() {
     );
     assert_eq!(fs::read_dir(root.path()).unwrap().count(), 0);
 }
+
+#[test]
+fn race_338_without_proc_directory_output_needs_an_unshared_parent() {
+    // DE: Ohne `/proc/self/fd` liefen Schreiben/Aufräumen über Namen (#434-Review).
+    // EN: Without `/proc/self/fd` writing/cleanup would work by name (#434 review).
+    let _no_proc = crate::fs_identity::without_proc();
+    let root = tempfile::tempdir().unwrap();
+    fs::set_permissions(root.path(), fs::Permissions::from_mode(0o777)).unwrap();
+    let refused = super::output::TempOutput::dir(&root.path().join("out"));
+    assert!(matches!(
+        refused,
+        Err(crate::Error::InvalidInput {
+            field: "shared_directory"
+        })
+    ));
+    assert_eq!(fs::read_dir(root.path()).unwrap().count(), 0);
+    fs::set_permissions(root.path(), fs::Permissions::from_mode(0o700)).unwrap();
+    super::output::TempOutput::dir(&root.path().join("out"))
+        .unwrap()
+        .publish()
+        .unwrap();
+}
+
+#[test]
+fn race_338_emptiness_is_read_from_the_opened_directory() {
+    let root = tempfile::tempdir().unwrap();
+    let name = root.path().join("temp");
+    fs::create_dir(&name).unwrap();
+    fs::write(name.join("content"), b"x").unwrap();
+    let opened = fs::File::open(&name).unwrap();
+    // DE: Name gegen einen leeren Ordner tauschen. EN: Swap the name for an empty directory.
+    fs::rename(&name, root.path().join("moved")).unwrap();
+    fs::create_dir(&name).unwrap();
+    assert!(!super::output_guard::is_empty(&opened).unwrap());
+    let empty = fs::File::open(&name).unwrap();
+    fs::rename(&name, root.path().join("moved-empty")).unwrap();
+    fs::rename(root.path().join("moved"), &name).unwrap();
+    assert!(super::output_guard::is_empty(&empty).unwrap());
+}

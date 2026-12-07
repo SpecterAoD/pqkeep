@@ -46,6 +46,31 @@ fn new_file(temp: &Path) -> Result<OutputFile> {
     Ok(open_new(temp)?)
 }
 
+/// DE: Linux: Ohne `/proc/self/fd` laufen Schreiben und Aufräumen eines Temporärordners über Namen –
+/// dann nur in nicht fremd beschreibbaren Ordnern (#338). EN: Linux: without `/proc/self/fd`, writing
+/// and cleanup of a temporary directory work by name – then only in directories that are not
+/// foreign-writable (#338).
+fn ensure_bindable_parent(target: &Path) -> Result<()> {
+    #[cfg(target_os = "linux")]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        let dir = target
+            .parent()
+            .filter(|p| !p.as_os_str().is_empty())
+            .unwrap_or(Path::new("."));
+        let parent = fs::OpenOptions::new()
+            .read(true)
+            .custom_flags(libc::O_DIRECTORY | libc::O_CLOEXEC)
+            .open(dir)?;
+        if crate::fs_identity::handle_path(&parent).is_none() {
+            crate::fs_policy::ensure_unshared_parent(target)?;
+        }
+    }
+    #[cfg(not(target_os = "linux"))]
+    let _ = target;
+    Ok(())
+}
+
 fn ensure_absent(target: &Path) -> Result<()> {
     if fs::symlink_metadata(target).is_ok() {
         return Err(Error::Io(ErrorKind::AlreadyExists));
@@ -94,6 +119,7 @@ impl TempOutput {
     /// DE: Temporärordner für ein Ordnerziel. EN: Temporary directory for a directory target.
     pub fn dir(target: &Path) -> Result<Self> {
         ensure_absent(target)?;
+        ensure_bindable_parent(target)?;
         let temp = temp_path(target)?;
         make_temp_dir(&temp)?;
         let mut output = Self::new(temp, target, true, None);
@@ -115,6 +141,7 @@ impl TempOutput {
     /// EN: Temporary directory next to `base`, without a target (the original name is only known
     /// while extracting, #315); published with [`Self::publish_child`].
     pub fn scratch_dir(base: &Path) -> Result<Self> {
+        ensure_bindable_parent(base)?;
         let temp = temp_path(base)?;
         make_temp_dir(&temp)?;
         let mut output = Self::new(temp, base, true, None);

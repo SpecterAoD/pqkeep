@@ -48,7 +48,10 @@ private Gruppe oder eine Zugriffs-ACL mit Schreibmaske erlauben das Schreiben (e
 `0775`-Ordner bei umask 0002 ohne solche ACL bleiben nutzbar). Grenze: Ein anderes Konto mit derselben primären
 Gruppe (gleiche GID) wird nicht erkannt – in diesem Fall keine gruppenschreibbaren Ordner
 verwenden. Ein
-Temporärordner beim Entschlüsseln eines Ordners wird nur übernommen, wenn er leer ist; aufgeräumt wird über den eigenen Deskriptor (nur ohne `/proc/self/fd` über den Namen, siehe Teil 2), danach wird er nur entfernt, wenn er leer ist. Unter Windows
+Temporärordner beim Entschlüsseln eines Ordners wird nur übernommen, wenn er leer ist (geprüft über
+den geöffneten Deskriptor); aufgeräumt wird über den eigenen Deskriptor, danach wird er nur
+entfernt, wenn er leer ist; ohne `/proc/self/fd` wird die Ordnerausgabe in fremd beschreibbaren
+Ordnern abgelehnt. Unter Windows
 löscht das Aufräumen nach einem Fehler die Zwischendatei über ihr Handle, ein Temporärordner wird
 geleert, solange sein Handle offen ist. Tests: `src/envelope/io_race_338_tests.rs`,
 `src/files/race_338_tests.rs`, `src/envelope/io_windows_338_tests.rs`.

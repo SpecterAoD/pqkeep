@@ -98,6 +98,9 @@ pub(crate) fn ensure_unshared_parent(path: &Path) -> Result<()> {
 pub(crate) fn facts_of(dir: &Path) -> std::io::Result<DirFacts> {
     use std::os::unix::fs::MetadataExt;
     let meta = std::fs::metadata(dir)?;
+    if !meta.is_dir() {
+        return Err(std::io::ErrorKind::NotADirectory.into());
+    }
     Ok(DirFacts {
         owner: meta.uid(),
         group: meta.gid(),
@@ -113,7 +116,14 @@ pub(crate) fn facts_of(dir: &Path) -> std::io::Result<DirFacts> {
 /// allows that, and thus only directories that Landlock lets us open.
 #[cfg(target_os = "linux")]
 fn has_access_acl(dir: &Path) -> bool {
-    let Ok(handle) = std::fs::File::open(dir) else {
+    use std::os::unix::fs::OpenOptionsExt;
+    // DE: O_DIRECTORY: eine FIFO an dieser Stelle blockiert das Öffnen nicht (#434).
+    // EN: O_DIRECTORY: a FIFO at this place does not block the open (#434).
+    let Ok(handle) = std::fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_DIRECTORY | libc::O_CLOEXEC)
+        .open(dir)
+    else {
         return true;
     };
     match rustix::fs::fgetxattr_query(&handle, "system.posix_acl_access") {

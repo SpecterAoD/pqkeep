@@ -13,9 +13,11 @@ German release notes: see `docs/releases/`.
   the user's own private group, or via an access ACL); refused with a clear message before the
   affected file is staged or replaced (an in-place rekey may already have written its backup).
   Root's sticky directories such as `/tmp` and own directories whose group is the user's
-  private group (umask 0002) without a write-mask ACL stay usable. On Linux, folder decryption
-  never adopts a substituted directory that has content and empties its temporary directory via
-  its own descriptor (by name only if `/proc/self/fd` is unavailable); Windows cleans up via
+  private group (umask 0002) without a write-mask ACL stay usable (limit: another account
+  sharing the primary GID is not detected). On Linux, folder decryption
+  never adopts a substituted directory that has content (checked via the opened descriptor) and
+  empties its temporary directory via its own descriptor; without `/proc/self/fd` folder output is
+  refused in foreign-writable directories; Windows cleans up via
   handles. The CLI sandbox now also allows `fgetxattr` (extended
   attributes of already opened files only) to detect ACLs.
   DE: **Datei-Races, Teil 1** (#338): behebt die drei in der Gesamtprüfung bestätigten Rennen.
@@ -25,9 +27,11 @@ German release notes: see `docs/releases/`.
   oder per Zugriffs-ACL); klare Meldung, bevor die betroffene Datei angelegt oder ersetzt wird
   (ein Rekey an Ort und Stelle kann seine Sicherung schon geschrieben haben). Sticky-Ordner von
   root wie `/tmp` und eigene Ordner mit privater Gruppe (umask 0002) ohne ACL mit Schreibmaske
-  bleiben nutzbar. Unter Linux übernimmt die Ordner-Entschlüsselung nie einen untergeschobenen
-  Ordner mit Inhalt und leert ihren Temporärordner über den eigenen Deskriptor (nur ohne
-  `/proc/self/fd` über den Namen); Windows räumt über Handles auf. Die
+  bleiben nutzbar (Grenze: ein anderes Konto mit derselben primären GID wird nicht erkannt). Unter
+  Linux übernimmt die Ordner-Entschlüsselung nie einen untergeschobenen
+  Ordner mit Inhalt (geprüft über den geöffneten Deskriptor) und leert ihren Temporärordner über
+  den eigenen Deskriptor; ohne `/proc/self/fd` wird die Ordnerausgabe in fremd beschreibbaren
+  Ordnern abgelehnt. Windows räumt über Handles auf. Die
   CLI-Sandbox erlaubt zusätzlich `fgetxattr` (erweiterte Attribute nur geöffneter Dateien) zur
   ACL-Erkennung.
 

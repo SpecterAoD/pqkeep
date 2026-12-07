@@ -66,3 +66,27 @@ fn an_access_acl_removes_the_private_group_exception() {
     };
     assert!(!foreign_writable(read_only_mask, ME));
 }
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_fifo_as_parent_does_not_block() {
+    // DE: Ohne O_DIRECTORY hinge das Öffnen ohne Schreiber (#434-Review). EN: Without O_DIRECTORY it hangs.
+    let root = tempfile::tempdir().unwrap();
+    let fifo = root.path().join("fifo");
+    rustix::fs::mknodat(
+        rustix::fs::CWD,
+        &fifo,
+        rustix::fs::FileType::Fifo,
+        rustix::fs::Mode::from_raw_mode(0o600),
+        0,
+    )
+    .unwrap();
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let _ = tx.send(super::ensure_unshared_parent(&fifo.join("key")).is_err());
+    });
+    let refused = rx
+        .recv_timeout(std::time::Duration::from_secs(10))
+        .expect("blocked on the FIFO");
+    assert!(refused);
+}

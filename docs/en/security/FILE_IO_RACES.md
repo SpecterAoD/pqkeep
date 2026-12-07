@@ -46,8 +46,9 @@ with an access ACL whose mask grants write (so own `0775` directories with umask
 such an ACL stay usable).
 Limit: another account that shares the user's primary group (same GID) is not detected – do not
 rely on group-writable directories in that setup. A temporary directory for decrypting a
-folder is only adopted if it is empty, and cleanup empties it via its own descriptor (by name only
-if `/proc/self/fd` is unavailable, see part 2) and then removes it only if empty. On Windows, cleanup after a failure deletes the staging file via its
+folder is only adopted if it is empty (checked via the opened descriptor), and cleanup empties it
+via its own descriptor and then removes it only if empty; without `/proc/self/fd` folder output is
+refused in foreign-writable directories. On Windows, cleanup after a failure deletes the staging file via its
 handle, and a temporary directory is emptied while its handle is held. Tests:
 `src/envelope/io_race_338_tests.rs`, `src/files/race_338_tests.rs`,
 `src/envelope/io_windows_338_tests.rs`.

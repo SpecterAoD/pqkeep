@@ -203,6 +203,12 @@ fn extended_attributes_only_inside_permitted_paths() {
     );
     for name in ["xattr_other_path", "xattr_other_fd"] {
         let (out, _, _dir) = probe(name);
+        // DE: Ohne Landlock darf die Datei geöffnet werden; nur seccomp (Pfad) muss weiter sperren.
+        // EN: Without Landlock the file may be opened; only seccomp (path) must still deny.
+        if name == "xattr_other_fd" && !landlock_active(&out) {
+            eprintln!("Landlock nicht verfügbar – {name} übersprungen / skipped");
+            continue;
+        }
         let denied = result(&out).contains("RESULT=err") || out.status.signal() == Some(SIGSYS);
         assert!(denied, "{name}: {} {:?}", result(&out), out.status);
     }
