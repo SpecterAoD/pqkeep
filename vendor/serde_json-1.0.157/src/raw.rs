@@ -223,6 +223,10 @@ impl RawValue {
     /// code) is allowed to rely on `RawValue` upholding this invariant, in the
     /// same way that unsafe code may rely on `str` containing valid UTF-8.
     ///
+    /// The value must also not be an object whose first key is the reserved
+    /// `$serde_json::private::RawValue` token; such input is rejected by the
+    /// debug check below (PQKeep, #436).
+    ///
     /// In debug builds this contract is checked with a `debug_assert!` that
     /// re-parses the input; the check is compiled out in release builds, so
     /// only release performance matches the "no re-parse" guarantee above.

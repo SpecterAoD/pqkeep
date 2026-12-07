@@ -101,6 +101,10 @@
       "path": "src/protected_slice.rs"
     },
     {
+      "sha256": "d0d8f36b9176a3e7fec380722641c1ce6a714598401372e5da394c70bf837201",
+      "path": "src/raw.rs"
+    },
+    {
       "sha256": "91e45b7cfa44ae9372a3a1704649124ae7104b90743ae733fb356293e49caf62",
       "path": "src/read.rs"
     }
