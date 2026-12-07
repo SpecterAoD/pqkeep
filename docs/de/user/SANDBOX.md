@@ -70,6 +70,10 @@ erscheint eine Warnung mit den Risiken; im Terminal muss zusätzlich bestätigt 
 - **Alter Kernel ohne Landlock:** Warnung, Seccomp bleibt aktiv. Teilweise Unterstützung
   (z. B. Kernel 6.8: Dateien und TCP ja, Signal-Scope nein) erscheint als `landlock=partial`.
 - **Seccomp nur auf `x86_64` und `aarch64`** (Grenze von seccompiler); sonst Warnung.
+- **Erweiterte Attribute:** Die CLI darf erweiterte Attribute lesen (`getxattr`, nötig zur
+  ACL-Erkennung, #338). Landlock schränkt das nicht ein; Code innerhalb von PQKeep könnte also ein
+  bekanntes erweitertes Attribut (keinen Dateiinhalt) einer sonst erreichbaren Datei außerhalb der
+  freigegebenen Pfade lesen.
 - Der Zielordner ist als Ganzes beschreibbar (siehe oben).
 - Hinter einem Reverse Proxy bleibt die API auf ihren Socket beschränkt; der Proxy selbst ist
   nicht Teil der Sandbox.

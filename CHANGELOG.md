@@ -10,20 +10,24 @@ German release notes: see `docs/releases/`.
   Linux, key files, factor files and the named file fallback are no longer staged, and key files
   are no longer replaced, in directories where other accounts can rename or replace entries
   (owned by another account, or without the sticky bit writable by others, by a group other than
-  the user's own private group, or via an access ACL); refused with a clear message before
-  anything is written. Root's sticky directories such as `/tmp` and own directories whose group
-  is the user's private group (umask 0002) stay usable. On Linux, folder decryption never adopts
-  a substituted directory that has content and empties its temporary directory only via its own
-  descriptor; Windows cleans up via handles. The CLI sandbox now also allows reading extended
+  the user's own private group, or via an access ACL); refused with a clear message before the
+  affected file is staged or replaced (an in-place rekey may already have written its backup).
+  Root's sticky directories such as `/tmp` and own directories whose group is the user's
+  private group (umask 0002) without a write-mask ACL stay usable. On Linux, folder decryption
+  never adopts a substituted directory that has content and empties its temporary directory via
+  its own descriptor (by name only if `/proc/self/fd` is unavailable); Windows cleans up via
+  handles. The CLI sandbox now also allows reading extended
   attributes (`getxattr`) to detect ACLs.
   DE: **Datei-Races, Teil 1** (#338): behebt die drei in der Gesamtprüfung bestätigten Rennen.
   Unter Linux keine benannten Zwischendateien und kein Ersetzen von Schlüsseldateien mehr in
   Ordnern, in denen andere Konten Einträge umbenennen oder ersetzen können (fremder Eigentümer,
   oder ohne Sticky-Bit beschreibbar für andere, für eine andere als die eigene private Gruppe
-  oder per Zugriffs-ACL); klare Meldung, nichts geschrieben. Sticky-Ordner von root wie `/tmp`
-  und eigene Ordner mit privater Gruppe (umask 0002) bleiben nutzbar. Unter Linux übernimmt die
-  Ordner-Entschlüsselung nie einen untergeschobenen Ordner mit Inhalt und leert ihren
-  Temporärordner nur über den eigenen Deskriptor; Windows räumt über Handles auf. Die
+  oder per Zugriffs-ACL); klare Meldung, bevor die betroffene Datei angelegt oder ersetzt wird
+  (ein Rekey an Ort und Stelle kann seine Sicherung schon geschrieben haben). Sticky-Ordner von
+  root wie `/tmp` und eigene Ordner mit privater Gruppe (umask 0002) ohne ACL mit Schreibmaske
+  bleiben nutzbar. Unter Linux übernimmt die Ordner-Entschlüsselung nie einen untergeschobenen
+  Ordner mit Inhalt und leert ihren Temporärordner über den eigenen Deskriptor (nur ohne
+  `/proc/self/fd` über den Namen); Windows räumt über Handles auf. Die
   CLI-Sandbox erlaubt zusätzlich das Lesen erweiterter Attribute (`getxattr`) zur ACL-Erkennung.
 
 - **Security: serde_json 1.0.157** (#435): RUSTSEC-2026-0649 and RUSTSEC-2026-0650. The patched

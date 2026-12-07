@@ -67,6 +67,9 @@ report the problem then (distribution, kernel, `pqkeep --verbose`).
 - **Old kernel without Landlock:** a warning, seccomp stays active. Partial support (for example kernel
   6.8: files and TCP yes, signal scope no) shows up as `landlock=partial`.
 - **Seccomp only on `x86_64` and `aarch64`** (a limit of seccompiler); otherwise a warning.
+- **Extended attributes:** the CLI may read extended attributes (`getxattr`, needed to detect ACLs,
+  #338). Landlock does not restrict this, so code running inside PQKeep could read a known extended
+  attribute (not file content) of an otherwise reachable file outside the listed paths.
 - The target directory is writable as a whole (see above).
 - Behind a reverse proxy the API stays restricted to its socket; the proxy itself is not part of the
   sandbox.

@@ -6495,8 +6495,8 @@
         "en": "Linux: creating/replacing is refused with `shared_directory` before any change; the substituted directory is not adopted and keeps its content. An access ACL whose mask grants write counts as foreign-writable. Own directories with a private group (umask 0002) and root's sticky directories stay usable."
       },
       "boundary": {
-        "de": "Angreifer ist ein anderes Konto; Prozesse des eigenen Kontos und root sind außerhalb des Bedrohungsmodells. Andere Konten mit derselben primären Gruppe werden nicht erkannt. Windows-Aufräumen über Handles ist separat getestet.",
-        "en": "The attacker is another account; processes of our own account and root are out of scope. Other accounts sharing the primary group are not detected. Windows cleanup via handles is tested separately."
+        "de": "Angreifer ist ein anderes Konto; Prozesse des eigenen Kontos und root sind außerhalb des Bedrohungsmodells. Andere Konten mit derselben primären Gruppe (gleiche GID) werden nicht erkannt. Die CLI-Seccomp-Liste erlaubt `getxattr` (nur Metadaten). Windows-Aufräumen über Handles ist separat getestet.",
+        "en": "The attacker is another account; processes of our own account and root are out of scope. Other accounts sharing the primary group (same GID) are not detected. The CLI seccomp list allows `getxattr` (metadata only). Windows cleanup via handles is tested separately."
       },
       "implementation_state": "implemented",
       "coverage_status": "partial",
@@ -6546,6 +6546,12 @@
           "kind": "rust-integration",
           "path": "tests/cli_shared_dir.rs",
           "symbol": "generate_in_world_writable_directory_is_refused_with_message",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "src/envelope/io_race_338_tests.rs",
+          "symbol": "race_338_acl_is_detected_regardless_of_the_runner_group",
           "stage": "existing"
         }
       ],

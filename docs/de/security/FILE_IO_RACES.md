@@ -44,9 +44,10 @@ das Ersetzen einer vorhandenen Schlüsseldatei mit „Zielordner für andere Kon
 abgelehnt, bevor etwas angelegt wird, wenn der Zielordner fremd beschreibbar ist: Eigentümer ist
 ein anderes Konto (nicht root), oder – ohne Sticky-Bit – „andere“, eine andere als die eigene
 private Gruppe oder eine Zugriffs-ACL mit Schreibmaske erlauben das Schreiben (eigene
-`0775`-Ordner bei umask 0002 bleiben nutzbar). Ein
-Temporärordner beim Entschlüsseln eines Ordners wird nur übernommen, wenn er leer ist; aufgeräumt
-wird nur über den eigenen Deskriptor, danach wird er nur entfernt, wenn er leer ist. Unter Windows
+`0775`-Ordner bei umask 0002 bleiben nutzbar). Grenze: Ein anderes Konto mit derselben primären
+Gruppe (gleiche GID) wird nicht erkannt – in diesem Fall keine gruppenschreibbaren Ordner
+verwenden. Ein
+Temporärordner beim Entschlüsseln eines Ordners wird nur übernommen, wenn er leer ist; aufgeräumt wird über den eigenen Deskriptor (nur ohne `/proc/self/fd` über den Namen, siehe Teil 2), danach wird er nur entfernt, wenn er leer ist. Unter Windows
 löscht das Aufräumen nach einem Fehler die Zwischendatei über ihr Handle, ein Temporärordner wird
 geleert, solange sein Handle offen ist. Tests: `src/envelope/io_race_338_tests.rs`,
 `src/files/race_338_tests.rs`, `src/envelope/io_windows_338_tests.rs`.

@@ -2,7 +2,7 @@
 //! Ersetzen laufen über Namen – dort wird vor dem Anlegen abgelehnt, nichts verändert.
 //! EN: #338: key files in foreign-writable directories (Linux). Named staging and replacing work by
 //! name – there the operation is refused before anything is created, nothing changes.
-#![allow(clippy::unwrap_used)]
+#![allow(clippy::unwrap_used, clippy::expect_used)]
 use super::{Overwrite, save};
 use crate::Error;
 use crate::fault_fixture_tests::Keys;
@@ -89,17 +89,40 @@ fn acl_granting_another_account_write() -> Vec<u8> {
     acl
 }
 
-#[test]
-fn race_338_acl_write_for_another_account_is_foreign_writable() {
-    let root = tempfile::tempdir().unwrap();
-    chmod(root.path(), 0o775);
+fn set_acl(dir: &Path) {
     rustix::fs::setxattr(
-        root.path(),
+        dir,
         "system.posix_acl_access",
         &acl_granting_another_account_write(),
         rustix::fs::XattrFlags::empty(),
     )
     .expect("file system for tests must support POSIX ACLs");
+}
+
+#[test]
+fn race_338_acl_is_detected_regardless_of_the_runner_group() {
+    // DE: Deterministisch: „private Gruppe“ wird vorgegeben, ACL und Rechte am echten Ordner gemessen.
+    // EN: Deterministic: "private group" is given, ACL and mode are measured on the real directory.
+    use crate::fs_policy::{Me, facts_of, foreign_writable};
+    let root = tempfile::tempdir().unwrap();
+    chmod(root.path(), 0o775);
+    let plain = facts_of(root.path()).unwrap();
+    let me = Me {
+        uid: plain.owner,
+        gid: plain.group,
+        group_private: true,
+    };
+    assert!(!plain.acl && !foreign_writable(plain, me));
+    set_acl(root.path());
+    let with_acl = facts_of(root.path()).unwrap();
+    assert!(with_acl.acl && foreign_writable(with_acl, me));
+}
+
+#[test]
+fn race_338_acl_write_for_another_account_is_foreign_writable() {
+    let root = tempfile::tempdir().unwrap();
+    chmod(root.path(), 0o775);
+    set_acl(root.path());
     let keys = Keys::new(false);
     shared_refusal(&save(
         &keys.old,

@@ -78,19 +78,11 @@ pub(crate) fn foreign_writable(dir: DirFacts, me: Me) -> bool {
 pub(crate) fn ensure_unshared_parent(path: &Path) -> Result<()> {
     #[cfg(target_os = "linux")]
     {
-        use std::os::unix::fs::MetadataExt;
         let dir = path
             .parent()
             .filter(|p| !p.as_os_str().is_empty())
             .unwrap_or(Path::new("."));
-        let meta = std::fs::metadata(dir)?;
-        let facts = DirFacts {
-            owner: meta.uid(),
-            group: meta.gid(),
-            mode: meta.mode(),
-            acl: has_access_acl(dir),
-        };
-        if foreign_writable(facts, me()) {
+        if foreign_writable(facts_of(dir)?, me()) {
             return Err(crate::Error::InvalidInput {
                 field: "shared_directory",
             });
@@ -99,6 +91,19 @@ pub(crate) fn ensure_unshared_parent(path: &Path) -> Result<()> {
     #[cfg(not(target_os = "linux"))]
     let _ = path;
     Ok(())
+}
+
+/// DE: Linux: Rechte, Besitz und ACL eines Ordners. EN: Linux: mode, ownership and ACL of a directory.
+#[cfg(target_os = "linux")]
+pub(crate) fn facts_of(dir: &Path) -> std::io::Result<DirFacts> {
+    use std::os::unix::fs::MetadataExt;
+    let meta = std::fs::metadata(dir)?;
+    Ok(DirFacts {
+        owner: meta.uid(),
+        group: meta.gid(),
+        mode: meta.mode(),
+        acl: has_access_acl(dir),
+    })
 }
 
 /// DE: Linux: hat der Ordner eine Zugriffs-ACL? Unklare Fehler zählen als „ja“ (lehnt eher ab).
