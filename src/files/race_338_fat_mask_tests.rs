@@ -74,7 +74,7 @@ fn decrypt_with_masks(
     kind: &str,
     fmask: u32,
     dmask: u32,
-) -> (crate::Result<files::Report>, PathBuf) {
+) -> (crate::Result<files::Report>, tempfile::TempDir) {
     let root = tempfile::tempdir().unwrap();
     let pass = pass();
     let (archive, out) = sealed(root.path(), kind, &pass);
@@ -85,35 +85,35 @@ fn decrypt_with_masks(
     };
     let left = fs::read_dir(&out).unwrap().count();
     assert!(result.is_ok() || left == 0, "Reste / leftovers: {left}");
-    (result, root.keep())
+    (result, root)
 }
 
 #[test]
 fn race_338_plaintext_file_on_readable_fat_is_refused() {
     let (result, root) = decrypt_with_masks("file", READABLE, PRIVATE);
     assert!(refused(&result), "{result:?}");
-    fs::remove_dir_all(root).unwrap();
+    root.close().unwrap();
 }
 
 #[test]
 fn race_338_plaintext_stream_on_readable_fat_is_refused() {
     let (result, root) = decrypt_with_masks("stream", READABLE, PRIVATE);
     assert!(refused(&result), "{result:?}");
-    fs::remove_dir_all(root).unwrap();
+    root.close().unwrap();
 }
 
 #[test]
 fn race_338_plaintext_directory_on_enterable_fat_is_refused() {
     let (result, root) = decrypt_with_masks("dir", PRIVATE, READABLE);
     assert!(refused(&result), "{result:?}");
-    fs::remove_dir_all(root).unwrap();
+    root.close().unwrap();
 }
 
 #[test]
 fn race_338_plaintext_files_in_a_directory_on_readable_fat_are_refused() {
     let (result, root) = decrypt_with_masks("dir", READABLE, PRIVATE);
     assert!(refused(&result), "{result:?}");
-    fs::remove_dir_all(root).unwrap();
+    root.close().unwrap();
 }
 
 #[test]
@@ -121,7 +121,7 @@ fn race_338_plaintext_on_private_fat_works() {
     for kind in ["file", "stream", "dir"] {
         let (result, root) = decrypt_with_masks(kind, PRIVATE, PRIVATE);
         assert!(result.is_ok(), "{kind}: {result:?}");
-        fs::remove_dir_all(root).unwrap();
+        root.close().unwrap();
     }
 }
 
