@@ -37,8 +37,8 @@ Details zu jedem Schritt: [`SPEC.md`](../reference/SPEC.md), Abschnitt 7. Jeder 
   part 4 CLI helpers; then advisory and beta.8.
 - [ ] [#425](https://github.com/SpecterAoD/pqkeep/issues/425): Mutationstests – erster Lauf 08.12.2026
   (Stand vor #434): 464 erkannt, 295 überlebt, 100 nicht übersetzbar; Einordnung (Testlücke,
-  gleichwertig oder Messlücke der Auswertung) steht aus. / Mutation tests – first run: 464 detected,
-  295 missed, 100 unviable; triage (test gap, equivalent or report measurement gap) pending.
+  gleichwertig oder Messlücke der Auswertung) steht aus. / Mutation tests – first run 2026-12-08 (code before
+  #434): 464 detected, 295 missed, 100 unviable; triage (test gap, equivalent or report measurement gap) pending.
 
 - [ ] [#147](https://github.com/SpecterAoD/pqkeep/issues/147): Secret-Lebensdauer-Audit –
   Inventar, synthetische Kopierproben, Dump-/Prozessgrenzen und priorisierte Nacharbeit.
