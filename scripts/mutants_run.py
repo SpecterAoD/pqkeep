@@ -54,6 +54,29 @@ AREAS = {
 # EN: The main crate has Windows branches; they compile only on Windows and are mutated there – same files plus
 #     Windows test targets.
 WINDOWS_TESTS = {'main-files': ('--test=windows_storage_locks', '--test=rekey_windows')}
+# DE: Plattform-Code wird vor allem von Tests des Haupt-Crates geprüft (Rückstandstests mit
+#     Positivkontrolle, Härtung). Diese Bereiche mutieren `pqkeep-platform` und führen dazu genau
+#     diese Tests von `pqkeep` aus (#425). cargo-mutants baut den Basislauf nur mit dem mutierten
+#     Paket; er wird daher übersprungen und durch `baseline_for` ersetzt.
+# EN: Platform code is exercised mainly by root-crate tests (residue tests with positive controls,
+#     hardening). These areas mutate `pqkeep-platform` and run exactly those `pqkeep` tests (#425).
+#     cargo-mutants builds its baseline with the mutated package only; it is skipped and replaced by
+#     `baseline_for`.
+ROOT_SHARED = ('secret_heap', 'secret_heap_missing', 'secret_stack', 'memory_residue',
+               'memory_residue_aead_stack')
+ROOT_TESTS = {
+    'platform-linux-root': ('linux', 'platform-linux', ROOT_SHARED + (
+        'hardening_process', 'hardening_memlock', 'hardening_memlock_limit', 'process_capability',
+        'secret_runtime_hash')),
+    'platform-windows-root': ('win32', 'platform-windows', ROOT_SHARED + (
+        'hardening_process', 'hardening_memlock', 'windows_storage_locks', 'rekey_windows',
+        'terminal_input_windows', 'files_output', 'envelope_io')),
+    'residue-windows-root': ('win32', 'residue-windows', ROOT_SHARED),
+}
+for _name, (_os, _base, _tests) in ROOT_TESTS.items():
+    _files = AREAS[_base][3]
+    AREAS[_name] = (_os, 'pqkeep-platform', (), _files, tuple(f'--test={x}' for x in _tests))
+ROOT_TIMEOUT = '600'
 for _name in ('main-crypto', 'main-hardening', 'main-files'):
     _, _pkg, _features, _files, _args = AREAS[_name]
     AREAS[_name + '-windows'] = ('win32', _pkg, _features, _files, _args + WINDOWS_TESTS.get(_name, ()))
@@ -73,14 +96,29 @@ def command_for(area, shard, outdir):
     if not match or int(match.group(1)) >= int(match.group(2)):
         raise SystemExit('Invalid shard, expected K/N with 0 <= K < N')
     _, package, features, files, cargo_args = AREAS[area]
+    if area in ROOT_TESTS:
+        timing = ['--baseline=skip', '--test-package=pqkeep', '--timeout', ROOT_TIMEOUT]
+    else:
+        timing = ['--timeout-multiplier', '3']
     command = ['cargo', 'mutants', '--in-place', '--no-shuffle', '--colors=never',
-               '-p', package, *features, '--shard', shard, '--timeout-multiplier', '3',
-               '-o', str(outdir)]
+               '-p', package, *features, '--shard', shard, *timing, '-o', str(outdir)]
     for pattern in files:
         command += ['-f', pattern]
     for arg in cargo_args:
         command += ['-C', arg]
+    if area in ROOT_TESTS:
+        # DE: Prozessweite Scanner einzeln. EN: Process-wide scanners one at a time.
+        command += ['--', '--', '--test-threads=1']
     return command
+
+
+def baseline_for(area):
+    """DE: Ersatz für den übersprungenen Basislauf: dieselben Tests ohne Mutation, sonst `None`.
+    EN: Replacement for the skipped baseline: the same tests without a mutant, else `None`."""
+    if area not in ROOT_TESTS:
+        return None
+    tests = [f'--test={x}' for x in ROOT_TESTS[area][2]]
+    return ['cargo', 'test', '--locked', '-p', 'pqkeep', *tests, '--', '--test-threads=1']
 
 
 def platform_label():
@@ -105,6 +143,10 @@ def main():
     # DE/EN: Erst unvollständig festhalten; nur ein zu Ende gelaufener Lauf überschreibt das /
     # record as incomplete first; only a finished run overwrites it.
     record.write_text(json.dumps(run, indent=2) + '\n', encoding='utf-8')
+    baseline = baseline_for(area)
+    if baseline is not None and subprocess.run(baseline, check=False).returncode != 0:
+        # DE: Rote Basis würde jede Mutante „erkennen“. EN: A red baseline would "catch" every mutant.
+        raise SystemExit('Baseline tests failed without a mutant')
     code = subprocess.run(command, check=False).returncode
     run.update(exit_code=code, complete=code in COMPLETE)
     record.write_text(json.dumps(run, indent=2) + '\n', encoding='utf-8')

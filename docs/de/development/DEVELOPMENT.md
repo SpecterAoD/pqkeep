@@ -137,8 +137,17 @@ bemerken (SPEC Abschnitt 8a Regel 7). Die Bereiche (Paket, Dateien, Plattform, g
 fest in `scripts/mutants_run.py`; der Workflow `mutants.yml` führt sie wöchentlich (Nacht zu Dienstag,
 01:17 UTC) und auf Anforderung aus, aufgeteilt auf parallele Jobs unter Linux x86_64, Linux aarch64 und
 Windows. `scripts/mutants_report.py` fasst zusammen: Eine Mutante gilt nur als überlebt, wenn sie auf jeder
-Plattform überlebt, auf der ihr Code übersetzt wurde; ein fehlender oder unvollständiger Teil lässt den
-Lauf scheitern. Das Ergebnis steht als Kommentar im Sammel-Issue #425.
+Plattform überlebt, auf der ihr Code übersetzt wurde; ist sie irgendwo nicht übersetzbar und nirgends
+erkannt, gilt sie als nicht übersetzbar („überlebt“ anderswo heißt dort nur „nicht übersetzt“). Ein
+fehlender oder unvollständiger Teil lässt den Lauf scheitern. Das Ergebnis steht als Kommentar im
+Sammel-Issue #425.
+
+Plattform-Code wird vor allem von Tests des Haupt-Crates geprüft (Rückstandstests mit Positivkontrolle,
+Härtung). Die Bereiche `platform-linux-root`, `platform-windows-root` und `residue-windows-root` mutieren
+daher `pqkeep-platform` und führen die genannten `pqkeep`-Tests aus (`--test-package=pqkeep`, ein
+Test-Thread). `cargo-mutants` würde den Basislauf nur mit dem mutierten Paket bauen; er wird deshalb
+übersprungen, und `mutants_run.py` führt vorher dieselben Tests ohne Mutante aus – eine rote Basis lässt
+den Teil scheitern (#425).
 
 ```
 cargo install --locked cargo-mutants --version 27.1.0
