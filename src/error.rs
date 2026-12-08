@@ -85,6 +85,17 @@ pub enum Error {
 
 impl From<std::io::Error> for Error {
     fn from(err: std::io::Error) -> Self {
+        // DE: Ablehnung wegen fremd beschreibbarem Ordner aus I/O-Hilfen (#338) behält ihre Bedeutung.
+        // EN: A refusal for a foreign-writable directory from I/O helpers (#338) keeps its meaning.
+        if err
+            .get_ref()
+            .and_then(|e| e.downcast_ref::<crate::fs_policy::SharedDirectory>())
+            .is_some()
+        {
+            return Self::InvalidInput {
+                field: "shared_directory",
+            };
+        }
         // DE: Nur die Art übernehmen, damit keine Pfade in Meldungen landen.
         // EN: Keep only the kind so that no paths end up in messages.
         Self::Io(err.kind())

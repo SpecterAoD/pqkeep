@@ -191,10 +191,26 @@ pub(crate) fn publish_no_overwrite_strict(
 
 /// DE: Linux: über den Deskriptor verlinken, sonst über den Namen. EN: Link via descriptor or name.
 fn link(temp: &Path, handle: &fs::File, path: &Path) -> std::io::Result<()> {
+    #[cfg(all(test, target_os = "linux"))]
+    if crate::fs_test_switches::no_hard_links() {
+        return Err(std::io::Error::from_raw_os_error(libc_eperm()));
+    }
     if link_handle(handle, path)? {
         return Ok(());
     }
     fs::hard_link(temp, path)
+}
+
+/// DE: Dateisystem ohne Hardlinks? Linux meldet bei vfat `EPERM` statt `EOPNOTSUPP` (#338 Teil 2).
+/// EN: File system without hard links? Linux reports `EPERM` on vfat instead of `EOPNOTSUPP`.
+fn no_hard_links(error: &std::io::Error) -> bool {
+    // DE: Nur Linux: unter Windows bedeutet Code 1 etwas anderes. EN: Linux only: code 1 differs on Windows.
+    let vfat = cfg!(target_os = "linux") && error.raw_os_error() == Some(libc_eperm());
+    error.kind() == ErrorKind::Unsupported || vfat
+}
+
+const fn libc_eperm() -> i32 {
+    1 // DE/EN: EPERM unter Linux / EPERM on Linux
 }
 
 fn publish(
@@ -229,7 +245,7 @@ fn publish(
         }
         // DE: Dateisysteme ohne Hardlinks (z. B. FAT): Umbenennen ohne Ersetzen, danach prüfen.
         // EN: File systems without hard links (e.g. FAT): rename without replacing, then verify.
-        Err(e) if allow_fallback && e.kind() == ErrorKind::Unsupported => {
+        Err(e) if allow_fallback && no_hard_links(&e) => {
             if path.exists() {
                 return Err(ErrorKind::AlreadyExists.into());
             }

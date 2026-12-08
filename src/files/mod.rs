@@ -32,6 +32,9 @@ mod output;
 mod output_guard;
 pub mod paths;
 #[cfg(all(test, target_os = "linux"))]
+#[path = "race_338_fallback_tests.rs"]
+mod race_338_fallback_tests;
+#[cfg(all(test, target_os = "linux"))]
 #[path = "race_338_tests.rs"]
 mod race_338_tests;
 #[cfg(test)]

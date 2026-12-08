@@ -17,6 +17,8 @@ pub mod error;
 pub mod files;
 mod fs_identity;
 pub(crate) mod fs_policy;
+#[cfg(all(test, target_os = "linux"))]
+pub(crate) mod fs_test_switches;
 mod fsutil;
 pub mod hardening;
 pub mod security;

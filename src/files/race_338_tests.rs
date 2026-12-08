@@ -65,7 +65,7 @@ fn race_338_factor_in_world_writable_directory_is_refused() {
 fn race_338_without_proc_directory_output_needs_an_unshared_parent() {
     // DE: Ohne `/proc/self/fd` liefen Schreiben/Aufräumen über Namen (#434-Review).
     // EN: Without `/proc/self/fd` writing/cleanup would work by name (#434 review).
-    let _no_proc = crate::fs_identity::without_proc();
+    let _no_proc = crate::fs_test_switches::without_proc();
     let root = tempfile::tempdir().unwrap();
     fs::set_permissions(root.path(), fs::Permissions::from_mode(0o777)).unwrap();
     let refused = super::output::TempOutput::dir(&root.path().join("out"));

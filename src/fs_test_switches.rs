@@ -1,0 +1,53 @@
+//! DE: Nur Tests (Linux): Schalter, die Dateisystemgrenzen nachbilden (#338) – kein `/proc/self/fd`,
+//! kein `renameat2(RENAME_NOREPLACE)`, Hardlinks wie auf vfat. Gelten für den Thread, solange der
+//! Rückgabewert lebt. EN: Tests only (Linux): switches emulating file-system limits (#338) – no
+//! `/proc/self/fd`, no `renameat2(RENAME_NOREPLACE)`, hard links like vfat. Per thread while the
+//! returned value lives.
+use std::cell::Cell;
+use std::thread::LocalKey;
+
+thread_local! {
+    static NO_PROC: Cell<bool> = const { Cell::new(false) };
+    static NO_RENAME_NOREPLACE: Cell<bool> = const { Cell::new(false) };
+    static NO_HARD_LINKS: Cell<bool> = const { Cell::new(false) };
+}
+
+struct Reset(&'static LocalKey<Cell<bool>>);
+
+impl Drop for Reset {
+    fn drop(&mut self) {
+        self.0.with(|f| f.set(false));
+    }
+}
+
+fn set(key: &'static LocalKey<Cell<bool>>) -> impl Drop {
+    key.with(|f| f.set(true));
+    Reset(key)
+}
+
+pub(crate) fn no_proc() -> bool {
+    NO_PROC.with(Cell::get)
+}
+
+pub(crate) fn no_rename_noreplace() -> bool {
+    NO_RENAME_NOREPLACE.with(Cell::get)
+}
+
+pub(crate) fn no_hard_links() -> bool {
+    NO_HARD_LINKS.with(Cell::get)
+}
+
+/// DE: `/proc/self/fd` als nicht verfügbar behandeln. EN: Treat `/proc/self/fd` as unavailable.
+pub(crate) fn without_proc() -> impl Drop {
+    set(&NO_PROC)
+}
+
+/// DE: `renameat2(RENAME_NOREPLACE)` wie auf FAT. EN: `renameat2(RENAME_NOREPLACE)` as on FAT.
+pub(crate) fn without_rename_noreplace() -> impl Drop {
+    set(&NO_RENAME_NOREPLACE)
+}
+
+/// DE: Hardlinks scheitern mit `EPERM` wie auf vfat. EN: Hard links fail with `EPERM` like vfat.
+pub(crate) fn hard_links_like_vfat() -> impl Drop {
+    set(&NO_HARD_LINKS)
+}

@@ -70,6 +70,34 @@ pub(crate) fn foreign_writable(dir: DirFacts, me: Me) -> bool {
     !trusted_owner || (!sticky && (others || group))
 }
 
+/// DE: Marker für I/O-Hilfen, die nur `io::Result` liefern; wird zu `shared_directory`.
+/// EN: Marker for I/O helpers that only return `io::Result`; becomes `shared_directory`.
+#[derive(Debug)]
+pub(crate) struct SharedDirectory;
+
+impl std::fmt::Display for SharedDirectory {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("shared_directory")
+    }
+}
+
+impl std::error::Error for SharedDirectory {}
+
+/// DE: Wie [`ensure_unshared_parent`], für Hilfen mit `io::Result`. EN: Same, for `io::Result` helpers.
+pub(crate) fn ensure_unshared_parent_io(path: &Path) -> std::io::Result<()> {
+    match ensure_unshared_parent(path) {
+        Ok(()) => Ok(()),
+        Err(crate::Error::InvalidInput {
+            field: "shared_directory",
+        }) => Err(std::io::Error::new(
+            std::io::ErrorKind::PermissionDenied,
+            SharedDirectory,
+        )),
+        Err(crate::Error::Io(kind)) => Err(kind.into()),
+        Err(_) => Err(std::io::ErrorKind::Other.into()),
+    }
+}
+
 /// DE: Linux: Ordner von `path` darf nicht fremd beschreibbar sein, sonst
 /// [`crate::Error::InvalidInput`] (`shared_directory`). Andere Systeme: immer erlaubt.
 /// EN: Linux: the directory of `path` must not be foreign-writable, else

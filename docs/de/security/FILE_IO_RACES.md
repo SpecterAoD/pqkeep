@@ -56,10 +56,17 @@ löscht das Aufräumen nach einem Fehler die Zwischendatei über ihr Handle, ein
 geleert, solange sein Handle offen ist. Tests: `src/envelope/io_race_338_tests.rs`,
 `src/files/race_338_tests.rs`, `src/envelope/io_windows_338_tests.rs`.
 
+**Behoben mit #338 PR 2:** Auf Linux-Dateisystemen, die `renameat2(RENAME_NOREPLACE)` ablehnen
+(`EINVAL`/`ENOSYS`, z. B. FAT), wird der Rückfall „prüfen, dann umbenennen“ von `rename_noreplace`
+(Datei-Rückfall und Ordner-Veröffentlichung) nur in nicht fremd beschreibbaren Ordnern genutzt;
+sonst wird vor dem Veröffentlichen abgelehnt. Unter vfat scheitern Hardlinks mit `EPERM` statt
+„nicht unterstützt“; das gilt jetzt als „keine Hardlinks“, sodass der abgesicherte Rückfall greift –
+vorher scheiterte jede Ausgabe auf einem FAT-Datenträger mit „Zugriff verweigert“. Rekey bleibt streng
+(kein Rückfall). Tests: `src/files/race_338_fallback_tests.rs` (Testschalter „kein `RENAME_NOREPLACE`“
+und „Hardlinks wie vfat“); geprüft an einem echten FAT-Abbild (nur-Eigentümer-Mount funktioniert,
+für alle beschreibbarer Mount wird abgelehnt).
+
 **Weiter offen** (#338, P0):
-- Linux: Auf Dateisystemen, die `renameat2(RENAME_NOREPLACE)` ablehnen (`EINVAL`/`ENOSYS`, z. B. FAT),
-  prüfen Rückfallweg und Ordner-Veröffentlichung weiterhin den Namen und benennen dann um
-  (`rename_noreplace`);
 - andere Systeme als Linux und Windows: Ordner werden über den Namen veröffentlicht, Quellordner über
   den Pfad aufgelistet und Quelldateien mit Symlink-Folgen geöffnet. Diese Ziele werden nicht
   unterstützt und sollen den Bau verweigern (#404).
