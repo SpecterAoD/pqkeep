@@ -84,6 +84,7 @@ impl std::fmt::Display for SharedDirectory {
 impl std::error::Error for SharedDirectory {}
 
 /// DE: Wie [`ensure_unshared_parent`], für Hilfen mit `io::Result`. EN: Same, for `io::Result` helpers.
+#[cfg(target_os = "linux")]
 pub(crate) fn ensure_unshared_parent_io(path: &Path) -> std::io::Result<()> {
     match ensure_unshared_parent(path) {
         Ok(()) => Ok(()),
