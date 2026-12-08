@@ -31,14 +31,16 @@ Details zu jedem Schritt: [`SPEC.md`](../reference/SPEC.md), Abschnitt 7. Jeder 
 - [ ] [#338](https://github.com/SpecterAoD/pqkeep/issues/338) (P0): Datei-Races – Teil 1 gemergt
   ([#434](https://github.com/SpecterAoD/pqkeep/pull/434): drei bestätigte Rennen, fremd beschreibbare
   Ordner, Aufräumen über Handles/Deskriptoren); Teil 2 gemergt
-  ([#440](https://github.com/SpecterAoD/pqkeep/pull/440): No-Replace-Rückfall nur ohne fremde
-  Anlegerechte, auch Sticky; FAT geht wieder, außer Rekey (neue Ausgaben und Sicherungen weiter ohne
+  ([#440](https://github.com/SpecterAoD/pqkeep/pull/440): unter Linux No-Replace-Rückfall nur ohne
+  fremde Anlegerechte, auch Sticky – Windows-Ordnerwiederherstellung unter Originalnamen prüft weiter
+  nur den Namen, Test in Teil 3; FAT geht wieder, außer Rekey (neue Ausgaben und Sicherungen weiter ohne
   Rückfall); unter Linux werden geheime Ausgaben abgelehnt, wo andere sie lesen könnten – unter Windows
   gibt es diese Prüfung nicht);
   offen: Teil 3 Quellen und Windows-Reparse-Punkte, Teil 4 CLI-Hilfswege; danach Advisory und beta.8.
   / File races – part 1 merged (three confirmed races, foreign-writable directories, cleanup via
-  handles/descriptors); part 2 merged (no-replace fallback only without foreign create rights, sticky
-  included; FAT works again except for rekey (new outputs and backups still without fallback); on
+  handles/descriptors); part 2 merged (on Linux no-replace fallback only without foreign create
+  rights, sticky included – Windows directory restore under the original name still only checks the
+  name, test in part 3; FAT works again except for rekey (new outputs and backups still without fallback); on
   Linux secret outputs are refused where others could read them – Windows has no such check); open: part 3
   sources and Windows reparse points, part 4 CLI helpers; then advisory and beta.8.
 - [ ] [#425](https://github.com/SpecterAoD/pqkeep/issues/425): Mutationstests – erster Lauf 08.12.2026
