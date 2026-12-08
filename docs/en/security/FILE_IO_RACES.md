@@ -37,8 +37,23 @@ sharing (others cannot rename it), temporary directories get a protected access 
 SYSTEM) with an owner check after opening (only on volumes with access lists; FAT has neither
 rights nor junctions), publication/overwrite go via the handle and identity is
 volume + file index. Since PR 4 sources are protected too on Linux and Windows (identity recorded during the walk, directories listed via their handle, files opened without following and checked for identity and size); no race test is ignored any more.
+**Fixed by #338 PR 1:** the three races confirmed in the overall review (#405). On Linux, named
+staging files (key files, factor files, the file fallback without `O_TMPFILE`) and replacing an
+existing key file are refused with "target directory writable by other accounts" before the
+affected file is staged or replaced (an in-place rekey may already have written its backup), if the target directory is foreign-writable: owned by another account (not root), or –
+without the sticky bit – writable by others, by a group other than the user's own private group, or
+with an access ACL whose mask grants write (so own `0775` directories with umask 0002 and without
+such an ACL stay usable).
+Limit: another account that shares the user's primary group (same GID) is not detected – do not
+rely on group-writable directories in that setup. A temporary directory for decrypting a
+folder is only adopted if it is empty (checked via the opened descriptor), and cleanup empties it
+via its own descriptor and then removes it only if empty; without `/proc/self/fd` folder output is
+refused in foreign-writable directories. On Windows, cleanup after a failure deletes the staging file via its
+handle, and a temporary directory is emptied while its handle is held. Tests:
+`src/envelope/io_race_338_tests.rs`, `src/files/race_338_tests.rs`,
+`src/envelope/io_windows_338_tests.rs`.
+
 **Still open** (#338, P0):
-- further races confirmed in the overall review (#405);
 - Linux: on file systems that reject `renameat2(RENAME_NOREPLACE)` (`EINVAL`/`ENOSYS`, e.g. FAT),
   file fallback and directory publication still check the name and then rename (`rename_noreplace`);
 - other systems than Linux and Windows: directory publication is name-based, source directories are

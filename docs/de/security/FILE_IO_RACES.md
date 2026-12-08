@@ -38,8 +38,25 @@ Sticky-Bit (Hinweis aus dem Review von #357; Advisory GHSA-9vh5-2vch-2r68) ist u
 Dateisystem `renameat2(RENAME_NOREPLACE)` unterstützt. Die Tests stellen alle Fälle über
 Test-Haltepunkte (nur `cfg(test)`, kein produktiver Hook) deterministisch nach; seit PR 4 sind auch die Quellen unter Linux und Windows geschützt, kein Race-Test ist mehr ignoriert.
 
+**Behoben mit #338 PR 1:** die drei in der Gesamtprüfung (#405) bestätigten Rennen. Unter Linux
+werden benannte Zwischendateien (Schlüssel-, Faktordateien, Datei-Rückfall ohne `O_TMPFILE`) und
+das Ersetzen einer vorhandenen Schlüsseldatei mit „Zielordner für andere Konten beschreibbar“
+abgelehnt, bevor die betroffene Datei angelegt oder ersetzt wird (ein Rekey an Ort und Stelle kann
+seine Sicherung schon geschrieben haben), wenn der Zielordner fremd beschreibbar ist: Eigentümer ist
+ein anderes Konto (nicht root), oder – ohne Sticky-Bit – „andere“, eine andere als die eigene
+private Gruppe oder eine Zugriffs-ACL mit Schreibmaske erlauben das Schreiben (eigene
+`0775`-Ordner bei umask 0002 ohne solche ACL bleiben nutzbar). Grenze: Ein anderes Konto mit derselben primären
+Gruppe (gleiche GID) wird nicht erkannt – in diesem Fall keine gruppenschreibbaren Ordner
+verwenden. Ein
+Temporärordner beim Entschlüsseln eines Ordners wird nur übernommen, wenn er leer ist (geprüft über
+den geöffneten Deskriptor); aufgeräumt wird über den eigenen Deskriptor, danach wird er nur
+entfernt, wenn er leer ist; ohne `/proc/self/fd` wird die Ordnerausgabe in fremd beschreibbaren
+Ordnern abgelehnt. Unter Windows
+löscht das Aufräumen nach einem Fehler die Zwischendatei über ihr Handle, ein Temporärordner wird
+geleert, solange sein Handle offen ist. Tests: `src/envelope/io_race_338_tests.rs`,
+`src/files/race_338_tests.rs`, `src/envelope/io_windows_338_tests.rs`.
+
 **Weiter offen** (#338, P0):
-- weitere in der Gesamtprüfung (#405) bestätigte Rennen;
 - Linux: Auf Dateisystemen, die `renameat2(RENAME_NOREPLACE)` ablehnen (`EINVAL`/`ENOSYS`, z. B. FAT),
   prüfen Rückfallweg und Ordner-Veröffentlichung weiterhin den Namen und benennen dann um
   (`rename_noreplace`);

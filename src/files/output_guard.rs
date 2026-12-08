@@ -51,6 +51,13 @@ impl Guard {
         }
         let id = Identity::of(&handle)?;
         let via = crate::fs_identity::handle_path(&handle);
+        // DE: Ein gerade angelegter Ordner ist leer; ein untergeschobener fremder Ordner mit Inhalt
+        //     wird nie übernommen (und daher nie geleert) – #338.
+        // EN: A just created directory is empty; a substituted foreign directory with content is
+        //     never adopted (and therefore never emptied) – #338.
+        if !is_empty(&handle)? {
+            return Err(crate::fs_identity::replaced().into());
+        }
         Ok(Some(Self { handle, id, via }))
     }
 
@@ -98,6 +105,21 @@ impl Guard {
     }
 }
 
+/// DE: Linux: ist der geöffnete Ordner leer? Gelesen über den Deskriptor (`openat(fd, ".")`), nicht
+/// über den Namen – auch ohne `/proc` an das geöffnete Objekt gebunden (#338).
+/// EN: Linux: is the opened directory empty? Read via the descriptor (`openat(fd, ".")`), not by
+/// name – bound to the opened object even without `/proc` (#338).
+#[cfg(target_os = "linux")]
+pub(super) fn is_empty(handle: &File) -> std::io::Result<bool> {
+    for entry in rustix::fs::Dir::read_from(handle)? {
+        let name = entry?.file_name().to_bytes().to_vec();
+        if name != b"." && name != b".." {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
 /// DE: Neuer Temporärordner: Unix 0700, Windows mit geschützter Zugriffsliste (nur Eigentümer,
 /// SYSTEM) – sonst könnte ein Angreifer mit Schreibrecht im Zielordner darin Junctions anlegen.
 /// EN: New temporary directory: Unix 0700, Windows with a protected access list (owner, SYSTEM) –
@@ -134,31 +156,49 @@ pub(super) fn cleanup(temp: &Path, target: &Path, is_dir: bool, guard: Option<Gu
         }
         return;
     }
-    // DE: Windows: eigene Datei über das Handle löschen; Ordner erst nach Schließen des Handles.
-    // EN: Windows: delete our own file via the handle; directories only after closing the handle.
+    // DE: Windows: eigene Datei über das Handle löschen. Ordner: Inhalt leeren, solange das Handle
+    //     ohne „Löschen teilen“ offen ist (der Name zeigt dann sicher auf unseren Ordner), danach nur
+    //     den leeren Ordner entfernen (#338).
+    // EN: Windows: delete our own file via the handle. Directories: empty the content while the
+    //     handle without delete sharing is open (the name then surely points to our directory),
+    //     afterwards remove only the empty directory (#338).
     #[cfg(windows)]
     let guard = match guard {
         Some(g) if is_own(temp, g.id) => {
-            if !is_dir {
+            if is_dir {
+                clear_dir(temp);
+            } else {
                 let _ = pqkeep_platform::delete_on_close(&g.handle);
             }
             drop(g);
             if is_dir {
-                let _ = std::fs::remove_dir_all(temp);
+                let _ = std::fs::remove_dir(temp);
             }
             return;
         }
         other => other,
     };
-    let swapped = guard.as_ref().filter(|g| !is_own(temp, g.id));
-    match (swapped, is_dir) {
+    match (guard.as_ref(), is_dir) {
+        // DE: Ordner nur über das eigene Handle leeren; über den Namen nur einen dann leeren Ordner
+        //     entfernen – ein untergeschobener Ordner mit Inhalt bleibt unberührt (#338).
+        // EN: Empty the directory only via our own handle; by name only remove a then empty
+        //     directory – a substituted directory with content stays untouched (#338).
         (Some(g), true) => {
-            if let Some(via) = &g.via {
-                clear_dir(via);
+            match &g.via {
+                Some(via) => clear_dir(via),
+                None if is_own(temp, g.id) => clear_dir(temp),
+                None => {}
+            }
+            if is_own(temp, g.id) {
+                let _ = std::fs::remove_dir(temp);
             }
         }
         (Some(g), false) => {
-            let _ = g.handle.set_len(0);
+            if is_own(temp, g.id) {
+                let _ = crate::fs_identity::release_name(temp, &g.handle);
+            } else {
+                let _ = g.handle.set_len(0);
+            }
         }
         (None, true) => {
             let _ = std::fs::remove_dir_all(temp);

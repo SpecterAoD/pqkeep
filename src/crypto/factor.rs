@@ -93,19 +93,24 @@ impl Factor {
         if fs::symlink_metadata(path).is_ok() {
             return Err(Error::Io(std::io::ErrorKind::AlreadyExists));
         }
+        // DE: Benannte Zwischendatei nur in nicht fremd beschreibbaren Ordnern (#338).
+        // EN: Named staging only in directories that are not foreign-writable (#338).
+        crate::fs_policy::ensure_unshared_parent(path)?;
         let bytes = rng::secret(FACTOR_LEN)?;
         let temp = temp_path(path)?;
         // DE: Nur nach eigenem Anlegen aufräumen; eine fremde Kollision gehört uns nicht.
         // EN: Clean up only after own creation; a foreign collision is not ours.
         let file = open_new(&temp)?;
-        let result = write_and_publish(file, &temp, path, bytes.expose());
+        let handle = handle_of(&file)?;
+        let id = crate::fs_identity::Identity::of(&handle)?;
+        let result = write_and_publish(file, &handle, &temp, path, bytes.expose());
         if result.is_err() {
             // DE: Aufräumen; Fehler hier sind zweitrangig. EN: Clean up; errors here are secondary.
             #[cfg(test)]
             if checkpoint(&temp, Point::BeforeRemoveFile).is_err() {
                 return result;
             }
-            let _ = fs::remove_file(&temp);
+            crate::envelope::io::discard(&temp, &handle, id);
         }
         result
     }
@@ -118,6 +123,7 @@ impl Factor {
 
 fn write_and_publish(
     mut file: crate::fsutil::OutputFile,
+    handle: &File,
     temp: &Path,
     path: &Path,
     data: &[u8],
@@ -126,9 +132,8 @@ fn write_and_publish(
     checkpoint(temp, Point::AfterTempCreate)?;
     file.write_all(data)?;
     file.sync_all()?;
-    let handle = handle_of(&file)?;
     drop(file);
-    publish_no_overwrite(temp, &handle, path)?;
+    publish_no_overwrite(temp, handle, path)?;
     sync_dir(path);
     Ok(())
 }

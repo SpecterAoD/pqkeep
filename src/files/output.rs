@@ -33,12 +33,45 @@ pub(crate) struct TempOutput {
     guard: Option<Guard>,
 }
 
-/// DE: Temporärdatei: unter Linux namenlos, sonst benannt (#338). EN: Unnamed on Linux, else named.
+/// DE: Temporärdatei: unter Linux namenlos, sonst benannt (#338); benannt unter Linux nur in nicht
+/// fremd beschreibbaren Ordnern, weil Veröffentlichen und Aufräumen dann über den Namen laufen.
+/// EN: Unnamed on Linux, else named (#338); named on Linux only in directories that are not
+/// foreign-writable, because publishing and cleanup then work by name.
 fn new_file(temp: &Path) -> Result<OutputFile> {
-    match open_unnamed(temp)? {
-        Some(file) => Ok(file),
-        None => Ok(open_new(temp)?),
+    if let Some(file) = open_unnamed(temp)? {
+        return Ok(file);
     }
+    #[cfg(target_os = "linux")]
+    crate::fs_policy::ensure_unshared_parent(temp)?;
+    Ok(open_new(temp)?)
+}
+
+/// DE: Linux: Ohne `/proc/self/fd` laufen Schreiben und Aufräumen eines Temporärordners über Namen –
+/// dann nur in nicht fremd beschreibbaren Ordnern (#338). EN: Linux: without `/proc/self/fd`, writing
+/// and cleanup of a temporary directory work by name – then only in directories that are not
+/// foreign-writable (#338).
+#[cfg_attr(not(target_os = "linux"), allow(clippy::unnecessary_wraps))] // DE/EN: gleiche Signatur / same signature
+fn ensure_bindable_parent(target: &Path) -> Result<()> {
+    #[cfg(target_os = "linux")]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        let dir = target
+            .parent()
+            .filter(|p| !p.as_os_str().is_empty())
+            .unwrap_or(Path::new("."));
+        // DE: O_PATH: kein Leserecht nötig (z. B. 0300), nur die Identität (#434-Review).
+        // EN: O_PATH: no read permission needed (e.g. 0300), only the identity (#434 review).
+        let parent = fs::OpenOptions::new()
+            .read(true)
+            .custom_flags(libc::O_PATH | libc::O_DIRECTORY | libc::O_CLOEXEC)
+            .open(dir)?;
+        if crate::fs_identity::handle_path(&parent).is_none() {
+            crate::fs_policy::ensure_unshared_parent(target)?;
+        }
+    }
+    #[cfg(not(target_os = "linux"))]
+    let _ = target;
+    Ok(())
 }
 
 fn ensure_absent(target: &Path) -> Result<()> {
@@ -89,6 +122,7 @@ impl TempOutput {
     /// DE: Temporärordner für ein Ordnerziel. EN: Temporary directory for a directory target.
     pub fn dir(target: &Path) -> Result<Self> {
         ensure_absent(target)?;
+        ensure_bindable_parent(target)?;
         let temp = temp_path(target)?;
         make_temp_dir(&temp)?;
         let mut output = Self::new(temp, target, true, None);
@@ -110,6 +144,7 @@ impl TempOutput {
     /// EN: Temporary directory next to `base`, without a target (the original name is only known
     /// while extracting, #315); published with [`Self::publish_child`].
     pub fn scratch_dir(base: &Path) -> Result<Self> {
+        ensure_bindable_parent(base)?;
         let temp = temp_path(base)?;
         make_temp_dir(&temp)?;
         let mut output = Self::new(temp, base, true, None);

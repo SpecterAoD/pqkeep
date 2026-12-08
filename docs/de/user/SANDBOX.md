@@ -18,7 +18,7 @@ Netz senden. Umgesetzt mit zwei Kernel-Mechanismen (SPEC Schritt 5a):
 
 | Einsatz | Dateien (Landlock) | Systemaufrufe (Seccomp) |
 |---|---|---|
-| `generate` | Zielordner von `--out` (anlegen, schreiben, umbenennen, entfernen) | Dateiaufrufe, Threads; kein Netzwerk |
+| `generate` | Zielordner von `--out` (anlegen, schreiben, umbenennen, entfernen) | Dateiaufrufe (auch Lesen der Zugriffs-ACL eines geöffneten Ordners, #338), Threads; kein Netzwerk |
 | `export` | Schlüsseldatei lesen, Zielordner | wie oben |
 | `inspect` | die angezeigte Datei lesen | wie oben |
 | `encrypt` / `decrypt` | Quelle lesen (Datei oder Ordner rekursiv), `--key` bzw. jede `--to`-Datei lesen, Zielordner | wie oben |
@@ -70,6 +70,10 @@ erscheint eine Warnung mit den Risiken; im Terminal muss zusätzlich bestätigt 
 - **Alter Kernel ohne Landlock:** Warnung, Seccomp bleibt aktiv. Teilweise Unterstützung
   (z. B. Kernel 6.8: Dateien und TCP ja, Signal-Scope nein) erscheint als `landlock=partial`.
 - **Seccomp nur auf `x86_64` und `aarch64`** (Grenze von seccompiler); sonst Warnung.
+- **Erweiterte Attribute:** Die CLI darf erweiterte Attribute nur von geöffneten Dateien lesen
+  (`fgetxattr`, nötig zur ACL-Erkennung, #338) – und Landlock lässt nur die freigegebenen Pfade
+  öffnen. `getxattr` über Pfade bleibt verboten (Test
+  `extended_attributes_only_inside_permitted_paths`).
 - Der Zielordner ist als Ganzes beschreibbar (siehe oben).
 - Hinter einem Reverse Proxy bleibt die API auf ihren Socket beschränkt; der Proxy selbst ist
   nicht Teil der Sandbox.

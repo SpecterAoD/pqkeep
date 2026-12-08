@@ -1,0 +1,138 @@
+//! DE: Fremd beschreibbare Zielordner (#338). Benannte Zwischendateien und das Ersetzen eines Ziels
+//! arbeiten unter Linux über Namen; in einem Ordner, in dem fremde Konten Einträge umbenennen oder
+//! ersetzen können, wäre das angreifbar. Dort wird abgelehnt, bevor etwas angelegt wird. Namenlose
+//! Ausgaben (`O_TMPFILE`) und Windows (Handles ohne „Löschen teilen“) sind nicht betroffen.
+//! EN: Foreign-writable target directories (#338). Named staging files and replacing a target work
+//! by name on Linux; in a directory where other accounts can rename or replace entries this would
+//! be attackable. There the operation is refused before anything is created. Unnamed outputs
+//! (`O_TMPFILE`) and Windows (handles without delete sharing) are not affected.
+
+use std::path::Path;
+
+use crate::Result;
+
+/// DE: Ermittelt Angaben, die nach dem Start der Sandbox nicht mehr verfügbar sind (Gruppen über
+/// NSS; `getegid` verbietet der Seccomp-Filter).
+/// EN: Determines facts that are unavailable once the sandbox runs (groups via NSS; the seccomp
+/// filter forbids `getegid`).
+#[cfg(target_os = "linux")]
+pub(crate) fn prime() {
+    let _ = me();
+}
+
+#[cfg(target_os = "linux")]
+fn me() -> Me {
+    static ME: std::sync::OnceLock<Me> = std::sync::OnceLock::new();
+    *ME.get_or_init(|| Me {
+        uid: rustix::process::geteuid().as_raw(),
+        gid: rustix::process::getegid().as_raw(),
+        // DE: Nicht ermittelbar → nicht privat (lehnt eher ab). EN: Unknown → not private (fail closed).
+        group_private: pqkeep_platform::own_group_is_private().unwrap_or(false),
+    })
+}
+
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+/// DE: Rechte und Besitz eines Ordners. EN: Permissions and ownership of a directory.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct DirFacts {
+    pub owner: u32,
+    pub group: u32,
+    pub mode: u32,
+    /// DE: Erweiterte Zugriffs-ACL vorhanden (die Gruppenbits zeigen dann nur die Maske).
+    /// EN: Extended access ACL present (the group bits then only show the mask).
+    pub acl: bool,
+}
+
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+/// DE: Das eigene Konto. EN: Our own account.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Me {
+    pub uid: u32,
+    pub gid: u32,
+    pub group_private: bool,
+}
+
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+/// DE: Können fremde Konten im Ordner Einträge anlegen, umbenennen oder ersetzen? Eigentümer muss
+/// das eigene Konto oder root sein; ohne Sticky-Bit darf weder „andere“ noch eine nicht private
+/// Gruppe schreiben. Mit Sticky-Bit können Fremde eigene Einträge weder umbenennen noch ersetzen.
+/// EN: Can other accounts create, rename or replace entries in the directory? The owner must be our
+/// account or root; without the sticky bit neither "others" nor a non-private group may write. With
+/// the sticky bit others can neither rename nor replace our entries.
+pub(crate) fn foreign_writable(dir: DirFacts, me: Me) -> bool {
+    let trusted_owner = dir.owner == me.uid || dir.owner == 0;
+    let sticky = dir.mode & 0o1000 != 0;
+    let others = dir.mode & 0o002 != 0;
+    // DE: Mit ACL kann die Maske benannten Konten Schreibrecht geben → keine Ausnahme für die
+    //     private Gruppe. EN: With an ACL the mask may grant named accounts write access → no
+    //     private-group exception.
+    let group = dir.mode & 0o020 != 0 && !(dir.group == me.gid && me.group_private && !dir.acl);
+    !trusted_owner || (!sticky && (others || group))
+}
+
+/// DE: Linux: Ordner von `path` darf nicht fremd beschreibbar sein, sonst
+/// [`crate::Error::InvalidInput`] (`shared_directory`). Andere Systeme: immer erlaubt.
+/// EN: Linux: the directory of `path` must not be foreign-writable, else
+/// [`crate::Error::InvalidInput`] (`shared_directory`). Other systems: always allowed.
+#[cfg_attr(not(target_os = "linux"), allow(clippy::unnecessary_wraps))] // DE/EN: gleiche Signatur / same signature
+pub(crate) fn ensure_unshared_parent(path: &Path) -> Result<()> {
+    #[cfg(target_os = "linux")]
+    {
+        let dir = path
+            .parent()
+            .filter(|p| !p.as_os_str().is_empty())
+            .unwrap_or(Path::new("."));
+        if foreign_writable(facts_of(dir)?, me()) {
+            return Err(crate::Error::InvalidInput {
+                field: "shared_directory",
+            });
+        }
+    }
+    #[cfg(not(target_os = "linux"))]
+    let _ = path;
+    Ok(())
+}
+
+/// DE: Linux: Rechte, Besitz und ACL eines Ordners. EN: Linux: mode, ownership and ACL of a directory.
+#[cfg(target_os = "linux")]
+pub(crate) fn facts_of(dir: &Path) -> std::io::Result<DirFacts> {
+    use std::os::unix::fs::MetadataExt;
+    let meta = std::fs::metadata(dir)?;
+    if !meta.is_dir() {
+        return Err(std::io::ErrorKind::NotADirectory.into());
+    }
+    Ok(DirFacts {
+        owner: meta.uid(),
+        group: meta.gid(),
+        mode: meta.mode(),
+        acl: has_access_acl(dir),
+    })
+}
+
+/// DE: Linux: hat der Ordner eine Zugriffs-ACL? Unklare Fehler zählen als „ja“ (lehnt eher ab).
+/// EN: Linux: does the directory have an access ACL? Unclear errors count as "yes" (fail closed).
+/// DE: Über einen geöffneten Deskriptor (`fgetxattr`): Die Sandbox erlaubt nur das und damit nur
+/// Ordner, die Landlock öffnen lässt. EN: Via an opened descriptor (`fgetxattr`): the sandbox only
+/// allows that, and thus only directories that Landlock lets us open.
+#[cfg(target_os = "linux")]
+fn has_access_acl(dir: &Path) -> bool {
+    use std::os::unix::fs::OpenOptionsExt;
+    // DE: O_DIRECTORY: eine FIFO an dieser Stelle blockiert das Öffnen nicht (#434).
+    // EN: O_DIRECTORY: a FIFO at this place does not block the open (#434).
+    let Ok(handle) = std::fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_DIRECTORY | libc::O_CLOEXEC)
+        .open(dir)
+    else {
+        return true;
+    };
+    match rustix::fs::fgetxattr_query(&handle, "system.posix_acl_access") {
+        Ok(len) => len > 0,
+        Err(rustix::io::Errno::NODATA | rustix::io::Errno::NOTSUP) => false,
+        Err(_) => true,
+    }
+}
+
+#[cfg(test)]
+#[path = "fs_policy_tests.rs"]
+mod tests;

@@ -113,9 +113,15 @@ impl Failure {
 /// DE: Meldung zu einer während des Verschlüsselns geänderten Quelle (#338).
 /// EN: Message for a source that changed while encrypting (#338).
 fn source_message(field: &str) -> Option<&'static str> {
-    (field == "source_changed").then_some(
-        "Eine Quelle hat sich während des Verschlüsselns geändert (z. B. gegen einen Symlink getauscht) – abgebrochen, nichts geschrieben / a source changed while encrypting (e.g. swapped for a symlink) – aborted, nothing written",
-    )
+    match field {
+        "source_changed" => Some(
+            "Eine Quelle hat sich während des Verschlüsselns geändert (z. B. gegen einen Symlink getauscht) – abgebrochen, nichts geschrieben / a source changed while encrypting (e.g. swapped for a symlink) – aborted, nothing written",
+        ),
+        "shared_directory" => Some(
+            "Der Zielordner ist für andere Konten beschreibbar; dort kann PQKeep diese Datei nicht sicher schreiben oder ersetzen – nichts geschrieben, bitte einen eigenen Ordner wählen (#338) / the target directory is writable by other accounts; PQKeep cannot safely write or replace this file there – nothing written, please choose a directory of your own (#338)",
+        ),
+        _ => None,
+    }
 }
 
 /// DE: Wählt aus „Deutsch / English“ den passenden Teil. EN: Picks the matching part.

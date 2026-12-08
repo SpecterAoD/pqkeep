@@ -6472,6 +6472,167 @@
           "ref": "#404"
         }
       ]
+    },
+    {
+      "id": "QA1-CLAIM-002",
+      "kind": "claim",
+      "category": "File I/O",
+      "component_paths": [
+        "src/fs_policy.rs",
+        "src/envelope/io.rs",
+        "src/crypto/factor.rs",
+        "src/files/output.rs",
+        "src/files/output_guard.rs",
+        "platform/pqkeep-platform/src/own_group_linux.rs",
+        "src/hardening/sandbox/syscalls.rs"
+      ],
+      "scenario": {
+        "de": "Schlüssel-/Faktordatei in einem fremd beschreibbaren Ordner anlegen oder ersetzen; beim Entschlüsseln eines Ordners einen fremden Ordner mit Inhalt unter den Temporärnamen schieben.",
+        "en": "Create or replace a key/factor file in a foreign-writable directory; substitute a foreign directory with content under the temporary name while decrypting a folder."
+      },
+      "expected_behavior": {
+        "de": "Linux: Anlegen/Ersetzen wird bevor die betroffene Datei angelegt oder ersetzt wird (ein Rekey an Ort und Stelle kann seine Sicherung schon geschrieben haben) mit `shared_directory` abgelehnt; der untergeschobene Ordner wird nicht übernommen und behält seinen Inhalt. Eine Zugriffs-ACL mit Schreibmaske zählt als fremd beschreibbar. Eigene Ordner mit privater Gruppe (umask 0002) ohne ACL mit Schreibmaske und Sticky-Ordner von root bleiben nutzbar.",
+        "en": "Linux: creating/replacing is refused with `shared_directory` before the affected file is staged or replaced (an in-place rekey may already have written its backup); the substituted directory is not adopted and keeps its content. An access ACL whose mask grants write counts as foreign-writable. Own directories with a private group (umask 0002) without a write-mask ACL and root's sticky directories stay usable."
+      },
+      "boundary": {
+        "de": "Angreifer ist ein anderes Konto; Prozesse des eigenen Kontos und root sind außerhalb des Bedrohungsmodells. Andere Konten mit derselben primären Gruppe (gleiche GID) werden nicht erkannt. Die CLI-Seccomp-Liste erlaubt `fgetxattr` (nur Metadaten geöffneter Dateien). Windows-Aufräumen über Handles ist separat getestet.",
+        "en": "The attacker is another account; processes of our own account and root are out of scope. Other accounts sharing the primary group (same GID) are not detected. The CLI seccomp list allows `fgetxattr` (metadata of opened files only). Windows cleanup via handles is tested separately."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Tests laufen als normales Konto in temporären Ordnern mit gesetzten Rechten.",
+        "en": "Tests run as a regular account in temporary directories with set modes."
+      },
+      "test_refs": [
+        {
+          "kind": "rust-unit",
+          "path": "src/envelope/io_race_338_tests.rs",
+          "symbol": "race_338_new_key_in_world_writable_directory_is_refused_without_trace",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "src/envelope/io_race_338_tests.rs",
+          "symbol": "race_338_replacing_a_key_in_world_writable_directory_is_refused",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "src/files/race_338_tests.rs",
+          "symbol": "race_338_substituted_temp_dir_keeps_its_content",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "src/files/race_338_tests.rs",
+          "symbol": "race_338_factor_in_world_writable_directory_is_refused",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "src/envelope/io_race_338_tests.rs",
+          "symbol": "race_338_acl_write_for_another_account_is_foreign_writable",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "tests/cli_shared_dir.rs",
+          "symbol": "generate_in_world_writable_directory_is_refused_with_message",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "src/envelope/io_race_338_tests.rs",
+          "symbol": "race_338_acl_is_detected_regardless_of_the_runner_group",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "tests/sandbox_cli.rs",
+          "symbol": "extended_attributes_only_inside_permitted_paths",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "src/files/race_338_tests.rs",
+          "symbol": "race_338_without_proc_directory_output_needs_an_unshared_parent",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "src/files/race_338_tests.rs",
+          "symbol": "race_338_emptiness_is_read_from_the_opened_directory",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "src/fs_policy_tests.rs",
+          "symbol": "a_fifo_as_parent_does_not_block",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P1",
+      "issues": [
+        338
+      ],
+      "v2_ids": [],
+      "evidence_refs": [],
+      "gap": {
+        "de": "Kein Mutationsergebnis (SPEC 8a Regel 7); daher unbelegt.",
+        "en": "No mutation result (SPEC section 8a rule 7); therefore unverified."
+      },
+      "next_evidence": {
+        "de": "Mutationslauf aus #413 für `fs_policy.rs` und die Aufräumwege.",
+        "en": "Mutation run from #413 for `fs_policy.rs` and the cleanup paths."
+      },
+      "retired": false,
+      "replacement": null,
+      "can_fail_evidence": [
+        {
+          "type": "negative-control",
+          "ref": "src/envelope/io_race_338_tests.rs, src/files/race_338_tests.rs",
+          "run": "#338 PR 1: the four tests fail on main d62ffa1 and pass with the change"
+        },
+        {
+          "type": "negative-control",
+          "ref": "src/envelope/io_race_338_tests.rs::race_338_acl_write_for_another_account_is_foreign_writable",
+          "run": "#338 PR 1: fails on bd37ce3 (before the ACL check), passes after"
+        },
+        {
+          "type": "mutation",
+          "ref": "src/files/output.rs ensure_bindable_parent; src/fs_policy.rs O_DIRECTORY/is_dir",
+          "run": "#434 review: removing either guard makes race_338_without_proc_directory_output_needs_an_unshared_parent / a_fifo_as_parent_does_not_block fail"
+        }
+      ],
+      "claim_sources": [
+        {
+          "type": "doc",
+          "ref": "docs/en/security/FILE_IO_RACES.md:40"
+        },
+        {
+          "type": "issue",
+          "ref": "#338"
+        }
+      ]
     }
   ]
 }

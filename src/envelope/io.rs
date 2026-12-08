@@ -10,13 +10,13 @@
 //! exists); with explicit overwriting, `rename`. Linux: mode 0600, fsync of file
 //! and directory. Windows: default ACL of the target directory (user profile recommended).
 
-use std::fs::{self, File};
+use std::fs::File;
 use std::io::{Read, Write};
 use std::path::Path;
 
 use super::keyfile::{KeyFile, MAX_FILE_BYTES};
 use super::public::PublicKeyFile;
-use crate::fs_identity::{Identity, is_own, rename_handle, replaced, verify};
+use crate::fs_identity::{Identity, is_own, release_name, rename_handle, replaced, verify};
 use crate::fsutil::{
     OutputFile, handle_of, open_new, publish_no_overwrite, publish_no_overwrite_strict, sync_dir,
     temp_path,
@@ -164,27 +164,49 @@ fn write_temp(
     overwrite: Overwrite,
     strict: bool,
 ) -> Result<()> {
+    // DE: Benannte Zwischendatei und Ersetzen nur in nicht fremd beschreibbaren Ordnern (#338).
+    // EN: Named staging and replacing only in directories that are not foreign-writable (#338).
+    crate::fs_policy::ensure_unshared_parent(path)?;
     // DE: Cleanup erst nach erfolgreichem create_new: Kollisionen gehören uns nicht.
     // EN: Only clean up after successful create_new: collisions are not our files.
     let file = open_new(temp)?;
-    let result = write_and_publish(file, temp, path, data, overwrite, strict);
+    let handle = handle_of(&file)?;
+    let id = Identity::of(&handle)?;
+    let result = write_and_publish(file, &handle, temp, path, data, overwrite, strict);
     if result.is_err() {
         // DE: Aufräumen; Fehler hier sind zweitrangig. EN: Clean up; errors here are secondary.
         #[cfg(test)]
         if checkpoint(temp, Point::BeforeRemoveFile).is_err() {
             return result;
         }
-        let _ = fs::remove_file(temp);
+        discard(temp, &handle, id);
     }
     result
+}
+
+/// DE: Entfernt nur das eigene, noch offene Objekt: Windows über das Handle (ohne „Löschen teilen“
+/// geöffnet, also nicht austauschbar), sonst über den Namen im nicht fremd beschreibbaren Ordner.
+/// EN: Removes only our own, still open object: Windows via the handle (opened without delete
+/// sharing, so it cannot be swapped), else by name in a directory that is not foreign-writable.
+pub(crate) fn discard(temp: &Path, handle: &File, id: Identity) {
+    if is_own(temp, id) {
+        let _ = release_name(temp, handle);
+    }
 }
 
 #[cfg(test)]
 #[path = "io_owner_tests.rs"]
 mod owner_tests;
+#[cfg(all(test, target_os = "linux"))]
+#[path = "io_race_338_tests.rs"]
+mod race_338_tests;
+#[cfg(all(test, windows))]
+#[path = "io_windows_338_tests.rs"]
+mod windows_338_tests;
 
 fn write_and_publish(
     mut file: OutputFile,
+    handle: &File,
     temp: &Path,
     path: &Path,
     data: &[u8],
@@ -195,11 +217,10 @@ fn write_and_publish(
     checkpoint(temp, Point::AfterTempCreate)?;
     file.write_all(data)?;
     file.sync_all()?;
-    let handle = handle_of(&file)?;
     drop(file);
     match overwrite {
         Overwrite::Yes => {
-            let id = Identity::of(&handle)?;
+            let id = Identity::of(handle)?;
             #[cfg(test)]
             checkpoint(temp, Point::BeforePublish)?;
             #[cfg(test)]
@@ -209,13 +230,13 @@ fn write_and_publish(
             if !is_own(temp, id) {
                 return Err(replaced().into());
             }
-            rename_handle(&handle, temp, path, true)?;
+            rename_handle(handle, temp, path, true)?;
             #[cfg(test)]
             checkpoint(path, Point::AfterPublish)?;
             verify(path, id)?;
         }
-        Overwrite::No if strict => publish_no_overwrite_strict(temp, &handle, path)?,
-        Overwrite::No => publish_no_overwrite(temp, &handle, path)?,
+        Overwrite::No if strict => publish_no_overwrite_strict(temp, handle, path)?,
+        Overwrite::No => publish_no_overwrite(temp, handle, path)?,
     }
     sync_dir(path);
     Ok(())

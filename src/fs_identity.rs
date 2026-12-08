@@ -121,11 +121,34 @@ pub(crate) fn verify(path: &Path, id: Identity) -> io::Result<()> {
 #[cfg(target_os = "linux")]
 pub(crate) fn handle_path(file: &File) -> Option<PathBuf> {
     use std::os::fd::AsRawFd;
+    #[cfg(test)]
+    if NO_PROC.with(std::cell::Cell::get) {
+        return None;
+    }
     let path = PathBuf::from(format!("/proc/self/fd/{}", file.as_raw_fd()));
     let id = Identity::of(file).ok()?;
     fs::metadata(&path)
         .is_ok_and(|meta| from(&meta) == id)
         .then_some(path)
+}
+
+#[cfg(all(test, target_os = "linux"))]
+thread_local! {
+    static NO_PROC: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// DE: Nur Tests: `/proc/self/fd` als nicht verfügbar behandeln, solange der Rückgabewert lebt.
+/// EN: Tests only: treat `/proc/self/fd` as unavailable while the returned value lives.
+#[cfg(all(test, target_os = "linux"))]
+pub(crate) fn without_proc() -> impl Drop {
+    struct Reset;
+    impl Drop for Reset {
+        fn drop(&mut self) {
+            NO_PROC.with(|f| f.set(false));
+        }
+    }
+    NO_PROC.with(|f| f.set(true));
+    Reset
 }
 
 /// DE: Verlinkt das offene Objekt als `target` (scheitert, wenn `target` existiert). `Ok(false)`:
