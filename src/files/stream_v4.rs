@@ -137,7 +137,7 @@ pub(super) fn extract<R: Read>(
     target: &Path,
     check: Option<SignatureCheck>,
 ) -> Result<Report> {
-    let (temp, file) = TempOutput::file(target)?;
+    let (temp, file) = TempOutput::secret_file(target)?;
     let mut out = file;
     let (bytes, written) = copy_payload(dec, &mut out, &tail)?;
     if written != bytes {

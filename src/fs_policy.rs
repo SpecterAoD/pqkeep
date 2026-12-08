@@ -123,6 +123,34 @@ fn parent_of(path: &Path) -> &Path {
         .unwrap_or(Path::new("."))
 }
 
+/// DE: Linux: Eine geheime Ausgabe (Klartext, Schlüssel, Faktor) darf für niemand anderen lesbar oder
+/// betretbar sein. `0600`/`0700` wirken nicht überall: Auf FAT bestimmen die Mount-Optionen
+/// (`fmask`/`dmask`) die Rechte. Geprüft wird das angelegte Objekt, bevor Geheimes hineinkommt,
+/// sonst [`crate::Error::InvalidInput`] (`readable_by_others`) (Review #440). Andere Systeme: erlaubt.
+/// EN: Linux: a secret output (plaintext, key, factor) must not be readable or enterable by anyone
+/// else. `0600`/`0700` do not apply everywhere: on FAT the mount options (`fmask`/`dmask`) decide.
+/// The created object is checked before anything secret goes in, else
+/// [`crate::Error::InvalidInput`] (`readable_by_others`) (review #440). Other systems: allowed.
+#[cfg_attr(not(target_os = "linux"), allow(clippy::unnecessary_wraps))] // DE/EN: gleiche Signatur / same signature
+pub(crate) fn ensure_private(meta: &std::fs::Metadata) -> Result<()> {
+    #[cfg(target_os = "linux")]
+    {
+        use std::os::unix::fs::MetadataExt;
+        #[cfg(test)]
+        let mode = crate::fs_test_switches::masked(meta.mode(), meta.is_dir());
+        #[cfg(not(test))]
+        let mode = meta.mode();
+        if mode & 0o077 != 0 {
+            return Err(crate::Error::InvalidInput {
+                field: "readable_by_others",
+            });
+        }
+    }
+    #[cfg(not(target_os = "linux"))]
+    let _ = meta;
+    Ok(())
+}
+
 /// DE: Linux: Ordner von `path` darf nicht fremd beschreibbar sein, sonst
 /// [`crate::Error::InvalidInput`] (`shared_directory`). Andere Systeme: immer erlaubt.
 /// EN: Linux: the directory of `path` must not be foreign-writable, else

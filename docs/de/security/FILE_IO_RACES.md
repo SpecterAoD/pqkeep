@@ -67,6 +67,16 @@ vorher scheiterte jede Ausgabe auf einem FAT-Datenträger mit „Zugriff verweig
 und „Hardlinks wie vfat“); geprüft an einem echten FAT-Abbild (nur-Eigentümer-Mount funktioniert,
 für alle beschreibbarer Mount wird abgelehnt).
 
+Weil FAT-Ausgaben wieder funktionieren, kommen die Rechte dort aus den Mount-Optionen (`fmask`/
+`dmask`), nicht aus `0600`/`0700`. Geheime Ausgaben – Klartext aus Datei-, Strom- und Ordnerarchiven
+(auch unter dem Originalnamen), Schlüsseldateien, Rekey-Ausgaben und -Sicherungen, Faktordateien –
+prüfen deshalb das angelegte Objekt über das offene Handle, bevor Geheimes geschrieben wird, und
+werden abgelehnt, wenn andere Konten es lesen oder betreten könnten (Review #440). Verschlüsseltes,
+öffentliche Schlüssel und Signaturen bleiben erlaubt. Tests: `src/files/race_338_fat_mask_tests.rs`
+(Testschalter für FAT-Masken); geprüft an einem echten FAT-Abbild mit `fmask`/`dmask` 022 (abgelehnt,
+keine Reste, Verschlüsseln geht weiter) und `umask=077` (funktioniert). Windows hat keine solche Prüfung: FAT kennt dort gar keine Rechte,
+unverändert gegenüber vorher.
+
 **Weiter offen** (#338, P0):
 - andere Systeme als Linux und Windows: Ordner werden über den Namen veröffentlicht, Quellordner über
   den Pfad aufgelistet und Quelldateien mit Symlink-Folgen geöffnet. Diese Ziele werden nicht

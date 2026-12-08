@@ -1,8 +1,8 @@
 //! DE: Nur Tests (Linux): Schalter, die Dateisystemgrenzen nachbilden (#338) – kein `/proc/self/fd`,
-//! kein `renameat2(RENAME_NOREPLACE)`, Hardlinks wie auf vfat. Gelten für den Thread, solange der
+//! kein `renameat2(RENAME_NOREPLACE)`, Hardlinks wie auf vfat, FAT-Mount-Masken. Gelten für den Thread, solange der
 //! Rückgabewert lebt. EN: Tests only (Linux): switches emulating file-system limits (#338) – no
-//! `/proc/self/fd`, no `renameat2(RENAME_NOREPLACE)`, hard links like vfat. Per thread while the
-//! returned value lives.
+//! `/proc/self/fd`, no `renameat2(RENAME_NOREPLACE)`, hard links like vfat, FAT mount masks. Per
+//! thread while the returned value lives.
 use std::cell::Cell;
 use std::thread::LocalKey;
 
@@ -10,6 +10,7 @@ thread_local! {
     static NO_PROC: Cell<bool> = const { Cell::new(false) };
     static NO_RENAME_NOREPLACE: Cell<bool> = const { Cell::new(false) };
     static NO_HARD_LINKS: Cell<bool> = const { Cell::new(false) };
+    static MOUNT_MASKS: Cell<Option<(u32, u32)>> = const { Cell::new(None) };
 }
 
 struct Reset(&'static LocalKey<Cell<bool>>);
@@ -50,4 +51,26 @@ pub(crate) fn without_rename_noreplace() -> impl Drop {
 /// DE: Hardlinks scheitern mit `EPERM` wie auf vfat. EN: Hard links fail with `EPERM` like vfat.
 pub(crate) fn hard_links_like_vfat() -> impl Drop {
     set(&NO_HARD_LINKS)
+}
+
+/// DE: Rechte wie auf FAT mit `fmask`/`dmask`: der angefragte Modus zählt nicht.
+/// EN: Permissions as on FAT with `fmask`/`dmask`: the requested mode does not count.
+pub(crate) fn fat_masks(fmask: u32, dmask: u32) -> impl Drop {
+    struct Clear;
+    impl Drop for Clear {
+        fn drop(&mut self) {
+            MOUNT_MASKS.with(|m| m.set(None));
+        }
+    }
+    MOUNT_MASKS.with(|m| m.set(Some((fmask, dmask))));
+    Clear
+}
+
+/// DE: Modus, wie ihn ein FAT-Mount mit den gesetzten Masken zeigen würde.
+/// EN: Mode as a FAT mount with the set masks would show it.
+pub(crate) fn masked(mode: u32, is_dir: bool) -> u32 {
+    match MOUNT_MASKS.with(Cell::get) {
+        Some((fmask, dmask)) => (mode & !0o7777) | (0o777 & !if is_dir { dmask } else { fmask }),
+        None => mode,
+    }
 }

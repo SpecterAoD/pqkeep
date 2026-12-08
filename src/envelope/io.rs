@@ -68,7 +68,7 @@ pub enum Overwrite {
 /// # Errors
 /// DE/EN: [`Error::Io`] (u. a. `AlreadyExists`), [`Error::Rng`].
 pub fn save(key: &KeyFile, path: &Path, overwrite: Overwrite) -> Result<()> {
-    write_atomic(path, key.to_json()?.as_bytes(), overwrite)
+    write_secret(path, key.to_json()?.as_bytes(), overwrite)
 }
 
 /// DE: Lädt und prüft eine Schlüsseldatei; liefert Hinweise (z. B. zu offene Rechte).
@@ -144,17 +144,31 @@ pub(super) fn permission_warnings(_file: &File) -> Result<Vec<FileWarning>> {
 /// # Errors
 /// DE/EN: [`Error::Io`] (u. a. `AlreadyExists` ohne Überschreiben / without overwrite).
 pub fn write_atomic(path: &Path, data: &[u8], overwrite: Overwrite) -> Result<()> {
-    write_atomic_inner(path, data, overwrite, false)
+    write_atomic_inner(path, data, overwrite, false, false)
 }
 
-/// DE: Neue Rekey-Ausgabe/Sicherung, ohne FAT-Fallback. EN: New rekey output/backup, no FAT fallback.
+/// DE: Wie [`write_atomic`] für geheime Schlüsseldateien: abgelehnt, wenn andere die Datei lesen
+/// könnten (FAT-Masken, Review #440). EN: Like [`write_atomic`] for secret key files: refused if
+/// others could read the file (FAT masks, review #440).
+pub(super) fn write_secret(path: &Path, data: &[u8], overwrite: Overwrite) -> Result<()> {
+    write_atomic_inner(path, data, overwrite, false, true)
+}
+
+/// DE: Neue Rekey-Ausgabe/Sicherung (geheim), ohne FAT-Fallback. EN: New rekey output/backup
+/// (secret), no FAT fallback.
 pub(super) fn write_atomic_strict(path: &Path, data: &[u8]) -> Result<()> {
-    write_atomic_inner(path, data, Overwrite::No, true)
+    write_atomic_inner(path, data, Overwrite::No, true, true)
 }
 
-fn write_atomic_inner(path: &Path, data: &[u8], overwrite: Overwrite, strict: bool) -> Result<()> {
+fn write_atomic_inner(
+    path: &Path,
+    data: &[u8],
+    overwrite: Overwrite,
+    strict: bool,
+    secret: bool,
+) -> Result<()> {
     let temp = temp_path(path)?;
-    write_temp(&temp, path, data, overwrite, strict)
+    write_temp(&temp, path, data, overwrite, (strict, secret))
 }
 
 fn write_temp(
@@ -162,7 +176,7 @@ fn write_temp(
     path: &Path,
     data: &[u8],
     overwrite: Overwrite,
-    strict: bool,
+    (strict, secret): (bool, bool),
 ) -> Result<()> {
     // DE: Benannte Zwischendatei und Ersetzen nur in nicht fremd beschreibbaren Ordnern (#338).
     // EN: Named staging and replacing only in directories that are not foreign-writable (#338).
@@ -172,7 +186,15 @@ fn write_temp(
     let file = open_new(temp)?;
     let handle = handle_of(&file)?;
     let id = Identity::of(&handle)?;
-    let result = write_and_publish(file, &handle, temp, path, data, overwrite, strict);
+    let private = |()| {
+        if secret {
+            crate::fs_policy::ensure_private(&handle.metadata()?)
+        } else {
+            Ok(())
+        }
+    };
+    let result = private(())
+        .and_then(|()| write_and_publish(file, &handle, temp, path, data, overwrite, strict));
     if result.is_err() {
         // DE: Aufräumen; Fehler hier sind zweitrangig. EN: Clean up; errors here are secondary.
         #[cfg(test)]

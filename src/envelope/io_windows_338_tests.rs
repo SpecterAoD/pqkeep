@@ -35,7 +35,7 @@ fn race_338_cleanup_never_deletes_a_substituted_file() {
             plan(Point::BeforeRemoveFile, Action::Run(substitute_victim)),
         ],
     );
-    let result = write_temp(&temp, &out, b"new", Overwrite::No, false);
+    let result = write_temp(&temp, &out, b"new", Overwrite::No, (false, false));
     scope.finish();
     assert!(result.is_err());
     assert_eq!(

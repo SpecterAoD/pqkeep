@@ -22,7 +22,7 @@ fn rkey007_existing_valid_temp_collision_is_preserved() {
             &output,
             keys.new.to_json().unwrap().as_bytes(),
             Overwrite::No,
-            true,
+            (true, true),
         );
         assert!(matches!(result, Err(Error::Io(ErrorKind::AlreadyExists))));
         assert!(
@@ -57,7 +57,7 @@ fn rkey008_preopen_failure_does_not_cleanup_an_unowned_path() {
         &output,
         keys.new.to_json().unwrap().as_bytes(),
         Overwrite::Yes,
-        false,
+        (false, true),
     );
     let trace = scope.finish();
     assert!(matches!(

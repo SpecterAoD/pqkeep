@@ -63,6 +63,15 @@ FAT medium failed with "permission denied". Rekey stays strict (no fallback). Te
 `src/files/race_338_fallback_tests.rs` (test switches for "no `RENAME_NOREPLACE`" and "hard links like
 vfat"); checked on a real FAT image (owner-only mount works, world-writable mount is refused).
 
+Since FAT outputs work again, permissions come from the mount options (`fmask`/`dmask`), not from
+`0600`/`0700`. Secret outputs – plaintext from file, stream and directory archives (including the
+original name), key files, rekey outputs and backups, factor files – therefore check the created
+object on its open handle before anything secret is written and are refused if other accounts could
+read or enter it (review #440). Ciphertext, public keys and signatures stay allowed. Tests:
+`src/files/race_338_fat_mask_tests.rs` (test switch for FAT masks); checked on a real FAT image
+with `fmask`/`dmask` 022 (refused, no leftovers, encryption still works) and `umask=077` (works). Windows has no such check: FAT
+there has no permissions at all, unchanged from before.
+
 **Still open** (#338, P0):
 - other systems than Linux and Windows: directory publication is name-based, source directories are
   listed by path and source files are opened following symlinks. These targets are unsupported and

@@ -103,7 +103,12 @@ impl Factor {
         let file = open_new(&temp)?;
         let handle = handle_of(&file)?;
         let id = crate::fs_identity::Identity::of(&handle)?;
-        let result = write_and_publish(file, &handle, &temp, path, bytes.expose());
+        // DE: Auf FAT gelten die Mount-Masken, nicht 0600 (Review #440). EN: On FAT the mount masks apply.
+        let result = handle
+            .metadata()
+            .map_err(Error::from)
+            .and_then(|meta| crate::fs_policy::ensure_private(&meta))
+            .and_then(|()| write_and_publish(file, &handle, &temp, path, bytes.expose()));
         if result.is_err() {
             // DE: Aufräumen; Fehler hier sind zweitrangig. EN: Clean up; errors here are secondary.
             #[cfg(test)]

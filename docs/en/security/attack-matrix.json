@@ -6616,6 +6616,54 @@
           "path": "src/fs_policy_tests.rs",
           "symbol": "sticky_directories_still_let_others_create_names",
           "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "src/files/race_338_fat_mask_tests.rs",
+          "symbol": "race_338_plaintext_file_on_readable_fat_is_refused",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "src/files/race_338_fat_mask_tests.rs",
+          "symbol": "race_338_plaintext_stream_on_readable_fat_is_refused",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "src/files/race_338_fat_mask_tests.rs",
+          "symbol": "race_338_plaintext_directory_on_enterable_fat_is_refused",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "src/files/race_338_fat_mask_tests.rs",
+          "symbol": "race_338_plaintext_files_in_a_directory_on_readable_fat_are_refused",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "src/files/race_338_fat_mask_tests.rs",
+          "symbol": "race_338_plaintext_on_private_fat_works",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "src/files/race_338_fat_mask_tests.rs",
+          "symbol": "race_338_original_name_on_readable_fat_is_refused",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "src/files/race_338_fat_mask_tests.rs",
+          "symbol": "race_338_key_and_factor_on_readable_fat_are_refused",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "src/files/race_338_fat_mask_tests.rs",
+          "symbol": "race_338_ciphertext_and_public_key_on_readable_fat_work",
+          "stage": "existing"
         }
       ],
       "ci_refs": [
@@ -6664,7 +6712,7 @@
         {
           "type": "mutation",
           "ref": "src/fs_identity.rs rename_noreplace policy check; src/fsutil.rs EPERM rule",
-          "run": "#338 part 2: removing the policy check fails race_338_directory_publish_without_noreplace_is_refused_in_shared_dir; dropping the EPERM rule fails race_338_key_and_factor_without_hard_links_use_the_guarded_fallback; #440 review: the sticky-exempt check fails race_338_directory_publish_without_noreplace_is_refused_in_own_sticky_dir, removing the existence check in rename_noreplace fails race_338_existing_target_is_never_replaced_by_the_fallback"
+          "run": "#338 part 2: removing the policy check fails race_338_directory_publish_without_noreplace_is_refused_in_shared_dir; dropping the EPERM rule fails race_338_key_and_factor_without_hard_links_use_the_guarded_fallback; #440 review: the sticky-exempt check fails race_338_directory_publish_without_noreplace_is_refused_in_own_sticky_dir, removing the existence check in rename_noreplace fails race_338_existing_target_is_never_replaced_by_the_fallback; disabling fs_policy::ensure_private fails all six refusal tests in race_338_fat_mask_tests"
         }
       ],
       "claim_sources": [

@@ -196,7 +196,7 @@ fn extract_file<R: Read>(
 ) -> Result<Report> {
     let entry = first_file(&mut archive)?;
     paths::validate_only(entry.path()?.expose()?)?;
-    write_file(&entry, archive, TempOutput::file(target)?, check)
+    write_file(&entry, archive, TempOutput::secret_file(target)?, check)
 }
 
 /// DE: Erster Eintrag eines Datei-Archivs (muss eine Datei sein).
