@@ -108,7 +108,7 @@ impl RekeyFile {
         }
         self.unchanged()?;
         if targets.in_place {
-            io::write_atomic(&targets.output, json.as_bytes(), Overwrite::Yes)
+            io::write_secret(&targets.output, json.as_bytes(), Overwrite::Yes)
         } else {
             io::write_atomic_strict(&targets.output, json.as_bytes())
         }

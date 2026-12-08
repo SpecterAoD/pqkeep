@@ -16,7 +16,7 @@ use std::path::{Path, PathBuf};
 use super::output_guard::{Guard, cleanup, make_temp_dir};
 use crate::fs_identity::{is_own, rename_handle, rename_noreplace, replaced, verify};
 use crate::fsutil::{
-    OutputFile, open_new, open_unnamed, publish_no_overwrite, sync_dir, temp_path,
+    OutputFile, handle_of, open_new, open_unnamed, publish_no_overwrite, sync_dir, temp_path,
 };
 use crate::{Error, Result};
 
@@ -107,6 +107,15 @@ impl TempOutput {
         Ok((output, file))
     }
 
+    /// DE: Wie [`Self::file`], für Klartext: abgelehnt, wenn andere die Datei lesen könnten (FAT).
+    /// EN: Like [`Self::file`], for plaintext: refused if others could read the file (FAT). Directory
+    /// targets and `file_near` (decryption only) always check.
+    pub fn secret_file(target: &Path) -> Result<(Self, OutputFile)> {
+        let (output, file) = Self::file(target)?;
+        crate::fs_policy::ensure_private(&handle_of(&file)?.metadata()?)?;
+        Ok((output, file))
+    }
+
     /// DE: Temporärdatei neben `base` (Name der Quelle) für das Ziel `target` (#315): so findet das
     /// Kontextmenü eigene Reste auch, wenn der Originalname vorher unbekannt war.
     /// EN: Temporary file next to `base` (the source's name) for the target `target` (#315): this
@@ -116,7 +125,9 @@ impl TempOutput {
         let temp = temp_path(base)?;
         let file = new_file(&temp)?;
         let guard = Guard::file(&file)?;
-        Ok((Self::new(temp, target, false, Some(guard)), file))
+        let output = Self::new(temp, target, false, Some(guard));
+        crate::fs_policy::ensure_private(&handle_of(&file)?.metadata()?)?;
+        Ok((output, file))
     }
 
     /// DE: Temporärordner für ein Ordnerziel. EN: Temporary directory for a directory target.
@@ -281,5 +292,7 @@ pub(crate) fn create_file<'a>(
     if let Some(parent) = path.parent() {
         dir_builder().create(parent)?;
     }
-    Ok(open_new(&path)?)
+    let file = open_new(&path)?;
+    crate::fs_policy::ensure_private(&handle_of(&file)?.metadata()?)?;
+    Ok(file)
 }

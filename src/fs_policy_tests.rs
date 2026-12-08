@@ -1,5 +1,5 @@
 //! DE: Entscheidung „fremd beschreibbar“ (#338). EN: "Foreign-writable" decision (#338).
-use super::{DirFacts, Me, foreign_writable};
+use super::{DirFacts, Me, foreign_creatable, foreign_writable};
 
 const ME: Me = Me {
     uid: 1000,
@@ -44,6 +44,19 @@ fn world_writable_without_sticky_bit_is_foreign_writable() {
 fn sticky_directories_of_root_or_us_are_not_foreign_writable() {
     assert!(!foreign_writable(dir(0, 0, 0o1777), ME));
     assert!(!foreign_writable(dir(1000, 100, 0o1777), ME));
+}
+
+#[test]
+fn sticky_directories_still_let_others_create_names() {
+    // DE: Für „prüfen, dann umbenennen“ zählt das Sticky-Bit nicht (CodeRabbit #440).
+    // EN: For "check, then rename" the sticky bit does not count (CodeRabbit #440).
+    assert!(foreign_creatable(dir(0, 0, 0o1777), ME));
+    assert!(foreign_creatable(dir(1000, 1000, 0o1777), ME));
+    assert!(foreign_creatable(dir(1000, 100, 0o1770), ME));
+    assert!(!foreign_creatable(dir(1000, 1000, 0o1700), ME));
+    assert!(!foreign_creatable(dir(1000, 1000, 0o1775), ME));
+    assert!(!foreign_creatable(dir(0, 0, 0o755), ME));
+    assert!(foreign_creatable(dir(1001, 1001, 0o700), ME));
 }
 
 #[test]

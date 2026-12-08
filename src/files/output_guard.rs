@@ -124,9 +124,14 @@ pub(super) fn is_empty(handle: &File) -> std::io::Result<bool> {
 /// SYSTEM) – sonst könnte ein Angreifer mit Schreibrecht im Zielordner darin Junctions anlegen.
 /// EN: New temporary directory: Unix 0700, Windows with a protected access list (owner, SYSTEM) –
 /// otherwise an attacker with write access to the target directory could create junctions inside.
-pub(super) fn make_temp_dir(temp: &Path) -> std::io::Result<()> {
+/// DE: Linux: Wirken 0700 nicht (FAT-`dmask`), wird der leere Ordner per `rmdir` entfernt und mit
+/// `readable_by_others` abgelehnt – vor [`Guard::dir`], das ihn sonst als „ausgetauscht“ ablehnen
+/// und liegen lassen würde (Review #440). EN: Linux: if 0700 does not apply (FAT `dmask`), the
+/// empty directory is removed via `rmdir` and refused with `readable_by_others` – before
+/// [`Guard::dir`], which would otherwise reject it as "replaced" and leave it (review #440).
+pub(super) fn make_temp_dir(temp: &Path) -> Result<()> {
     #[cfg(windows)]
-    return pqkeep_platform::create_private_dir(temp);
+    return Ok(pqkeep_platform::create_private_dir(temp)?);
     #[cfg(not(windows))]
     {
         let mut builder = std::fs::DirBuilder::new();
@@ -135,7 +140,14 @@ pub(super) fn make_temp_dir(temp: &Path) -> std::io::Result<()> {
             use std::os::unix::fs::DirBuilderExt;
             builder.mode(0o700);
         }
-        builder.create(temp)
+        builder.create(temp)?;
+        let private = crate::fs_policy::ensure_private(&std::fs::symlink_metadata(temp)?);
+        if private.is_err() {
+            // DE: Nur ein leerer Ordner; ein Symlink oder fremder Inhalt bleibt unberührt.
+            // EN: Only an empty directory; a symlink or foreign content stays untouched.
+            let _ = std::fs::remove_dir(temp);
+        }
+        private
     }
 }
 

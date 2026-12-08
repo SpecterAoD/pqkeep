@@ -122,7 +122,7 @@ pub(crate) fn verify(path: &Path, id: Identity) -> io::Result<()> {
 pub(crate) fn handle_path(file: &File) -> Option<PathBuf> {
     use std::os::fd::AsRawFd;
     #[cfg(test)]
-    if NO_PROC.with(std::cell::Cell::get) {
+    if crate::fs_test_switches::no_proc() {
         return None;
     }
     let path = PathBuf::from(format!("/proc/self/fd/{}", file.as_raw_fd()));
@@ -130,25 +130,6 @@ pub(crate) fn handle_path(file: &File) -> Option<PathBuf> {
     fs::metadata(&path)
         .is_ok_and(|meta| from(&meta) == id)
         .then_some(path)
-}
-
-#[cfg(all(test, target_os = "linux"))]
-thread_local! {
-    static NO_PROC: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
-}
-
-/// DE: Nur Tests: `/proc/self/fd` als nicht verfügbar behandeln, solange der Rückgabewert lebt.
-/// EN: Tests only: treat `/proc/self/fd` as unavailable while the returned value lives.
-#[cfg(all(test, target_os = "linux"))]
-pub(crate) fn without_proc() -> impl Drop {
-    struct Reset;
-    impl Drop for Reset {
-        fn drop(&mut self) {
-            NO_PROC.with(|f| f.set(false));
-        }
-    }
-    NO_PROC.with(|f| f.set(true));
-    Reset
 }
 
 /// DE: Verlinkt das offene Objekt als `target` (scheitert, wenn `target` existiert). `Ok(false)`:
@@ -237,10 +218,26 @@ pub(crate) fn rename_noreplace(from: &Path, to: &Path) -> io::Result<()> {
     #[cfg(target_os = "linux")]
     {
         use rustix::fs::{CWD, RenameFlags, renameat_with};
-        match renameat_with(CWD, from, CWD, to, RenameFlags::NOREPLACE) {
+        #[cfg(test)]
+        let result = if crate::fs_test_switches::no_rename_noreplace() {
+            Err(rustix::io::Errno::INVAL)
+        } else {
+            renameat_with(CWD, from, CWD, to, RenameFlags::NOREPLACE)
+        };
+        #[cfg(not(test))]
+        let result = renameat_with(CWD, from, CWD, to, RenameFlags::NOREPLACE);
+        match result {
             Ok(()) => return Ok(()),
             Err(rustix::io::Errno::EXIST) => return Err(ErrorKind::AlreadyExists.into()),
-            Err(rustix::io::Errno::INVAL | rustix::io::Errno::NOSYS) => {}
+            // DE: Ohne RENAME_NOREPLACE (z. B. FAT) nur „prüfen, dann umbenennen“ – das ist ersetzbar,
+            //     daher nur, wo fremde Konten keine Namen anlegen können, auch nicht mit Sticky-Bit
+            //     (#338 Teil 2, CodeRabbit #440).
+            // EN: Without RENAME_NOREPLACE (e.g. FAT) only "check, then rename" – replaceable, so
+            //     only where other accounts cannot create names, not even with the sticky bit
+            //     (#338 part 2, CodeRabbit #440).
+            Err(rustix::io::Errno::INVAL | rustix::io::Errno::NOSYS) => {
+                crate::fs_policy::ensure_no_foreign_names_io(to)?;
+            }
             Err(e) => return Err(e.into()),
         }
     }

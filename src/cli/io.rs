@@ -120,6 +120,9 @@ fn source_message(field: &str) -> Option<&'static str> {
         "shared_directory" => Some(
             "Der Zielordner ist für andere Konten beschreibbar; dort kann PQKeep diese Datei nicht sicher schreiben oder ersetzen – nichts geschrieben, bitte einen eigenen Ordner wählen (#338) / the target directory is writable by other accounts; PQKeep cannot safely write or replace this file there – nothing written, please choose a directory of your own (#338)",
         ),
+        "readable_by_others" => Some(
+            "Am Ziel könnten andere Konten die Ausgabe lesen (z. B. FAT-Datenträger mit fmask/dmask 022) – diese Ausgabe wurde nicht geschrieben; bitte den Datenträger nur für das eigene Konto einhängen (z. B. umask=077) oder ein anderes Ziel wählen / other accounts could read the output at the target (e.g. a FAT medium with fmask/dmask 022) – this output was not written; please mount the medium for your account only (e.g. umask=077) or choose another target",
+        ),
         _ => None,
     }
 }

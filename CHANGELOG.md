@@ -6,6 +6,22 @@ German release notes: see `docs/releases/`.
 
 ## [Unreleased]
 
+- **File races, part 2** (#338): writing to FAT media works again – vfat reports `EPERM` for hard
+  links, which is now treated as "no hard links"; before, every output on a FAT medium failed with
+  "permission denied". Without `renameat2(RENAME_NOREPLACE)` (e.g. FAT) the "check, then rename"
+  fallback is used only in directories where no other account can create entries (sticky directories
+  included); a FAT medium mounted writable for all accounts is refused with a clear message. Secret
+  outputs (decrypted data, key, rekey and factor files) are refused with a clear message where other
+  accounts could read them, e.g. a FAT medium mounted with `fmask`/`dmask` 022; mount it for your
+  account only (e.g. `umask=077`). Rekey stays strict.
+  DE: **Datei-Races, Teil 2** (#338): Schreiben auf FAT-Datenträger funktioniert wieder – vfat meldet
+  bei Hardlinks `EPERM`, das jetzt als „keine Hardlinks“ gilt; vorher scheiterte jede Ausgabe mit
+  „Zugriff verweigert“. Ohne `RENAME_NOREPLACE` wird „prüfen, dann umbenennen“ nur in Ordnern
+  genutzt, in denen kein fremdes Konto Einträge anlegen kann (auch Sticky-Ordner); geheime Ausgaben
+  (Entschlüsseltes, Schlüssel-, Rekey-, Faktordateien) werden mit klarer Meldung abgelehnt, wo andere
+  Konten sie lesen könnten (z. B. FAT mit `fmask`/`dmask` 022; Abhilfe `umask=077`); ein für alle beschreibbar eingehängter FAT-Datenträger wird mit
+  klarer Meldung abgelehnt. Rekey bleibt streng.
+
 - **File races, part 1** (#338): fixes the three races confirmed in the overall review. On
   Linux, key files, factor files and the named file fallback are no longer staged, and key files
   are no longer replaced, in directories where other accounts can rename or replace entries
