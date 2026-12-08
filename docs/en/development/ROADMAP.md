@@ -2,7 +2,7 @@
 
 Details zu jedem Schritt: [`SPEC.md`](../reference/SPEC.md), Abschnitt 7. Jeder Schritt braucht Plan-Freigabe, grüne Tests und die Definition of Done ([SPEC](../reference/SPEC.md), Abschnitt 8).
 
-**Stand / status (29.11.2026):** Schritte 0–7 abgeschlossen, Betas [`v0.1.0-beta.1`](https://github.com/SpecterAoD/pqkeep/releases/tag/v0.1.0-beta.1) bis [`v0.1.0-beta.7`](https://github.com/SpecterAoD/pqkeep/releases/tag/v0.1.0-beta.7) veröffentlicht (`v0.1.0-beta.5` getaggt, nicht veröffentlicht); U0, U1 (mit Absender-Signatur in `.pqkf`, #44), U2 und U4 umgesetzt, U5 Format v4 umgesetzt (Strom #83, Füllung, anonyme Empfänger experimentell, verborgener Absender, Stufe „Privatsphäre hoch“; #316); Container-Audit #335; Datei-Races #338: Sicherheitsbehebung GHSA-9vh5-2vch-2r68 in beta.7, danach race-sichere Quellen und Reste-Erkennung; weitere bestätigte Rennen offen (P0). / Steps 0–7 done, six betas published up to beta.7 (beta.5 tagged, not released); U0, U1 (including the sender signature in `.pqkf`, #44), U2 and U4 implemented, U5 format v4 implemented (stream #83, padding, experimental anonymous recipients, hidden sender, level "privacy high"; #316); container audit #335; file races #338: security fix GHSA-9vh5-2vch-2r68 in beta.7, then race-safe sources and leftover detection; further confirmed races open (P0).
+**Stand / status (08.12.2026):** Schritte 0–7 abgeschlossen, Betas [`v0.1.0-beta.1`](https://github.com/SpecterAoD/pqkeep/releases/tag/v0.1.0-beta.1) bis [`v0.1.0-beta.7`](https://github.com/SpecterAoD/pqkeep/releases/tag/v0.1.0-beta.7) veröffentlicht (`v0.1.0-beta.5` getaggt, nicht veröffentlicht); U0, U1 (mit Absender-Signatur in `.pqkf`, #44), U2 und U4 umgesetzt, U5 Format v4 umgesetzt (Strom #83, Füllung, anonyme Empfänger experimentell, verborgener Absender, Stufe „Privatsphäre hoch“; #316); Container-Audit #335; Datei-Races #338: Sicherheitsbehebung GHSA-9vh5-2vch-2r68 in beta.7, danach race-sichere Quellen und Reste-Erkennung; die drei in der Gesamtprüfung bestätigten Rennen mit Teil 1 behoben (#434), Teile 2–4 offen (P0); Gesamtprüfung #405 abgeschlossen (Regeln SPEC v2.25 §8a, Nachweis-Matrix, wöchentliche Mutationstests #426); serde_json 1.0.157 gegen RUSTSEC-2026-0649/0650 (#436). / Steps 0–7 done, six betas published up to beta.7 (beta.5 tagged, not released); U0, U1 (including the sender signature in `.pqkf`, #44), U2 and U4 implemented, U5 format v4 implemented (stream #83, padding, experimental anonymous recipients, hidden sender, level "privacy high"; #316); container audit #335; file races #338: security fix GHSA-9vh5-2vch-2r68 in beta.7, then race-safe sources and leftover detection; the three races confirmed in the full review fixed by part 1 (#434), parts 2–4 open (P0); full review #405 completed (rules SPEC v2.25 §8a, evidence matrix, weekly mutation tests #426); serde_json 1.0.157 for RUSTSEC-2026-0649/0650 (#436).
 
 **Aktuelle Planung / current planning:** [Meilensteine M0–M7 / milestones](https://github.com/SpecterAoD/pqkeep/milestones) und [Project-Board](https://github.com/users/SpecterAoD/projects/1). Diese Datei zeigt den bisherigen Weg. / This file shows the way so far.
 
@@ -22,6 +22,23 @@ Details zu jedem Schritt: [`SPEC.md`](../reference/SPEC.md), Abschnitt 7. Jeder 
 | 7 | Abschluss-Review, erste signierte Beta | `v0.1.0-beta.1` veröffentlicht und verifiziert |
 
 ## In Bearbeitung / In progress
+
+**Vorrang / priority (Entscheidung / decision #405, 06.12.2026):** zuerst P0/P1 – #338, dann #411, #412,
+#397, #404, #413; kein beta.8, solange #338 offen ist; #402 und #386 Schritt 4 erst nach #411.
+/ P0/P1 first – #338, then #411, #412, #397, #404, #413; no beta.8 while #338 is open; #402 and
+#386 step 4 only after #411.
+
+- [ ] [#338](https://github.com/SpecterAoD/pqkeep/issues/338) (P0): Datei-Races – Teil 1 gemergt
+  ([#434](https://github.com/SpecterAoD/pqkeep/pull/434): drei bestätigte Rennen, fremd beschreibbare
+  Ordner, Aufräumen über Handles/Deskriptoren); offen: Teil 2 No-Replace-Rückfall (FAT), Teil 3 Quellen
+  und Windows-Reparse-Punkte, Teil 4 CLI-Hilfswege; danach Advisory und beta.8.
+  / File races – part 1 merged (three confirmed races, foreign-writable directories, cleanup via
+  handles/descriptors); open: part 2 no-replace fallback, part 3 sources and Windows reparse points,
+  part 4 CLI helpers; then advisory and beta.8.
+- [ ] [#425](https://github.com/SpecterAoD/pqkeep/issues/425): Mutationstests – erster Lauf 08.12.2026
+  (Stand vor #434): 464 erkannt, 295 überlebt, 100 nicht übersetzbar; Einordnung (Testlücke,
+  gleichwertig oder Messlücke der Auswertung) steht aus. / Mutation tests – first run: 464 detected,
+  295 missed, 100 unviable; triage (test gap, equivalent or report measurement gap) pending.
 
 - [ ] [#147](https://github.com/SpecterAoD/pqkeep/issues/147): Secret-Lebensdauer-Audit –
   Inventar, synthetische Kopierproben, Dump-/Prozessgrenzen und priorisierte Nacharbeit.
@@ -86,6 +103,17 @@ In progress / In Bearbeitung; bounded prerequisite, production path consumers an
 
 ## Completed follow-ups
 
+- [x] [#405](https://github.com/SpecterAoD/pqkeep/issues/405): Gesamtprüfung (Prüf-PRs #406–#410,
+  Inventur, SPEC v2.25 §8a #415, Nachweis-Matrix #422); Funde in #338, #397, #404, #411–#414.
+  / Full review completed; findings tracked in the issues listed.
+- [x] [#414](https://github.com/SpecterAoD/pqkeep/issues/414): Doku an Code angeglichen
+  ([#429](https://github.com/SpecterAoD/pqkeep/pull/429)). / Documentation aligned with the code.
+- [x] [#435](https://github.com/SpecterAoD/pqkeep/issues/435): serde_json 1.0.157
+  ([#436](https://github.com/SpecterAoD/pqkeep/pull/436)), Fork `pqkeep-serde_json` 1.0.157 auf
+  crates.io, 1.0.154 zurückgezogen (yank). / Fork 1.0.157 published, 1.0.154 yanked.
+- [x] [#223](https://github.com/SpecterAoD/pqkeep/issues/223): Vervollständigung und Manpage für
+  Archiv-Installationen ([#430](https://github.com/SpecterAoD/pqkeep/pull/430)).
+  / Shell completions and man page for archive installs.
 - [x] [#186](https://github.com/SpecterAoD/pqkeep/issues/186): Release-Vertrauenskette – vollständige
   Verifikation vor Release-Entwurf, erneute Prüfung an der Schreibgrenze und strikte
   Repository-/Workflow-/Ref-/Commit-Bindung. / Complete verification before drafting,
