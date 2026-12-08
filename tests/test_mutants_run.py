@@ -79,5 +79,37 @@ class MutantsRunTests(unittest.TestCase):
             self.assertFalse(json.loads(record.read_text())['complete'])
 
 
+    def test_root_areas_mutate_the_platform_with_root_tests(self):
+        # DE: Plattform-Code gegen die Haupt-Crate-Tests (#425). EN: Platform code vs. root tests (#425).
+        for area, (os_name, base, tests) in runner.ROOT_TESTS.items():
+            with self.subTest(area=area):
+                self.assertEqual(runner.AREAS[area][0], os_name)
+                self.assertEqual(runner.AREAS[area][3], runner.AREAS[base][3])
+                command = runner.command_for(area, '0/2', 'out')
+                for flag in ('--baseline=skip', '--test-package=pqkeep', '--timeout'):
+                    self.assertIn(flag, command)
+                self.assertEqual(command[-3:], ['--', '--', '--test-threads=1'])
+                self.assertEqual(runner.baseline_for(area)[:5],
+                                 ['cargo', 'test', '--locked', '-p', 'pqkeep'])
+                for test in tests:
+                    self.assertIn(f'--test={test}', command)
+                    self.assertIn(f'--test={test}', runner.baseline_for(area))
+        self.assertIsNone(runner.baseline_for('main-files'))
+
+    def test_red_baseline_refuses_the_run_and_leaves_it_incomplete(self):
+        # DE: Ohne Basislauf würde ein schon roter Test jede Mutante „erkennen“.
+        # EN: Without a baseline an already red test would "catch" every mutant.
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {}, clear=True), \
+                patch.object(runner.sys, 'argv', ['x', 'platform-linux-root', '0/1', tmp]), \
+                patch.object(runner.sys, 'platform', 'linux'), \
+                patch.object(runner.subprocess, 'run') as run:
+            run.return_value.returncode = 101
+            with self.assertRaises(SystemExit):
+                runner.main()
+            self.assertEqual(run.call_count, 1)
+            self.assertEqual(run.call_args[0][0], runner.baseline_for('platform-linux-root'))
+            record = json.loads((pathlib.Path(tmp) / 'run.json').read_text())
+            self.assertFalse(record['complete'])
+
 if __name__ == '__main__':
     unittest.main()

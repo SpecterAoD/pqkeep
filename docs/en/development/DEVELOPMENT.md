@@ -136,8 +136,15 @@ changes (SPEC section 8a rule 7). The areas (package, files, platform, built tes
 `scripts/mutants_run.py`; the workflow `mutants.yml` runs them weekly (night to Tuesday, 01:17 UTC) and on
 demand, sharded across parallel jobs on Linux x86_64, Linux aarch64 and Windows.
 `scripts/mutants_report.py` merges the runs: a mutant counts as missed only if it survives on every platform
-where its code was compiled, and a missing or incomplete shard fails the run. The result is commented on
-tracking issue #425.
+where its code was compiled; a mutant that is unviable somewhere and caught nowhere counts as unviable
+("missed" elsewhere only means "not compiled" there). A missing or incomplete shard fails the run. The
+result is commented on tracking issue #425.
+
+Platform code is exercised mainly by root-crate tests (residue tests with positive controls,
+hardening). The areas `platform-linux-root`, `platform-windows-root` and `residue-windows-root` therefore
+mutate `pqkeep-platform` and run the listed `pqkeep` tests (`--test-package=pqkeep`, one test thread).
+`cargo-mutants` would build its baseline with the mutated package only, so the baseline is skipped and
+`mutants_run.py` first runs the same tests without a mutant; a red baseline fails the shard (#425).
 
 ```
 cargo install --locked cargo-mutants --version 27.1.0

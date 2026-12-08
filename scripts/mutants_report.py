@@ -2,11 +2,12 @@
 """DE: Fasst die Läufe von `mutants_run.py` zusammen (#413). Eine Mutante gilt nur als überlebt, wenn sie
 in **jedem** Lauf, der sie enthielt, überlebt hat: Code in einem `cfg`-Zweig einer anderen Plattform
 wird dort nicht übersetzt und „überlebt“ scheinbar. Erkannt (Test rot) oder Zeitüberschreitung gilt
-als bemerkt. Fehlt ein erwarteter Teil oder ist ein Lauf unvollständig, scheitert die Auswertung
+als bemerkt; irgendwo nicht übersetzbar und nirgends erkannt gilt als nicht übersetzbar. Fehlt ein erwarteter Teil oder ist ein Lauf unvollständig, scheitert die Auswertung
 (SPEC 8a Regel 7). Aufruf: `mutants_report.py --expect BEREICH:PLATTFORM:ANZAHL ... --out DATEI ORDNER...`.
 EN: Summarises `mutants_run.py` runs (#413). A mutant counts as missed only if it survived in **every**
 run that contained it: code in another platform's `cfg` branch is not compiled there and survives
-spuriously. Caught (test red) or timeout counts as detected. A missing expected shard or an incomplete
+spuriously. Caught (test red) or timeout counts as detected; unviable somewhere and caught nowhere
+counts as unviable (code not compiled where it was "missed"). A missing expected shard or an incomplete
 run fails the report (SPEC 8a rule 7). Exit: 1 incomplete, 2 missed mutants, 0 otherwise.
 """
 import argparse
@@ -73,10 +74,14 @@ def combine(runs):
     for name, found in states.items():
         if 'caught' in found or 'timeout' in found:
             result[name] = 'detected'
-        elif 'missed' in found:
-            result[name] = 'missed'
-        else:
+        elif 'unviable' in found:
+            # DE: Dort, wo der Code übersetzt wird, baut die Mutante nicht; „überlebt“ anderswo heißt
+            #     dann nur „nicht übersetzt“ (z. B. Linux-Code unter Windows, #425).
+            # EN: Where the code is compiled the mutant does not build; "missed" elsewhere then only
+            #     means "not compiled" (e.g. Linux code on Windows, #425).
             result[name] = 'unviable'
+        else:
+            result[name] = 'missed'
     return states, result
 
 

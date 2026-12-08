@@ -42,6 +42,26 @@ jobs:
           - { area: platform-windows, os: windows-latest, k: 1, n: 2 }
           - { area: residue-windows, os: windows-latest, k: 0, n: 2 }
           - { area: residue-windows, os: windows-latest, k: 1, n: 2 }
+          - { area: platform-linux-root, os: ubuntu-latest, k: 0, n: 4 }
+          - { area: platform-linux-root, os: ubuntu-latest, k: 1, n: 4 }
+          - { area: platform-linux-root, os: ubuntu-latest, k: 2, n: 4 }
+          - { area: platform-linux-root, os: ubuntu-latest, k: 3, n: 4 }
+          - { area: platform-linux-root, os: ubuntu-22.04-arm, k: 0, n: 4 }
+          - { area: platform-linux-root, os: ubuntu-22.04-arm, k: 1, n: 4 }
+          - { area: platform-linux-root, os: ubuntu-22.04-arm, k: 2, n: 4 }
+          - { area: platform-linux-root, os: ubuntu-22.04-arm, k: 3, n: 4 }
+          - { area: platform-windows-root, os: windows-latest, k: 0, n: 6 }
+          - { area: platform-windows-root, os: windows-latest, k: 1, n: 6 }
+          - { area: platform-windows-root, os: windows-latest, k: 2, n: 6 }
+          - { area: platform-windows-root, os: windows-latest, k: 3, n: 6 }
+          - { area: platform-windows-root, os: windows-latest, k: 4, n: 6 }
+          - { area: platform-windows-root, os: windows-latest, k: 5, n: 6 }
+          - { area: residue-windows-root, os: windows-latest, k: 0, n: 6 }
+          - { area: residue-windows-root, os: windows-latest, k: 1, n: 6 }
+          - { area: residue-windows-root, os: windows-latest, k: 2, n: 6 }
+          - { area: residue-windows-root, os: windows-latest, k: 3, n: 6 }
+          - { area: residue-windows-root, os: windows-latest, k: 4, n: 6 }
+          - { area: residue-windows-root, os: windows-latest, k: 5, n: 6 }
           - { area: main-crypto, os: ubuntu-latest, k: 0, n: 4 }
           - { area: main-crypto, os: ubuntu-latest, k: 1, n: 4 }
           - { area: main-crypto, os: ubuntu-latest, k: 2, n: 4 }
@@ -114,6 +134,8 @@ jobs:
           python3 scripts/mutants_report.py \
             --expect platform-linux:linux-x86_64:1 --expect platform-linux:linux-aarch64:1 \
             --expect platform-windows:win32-amd64:2 --expect residue-windows:win32-amd64:2 \
+            --expect platform-linux-root:linux-x86_64:4 --expect platform-linux-root:linux-aarch64:4 \
+            --expect platform-windows-root:win32-amd64:6 --expect residue-windows-root:win32-amd64:6 \
             --expect main-crypto:linux-x86_64:4 --expect main-hardening:linux-x86_64:4 \
             --expect main-files:linux-x86_64:6 \
             --expect main-crypto-windows:win32-amd64:3 --expect main-hardening-windows:win32-amd64:3 \
