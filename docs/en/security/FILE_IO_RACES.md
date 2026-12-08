@@ -55,8 +55,9 @@ handle, and a temporary directory is emptied while its handle is held. Tests:
 
 **Fixed by #338 PR 2:** on Linux file systems that reject `renameat2(RENAME_NOREPLACE)` (`EINVAL`/
 `ENOSYS`, e.g. FAT), the "check, then rename" fallback of `rename_noreplace` (file fallback and
-directory publication) is used only in directories that are not foreign-writable; elsewhere it is
-refused before anything is published. On vfat, hard links fail with `EPERM` instead of "unsupported";
+directory publication) is used only in directories where no other account can create entries – the
+sticky bit is no exemption here, since it protects existing entries but not free names; elsewhere it
+is refused before anything is published. On vfat, hard links fail with `EPERM` instead of "unsupported";
 that is now treated as "no hard links", so the guarded fallback applies – before, every output on a
 FAT medium failed with "permission denied". Rekey stays strict (no fallback). Tests:
 `src/files/race_338_fallback_tests.rs` (test switches for "no `RENAME_NOREPLACE`" and "hard links like

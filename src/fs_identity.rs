@@ -230,11 +230,13 @@ pub(crate) fn rename_noreplace(from: &Path, to: &Path) -> io::Result<()> {
             Ok(()) => return Ok(()),
             Err(rustix::io::Errno::EXIST) => return Err(ErrorKind::AlreadyExists.into()),
             // DE: Ohne RENAME_NOREPLACE (z. B. FAT) nur „prüfen, dann umbenennen“ – das ist ersetzbar,
-            //     daher nur in nicht fremd beschreibbaren Ordnern (#338 Teil 2).
+            //     daher nur, wo fremde Konten keine Namen anlegen können, auch nicht mit Sticky-Bit
+            //     (#338 Teil 2, CodeRabbit #440).
             // EN: Without RENAME_NOREPLACE (e.g. FAT) only "check, then rename" – replaceable, so
-            //     only in directories that are not foreign-writable (#338 part 2).
+            //     only where other accounts cannot create names, not even with the sticky bit
+            //     (#338 part 2, CodeRabbit #440).
             Err(rustix::io::Errno::INVAL | rustix::io::Errno::NOSYS) => {
-                crate::fs_policy::ensure_unshared_parent_io(to)?;
+                crate::fs_policy::ensure_no_foreign_names_io(to)?;
             }
             Err(e) => return Err(e.into()),
         }

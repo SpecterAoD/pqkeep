@@ -70,6 +70,23 @@ pub(crate) fn foreign_writable(dir: DirFacts, me: Me) -> bool {
     !trusted_owner || (!sticky && (others || group))
 }
 
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+/// DE: Können fremde Konten im Ordner neue Einträge anlegen? Wie [`foreign_writable`], aber ohne
+/// Ausnahme für das Sticky-Bit: Es schützt vorhandene Einträge, nicht freie Namen. Nötig für
+/// „prüfen, dann umbenennen“ – im eigenen Sticky-Ordner würde ein fremd angelegtes Ziel ersetzt
+/// (Review #440).
+/// EN: Can other accounts create new entries in the directory? Like [`foreign_writable`], but
+/// without the sticky-bit exception: it protects existing entries, not free names. Needed for
+/// "check, then rename" – in our own sticky directory a target created by others would be
+/// replaced (review #440).
+pub(crate) fn foreign_creatable(dir: DirFacts, me: Me) -> bool {
+    let without_sticky = DirFacts {
+        mode: dir.mode & !0o1000,
+        ..dir
+    };
+    foreign_writable(without_sticky, me)
+}
+
 /// DE: Marker für I/O-Hilfen, die nur `io::Result` liefern; wird zu `shared_directory`.
 /// EN: Marker for I/O helpers that only return `io::Result`; becomes `shared_directory`.
 #[derive(Debug)]
@@ -83,20 +100,27 @@ impl std::fmt::Display for SharedDirectory {
 
 impl std::error::Error for SharedDirectory {}
 
-/// DE: Wie [`ensure_unshared_parent`], für Hilfen mit `io::Result`. EN: Same, for `io::Result` helpers.
+/// DE: Linux: Im Ordner von `path` dürfen fremde Konten keine Einträge anlegen (auch nicht mit
+/// Sticky-Bit), sonst ein `PermissionDenied` mit [`SharedDirectory`]. Für Hilfen mit `io::Result`.
+/// EN: Linux: other accounts must not be able to create entries in the directory of `path` (not
+/// even with the sticky bit), else `PermissionDenied` with [`SharedDirectory`]. For `io::Result`
+/// helpers.
 #[cfg(target_os = "linux")]
-pub(crate) fn ensure_unshared_parent_io(path: &Path) -> std::io::Result<()> {
-    match ensure_unshared_parent(path) {
-        Ok(()) => Ok(()),
-        Err(crate::Error::InvalidInput {
-            field: "shared_directory",
-        }) => Err(std::io::Error::new(
+pub(crate) fn ensure_no_foreign_names_io(path: &Path) -> std::io::Result<()> {
+    if foreign_creatable(facts_of(parent_of(path))?, me()) {
+        return Err(std::io::Error::new(
             std::io::ErrorKind::PermissionDenied,
             SharedDirectory,
-        )),
-        Err(crate::Error::Io(kind)) => Err(kind.into()),
-        Err(_) => Err(std::io::ErrorKind::Other.into()),
+        ));
     }
+    Ok(())
+}
+
+#[cfg(target_os = "linux")]
+fn parent_of(path: &Path) -> &Path {
+    path.parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or(Path::new("."))
 }
 
 /// DE: Linux: Ordner von `path` darf nicht fremd beschreibbar sein, sonst
@@ -107,11 +131,7 @@ pub(crate) fn ensure_unshared_parent_io(path: &Path) -> std::io::Result<()> {
 pub(crate) fn ensure_unshared_parent(path: &Path) -> Result<()> {
     #[cfg(target_os = "linux")]
     {
-        let dir = path
-            .parent()
-            .filter(|p| !p.as_os_str().is_empty())
-            .unwrap_or(Path::new("."));
-        if foreign_writable(facts_of(dir)?, me()) {
+        if foreign_writable(facts_of(parent_of(path))?, me()) {
             return Err(crate::Error::InvalidInput {
                 field: "shared_directory",
             });

@@ -63,14 +63,59 @@ fn race_338_key_and_factor_without_hard_links_use_the_guarded_fallback() {
 }
 
 #[test]
+fn race_338_directory_publish_without_noreplace_is_refused_in_own_sticky_dir() {
+    // DE: Eigener Ordner 01777: Fremde können den Zielnamen zwischen Prüfung und Umbenennen
+    //     anlegen, und wir dürften ihn ersetzen (CodeRabbit #440). EN: Own 01777 directory: others can
+    //     create the target name between check and rename, and we could replace it.
+    let root = tempfile::tempdir().unwrap();
+    chmod(root.path(), 0o1777);
+    let target = root.path().join("out");
+    let output = TempOutput::dir(&target).unwrap();
+    let _fallback = without_rename_noreplace();
+    let result = output.publish();
+    assert!(
+        matches!(
+            result,
+            Err(crate::Error::InvalidInput {
+                field: "shared_directory"
+            })
+        ),
+        "{result:?}"
+    );
+    assert!(!target.exists());
+    assert_eq!(fs::read_dir(root.path()).unwrap().count(), 0);
+}
+
+/// DE: Konkurrierender Prozess: legt `factor` neben der Zwischendatei an.
+/// EN: Concurrent process: creates `factor` next to the staging file.
+fn create_foreign_factor(temp: &std::path::Path) {
+    fs::write(temp.parent().unwrap().join("factor"), b"existing").unwrap();
+}
+
+#[test]
 fn race_338_existing_target_is_never_replaced_by_the_fallback() {
+    use crate::fault_fixture_tests::plan;
+    use crate::fault_io_tests::{Action, Point, Scope};
     let root = tempfile::tempdir().unwrap();
     chmod(root.path(), 0o700);
     let target = root.path().join("factor");
-    fs::write(&target, b"existing").unwrap();
     let _vfat = crate::fs_test_switches::hard_links_like_vfat();
     let _no_noreplace = without_rename_noreplace();
-    assert!(crate::crypto::factor::Factor::create(&target).is_err());
+    // DE: Erst nach der Vorabprüfung, direkt vor dem Umbenennen im Rückfallweg (CodeRabbit #440).
+    // EN: Only after the initial check, right before the rename on the fallback path.
+    let scope = Scope::new(
+        root.path(),
+        plan(Point::BeforeRename, Action::Run(create_foreign_factor)),
+    );
+    let result = crate::crypto::factor::Factor::create(&target);
+    scope.finish();
+    assert!(
+        matches!(
+            result,
+            Err(crate::Error::Io(std::io::ErrorKind::AlreadyExists))
+        ),
+        "{result:?}"
+    );
     assert_eq!(fs::read(&target).unwrap(), b"existing");
     assert_eq!(fs::read_dir(root.path()).unwrap().count(), 1);
 }

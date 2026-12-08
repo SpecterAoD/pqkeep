@@ -58,8 +58,9 @@ geleert, solange sein Handle offen ist. Tests: `src/envelope/io_race_338_tests.r
 
 **Behoben mit #338 PR 2:** Auf Linux-Dateisystemen, die `renameat2(RENAME_NOREPLACE)` ablehnen
 (`EINVAL`/`ENOSYS`, z. B. FAT), wird der Rückfall „prüfen, dann umbenennen“ von `rename_noreplace`
-(Datei-Rückfall und Ordner-Veröffentlichung) nur in nicht fremd beschreibbaren Ordnern genutzt;
-sonst wird vor dem Veröffentlichen abgelehnt. Unter vfat scheitern Hardlinks mit `EPERM` statt
+(Datei-Rückfall und Ordner-Veröffentlichung) nur in Ordnern genutzt, in denen kein fremdes Konto
+Einträge anlegen kann – das Sticky-Bit ist hier keine Ausnahme, denn es schützt vorhandene Einträge,
+nicht freie Namen; sonst wird vor dem Veröffentlichen abgelehnt. Unter vfat scheitern Hardlinks mit `EPERM` statt
 „nicht unterstützt“; das gilt jetzt als „keine Hardlinks“, sodass der abgesicherte Rückfall greift –
 vorher scheiterte jede Ausgabe auf einem FAT-Datenträger mit „Zugriff verweigert“. Rekey bleibt streng
 (kein Rückfall). Tests: `src/files/race_338_fallback_tests.rs` (Testschalter „kein `RENAME_NOREPLACE`“
