@@ -49,13 +49,15 @@ Building, testing, releasing, roadmap.
 Reviews, evidence, design decisions, CI and release security.
 
 - [Attack test matrix and baseline](security/ATTACK_TEST_MATRIX.md)
-- [CI and release security](security/CI_SECURITY.md)
+- [CI and re
+lease security](security/CI_SECURITY.md)
 - [Confidential archive metadata / Vertrauliche Archivmetadaten (#147 R8)](security/CONFIDENTIAL_METADATA_ADR.md)
 - [Container integrity (#335)](security/CONTAINER_INTEGRITY_AUDIT.md)
 - [Deterministic faults and crash recovery](security/FAULT_RECOVERY.md)
 - [Fault recovery evidence](security/FAULT_RECOVERY_EVIDENCE.md)
 - [File I/O races (#338)](security/FILE_IO_RACES.md)
 - [#117 – Vorab-Abstimmung / Pre-implementation coordination](security/LIST_DESIGN.md)
+- [User MFA, passkeys and step-up authentication (#278)](security/USER_MFA_STEP_UP_ADR.md)
 - [Locked secret memory / Gesperrter Secret-Speicher](security/LOCKED_SECRETS.md)
 - [Verified platform support / verifizierte Plattformunterstützung (#147 R7)](security/PLATFORM_SUPPORT_PLAN.md)
 - [Rekey design and threat model / Rekey-Entwurf und Bedrohungsmodell (#109)](security/REKEY_DESIGN.md)
