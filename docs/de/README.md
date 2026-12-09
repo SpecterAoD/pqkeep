@@ -46,7 +46,8 @@ Bauen, Testen, Veröffentlichen, Fahrplan.
 
 ## Sicherheit
 
-Prüfungen, Nachweise, Entwurfsentscheidungen, CI- und Release-Sicherheit.
+Prüfungen, Nachweise, Entwurfsentscheidunge
+n, CI- und Release-Sicherheit.
 
 - [Angriffstest-Matrix und Baseline](security/ATTACK_TEST_MATRIX.md)
 - [CI- und Release-Sicherheit](security/CI_SECURITY.md)
@@ -54,6 +55,7 @@ Prüfungen, Nachweise, Entwurfsentscheidungen, CI- und Release-Sicherheit.
 - [Deterministische Fehler und Wiederanlauf](security/FAULT_RECOVERY.md)
 - [Nachweise für Fehler und Wiederanlauf](security/FAULT_RECOVERY_EVIDENCE.md)
 - [Datei-Races](security/FILE_IO_RACES.md)
+- [Benutzer-MFA, Passkeys und Step-up-Authentifizierung (#278)](security/USER_MFA_STEP_UP_ADR.md)
 - [Sicherheits-Selbstreview](security/SECURITY_REVIEW.md)
 - Weitere Sicherheitsdokumente (Entscheidungen, Audits, Archiv) gibt es nur auf Englisch: [Security (English)](../en/security/)
 
