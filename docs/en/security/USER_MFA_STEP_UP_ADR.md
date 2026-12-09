@@ -161,7 +161,9 @@ MFA applies only to operations of the optional future P2P and client/server mode
 2. **P2P:** each peer is the verifier for operations it executes. Enrollment happens through an
    out-of-band pairing flow owned by #214. Peers may have different registered factor sets.
 3. **Client/server:** the server acts as verifier. The server is **never trusted with factor
-   secrets**: factor private keys and TOTP seeds stay on the user's authenticator/client side.
+   secrets**: factor private keys stay on the user's authenticator; the server stores only public
+   credential data. Because a TOTP verifier must hold the shared seed, **TOTP is P2P-only**
+   (each peer verifies its own operations locally) and is excluded from client/server mode.
 4. Both remote modes share **one** transport-neutral contract for factor enrollment,
    challenge/assurance exchange, and the assurance input handed to authorization (#212). The
    contract is versioned (§8) in the style of #98. Enrollment and trust topology may differ per
@@ -176,9 +178,9 @@ Comparison before any library selection, as #278 requires. All platform rows are
 
 | Factor | Phishing resistance | Offline usable | Storage | Recovery burden | Replay | Assessment |
 |---|---|---|---|---|---|---|
-| WebAuthn/FIDO2 passkey with user verification | Strong (origin/RP binding) | Yes (roaming/USB; platform authenticators vary) | Synced (BE) or device-bound (BS); a synced passkey is **not** proof of approval on one specific device | Medium: multiple registered factors needed | Assertion over the challenge digest; single-use via nonce | **Preferred** for interactive step-up |
+| WebAuthn/FIDO2 passkey with user verification | Strong (origin/RP binding) | Yes (roaming/USB; platform authenticators vary) | Backup eligible (`BE=1`, may be synced; `BS=1` = currently backed up) or device-bound (`BE=0`); a synced passkey is **not** proof of approval on one specific device | Medium: multiple registered factors needed | Assertion over the challenge digest; single-use via nonce | **Preferred** for interactive step-up |
 | Hardware security key (device-bound FIDO2) | Strong | Yes, with the key present | Device-bound | Loss = enrollment recovery path | As above | Preferred where a synced passkey is unacceptable |
-| Offline TOTP (optional) | Weak (shared secret, phishable) | Yes | Shared secret on verifier and authenticator | Secret material must be stored/escrowed carefully | Code is only bound to a time window; acceptable only with a verifier-side pending-challenge association (§7) | Optional second tier; never sole approval for high-risk operations |
+| Offline TOTP (optional) | Weak (shared secret, phishable) | Yes | Shared secret on verifier and authenticator | Secret material must be stored/escrowed carefully | Code is only bound to a time window; acceptable only with a verifier-side pending-challenge association (§7) | Optional second tier, **P2P only** (§5.3); never sole approval for high-risk operations |
 | SMS OTP | — | — | — | — | — | **Excluded** (SS7/SIM-swap, phishing, cost) |
 
 Platform evidence gaps to resolve in follow-up 3, each `Unverified/External`:
@@ -257,6 +259,9 @@ All `Proposed`; the last item is a verified gap.
 4. **Cancellation** invalidates the nonce immediately and irreversibly (MFA-A16).
 5. **Fail-closed:** any parse, state-store, clock or resource error denies the operation; there is
    no weaker fallback (SPEC §8a fail-closed rule; MFA-A18).
+6. **TOTP single use across challenges:** an accepted TOTP code (its time step) is consumed once
+   per factor, atomically and across all pending challenges; a second presentation in the same
+   window is `replayed`, even for another challenge (RFC 6238 §5.2; MFA-A23).
 
 ### 7.4 Standardized limits and gaps
 
@@ -296,7 +301,10 @@ All `Proposed`; the last item is a verified gap.
 
 `Proposed`; enforcement belongs to #212. Assurance levels: `L1` = valid session on an enrolled
 device; `L2` = user verification on an enrolled factor; `L3` = hardware-bound user verification
-(security key or device-bound passkey).
+(security key or device-bound passkey, i.e. `BE=0`; a credential with `BE=1` never counts as L3,
+whatever its current `BS`). Two narrow levels exist only for bootstrap and recovery: `B` = a valid
+one-time enrollment token (§10) and `R` = a valid offline recovery code (§10); neither satisfies
+any other row.
 
 | Operation | Required assurance | Step-up | Allowed factors | Expiry class | Modes | Enforcement |
 |---|---|---|---|---|---|---|
@@ -304,8 +312,8 @@ device; `L2` = user verification on an enrolled factor; `L3` = hardware-bound us
 | Trust changes (pin, revoke contact) | L2 | Yes | Passkey/security key | Short | P2P, C/S | #212 (trust: #105–#107) |
 | Key export | L3 | Yes | Security key / device-bound passkey; TOTP excluded | Very short | P2P, C/S | #212 |
 | Vault sharing | L3 | Yes | As key export | Very short | P2P, C/S | #212 |
-| Recovery start / factor re-enrollment | L2 + consent + rate limit + cooling period | Yes | Any enrolled; never a silent bypass | Medium | P2P, C/S | #212 (recovery: §10) |
-| Factor enrollment / revocation | L2 | Yes | Passkey/security key | Short | P2P, C/S | #212 |
+| Recovery start / factor re-enrollment | L2, or R if no factor is left; plus consent + rate limit + cooling period | Yes | Any enrolled, or one offline recovery code; never a silent bypass | Medium | P2P, C/S | #212 (recovery: §10) |
+| Factor enrollment / revocation | L2; first factor in C/S: L1 + B | Yes | Passkey/security key (TOTP only in P2P) | Short | P2P, C/S | #212 |
 | Routine background synchronization | L1 | No | Session credential | Long, renewable | P2P, C/S | #212 |
 | Unattended services | Narrow, non-interactive credential | No | Revocable scoped credential, expires | Bounded | C/S (and P2P daemons) | #212 |
 
@@ -320,8 +328,16 @@ is transport access, not user identity (§2).
 
 - Multiple registered factors are recommended; the policy matrix (§9) marks factor
   enrollment/revocation as step-up operations.
-- Offline recovery material (e.g. printed or escrowed enrollment secrets) is generated at
-  enrollment, stored outside any server, and single-use per recovery.
+- **First factor in client/server mode (`B`):** the operator issues a one-time enrollment token
+  out of band (bound to the user account, short-lived, single-use). Inside an authenticated
+  session (`L1`) it allows enrolling exactly the first factor; once any factor exists the token is
+  void and further enrollment needs `L2` (MFA-A24). P2P enrollment stays with the pairing flow
+  (#214).
+- **Offline recovery codes (`R`):** generated at enrollment and shown to the user once; the user
+  keeps them outside any server. The verifier stores only a salted slow hash (Argon2id), never
+  the code. A valid code is consumed on use and allows **only** `recovery.start`: enrolling a
+  replacement factor and revoking the old ones, subject to consent, rate limit, cooling period and
+  out-of-band notification. It satisfies no other operation (MFA-A20).
 - Revocation and re-enrollment require explicit user consent, are rate-limited, and use a cooling
   period with an out-of-band notification as a proposed option.
 - **No silent bypass:** every recovery path is an explicit, logged, auditable operation
@@ -352,7 +368,7 @@ as residual risk. All mitigations `Proposed`; residual risk stated per entry.
 
 | ID | Threat | Mitigation (proposed) | Residual risk | Tests |
 |---|---|---|---|---|
-| MFA-T01 | Malicious server (C/S verifier) lies about approval or collects factor data | Server never holds factor secrets (§5.3); assurance is verifier-signed and bound; audit on client | Server can deny service or replay within its own state window | MFA-A03/A04, A10 |
+| MFA-T01 | Malicious server (C/S verifier) lies about approval or collects factor data | Server never holds factor secrets (§5.3); where a client or peer consumes an approval, it verifies the authenticator's assertion over the challenge itself against the registered public credential instead of trusting a server-signed assurance (MFA-A25) | **MFA does not protect against a malicious server for operations the server executes itself**: it holds its own signing key and can sign assurance without any factor approval. It can also deny service or replay within its own state window | MFA-A03/A04, A10, A25 |
 | MFA-T02 | Phishing / relay of the challenge to another origin or device | Origin/RP binding of passkeys; challenge binds device, session, target, params digest (§7.1) | TOTP is phishable; Windows native WebAuthn origin binding unproven (§6) | MFA-A06, A12–A15 |
 | MFA-T03 | Compromised client / display substitution: user approves operation B while the client requests A | Protected-display requirement on the authenticator; params digest binds exact bytes; denial on mismatch | Plain WebAuthn does not prove informed approval (§7.4); malware on host stays out of scope | MFA-A13, A15 |
 | MFA-T04 | Lost phone / synced passkey spread (BE credential appears on other devices) | Prefer device-bound factors for L3 rows (§9); policy may require hardware assurance for high-risk ops | Synced passkey usable wherever its sync target is compromised | MFA-A05, A09 |
@@ -395,9 +411,12 @@ no production fault controls — pattern of [FILE_IO_RACES.md](FILE_IO_RACES.md)
 | MFA-A17 | Factor revoked before/during pending challenge | `revoked` | mock unit | FU 6 |
 | MFA-A18 | Fail-closed on store/clock/resource error; malformed input fuzz | `busy`/`malformed`, no approval | mock unit + bounded fuzz | FU 2 |
 | MFA-A19 | Downgrade attempt (older contract version / weaker factor) | `unsupported`, no fallback | mock unit | FU 2 |
-| MFA-A20 | Offline recovery success within rate limit; further attempts denied | recovery + rate-limit denial | mock unit | FU 6 |
+| MFA-A20 | Recovery start with one offline recovery code (`R`) within rate limit; code reuse, use for any other operation and further attempts denied | recovery start; `replayed` / `insufficient_assurance` / rate-limit denial | mock unit | FU 6 |
 | MFA-A21 | Audit events contain no secrets (property over all events) | hold | property | FU 5 |
 | MFA-A22 | Local archive access unaffected with MFA features disabled | hold | native (Linux+Windows) | FU 2 |
+| MFA-A23 | Same valid TOTP code presented to two pending challenges in one window (also concurrently) | exactly one approval, other `replayed` | race | FU 4 |
+| MFA-A24 | C/S enrollment token: first factor enrolled; reuse, expiry or use after a factor exists | first enrollment; then `replayed` / `expired` / `insufficient_assurance` | mock unit | FU 2 |
+| MFA-A25 | Server-signed assurance without a matching authenticator assertion, consumed by a client/peer | `malformed`, no approval | mock unit | FU 5 |
 
 ## 14. Follow-up plan
 
@@ -408,10 +427,10 @@ behavior additionally need a SPEC change. Follow-up 1 is this ADR.
 
 | # | Scope | Gates | Acceptance | Proposed feature flag (default off) | Evidence needs |
 |---|---|---|---|---|---|
-| 2 | Transport-neutral auth-factor/assurance interface, challenge/verifier state machine, **mock** implementations only, no remote listener | #98 (contract style), owner approval | MFA-A01–A04, A07–A19, A22 pass in mock tests | `mfa-core` | Linux+Windows CI; sandbox re-trace (no new sockets) |
+| 2 | Transport-neutral auth-factor/assurance interface, challenge/verifier state machine, **mock** implementations only, no remote listener | #98 (contract style), owner approval | MFA-A01–A04, A07–A19, A22, A24 pass in mock tests | `mfa-core` | Linux+Windows CI; sandbox re-trace (no new sockets) |
 | 3 | Passkey/FIDO2 feasibility + isolated opt-in implementation | **#89** (platform review), owner approval; SPEC change | MFA-A06, A09, A12; platform matrix from §6 resolved natively | `mfa-passkey` | Native Windows (WebAuthn origin binding) and Linux (udev/HID, sandbox) evidence; dependency + licence review; security review + external review of latest commit (SPEC §5a, §8a) |
-| 4 | Optional TOTP enrollment/verification + secret recovery material | owner approval; SPEC change | MFA-A05, A07, A08, A20 | `mfa-totp` | Anti-bruteforce rate-limit tests; locked-memory evidence |
-| 5 | Action-bound step-up integrated with #212 authorization | **#212**, owner approval; SPEC change | MFA-A01, A11–A13, A16, A21 wired into policy decisions | `mfa-stepup` | #212 policy consumption tests; secret-free audit property tests |
+| 4 | Optional TOTP enrollment/verification + secret recovery material | owner approval; SPEC change | MFA-A05, A07, A08, A20, A23 | `mfa-totp` | Anti-bruteforce rate-limit tests; locked-memory evidence |
+| 5 | Action-bound step-up integrated with #212 authorization | **#212**, owner approval; SPEC change | MFA-A01, A11–A13, A16, A21, A25 wired into policy decisions | `mfa-stepup` | #212 policy consumption tests; secret-free audit property tests |
 | 6 | Offline recovery, factor revocation, device-loss negative tests | #212 (audit), owner approval; SPEC change | MFA-A17, A20 | `mfa-recovery` | Revocation propagation, rate-limit and cooling-period tests; native evidence on both platforms |
 
 Rollback path for every follow-up: the feature is independently disableable (default-off flag),

@@ -172,8 +172,10 @@ Weise. MFA gilt nur für Operationen der optionalen zukünftigen P2P- und Client
    Einschreibung (Enrollment) erfolgt über einen Out-of-Band-Pairing-Ablauf, der bei #214 liegt.
    Peers können unterschiedliche registrierte Faktormengen haben.
 3. **Client/Server:** Der Server wirkt als Verifizierer. Dem Server werden **nie**
-   Faktorgeheimnisse anvertraut: private Faktorschlüssel und TOTP-Seeds bleiben auf
-   Authenticator-/Client-Seite des Benutzers.
+   Faktorgeheimnisse anvertraut: private Faktorschlüssel bleiben im Authenticator des Benutzers;
+   der Server speichert nur öffentliche Credential-Daten. Weil ein TOTP-Verifizierer das geteilte
+   Seed halten muss, ist **TOTP nur für P2P** vorgesehen (jeder Peer prüft seine eigenen
+   Operationen lokal) und im Client/Server-Modus ausgeschlossen.
 4. Beide Remote-Modi teilen **einen** transportneutralen Vertrag für Faktor-Einschreibung,
    Challenge-/Assurance-Austausch und die Assurance-Eingabe an die Autorisierung (#212). Der
    Vertrag ist versioniert (§8) im Stil von #98. Einschreibung und Vertrauenstopologie dürfen je
@@ -188,9 +190,9 @@ Vergleich vor jeder Bibliothekswahl, wie #278 es verlangt. Alle Plattformzeilen 
 
 | Faktor | Phishing-Resistenz | Offline nutzbar | Speicherung | Wiederherstellungsaufwand | Replay | Bewertung |
 |---|---|---|---|---|---|---|
-| WebAuthn/FIDO2-Passkey mit User Verification | Stark (Origin-/RP-Bindung) | Ja (Roaming/USB; Plattform-Authenticatoren variieren) | Synchronisiert (BE) oder gerätegebunden (BS); ein synchronisierter Passkey ist **kein** Nachweis der Freigabe auf einem bestimmten Gerät | Mittel: mehrere registrierte Faktoren nötig | Assertion über den Challenge-Digest; einmalig über Nonce | **Bevorzugt** für interaktives Step-up |
+| WebAuthn/FIDO2-Passkey mit User Verification | Stark (Origin-/RP-Bindung) | Ja (Roaming/USB; Plattform-Authenticatoren variieren) | Sicherbar (`BE=1`, kann synchronisiert sein; `BS=1` = derzeit gesichert) oder gerätegebunden (`BE=0`); ein synchronisierter Passkey ist **kein** Nachweis der Freigabe auf einem bestimmten Gerät | Mittel: mehrere registrierte Faktoren nötig | Assertion über den Challenge-Digest; einmalig über Nonce | **Bevorzugt** für interaktives Step-up |
 | Hardware-Security-Key (gerätegebundenes FIDO2) | Stark | Ja, mit angeschlossenem Schlüssel | Gerätegebunden | Verlust = Wiederherstellungspfad der Einschreibung | Wie oben | Bevorzugt, wo ein synchronisierter Passkey unzulässig ist |
-| Offline-TOTP (optional) | Schwach (geteiltes Secret, phishbar) | Ja | Geteiltes Secret bei Verifizierer und Authenticator | Secret-Material muss sorgfältig gelagert/hinterlegt werden | Code ist nur an ein Zeitfenster gebunden; akzeptabel nur mit verifiziererseitiger Pending-Challenge-Verknüpfung (§7) | Optionale zweite Stufe; nie alleinige Freigabe für Hochrisiko-Operationen |
+| Offline-TOTP (optional) | Schwach (geteiltes Secret, phishbar) | Ja | Geteiltes Secret bei Verifizierer und Authenticator | Secret-Material muss sorgfältig gelagert/hinterlegt werden | Code ist nur an ein Zeitfenster gebunden; akzeptabel nur mit verifiziererseitiger Pending-Challenge-Verknüpfung (§7) | Optionale zweite Stufe, **nur P2P** (§5.3); nie alleinige Freigabe für Hochrisiko-Operationen |
 | SMS-OTP | — | — | — | — | — | **Ausgeschlossen** (SS7/SIM-Swap, Phishing, Kosten) |
 
 Plattform-Evidenzlücken für Folgepunkt 3, jeweils `Unverified/External`:
@@ -272,6 +274,10 @@ Alle `Proposed`; der letzte Punkt ist eine verifizierte Lücke.
 4. **Abbruch** invalidiert die Nonce sofort und unwiderruflich (MFA-A16).
 5. **Fail-closed:** jeder Parse-, Zustandsspeicher-, Uhr- oder Ressourcenfehler lehnt die
    Operation ab; es gibt keinen schwächeren Rückfall (SPEC §8a Fail-closed-Regel; MFA-A18).
+6. **TOTP-Einmalnutzung über Challenges hinweg:** ein akzeptierter TOTP-Code (sein Zeitschritt)
+   wird je Faktor genau einmal verbraucht, atomar und über alle schwebenden Challenges; eine
+   zweite Vorlage im selben Fenster ist `replayed`, auch für eine andere Challenge (RFC 6238
+   §5.2; MFA-A23).
 
 ### 7.4 Standardgrenzen und Lücken
 
@@ -314,7 +320,10 @@ Alle `Proposed`; der letzte Punkt ist eine verifizierte Lücke.
 
 `Proposed`; die Durchsetzung liegt bei #212. Assurance-Stufen: `L1` = gültige Sitzung auf einem
 eingeschriebenen Gerät; `L2` = Benutzerverifikation an einem eingeschriebenen Faktor; `L3` =
-hardwaregebundene Benutzerverifikation (Security-Key oder gerätegebundener Passkey).
+hardwaregebundene Benutzerverifikation (Security-Key oder gerätegebundener Passkey, also `BE=0`;
+ein Credential mit `BE=1` zählt nie als L3, unabhängig vom aktuellen `BS`). Zwei enge Stufen gibt
+es nur für Einrichtung und Wiederherstellung: `B` = gültiges Einmal-Einschreibungstoken (§10) und
+`R` = gültiger Offline-Wiederherstellungscode (§10); beide erfüllen keine andere Zeile.
 
 | Operation | Erforderliche Assurance | Step-up | Erlaubte Faktoren | Ablaufklasse | Modi | Durchsetzung |
 |---|---|---|---|---|---|---|
@@ -322,8 +331,8 @@ hardwaregebundene Benutzerverifikation (Security-Key oder gerätegebundener Pass
 | Vertrauensänderungen (Pinnen, Widerruf von Kontakten) | L2 | Ja | Passkey/Security-Key | Kurz | P2P, C/S | #212 (Vertrauen: #105–#107) |
 | Schlüsselexport | L3 | Ja | Security-Key / gerätegebundener Passkey; TOTP ausgeschlossen | Sehr kurz | P2P, C/S | #212 |
 | Archivfreigabe (Vault sharing) | L3 | Ja | Wie Schlüsselexport | Sehr kurz | P2P, C/S | #212 |
-| Wiederherstellungsstart / Faktor-Neueinschreibung | L2 + Zustimmung + Rate-Limit + Abkühlphase | Ja | Jeder eingeschriebene; nie stiller Bypass | Mittel | P2P, C/S | #212 (Wiederherstellung: §10) |
-| Faktor-Einschreibung / -Widerruf | L2 | Ja | Passkey/Security-Key | Kurz | P2P, C/S | #212 |
+| Wiederherstellungsstart / Faktor-Neueinschreibung | L2, oder R wenn kein Faktor mehr da ist; dazu Zustimmung + Rate-Limit + Abkühlphase | Ja | Jeder eingeschriebene oder ein Offline-Wiederherstellungscode; nie stiller Bypass | Mittel | P2P, C/S | #212 (Wiederherstellung: §10) |
+| Faktor-Einschreibung / -Widerruf | L2; erster Faktor in C/S: L1 + B | Ja | Passkey/Security-Key (TOTP nur in P2P) | Kurz | P2P, C/S | #212 |
 | Routine-Hintergrundsynchronisation | L1 | Nein | Sitzungs-Berechtigung | Lang, erneuerbar | P2P, C/S | #212 |
 | Unbeaufsichtigte Dienste | Schmale, nicht-interaktive Berechtigung | Nein | Widerrufbare beschränkte Berechtigung, mit Ablauf | Begrenzt | C/S (und P2P-Daemons) | #212 |
 
@@ -339,9 +348,17 @@ bestehende Haltung, dass das gemeinsame API-Token Transportzugang ist, keine Ben
 
 - Mehrere registrierte Faktoren werden empfohlen; die Richtlinienmatrix (§9) markiert
   Faktor-Einschreibung/-Widerruf als Step-up-Operationen.
-- Offline-Wiederherstellungsmaterial (z. B. gedruckte oder hinterlegte Einschreibungsgeheimnisse)
-  wird bei der Einschreibung erzeugt, außerhalb jedes Servers gespeichert und ist je
-  Wiederherstellung einmalig.
+- **Erster Faktor im Client/Server-Modus (`B`):** Der Betreiber stellt außerhalb der App ein
+  Einmal-Einschreibungstoken aus (an das Benutzerkonto gebunden, kurzlebig, einmalig). Innerhalb
+  einer angemeldeten Sitzung (`L1`) erlaubt es genau die Einschreibung des ersten Faktors; sobald
+  ein Faktor existiert, ist das Token ungültig und jede weitere Einschreibung braucht `L2`
+  (MFA-A24). Die P2P-Einschreibung bleibt beim Pairing-Ablauf (#214).
+- **Offline-Wiederherstellungscodes (`R`):** werden bei der Einschreibung erzeugt und dem Benutzer
+  einmal angezeigt; er bewahrt sie außerhalb jedes Servers auf. Der Verifizierer speichert nur
+  einen gesalzenen langsamen Hash (Argon2id), nie den Code. Ein gültiger Code wird bei Nutzung
+  verbraucht und erlaubt **nur** `recovery.start`: einen Ersatzfaktor einschreiben und die alten
+  widerrufen, mit Zustimmung, Rate-Limit, Abkühlphase und Out-of-Band-Benachrichtigung. Er erfüllt
+  keine andere Operation (MFA-A20).
 - Widerruf und Neueinschreibung erfordern ausdrückliche Benutzerzustimmung, sind ratenbegrenzt
   und nutzen als vorgeschlagene Option eine Abkühlphase mit Out-of-Band-Benachrichtigung.
 - **Kein stiller Bypass:** jeder Wiederherstellungspfad ist eine explizite, protokollierte,
@@ -377,7 +394,7 @@ Eintrag angegeben.
 
 | ID | Bedrohung | Gegenmaßnahme (vorgeschlagen) | Restrisiko | Tests |
 |---|---|---|---|---|
-| MFA-T01 | Bösartiger Server (C/S-Verifizierer) erfindet Freigaben oder sammelt Faktordaten | Server hält nie Faktorgeheimnisse (§5.3); Assurance ist verifizierersigniert und gebunden; Audit auf Client-Seite | Server kann Dienst verweigern oder innerhalb seines eigenen Zustandsfensters wiedereinspielen | MFA-A03/A04, A10 |
+| MFA-T01 | Bösartiger Server (C/S-Verifizierer) erfindet Freigaben oder sammelt Faktordaten | Server hält nie Faktorgeheimnisse (§5.3); wo ein Client oder Peer eine Freigabe verbraucht, prüft er die Assertion des Authenticators über die Challenge selbst gegen das registrierte öffentliche Credential, statt einer serversignierten Assurance zu vertrauen (MFA-A25) | **MFA schützt nicht vor einem bösartigen Server bei Operationen, die er selbst ausführt**: er hält seinen eigenen Signaturschlüssel und kann Assurance ohne Faktorfreigabe signieren. Außerdem kann er Dienst verweigern oder innerhalb seines Zustandsfensters wiedereinspielen | MFA-A03/A04, A10, A25 |
 | MFA-T02 | Phishing / Weiterleitung der Challenge an einen anderen Origin oder ein anderes Gerät | Origin-/RP-Bindung der Passkeys; Challenge bindet Gerät, Sitzung, Ziel, Params-Digest (§7.1) | TOTP ist phishbar; native Windows-WebAuthn-Origin-Bindung unbelegt (§6) | MFA-A06, A12–A15 |
 | MFA-T03 | Kompromittierter Client / Anzeige-Substitution: Benutzer gibt Operation B frei, während der Client A anfordert | Protected-Display-Anforderung am Authenticator; Params-Digest bindet exakte Bytes; Ablehnung bei Abweichung | Einfaches WebAuthn beweist keine informierte Freigabe (§7.4); Malware auf dem Host bleibt außerhalb des Umfangs | MFA-A13, A15 |
 | MFA-T04 | Verlorenes Telefon / Synchronisierter Passkey breitet sich aus (BE-Berechtigung taucht auf anderen Geräten auf) | Gerätegebundene Faktoren für L3-Zeilen bevorzugen (§9); Richtlinie darf Hardware-Assurance für Hochrisiko verlangen | Synchronisierter Passkey nutzbar, wo immer sein Sync-Ziel kompromittiert ist | MFA-A05, A09 |
@@ -422,9 +439,12 @@ thread-scoped Test-Hooks, keine produktiven Fehlersteuerungen — Muster aus
 | MFA-A17 | Faktor vor/während schwebender Challenge widerrufen | `revoked` | mock unit | FU 6 |
 | MFA-A18 | Fail-closed bei Speicher-/Uhr-/Ressourcenfehler; Malformed-Input-Fuzz | `busy`/`malformed`, keine Freigabe | mock unit + bounded fuzz | FU 2 |
 | MFA-A19 | Downgrade-Versuch (ältere Vertragsversion / schwächerer Faktor) | `unsupported`, kein Rückfall | mock unit | FU 2 |
-| MFA-A20 | Offline-Wiederherstellung innerhalb des Rate-Limits; weitere Versuche abgelehnt | Wiederherstellung + Rate-Limit-Ablehnung | mock unit | FU 6 |
+| MFA-A20 | Wiederherstellungsstart mit einem Offline-Wiederherstellungscode (`R`) innerhalb des Rate-Limits; Wiederverwendung, Nutzung für andere Operationen und weitere Versuche abgelehnt | Wiederherstellungsstart; `replayed` / `insufficient_assurance` / Rate-Limit-Ablehnung | mock unit | FU 6 |
 | MFA-A21 | Audit-Ereignisse enthalten keine Geheimnisse (Property über alle Ereignisse) | halten | property | FU 5 |
 | MFA-A22 | Lokaler Archivzugriff unberührt bei deaktivierten MFA-Funktionen | halten | native (Linux+Windows) | FU 2 |
+| MFA-A23 | Derselbe gültige TOTP-Code für zwei schwebende Challenges im selben Fenster (auch gleichzeitig) | genau eine Freigabe, die andere `replayed` | race | FU 4 |
+| MFA-A24 | C/S-Einschreibungstoken: erster Faktor eingeschrieben; Wiederverwendung, Ablauf oder Nutzung nach vorhandenem Faktor | erste Einschreibung; danach `replayed` / `expired` / `insufficient_assurance` | mock unit | FU 2 |
+| MFA-A25 | Serversignierte Assurance ohne passende Authenticator-Assertion, verbraucht von Client/Peer | `malformed`, keine Freigabe | mock unit | FU 5 |
 
 ## 14. Folgeplan
 
@@ -436,10 +456,10 @@ ist dieses ADR.
 
 | # | Umfang | Tore | Abnahme | Vorgeschlagenes Feature-Flag (standardmäßig aus) | Evidenzbedarf |
 |---|---|---|---|---|---|
-| 2 | Transportneutrale Auth-Faktor-/Assurance-Schnittstelle, Challenge-/Verifizierer-Zustandsmaschine, **nur Mock**-Implementierungen, kein Remote-Listener | #98 (Vertragsstil), Owner-Freigabe | MFA-A01–A04, A07–A19, A22 bestehen in Mock-Tests | `mfa-core` | Linux+Windows-CI; Sandbox-Nachzeichnung (keine neuen Sockets) |
+| 2 | Transportneutrale Auth-Faktor-/Assurance-Schnittstelle, Challenge-/Verifizierer-Zustandsmaschine, **nur Mock**-Implementierungen, kein Remote-Listener | #98 (Vertragsstil), Owner-Freigabe | MFA-A01–A04, A07–A19, A22, A24 bestehen in Mock-Tests | `mfa-core` | Linux+Windows-CI; Sandbox-Nachzeichnung (keine neuen Sockets) |
 | 3 | Passkey/FIDO2-Machbarkeit + isolierte Opt-in-Umsetzung | **#89** (Plattformreview), Owner-Freigabe; SPEC-Änderung | MFA-A06, A09, A12; Plattformmatrix aus §6 nativ aufgelöst | `mfa-passkey` | Native Windows- (WebAuthn-Origin-Bindung) und Linux- (udev/HID, Sandbox) Nachweise; Abhängigkeits- und Lizenzreview; Security-Review + externes Review des letzten Commits (SPEC §5a, §8a) |
-| 4 | Optionale TOTP-Einschreibung/-Prüfung + Wiederherstellungsmaterial | Owner-Freigabe; SPEC-Änderung | MFA-A05, A07, A08, A20 | `mfa-totp` | Anti-Bruteforce-Rate-Limit-Tests; Nachweis gesperrten Speichers |
-| 5 | Aktionsgebundenes Step-up integriert mit #212-Autorisierung | **#212**, Owner-Freigabe; SPEC-Änderung | MFA-A01, A11–A13, A16, A21 in Richtlinienentscheidungen verdrahtet | `mfa-stepup` | #212-Richtlinienkonsum-Tests; secret-freie Audit-Property-Tests |
+| 4 | Optionale TOTP-Einschreibung/-Prüfung + Wiederherstellungsmaterial | Owner-Freigabe; SPEC-Änderung | MFA-A05, A07, A08, A20, A23 | `mfa-totp` | Anti-Bruteforce-Rate-Limit-Tests; Nachweis gesperrten Speichers |
+| 5 | Aktionsgebundenes Step-up integriert mit #212-Autorisierung | **#212**, Owner-Freigabe; SPEC-Änderung | MFA-A01, A11–A13, A16, A21, A25 in Richtlinienentscheidungen verdrahtet | `mfa-stepup` | #212-Richtlinienkonsum-Tests; secret-freie Audit-Property-Tests |
 | 6 | Offline-Wiederherstellung, Faktorwiderruf, Geräteverlust-Negativtests | #212 (Audit), Owner-Freigabe; SPEC-Änderung | MFA-A17, A20 | `mfa-recovery` | Widerrufs-Ausbreitung, Rate-Limit- und Abkühlphasen-Tests; native Nachweise auf beiden Plattformen |
 
 Rollback-Pfad für jeden Folgepunkt: die Funktion ist unabhängig deaktivierbar
