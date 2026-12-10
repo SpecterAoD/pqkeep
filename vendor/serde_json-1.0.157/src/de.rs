@@ -160,19 +160,23 @@ impl<'a> Deserializer<read::SliceRead<'a>> {
         scratch: Vec<u8>,
         protection: alloc::boxed::Box<dyn ScratchProtection>,
     ) -> Result<Self> {
+        // DE: Eigentum vor jeder Ablehnung übernehmen; Drop löscht auch bereits befüllte Puffer.
+        // EN: Take ownership before any rejection; Drop wipes populated buffers as well.
+        let mut de = Self::from_slice(bytes);
+        de.scratch = scratch;
+        de.scratch_protection = Some(protection);
         let required = bytes.len().checked_add(128);
-        if cfg!(any(feature = "float_roundtrip", feature = "arbitrary_precision"))
-            || !scratch.is_empty()
-            || required.map_or(true, |n| scratch.capacity() < n)
+        if cfg!(any(
+            feature = "float_roundtrip",
+            feature = "arbitrary_precision"
+        )) || !de.scratch.is_empty()
+            || required.map_or(true, |n| de.scratch.capacity() < n)
         {
             return Err(Error::io(crate::io::Error::new(
                 crate::io::ErrorKind::InvalidInput,
                 "unsupported protected scratch capacity or numeric mode",
             )));
         }
-        let mut de = Self::from_slice(bytes);
-        de.scratch = scratch;
-        de.scratch_protection = Some(protection);
         de.protected_bound = true;
         Ok(de)
     }
