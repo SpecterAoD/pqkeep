@@ -34,6 +34,8 @@ platform, memory-residue and security-policy tests plus the native
 requires exit 1, the sandbox error, and no output key. The named test must actually
 run; zero selected tests fail the CI profile. Full CLI tests remain on current Linux
 and Windows runners. Final-head CI is pending.
+Backup-monitoring fake-provider cases still run on old kernels; real CLI fixtures and
+interactive terminal success cases run on current Linux and Windows runners.
 
 The `--no-sandbox` user override remains a separate, explicit mode. Windows process
 sandbox parity is tracked in #404; #411 does not claim to implement AppContainer or a

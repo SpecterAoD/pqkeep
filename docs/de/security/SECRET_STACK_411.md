@@ -35,6 +35,8 @@ Sicherheitsrichtlinientests sowie den nativen Test
 fordert Exit-Code 1, die Sandbox-Fehlermeldung und das Ausbleiben einer Schlüsseldatei.
 Null ausgewählte Tests lassen das CI-Profil scheitern. Die vollständigen CLI-Tests
 bleiben auf aktuellen Linux- und Windows-Runnern. Die CI des letzten Stands läuft noch.
+Backup-Monitoring mit Fake-Provider läuft weiter auf alten Kerneln; reale CLI-Fixtures
+und interaktive Terminal-Erfolgsfälle laufen auf aktuellem Linux und Windows.
 
 Die ausdrückliche Nutzeroption `--no-sandbox` bleibt ein getrennter Modus. Die Windows-
 Prozess-Sandbox wird in #404 bearbeitet; #411 behauptet weder AppContainer noch einen

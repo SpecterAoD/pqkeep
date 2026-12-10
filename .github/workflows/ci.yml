@@ -173,13 +173,19 @@ jobs:
         run: |
           command -v jq
           cargo build --locked --bin pqkeep
-          python3 scripts/ci_locked_exec.py monitoring
+          if [ "${{ matrix.os }}" = ubuntu-latest ]; then
+            python3 scripts/ci_locked_exec.py monitoring
+          else
+            python3 scripts/ci_locked_exec.py monitoring-fake
+          fi
       - name: Verdeckte Terminaleingabe / hidden terminal input
         if: runner.os == 'Linux'
         run: |
           python3 -m unittest discover -s tests -p 'test_ci_locked_exec.py' -v
           python3 -m unittest discover -s tests -p 'test_mutants_*.py' -v
-          python3 scripts/ci_locked_exec.py terminal
+          if [ "${{ matrix.os }}" = ubuntu-latest ]; then
+            python3 scripts/ci_locked_exec.py terminal
+          fi
       - name: Backup-Monitoring (Windows / PowerShell)
         if: runner.os == 'Windows'
         shell: pwsh

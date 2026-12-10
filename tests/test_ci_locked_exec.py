@@ -41,6 +41,11 @@ class LockedRunnerTests(unittest.TestCase):
         with self.assertRaises(SystemExit):
             run_profile('test-old-kernel-refusal', ['running 0 tests\n'])
 
+    def test_old_kernel_monitoring_keeps_fake_provider_cases(self):
+        self.assertEqual(runner.command_for('monitoring-fake'),
+                         [runner.sys.executable, 'tests/test_backup_monitoring.py',
+                          'MonitoringTests', '-v'])
+
     def test_allocator_profiles_are_fixed(self):
         self.assertEqual(runner.command_for('test-no-api'),
                          ['cargo', 'test', '--locked', '--no-default-features',
