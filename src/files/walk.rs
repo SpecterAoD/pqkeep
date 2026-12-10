@@ -66,6 +66,8 @@ pub(crate) fn collect_file(path: &Path) -> Result<SourceEntry> {
         .and_then(|n| n.to_str())
         .ok_or(Error::InvalidInput { field: "path" })?;
     paths::validate_only(name)?;
+    #[cfg(test)]
+    crate::fault_io_tests::checkpoint(path, crate::fault_io_tests::Point::AfterSourceObserve)?;
     Ok(SourceEntry {
         rel: name.to_owned(),
         abs: path.to_path_buf(),
@@ -117,6 +119,11 @@ pub(crate) fn collect_many(sources: &[&Path]) -> Result<(Vec<SourceEntry>, Vec<S
                 kind: SourceKind::Dir,
                 id: Some(identity(src)?),
             });
+            #[cfg(test)]
+            crate::fault_io_tests::checkpoint(
+                src,
+                crate::fault_io_tests::Point::AfterSourceObserve,
+            )?;
             collect_tree(src, &format!("{name}/"), &mut entries, &mut skipped)?;
         } else {
             entries.push(collect_file(src)?);

@@ -44,6 +44,9 @@ mod race_338_tests;
 #[path = "race_source_tests.rs"]
 mod race_source_tests;
 #[cfg(test)]
+#[path = "race_338_sources_tests.rs"]
+mod race_338_sources_tests;
+#[cfg(test)]
 #[path = "race_tests.rs"]
 mod race_tests;
 pub mod random_name;

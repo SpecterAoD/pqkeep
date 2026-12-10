@@ -61,6 +61,8 @@ impl Factor {
         if !fs::symlink_metadata(path)?.is_file() {
             return Err(FIELD);
         }
+        #[cfg(test)]
+        checkpoint(path, Point::BeforeOpen)?;
         let mut file = open_existing(path)?;
         let meta = file.metadata()?;
         if !meta.is_file() {
