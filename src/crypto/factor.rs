@@ -63,7 +63,15 @@ impl Factor {
         }
         #[cfg(test)]
         checkpoint(path, Point::BeforeOpen)?;
-        let mut file = open_existing(path)?;
+        // DE: Ein dazwischen gesetzter Link ist „keine reguläre Datei“ (#338 Teil 3).
+        // EN: A link swapped in between is "not a regular file" (#338 part 3).
+        let mut file = open_existing(path).map_err(|e| {
+            if e.kind() == std::io::ErrorKind::InvalidInput {
+                FIELD
+            } else {
+                Error::from(e)
+            }
+        })?;
         let meta = file.metadata()?;
         if !meta.is_file() {
             return Err(FIELD);
@@ -145,6 +153,8 @@ fn write_and_publish(
     Ok(())
 }
 
+/// DE: Öffnen ohne Link-Folgen; ein Link ergibt `InvalidInput`. EN: Open without following links;
+/// a link yields `InvalidInput`.
 fn open_existing(path: &Path) -> std::io::Result<File> {
     let mut options = OpenOptions::new();
     options.read(true);
@@ -157,7 +167,31 @@ fn open_existing(path: &Path) -> std::io::Result<File> {
         //     O_NONBLOCK: a FIFO without writer does not block opening.
         options.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
     }
-    options.open(path)
+    // DE: Windows: Reparse-Punkt selbst öffnen statt ihm zu folgen (#338 Teil 3).
+    // EN: Windows: open the reparse point itself instead of following it (#338 part 3).
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        options.custom_flags(crate::fs_identity::windows::NO_FOLLOW);
+    }
+    match options.open(path) {
+        #[cfg(target_os = "linux")]
+        Err(e) if e.raw_os_error() == Some(libc::ELOOP) => {
+            Err(std::io::ErrorKind::InvalidInput.into())
+        }
+        Err(e) => Err(e),
+        Ok(file) => {
+            #[cfg(windows)]
+            {
+                use std::os::windows::fs::MetadataExt;
+                // DE/EN: FILE_ATTRIBUTE_REPARSE_POINT
+                if file.metadata()?.file_attributes() & 0x400 != 0 {
+                    return Err(std::io::ErrorKind::InvalidInput.into());
+                }
+            }
+            Ok(file)
+        }
+    }
 }
 
 /// DE: Rechte und Eigentümer (Linux). EN: Permissions and owner (Linux).

@@ -74,9 +74,54 @@ fn open_nofollow(path: &Path, dir: bool) -> Result<File> {
     Ok(file)
 }
 
-/// DE: Identität eines Eintrags beim Durchlauf (ohne Folgen). EN: Identity of an entry while walking.
-pub(crate) fn identity(path: &Path) -> Result<Identity> {
-    Ok(Identity::at(path)?)
+/// DE: Art eines beobachteten Eintrags. EN: Kind of an observed entry.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Kind {
+    Dir,
+    File,
+    Link,
+    Other,
+}
+
+/// DE: Art, Identität und Länge aus **einer** Messung ohne Folgen (#338 Teil 3): Unix ein
+/// `lstat`, Windows ein Handle ohne Reparse-Folgen. EN: Kind, identity and length from **one**
+/// observation without following (#338 part 3): one `lstat` on Unix, one handle without
+/// following reparse points on Windows.
+pub(crate) fn observe(path: &Path) -> Result<(Kind, Identity, u64)> {
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        let handle = crate::fs_identity::windows::open_attributes(path)?;
+        let meta = handle.metadata()?;
+        // DE/EN: FILE_ATTRIBUTE_REPARSE_POINT
+        let kind = if meta.file_attributes() & 0x400 != 0 {
+            Kind::Link
+        } else {
+            kind_of(meta.file_type())
+        };
+        Ok((kind, Identity::of(&handle)?, meta.len()))
+    }
+    #[cfg(not(windows))]
+    {
+        let meta = fs::symlink_metadata(path)?;
+        Ok((
+            kind_of(meta.file_type()),
+            crate::fs_identity::from(&meta),
+            meta.len(),
+        ))
+    }
+}
+
+fn kind_of(file_type: fs::FileType) -> Kind {
+    if file_type.is_symlink() {
+        Kind::Link
+    } else if file_type.is_dir() {
+        Kind::Dir
+    } else if file_type.is_file() {
+        Kind::File
+    } else {
+        Kind::Other
+    }
 }
 
 /// DE: Ordner `dir` mit erwarteter Identität `expected` auflisten (nur über sein Handle). Das
@@ -106,21 +151,26 @@ pub(crate) fn list_dir(dir: &Path, expected: Identity) -> Result<(Vec<fs::DirEnt
     Ok((entries, handle))
 }
 
-/// DE: Identität und Größe eines aufgelisteten Eintrags: Unix relativ zum geprüften Ordner-Handle
-/// (`fstatat` ohne Folgen), Windows über den Pfad, während alle besuchten Ordner gesperrt sind.
-/// EN: Identity and size of a listed entry: Unix relative to the checked directory handle
-/// (`fstatat` without following), Windows via the path while all visited directories are locked.
-pub(crate) fn entry_identity(child: &fs::DirEntry, abs: &Path) -> Result<(Identity, u64)> {
+/// DE: Art, Identität und Größe eines aufgelisteten Eintrags aus einer Messung: Unix relativ zum
+/// geprüften Ordner-Handle (`fstatat` ohne Folgen), Windows über den Pfad, während alle besuchten
+/// Ordner gesperrt sind. EN: Kind, identity and size of a listed entry from one observation: Unix
+/// relative to the checked directory handle (`fstatat` without following), Windows via the path
+/// while all visited directories are locked.
+pub(crate) fn observe_entry(child: &fs::DirEntry, abs: &Path) -> Result<(Kind, Identity, u64)> {
     #[cfg(unix)]
     {
         let _ = abs;
         let meta = child.metadata()?;
-        Ok((crate::fs_identity::from(&meta), meta.len()))
+        Ok((
+            kind_of(meta.file_type()),
+            crate::fs_identity::from(&meta),
+            meta.len(),
+        ))
     }
     #[cfg(not(unix))]
     {
         let _ = child;
-        Ok((Identity::at(abs)?, fs::symlink_metadata(abs)?.len()))
+        observe(abs)
     }
 }
 

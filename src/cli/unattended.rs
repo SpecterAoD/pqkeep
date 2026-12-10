@@ -76,6 +76,8 @@ pub fn pass_file() -> Option<&'static Path> {
     PASS_FILE.get().map(PathBuf::as_path)
 }
 
+/// DE: Öffnen ohne Link-Folgen; ein Link ergibt `InvalidInput` (#338 Teil 3).
+/// EN: Open without following links; a link yields `InvalidInput` (#338 part 3).
 fn open(path: &Path) -> std::io::Result<File> {
     let mut options = OpenOptions::new();
     options.read(true);
@@ -86,7 +88,30 @@ fn open(path: &Path) -> std::io::Result<File> {
         //     lesen trotzdem normal). EN: O_NONBLOCK: a FIFO without writer does not block opening.
         options.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
     }
-    options.open(path)
+    // DE/EN: FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_BACKUP_SEMANTICS
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        options.custom_flags(0x0020_0000 | 0x0200_0000);
+    }
+    match options.open(path) {
+        #[cfg(target_os = "linux")]
+        Err(e) if e.raw_os_error() == Some(libc::ELOOP) => {
+            Err(std::io::ErrorKind::InvalidInput.into())
+        }
+        Err(e) => Err(e),
+        Ok(file) => {
+            #[cfg(windows)]
+            {
+                use std::os::windows::fs::MetadataExt;
+                // DE/EN: FILE_ATTRIBUTE_REPARSE_POINT
+                if file.metadata()?.file_attributes() & 0x400 != 0 {
+                    return Err(std::io::ErrorKind::InvalidInput.into());
+                }
+            }
+            Ok(file)
+        }
+    }
 }
 
 /// DE: Rechte und Eigentümer (Linux). EN: Permissions and owner (Linux).

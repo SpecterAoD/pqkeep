@@ -55,8 +55,12 @@ fn race_338_single_file_is_observed_once() {
     );
     let entry = walk::collect_file(&a).unwrap();
     scope.finish();
+    assert!(
+        matches!(entry.kind, SourceKind::File(_)),
+        "Datei erwartet / file expected"
+    );
     let SourceKind::File(size) = entry.kind else {
-        panic!("Datei erwartet / file expected");
+        return;
     };
     let id = entry.id.unwrap();
     let observed = [root.path().join("a.alt"), a]
@@ -114,9 +118,13 @@ fn race_338_factor_swapped_for_a_link_is_not_followed() {
     );
     let result = crate::crypto::factor::Factor::read(&factor);
     scope.finish();
-    assert!(
-        result.is_err(),
-        "fremde Faktordatei über Link gelesen / foreign factor read via link"
+    // DE: Eigene, klare Ablehnung – nicht nur ein zufälliger Systemfehler (Windows 11 blockiert
+    //     manche Links von sich aus, ältere Versionen nicht). EN: Own clear refusal – not just an
+    //     incidental OS error (Windows 11 blocks some links by itself, older versions do not).
+    assert_eq!(
+        result.err(),
+        Some(crate::Error::InvalidInput { field: "factor" }),
+        "Link nicht als „keine reguläre Datei“ abgelehnt / link not refused as not a regular file"
     );
 }
 
