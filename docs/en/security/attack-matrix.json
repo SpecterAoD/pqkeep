@@ -6664,6 +6664,60 @@
           "path": "src/files/race_338_fat_mask_tests.rs",
           "symbol": "race_338_ciphertext_and_public_key_on_readable_fat_work",
           "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "src/files/race_338_sources_tests.rs",
+          "symbol": "race_338_single_file_is_observed_once",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "src/files/race_338_sources_tests.rs",
+          "symbol": "race_338_directory_identity_from_collect_many_is_used_for_listing",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "src/files/race_338_sources_tests.rs",
+          "symbol": "race_338_factor_swapped_for_a_link_is_not_followed",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "src/files/race_338_sources_tests.rs",
+          "symbol": "race_338_directory_under_original_name_never_replaces_a_target",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "src/cli/unattended_tests.rs",
+          "symbol": "open_refuses_a_link_without_following_it",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "src/cli/temps_tests.rs",
+          "symbol": "removal_is_bound_to_the_inspected_leftover",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "src/cli/integrate/thunar_tests.rs",
+          "symbol": "backup_never_follows_a_link",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "src/cli/integrate/linux_tests.rs",
+          "symbol": "a_concurrent_runs_temp_file_is_left_alone",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "src/cli/integrate/windows_tests.rs",
+          "symbol": "a_concurrent_runs_temp_file_is_left_alone",
+          "stage": "existing"
         }
       ],
       "ci_refs": [
@@ -6712,7 +6766,7 @@
         {
           "type": "mutation",
           "ref": "src/fs_identity.rs rename_noreplace policy check; src/fsutil.rs EPERM rule",
-          "run": "#338 part 2: removing the policy check fails race_338_directory_publish_without_noreplace_is_refused_in_shared_dir; dropping the EPERM rule fails race_338_key_and_factor_without_hard_links_use_the_guarded_fallback; #440 review: the sticky-exempt check fails race_338_directory_publish_without_noreplace_is_refused_in_own_sticky_dir, removing the existence check in rename_noreplace fails race_338_existing_target_is_never_replaced_by_the_fallback; disabling fs_policy::ensure_private fails all six refusal tests in race_338_fat_mask_tests"
+          "run": "#338 part 2: removing the policy check fails race_338_directory_publish_without_noreplace_is_refused_in_shared_dir; dropping the EPERM rule fails race_338_key_and_factor_without_hard_links_use_the_guarded_fallback; #440 review: the sticky-exempt check fails race_338_directory_publish_without_noreplace_is_refused_in_own_sticky_dir, removing the existence check in rename_noreplace fails race_338_existing_target_is_never_replaced_by_the_fallback; disabling fs_policy::ensure_private fails all six refusal tests in race_338_fat_mask_tests; #338 part 3: on the code before the fix race_338_single_file_is_observed_once and race_338_directory_identity_from_collect_many_is_used_for_listing fail on Linux and Windows, race_338_factor_swapped_for_a_link_is_not_followed and open_refuses_a_link_without_following_it fail on Linux (ELOOP) and Windows (link traversed, OS error 448); #338 part 4: on the code before the fix removal_is_bound_to_the_inspected_leftover, backup_never_follows_a_link and the Linux a_concurrent_runs_temp_file_is_left_alone fail"
         }
       ],
       "claim_sources": [

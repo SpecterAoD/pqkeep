@@ -6,6 +6,29 @@ German release notes: see `docs/releases/`.
 
 ## [Unreleased]
 
+- **File races, part 4** (#338): removing leftovers after the question only deletes the object that
+  was inspected (a name swapped in between is left alone); the Thunar integration creates its backup
+  exclusively and never follows a link; the desktop integration and the Windows manifest use their
+  own random temporary name and no longer delete a concurrent run's file. New library type
+  `files::Leftover`.
+  DE: **Datei-Races, Teil 4** (#338): Das Entfernen von Resten nach der Rückfrage löscht nur das
+  geprüfte Objekt (ein dazwischen getauschter Name bleibt unberührt); die Thunar-Integration legt
+  ihre Sicherung exklusiv an und folgt nie einem Link; Desktop-Integration und Windows-Manifest
+  nutzen einen eigenen zufälligen Temporärnamen und löschen nicht mehr die Datei eines gleichzeitigen
+  Laufs. Neuer Bibliothekstyp `files::Leftover`.
+
+- **File races, part 3** (#338): each source is recorded from one observation (kind, identity and
+  length), and the identity of a selected directory is the one its listing is checked against – a
+  directory swapped in between aborts with "source changed". Factor and passphrase files no longer
+  follow a link swapped in on Windows; a link is refused as "not a regular file" on Linux and
+  Windows. Builds for operating systems other than Linux and Windows now fail on purpose (#404).
+  DE: **Datei-Races, Teil 3** (#338): jede Quelle wird aus einer Messung erfasst (Art, Identität,
+  Länge), und die Identität eines ausgewählten Ordners ist die, gegen die seine Auflistung geprüft
+  wird – ein dazwischen getauschter Ordner bricht mit „Quelle geändert“ ab. Faktor- und
+  Passphrase-Dateien folgen unter Windows keinem dazwischen gesetzten Link mehr; ein Link wird unter
+  Linux und Windows als „keine reguläre Datei“ abgelehnt. Builds für andere Betriebssysteme als
+  Linux und Windows schlagen jetzt absichtlich fehl (#404).
+
 - **File races, part 2** (#338): writing to FAT media works again – vfat reports `EPERM` for hard
   links, which is now treated as "no hard links"; before, every output on a FAT medium failed with
   "permission denied". Without `renameat2(RENAME_NOREPLACE)` (e.g. FAT) the "check, then rename"

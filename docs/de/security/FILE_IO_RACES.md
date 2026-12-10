@@ -77,14 +77,34 @@ werden abgelehnt, wenn andere Konten es lesen oder betreten könnten (Review #44
 keine Reste, Verschlüsseln geht weiter) und `umask=077` (funktioniert). Windows hat keine solche Prüfung: FAT kennt dort gar keine Rechte,
 unverändert gegenüber vorher.
 
-**Weiter offen** (#338, P0):
-- andere Systeme als Linux und Windows: Ordner werden über den Namen veröffentlicht, Quellordner über
-  den Pfad aufgelistet und Quelldateien mit Symlink-Folgen geöffnet. Diese Ziele werden nicht
-  unterstützt und sollen den Bau verweigern (#404).
+**Behoben mit #338 PR 3:** Quellen werden je aus einer Messung erfasst (Art, Identität und Länge
+aus einem `lstat`/`fstatat` unter Unix, einem Handle ohne Reparse-Folgen unter Windows); die für
+einen ausgewählten Ordner erfasste Identität ist auch die, gegen die seine Auflistung geprüft wird –
+ein dazwischen getauschter Ordner ergibt `source_changed`. Faktor- und Passphrase-Dateien öffnen
+unter Windows einen Reparse-Punkt selbst und lehnen ihn ab; ein Link ist auf beiden Plattformen
+„keine reguläre Datei“ (Windows 11 blockierte manche Links von sich aus, darauf verlässt sich
+PQKeep nicht mehr). Ein Ordner unter seinem Originalnamen ersetzt nie ein dazwischen angelegtes
+Ziel – unter Linux über `renameat2(RENAME_NOREPLACE)`, unter Windows lehnt das Umbenennen
+vorhandene Ordner ab (per Test geprüft). Andere Systeme als Linux und Windows bauen nicht mehr
+(#404); die namensbasierten Wege und der FIFO-Fall dort entfallen. Tests:
+`src/files/race_338_sources_tests.rs`, `src/cli/unattended_tests.rs`
+(`open_refuses_a_link_without_following_it`).
 
-Bis #338 geschlossen ist, nur Ziel- und Quellordner verwenden, in die allein dein eigenes Konto
-schreiben kann (keine geteilten Ordner, keine Sticky-Bit-Ordner). Das schützt nicht vor anderen
-Prozessen unter deinem eigenen Konto und nicht vor root bzw. Administratoren.
+**Behoben mit #338 PR 4 (Hilfswege der CLI):** Reste früherer Läufe werden beim Finden an ihre
+Identität gebunden (`files::Leftover`) und nur entfernt, wenn unter dem Namen noch dasselbe Objekt
+liegt – unter Linux nur in nicht fremd beschreibbaren Ordnern, Ordnerinhalt über das Handle; unter
+Windows über ein Handle ohne „Löschen teilen“. Die Thunar-Sicherung wird mit `create_new` angelegt
+und folgt nie einem Link am Sicherungsnamen. Die Desktop-Integration (Linux) und das
+Windows-Manifest schreiben über einen eigenen zufälligen Temporärnamen und lassen die
+Temporärdatei eines gleichzeitigen Laufs in Ruhe. Tests: `src/cli/temps_tests.rs`
+(`removal_is_bound_to_the_inspected_leftover`), `src/cli/integrate/thunar_tests.rs`,
+`src/cli/integrate/linux_tests.rs`, `src/cli/integrate/windows_tests.rs`.
+
+**Stand:** alle vier Teile von #338 sind gemergt; von #338 ist nichts mehr offen.
+
+**Verbleibende Grenzen:** kein Schutz vor anderen Prozessen unter deinem eigenen Konto und nicht vor
+root bzw. Administratoren; geheime Ausgaben erben unter Windows noch die Zugriffsliste des
+Zielordners (#412).
 
 ## Geplante Abhilfe
 

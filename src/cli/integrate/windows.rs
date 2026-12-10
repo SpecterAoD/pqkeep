@@ -70,9 +70,33 @@ fn save_manifest(path: &Path, manifest: &Manifest, lang: Lang) -> CliResult {
     if let Some(dir) = path.parent() {
         fs::create_dir_all(dir).map_err(io_fail(lang))?;
     }
-    let temp = path.with_extension("json.pqkeep-tmp");
-    fs::write(&temp, json + "\n").map_err(io_fail(lang))?;
-    fs::rename(&temp, path).map_err(io_fail(lang))
+    write_unique(path, (json + "\n").as_bytes()).map_err(io_fail(lang))
+}
+
+/// DE: Über einen eigenen zufälligen Temporärnamen (`create_new`) schreiben und umbenennen; fremde
+/// Temporärdateien bleiben unberührt, bei Fehlern wird nur die eigene entfernt (#338 Teil 4).
+/// EN: Write via our own random temporary name (`create_new`) and rename; foreign temporary files
+/// stay untouched, on failure only our own is removed (#338 part 4).
+fn write_unique(path: &Path, content: &[u8]) -> std::io::Result<()> {
+    use std::io::Write;
+    let suffix = pqkeep::crypto::rng::array::<8>().map_err(|_| std::io::ErrorKind::Other)?;
+    let mut name = path.file_name().unwrap_or_default().to_os_string();
+    name.push(format!(
+        ".pqkeep-tmp-{}",
+        pqkeep::envelope::hex_encode(&suffix)
+    ));
+    let temp = path.with_file_name(name);
+    let mut file = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&temp)?;
+    let result = file.write_all(content).and_then(|()| file.sync_all());
+    drop(file);
+    let result = result.and_then(|()| fs::rename(&temp, path));
+    if result.is_err() {
+        let _ = fs::remove_file(&temp);
+    }
+    result
 }
 
 /// DE: `pqkeepw.exe` neben dem Programm (Fenster ohne Konsole), außer bei `--terminal`.
@@ -212,3 +236,7 @@ fn status(s: &IntegrateTexts, mpath: &Path, lang: Lang) -> CliResult {
     }
     Ok(())
 }
+
+#[cfg(test)]
+#[path = "windows_tests.rs"]
+mod tests;

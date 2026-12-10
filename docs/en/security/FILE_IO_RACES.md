@@ -72,14 +72,33 @@ read or enter it (review #440). Ciphertext, public keys and signatures stay allo
 with `fmask`/`dmask` 022 (refused, no leftovers, encryption still works) and `umask=077` (works). Windows has no such check: FAT
 there has no permissions at all, unchanged from before.
 
-**Still open** (#338, P0):
-- other systems than Linux and Windows: directory publication is name-based, source directories are
-  listed by path and source files are opened following symlinks. These targets are unsupported and
-  are to refuse to build (#404).
+**Fixed by #338 PR 3:** sources are recorded from one observation each (kind, identity and length
+from one `lstat`/`fstatat` on Unix, one handle without following reparse points on Windows); the
+directory identity recorded for a selected directory is also the one its listing is checked
+against, so a directory swapped in between gives `source_changed`. Factor and passphrase files open
+a reparse point itself on Windows and refuse it; a link is "not a regular file" on both platforms
+(on Windows 11 the OS blocked some links by itself, but PQKeep no longer relies on that). A
+directory restored under its original name never replaces a target created in between – on Linux
+via `renameat2(RENAME_NOREPLACE)`, on Windows the rename refuses existing directories (checked by
+test). Systems other than Linux and Windows no longer build (#404), so the name-based paths and the
+FIFO case there are gone. Tests: `src/files/race_338_sources_tests.rs`,
+`src/cli/unattended_tests.rs` (`open_refuses_a_link_without_following_it`).
 
-Until #338 is closed, use target and source directories that only your own account can write
-(not shared, not sticky-bit directories). This does not protect against other processes running
-under your own account, nor against root or an administrator.
+**Fixed by #338 PR 4 (CLI helpers):** leftovers of earlier runs are bound to their identity when
+found (`files::Leftover`) and removed only if the same object is still under the name – on Linux
+only in directories that are not foreign-writable, directory content via the handle; on Windows via
+a handle without delete sharing. The Thunar backup is created with `create_new` and never follows a
+link at the backup name. The desktop integration (Linux) and the Windows manifest write via their
+own random temporary name and leave a concurrent run's temporary file alone. Tests:
+`src/cli/temps_tests.rs` (`removal_is_bound_to_the_inspected_leftover`),
+`src/cli/integrate/thunar_tests.rs`, `src/cli/integrate/linux_tests.rs`,
+`src/cli/integrate/windows_tests.rs`.
+
+**Status:** all four parts of #338 are merged; nothing of #338 remains open.
+
+**Remaining limits:** no protection against other processes running under your own account, nor
+against root or an administrator; secret outputs on Windows still inherit the target directory's
+access list (#412).
 **Planned remedy:** PR 2 Linux – unnamed `O_TMPFILE` outputs published with `linkat` (fails if the
 target exists; `AT_EMPTY_PATH` first, else `/proc/self/fd`), directories via
 `renameat2(RENAME_NOREPLACE)`, fallback to today's path only where the file system cannot – never

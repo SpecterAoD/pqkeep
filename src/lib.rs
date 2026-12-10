@@ -8,6 +8,15 @@
 
 #![forbid(unsafe_code)]
 
+// DE: Nur Linux und Windows sind unterstützt (SPEC 8a Regel 1, #404); anderswo fehlen u. a. die
+//     Schutzmaßnahmen gegen Datei-Races (#338) – lieber gar nicht bauen.
+// EN: Only Linux and Windows are supported (SPEC 8a rule 1, #404); elsewhere the file race
+//     protections (#338) and more are missing – better not build at all.
+#[cfg(not(any(target_os = "linux", windows)))]
+compile_error!(
+    "pqkeep: unsupported target OS (supported: Linux, Windows; SPEC section 8a rule 1, #404)"
+);
+
 #[cfg(feature = "api")]
 pub mod api;
 pub mod build_info;

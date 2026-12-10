@@ -146,6 +146,39 @@ pub(super) fn stamp(secs: u64) -> String {
     )
 }
 
+/// DE: Sicherung exklusiv anlegen (`create_new`, folgt keinem Link am Namen) und die Quelle ohne
+/// Link-Folgen hineinkopieren; belegte Namen werden übersprungen (#338 Teil 4).
+/// EN: Create the backup exclusively (`create_new`, follows no link at the name) and copy the source
+/// into it without following links; taken names are skipped (#338 part 4).
+fn backup(path: &Path, base: &str) -> std::io::Result<std::path::PathBuf> {
+    use std::os::unix::fs::OpenOptionsExt;
+    let mut source = fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_NOFOLLOW)
+        .open(path)?;
+    for name in std::iter::once(base.to_owned()).chain((2..100).map(|n| format!("{base}-{n}"))) {
+        let candidate = path.with_file_name(name);
+        let mut file = match fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .mode(0o600)
+            .open(&candidate)
+        {
+            Ok(file) => file,
+            Err(e) if e.kind() == ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(e),
+        };
+        let copied = std::io::copy(&mut source, &mut file).and_then(|_| file.sync_all());
+        if let Err(e) = copied {
+            drop(file);
+            let _ = fs::remove_file(&candidate);
+            return Err(e);
+        }
+        return Ok(candidate);
+    }
+    Err(ErrorKind::AlreadyExists.into())
+}
+
 /// DE: Sichert die vorhandene Datei und schreibt die neue (Rechte bleiben, sonst 0644).
 /// EN: Backs up the existing file and writes the new one (mode kept, otherwise 0644).
 fn save(s: &IntegrateTexts, path: &Path, doc: &str, existed: bool) -> std::io::Result<()> {
@@ -155,12 +188,7 @@ fn save(s: &IntegrateTexts, path: &Path, doc: &str, existed: bool) -> std::io::R
         let now = SystemTime::now().duration_since(UNIX_EPOCH);
         let secs = now.map_or(0, |d| d.as_secs());
         let base = format!("uca.xml.pqkeep-bak_{}", stamp(secs));
-        let backup = std::iter::once(base.clone())
-            .chain((2..100).map(|n| format!("{base}-{n}")))
-            .map(|name| path.with_file_name(name))
-            .find(|p| !p.exists())
-            .ok_or(ErrorKind::AlreadyExists)?;
-        fs::copy(path, &backup)?;
+        let backup = backup(path, &base)?;
         println!("{}: {}", s.msg_backup, backup.display());
     }
     write_atomic(path, doc, mode)

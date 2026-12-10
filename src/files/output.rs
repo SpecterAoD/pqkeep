@@ -179,6 +179,8 @@ impl TempOutput {
         // DE: Quelle über das Handle (#338). EN: Source via the handle (#338).
         let source = self.path().join(child);
         let id = crate::fs_identity::Identity::at(&source)?;
+        #[cfg(test)]
+        checkpoint(&source, Point::BeforeRename)?;
         rename_noreplace(&source, target)?;
         verify(target, id)?;
         sync_dir(target);

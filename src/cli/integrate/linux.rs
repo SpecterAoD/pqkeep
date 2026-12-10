@@ -25,25 +25,37 @@ pub(super) fn io_fail(lang: Lang) -> impl Fn(std::io::Error) -> Failure {
     move |e| Failure::from_error(&Error::from(e), lang)
 }
 
-/// DE: Temporärdatei schreiben, Rechte am Handle setzen (`fchmod`, kein `chmod`), umbenennen.
-/// EN: Write a temporary file, set the mode on the handle (`fchmod`, no `chmod`), rename.
+/// DE: Temporärdatei schreiben, Rechte am Handle setzen (`fchmod`, kein `chmod`), umbenennen. Jeder
+/// Lauf hat einen eigenen zufälligen Temporärnamen (`create_new`); fremde Temporärdateien bleiben
+/// unberührt, bei Fehlern wird nur die eigene entfernt (#338 Teil 4).
+/// EN: Write a temporary file, set the mode on the handle (`fchmod`, no `chmod`), rename. Every run
+/// has its own random temporary name (`create_new`); foreign temporary files stay untouched, on
+/// failure only our own is removed (#338 part 4).
 pub(super) fn write_atomic(path: &Path, content: &str, mode: u32) -> std::io::Result<()> {
     use std::io::Write;
     let name = path
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_default();
-    let temp = path.with_file_name(format!(".{name}.pqkeep-tmp"));
-    let _ = fs::remove_file(&temp);
+    let suffix = pqkeep::crypto::rng::array::<8>().map_err(|_| std::io::ErrorKind::Other)?;
+    let temp = path.with_file_name(format!(
+        ".{name}.pqkeep-tmp-{}",
+        pqkeep::envelope::hex_encode(&suffix)
+    ));
     let mut file = fs::OpenOptions::new()
         .write(true)
         .create_new(true)
         .open(&temp)?;
-    file.write_all(content.as_bytes())?;
-    file.set_permissions(fs::Permissions::from_mode(mode))?;
-    file.sync_all()?;
+    let result = file
+        .write_all(content.as_bytes())
+        .and_then(|()| file.set_permissions(fs::Permissions::from_mode(mode)))
+        .and_then(|()| file.sync_all());
     drop(file);
-    fs::rename(&temp, path)
+    let result = result.and_then(|()| fs::rename(&temp, path));
+    if result.is_err() {
+        let _ = fs::remove_file(&temp);
+    }
+    result
 }
 
 /// DE: Sandbox nur mit Schreibrecht in den (vorhandenen) Zielordnern.
@@ -253,3 +265,7 @@ fn status(s: &IntegrateTexts, data: &Path, mpath: &Path, opts: &Options, lang: L
     }
     Ok(())
 }
+
+#[cfg(test)]
+#[path = "linux_tests.rs"]
+mod tests;

@@ -24,6 +24,8 @@ pub(crate) enum Point {
     BeforeRemoveFile,
     BeforeRemoveDirAll,
     AfterFirstOperation,
+    /// DE: Nach der Erfassung einer Quelle beim Durchlauf (#338 Teil 3). EN: After observing a source.
+    AfterSourceObserve,
 }
 
 #[derive(Clone, Copy)]

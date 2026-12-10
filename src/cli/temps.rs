@@ -121,8 +121,9 @@ fn own(_meta: &std::fs::Metadata) -> bool {
     true
 }
 
-/// DE: Reste neben `target`. EN: Leftovers next to `target`.
-pub(super) fn find(target: &Path) -> Vec<PathBuf> {
+/// DE: Reste neben `target`, je an das geprüfte Objekt gebunden (#338 Teil 4).
+/// EN: Leftovers next to `target`, each bound to the inspected object (#338 part 4).
+pub(super) fn find(target: &Path) -> Vec<files::Leftover> {
     let (Some(base), dir) = (
         target.file_name().and_then(|n| n.to_str()),
         target.parent().filter(|p| !p.as_os_str().is_empty()),
@@ -133,32 +134,31 @@ pub(super) fn find(target: &Path) -> Vec<PathBuf> {
     let Ok(list) = std::fs::read_dir(dir) else {
         return Vec::new();
     };
-    let mut found: Vec<PathBuf> = list
+    let mut found: Vec<files::Leftover> = list
         .flatten()
         .filter(|e| {
             e.file_name()
                 .to_str()
                 .is_some_and(|n| is_temp_name(n, base))
         })
-        .filter(|e| {
-            std::fs::symlink_metadata(e.path()).is_ok_and(|meta| {
-                !meta.file_type().is_symlink() && own(&meta) && old_enough(&e.path(), &meta)
-            })
+        .filter_map(|e| {
+            let path = dir.join(e.file_name());
+            // DE: Erst binden, dann prüfen – geprüft wird das gebundene Objekt.
+            // EN: Bind first, then inspect – the bound object is what gets inspected.
+            let bound = files::Leftover::bind(&path)?;
+            let meta = std::fs::symlink_metadata(&path).ok()?;
+            let fits = !meta.file_type().is_symlink() && own(&meta) && old_enough(&path, &meta);
+            (fits && files::Leftover::bind(&path).as_ref() == Some(&bound)).then_some(bound)
         })
-        .map(|e| dir.join(e.file_name()))
         .collect();
-    found.sort();
+    found.sort_by(|a, b| a.path().cmp(b.path()));
     found
 }
 
-/// DE: Entfernt einen Rest (Datei oder Ordner, kein Symlink). EN: Removes a leftover.
-pub(super) fn remove(path: &Path) -> std::io::Result<()> {
-    let meta = std::fs::symlink_metadata(path)?;
-    if meta.file_type().is_dir() {
-        std::fs::remove_dir_all(path)
-    } else {
-        std::fs::remove_file(path)
-    }
+/// DE: Entfernt einen Rest nur, wenn unter dem Namen noch das geprüfte Objekt liegt.
+/// EN: Removes a leftover only if the inspected object is still under the name.
+pub(super) fn remove(leftover: &files::Leftover) -> pqkeep::Result<()> {
+    leftover.remove()
 }
 
 /// DE: Nach erfolgreichem Vorgang: Reste neben `target` melden bzw. nach Rückfrage entfernen.
@@ -167,7 +167,7 @@ pub(super) fn check(lang: Lang, target: &Path) {
     let mut found = find(target);
     if let Some(base) = ALSO.lock().ok().and_then(|mut slot| slot.take()) {
         found.extend(find(&base));
-        found.sort();
+        found.sort_by(|a, b| a.path().cmp(b.path()));
         found.dedup();
     }
     if found.is_empty() || DIALOG_CHILD.load(Ordering::Relaxed) {
@@ -175,7 +175,10 @@ pub(super) fn check(lang: Lang, target: &Path) {
     }
     // DE: Maskiert – Steuerzeichen im Namen dürfen das Terminal nicht steuern (Codex-Fund #366).
     // EN: Escaped – control characters in names must not drive the terminal (Codex finding #366).
-    let names: Vec<String> = found.iter().map(|p| super::files_cmd::shown(p)).collect();
+    let names: Vec<String> = found
+        .iter()
+        .map(|l| super::files_cmd::shown(l.path()))
+        .collect();
     let header = localize(
         "Reste früherer abgebrochener Läufe gefunden (temporäre, evtl. unverschlüsselte Daten) / leftovers of earlier aborted runs found (temporary, possibly unencrypted data)",
         lang,
@@ -203,11 +206,14 @@ pub(super) fn check(lang: Lang, target: &Path) {
 /// DE: Kontextmenü: nach Erfolg Reste neben den Zielen im Dialog nennen, Vorauswahl Nein.
 /// EN: Context menu: after success name leftovers next to the targets in the dialog, default no.
 pub(super) fn ask_dialog(dlg: &super::dialog::Dialog, lang: Lang, targets: &[PathBuf]) {
-    let found: Vec<PathBuf> = targets.iter().flat_map(|t| find(t)).collect();
+    let found: Vec<files::Leftover> = targets.iter().flat_map(|t| find(t)).collect();
     if found.is_empty() {
         return;
     }
-    let names: Vec<String> = found.iter().map(|p| super::files_cmd::shown(p)).collect();
+    let names: Vec<String> = found
+        .iter()
+        .map(|l| super::files_cmd::shown(l.path()))
+        .collect();
     let question = localize(
         "Reste früherer abgebrochener Läufe gefunden (temporäre, evtl. unverschlüsselte Daten). Entfernen? / Leftovers of earlier aborted runs found (temporary, possibly unencrypted data). Remove them?",
         lang,

@@ -24,6 +24,7 @@ mod encrypt_v2;
 pub mod format;
 pub mod format_v2;
 pub mod format_v4;
+mod leftover;
 mod list;
 #[cfg(test)]
 mod locked_owner_tests;
@@ -37,6 +38,9 @@ mod race_338_fallback_tests;
 #[cfg(all(test, target_os = "linux"))]
 #[path = "race_338_fat_mask_tests.rs"]
 mod race_338_fat_mask_tests;
+#[cfg(test)]
+#[path = "race_338_sources_tests.rs"]
+mod race_338_sources_tests;
 #[cfg(all(test, target_os = "linux"))]
 #[path = "race_338_tests.rs"]
 mod race_338_tests;
@@ -75,6 +79,7 @@ pub use encrypt::{
 };
 pub use format::{Content, FileHeader, HeaderMode};
 pub use format_v2::{HeaderV2, Slot};
+pub use leftover::Leftover;
 pub use list::{EntryKind, ListEntry, Listing, MAX_LIST_ENTRIES, MAX_LIST_PATH_BYTES, list};
 pub use original::{ChooseTarget, decrypt_original};
 pub use random_name::{is_random_name, random_name, random_target};
