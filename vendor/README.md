@@ -17,7 +17,7 @@ not pristine upstream artifacts. Algorithms, constants and file-format bytes are
 
 | Package | Upstream | Narrow patch / begrenzte Änderung |
 |---|---|---|
-| [`pqkeep-hmac`](https://crates.io/crates/pqkeep-hmac) 0.13.0 | RustCrypto/MACs, MIT OR Apache-2.0 | In-place rekey/finalize using caller-provided scratch; zeroize opad on Drop and keyed state on explicit wipe. Existing API preserved. |
+| [`pqkeep-hmac`](https://crates.io/crates/pqkeep-hmac) 0.13.0 | RustCrypto/MACs, MIT OR Apache-2.0 | In-place rekey/finalize using caller-provided scratch; restore the inner keyed state after in-place finalize; zeroize opad on Drop and keyed state on explicit wipe. Existing API preserved. |
 | [`pqkeep-hkdf`](https://crates.io/crates/pqkeep-hkdf) 0.13.0 | RustCrypto/KDFs, MIT OR Apache-2.0 | Allocation-free first HKDF block over caller-owned HMAC/PRK/output. Same extract/expand steps; no hidden PRK or cloned keyed state. Existing API preserved. |
 | [`pqkeep-region`](https://crates.io/crates/pqkeep-region) 4.0.2 | darfink/region-rs, MIT | Safe current-process Windows working-set capacity request before VirtualLock. No token, account, privilege or machine-policy changes; errors are propagated. Existing lock API preserved. |
 | [`pqkeep-ml-kem`](https://crates.io/crates/pqkeep-ml-kem) 0.3.4 | RustCrypto/KEMs, Apache-2.0 OR MIT | Borrowed keygen and complete PKE operation workspaces, prelockable payloads, direct codecs/transforms and protected hash/XOF state; preserve legacy APIs and algorithms. |
@@ -29,7 +29,7 @@ not pristine upstream artifacts. Algorithms, constants and file-format bytes are
 | [`pqkeep-aes`](https://crates.io/crates/pqkeep-aes) 0.9.2 | RustCrypto/block-ciphers, MIT OR Apache-2.0 | Borrowed AES-256 fixsliced key schedule, rounds and native-width batch scratch; ordinary hardware dispatch preserved. |
 | [`pqkeep-aes-gcm`](https://crates.io/crates/pqkeep-aes-gcm) 0.11.1 | RustCrypto/AEADs, MIT OR Apache-2.0 | Fixed protected AES-256/GCM workspace, original CTR32BE counters and authenticate-before-decrypt contract. |
 | [`pqkeep-ghash`](https://crates.io/crates/pqkeep-ghash) 0.6.0 / [`pqkeep-polyval`](https://crates.io/crates/pqkeep-polyval) 0.7.3 | RustCrypto/universal-hashes, MIT OR Apache-2.0 | Borrowed portable multiplication/reduction, GHASH reverse/mulX and fixed private intermediate storage. |
-| [`pqkeep-argon2`](https://crates.io/crates/pqkeep-argon2) 0.6.0 | RustCrypto/password-hashes, MIT OR Apache-2.0 | Borrowed complete operation storage and one prelocked worker per lane; original parallel scheduler and AVX2 dispatch retained. |
+| [`pqkeep-argon2`](https://crates.io/crates/pqkeep-argon2) 0.6.0 | RustCrypto/password-hashes, MIT OR Apache-2.0 | Borrowed complete operation storage and one prelocked worker per lane; final block/byte scratch wiped before return, including error/unwind; original parallel scheduler and AVX2 dispatch retained. |
 | [`pqkeep-blake2`](https://crates.io/crates/pqkeep-blake2) 0.11.0 | RustCrypto/hashes, MIT OR Apache-2.0 | Inline compression/message scratch, borrowed vector operations and lazy buffered output; ordinary APIs preserved. |
 | [`pqkeep-base64ct`](https://crates.io/crates/pqkeep-base64ct) 1.8.3 | RustCrypto/formats, MIT OR Apache-2.0 | Borrowed remainder scratch for private token encoding; shared original alphabet/padding, safe UTF-8 view, ordinary APIs preserved. |
 
@@ -167,9 +167,10 @@ verify both original copies identical before extraction. No native BSD test clai
 - [`pqkeep-hyper`](https://crates.io/crates/pqkeep-hyper) 1.12.0: opt-in host-owned protected read/split/trailer buffers; retain existing
   HTTP parser and framing, sanitized trailer errors, no payload Debug. Replace the old
   unsafe benchmark length reset with explicit initialized synthetic fixture reset.
-- [`pqkeep-serde_json`](https://crates.io/crates/pqkeep-serde_json) 1.0.154: opt-in caller-locked bounded SliceRead scratch with a wipe-before-
+- [`pqkeep-serde_json`](https://crates.io/crates/pqkeep-serde_json) 1.0.157: opt-in caller-locked bounded SliceRead scratch with a wipe-before-
   release callback. No parser/escape/algorithm replacement. Extended numeric modes are
-  rejected by this entry point; the ordinary upstream API stays available for public data.
+  rejected by this entry point; even rejected pre-populated scratch is wiped before protection
+  release. The ordinary upstream API stays available for public data.
 - [`pqkeep-axum`](https://crates.io/crates/pqkeep-axum) 0.8.9 and [`pqkeep-hyper-util`](https://crates.io/crates/pqkeep-hyper-util) 0.1.21: dependency-path bridges only, ensuring external consumers
   and the fuzz workspace also select these exact providers, not a root-only Cargo patch.
 
