@@ -7,14 +7,32 @@ use std::io;
 /// DE: Seitengröße, die jede Zuweisung höchstens als Ausrichtung verlangen darf. EN: Largest alignment a request may have.
 pub(super) const MIN_PAGE: usize = 4096;
 
+#[cfg(test)]
+std::thread_local! {
+    static DENY_PAGE_SIZE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+fn query_page_size() -> libc::c_long {
+    #[cfg(test)]
+    if DENY_PAGE_SIZE.with(std::cell::Cell::get) {
+        // SAFETY: Deterministic test-only denial on this thread.
+        unsafe { *libc::__errno_location() = libc::EINVAL };
+        return -1;
+    }
+    // SAFETY: Valid sysconf name; no other preconditions.
+    unsafe { libc::sysconf(libc::_SC_PAGESIZE) }
+}
+
 /// DE: Seitengröße zur Laufzeit (nicht überall 4 KiB). EN: Page size at run time (not 4 KiB everywhere).
-pub(super) fn page_size() -> usize {
-    // SAFETY: `sysconf` mit einem gültigen Namen hat keine weiteren Vorbedingungen.
-    let size = unsafe { libc::sysconf(libc::_SC_PAGESIZE) };
+pub(super) fn page_size() -> Result<usize, SecretHeapError> {
+    let size = query_page_size();
+    let error = (size <= 0).then(io::Error::last_os_error);
     usize::try_from(size)
         .ok()
-        .filter(|s| *s >= MIN_PAGE)
-        .unwrap_or(MIN_PAGE)
+        .filter(|s| *s >= MIN_PAGE && s.is_power_of_two())
+        .ok_or_else(|| {
+            SecretHeapError::Map(error.unwrap_or_else(|| io::Error::other("invalid page size")))
+        })
 }
 
 /// DE: Der gesperrte Bereich; wird beim Freigeben entsperrt und freigegeben (`munmap`). EN: The locked region; unlocked and unmapped (`munmap`) on drop.

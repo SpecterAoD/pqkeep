@@ -11,13 +11,22 @@ use windows_sys::Win32::System::Memory::{
     MEM_COMMIT, MEM_RELEASE, MEM_RESERVE, PAGE_READWRITE, VirtualAlloc, VirtualFree, VirtualLock,
     VirtualUnlock,
 };
+use windows_sys::Win32::System::SystemInformation::{GetNativeSystemInfo, SYSTEM_INFO};
 
 /// DE: Seitengröße, die jede Zuweisung höchstens als Ausrichtung verlangen darf. EN: Largest alignment a request may have.
 pub(super) const MIN_PAGE: usize = 4096;
 
-/// DE: Seitengröße (unter Windows auf allen unterstützten Plattformen 4 KiB). EN: Page size (4 KiB on all supported platforms).
-pub(super) fn page_size() -> usize {
-    MIN_PAGE
+/// DE: Tatsächliche Seitengröße des Systems. EN: Actual system page size.
+pub(super) fn page_size() -> Result<usize, SecretHeapError> {
+    // SAFETY: Zero is a valid initial SYSTEM_INFO representation.
+    let mut system: SYSTEM_INFO = unsafe { core::mem::zeroed() };
+    // SAFETY: The output pointer is valid.
+    unsafe { GetNativeSystemInfo(&raw mut system) };
+    let page = system.dwPageSize as usize;
+    if page < MIN_PAGE || !page.is_power_of_two() {
+        return Err(SecretHeapError::Map(io::Error::other("invalid page size")));
+    }
+    Ok(page)
 }
 
 /// DE: Der gesperrte Bereich; wird beim Freigeben entsperrt und freigegeben. EN: The locked region; unlocked and released on drop.

@@ -2,7 +2,8 @@
 //! EN: Failed heap release must never silently report success.
 #![allow(clippy::unwrap_used)]
 
-use super::Arena;
+use super::{Arena, DENY_PAGE_SIZE};
+use crate::secret_heap::{SecretHeapError, scope};
 use std::process::Command;
 
 #[test]
@@ -37,4 +38,14 @@ fn failed_heap_release_aborts() {
         !child.status.success(),
         "failed unlock/unmap was silently accepted"
     );
+}
+
+#[test]
+fn unavailable_page_size_refuses_private_operation() {
+    DENY_PAGE_SIZE.with(|deny| deny.set(true));
+    let mut ran = false;
+    let result = scope(64, || ran = true);
+    DENY_PAGE_SIZE.with(|deny| deny.set(false));
+    assert!(!ran, "private work ran with a guessed page size");
+    assert!(matches!(result, Err(SecretHeapError::Map(_))));
 }

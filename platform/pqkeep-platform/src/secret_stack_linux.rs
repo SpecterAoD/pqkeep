@@ -40,6 +40,7 @@ struct Stack {
     map: *mut u8,
     usable: usize,
     page: usize,
+    pid: libc::pid_t,
 }
 
 impl Stack {
@@ -83,7 +84,14 @@ impl Stack {
                 return Err(SecretStackError::Map(err));
             }
         }
-        Ok(Self { map, usable, page })
+        // SAFETY: getpid has no failure mode on Linux.
+        let pid = unsafe { libc::getpid() };
+        Ok(Self {
+            map,
+            usable,
+            page,
+            pid,
+        })
     }
 
     fn base(&self) -> *mut u8 {
@@ -148,9 +156,11 @@ pub(super) fn run<R>(
 ) -> Result<(R, Option<Probe>), SecretStackError> {
     let page = page_size()?;
     let usable = size_bytes(size_kib, page)?;
+    // SAFETY: getpid has no failure mode on Linux. mlock state is not inherited across fork.
+    let pid = unsafe { libc::getpid() };
     let pooled = POOL.with(|pool| pool.borrow_mut().take());
     let (mut stack, fresh) = match pooled {
-        Some(s) if s.usable >= usable && s.page == page => (s, false),
+        Some(s) if s.usable >= usable && s.page == page && s.pid == pid => (s, false),
         other => {
             drop(other);
             (Stack::new(usable, page)?, true)
