@@ -27,38 +27,49 @@ fn query(address: usize) -> Option<MEMORY_BASIC_INFORMATION> {
 
 #[test]
 fn entire_fiber_stack_is_locked_above_a_hard_barrier() {
-    let result = run(64, || {
-        // SAFETY: All output structures are valid; calls inspect only this process.
-        let mut system: SYSTEM_INFO = unsafe { core::mem::zeroed() };
-        unsafe { GetNativeSystemInfo(&raw mut system) };
-        let page = system.dwPageSize as usize;
-        let mut low = 0usize;
-        let mut high = 0usize;
-        unsafe { GetCurrentThreadStackLimits(&raw mut low, &raw mut high) };
-        let marker = 0u8;
-        let current = &raw const marker as usize;
-        assert!(low <= current && current < high);
-        let base = query(current).unwrap().AllocationBase as usize;
-        assert!(base <= low && high - base >= 64 * 1024);
-        for address in (base..high).step_by(page) {
-            let info = query(address).unwrap();
-            assert_eq!(info.AllocationBase as usize, base);
-            assert_eq!(info.State, MEM_COMMIT);
-            assert_eq!(info.Protect, if address == base { PAGE_NOACCESS } else { PAGE_READWRITE });
-            if address == base {
-                continue;
+    let result = run(
+        64,
+        || {
+            // SAFETY: All output structures are valid; calls inspect only this process.
+            let mut system: SYSTEM_INFO = unsafe { core::mem::zeroed() };
+            unsafe { GetNativeSystemInfo(&raw mut system) };
+            let page = system.dwPageSize as usize;
+            let mut low = 0usize;
+            let mut high = 0usize;
+            unsafe { GetCurrentThreadStackLimits(&raw mut low, &raw mut high) };
+            let marker = 0u8;
+            let current = &raw const marker as usize;
+            assert!(low <= current && current < high);
+            let base = query(current).unwrap().AllocationBase as usize;
+            assert!(base <= low && high - base >= 64 * 1024);
+            for address in (base..high).step_by(page) {
+                let info = query(address).unwrap();
+                assert_eq!(info.AllocationBase as usize, base);
+                assert_eq!(info.State, MEM_COMMIT);
+                assert_eq!(
+                    info.Protect,
+                    if address == base {
+                        PAGE_NOACCESS
+                    } else {
+                        PAGE_READWRITE
+                    }
+                );
+                if address == base {
+                    continue;
+                }
+                let mut item: PSAPI_WORKING_SET_EX_INFORMATION = unsafe { core::mem::zeroed() };
+                item.VirtualAddress = address as *mut c_void;
+                let bytes = u32::try_from(core::mem::size_of_val(&item)).unwrap();
+                let ok = unsafe {
+                    K32QueryWorkingSetEx(GetCurrentProcess(), (&raw mut item).cast(), bytes)
+                };
+                assert_ne!(ok, 0, "working-set measurement failed");
+                let bits = unsafe { item.VirtualAttributes.Flags };
+                assert_ne!(bits & 1, 0, "page not in working set");
+                assert_ne!(bits & (1 << 22), 0, "fiber page not locked");
             }
-            let mut item: PSAPI_WORKING_SET_EX_INFORMATION = unsafe { core::mem::zeroed() };
-            item.VirtualAddress = address as *mut c_void;
-            let bytes = u32::try_from(core::mem::size_of_val(&item)).unwrap();
-            let ok = unsafe {
-                K32QueryWorkingSetEx(GetCurrentProcess(), (&raw mut item).cast(), bytes)
-            };
-            assert_ne!(ok, 0, "working-set measurement failed");
-            let bits = unsafe { item.VirtualAttributes.Flags };
-            assert_ne!(bits & 1, 0, "page not in working set");
-            assert_ne!(bits & (1 << 22), 0, "fiber page not locked");
-        }
-    }, false);
+        },
+        false,
+    );
     assert!(result.is_ok(), "fiber setup failed: {result:?}");
 }
