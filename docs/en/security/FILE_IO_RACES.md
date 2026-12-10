@@ -84,12 +84,21 @@ test). Systems other than Linux and Windows no longer build (#404), so the name-
 FIFO case there are gone. Tests: `src/files/race_338_sources_tests.rs`,
 `src/cli/unattended_tests.rs` (`open_refuses_a_link_without_following_it`).
 
-**Still open** (#338, P0): CLI helpers (part 4: `cli/temps.rs`, `integrate/thunar.rs`,
-`integrate/linux.rs`).
+**Fixed by #338 PR 4 (CLI helpers):** leftovers of earlier runs are bound to their identity when
+found (`files::Leftover`) and removed only if the same object is still under the name – on Linux
+only in directories that are not foreign-writable, directory content via the handle; on Windows via
+a handle without delete sharing. The Thunar backup is created with `create_new` and never follows a
+link at the backup name. The desktop integration (Linux) and the Windows manifest write via their
+own random temporary name and leave a concurrent run's temporary file alone. Tests:
+`src/cli/temps_tests.rs` (`removal_is_bound_to_the_inspected_leftover`),
+`src/cli/integrate/thunar_tests.rs`, `src/cli/integrate/linux_tests.rs`,
+`src/cli/integrate/windows_tests.rs`.
 
-Until #338 is closed, use target and source directories that only your own account can write
-(not shared, not sticky-bit directories). This does not protect against other processes running
-under your own account, nor against root or an administrator.
+**Status:** all four parts of #338 are merged; nothing of #338 remains open.
+
+**Remaining limits:** no protection against other processes running under your own account, nor
+against root or an administrator; secret outputs on Windows still inherit the target directory's
+access list (#412).
 **Planned remedy:** PR 2 Linux – unnamed `O_TMPFILE` outputs published with `linkat` (fails if the
 target exists; `AT_EMPTY_PATH` first, else `/proc/self/fd`), directories via
 `renameat2(RENAME_NOREPLACE)`, fallback to today's path only where the file system cannot – never

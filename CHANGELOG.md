@@ -6,6 +6,17 @@ German release notes: see `docs/releases/`.
 
 ## [Unreleased]
 
+- **File races, part 4** (#338): removing leftovers after the question only deletes the object that
+  was inspected (a name swapped in between is left alone); the Thunar integration creates its backup
+  exclusively and never follows a link; the desktop integration and the Windows manifest use their
+  own random temporary name and no longer delete a concurrent run's file. New library type
+  `files::Leftover`.
+  DE: **Datei-Races, Teil 4** (#338): Das Entfernen von Resten nach der Rückfrage löscht nur das
+  geprüfte Objekt (ein dazwischen getauschter Name bleibt unberührt); die Thunar-Integration legt
+  ihre Sicherung exklusiv an und folgt nie einem Link; Desktop-Integration und Windows-Manifest
+  nutzen einen eigenen zufälligen Temporärnamen und löschen nicht mehr die Datei eines gleichzeitigen
+  Laufs. Neuer Bibliothekstyp `files::Leftover`.
+
 - **File races, part 3** (#338): each source is recorded from one observation (kind, identity and
   length), and the identity of a selected directory is the one its listing is checked against – a
   directory swapped in between aborts with "source changed". Factor and passphrase files no longer

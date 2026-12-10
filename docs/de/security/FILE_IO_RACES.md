@@ -90,12 +90,21 @@ vorhandene Ordner ab (per Test geprüft). Andere Systeme als Linux und Windows b
 `src/files/race_338_sources_tests.rs`, `src/cli/unattended_tests.rs`
 (`open_refuses_a_link_without_following_it`).
 
-**Weiter offen** (#338, P0): Hilfswege der CLI (Teil 4: `cli/temps.rs`, `integrate/thunar.rs`,
-`integrate/linux.rs`).
+**Behoben mit #338 PR 4 (Hilfswege der CLI):** Reste früherer Läufe werden beim Finden an ihre
+Identität gebunden (`files::Leftover`) und nur entfernt, wenn unter dem Namen noch dasselbe Objekt
+liegt – unter Linux nur in nicht fremd beschreibbaren Ordnern, Ordnerinhalt über das Handle; unter
+Windows über ein Handle ohne „Löschen teilen“. Die Thunar-Sicherung wird mit `create_new` angelegt
+und folgt nie einem Link am Sicherungsnamen. Die Desktop-Integration (Linux) und das
+Windows-Manifest schreiben über einen eigenen zufälligen Temporärnamen und lassen die
+Temporärdatei eines gleichzeitigen Laufs in Ruhe. Tests: `src/cli/temps_tests.rs`
+(`removal_is_bound_to_the_inspected_leftover`), `src/cli/integrate/thunar_tests.rs`,
+`src/cli/integrate/linux_tests.rs`, `src/cli/integrate/windows_tests.rs`.
 
-Bis #338 geschlossen ist, nur Ziel- und Quellordner verwenden, in die allein dein eigenes Konto
-schreiben kann (keine geteilten Ordner, keine Sticky-Bit-Ordner). Das schützt nicht vor anderen
-Prozessen unter deinem eigenen Konto und nicht vor root bzw. Administratoren.
+**Stand:** alle vier Teile von #338 sind gemergt; von #338 ist nichts mehr offen.
+
+**Verbleibende Grenzen:** kein Schutz vor anderen Prozessen unter deinem eigenen Konto und nicht vor
+root bzw. Administratoren; geheime Ausgaben erben unter Windows noch die Zugriffsliste des
+Zielordners (#412).
 
 ## Geplante Abhilfe
 
