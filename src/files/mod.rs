@@ -69,7 +69,6 @@ use std::path::Path;
 
 pub use crate::fsutil::set_temp_tag;
 pub use check::{check, check_with};
-pub use leftover::Leftover;
 pub use confidential_entries::ConfidentialEntries;
 pub use confidential_path::ConfidentialPath;
 pub use confidential_text::ConfidentialText;
@@ -80,6 +79,7 @@ pub use encrypt::{
 };
 pub use format::{Content, FileHeader, HeaderMode};
 pub use format_v2::{HeaderV2, Slot};
+pub use leftover::Leftover;
 pub use list::{EntryKind, ListEntry, Listing, MAX_LIST_ENTRIES, MAX_LIST_PATH_BYTES, list};
 pub use original::{ChooseTarget, decrypt_original};
 pub use random_name::{is_random_name, random_name, random_target};
