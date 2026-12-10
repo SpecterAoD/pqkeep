@@ -55,6 +55,10 @@
     {
       "sha256": "f718e58dcb471b79182caa3db75bf73ce012f547960f2ca1f041f9bbb818287a",
       "path": "src/os/windows.rs"
+    },
+    {
+      "path": "src/lock.rs",
+      "sha256": "336d5fec1d74aa09914e873567ea7fb6445e4e33d1a6a8f1913f9ac356121533"
     }
   ],
   "hyper-1.12.0": [

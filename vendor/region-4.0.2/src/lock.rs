@@ -93,7 +93,14 @@ impl Drop for LockGuard {
   #[inline]
   fn drop(&mut self) {
     let result = os::unlock(self.address, self.size);
-    debug_assert!(result.is_ok(), "unlocking region: {:?}", result);
+    if result.is_err() {
+      // SAFETY: A failed unlock cannot be reported from Drop; terminate before private work resumes.
+      #[cfg(unix)]
+      unsafe { libc::abort() }
+      // SAFETY: This process cannot continue after a failed unlock.
+      #[cfg(windows)]
+      unsafe { windows_sys::Win32::System::Threading::ExitProcess(1) }
+    }
   }
 }
 
@@ -119,5 +126,30 @@ mod tests {
     let map = alloc_pages(&[Protection::READ_WRITE]);
     mem::forget(lock(map.as_ptr(), page::size())?);
     unsafe { unlock(map.as_ptr(), page::size()) }
+  }
+
+  #[cfg(target_os = "linux")]
+  #[test]
+  fn failed_guard_drop_aborts() {
+    use std::os::unix::process::ExitStatusExt;
+    use std::process::Command;
+    const CHILD: &str = "PQKEEP_411_REGION_LOCK_CHILD";
+    if std::env::var_os(CHILD).is_some() {
+      // SAFETY: An intentional abort must not create a core dump.
+      unsafe {
+        let limit = libc::rlimit { rlim_cur: 0, rlim_max: 0 };
+        assert_eq!(libc::setrlimit(libc::RLIMIT_CORE, &raw const limit), 0);
+      }
+      let guard = LockGuard::new(core::ptr::without_provenance::<u8>(1), page::size());
+      drop(guard);
+      return;
+    }
+    let child = Command::new(std::env::current_exe().unwrap())
+      .args(["--exact", "lock::tests::failed_guard_drop_aborts"])
+      .env(CHILD, "1")
+      .output()
+      .unwrap();
+    assert!(std::string::String::from_utf8_lossy(&child.stdout).contains("running 1 test"));
+    assert_eq!(child.status.signal(), Some(libc::SIGABRT));
   }
 }

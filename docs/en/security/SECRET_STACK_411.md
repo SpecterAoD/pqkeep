@@ -15,6 +15,7 @@ tracks broader claims, including separate work on #338.
 | Partial Landlock blocks private work | `partial_landlock_refuses_before_seccomp_installation` failed on the former warning path | Both status tests passed on native Linux x86_64 | Full Landlock ABI is required; older kernels now refuse protected operations. |
 | Linux secret-heap cleanup failures are fatal | `failed_heap_release_aborts` failed because invalid unlock/unmap returned normally | Same subprocess test passed on native Linux x86_64 | The test uses an invalid address in its own child; no real secret is involved. |
 | Linux secret-heap page-size query must succeed before private work | `unavailable_page_size_refuses_private_operation` failed because a 4 KiB guess let the callback run | Same deterministic native Linux x86_64 test passed after making the query fallible | The test injects a query failure only in test builds. |
+| Registry-backed secret locks must not ignore a failed `LockGuard` unlock in release builds | Local `region::lock::tests::failed_guard_drop_aborts` failed: debug assertion produced a test failure instead of process abort; release builds would omit the assertion | Same Linux child-process test passed with SIGABRT; 32 region unit tests and Linux/Windows `no_std` cross-checks passed | PQKeep uses `region::LockGuard` for secret page locks. The vendor `ProtectGuard` and `Allocation` guards are unused in this secret path; native Windows denial remains untested. |
 | Windows fiber has no usable unlocked edge | Native Windows CI test `entire_fiber_stack_is_locked_above_a_hard_barrier` failed on a reserved 8 KiB page before the change ([run 48551422757](https://github.com/SpecterAoD/pqkeep/actions/runs/48551422757)) | Native Windows platform suite and secret-stack step passed on changed head `24b2952` ([run 48554089423](https://github.com/SpecterAoD/pqkeep/actions/runs/48554089423)) | Stack bounds, committed pages, bottom guard, working-set residency and lock bits are read from Windows APIs; full CI remains separate. |
 | Windows secret-heap cleanup failures are fatal | Native Windows `failed_heap_release_aborts` failed because invalid unlock/free returned normally; 71 other platform tests passed ([run 48555710473](https://github.com/SpecterAoD/pqkeep/actions/runs/48555710473)) | Native Windows platform suite passed on fixed head `d188059` ([run 48557235502](https://github.com/SpecterAoD/pqkeep/actions/runs/48557235502)) | The child uses an invalid address; no secret is involved. |
 
@@ -23,6 +24,13 @@ private callback, keeps one inaccessible bottom page, locks every other page, th
 and unlocks that range before deleting the fiber. The native Windows platform test
 passed; full CI and final-head review remain separate. The Linux stack requires both advice calls before
 pool admission. Failed cleanup aborts rather than returning a success value.
+
+The full run on `109aa89d` passed on `ubuntu-latest` and Windows, but the Ubuntu 22.04
+x86_64 and aarch64 jobs failed at `cli_anonymous`: key generation returned
+`sandbox could not be enabled`. The local isolated reproduction confirmed the same
+Landlock refusal. This is an unresolved compatibility/CI failure, not a passing
+end-to-end result; the PR must not merge until the old-runner policy is resolved
+without an implicit protection downgrade.
 
 The `--no-sandbox` user override remains a separate, explicit mode. Windows process
 sandbox parity is tracked in #404; #411 does not claim to implement AppContainer or a
