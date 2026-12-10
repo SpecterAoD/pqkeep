@@ -175,3 +175,7 @@ fn finish(ctx: &Ctx<'_>) -> Probe {
         fresh: true,
     }
 }
+
+#[cfg(test)]
+#[path = "secret_stack_windows_tests.rs"]
+mod tests;
