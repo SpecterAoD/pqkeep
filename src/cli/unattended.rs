@@ -88,11 +88,11 @@ fn open(path: &Path) -> std::io::Result<File> {
         //     lesen trotzdem normal). EN: O_NONBLOCK: a FIFO without writer does not block opening.
         options.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
     }
-    // DE/EN: FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_BACKUP_SEMANTICS
+    // DE/EN: FILE_FLAG_OPEN_REPARSE_POINT (ohne BACKUP_SEMANTICS / without BACKUP_SEMANTICS)
     #[cfg(windows)]
     {
         use std::os::windows::fs::OpenOptionsExt;
-        options.custom_flags(0x0020_0000 | 0x0200_0000);
+        options.custom_flags(0x0020_0000);
     }
     match options.open(path) {
         #[cfg(target_os = "linux")]

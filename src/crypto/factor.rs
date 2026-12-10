@@ -167,12 +167,16 @@ fn open_existing(path: &Path) -> std::io::Result<File> {
         //     O_NONBLOCK: a FIFO without writer does not block opening.
         options.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
     }
-    // DE: Windows: Reparse-Punkt selbst öffnen statt ihm zu folgen (#338 Teil 3).
-    // EN: Windows: open the reparse point itself instead of following it (#338 part 3).
+    // DE: Windows: Reparse-Punkt selbst öffnen statt ihm zu folgen (#338 Teil 3). Nur
+    //     FILE_FLAG_OPEN_REPARSE_POINT – ohne BACKUP_SEMANTICS, das nur Ordner brauchen und das mit
+    //     Sicherungsrechten Zugriffsprüfungen umgehen kann.
+    // EN: Windows: open the reparse point itself instead of following it (#338 part 3). Only
+    //     FILE_FLAG_OPEN_REPARSE_POINT – without BACKUP_SEMANTICS, which only directories need and
+    //     which can bypass access checks with backup privileges.
     #[cfg(windows)]
     {
         use std::os::windows::fs::OpenOptionsExt;
-        options.custom_flags(crate::fs_identity::windows::NO_FOLLOW);
+        options.custom_flags(0x0020_0000);
     }
     match options.open(path) {
         #[cfg(target_os = "linux")]
