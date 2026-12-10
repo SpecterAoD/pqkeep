@@ -32,10 +32,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # DE: ubuntu-22.04 (glibc 2.35) ist die Basis der Linux-Release-Builds; dort müssen
-        #     Sandbox und Seccomp-Liste ebenfalls funktionieren.
-        # EN: ubuntu-22.04 (glibc 2.35) is the base of Linux release builds; the sandbox and
-        #     seccomp list must work there as well.
+        # DE: ubuntu-22.04 (glibc 2.35) ist die Basis der Linux-Release-Builds; auf
+        #     Kerneln ohne Landlock ABI V6 muss die CLI vor privater Arbeit ablehnen.
+        # EN: ubuntu-22.04 (glibc 2.35) is the Linux release-build base; on kernels
+        #     without Landlock ABI V6 the CLI must refuse before private work.
         os: [ubuntu-latest, ubuntu-22.04, windows-latest, ubuntu-22.04-arm]
     runs-on: ${{ matrix.os }}
     steps:
@@ -90,10 +90,17 @@ jobs:
           "$py" scripts/ci_locked_exec.py test-memory-residue
           "$py" scripts/ci_locked_exec.py test-memory-residue-aead-stack
       - name: Tests mit gesperrtem Speicher / tests with locked memory
+        if: matrix.os == 'ubuntu-latest' || matrix.os == 'windows-latest'
         shell: bash
         run: |
           if command -v python3 >/dev/null; then py=python3; else py=python; fi
           "$py" scripts/ci_locked_exec.py test
+      - name: Alte Kernel lehnen private Arbeit ab / old kernels refuse private work
+        if: matrix.os == 'ubuntu-22.04' || matrix.os == 'ubuntu-22.04-arm'
+        shell: bash
+        run: |
+          python3 scripts/ci_locked_exec.py test-old-kernel-lib
+          python3 scripts/ci_locked_exec.py test-old-kernel-refusal
       # DE: Laufzeit ohne API auf je einer nativen Linux-/Windows-Plattform (#151).
       # EN: Runtime without API on one native Linux/Windows platform each (#151).
       - name: Tests ohne API / tests without API

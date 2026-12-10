@@ -28,9 +28,12 @@ pool admission. Failed cleanup aborts rather than returning a success value.
 The full run on `109aa89d` passed on `ubuntu-latest` and Windows, but the Ubuntu 22.04
 x86_64 and aarch64 jobs failed at `cli_anonymous`: key generation returned
 `sandbox could not be enabled`. The local isolated reproduction confirmed the same
-Landlock refusal. This is an unresolved compatibility/CI failure, not a passing
-end-to-end result; the PR must not merge until the old-runner policy is resolved
-without an implicit protection downgrade.
+Landlock refusal. With maintainer approval, the old-kernel CI jobs now run library,
+platform, memory-residue and security-policy tests plus the native
+`incomplete_landlock_abi_refuses_key_generation` test, which passed locally and
+requires exit 1, the sandbox error, and no output key. The named test must actually
+run; zero selected tests fail the CI profile. Full CLI tests remain on current Linux
+and Windows runners. Final-head CI is pending.
 
 The `--no-sandbox` user override remains a separate, explicit mode. Windows process
 sandbox parity is tracked in #404; #411 does not claim to implement AppContainer or a

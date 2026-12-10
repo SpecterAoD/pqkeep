@@ -28,9 +28,13 @@ in den Pool. Eine fehlgeschlagene Bereinigung beendet den Prozess statt Erfolg z
 Der vollständige Lauf auf `109aa89d` bestand auf `ubuntu-latest` und Windows. Die
 Ubuntu-22.04-Jobs für x86_64 und aarch64 scheiterten dagegen in `cli_anonymous`:
 Die Schlüsselerzeugung meldete `sandbox could not be enabled`. Eine isolierte lokale
-Wiederholung bestätigte die Landlock-Verweigerung. Dies ist ein offener
-Kompatibilitäts- und CI-Fehler, kein bestandener End-to-End-Test; der PR darf vor
-einer Lösung ohne implizite Schutzabschwächung nicht gemergt werden.
+Wiederholung bestätigte die Landlock-Verweigerung. Mit Freigabe des Maintainers
+führen die Alt-Kernel-Jobs nun Bibliotheks-, Plattform-, Speicherrückstands- und
+Sicherheitsrichtlinientests sowie den nativen Test
+`incomplete_landlock_abi_refuses_key_generation` aus. Dieser bestand lokal und
+fordert Exit-Code 1, die Sandbox-Fehlermeldung und das Ausbleiben einer Schlüsseldatei.
+Null ausgewählte Tests lassen das CI-Profil scheitern. Die vollständigen CLI-Tests
+bleiben auf aktuellen Linux- und Windows-Runnern. Die CI des letzten Stands läuft noch.
 
 Die ausdrückliche Nutzeroption `--no-sandbox` bleibt ein getrennter Modus. Die Windows-
 Prozess-Sandbox wird in #404 bearbeitet; #411 behauptet weder AppContainer noch einen
