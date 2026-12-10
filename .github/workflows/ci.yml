@@ -142,6 +142,16 @@ jobs:
         run: |
           if command -v python3 >/dev/null; then py=python3; else py=python; fi
           "$py" scripts/check_vendor.py
+      - name: Region-Guard-Fehlerpfad / region guard failure path
+        if: matrix.os == 'ubuntu-latest' || matrix.os == 'windows-latest'
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then
+            case_name=lock::tests::failed_guard_drop_exits
+          else
+            case_name=lock::tests::failed_guard_drop_aborts
+          fi
+          cargo test --manifest-path vendor/region-4.0.2/Cargo.toml --lib "$case_name" -- --exact
       - name: Angriffsmatrix / attack matrix
         shell: bash
         run: |

@@ -58,7 +58,7 @@
     },
     {
       "path": "src/lock.rs",
-      "sha256": "336d5fec1d74aa09914e873567ea7fb6445e4e33d1a6a8f1913f9ac356121533"
+      "sha256": "d179b20440820c1e1a36c807fc03f3d70ed6afa1f9319bbcc03d13b7c0b47e8a"
     }
   ],
   "hyper-1.12.0": [

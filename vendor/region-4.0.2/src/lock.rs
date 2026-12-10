@@ -152,4 +152,22 @@ mod tests {
     assert!(std::string::String::from_utf8_lossy(&child.stdout).contains("running 1 test"));
     assert_eq!(child.status.signal(), Some(libc::SIGABRT));
   }
+
+  #[cfg(windows)]
+  #[test]
+  fn failed_guard_drop_exits() {
+    use std::process::Command;
+    const CHILD: &str = "PQKEEP_411_REGION_LOCK_CHILD";
+    if std::env::var_os(CHILD).is_some() {
+      let guard = LockGuard::new(core::ptr::without_provenance::<u8>(1), page::size());
+      drop(guard);
+      return;
+    }
+    let child = Command::new(std::env::current_exe().unwrap())
+      .args(["--exact", "lock::tests::failed_guard_drop_exits"])
+      .env(CHILD, "1")
+      .output()
+      .unwrap();
+    assert_eq!(child.status.code(), Some(1));
+  }
 }
