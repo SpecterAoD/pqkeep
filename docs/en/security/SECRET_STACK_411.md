@@ -1,0 +1,28 @@
+# Secret stack and vendor wipe evidence (#411)
+
+This matrix records observed results for the issue-specific protection paths. A passing
+cross-build is not native execution. The repository-wide [evidence matrix](EVIDENCE_MATRIX.md)
+tracks broader claims, including separate work on #338.
+
+| Claim | Red control on original behavior | Green test on changed behavior | Boundary |
+|---|---|---|---|
+| Linux stack rejects either `MADV_DONTDUMP` or `MADV_WIPEONFORK` failure before the callback and discards the mapping | `each_rejected_advice_refuses_job_and_discards_mapping` failed: callback ran | Same test passed on native Linux x86_64; `mincore` observed `ENOMEM`, next stack was fresh | Advice denial is test-only and thread-local; real kernel error is preserved; Linux aarch64 remains to be checked on CI. |
+| Linux stack wipe, pool reuse, panic and nested call behavior | Existing regressions, not a new red control | 24 platform unit tests passed on native Linux x86_64 | A process killed by the OS cannot run cleanup. |
+| Rejected or undersized serde JSON scratch is wiped before protection ownership ends | `rejected_populated_scratch_is_wiped_before_unlock` failed with zero wipe calls | Three `protected_rejection` tests passed locally | Tests observe the protected allocation and destructor order; compiler copies are outside this claim. |
+| Argon2 final block and byte scratch clear before finalization returns | `finalization_clears_block_bytes_and_final_block_before_return` failed on nonzero bytes | Success and error-path tests passed locally | This claim covers the named finalization fields, not every provider temporary. |
+| HMAC in-place finalization retains the keyed state for reuse | `finalize_in_place_remains_keyed_for_the_next_message` failed against a fresh keyed state | Same test passed locally | Existing algorithm and output format remain unchanged. |
+| Partial Landlock blocks private work | `partial_landlock_refuses_before_seccomp_installation` failed on the former warning path | Both status tests passed on native Linux x86_64 | Full Landlock ABI is required; older kernels now refuse protected operations. |
+| Linux secret-heap cleanup failures are fatal | `failed_heap_release_aborts` failed because invalid unlock/unmap returned normally | Same subprocess test passed on native Linux x86_64 | The test uses an invalid address in its own child; no real secret is involved. |
+| Windows fiber has no usable unlocked edge | Native Windows CI test `entire_fiber_stack_is_locked_above_a_hard_barrier` failed on a reserved 8 KiB page before the change ([run 48551422757](https://github.com/SpecterAoD/pqkeep/actions/runs/48551422757)) | Native Windows platform suite and secret-stack step passed on changed head `24b2952` ([run 48554089423](https://github.com/SpecterAoD/pqkeep/actions/runs/48554089423)) | Stack bounds, committed pages, bottom guard, working-set residency and lock bits are read from Windows APIs; full CI remains separate. |
+| Windows secret-heap cleanup failures are fatal | Native Windows `failed_heap_release_aborts` failed because invalid unlock/free returned normally; 71 other platform tests passed ([run 48555710473](https://github.com/SpecterAoD/pqkeep/actions/runs/48555710473)) | Pending native Windows CI on the fix | The child uses an invalid address; no secret is involved. |
+
+The Windows fiber path commits and verifies the whole reserved stack interval before the
+private callback, keeps one inaccessible bottom page, locks every other page, then wipes
+and unlocks that range before deleting the fiber. The native Windows platform test
+passed; full CI and final-head review remain separate. The Linux stack requires both advice calls before
+pool admission. Failed cleanup aborts rather than returning a success value.
+
+The `--no-sandbox` user override remains a separate, explicit mode. Windows process
+sandbox parity is tracked in #404; #411 does not claim to implement AppContainer or a
+restricted token. Core dump policy, compiler/register copies and process termination
+remain OS and threat-model limits described in [LOCKED_SECRETS.md](LOCKED_SECRETS.md).

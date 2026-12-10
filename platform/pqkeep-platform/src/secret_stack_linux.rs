@@ -13,7 +13,7 @@ fn page_size() -> Result<usize, SecretStackError> {
     usize::try_from(size)
         .ok()
         .filter(|s| *s >= 4096 && s.is_power_of_two())
-        .ok_or_else(|| SecretStackError::Map(io::Error::last_os_error()))
+        .ok_or_else(|| SecretStackError::Map(io::Error::other("invalid system page size")))
 }
 
 const CANARY: u8 = 0xA5;
@@ -76,6 +76,7 @@ impl Stack {
         }
         // DE: Jeder Schutzhinweis muss vor dem Aufruf gelingen. EN: Both protections must succeed before execution.
         for advice in [libc::MADV_DONTDUMP, libc::MADV_WIPEONFORK] {
+            // SAFETY: The usable interval begins one guard page into our mapping.
             if advise(unsafe { map.add(page) }, usable, advice) != 0 {
                 let err = io::Error::last_os_error();
                 release(map, total, page, true);

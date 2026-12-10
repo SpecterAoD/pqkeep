@@ -67,9 +67,9 @@ erscheint eine Warnung mit den Risiken; im Terminal muss zusätzlich bestätigt 
 
 - **Nur Linux.** Windows hat kein gleichwertiges Verfahren ohne großen Aufwand (AppContainer);
   dort gibt es keine Sandbox.
-- **Alter Kernel ohne Landlock:** Warnung, Seccomp bleibt aktiv. Teilweise Unterstützung
-  (z. B. Kernel 6.8: Dateien und TCP ja, Signal-Scope nein) erscheint als `landlock=partial`.
-- **Seccomp nur auf `x86_64` und `aarch64`** (Grenze von seccompiler); sonst Warnung.
+- **Alter Kernel ohne vollständiges Landlock:** Die Operation scheitert vor der Verarbeitung
+  von Geheimnissen. Teilweiser Schutz (z. B. Kernel 6.8 ohne Signal-Scope) genügt nicht.
+- **Seccomp nur auf `x86_64` und `aarch64`** (Grenze von seccompiler); sonst scheitert die Operation.
 - **Erweiterte Attribute:** Die CLI darf erweiterte Attribute nur von geöffneten Dateien lesen
   (`fgetxattr`, nötig zur ACL-Erkennung, #338) – und Landlock lässt nur die freigegebenen Pfade
   öffnen. `getxattr` über Pfade bleibt verboten (Test

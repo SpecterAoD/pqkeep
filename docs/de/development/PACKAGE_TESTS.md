@@ -83,8 +83,10 @@ Linux (rolling, Kernel 6.12, glibc 2.43, 4-KiB-Seiten):
 
 - Die auf amd64 erzeugten Nutzerdaten (siehe oben) ließen sich entschlüsseln (Passphrase und
   Empfänger), `check` und ein neuer Ver-/Entschlüsselungs-Durchlauf liefen fehlerfrei.
-- Sandbox: Der Kernel des Raspberry Pi bietet kein Landlock; PQKeep warnt und läuft mit
-  Seccomp weiter (wie in [SANDBOX.md](../user/SANDBOX.md) beschrieben).
+- Historischer Befund des beta.2-Archivs: Der Raspberry-Pi-Kernel bot kein Landlock; diese
+  Version warnte und lief mit Seccomp weiter. Der aktuelle Stand verlangt vollständiges
+  Landlock (#411; [SANDBOX.md](../user/SANDBOX.md)); das alte Archiv belegt den aktuellen
+  Build nicht.
 
 ### Nicht nachgewiesen
 

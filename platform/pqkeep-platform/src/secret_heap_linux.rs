@@ -43,8 +43,7 @@ impl Arena {
         // SAFETY: `map..map + len` ist die eben angelegte Abbildung.
         if unsafe { libc::mlock(map, len) } != 0 {
             let err = io::Error::last_os_error();
-            // SAFETY: Die Abbildung gehört uns und wird nicht mehr benutzt.
-            unsafe { libc::munmap(map, len) };
+            release(map, len, false);
             return Err(SecretHeapError::Lock(err));
         }
         // SAFETY: Beide Aufrufe betreffen die eben angelegte Abbildung; ein Fehler gilt als Scheitern (kein Lauf ohne Schutz).
@@ -54,11 +53,7 @@ impl Arena {
         };
         if !hints {
             let err = io::Error::last_os_error();
-            // SAFETY: Die Abbildung gehört uns und wird nicht mehr benutzt.
-            unsafe {
-                libc::munlock(map, len);
-                libc::munmap(map, len);
-            }
+            release(map, len, true);
             return Err(SecretHeapError::Map(err));
         }
         Ok(Self {
@@ -82,11 +77,17 @@ impl Arena {
 
 impl Drop for Arena {
     fn drop(&mut self) {
-        // SAFETY: Die Abbildung gehört uns und wird nicht mehr benutzt.
-        unsafe {
-            libc::munlock(self.base.cast(), self.len);
-            libc::munmap(self.base.cast(), self.len);
-        }
+        release(self.base.cast(), self.len, true);
+    }
+}
+
+fn release(base: *mut libc::c_void, len: usize, locked: bool) {
+    // SAFETY: The caller owns this mapping; no private operation is still using it.
+    let unlocked = !locked || unsafe { libc::munlock(base, len) == 0 };
+    // SAFETY: The caller owns this mapping and no operation is still using it.
+    let unmapped = unsafe { libc::munmap(base, len) == 0 };
+    if !unlocked || !unmapped {
+        std::process::abort();
     }
 }
 
@@ -96,3 +97,7 @@ pub(super) fn report(message: &[u8]) {
     // SAFETY: `message` ist ein gültiger Puffer; Dateideskriptor 2 ist `stderr`, ein Fehler ist unkritisch.
     unsafe { libc::write(2, message.as_ptr().cast(), message.len()) };
 }
+
+#[cfg(test)]
+#[path = "secret_heap_linux_tests.rs"]
+mod tests;

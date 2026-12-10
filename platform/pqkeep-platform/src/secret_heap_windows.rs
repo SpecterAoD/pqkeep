@@ -45,8 +45,7 @@ impl Arena {
         // SAFETY: `base..base + len` ist die eben angelegte Abbildung.
         if unsafe { VirtualLock(base, len) } == 0 {
             let err = io::Error::last_os_error();
-            // SAFETY: Die Abbildung gehört uns und wird nicht mehr benutzt.
-            unsafe { VirtualFree(base, 0, MEM_RELEASE) };
+            release(base, len, false);
             return Err(SecretHeapError::Lock(err));
         }
         Ok(Self {
@@ -70,12 +69,17 @@ impl Arena {
 
 impl Drop for Arena {
     fn drop(&mut self) {
-        let base: *mut c_void = self.base.cast();
-        // SAFETY: Die Abbildung gehört uns und wird nicht mehr benutzt; `MEM_RELEASE` verlangt Größe 0.
-        unsafe {
-            VirtualUnlock(base, self.len);
-            VirtualFree(base, 0, MEM_RELEASE);
-        }
+        release(self.base.cast(), self.len, true);
+    }
+}
+
+fn release(base: *mut c_void, len: usize, locked: bool) {
+    // SAFETY: The caller owns this allocation and no private operation is using it.
+    let unlocked = !locked || unsafe { VirtualUnlock(base, len) != 0 };
+    // SAFETY: The caller owns this allocation; MEM_RELEASE requires zero size.
+    let freed = unsafe { VirtualFree(base, 0, MEM_RELEASE) != 0 };
+    if !unlocked || !freed {
+        std::process::abort();
     }
 }
 
