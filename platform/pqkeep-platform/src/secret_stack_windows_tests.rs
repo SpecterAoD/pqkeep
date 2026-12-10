@@ -15,6 +15,7 @@ use windows_sys::Win32::System::Threading::{GetCurrentProcess, GetCurrentThreadS
 fn query(address: usize) -> Option<MEMORY_BASIC_INFORMATION> {
     // SAFETY: Zeroed query structure is valid and the OS writes to it.
     let mut info: MEMORY_BASIC_INFORMATION = unsafe { core::mem::zeroed() };
+    // SAFETY: The output structure is writable and the queried address is in our own process.
     let read = unsafe {
         VirtualQuery(
             address as *const c_void,
@@ -32,10 +33,12 @@ fn entire_fiber_stack_is_locked_above_a_hard_barrier() {
         || {
             // SAFETY: All output structures are valid; calls inspect only this process.
             let mut system: SYSTEM_INFO = unsafe { core::mem::zeroed() };
+            // SAFETY: The OS fills the valid output structure.
             unsafe { GetNativeSystemInfo(&raw mut system) };
             let page = system.dwPageSize as usize;
             let mut low = 0usize;
             let mut high = 0usize;
+            // SAFETY: Both stack-bound output pointers are writable.
             unsafe { GetCurrentThreadStackLimits(&raw mut low, &raw mut high) };
             let marker = 0u8;
             let current = &raw const marker as usize;
@@ -57,13 +60,16 @@ fn entire_fiber_stack_is_locked_above_a_hard_barrier() {
                 if address == base {
                     continue;
                 }
+                // SAFETY: Zero is a valid initial query representation.
                 let mut item: PSAPI_WORKING_SET_EX_INFORMATION = unsafe { core::mem::zeroed() };
                 item.VirtualAddress = address as *mut c_void;
                 let bytes = u32::try_from(core::mem::size_of_val(&item)).unwrap();
+                // SAFETY: The query buffer has the exact size provided to the OS.
                 let ok = unsafe {
                     K32QueryWorkingSetEx(GetCurrentProcess(), (&raw mut item).cast(), bytes)
                 };
                 assert_ne!(ok, 0, "working-set measurement failed");
+                // SAFETY: The successful query initialized the attribute block.
                 let bits = unsafe { item.VirtualAttributes.Flags };
                 assert_ne!(bits & 1, 0, "page not in working set");
                 assert_ne!(bits & (1 << 22), 0, "fiber page not locked");
