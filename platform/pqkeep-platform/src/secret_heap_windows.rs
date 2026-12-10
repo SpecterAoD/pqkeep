@@ -95,3 +95,7 @@ pub(super) fn report(message: &[u8]) {
         );
     }
 }
+
+#[cfg(test)]
+#[path = "secret_heap_windows_tests.rs"]
+mod tests;
