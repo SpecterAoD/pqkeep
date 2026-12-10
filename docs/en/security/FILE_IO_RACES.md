@@ -72,10 +72,20 @@ read or enter it (review #440). Ciphertext, public keys and signatures stay allo
 with `fmask`/`dmask` 022 (refused, no leftovers, encryption still works) and `umask=077` (works). Windows has no such check: FAT
 there has no permissions at all, unchanged from before.
 
-**Still open** (#338, P0):
-- other systems than Linux and Windows: directory publication is name-based, source directories are
-  listed by path and source files are opened following symlinks. These targets are unsupported and
-  are to refuse to build (#404).
+**Fixed by #338 PR 3:** sources are recorded from one observation each (kind, identity and length
+from one `lstat`/`fstatat` on Unix, one handle without following reparse points on Windows); the
+directory identity recorded for a selected directory is also the one its listing is checked
+against, so a directory swapped in between gives `source_changed`. Factor and passphrase files open
+a reparse point itself on Windows and refuse it; a link is "not a regular file" on both platforms
+(on Windows 11 the OS blocked some links by itself, but PQKeep no longer relies on that). A
+directory restored under its original name never replaces a target created in between – on Linux
+via `renameat2(RENAME_NOREPLACE)`, on Windows the rename refuses existing directories (checked by
+test). Systems other than Linux and Windows no longer build (#404), so the name-based paths and the
+FIFO case there are gone. Tests: `src/files/race_338_sources_tests.rs`,
+`src/cli/unattended_tests.rs` (`open_refuses_a_link_without_following_it`).
+
+**Still open** (#338, P0): CLI helpers (part 4: `cli/temps.rs`, `integrate/thunar.rs`,
+`integrate/linux.rs`).
 
 Until #338 is closed, use target and source directories that only your own account can write
 (not shared, not sticky-bit directories). This does not protect against other processes running

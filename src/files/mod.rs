@@ -37,6 +37,9 @@ mod race_338_fallback_tests;
 #[cfg(all(test, target_os = "linux"))]
 #[path = "race_338_fat_mask_tests.rs"]
 mod race_338_fat_mask_tests;
+#[cfg(test)]
+#[path = "race_338_sources_tests.rs"]
+mod race_338_sources_tests;
 #[cfg(all(test, target_os = "linux"))]
 #[path = "race_338_tests.rs"]
 mod race_338_tests;

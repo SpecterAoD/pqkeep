@@ -107,7 +107,11 @@ fn fs009_locked_factor_read_fails_then_reopens_without_replacement() {
     let before = zeroize::Zeroizing::new(std::fs::read(&target).unwrap());
     let locked = lock(&target);
     let expected = sharing_error(&target);
-    assert!(matches!(Factor::read(&target), Err(Error::Io(kind)) if kind == expected));
+    let read = Factor::read(&target).err();
+    assert!(
+        matches!(read, Some(Error::Io(kind)) if kind == expected),
+        "{expected:?} / {read:?}"
+    );
     assert_eq!(
         Factor::create(&target),
         Err(Error::Io(ErrorKind::AlreadyExists))

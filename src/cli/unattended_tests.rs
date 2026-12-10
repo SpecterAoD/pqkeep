@@ -105,3 +105,19 @@ fn fifo_is_rejected_without_blocking() {
         .expect("blockiert / blocked");
     assert!(msg.unwrap().contains("invalid"));
 }
+
+/// DE: #338 Teil 3: `open` folgt keinem Link, auch unter Windows (Reparse-Punkt); die Ablehnung ist
+/// eindeutig, nicht nur ein zufälliger Systemfehler. EN: #338 part 3: `open` follows no link, on
+/// Windows too (reparse point); the refusal is explicit, not an incidental OS error.
+#[test]
+fn open_refuses_a_link_without_following_it() {
+    let dir = tempfile::tempdir().unwrap();
+    let target = write(dir.path(), "fremd", b"fremde-passphrase\n", 0o600);
+    let at = dir.path().join("link");
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(&target, &at).unwrap();
+    #[cfg(windows)]
+    std::os::windows::fs::symlink_file(&target, &at).unwrap();
+    let err = super::open(&at).err().unwrap();
+    assert_eq!(err.kind(), std::io::ErrorKind::InvalidInput, "{err:?}");
+}
