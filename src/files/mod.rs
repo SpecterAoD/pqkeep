@@ -24,6 +24,7 @@ mod encrypt_v2;
 pub mod format;
 pub mod format_v2;
 pub mod format_v4;
+mod leftover;
 mod list;
 #[cfg(test)]
 mod locked_owner_tests;
@@ -68,6 +69,7 @@ use std::path::Path;
 
 pub use crate::fsutil::set_temp_tag;
 pub use check::{check, check_with};
+pub use leftover::Leftover;
 pub use confidential_entries::ConfidentialEntries;
 pub use confidential_path::ConfidentialPath;
 pub use confidential_text::ConfidentialText;
