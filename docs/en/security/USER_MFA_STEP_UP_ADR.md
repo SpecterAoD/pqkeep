@@ -392,7 +392,7 @@ as residual risk. All mitigations `Proposed`; residual risk stated per entry.
 All cases `Proposed` with stable issue-local IDs, following the acceptance-ID model of
 [REKEY_DESIGN.md](REKEY_DESIGN.md) (RKEY-001…). Test levels: `mock unit`, `property`,
 `bounded fuzz` (with an oracle), `race` (deterministic checkpoint, thread-scoped test hooks only,
-no production fault controls — pattern of [FILE_IO_RACES.md](FILE_IO_RACES.md) line 29 and
+no production fault controls — pattern of [FILE_IO_RACES.md](FILE_IO_RACES.md) section "Tests" and
 [FAULT_RECOVERY.md](FAULT_RECOVERY.md)), `native` (Linux/Windows). Cases move into
 [ATTACK_TEST_MATRIX.md](ATTACK_TEST_MATRIX.md) only when real can-fail evidence exists (schema 2).
 
