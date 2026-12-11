@@ -420,7 +420,7 @@ Alle Fälle `Proposed` mit stabilen issue-lokalen IDs nach dem Acceptance-ID-Mod
 [REKEY_DESIGN.md](../../../docs/en/security/REKEY_DESIGN.md) (RKEY-001…). Teststufen:
 `mock unit`, `property`, `bounded fuzz` (mit Orakel), `race` (deterministischer Checkpoint, nur
 thread-scoped Test-Hooks, keine produktiven Fehlersteuerungen — Muster aus
-[FILE_IO_RACES.md](../../../docs/en/security/FILE_IO_RACES.md) Zeile 29 und
+[FILE_IO_RACES.md](../../../docs/en/security/FILE_IO_RACES.md) Abschnitt „Tests“ und
 [FAULT_RECOVERY.md](../../../docs/en/security/FAULT_RECOVERY.md)). Fälle wandern nur mit echten
 „can-fail“-Nachweisen in die
 [ATTACK_TEST_MATRIX.md](../../../docs/en/security/ATTACK_TEST_MATRIX.md) (Schema 2).

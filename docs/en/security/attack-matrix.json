@@ -2302,6 +2302,13 @@
       "component_paths": [
         "docs/en/security/FILE_IO_RACES.md",
         "platform/pqkeep-platform/src/windows_fs.rs",
+        "src/cli/integrate/linux.rs",
+        "src/cli/integrate/thunar.rs",
+        "src/cli/integrate/windows.rs",
+        "src/cli/temps.rs",
+        "src/cli/unattended.rs",
+        "src/crypto/factor.rs",
+        "src/files/leftover.rs",
         "src/files/output.rs",
         "src/files/output_guard.rs",
         "src/files/paths.rs",
@@ -2309,6 +2316,7 @@
         "src/files/source_open.rs",
         "src/files/walk.rs",
         "src/fs_identity.rs",
+        "src/fs_policy.rs",
         "src/fsutil.rs"
       ],
       "scenario": {
@@ -2316,8 +2324,8 @@
         "en": "Replace a source file between check/open, race target publication or use the FAT fallback."
       },
       "expected_behavior": {
-        "de": "Ziel (noch nicht vollständig erreicht, siehe #338): geprüfte Quellen lesen oder abbrechen; konkurrierend angelegte Ziele erhalten; Austausch von Temporärausgaben darf Schreiben oder Veröffentlichung nicht umleiten.",
-        "en": "Target (not yet fully met, see #338): read checked sources or fail, preserve targets created concurrently, and prevent temporary output replacement from redirecting writes or publication."
+        "de": "Geprüfte Quellen lesen oder abbrechen; konkurrierend angelegte Ziele erhalten; Austausch von Temporärausgaben darf Schreiben oder Veröffentlichung nicht umleiten; Aufräumen entfernt nur eigene Objekte; geheime Ausgaben nur, wo andere sie nicht lesen können.",
+        "en": "Read checked sources or fail, preserve targets created concurrently, prevent temporary output replacement from redirecting writes or publication, clean up only own objects, and write secret outputs only where others cannot read them."
       },
       "boundary": {
         "de": "Deterministische Haltepunkte: Quellersatz, Dateiziel und erzwungener Rückfall ohne Hardlinks unter Linux und Windows; Quell-/Eltern-Symlinks, Ordnerziel und Temporärdateitausch unter Unix; Temporärordnertausch unter Linux sowie Umbenennungs- und Austauschprüfungen für Temporärausgaben unter Windows.",
@@ -2399,6 +2407,84 @@
           "symbol": "replaced_source_file_is_detected_on_every_platform",
           "kind": "rust-unit",
           "stage": "existing"
+        },
+        {
+          "path": "src/files/race_338_fallback_tests.rs",
+          "symbol": "race_338_existing_target_is_never_replaced_by_the_fallback",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "src/files/race_338_fallback_tests.rs",
+          "symbol": "race_338_directory_publish_without_noreplace_is_refused_in_own_sticky_dir",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "src/files/race_338_fat_mask_tests.rs",
+          "symbol": "race_338_plaintext_file_on_readable_fat_is_refused",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "src/files/race_338_fat_mask_tests.rs",
+          "symbol": "race_338_plaintext_directory_on_enterable_fat_is_refused",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "src/files/race_338_sources_tests.rs",
+          "symbol": "race_338_single_file_is_observed_once",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "src/files/race_338_sources_tests.rs",
+          "symbol": "race_338_directory_identity_from_collect_many_is_used_for_listing",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "src/files/race_338_sources_tests.rs",
+          "symbol": "race_338_factor_swapped_for_a_link_is_not_followed",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "src/files/race_338_sources_tests.rs",
+          "symbol": "race_338_directory_under_original_name_never_replaces_a_target",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "src/cli/unattended_tests.rs",
+          "symbol": "open_refuses_a_link_without_following_it",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "src/cli/temps_tests.rs",
+          "symbol": "removal_is_bound_to_the_inspected_leftover",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "src/cli/integrate/thunar_tests.rs",
+          "symbol": "backup_never_follows_a_link",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "src/cli/integrate/linux_tests.rs",
+          "symbol": "a_concurrent_runs_temp_file_is_left_alone",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "src/cli/integrate/windows_tests.rs",
+          "symbol": "a_concurrent_runs_temp_file_is_left_alone",
+          "kind": "rust-unit",
+          "stage": "existing"
         }
       ],
       "ci_refs": [
@@ -2420,18 +2506,45 @@
         151,
         152,
         153,
-        338
+        338,
+        412
       ],
       "v2_ids": [],
       "evidence_refs": [],
-      "can_fail_evidence": [],
+      "can_fail_evidence": [
+        {
+          "type": "negative-control",
+          "ref": "src/files/race_338_sources_tests.rs::race_338_directory_identity_from_collect_many_is_used_for_listing",
+          "run": "PR #445: fails on the code before the fix (467627a, Linux and Windows laptop) and passes after bca2219"
+        },
+        {
+          "type": "negative-control",
+          "ref": "src/files/race_338_sources_tests.rs::race_338_factor_swapped_for_a_link_is_not_followed",
+          "run": "PR #445: fails on the old open code on Linux (ELOOP instead of refusal) and Windows (link traversed, OS error 448), passes after the fix"
+        },
+        {
+          "type": "negative-control",
+          "ref": "src/cli/temps_tests.rs::removal_is_bound_to_the_inspected_leftover",
+          "run": "PR #447: fails on the code before the fix on Linux and the Windows laptop (foreign directory removed), passes after 9761123"
+        },
+        {
+          "type": "mutation",
+          "ref": "src/files/race_338_fallback_tests.rs::race_338_existing_target_is_never_replaced_by_the_fallback",
+          "run": "PR #440: removing the existence check in rename_noreplace makes the test fail"
+        },
+        {
+          "type": "mutation",
+          "ref": "src/files/race_338_fat_mask_tests.rs::race_338_plaintext_file_on_readable_fat_is_refused",
+          "run": "PR #440: disabling fs_policy::ensure_private fails all six refusal tests"
+        }
+      ],
       "gap": {
-        "de": "Bestätigte Rennen aus #338 (P0) sind offen. Kann-scheitern-Beleg fehlt (#405). Der erzwungene Rückfall belegt keine Abdeckung aller Dateisysteme, etwa FAT.",
-        "en": "Confirmed races from #338 (P0) remain open. Can-fail evidence is missing (#405). Forcing the fallback does not establish coverage on every filesystem, including FAT."
+        "de": "Die Rennen aus #338 sind behoben und per Test belegt. Offen: Dateisystemgrenzen jenseits von ext4/tmpfs/vfat (z. B. CIFS, ntfs3, exFAT) sind nicht nativ geprüft; unter Windows erben geheime Ausgaben noch die Zugriffsliste des Zielordners, und FAT kennt dort keine Rechte (#412); Prozesse unter dem eigenen Konto und root/Administrator liegen außerhalb des Bedrohungsmodells.",
+        "en": "The races from #338 are fixed and backed by tests. Open: filesystem boundaries beyond ext4/tmpfs/vfat (e.g. CIFS, ntfs3, exFAT) are not checked natively; on Windows secret outputs still inherit the target directory's access list and FAT has no permissions there (#412); processes under the own account and root/administrator are outside the threat model."
       },
       "next_evidence": {
-        "de": "Rennen aus #338 beheben; für die beschriebenen Fälle Negativkontrolle oder Mutation mit Laufnachweis erfassen; Dateisystemgrenzen separat prüfen.",
-        "en": "Fix the races from #338; record a negative control or mutation run for the described cases; verify filesystem-specific boundaries separately."
+        "de": "#412 umsetzen (private Zugriffsliste, Warnung und Bestätigung bei Datenträgern ohne Rechte); weitere Dateisysteme nativ prüfen.",
+        "en": "Implement #412 (private access list, warning and confirmation for media without permissions); check further filesystems natively."
       },
       "retired": false,
       "replacement": null
