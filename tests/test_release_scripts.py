@@ -149,6 +149,17 @@ def test_sandbox_other_error_on_old_kernel_fails() -> None:
     raise AssertionError("fremder Fehler akzeptiert / foreign error accepted")
 
 
+def test_sandbox_success_on_old_kernel_fails() -> None:
+    if not sys.platform.startswith("linux"):
+        return
+    call, _ = _probe({(): (0, "")})
+    try:
+        rsb.extra_args(call, "6.8.0")
+    except RuntimeError:
+        return
+    raise AssertionError("Lauf ohne volles Landlock akzeptiert / run without full Landlock accepted")
+
+
 def test_full_landlock_threshold() -> None:
     if not sys.platform.startswith("linux"):
         return

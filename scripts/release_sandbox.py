@@ -34,9 +34,14 @@ def extra_args(probe: Callable[[list[str]], tuple[int, str]], release: str | Non
     if not sys.platform.startswith("linux"):
         return []
     code, err = probe([])
+    full = full_landlock(release)
     if code == 0:
+        if not full:
+            # DE: Auf altem Kernel muss abgelehnt werden (fail-closed, Codex #450).
+            # EN: On an old kernel the refusal is required (fail closed, Codex #450).
+            raise RuntimeError("passphrase lief ohne volles Landlock / ran without full Landlock")
         return []
-    if SANDBOX_ERROR in err and not full_landlock(release):
+    if SANDBOX_ERROR in err and not full:
         # DE: Ablehnung geprüft; mit --no-sandbox muss es dann laufen. EN: refusal checked.
         code, err = probe(["--no-sandbox"])
         if code != 0:
