@@ -2,7 +2,7 @@
 
 Details zu jedem Schritt: [`SPEC.md`](../reference/SPEC.md), Abschnitt 7. Jeder Schritt braucht Plan-Freigabe, grüne Tests und die Definition of Done ([SPEC](../reference/SPEC.md), Abschnitt 8).
 
-**Stand / status (08.12.2026):** Schritte 0–7 abgeschlossen, Betas [`v0.1.0-beta.1`](https://github.com/SpecterAoD/pqkeep/releases/tag/v0.1.0-beta.1) bis [`v0.1.0-beta.7`](https://github.com/SpecterAoD/pqkeep/releases/tag/v0.1.0-beta.7) veröffentlicht (`v0.1.0-beta.5` getaggt, nicht veröffentlicht); U0, U1 (mit Absender-Signatur in `.pqkf`, #44), U2 und U4 umgesetzt, U5 Format v4 umgesetzt (Strom #83, Füllung, anonyme Empfänger experimentell, verborgener Absender, Stufe „Privatsphäre hoch“; #316); Container-Audit #335; Datei-Races #338: Sicherheitsbehebung GHSA-9vh5-2vch-2r68 in beta.7, danach race-sichere Quellen und Reste-Erkennung; die drei in der Gesamtprüfung bestätigten Rennen mit Teil 1 behoben (#434), Teil 2 No-Replace-Rückfall/FAT (#440; Rekey ohne FAT-Rückfall), Teile 3–4 offen (P0); Gesamtprüfung #405 abgeschlossen (Regeln SPEC v2.25 §8a, Nachweis-Matrix, wöchentliche Mutationstests #426); serde_json 1.0.157 gegen RUSTSEC-2026-0649/0650 (#436). / Steps 0–7 done, six betas published up to beta.7 (beta.5 tagged, not released); U0, U1 (including the sender signature in `.pqkf`, #44), U2 and U4 implemented, U5 format v4 implemented (stream #83, padding, experimental anonymous recipients, hidden sender, level "privacy high"; #316); container audit #335; file races #338: security fix GHSA-9vh5-2vch-2r68 in beta.7, then race-safe sources and leftover detection; the three races confirmed in the full review fixed by part 1 (#434), part 2 no-replace fallback/FAT (#440; rekey without FAT fallback), parts 3–4 open (P0); full review #405 completed (rules SPEC v2.25 §8a, evidence matrix, weekly mutation tests #426); serde_json 1.0.157 for RUSTSEC-2026-0649/0650 (#436).
+**Stand / status (11.12.2026):** Schritte 0–7 abgeschlossen, Betas [`v0.1.0-beta.1`](https://github.com/SpecterAoD/pqkeep/releases/tag/v0.1.0-beta.1) bis [`v0.1.0-beta.8`](https://github.com/SpecterAoD/pqkeep/releases/tag/v0.1.0-beta.8) veröffentlicht (`v0.1.0-beta.5` getaggt, nicht veröffentlicht); U0, U1 (mit Absender-Signatur in `.pqkf`, #44), U2 und U4 umgesetzt, U5 Format v4 umgesetzt (Strom #83, Füllung, anonyme Empfänger experimentell, verborgener Absender, Stufe „Privatsphäre hoch“; #316); Container-Audit #335; Datei-Races #338: Sicherheitsbehebung GHSA-9vh5-2vch-2r68 in beta.7, danach race-sichere Quellen und Reste-Erkennung; die drei in der Gesamtprüfung bestätigten Rennen mit Teil 1 behoben (#434), Teile 2–4 (#440, #445, #447) – alle vier Teile behoben, behoben in beta.8 (GHSA-6j9f-7455-2j72); Gesamtprüfung #405 abgeschlossen (Regeln SPEC v2.25 §8a, Nachweis-Matrix, wöchentliche Mutationstests #426); serde_json 1.0.157 gegen RUSTSEC-2026-0649/0650 (#436). / Steps 0–7 done, seven betas published up to beta.8 (beta.5 tagged, not released); U0, U1 (including the sender signature in `.pqkf`, #44), U2 and U4 implemented, U5 format v4 implemented (stream #83, padding, experimental anonymous recipients, hidden sender, level "privacy high"; #316); container audit #335; file races #338: security fix GHSA-9vh5-2vch-2r68 in beta.7, then race-safe sources and leftover detection; the three races confirmed in the full review fixed by part 1 (#434), parts 2–4 (#440, #445, #447) – all four parts fixed, fixed in beta.8 (GHSA-6j9f-7455-2j72); full review #405 completed (rules SPEC v2.25 §8a, evidence matrix, weekly mutation tests #426); serde_json 1.0.157 for RUSTSEC-2026-0649/0650 (#436).
 
 **Aktuelle Planung / current planning:** [Meilensteine M0–M7 / milestones](https://github.com/SpecterAoD/pqkeep/milestones) und [Project-Board](https://github.com/users/SpecterAoD/projects/1). Diese Datei zeigt den bisherigen Weg. / This file shows the way so far.
 
@@ -28,21 +28,14 @@ Details zu jedem Schritt: [`SPEC.md`](../reference/SPEC.md), Abschnitt 7. Jeder 
 / P0/P1 first – #338, then #411, #412, #397, #404, #413; no beta.8 while #338 is open; #402 and
 #386 step 4 only after #411.
 
-- [ ] [#338](https://github.com/SpecterAoD/pqkeep/issues/338) (P0): Datei-Races – Teil 1 gemergt
-  ([#434](https://github.com/SpecterAoD/pqkeep/pull/434): drei bestätigte Rennen, fremd beschreibbare
-  Ordner, Aufräumen über Handles/Deskriptoren); Teil 2 gemergt
-  ([#440](https://github.com/SpecterAoD/pqkeep/pull/440): unter Linux No-Replace-Rückfall nur ohne
-  fremde Anlegerechte, auch Sticky – Windows-Ordnerwiederherstellung unter Originalnamen prüft weiter
-  nur den Namen, Test in Teil 3; FAT geht wieder, außer Rekey (neue Ausgaben und Sicherungen weiter ohne
-  Rückfall); unter Linux werden geheime Ausgaben abgelehnt, wo andere sie lesen könnten – unter Windows
-  gibt es diese Prüfung nicht);
-  offen: Teil 3 Quellen und Windows-Reparse-Punkte, Teil 4 CLI-Hilfswege; danach Advisory und beta.8.
-  / File races – part 1 merged (three confirmed races, foreign-writable directories, cleanup via
-  handles/descriptors); part 2 merged (on Linux no-replace fallback only without foreign create
-  rights, sticky included – Windows directory restore under the original name still only checks the
-  name, test in part 3; FAT works again except for rekey (new outputs and backups still without fallback); on
-  Linux secret outputs are refused where others could read them – Windows has no such check); open: part 3
-  sources and Windows reparse points, part 4 CLI helpers; then advisory and beta.8.
+- [x] [#338](https://github.com/SpecterAoD/pqkeep/issues/338) (P0): Datei-Races – alle vier Teile
+  gemergt ([#434](https://github.com/SpecterAoD/pqkeep/pull/434),
+  [#440](https://github.com/SpecterAoD/pqkeep/pull/440),
+  [#445](https://github.com/SpecterAoD/pqkeep/pull/445),
+  [#447](https://github.com/SpecterAoD/pqkeep/pull/447)), behoben in beta.8 (GHSA-6j9f-7455-2j72);
+  Windows-Rechte geheimer Ausgaben folgen in #412.
+  / File races – all four parts merged, fixed in beta.8 (GHSA-6j9f-7455-2j72); Windows permissions of
+  secret outputs follow in #412.
 - [ ] [#425](https://github.com/SpecterAoD/pqkeep/issues/425): Mutationstests – erster Lauf 08.12.2026
   (Stand vor #434): 464 erkannt, 295 überlebt, 100 nicht übersetzbar; Einordnung (Testlücke,
   gleichwertig oder Messlücke der Auswertung) steht aus. / Mutation tests – first run 2026-12-08 (code before
