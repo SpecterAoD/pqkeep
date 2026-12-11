@@ -92,7 +92,7 @@ fn rename_by_handle(file: &File, target: &Path, replace: bool) -> io::Result<()>
     // SAFETY: `buffer` is 8-byte aligned, zeroed and at least `size` bytes long, so the header and
     // `name.len()` UTF-16 units after `FileName` stay inside it; the pointers derive from `buffer`.
     unsafe {
-        (*info).Anonymous.ReplaceIfExists = replace;
+        (*info).Anonymous.ReplaceIfExists = u8::from(replace);
         (*info).FileNameLength = size_u32(name_bytes)?;
         let dest = (&raw mut (*info).FileName).cast::<u16>();
         std::ptr::copy_nonoverlapping(name.as_ptr(), dest, name.len());
@@ -115,7 +115,7 @@ fn rename_by_handle(file: &File, target: &Path, replace: bool) -> io::Result<()>
 /// # Errors
 /// DE/EN: Win32-Fehler / Win32 error.
 pub fn delete_on_close(file: &File) -> io::Result<()> {
-    let info = FILE_DISPOSITION_INFO { DeleteFile: true };
+    let info = FILE_DISPOSITION_INFO { DeleteFile: 1 };
     let size = size_u32(std::mem::size_of::<FILE_DISPOSITION_INFO>())?;
     // SAFETY: Valid handle owned by `file`; `info` is an initialized value read during the call.
     check(unsafe {
