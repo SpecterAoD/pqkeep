@@ -18,6 +18,17 @@ Seventh published beta. **Not audited, not FIPS 140 validated – do not use for
   swapped leftover. All four parts of #338 are fixed and backed by tests on Linux and Windows;
   details in `docs/en/security/FILE_IO_RACES.md`.
 - **serde_json 1.0.157** (RUSTSEC-2026-0649, RUSTSEC-2026-0650, #435).
+- **Fail closed for secret memory** (#411, #446): sensitive stacks and secret heap pages are used only
+  after locking and dump exclusion succeeded (Linux: `mprotect`, `mlock`, `MADV_DONTDUMP`,
+  `MADV_WIPEONFORK`; Windows: committed, locked fiber stack with guard page, wiped before release);
+  a partial or missing Linux sandbox stops before private processing; failed releases are no longer
+  treated as success. The vendored serde_json, argon2, hmac and region patches wipe rejected and
+  final scratch data on every path.
+  DE: **Fail-closed für geheimen Speicher** (#411, #446): Sensible Stacks und geheime Heap-Seiten
+  werden nur genutzt, wenn Sperren und Dump-Ausschluss gelungen sind; eine teilweise oder fehlende
+  Linux-Sandbox bricht vor privater Verarbeitung ab; gescheiterte Freigaben gelten nicht mehr als
+  Erfolg. Die Vendor-Patches für serde_json, argon2, hmac und region löschen abgelehnte und finale
+  Zwischendaten auf allen Wegen.
 
 ### Known limitations
 - No external audit; cryptographic crates are 0.x versions.
