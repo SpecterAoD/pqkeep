@@ -12,7 +12,7 @@
 [![Sponsor](https://img.shields.io/badge/Sponsor-%E2%9D%A4-db61a2?logo=githubsponsors)](https://github.com/sponsors/SpecterAoD)
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-Buy%20me%20a%20coffee-ff5e5b?logo=kofi&logoColor=white)](https://ko-fi.com/specteraod)
 
-> **Status: beta (`v0.1.0-beta.7`) – not audited, not FIPS 140 validated.**
+> **Status: beta (`v0.1.0-beta.8`) – not audited, not FIPS 140 validated.**
 > File formats and options may still change before 1.0. Please do not use PQKeep to protect
 > secrets you cannot afford to lose. See [Status and limitations](#status-and-limitations).
 
@@ -149,7 +149,7 @@ arguments – only a hidden prompt, `--passphrase-stdin` or `--passphrase-file` 
 
 ### Status and limitations
 
-- **Development status:** sixth published beta (`v0.1.0-beta.7`; `v0.1.0-beta.5` was tagged but not released), active development. Formats and options
+- **Development status:** seventh published beta (`v0.1.0-beta.8`; `v0.1.0-beta.5` was tagged but not released), active development. Formats and options
   may change before 1.0. Changes: [`CHANGELOG.md`](CHANGELOG.md).
 - **Audit status:** no external security audit has been performed. An independent review is
   planned before 1.0.
