@@ -140,10 +140,10 @@ libc = "0.2.191"
 rustix = { version = "1.1.6", default-features = false, features = ["std", "process", "termios", "event", "thread", "fs"] }
 seccompiler = { version = "0.5.0", default-features = false }
 
-# DE: Kontextmenü unter Windows (HKCU). 0.6.x, da neuere Versionen Rust 1.95 verlangen (MSRV 1.88).
-# EN: Context menu on Windows (HKCU). 0.6.x since newer versions require Rust 1.95 (MSRV 1.88).
+# DE: Kontextmenü unter Windows (HKCU). 0.101.x unterstützt die Projekt-MSRV 1.88.
+# EN: Context menu on Windows (HKCU). 0.101.x supports the project MSRV 1.88.
 [target.'cfg(windows)'.dependencies]
-windows-registry = "0.6.1"
+windows-registry = "0.101.0"
 
 [target.'cfg(target_os = "linux")'.dev-dependencies]
 pqkeep-platform = { version = "0.1.0", path = "platform/pqkeep-platform", features = ["secret-stack", "secret-heap", "residue-scan"] }
