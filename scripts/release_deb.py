@@ -24,6 +24,7 @@ import tempfile
 
 import check_binary
 import release_elf
+import release_sandbox
 from release_deb_check import TARGETS, check_package
 from release_deb_licenses import write_licenses
 from release_package import EXTRA_FILES, epoch
@@ -80,6 +81,15 @@ def put(stage: Path, name: str, data: bytes, mode: int = 0o644) -> None:
     path.chmod(mode)
 
 
+def sandbox_extra(binary: Path) -> list[str]:
+    """DE/EN: `--no-sandbox` nur nach geprüfter Ablehnung (release_sandbox) / only after a checked refusal."""
+    def call(extra: list[str]) -> tuple[int, str]:
+        res = subprocess.run([str(binary), "--lang", "en", *extra, "passphrase"],
+                             stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+        return res.returncode, res.stderr
+    return release_sandbox.extra_args(call)
+
+
 def docs(stage: Path, root: Path, binary: Path, version: str,
          metadata: dict, stamp: int, release: bool) -> None:
     """Vorhandene Texte und CLI-Generatoren wiederverwenden, gzip ohne Zeitstempel."""
@@ -88,8 +98,11 @@ def docs(stage: Path, root: Path, binary: Path, version: str,
         if name == "README.md":
             name, data = name + ".gz", gzip.compress(data, compresslevel=9, mtime=0)
         put(stage, f"{DOC}/{name}", data)
+    # DE: Bauzeit-Generatoren ohne Geheimnisse; Sandbox-Modus wie in den Rauchtests (#411).
+    # EN: Build-time generators without secrets; sandbox mode as in the smoke tests (#411).
+    extra = sandbox_extra(binary)
     for lang, directory in (("en", "man1"), ("de", "de/man1")):
-        data = subprocess.check_output([str(binary), "--lang", lang, "man"])
+        data = subprocess.check_output([str(binary), "--lang", lang, *extra, "man"])
         if b".TH" not in data:
             raise ValueError("Manpage fehlt")
         put(stage, f"usr/share/man/{directory}/pqkeep.1.gz", gzip.compress(data, mtime=0))
@@ -97,7 +110,7 @@ def docs(stage: Path, root: Path, binary: Path, version: str,
                    "zsh": "zsh/vendor-completions/_pqkeep",
                    "fish": "fish/vendor_completions.d/pqkeep.fish"}
     for shell, path in completions.items():
-        data = subprocess.check_output([str(binary), "--lang", "en", "completions", shell])
+        data = subprocess.check_output([str(binary), "--lang", "en", *extra, "completions", shell])
         if b"pqkeep" not in data:
             raise ValueError("Completion fehlt")
         put(stage, "usr/share/" + path, data)
