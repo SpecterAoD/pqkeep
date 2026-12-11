@@ -6,9 +6,10 @@ German release notes: see `docs/releases/`.
 
 ## [Unreleased]
 
-## [0.1.0-beta.8] – 2026-12-11
+## [0.1.0-beta.9] – 2026-12-11
 
-Seventh published beta. **Not audited, not FIPS 140 validated – do not use for secrets you cannot afford to lose.**
+Seventh published beta. `v0.1.0-beta.8` was tagged but not released: the release smoke test failed
+because the Linux sandbox is now strict (#411) and the build runners only have kernel 6.8. **Not audited, not FIPS 140 validated – do not use for secrets you cannot afford to lose.**
 
 ### Security
 - **GHSA-6j9f-7455-2j72 – file races fixed** (#338, affected: up to beta.7): in a source or target
@@ -30,8 +31,21 @@ Seventh published beta. **Not audited, not FIPS 140 validated – do not use for
   Erfolg. Die Vendor-Patches für serde_json, argon2, hmac und region löschen abgelehnte und finale
   Zwischendaten auf allen Wegen.
 
+### Changed
+- **Strict Linux sandbox** (#411): PQKeep now needs full Landlock (ABI 6, kernel 6.12 or newer) and full
+  seccomp and stops before any private processing otherwise. On older kernels (e.g. Ubuntu 24.04 with
+  6.8, Debian 12) it refuses with "sandbox could not be enabled"; `--no-sandbox` runs it without the
+  sandbox (with a warning, in a terminal after confirmation). Release smoke tests check this refusal
+  on older kernels (`scripts/release_sandbox.py`).
+  DE: **Strenge Linux-Sandbox** (#411): PQKeep verlangt volles Landlock (ABI 6, Kernel ab 6.12) und
+  volles seccomp und bricht sonst vor jeder privaten Verarbeitung ab. Auf älteren Kerneln (z. B.
+  Ubuntu 24.04 mit 6.8, Debian 12) kommt „Sandbox konnte nicht aktiviert werden“; `--no-sandbox`
+  startet ohne Sandbox (mit Warnung, im Terminal nach Bestätigung). Die Release-Rauchtests prüfen
+  diese Ablehnung auf älteren Kerneln.
+
 ### Known limitations
 - No external audit; cryptographic crates are 0.x versions.
+- Linux kernels older than 6.12 need `--no-sandbox` (see "Changed").
 - Format v4 files cannot be opened by beta.1 to beta.4; anonymous recipients are EXPERIMENTAL (#340).
 - Windows: no sandbox; binary not yet Authenticode-signed; window and context menu flows not hand-tested (#259);
   secret outputs (decrypted data, key and factor files) inherit the target directory's access list, and FAT
@@ -756,7 +770,7 @@ First public beta. **Not audited, not FIPS 140 validated – do not use for secr
 - Windows: no sandbox, no own ACL; binary not yet Authenticode-signed (SmartScreen may warn).
 - See `docs/en/security/SECURITY_REVIEW.md` and `docs/en/reference/THREAT_MODEL.md`.
 
-[0.1.0-beta.8]: https://github.com/SpecterAoD/pqkeep/releases/tag/v0.1.0-beta.8
+[0.1.0-beta.9]: https://github.com/SpecterAoD/pqkeep/releases/tag/v0.1.0-beta.9
 [0.1.0-beta.7]: https://github.com/SpecterAoD/pqkeep/releases/tag/v0.1.0-beta.7
 [0.1.0-beta.6]: https://github.com/SpecterAoD/pqkeep/releases/tag/v0.1.0-beta.6
 [0.1.0-beta.4]: https://github.com/SpecterAoD/pqkeep/releases/tag/v0.1.0-beta.4
