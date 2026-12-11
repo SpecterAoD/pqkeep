@@ -31,6 +31,21 @@ fn rename_by_handle_never_replaces_and_keeps_identity() {
 }
 
 #[test]
+fn rename_by_handle_replaces_only_when_requested() {
+    let dir = tempfile::tempdir().unwrap();
+    let source = dir.path().join("source");
+    let target = dir.path().join("target");
+    let file = open_own(&source);
+    std::fs::write(&source, b"new").unwrap();
+    std::fs::write(&target, b"old").unwrap();
+    let id = file_id(&file).unwrap();
+    rename_replace(&file, &target).unwrap();
+    assert_eq!(file_id(&file).unwrap(), id);
+    assert!(!source.exists());
+    assert_eq!(std::fs::read(&target).unwrap(), b"new");
+}
+
+#[test]
 fn open_without_delete_sharing_blocks_foreign_rename() {
     let dir = tempfile::tempdir().unwrap();
     let temp = dir.path().join("temp");
