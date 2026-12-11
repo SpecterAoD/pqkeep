@@ -236,7 +236,7 @@ fn run<R: Plain>(size_kib: usize, f: impl FnOnce() -> R) -> Result<(R, Probe), S
     if !active().is_null() {
         return Err(SecretHeapError::Nested);
     }
-    let len = size_bytes(size_kib, imp::page_size())?;
+    let len = size_bytes(size_kib, imp::page_size()?)?;
     let arena = imp::Arena::new(len)?;
     let base = arena.base() as usize;
     let slot = registry::register(base, len).ok_or(SecretHeapError::Busy)?;

@@ -29,6 +29,23 @@ class LockedRunnerTests(unittest.TestCase):
                           'copies_stay_in_the_locked_region_and_are_gone_afterwards',
                           '--', '--exact', '--test-threads=1'])
 
+    def test_old_kernel_profile_requires_named_refusal(self):
+        self.assertEqual(runner.command_for('test-old-kernel-lib'),
+                         ['cargo', 'test', '--locked', '--lib'])
+        self.assertEqual(runner.command_for('test-old-kernel-refusal'),
+                         ['cargo', 'test', '--locked', '--test', 'landlock_fail_closed',
+                          'incomplete_landlock_abi_refuses_key_generation', '--',
+                          '--exact', '--ignored', '--test-threads=1'])
+        self.assertEqual(runner.evidence_for('test-old-kernel-refusal'),
+                         'incomplete_landlock_abi_refuses_key_generation')
+        with self.assertRaises(SystemExit):
+            run_profile('test-old-kernel-refusal', ['running 0 tests\n'])
+
+    def test_old_kernel_monitoring_keeps_fake_provider_cases(self):
+        self.assertEqual(runner.command_for('monitoring-fake'),
+                         [runner.sys.executable, 'tests/test_backup_monitoring.py',
+                          'MonitoringTests', '-v'])
+
     def test_allocator_profiles_are_fixed(self):
         self.assertEqual(runner.command_for('test-no-api'),
                          ['cargo', 'test', '--locked', '--no-default-features',

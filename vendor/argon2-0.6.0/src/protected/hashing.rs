@@ -6,6 +6,15 @@ use super::{
 };
 use zeroize::Zeroize;
 
+struct FinalScratch<'a>(&'a mut OperationWorkspace);
+
+impl Drop for FinalScratch<'_> {
+    fn drop(&mut self) {
+        self.0.block_bytes.zeroize();
+        self.0.final_block.zeroize();
+    }
+}
+
 impl HashWorkspace {
     pub(super) fn long_hash(
         &mut self,
@@ -92,6 +101,17 @@ impl OperationWorkspace {
     }
 
     pub(super) fn finalize(
+        &mut self,
+        argon: &Argon2<'_>,
+        memory: &[Block],
+        out: &mut [u8],
+    ) -> Result<(), WorkspaceError> {
+        // DE: Auch Error und Unwind löschen den finalen Scratch vor dem Unlock des Owners.
+        // EN: Error and unwind wipe final scratch before the owner can unlock it.
+        FinalScratch(self).0.finalize_inner(argon, memory, out)
+    }
+
+    fn finalize_inner(
         &mut self,
         argon: &Argon2<'_>,
         memory: &[Block],

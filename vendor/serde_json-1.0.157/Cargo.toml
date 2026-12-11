@@ -107,6 +107,10 @@ path = "tests/stream.rs"
 name = "test"
 path = "tests/test.rs"
 
+[[test]]
+name = "protected_rejection"
+path = "tests/protected_rejection.rs"
+
 [dependencies.foldhash]
 version = "0.2"
 optional = true

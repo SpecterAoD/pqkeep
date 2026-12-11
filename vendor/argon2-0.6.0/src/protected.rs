@@ -10,6 +10,10 @@ mod fill;
 mod hashing;
 mod worker;
 
+#[cfg(test)]
+#[path = "protected_tests.rs"]
+mod tests;
+
 /// DE: Geliehene Eingaben; AD wird nicht in Params kopiert.
 /// EN: Borrowed inputs; associated data is not copied into Params.
 pub struct WorkspaceInputs<'a> {

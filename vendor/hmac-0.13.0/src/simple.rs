@@ -98,6 +98,11 @@ where
         Digest::update(&mut self.digest, &self.opad_key);
         Digest::update(&mut self.digest, &*scratch);
         digest::FixedOutputReset::finalize_into_reset(&mut self.digest, out);
+        // DE: Den inneren Schlüsselzustand für die nächste Nachricht wiederherstellen.
+        // EN: Restore the inner keyed state before the next message.
+        self.opad_key.iter_mut().for_each(|b| *b ^= OPAD ^ IPAD);
+        Digest::update(&mut self.digest, &self.opad_key);
+        self.opad_key.iter_mut().for_each(|b| *b ^= OPAD ^ IPAD);
     }
 }
 

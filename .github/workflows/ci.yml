@@ -32,10 +32,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # DE: ubuntu-22.04 (glibc 2.35) ist die Basis der Linux-Release-Builds; dort müssen
-        #     Sandbox und Seccomp-Liste ebenfalls funktionieren.
-        # EN: ubuntu-22.04 (glibc 2.35) is the base of Linux release builds; the sandbox and
-        #     seccomp list must work there as well.
+        # DE: ubuntu-22.04 (glibc 2.35) ist die Basis der Linux-Release-Builds; auf
+        #     Kerneln ohne Landlock ABI V6 muss die CLI vor privater Arbeit ablehnen.
+        # EN: ubuntu-22.04 (glibc 2.35) is the Linux release-build base; on kernels
+        #     without Landlock ABI V6 the CLI must refuse before private work.
         os: [ubuntu-latest, ubuntu-22.04, windows-latest, ubuntu-22.04-arm]
     runs-on: ${{ matrix.os }}
     steps:
@@ -90,10 +90,17 @@ jobs:
           "$py" scripts/ci_locked_exec.py test-memory-residue
           "$py" scripts/ci_locked_exec.py test-memory-residue-aead-stack
       - name: Tests mit gesperrtem Speicher / tests with locked memory
+        if: matrix.os == 'ubuntu-latest' || matrix.os == 'windows-latest'
         shell: bash
         run: |
           if command -v python3 >/dev/null; then py=python3; else py=python; fi
           "$py" scripts/ci_locked_exec.py test
+      - name: Alte Kernel lehnen private Arbeit ab / old kernels refuse private work
+        if: matrix.os == 'ubuntu-22.04' || matrix.os == 'ubuntu-22.04-arm'
+        shell: bash
+        run: |
+          python3 scripts/ci_locked_exec.py test-old-kernel-lib
+          python3 scripts/ci_locked_exec.py test-old-kernel-refusal
       # DE: Laufzeit ohne API auf je einer nativen Linux-/Windows-Plattform (#151).
       # EN: Runtime without API on one native Linux/Windows platform each (#151).
       - name: Tests ohne API / tests without API
@@ -135,6 +142,16 @@ jobs:
         run: |
           if command -v python3 >/dev/null; then py=python3; else py=python; fi
           "$py" scripts/check_vendor.py
+      - name: Region-Guard-Fehlerpfad / region guard failure path
+        if: matrix.os == 'ubuntu-latest' || matrix.os == 'windows-latest'
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then
+            case_name=lock::tests::failed_guard_drop_exits
+          else
+            case_name=lock::tests::failed_guard_drop_aborts
+          fi
+          cargo test --manifest-path vendor/region-4.0.2/Cargo.toml --lib "$case_name" -- --exact
       - name: Angriffsmatrix / attack matrix
         shell: bash
         run: |
@@ -156,13 +173,19 @@ jobs:
         run: |
           command -v jq
           cargo build --locked --bin pqkeep
-          python3 scripts/ci_locked_exec.py monitoring
+          if [ "${{ matrix.os }}" = ubuntu-latest ]; then
+            python3 scripts/ci_locked_exec.py monitoring
+          else
+            python3 scripts/ci_locked_exec.py monitoring-fake
+          fi
       - name: Verdeckte Terminaleingabe / hidden terminal input
         if: runner.os == 'Linux'
         run: |
           python3 -m unittest discover -s tests -p 'test_ci_locked_exec.py' -v
           python3 -m unittest discover -s tests -p 'test_mutants_*.py' -v
-          python3 scripts/ci_locked_exec.py terminal
+          if [ "${{ matrix.os }}" = ubuntu-latest ]; then
+            python3 scripts/ci_locked_exec.py terminal
+          fi
       - name: Backup-Monitoring (Windows / PowerShell)
         if: runner.os == 'Windows'
         shell: pwsh

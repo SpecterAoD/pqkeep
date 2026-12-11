@@ -11,13 +11,22 @@ use windows_sys::Win32::System::Memory::{
     MEM_COMMIT, MEM_RELEASE, MEM_RESERVE, PAGE_READWRITE, VirtualAlloc, VirtualFree, VirtualLock,
     VirtualUnlock,
 };
+use windows_sys::Win32::System::SystemInformation::{GetNativeSystemInfo, SYSTEM_INFO};
 
 /// DE: Seitengröße, die jede Zuweisung höchstens als Ausrichtung verlangen darf. EN: Largest alignment a request may have.
 pub(super) const MIN_PAGE: usize = 4096;
 
-/// DE: Seitengröße (unter Windows auf allen unterstützten Plattformen 4 KiB). EN: Page size (4 KiB on all supported platforms).
-pub(super) fn page_size() -> usize {
-    MIN_PAGE
+/// DE: Tatsächliche Seitengröße des Systems. EN: Actual system page size.
+pub(super) fn page_size() -> Result<usize, SecretHeapError> {
+    // SAFETY: Zero is a valid initial SYSTEM_INFO representation.
+    let mut system: SYSTEM_INFO = unsafe { core::mem::zeroed() };
+    // SAFETY: The output pointer is valid.
+    unsafe { GetNativeSystemInfo(&raw mut system) };
+    let page = system.dwPageSize as usize;
+    if page < MIN_PAGE || !page.is_power_of_two() {
+        return Err(SecretHeapError::Map(io::Error::other("invalid page size")));
+    }
+    Ok(page)
 }
 
 /// DE: Der gesperrte Bereich; wird beim Freigeben entsperrt und freigegeben. EN: The locked region; unlocked and released on drop.
@@ -45,8 +54,7 @@ impl Arena {
         // SAFETY: `base..base + len` ist die eben angelegte Abbildung.
         if unsafe { VirtualLock(base, len) } == 0 {
             let err = io::Error::last_os_error();
-            // SAFETY: Die Abbildung gehört uns und wird nicht mehr benutzt.
-            unsafe { VirtualFree(base, 0, MEM_RELEASE) };
+            release(base, len, false);
             return Err(SecretHeapError::Lock(err));
         }
         Ok(Self {
@@ -70,12 +78,17 @@ impl Arena {
 
 impl Drop for Arena {
     fn drop(&mut self) {
-        let base: *mut c_void = self.base.cast();
-        // SAFETY: Die Abbildung gehört uns und wird nicht mehr benutzt; `MEM_RELEASE` verlangt Größe 0.
-        unsafe {
-            VirtualUnlock(base, self.len);
-            VirtualFree(base, 0, MEM_RELEASE);
-        }
+        release(self.base.cast(), self.len, true);
+    }
+}
+
+fn release(base: *mut c_void, len: usize, locked: bool) {
+    // SAFETY: The caller owns this allocation and no private operation is using it.
+    let unlocked = !locked || unsafe { VirtualUnlock(base, len) != 0 };
+    // SAFETY: The caller owns this allocation; MEM_RELEASE requires zero size.
+    let freed = unsafe { VirtualFree(base, 0, MEM_RELEASE) != 0 };
+    if !unlocked || !freed {
+        std::process::abort();
     }
 }
 
@@ -95,3 +108,7 @@ pub(super) fn report(message: &[u8]) {
         );
     }
 }
+
+#[cfg(test)]
+#[path = "secret_heap_windows_tests.rs"]
+mod tests;

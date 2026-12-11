@@ -28,6 +28,11 @@ PROFILES = (
      ('cargo', 'test', '--locked', '--test', 'memory_residue_aead_stack',
       '--', '--test-threads=1')),
     ('test', ('cargo', 'test', '--locked') + RESIDUE_SKIP),
+    ('test-old-kernel-lib', ('cargo', 'test', '--locked', '--lib')),
+    ('test-old-kernel-refusal', ('cargo', 'test', '--locked', '--test',
+                                 'landlock_fail_closed',
+                                 'incomplete_landlock_abi_refuses_key_generation', '--',
+                                 '--exact', '--ignored', '--test-threads=1')),
     ('test-no-api', ('cargo', 'test', '--locked', '--no-default-features',
                      '--features', 'secret-alloc') + RESIDUE_SKIP),
     ('test-no-api-secret-stack', ('cargo', 'test', '--locked', '--no-default-features',
@@ -47,6 +52,8 @@ PROFILES = (
                        'allocator_tests')),
     ('monitoring', (sys.executable, '-m', 'unittest', 'discover', '-s', 'tests',
                     '-p', 'test_backup_monitoring.py', '-v')),
+    ('monitoring-fake', (sys.executable, 'tests/test_backup_monitoring.py',
+                         'MonitoringTests', '-v')),
     ('terminal', (sys.executable, '-m', 'unittest', 'discover', '-s', 'tests',
                   '-p', 'test_terminal_secret.py', '-v')),
     ('smoke-x86_64-unknown-linux-gnu', (sys.executable, 'scripts/release_smoke.py',
@@ -82,6 +89,8 @@ def command_for(profile):
 
 def evidence_for(profile):
     """DE: Name des Belegtests eines Profils oder None. EN: Evidence test name of a profile or None."""
+    if profile == 'test-old-kernel-refusal':
+        return 'incomplete_landlock_abi_refuses_key_generation'
     for case, name in EVIDENCE:
         suffix = case.replace('_', '-')
         if profile in ('test-' + suffix, 'test-no-api-' + suffix):

@@ -3,8 +3,8 @@
 //! begrenzt Systemaufrufe. Beides wirkt auf alle Threads, die *danach* entstehen;
 //! deshalb muss [`apply`] vor dem Start weiterer Threads (z. B. tokio) laufen.
 //!
-//! - Landlock nicht verfügbar (alter Kernel): Warnung statt Abbruch.
-//! - Seccomp auf nicht unterstützter Architektur (nur `x86_64`/`aarch64`): Warnung.
+//! - Landlock nicht vollständig verfügbar: Abbruch vor sensibler Verarbeitung.
+//! - Seccomp auf nicht unterstützter Architektur: Abbruch.
 //! - Seccomp-Fehler auf unterstützter Architektur: Abbruch ([`Error::Sandbox`]).
 //! - Windows: kein gleichwertiges Verfahren; [`apply`] meldet „nicht unterstützt“.
 //!
@@ -13,8 +13,8 @@
 //! system calls. Both apply to all threads created *afterwards*; hence [`apply`]
 //! must run before further threads (e.g. tokio) are started.
 //!
-//! - Landlock unavailable (old kernel): warning instead of abort.
-//! - Seccomp on an unsupported architecture (`x86_64`/`aarch64` only): warning.
+//! - Landlock unavailable or partial: abort before private processing.
+//! - Seccomp on an unsupported architecture: abort.
 //! - Seccomp failure on a supported architecture: abort ([`Error::Sandbox`]).
 //! - Windows: no equivalent mechanism; [`apply`] reports "unsupported".
 
@@ -115,15 +115,29 @@ impl SandboxReport {
 /// and all threads created afterwards).
 ///
 /// # Errors
-/// DE/EN: [`Error::Sandbox`], wenn eine Landlock-Regel nicht angelegt werden kann
-/// oder Seccomp auf einer unterstützten Architektur scheitert / if a Landlock rule
-/// cannot be created or seccomp fails on a supported architecture.
+/// DE/EN: [`Error::Sandbox`], wenn nicht beide Schichten vollständig aktiv sind /
+/// if both layers cannot be fully enforced.
 #[cfg(target_os = "linux")]
 pub fn apply(profile: &Profile) -> Result<SandboxReport> {
     // DE: Gruppen sind danach nicht mehr lesbar (#338). EN: Groups are unreadable afterwards (#338).
     crate::fs_policy::prime();
-    let landlock = landlock::restrict(profile).map_err(|()| Error::Sandbox)?;
-    let seccomp = seccomp::install(profile).map_err(|()| Error::Sandbox)?;
+    apply_with(profile, landlock::restrict, seccomp::install)
+}
+
+#[cfg(target_os = "linux")]
+fn apply_with(
+    profile: &Profile,
+    restrict: impl FnOnce(&Profile) -> std::result::Result<Status, ()>,
+    install: impl FnOnce(&Profile) -> std::result::Result<Status, ()>,
+) -> Result<SandboxReport> {
+    let landlock = restrict(profile).map_err(|()| Error::Sandbox)?;
+    if landlock != Status::Full {
+        return Err(Error::Sandbox);
+    }
+    let seccomp = install(profile).map_err(|()| Error::Sandbox)?;
+    if seccomp != Status::Full {
+        return Err(Error::Sandbox);
+    }
     Ok(SandboxReport { landlock, seccomp })
 }
 
@@ -140,3 +154,7 @@ pub fn apply(profile: &Profile) -> Result<SandboxReport> {
         seccomp: Status::Unsupported,
     })
 }
+
+#[cfg(all(test, target_os = "linux"))]
+#[path = "sandbox_tests.rs"]
+mod tests;

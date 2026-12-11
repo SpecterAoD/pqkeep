@@ -64,9 +64,9 @@ report the problem then (distribution, kernel, `pqkeep --verbose`).
 
 - **Linux only.** Windows has no equivalent mechanism without major effort (AppContainer); there is
   no sandbox there.
-- **Old kernel without Landlock:** a warning, seccomp stays active. Partial support (for example kernel
-  6.8: files and TCP yes, signal scope no) shows up as `landlock=partial`.
-- **Seccomp only on `x86_64` and `aarch64`** (a limit of seccompiler); otherwise a warning.
+- **Old kernel without full Landlock support:** the operation fails before processing secrets.
+  Partial support (for example kernel 6.8: files and TCP but no signal scope) is insufficient.
+- **Seccomp only on `x86_64` and `aarch64`** (a limit of seccompiler); otherwise the operation fails.
 - **Extended attributes:** the CLI may read extended attributes only of opened files (`fgetxattr`,
   needed to detect ACLs, #338) – and Landlock only lets it open the listed paths. Path-based
   `getxattr` stays forbidden (test `extended_attributes_only_inside_permitted_paths`).

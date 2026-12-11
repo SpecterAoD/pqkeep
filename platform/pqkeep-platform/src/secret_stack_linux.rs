@@ -7,21 +7,40 @@ use std::io;
 use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
 
 /// DE: Seitengröße zur Laufzeit (nicht überall 4 KiB). EN: Page size at run time (not 4 KiB everywhere).
-fn page_size() -> usize {
+fn page_size() -> Result<usize, SecretStackError> {
     // SAFETY: `sysconf` mit einem gültigen Namen hat keine weiteren Vorbedingungen.
     let size = unsafe { libc::sysconf(libc::_SC_PAGESIZE) };
     usize::try_from(size)
         .ok()
-        .filter(|s| *s >= 4096)
-        .unwrap_or(4096)
+        .filter(|s| *s >= 4096 && s.is_power_of_two())
+        .ok_or_else(|| SecretStackError::Map(io::Error::other("invalid system page size")))
 }
 
 const CANARY: u8 = 0xA5;
+
+#[cfg(test)]
+std::thread_local! {
+    static DENY_ADVICE: std::cell::Cell<Option<i32>> = const { std::cell::Cell::new(None) };
+    static ADVICE_ADDRESS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+fn advise(base: *mut u8, len: usize, advice: i32) -> i32 {
+    #[cfg(test)]
+    if DENY_ADVICE.with(|deny| deny.get() == Some(advice)) {
+        ADVICE_ADDRESS.with(|address| address.set(base.addr()));
+        // SAFETY: Test-only deterministic syscall denial on this thread.
+        unsafe { *libc::__errno_location() = libc::EINVAL };
+        return -1;
+    }
+    // SAFETY: The caller owns a page-aligned mapping of `len` bytes.
+    unsafe { libc::madvise(base.cast(), len, advice) }
+}
 
 struct Stack {
     map: *mut u8,
     usable: usize,
     page: usize,
+    pid: libc::pid_t,
 }
 
 impl Stack {
@@ -44,24 +63,35 @@ impl Stack {
         let map = map.cast::<u8>();
         // SAFETY: `map..map + total` ist die eben angelegte Abbildung; die Guard-Page ist ihre erste Seite.
         let guard = unsafe { libc::mprotect(map.cast(), page, libc::PROT_NONE) };
+        if guard != 0 {
+            let err = io::Error::last_os_error();
+            release(map, total, page, false);
+            return Err(SecretStackError::Map(err));
+        }
         // SAFETY: Der benutzbare Teil liegt vollständig innerhalb der Abbildung hinter der Guard-Page.
         let locked = unsafe { libc::mlock(map.add(page).cast(), usable) };
-        if guard != 0 || locked != 0 {
+        if locked != 0 {
             let err = io::Error::last_os_error();
-            // SAFETY: Die Abbildung gehört uns und wird nicht mehr benutzt.
-            unsafe { libc::munmap(map.cast(), total) };
-            return Err(if guard != 0 {
-                SecretStackError::Map(err)
-            } else {
-                SecretStackError::Lock(err)
-            });
+            release(map, total, page, false);
+            return Err(SecretStackError::Lock(err));
         }
-        // SAFETY: Beste Anstrengung (Speicherabzug ausnehmen, im Kindprozess nach fork leeren); Fehler sind unkritisch.
-        unsafe {
-            libc::madvise(map.add(page).cast(), usable, libc::MADV_DONTDUMP);
-            libc::madvise(map.add(page).cast(), usable, libc::MADV_WIPEONFORK);
+        // DE: Jeder Schutzhinweis muss vor dem Aufruf gelingen. EN: Both protections must succeed before execution.
+        for advice in [libc::MADV_DONTDUMP, libc::MADV_WIPEONFORK] {
+            // SAFETY: The usable interval begins one guard page into our mapping.
+            if advise(unsafe { map.add(page) }, usable, advice) != 0 {
+                let err = io::Error::last_os_error();
+                release(map, total, page, true);
+                return Err(SecretStackError::Map(err));
+            }
         }
-        Ok(Self { map, usable, page })
+        // SAFETY: getpid has no failure mode on Linux.
+        let pid = unsafe { libc::getpid() };
+        Ok(Self {
+            map,
+            usable,
+            page,
+            pid,
+        })
     }
 
     fn base(&self) -> *mut u8 {
@@ -99,11 +129,19 @@ impl Stack {
 impl Drop for Stack {
     fn drop(&mut self) {
         self.wipe();
-        // SAFETY: Die Abbildung gehört uns (Guard-Page + benutzbarer Teil) und wird nicht mehr benutzt.
-        unsafe {
-            libc::munlock(self.base().cast(), self.usable);
-            libc::munmap(self.map.cast(), self.usable + self.page);
-        }
+        release(self.map, self.usable + self.page, self.page, true);
+    }
+}
+
+/// DE: Nach dem Wipe oder vor privater Nutzung freigeben; fehlgeschlagene Freigabe beendet den Prozess.
+/// EN: Release after wiping or before private use; abort if release cannot be verified.
+fn release(map: *mut u8, total: usize, page: usize, locked: bool) {
+    // SAFETY: The caller owns the entire mapping and no stack is executing on it.
+    let unlock = !locked || unsafe { libc::munlock(map.add(page).cast(), total - page) == 0 };
+    // SAFETY: The mapping belongs to the caller and is no longer in use.
+    let unmapped = unsafe { libc::munmap(map.cast(), total) == 0 };
+    if !unlock || !unmapped {
+        std::process::abort();
     }
 }
 
@@ -116,11 +154,13 @@ pub(super) fn run<R>(
     f: impl FnOnce() -> R,
     probe: bool,
 ) -> Result<(R, Option<Probe>), SecretStackError> {
-    let page = page_size();
+    let page = page_size()?;
     let usable = size_bytes(size_kib, page)?;
+    // SAFETY: getpid has no failure mode on Linux. mlock state is not inherited across fork.
+    let pid = unsafe { libc::getpid() };
     let pooled = POOL.with(|pool| pool.borrow_mut().take());
     let (mut stack, fresh) = match pooled {
-        Some(s) if s.usable >= usable && s.page == page => (s, false),
+        Some(s) if s.usable >= usable && s.page == page && s.pid == pid => (s, false),
         other => {
             drop(other);
             (Stack::new(usable, page)?, true)
@@ -150,3 +190,7 @@ pub(super) fn run<R>(
         Err(payload) => resume_unwind(payload),
     }
 }
+
+#[cfg(test)]
+#[path = "secret_stack_linux_tests.rs"]
+mod tests;

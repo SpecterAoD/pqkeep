@@ -1,8 +1,16 @@
 {
   "hmac-0.13.0": [
     {
-      "sha256": "91988f40858e1c3eab5071ecaf42e8f68be0a084cd98e535fd6516e562f892d8",
+      "sha256": "f95b79dfe16ee900647bd0fc6f7cef97b51dd11781b35a24c06986a1e7c476a5",
       "path": "src/simple.rs"
+    },
+    {
+      "path": "Cargo.toml",
+      "sha256": "137e3a5d1084cc132c19b823142d2c54409320e61412252be3bf469d15db96bb"
+    },
+    {
+      "path": "tests/protected_reuse.rs",
+      "sha256": "58afe4b5082f9be17456ed4ac4a876b7e1077c055eddf63ba2b357722691974c"
     }
   ],
   "hkdf-0.13.0": [
@@ -47,6 +55,10 @@
     {
       "sha256": "f718e58dcb471b79182caa3db75bf73ce012f547960f2ca1f041f9bbb818287a",
       "path": "src/os/windows.rs"
+    },
+    {
+      "path": "src/lock.rs",
+      "sha256": "d179b20440820c1e1a36c807fc03f3d70ed6afa1f9319bbcc03d13b7c0b47e8a"
     }
   ],
   "hyper-1.12.0": [
@@ -85,7 +97,7 @@
   ],
   "serde_json-1.0.157": [
     {
-      "sha256": "9277ca1ab65b72bda6aef74ec61fa64e9c34aafae74ddbbc78f8360dee63d678",
+      "sha256": "bcaacd9b6582b67156fa1974f210743889a2da6837fd589fca89f973fc562bf9",
       "path": "src/de.rs"
     },
     {
@@ -107,6 +119,14 @@
     {
       "sha256": "91e45b7cfa44ae9372a3a1704649124ae7104b90743ae733fb356293e49caf62",
       "path": "src/read.rs"
+    },
+    {
+      "path": "Cargo.toml",
+      "sha256": "4cb954f68ac696163be457fb68320057920b44d5fbedf69a335f1a39805c7c9e"
+    },
+    {
+      "path": "tests/protected_rejection.rs",
+      "sha256": "720f546bab2d29ea1ffa090795acb09e1fab357d3c4d48c207addc981c52f86d"
     }
   ],
   "axum-0.8.9": [
@@ -466,7 +486,7 @@
     },
     {
       "path": "src/protected/hashing.rs",
-      "sha256": "274fbda115e4bd858435bdf7032cb339f288111b3265b717ceb706469768596d"
+      "sha256": "18eb6850a9624a488cc4d5ad52293c9eca80f443b4077d1045d0f5450811ec9c"
     },
     {
       "path": "src/protected/worker.rs",
@@ -474,11 +494,15 @@
     },
     {
       "path": "src/protected.rs",
-      "sha256": "5facc17e4c7bf96479cdfacc13608fff906a845640fe0f959c2281cf5b7fe548"
+      "sha256": "8db21247fdad21945eb2cddd887c0c260ed248099b8f70fd55b807530fd11bc4"
     },
     {
       "path": "src/version.rs",
       "sha256": "3c67a16326469241af42cf9a2b2e97772c23b3ad76f395b54e905884d70a81c9"
+    },
+    {
+      "path": "src/protected_tests.rs",
+      "sha256": "c86ed696a3e00ce20df143fbeb0287fc46ebb33d95f1981093a62f1decfe3548"
     }
   ],
   "blake2-0.11.0": [

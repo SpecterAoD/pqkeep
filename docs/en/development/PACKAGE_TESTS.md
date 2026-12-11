@@ -77,8 +77,9 @@ Archive `pqkeep-0.1.0-beta.2-dev.73b6556-aarch64-unknown-linux-gnu.tar.gz` (same
 
 - The user data created on amd64 (see above) decrypted (passphrase and recipient); `check` and a
   new encrypt/decrypt round trip ran without errors.
-- Sandbox: the Raspberry Pi kernel offers no Landlock; PQKeep warns and continues with seccomp
-  (as described in [SANDBOX.md](../user/SANDBOX.md)).
+- Historical result for the beta.2 archive: the Raspberry Pi kernel offered no Landlock; that
+  version warned and continued with seccomp. Current behavior requires full Landlock (#411;
+  [SANDBOX.md](../user/SANDBOX.md)); this old archive is not evidence for the current build.
 
 ### Without evidence
 
