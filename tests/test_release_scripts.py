@@ -18,6 +18,7 @@ import zipfile
 import release_package as rp  # noqa: E402
 import release_smoke as rs  # noqa: E402
 import release_sbom as rb  # noqa: E402
+import release_sandbox as rsb  # noqa: E402
 
 
 def digest(path: str) -> str:
@@ -97,6 +98,73 @@ def test_windows_package_requires_launcher() -> None:
 def test_smoke_dry_run() -> None:
     assert rs.main(["pqkeep", "--dry-run"]) == 0
     assert rs.main([]) == 2
+
+
+
+def _probe(results: dict):
+    """DE/EN: Gefälschter pqkeep-Aufruf: Zusatzargumente → (Exit, stderr) / fake pqkeep call."""
+    calls = []
+
+    def call(extra):
+        calls.append(tuple(extra))
+        return results[tuple(extra)]
+    return call, calls
+
+
+def test_sandbox_full_kernel_runs_with_sandbox() -> None:
+    if not sys.platform.startswith("linux"):
+        return
+    call, calls = _probe({(): (0, "")})
+    assert rsb.extra_args(call, "6.12.0") == [] and calls == [()]
+
+
+def test_sandbox_old_kernel_needs_refusal_then_no_sandbox() -> None:
+    if not sys.platform.startswith("linux"):
+        return
+    refused = (1, "Error: sandbox could not be enabled (diagnosis: --no-sandbox)")
+    call, calls = _probe({(): refused, ("--no-sandbox",): (0, "")})
+    assert rsb.extra_args(call, "6.8.0-1073-azure") == ["--no-sandbox"]
+    assert calls == [(), ("--no-sandbox",)]
+
+
+def test_sandbox_refusal_on_full_kernel_fails() -> None:
+    if not sys.platform.startswith("linux"):
+        return
+    call, _ = _probe({(): (1, "Error: sandbox could not be enabled")})
+    try:
+        rsb.extra_args(call, "6.12.3")
+    except RuntimeError:
+        return
+    raise AssertionError("Ablehnung auf 6.12 akzeptiert / refusal on 6.12 accepted")
+
+
+def test_sandbox_other_error_on_old_kernel_fails() -> None:
+    if not sys.platform.startswith("linux"):
+        return
+    call, _ = _probe({(): (1, "Error: something else")})
+    try:
+        rsb.extra_args(call, "6.8.0")
+    except RuntimeError:
+        return
+    raise AssertionError("fremder Fehler akzeptiert / foreign error accepted")
+
+
+def test_sandbox_success_on_old_kernel_fails() -> None:
+    if not sys.platform.startswith("linux"):
+        return
+    call, _ = _probe({(): (0, "")})
+    try:
+        rsb.extra_args(call, "6.8.0")
+    except RuntimeError:
+        return
+    raise AssertionError("Lauf ohne volles Landlock akzeptiert / run without full Landlock accepted")
+
+
+def test_full_landlock_threshold() -> None:
+    if not sys.platform.startswith("linux"):
+        return
+    assert rsb.full_landlock("6.12.0") and rsb.full_landlock("7.0.1")
+    assert not rsb.full_landlock("6.11.9") and not rsb.full_landlock("5.15.0-1")
 
 
 if __name__ == "__main__":

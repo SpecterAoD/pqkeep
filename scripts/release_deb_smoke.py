@@ -15,6 +15,7 @@ import subprocess
 import tempfile
 
 from release_deb_check import CAP, TARGETS, check_package
+import release_sandbox
 
 
 def command(*args: str) -> None:
@@ -33,6 +34,16 @@ def snapshot(home: Path) -> dict:
             stat.S_IMODE(s.st_mode), s.st_uid, s.st_gid,
             hashlib.sha256(p.read_bytes()).hexdigest() if p.is_file() else None)
     return result
+
+
+def sandbox_extra(home: Path, binary: str) -> list[str]:
+    """DE: Sandbox-Modus als Testbenutzer bestimmen (#411). EN: Sandbox mode as the test user."""
+    def call(extra: list[str]) -> tuple[int, str]:
+        res = subprocess.run(["runuser", "-u", "nobody", "--", "env", f"HOME={home}", binary,
+                              "--lang", "en", *extra, "passphrase"], text=True, cwd=home,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        return res.returncode, res.stderr
+    return release_sandbox.extra_args(call)
 
 
 def user_command(home: Path, *args: str, stdin: str = "") -> str:
@@ -88,9 +99,10 @@ def low_limit(work: Path, source: Path, phrase: str) -> None:
     (scratch / "a.txt").write_bytes(b"low limit")
     for path in (scratch, scratch / "a.txt"):
         os.chown(path, nobody.pw_uid, nobody.pw_gid)
+    extra = sandbox_extra(work, str(source))
     for binary, ok in ((str(source), False), ("/usr/bin/pqkeep", bounding_has_ipc_lock())):
         result = subprocess.run(
-            ["prlimit", LOW_LIMIT, "runuser", "-u", "nobody", "--", binary, "encrypt",
+            ["prlimit", LOW_LIMIT, "runuser", "-u", "nobody", "--", binary, *extra, "encrypt",
              "--passphrase-stdin", "--out", str(scratch / f"{ok}.pqkf"), "--", str(scratch / "a.txt")],
             input=phrase, text=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, cwd=scratch)
         hint = result.returncode == 1 and "cap_ipc_lock+p" in result.stderr
@@ -121,10 +133,12 @@ def exercise(package: Path, arch: str, work: Path) -> None:
     note.write_bytes(os.urandom(128))
     note.chmod(0o600)
     os.chown(note, nobody.pw_uid, nobody.pw_gid)
-    phrase = user_command(home, str(source), "passphrase").strip() + "\n"
-    user_command(home, str(source), "generate", "--name", "Debian install test",
+    extra = sandbox_extra(home, str(source))
+    phrase = user_command(home, str(source), *extra, "passphrase").strip() + "\n"
+    user_command(home, str(source), *extra, "generate", "--name", "Debian install test",
                  "--out", str(home / "key.json"), "--passphrase-stdin", stdin=phrase)
-    user_command(home, str(source), "export", str(home / "key.json"), "--out", str(home / "key.pub.json"))
+    user_command(home, str(source), *extra, "export", str(home / "key.json"),
+                 "--out", str(home / "key.pub.json"))
     before = snapshot(home)
     # Minimale Container filtern Dokumentation aus; jede PQKeep-Datei mitprüfen.
     command("apt-get", "install", "--yes", "--no-install-recommends", *include_options(data), str(package))

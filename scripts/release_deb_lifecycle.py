@@ -24,7 +24,8 @@ import tempfile
 
 from release_deb_check import TARGETS, check_package
 import release_deb_fixtures as fixtures
-from release_deb_smoke import check_installed, guard, include_options, snapshot, user_command
+from release_deb_smoke import (check_installed, guard, include_options, sandbox_extra, snapshot,
+                               user_command)
 
 INSTALLED = "/usr/bin/pqkeep"
 
@@ -85,26 +86,28 @@ def prepare(binary: Path, work: Path) -> Data:
     note.write_bytes(os.urandom(4096))
     note.chmod(0o600)
     os.chown(note, nobody.pw_uid, nobody.pw_gid)
-    phrase = user_command(home, str(binary), "passphrase").strip() + "\n"
-    user_command(home, str(binary), "generate", "--name", "Debian lifecycle test",
+    extra = sandbox_extra(home, str(binary))
+    phrase = user_command(home, str(binary), *extra, "passphrase").strip() + "\n"
+    user_command(home, str(binary), *extra, "generate", "--name", "Debian lifecycle test",
                  "--out", "key.json", "--passphrase-stdin", stdin=phrase)
-    user_command(home, str(binary), "export", "key.json", "--out", "key.pub.json")
-    user_command(home, str(binary), "encrypt", note.name, "--out", "old-passphrase.pqkf",
+    user_command(home, str(binary), *extra, "export", "key.json", "--out", "key.pub.json")
+    user_command(home, str(binary), *extra, "encrypt", note.name, "--out", "old-passphrase.pqkf",
                  "--passphrase-stdin", stdin=phrase)
-    user_command(home, str(binary), "encrypt", note.name, "--to", "key.pub.json",
+    user_command(home, str(binary), *extra, "encrypt", note.name, "--to", "key.pub.json",
                  "--out", "old-recipient.pqkf")
     return Data(home, scratch, phrase, hashlib.sha256(note.read_bytes()).hexdigest(), snapshot(home))
 
 
 def use(data: Data, binary: str) -> None:
     """Hilfe DE/EN sowie alte Dateien entschlüsseln; der Bestand darf sich nicht ändern."""
+    sandbox = sandbox_extra(data.home, binary)
     version = user_command(data.home, binary, "--version")
     helps = [user_command(data.home, binary, "--lang", lang, "--help") for lang in ("de", "en")]
     if not version.startswith("pqkeep ") or "" in helps or helps[0] == helps[1]:
         raise ValueError("Version oder zweisprachige Hilfe fehlt")
     for source, extra in (("old-passphrase.pqkf", []), ("old-recipient.pqkf", ["--key", "key.json"])):
         output = data.scratch / "plain.bin"
-        user_command(data.home, binary, "decrypt", source, *extra, "--out", str(output),
+        user_command(data.home, binary, *sandbox, "decrypt", source, *extra, "--out", str(output),
                      "--passphrase-stdin", stdin=data.phrase)
         if hashlib.sha256(output.read_bytes()).hexdigest() != data.digest:
             raise ValueError(f"Alte Datei nicht korrekt entschlüsselt: {source}")
