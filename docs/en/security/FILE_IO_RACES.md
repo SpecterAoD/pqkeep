@@ -46,8 +46,11 @@ Plaintext (file, stream and directory archives, also under the original name), k
 outputs and backups, and factor files check the created object on its handle before anything secret
 is written. On Linux they are refused (`readable_by_others`) where other accounts could read or enter
 them, e.g. on FAT mounted with `fmask`/`dmask` 022; mount such media with `umask=077`. Ciphertext,
-public keys and signatures are not affected. Windows does not have this check yet: secret outputs
-inherit the target directory's access list, and FAT has no permissions there (#412).
+public keys and signatures are not affected. On Windows, secret files are created with a protected
+ACL granting full access only to the owner and SYSTEM; the ACL is checked on the new handle before
+any secret byte is written. They do not inherit permissions from the target directory. Volumes
+without persistent ACLs are refused. Secret directory outputs still require separate verification
+under #412.
 
 ## Sources
 
@@ -76,7 +79,8 @@ Only Linux (x86_64, aarch64) and Windows (x86_64) are supported; other targets r
 ## Remaining limits
 
 - Processes under the user's own account, root and administrators are out of scope.
-- Windows: secret outputs inherit the target directory's access list; FAT has no permissions (#412).
+- Windows: secret directory outputs and explicit handling of volumes without effective ACLs remain
+  under #412. Native access from a second standard account is not yet verified.
 - Only ext4, tmpfs and vfat are checked natively; CIFS, ntfs3, exFAT and similar are not.
 - A user sharing the primary group (same GID) with another account is not detected as foreign.
 - Power loss: plaintext blocks may physically remain on disk; full-disk encryption is recommended.
@@ -86,6 +90,7 @@ Only Linux (x86_64, aarch64) and Windows (x86_64) are supported; other targets r
 Deterministic checkpoints (`cfg(test)` only, no production hook): `src/files/race_tests.rs`,
 `src/files/race_source_tests.rs`, `src/files/race_338_tests.rs`,
 `src/files/race_338_fallback_tests.rs`, `src/files/race_338_fat_mask_tests.rs`,
+`src/files/output_412_tests.rs`, `platform/pqkeep-platform/src/windows_private_file_tests.rs`,
 `src/files/race_338_sources_tests.rs`, `src/envelope/io_race_338_tests.rs`,
 `src/envelope/io_windows_338_tests.rs`, `src/cli/temps_tests.rs`, `src/cli/unattended_tests.rs`,
 `src/cli/integrate/thunar_tests.rs`, `src/cli/integrate/linux_tests.rs`,

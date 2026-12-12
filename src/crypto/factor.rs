@@ -17,7 +17,7 @@ use std::io::{Read, Write};
 use std::path::Path;
 
 use crate::crypto::{SecretBytes, rng};
-use crate::fsutil::{handle_of, open_new, publish_no_overwrite, sync_dir, temp_path};
+use crate::fsutil::{handle_of, open_new_secret, publish_no_overwrite, sync_dir, temp_path};
 use crate::{Error, Result};
 
 #[cfg(test)]
@@ -110,7 +110,7 @@ impl Factor {
         let temp = temp_path(path)?;
         // DE: Nur nach eigenem Anlegen aufräumen; eine fremde Kollision gehört uns nicht.
         // EN: Clean up only after own creation; a foreign collision is not ours.
-        let file = open_new(&temp)?;
+        let file = open_new_secret(&temp)?;
         let handle = handle_of(&file)?;
         let id = crate::fs_identity::Identity::of(&handle)?;
         // DE: Auf FAT gelten die Mount-Masken, nicht 0600 (Review #440). EN: On FAT the mount masks apply.

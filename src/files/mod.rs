@@ -30,6 +30,9 @@ mod list;
 mod locked_owner_tests;
 mod original;
 mod output;
+#[cfg(all(test, windows))]
+#[path = "output_412_tests.rs"]
+mod output_412_tests;
 mod output_guard;
 pub mod paths;
 #[cfg(all(test, target_os = "linux"))]

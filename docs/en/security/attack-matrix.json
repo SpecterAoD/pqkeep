@@ -2302,6 +2302,7 @@
       "component_paths": [
         "docs/en/security/FILE_IO_RACES.md",
         "platform/pqkeep-platform/src/windows_fs.rs",
+        "platform/pqkeep-platform/src/windows_private_file.rs",
         "src/cli/integrate/linux.rs",
         "src/cli/integrate/thunar.rs",
         "src/cli/integrate/windows.rs",
@@ -2310,6 +2311,7 @@
         "src/crypto/factor.rs",
         "src/files/leftover.rs",
         "src/files/output.rs",
+        "src/files/output_412_tests.rs",
         "src/files/output_guard.rs",
         "src/files/paths.rs",
         "src/files/race_tests.rs",
@@ -2393,6 +2395,18 @@
         {
           "path": "src/files/race_tests.rs",
           "symbol": "windows_replaced_temp_dir_is_rejected",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "src/files/output_412_tests.rs",
+          "symbol": "secret_file_blocks_inheritance_and_data_opens_through_publication",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "platform/pqkeep-platform/src/windows_private_file_tests.rs",
+          "symbol": "private_creator_rejects_inheritance_and_concurrent_data_access",
           "kind": "rust-unit",
           "stage": "existing"
         },
@@ -2536,11 +2550,16 @@
           "type": "mutation",
           "ref": "src/files/race_338_fat_mask_tests.rs::race_338_plaintext_file_on_readable_fat_is_refused",
           "run": "PR #440: disabling fs_policy::ensure_private fails all six refusal tests"
+        },
+        {
+          "type": "negative-control",
+          "ref": "src/files/output_412_tests.rs::secret_file_blocks_inheritance_and_data_opens_through_publication",
+          "run": "PR #453: native Windows run 48906549509 fails on the previous inherited-ACL creator; final-head native run pending"
         }
       ],
       "gap": {
-        "de": "Die Rennen aus #338 sind behoben und per Test belegt. Offen: Dateisystemgrenzen jenseits von ext4/tmpfs/vfat (z. B. CIFS, ntfs3, exFAT) sind nicht nativ geprüft; unter Windows erben geheime Ausgaben noch die Zugriffsliste des Zielordners, und FAT kennt dort keine Rechte (#412); Prozesse unter dem eigenen Konto und root/Administrator liegen außerhalb des Bedrohungsmodells.",
-        "en": "The races from #338 are fixed and backed by tests. Open: filesystem boundaries beyond ext4/tmpfs/vfat (e.g. CIFS, ntfs3, exFAT) are not checked natively; on Windows secret outputs still inherit the target directory's access list and FAT has no permissions there (#412); processes under the own account and root/administrator are outside the threat model."
+        "de": "Die Rennen aus #338 sind behoben und per Test belegt. #412 legt geheime Windows-Dateien mit eigener privater ACL an; native Prüfung des letzten Commits und Zugriff eines zweiten Kontos stehen noch aus. Dateisystemgrenzen jenseits von ext4/tmpfs/vfat (z. B. CIFS, ntfs3, exFAT) sind nicht nativ geprüft; Prozesse unter dem eigenen Konto und root/Administrator liegen außerhalb des Bedrohungsmodells.",
+        "en": "The races from #338 are fixed and backed by tests. #412 creates Windows secret files with their own private ACL; native verification of the final commit and access from a second account remain pending. File-system boundaries beyond ext4/tmpfs/vfat (e.g. CIFS, ntfs3, exFAT) are not checked natively; processes under the own account and root/administrator are outside the threat model."
       },
       "next_evidence": {
         "de": "#412 umsetzen (private Zugriffsliste, Warnung und Bestätigung bei Datenträgern ohne Rechte); weitere Dateisysteme nativ prüfen.",

@@ -78,9 +78,9 @@ never leads to a crash (property tests).
   overwriting via hard link (fails atomically if the file exists), with explicit overwriting via
   rename. On file systems without hard links (for example FAT) check + rename (not atomic).
 - **Linux:** mode `0600`; a warning on load if group or others may read.
-- **Windows:** the file inherits its permissions from the target folder. Recommendation: store it in
-  the user profile (for example `%USERPROFILE%\Documents\…`), where by default only the user has
-  access. The program sets no ACLs of its own (that would need `unsafe` code).
+- **Windows:** secret files are created with a protected owner-and-SYSTEM ACL, checked before
+  writing. Public files and ciphertext still inherit the target folder's permissions. Volumes
+  without persistent ACLs are refused for secret files; explicit opt-in remains under #412.
 - The container contains no paths.
 
 ## Public key file (`*.pub.json`)

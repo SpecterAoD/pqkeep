@@ -50,8 +50,10 @@ Rekey-Ausgaben und -Sicherungen sowie Faktordateien prüfen das angelegte Objekt
 bevor Geheimes geschrieben wird. Unter Linux werden sie abgelehnt (`readable_by_others`), wo andere
 Konten sie lesen oder betreten könnten, z. B. auf FAT mit `fmask`/`dmask` 022; solche Datenträger mit
 `umask=077` einhängen. Verschlüsseltes, öffentliche Schlüssel und Signaturen sind nicht betroffen.
-Windows hat diese Prüfung noch nicht: geheime Ausgaben erben die Zugriffsliste des Zielordners, und
-FAT kennt dort keine Rechte (#412).
+Unter Windows werden geheime Dateien mit einer geschützten ACL angelegt, die nur Eigentümer und
+SYSTEM vollen Zugriff gewährt; die ACL wird am neuen Handle geprüft, bevor ein geheimes Byte
+geschrieben wird. Die Rechte werden nicht vom Zielordner geerbt. Datenträger ohne dauerhafte ACLs
+werden abgelehnt. Geheime Ordnerausgaben benötigen noch eine gesonderte Prüfung im Rahmen von #412.
 
 ## Quellen
 
@@ -81,7 +83,8 @@ Unterstützt sind nur Linux (x86_64, aarch64) und Windows (x86_64); andere Ziele
 ## Verbleibende Grenzen
 
 - Prozesse unter dem eigenen Konto, root und Administratoren liegen außerhalb.
-- Windows: geheime Ausgaben erben die Zugriffsliste des Zielordners; FAT kennt keine Rechte (#412).
+- Windows: geheime Ordnerausgaben und die ausdrückliche Behandlung von Datenträgern ohne wirksame
+  ACLs bleiben Teil von #412. Der Zugriff eines zweiten Standardkontos ist noch nicht nativ geprüft.
 - Nativ geprüft sind nur ext4, tmpfs und vfat; CIFS, ntfs3, exFAT und ähnliche nicht.
 - Teilt ein anderes Konto die primäre Gruppe (gleiche GID), gilt es nicht als fremd.
 - Stromausfall: Klartext-Blöcke können physisch auf dem Datenträger bleiben; Vollverschlüsselung wird
@@ -92,6 +95,7 @@ Unterstützt sind nur Linux (x86_64, aarch64) und Windows (x86_64); andere Ziele
 Deterministische Haltepunkte (nur `cfg(test)`, kein Haken im ausgelieferten Code):
 `src/files/race_tests.rs`, `src/files/race_source_tests.rs`, `src/files/race_338_tests.rs`,
 `src/files/race_338_fallback_tests.rs`, `src/files/race_338_fat_mask_tests.rs`,
+`src/files/output_412_tests.rs`, `platform/pqkeep-platform/src/windows_private_file_tests.rs`,
 `src/files/race_338_sources_tests.rs`, `src/envelope/io_race_338_tests.rs`,
 `src/envelope/io_windows_338_tests.rs`, `src/cli/temps_tests.rs`, `src/cli/unattended_tests.rs`,
 `src/cli/integrate/thunar_tests.rs`, `src/cli/integrate/linux_tests.rs`,
