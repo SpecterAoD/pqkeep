@@ -52,6 +52,8 @@ pub mod code {
     pub const NO_WINDOWS: u8 = 6;
     /// DE/EN: Signatur ungültig / signature invalid (`verify`).
     pub const INVALID: u8 = 7;
+    /// DE/EN: Ziel ohne wirksame private Rechte / unprotected target.
+    pub const UNPROTECTED_TARGET: u8 = 8;
 }
 
 /// DE: Fehler der CLI mit Exit-Code. EN: CLI error with exit code.
