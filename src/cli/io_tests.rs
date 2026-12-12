@@ -31,3 +31,21 @@ fn readable_by_others_has_a_clear_message() {
     let de = super::Failure::from_error(&err, pqkeep::security::Lang::De);
     assert!(de.message.contains("andere Konten"), "{}", de.message);
 }
+
+#[test]
+fn unprotected_target_has_a_distinct_exit_code_and_batch_guidance() {
+    let err = pqkeep::Error::InvalidInput {
+        field: "readable_by_others",
+    };
+    let failure = super::Failure::from_error(&err, pqkeep::security::Lang::En);
+    assert_eq!(failure.code, super::code::UNPROTECTED_TARGET);
+    assert!(failure.message.contains("--allow-unprotected-target"));
+}
+
+#[test]
+fn explicit_unprotected_target_flag_is_parsed_for_batch_commands() {
+    let matches = super::super::args::build(pqkeep::security::Lang::En)
+        .try_get_matches_from(["pqkeep", "--batch", "--allow-unprotected-target", "passphrase"])
+        .unwrap();
+    assert!(matches.get_flag("allow-unprotected-target"));
+}
