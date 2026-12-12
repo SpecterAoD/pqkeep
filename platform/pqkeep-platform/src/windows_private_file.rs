@@ -8,18 +8,17 @@ use std::os::windows::io::{AsRawHandle, FromRawHandle};
 use std::path::Path;
 
 use windows_sys::Win32::Foundation::{GENERIC_WRITE, INVALID_HANDLE_VALUE, LocalFree};
+use windows_sys::Win32::Globalization::{CSTR_EQUAL, CompareStringOrdinal};
 use windows_sys::Win32::Security::Authorization::{
+    ConvertSecurityDescriptorToStringSecurityDescriptorW,
     ConvertStringSecurityDescriptorToSecurityDescriptorW, GetSecurityInfo, SDDL_REVISION_1,
     SE_FILE_OBJECT,
 };
 use windows_sys::Win32::Security::{
-    ACCESS_ALLOWED_ACE, ACE_HEADER, ACL, CreateWellKnownSid, DACL_SECURITY_INFORMATION, EqualSid,
-    GetAce, GetLengthSid, IsValidAcl, IsValidSid, PSECURITY_DESCRIPTOR, SECURITY_ATTRIBUTES,
-    WELL_KNOWN_SID_TYPE, WinCreatorOwnerRightsSid, WinLocalSystemSid,
+    ACL, DACL_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR, SECURITY_ATTRIBUTES,
 };
 use windows_sys::Win32::Storage::FileSystem::{
-    CREATE_NEW, CreateFileW, DELETE, FILE_ALL_ACCESS, FILE_ATTRIBUTE_NORMAL, FILE_READ_ATTRIBUTES,
-    READ_CONTROL,
+    CREATE_NEW, CreateFileW, DELETE, FILE_ATTRIBUTE_NORMAL, FILE_READ_ATTRIBUTES, READ_CONTROL,
 };
 
 use crate::windows_fs::{check, delete_on_close, is_private_own, persistent_acls, size_u32, wide};
@@ -106,23 +105,8 @@ fn create_unchecked(path: &Path) -> io::Result<File> {
     Ok(unsafe { File::from_raw_handle(handle) })
 }
 
-fn known_sid(kind: WELL_KNOWN_SID_TYPE) -> io::Result<[u32; 17]> {
-    let mut buffer = [0u32; 17];
-    let mut size = size_u32(std::mem::size_of_val(&buffer))?;
-    // SAFETY: The aligned buffer has `size` bytes, and Win32 writes no more than this length.
-    check(unsafe {
-        CreateWellKnownSid(
-            kind,
-            std::ptr::null_mut(),
-            buffer.as_mut_ptr().cast(),
-            &raw mut size,
-        )
-    })?;
-    Ok(buffer)
-}
-
-/// DE: Prüft die zwei expliziten ACEs; eine geschützte, aber zu breite ACL reicht nicht.
-/// EN: Checks the two explicit ACEs; a protected but overbroad ACL is insufficient.
+/// DE: Vergleicht die tatsächliche DACL mit der von Windows normalisierten Soll-DACL.
+/// EN: Compares the actual DACL with the Windows-normalized expected DACL.
 fn exact_private_acl(file: &File) -> io::Result<bool> {
     let mut dacl: *mut ACL = std::ptr::null_mut();
     let mut raw_descriptor: PSECURITY_DESCRIPTOR = std::ptr::null_mut();
@@ -149,71 +133,45 @@ fn exact_private_acl(file: &File) -> io::Result<bool> {
     if raw_descriptor.is_null() || dacl.is_null() {
         return Ok(false);
     }
-    let owner_rights = known_sid(WinCreatorOwnerRightsSid)?;
-    let system = known_sid(WinLocalSystemSid)?;
-    check_aces(
-        dacl,
-        owner_rights.as_ptr().cast_mut().cast(),
-        system.as_ptr().cast_mut().cast(),
-    )
+    let expected_sddl = wide(OsStr::new(PRIVATE_FILE_SDDL));
+    let mut expected_raw: PSECURITY_DESCRIPTOR = std::ptr::null_mut();
+    // SAFETY: The fixed SDDL is NUL terminated; the returned descriptor is owned below.
+    check(unsafe {
+        ConvertStringSecurityDescriptorToSecurityDescriptorW(
+            expected_sddl.as_ptr(),
+            SDDL_REVISION_1,
+            &raw mut expected_raw,
+            std::ptr::null_mut(),
+        )
+    })?;
+    let expected = Descriptor(expected_raw);
+    let actual_text = normalized_dacl(raw_descriptor)?;
+    let expected_text = normalized_dacl(expected.0)?;
+    // SAFETY: Both NUL-terminated strings stay allocated until CompareStringOrdinal returns.
+    let comparison =
+        unsafe { CompareStringOrdinal(actual_text.0.cast(), -1, expected_text.0.cast(), -1, 0) };
+    if comparison == 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(comparison == CSTR_EQUAL)
 }
 
-fn check_aces(
-    dacl: *mut ACL,
-    owner_rights: *mut core::ffi::c_void,
-    system: *mut core::ffi::c_void,
-) -> io::Result<bool> {
-    // SAFETY: The non-null ACL belongs to the live descriptor from GetSecurityInfo.
-    if dacl.is_null() || unsafe { IsValidAcl(dacl) } == 0 {
-        return Ok(false);
+fn normalized_dacl(descriptor: PSECURITY_DESCRIPTOR) -> io::Result<Descriptor> {
+    let mut text = std::ptr::null_mut();
+    // SAFETY: The live descriptor is valid; Win32 allocates the returned string with LocalAlloc.
+    check(unsafe {
+        ConvertSecurityDescriptorToStringSecurityDescriptorW(
+            descriptor,
+            SDDL_REVISION_1,
+            DACL_SECURITY_INFORMATION,
+            &raw mut text,
+            std::ptr::null_mut(),
+        )
+    })?;
+    if text.is_null() {
+        return Err(io::ErrorKind::InvalidData.into());
     }
-    // SAFETY: IsValidAcl accepted the ACL header and its bounds.
-    if unsafe { (*dacl).AceCount } != 2 {
-        return Ok(false);
-    }
-    let (mut owner_seen, mut system_seen) = (false, false);
-    for index in 0..2 {
-        let mut raw = std::ptr::null_mut();
-        // SAFETY: The ACL and output pointer are valid; indexes are below AceCount.
-        check(unsafe { GetAce(dacl, index, &raw mut raw) })?;
-        if raw.is_null() {
-            return Ok(false);
-        }
-        // SAFETY: GetAce returned a valid ACE; inspect its header before the larger cast.
-        let header = unsafe { &*raw.cast::<ACE_HEADER>() };
-        if header.AceType != 0
-            || usize::from(header.AceSize) < std::mem::size_of::<ACCESS_ALLOWED_ACE>()
-        {
-            return Ok(false);
-        }
-        // SAFETY: The checked ACE size covers ACCESS_ALLOWED_ACE and its SID start.
-        let ace = unsafe { &*raw.cast::<ACCESS_ALLOWED_ACE>() };
-        if ace.Header.AceFlags != 0 || ace.Mask != FILE_ALL_ACCESS {
-            return Ok(false);
-        }
-        let sid = (&raw const ace.SidStart).cast_mut().cast();
-        // SAFETY: The validated ACL and ACE contain a SID start.
-        if unsafe { IsValidSid(sid) } == 0 {
-            return Ok(false);
-        }
-        // SAFETY: IsValidSid accepted the SID header; its length is checked against this ACE.
-        let sid_len = unsafe { GetLengthSid(sid) } as usize;
-        if sid_len
-            > usize::from(header.AceSize) - std::mem::offset_of!(ACCESS_ALLOWED_ACE, SidStart)
-        {
-            return Ok(false);
-        }
-        // SAFETY: The ACE SID and both well-known SID buffers stay valid for this call.
-        let owner = unsafe { EqualSid(sid, owner_rights) } != 0;
-        // SAFETY: As above.
-        let sys = unsafe { EqualSid(sid, system) } != 0;
-        if !(owner || sys) || (owner && owner_seen) || (sys && system_seen) {
-            return Ok(false);
-        }
-        owner_seen |= owner;
-        system_seen |= sys;
-    }
-    Ok(owner_seen && system_seen)
+    Ok(Descriptor(text.cast()))
 }
 
 #[cfg(test)]
