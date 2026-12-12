@@ -2,6 +2,7 @@
 //! EN: Windows secret outputs are created with their own protected ACL (#412).
 
 use std::ffi::OsStr;
+use std::fmt;
 use std::fs::File;
 use std::io;
 use std::os::windows::io::{AsRawHandle, FromRawHandle};
@@ -27,6 +28,19 @@ use crate::windows_fs::{check, delete_on_close, is_private_own, persistent_acls,
 // EN: OW applies only to the actual owner; inheritance from the parent is disabled.
 const PRIVATE_FILE_SDDL: &str = "D:P(A;;FA;;;OW)(A;;FA;;;SY)";
 
+/// DE: Die Datei kann keine wirksame private ACL garantieren.
+/// EN: The file cannot guarantee an effective private ACL.
+#[derive(Debug)]
+pub struct UnprotectedTarget;
+
+impl fmt::Display for UnprotectedTarget {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("target does not enforce private file permissions")
+    }
+}
+
+impl std::error::Error for UnprotectedTarget {}
+
 struct Descriptor(PSECURITY_DESCRIPTOR);
 
 impl Drop for Descriptor {
@@ -40,27 +54,28 @@ impl Drop for Descriptor {
 /// EN: Creates a new file with a protected owner-and-SYSTEM ACL and no data sharing.
 /// # Errors
 /// DE/EN: Win32-Fehler, vorhandenes Ziel oder fehlende dauerhafte ACL-Unterstützung.
-pub fn create_private_file(path: &Path) -> io::Result<File> {
+pub fn create_private_file(path: &Path, allow_unprotected: bool) -> io::Result<File> {
     let file = create_unchecked(path)?;
     let protected = persistent_acls(&file).and_then(|yes| {
-        if yes {
-            is_private_own(&file).and_then(|own| {
-                if own {
-                    exact_private_acl(&file)
-                } else {
-                    Ok(false)
-                }
-            })
-        } else {
-            Ok(false)
+        if !yes {
+            return Ok(false);
         }
+        is_private_own(&file).and_then(|own| {
+            if own {
+                exact_private_acl(&file)
+            } else {
+                Ok(false)
+            }
+        })
     });
-    if matches!(protected.as_ref(), Ok(true)) {
+    if matches!(protected.as_ref(), Ok(true))
+        || (allow_unprotected && matches!(protected.as_ref(), Ok(false)))
+    {
         return Ok(file);
     }
     let error = protected
         .err()
-        .unwrap_or_else(|| io::ErrorKind::PermissionDenied.into());
+        .unwrap_or_else(|| io::Error::new(io::ErrorKind::PermissionDenied, UnprotectedTarget));
     // DE: Vor dem ersten Byte nur unser gerade angelegtes Objekt über sein Handle entfernen.
     // EN: Before the first byte, remove only our just-created object through its handle.
     delete_on_close(&file)?;

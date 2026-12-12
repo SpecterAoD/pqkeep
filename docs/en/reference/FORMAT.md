@@ -80,7 +80,8 @@ never leads to a crash (property tests).
 - **Linux:** mode `0600`; a warning on load if group or others may read.
 - **Windows:** secret files are created with a protected owner-and-SYSTEM ACL, checked before
   writing. Public files and ciphertext still inherit the target folder's permissions. Volumes
-  without persistent ACLs are refused for secret files; explicit opt-in remains under #412.
+  without persistent ACLs are refused for secret files unless the library caller explicitly opts
+  in with `files::allow_unprotected_target(true)`. The CLI confirmation follows in #412 part 3.
 - The container contains no paths.
 
 ## Public key file (`*.pub.json`)

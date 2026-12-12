@@ -49,8 +49,13 @@ them, e.g. on FAT mounted with `fmask`/`dmask` 022; mount such media with `umask
 public keys and signatures are not affected. On Windows, secret files are created with a protected
 ACL granting full access only to the owner and SYSTEM; the ACL is checked on the new handle before
 any secret byte is written. They do not inherit permissions from the target directory. Volumes
-without persistent ACLs are refused. Secret directory outputs still require separate verification
-under #412.
+without persistent ACLs are refused unless the caller explicitly enables
+`files::allow_unprotected_target(true)` for the current thread. Linux likewise refuses outputs
+whose actual mode permits other accounts unless that opt-in is set. This is a library decision;
+with opt-in, every local account and anyone holding the medium may read the output. The caller
+must restore the previous opt-in state after the operation. The CLI warning and confirmation
+follow in #412 part 3. Windows secret directory staging also
+checks the volume before writing archive members. An OS query error is never overridden by opt-in.
 
 ## Sources
 
@@ -79,8 +84,8 @@ Only Linux (x86_64, aarch64) and Windows (x86_64) are supported; other targets r
 ## Remaining limits
 
 - Processes under the user's own account, root and administrators are out of scope.
-- Windows: secret directory outputs and explicit handling of volumes without effective ACLs remain
-  under #412. Native access from a second standard account is not yet verified.
+- Windows: actual FAT/exFAT and second-standard-account access still need native checks. A volume
+  claiming persistent ACL support but not enforcing them cannot be proven safe from that flag alone.
 - Only ext4, tmpfs and vfat are checked natively; CIFS, ntfs3, exFAT and similar are not.
 - A user sharing the primary group (same GID) with another account is not detected as foreign.
 - Power loss: plaintext blocks may physically remain on disk; full-disk encryption is recommended.
