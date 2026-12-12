@@ -5,11 +5,60 @@
 //! EN: Foreign-writable target directories (#338). Named staging files and replacing a target work
 //! by name on Linux; in a directory where other accounts can rename or replace entries this would
 //! be attackable. There the operation is refused before anything is created. Unnamed outputs
-//! (`O_TMPFILE`) and Windows (handles without delete sharing) are not affected.
+//! (`O_TMPFILE`) remain protected by their handle. Windows secret outputs require a private ACL.
 
+use std::cell::Cell;
 use std::path::Path;
 
 use crate::Result;
+
+thread_local! {
+    static ALLOW_UNPROTECTED_TARGET: Cell<bool> = const { Cell::new(false) };
+}
+
+/// DE: Erlaubt nur im aktuellen Thread ausdrücklich Ausgaben ohne wirksame Dateirechte (#412).
+/// Der Rückgabewert ist der vorherige Zustand und kann zum Wiederherstellen benutzt werden.
+/// Jedes Konto am Rechner und jeder mit dem Datenträger kann die Ausgabe dann lesen.
+/// EN: Explicitly permits outputs without effective file permissions on this thread only (#412).
+/// The returned previous state can be restored by the caller. Every local account and anyone
+/// holding the medium may then read the output.
+#[must_use]
+pub fn allow_unprotected_target(allow: bool) -> bool {
+    ALLOW_UNPROTECTED_TARGET.with(|flag| flag.replace(allow))
+}
+
+pub(crate) fn unprotected_allowed() -> bool {
+    ALLOW_UNPROTECTED_TARGET.with(Cell::get)
+}
+
+#[cfg(windows)]
+pub(crate) fn map_private_file_error(error: std::io::Error) -> crate::Error {
+    if error
+        .get_ref()
+        .is_some_and(|cause| cause.is::<pqkeep_platform::UnprotectedTarget>())
+    {
+        crate::Error::InvalidInput {
+            field: "readable_by_others",
+        }
+    } else {
+        error.into()
+    }
+}
+
+fn require_protection(protected: bool) -> Result<()> {
+    if protected || unprotected_allowed() {
+        Ok(())
+    } else {
+        Err(crate::Error::InvalidInput {
+            field: "readable_by_others",
+        })
+    }
+}
+
+#[cfg(windows)]
+pub(crate) fn ensure_protected_volume(file: &std::fs::File) -> Result<()> {
+    require_protection(pqkeep_platform::persistent_acls(file)?)
+}
 
 /// DE: Ermittelt Angaben, die nach dem Start der Sandbox nicht mehr verfügbar sind (Gruppen über
 /// NSS; `getegid` verbietet der Seccomp-Filter).
@@ -140,11 +189,8 @@ pub(crate) fn ensure_private(meta: &std::fs::Metadata) -> Result<()> {
         let mode = crate::fs_test_switches::masked(meta.mode(), meta.is_dir());
         #[cfg(not(test))]
         let mode = meta.mode();
-        if mode & 0o077 != 0 {
-            return Err(crate::Error::InvalidInput {
-                field: "readable_by_others",
-            });
-        }
+        let other_access = mode & 0o077;
+        require_protection(other_access == 0)?;
     }
     #[cfg(not(target_os = "linux"))]
     let _ = meta;

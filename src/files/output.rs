@@ -136,6 +136,10 @@ impl TempOutput {
                 return Err(error);
             }
         };
+        #[cfg(windows)]
+        if let Some(guard) = output.guard.as_ref() {
+            crate::fs_policy::ensure_protected_volume(&guard.handle)?;
+        }
         Ok(output)
     }
 
@@ -156,6 +160,10 @@ impl TempOutput {
                 return Err(error);
             }
         };
+        #[cfg(windows)]
+        if let Some(guard) = output.guard.as_ref() {
+            crate::fs_policy::ensure_protected_volume(&guard.handle)?;
+        }
         Ok(output)
     }
 

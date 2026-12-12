@@ -60,9 +60,15 @@ impl Guard {
             .custom_flags(libc::O_NOFOLLOW | libc::O_DIRECTORY | libc::O_CLOEXEC)
             .open(temp)?;
         let meta = handle.metadata()?;
-        // DE: Gruppe und andere ohne Rechte (untere 6 Bit null). EN: No group/other bits.
-        let private = meta.mode().trailing_zeros() >= 6;
-        let own = meta.uid() == rustix::process::geteuid().as_raw() && private;
+        // DE: Nur der eigene neue Ordner; offene FAT-Rechte erfordern die ausdrückliche Freigabe.
+        // EN: Only our own new directory; open FAT permissions require explicit opt-in.
+        #[cfg(test)]
+        let mode = crate::fs_test_switches::masked(meta.mode(), true);
+        #[cfg(not(test))]
+        let mode = meta.mode();
+        let private = mode.trailing_zeros() >= 6;
+        let own = meta.uid() == rustix::process::geteuid().as_raw()
+            && (private || crate::fs_policy::unprotected_allowed());
         if !own {
             return Err(crate::fs_identity::replaced().into());
         }
