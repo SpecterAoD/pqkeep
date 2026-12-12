@@ -48,6 +48,7 @@ pub fn kind(exit: u8) -> &'static str {
         code::EXISTS => "target_exists",
         code::NO_WINDOWS => "no_windows",
         code::INVALID => "invalid_signature",
+        code::UNPROTECTED_TARGET => "unprotected_target",
         _ => "error",
     }
 }

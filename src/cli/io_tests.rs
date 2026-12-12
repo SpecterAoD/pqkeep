@@ -45,7 +45,12 @@ fn unprotected_target_has_a_distinct_exit_code_and_batch_guidance() {
 #[test]
 fn explicit_unprotected_target_flag_is_parsed_for_batch_commands() {
     let matches = super::super::args::build(pqkeep::security::Lang::En)
-        .try_get_matches_from(["pqkeep", "--batch", "--allow-unprotected-target", "passphrase"])
+        .try_get_matches_from([
+            "pqkeep",
+            "--batch",
+            "--allow-unprotected-target",
+            "passphrase",
+        ])
         .unwrap();
     assert!(matches.get_flag("allow-unprotected-target"));
 }

@@ -53,8 +53,11 @@ without persistent ACLs are refused unless the caller explicitly enables
 `files::allow_unprotected_target(true)` for the current thread. Linux likewise refuses outputs
 whose actual mode permits other accounts unless that opt-in is set. This is a library decision;
 with opt-in, every local account and anyone holding the medium may read the output. The caller
-must restore the previous opt-in state after the operation. The CLI warning and confirmation
-follow in #412 part 3. Windows secret directory staging also
+must restore the previous opt-in state after the operation. The CLI refuses by default with exit
+code 8; an interactive terminal or context menu asks with No preselected, while batch and JSON
+require `--allow-unprotected-target`. Automatic retry is limited to commands with a single secret
+output; multi-output and rekey invocations require the explicit option to avoid repeating an
+operation after an earlier output or backup was published. Windows secret directory staging also
 checks the volume before writing archive members. An OS query error is never overridden by opt-in.
 
 ## Sources

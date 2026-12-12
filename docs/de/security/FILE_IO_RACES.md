@@ -57,8 +57,11 @@ werden abgelehnt, sofern der Aufrufer nicht ausdrücklich
 `files::allow_unprotected_target(true)` für den aktuellen Thread setzt. Linux lehnt Ausgaben,
 deren tatsächlicher Modus andere Konten zulässt, ebenso standardmäßig ab und erlaubt sie nur mit
 dieser Freigabe. Dann können jedes lokale Konto und jeder mit dem Datenträger die Ausgabe lesen.
-Der Aufrufer muss den vorherigen Freigabezustand nach der Operation wiederherstellen. Die
-CLI-Warnung und Bestätigung folgen in #412 Teil 3. Auch Windows-
+Der Aufrufer muss den vorherigen Freigabezustand nach der Operation wiederherstellen. Die CLI
+lehnt standardmäßig mit Exit-Code 8 ab; Terminal und Kontextmenü fragen mit Vorauswahl Nein,
+Batch und JSON erfordern `--allow-unprotected-target`. Automatisch wiederholt werden nur Vorgänge
+mit einer einzelnen geheimen Ausgabe; bei mehreren Ausgaben oder Rekey ist die Option nötig, damit
+ein bereits veröffentlichtes Ergebnis oder Backup nicht erneut verarbeitet wird. Auch Windows-
 Zwischenordner für geheime Archive prüfen den Datenträger vor dem Schreiben von Einträgen.
 Ein Betriebssystemfehler bei der Prüfung wird durch die Freigabe niemals übergangen.
 

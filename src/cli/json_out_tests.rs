@@ -20,10 +20,11 @@ fn kinds_are_stable() {
             "target_exists",
             "no_windows",
             "invalid_signature",
-            "error"
+            "unprotected_target"
         ]
     );
     assert_eq!(code::INVALID, 7);
+    assert_eq!(code::UNPROTECTED_TARGET, 8);
     assert_eq!(SCHEMA, "pqkeep-json/1");
 }
 

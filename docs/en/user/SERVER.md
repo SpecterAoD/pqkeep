@@ -101,7 +101,10 @@ do not replace restore drills. For large selections use smaller invocations and 
 timeout; a timeout must count as failure. Review cron/systemd/Task Scheduler integration separately;
 these examples do not install a service.
 
-**Unattended options:** `--batch` never prompts (missing input → exit code 2); `--passphrase-file <path>`
+**Unattended options:** `--batch` never prompts (missing input → exit code 2); a secret target
+without effective private permissions is refused with exit code 8 unless the operator explicitly
+passes `--allow-unprotected-target`. That permits every local account and anyone holding the medium
+to read the output; use a private directory or `umask=077` instead where possible. `--passphrase-file <path>`
 reads one line from a regular, non-link file ≤ 4 KiB, on Linux readable by the owner only (`chmod 600`/`400`)
 and owned by the calling user or root (systemd credentials); `--passphrase-stdin` reads one line (not
 together with `--passphrase-file`); `encrypt --sign-with … --sign-passphrase-file <path>` reads the signing
@@ -110,7 +113,8 @@ reports, child processes). Windows: no permission check of the file (no ACL chec
 A passphrase on the server is weaker than recipient mode – prefer recipient mode for backups.
 
 **Exit codes:** 0 success, 1 error, 2 usage (also `--batch` without input), 3 decryption failed, 4 weak
-passphrase, 5 target exists, 6 no windows (context menu), 7 invalid signature – a stable interface.
+passphrase, 5 target exists, 6 no windows (context menu), 7 invalid signature, 8 unprotected
+secret target – a stable interface.
 `--json` for `encrypt`, `decrypt`, `check`, `inspect`, `verify` ([JSON.md](JSON.md)).
 
 **Limits:** no daemon and no own upload (the CLI sandbox forbids network access by design); release

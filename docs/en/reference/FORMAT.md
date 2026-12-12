@@ -81,7 +81,8 @@ never leads to a crash (property tests).
 - **Windows:** secret files are created with a protected owner-and-SYSTEM ACL, checked before
   writing. Public files and ciphertext still inherit the target folder's permissions. Volumes
   without persistent ACLs are refused for secret files unless the library caller explicitly opts
-  in with `files::allow_unprotected_target(true)`. The CLI confirmation follows in #412 part 3.
+  in with `files::allow_unprotected_target(true)`. The CLI asks interactively with No preselected;
+  batch and JSON require `--allow-unprotected-target`.
 - The container contains no paths.
 
 ## Public key file (`*.pub.json`)
