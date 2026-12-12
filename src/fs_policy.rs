@@ -33,10 +33,7 @@ pub(crate) fn unprotected_allowed() -> bool {
 
 #[cfg(windows)]
 pub(crate) fn map_private_file_error(error: std::io::Error) -> crate::Error {
-    if error
-        .get_ref()
-        .is_some_and(|cause| cause.is::<pqkeep_platform::UnprotectedTarget>())
-    {
+    if matches!(error.get_ref(), Some(cause) if cause.is::<pqkeep_platform::UnprotectedTarget>()) {
         crate::Error::InvalidInput {
             field: "readable_by_others",
         }
