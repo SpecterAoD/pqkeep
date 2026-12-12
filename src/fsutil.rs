@@ -71,8 +71,27 @@ pub(crate) fn temp_path(path: &Path) -> Result<PathBuf> {
 
 /// DE: Neue Datei, darf nicht existieren (Linux 0600). EN: New file, must not exist (Linux 0600).
 pub(crate) fn open_new(path: &Path) -> std::io::Result<OutputFile> {
+    open_new_inner(path, false)
+}
+
+/// DE: Wie `open_new`, aber für geheime Ausgaben mit eigener Windows-ACL (#412).
+/// EN: Like `open_new`, but with an independent Windows ACL for secret outputs (#412).
+pub(crate) fn open_new_secret(path: &Path) -> std::io::Result<OutputFile> {
+    open_new_inner(path, true)
+}
+
+fn open_new_inner(path: &Path, secret: bool) -> std::io::Result<OutputFile> {
     #[cfg(test)]
     checkpoint(path, Point::BeforeOpen)?;
+    #[cfg(windows)]
+    if secret {
+        let file = pqkeep_platform::create_private_file(path)?;
+        #[cfg(test)]
+        let file = OutputFile::new(file, path);
+        return Ok(file);
+    }
+    #[cfg(not(windows))]
+    let _ = secret;
     let mut options = OpenOptions::new();
     options.write(true).create_new(true);
     #[cfg(unix)]

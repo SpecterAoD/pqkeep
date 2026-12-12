@@ -18,8 +18,8 @@ use super::keyfile::{KeyFile, MAX_FILE_BYTES};
 use super::public::PublicKeyFile;
 use crate::fs_identity::{Identity, is_own, release_name, rename_handle, replaced, verify};
 use crate::fsutil::{
-    OutputFile, handle_of, open_new, publish_no_overwrite, publish_no_overwrite_strict, sync_dir,
-    temp_path,
+    OutputFile, handle_of, open_new, open_new_secret, publish_no_overwrite,
+    publish_no_overwrite_strict, sync_dir, temp_path,
 };
 use crate::security::Lang;
 use crate::{Error, Result};
@@ -183,7 +183,11 @@ fn write_temp(
     crate::fs_policy::ensure_unshared_parent(path)?;
     // DE: Cleanup erst nach erfolgreichem create_new: Kollisionen gehören uns nicht.
     // EN: Only clean up after successful create_new: collisions are not our files.
-    let file = open_new(temp)?;
+    let file = if secret {
+        open_new_secret(temp)?
+    } else {
+        open_new(temp)?
+    };
     let handle = handle_of(&file)?;
     let id = Identity::of(&handle)?;
     let private = |()| {

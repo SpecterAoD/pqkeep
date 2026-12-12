@@ -16,7 +16,8 @@ use std::path::{Path, PathBuf};
 use super::output_guard::{Guard, cleanup, make_temp_dir};
 use crate::fs_identity::{is_own, rename_handle, rename_noreplace, replaced, verify};
 use crate::fsutil::{
-    OutputFile, handle_of, open_new, open_unnamed, publish_no_overwrite, sync_dir, temp_path,
+    OutputFile, handle_of, open_new, open_new_secret, open_unnamed, publish_no_overwrite, sync_dir,
+    temp_path,
 };
 use crate::{Error, Result};
 
@@ -37,13 +38,17 @@ pub(crate) struct TempOutput {
 /// fremd beschreibbaren Ordnern, weil Veröffentlichen und Aufräumen dann über den Namen laufen.
 /// EN: Unnamed on Linux, else named (#338); named on Linux only in directories that are not
 /// foreign-writable, because publishing and cleanup then work by name.
-fn new_file(temp: &Path) -> Result<OutputFile> {
+fn new_file(temp: &Path, secret: bool) -> Result<OutputFile> {
     if let Some(file) = open_unnamed(temp)? {
         return Ok(file);
     }
     #[cfg(target_os = "linux")]
     crate::fs_policy::ensure_unshared_parent(temp)?;
-    Ok(open_new(temp)?)
+    Ok(if secret {
+        open_new_secret(temp)?
+    } else {
+        open_new(temp)?
+    })
 }
 
 /// DE: Linux: Ohne `/proc/self/fd` laufen Schreiben und Aufräumen eines Temporärordners über Namen –
@@ -95,9 +100,13 @@ fn dir_builder() -> DirBuilder {
 impl TempOutput {
     /// DE: Temporärdatei für ein Dateiziel. EN: Temporary file for a file target.
     pub fn file(target: &Path) -> Result<(Self, OutputFile)> {
+        Self::file_with(target, false)
+    }
+
+    fn file_with(target: &Path, secret: bool) -> Result<(Self, OutputFile)> {
         ensure_absent(target)?;
         let temp = temp_path(target)?;
-        let file = new_file(&temp)?;
+        let file = new_file(&temp, secret)?;
         let output = Self::new(temp, target, false, Some(Guard::file(&file)?));
         #[cfg(test)]
         if let Err(error) = checkpoint(&output.temp, Point::AfterTempCreate) {
@@ -111,7 +120,7 @@ impl TempOutput {
     /// EN: Like [`Self::file`], for plaintext: refused if others could read the file (FAT). Directory
     /// targets and `file_near` (decryption only) always check.
     pub fn secret_file(target: &Path) -> Result<(Self, OutputFile)> {
-        let (output, file) = Self::file(target)?;
+        let (output, file) = Self::file_with(target, true)?;
         crate::fs_policy::ensure_private(&handle_of(&file)?.metadata()?)?;
         Ok((output, file))
     }
@@ -123,7 +132,7 @@ impl TempOutput {
     pub fn file_near(base: &Path, target: &Path) -> Result<(Self, OutputFile)> {
         ensure_absent(target)?;
         let temp = temp_path(base)?;
-        let file = new_file(&temp)?;
+        let file = new_file(&temp, true)?;
         let guard = Guard::file(&file)?;
         let output = Self::new(temp, target, false, Some(guard));
         crate::fs_policy::ensure_private(&handle_of(&file)?.metadata()?)?;
