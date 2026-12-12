@@ -33,6 +33,9 @@ mod output;
 #[cfg(all(test, windows))]
 #[path = "output_412_tests.rs"]
 mod output_412_tests;
+#[cfg(all(test, target_os = "linux"))]
+#[path = "race_412_optin_tests.rs"]
+mod race_412_optin_tests;
 mod output_guard;
 pub mod paths;
 #[cfg(all(test, target_os = "linux"))]
@@ -71,6 +74,10 @@ use std::io::BufReader;
 use std::path::Path;
 
 pub use crate::fsutil::set_temp_tag;
+/// DE/EN: Nur für den Rot-Nachweis: Freigabe ist noch nicht implementiert.
+pub fn allow_unprotected_target(_allow: bool) -> bool {
+    false
+}
 pub use check::{check, check_with};
 pub use confidential_entries::ConfidentialEntries;
 pub use confidential_path::ConfidentialPath;
