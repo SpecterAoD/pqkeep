@@ -13,12 +13,9 @@ use std::fs::{self, DirBuilder};
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
-use super::output_guard::{Guard, cleanup, make_temp_dir};
+use super::output_guard::{Guard, cleanup, make_temp_dir, new_file};
 use crate::fs_identity::{is_own, rename_handle, rename_noreplace, replaced, verify};
-use crate::fsutil::{
-    OutputFile, handle_of, open_new, open_new_secret, open_unnamed, publish_no_overwrite, sync_dir,
-    temp_path,
-};
+use crate::fsutil::{OutputFile, handle_of, open_new, publish_no_overwrite, sync_dir, temp_path};
 use crate::{Error, Result};
 
 #[cfg(test)]
@@ -32,23 +29,6 @@ pub(crate) struct TempOutput {
     published: bool,
     /// DE: Eigenes offenes Objekt (#338). EN: Own open object (#338).
     guard: Option<Guard>,
-}
-
-/// DE: Temporärdatei: unter Linux namenlos, sonst benannt (#338); benannt unter Linux nur in nicht
-/// fremd beschreibbaren Ordnern, weil Veröffentlichen und Aufräumen dann über den Namen laufen.
-/// EN: Unnamed on Linux, else named (#338); named on Linux only in directories that are not
-/// foreign-writable, because publishing and cleanup then work by name.
-fn new_file(temp: &Path, secret: bool) -> Result<OutputFile> {
-    if let Some(file) = open_unnamed(temp)? {
-        return Ok(file);
-    }
-    #[cfg(target_os = "linux")]
-    crate::fs_policy::ensure_unshared_parent(temp)?;
-    Ok(if secret {
-        open_new_secret(temp)?
-    } else {
-        open_new(temp)?
-    })
 }
 
 /// DE: Linux: Ohne `/proc/self/fd` laufen Schreiben und Aufräumen eines Temporärordners über Namen –
