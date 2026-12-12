@@ -22,6 +22,7 @@ fn secret_file_blocks_inheritance_and_data_opens_through_publication() {
     assert!(pqkeep_platform::is_private_own(&handle).unwrap());
     assert!(OpenOptions::new().read(true).open(output.path()).is_err());
     assert!(OpenOptions::new().write(true).open(output.path()).is_err());
+    drop(handle);
     file.write_all(b"synthetic output").unwrap();
     file.sync_all().unwrap();
     drop(file);

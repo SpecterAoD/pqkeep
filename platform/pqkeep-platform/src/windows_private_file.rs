@@ -14,8 +14,8 @@ use windows_sys::Win32::Security::Authorization::{
 };
 use windows_sys::Win32::Security::{
     ACCESS_ALLOWED_ACE, ACE_HEADER, ACL, CreateWellKnownSid, DACL_SECURITY_INFORMATION, EqualSid,
-    GetAce, PSECURITY_DESCRIPTOR, SECURITY_ATTRIBUTES, WELL_KNOWN_SID_TYPE,
-    WinCreatorOwnerRightsSid, WinLocalSystemSid,
+    GetAce, GetLengthSid, IsValidAcl, IsValidSid, PSECURITY_DESCRIPTOR, SECURITY_ATTRIBUTES,
+    WELL_KNOWN_SID_TYPE, WinCreatorOwnerRightsSid, WinLocalSystemSid,
 };
 use windows_sys::Win32::Storage::FileSystem::{
     CREATE_NEW, CreateFileW, DELETE, FILE_ALL_ACCESS, FILE_ATTRIBUTE_NORMAL, FILE_READ_ATTRIBUTES,
@@ -146,7 +146,7 @@ fn exact_private_acl(file: &File) -> io::Result<bool> {
         ));
     }
     let _descriptor = Descriptor(raw_descriptor);
-    if dacl.is_null() {
+    if raw_descriptor.is_null() || dacl.is_null() {
         return Ok(false);
     }
     let owner_rights = known_sid(WinCreatorOwnerRightsSid)?;
@@ -163,7 +163,11 @@ fn check_aces(
     owner_rights: *mut core::ffi::c_void,
     system: *mut core::ffi::c_void,
 ) -> io::Result<bool> {
-    // SAFETY: `dacl` belongs to the live descriptor from GetSecurityInfo in the caller.
+    // SAFETY: The non-null ACL belongs to the live descriptor from GetSecurityInfo.
+    if dacl.is_null() || unsafe { IsValidAcl(dacl) } == 0 {
+        return Ok(false);
+    }
+    // SAFETY: IsValidAcl accepted the ACL header and its bounds.
     if unsafe { (*dacl).AceCount } != 2 {
         return Ok(false);
     }
@@ -172,6 +176,9 @@ fn check_aces(
         let mut raw = std::ptr::null_mut();
         // SAFETY: The ACL and output pointer are valid; indexes are below AceCount.
         check(unsafe { GetAce(dacl, index, &raw mut raw) })?;
+        if raw.is_null() {
+            return Ok(false);
+        }
         // SAFETY: GetAce returned a valid ACE; inspect its header before the larger cast.
         let header = unsafe { &*raw.cast::<ACE_HEADER>() };
         if header.AceType != 0
@@ -185,6 +192,17 @@ fn check_aces(
             return Ok(false);
         }
         let sid = (&raw const ace.SidStart).cast_mut().cast();
+        // SAFETY: The validated ACL and ACE contain a SID start.
+        if unsafe { IsValidSid(sid) } == 0 {
+            return Ok(false);
+        }
+        // SAFETY: IsValidSid accepted the SID header; its length is checked against this ACE.
+        let sid_len = unsafe { GetLengthSid(sid) } as usize;
+        if sid_len
+            > usize::from(header.AceSize) - std::mem::offset_of!(ACCESS_ALLOWED_ACE, SidStart)
+        {
+            return Ok(false);
+        }
         // SAFETY: The ACE SID and both well-known SID buffers stay valid for this call.
         let owner = unsafe { EqualSid(sid, owner_rights) } != 0;
         // SAFETY: As above.
