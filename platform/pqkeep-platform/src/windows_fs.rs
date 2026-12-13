@@ -33,11 +33,11 @@ use windows_sys::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken}
 /// EN: Protected access list: owner (OW) and SYSTEM only, not inherited from the parent.
 const PRIVATE_DIR_SDDL: &str = "D:P(A;OICI;FA;;;OW)(A;OICI;FA;;;SY)";
 
-fn wide(text: &OsStr) -> Vec<u16> {
+pub(super) fn wide(text: &OsStr) -> Vec<u16> {
     text.encode_wide().chain(Some(0)).collect()
 }
 
-fn check(result: windows_sys::core::BOOL) -> io::Result<()> {
+pub(super) fn check(result: windows_sys::core::BOOL) -> io::Result<()> {
     if result == 0 {
         Err(io::Error::last_os_error())
     } else {
@@ -45,7 +45,7 @@ fn check(result: windows_sys::core::BOOL) -> io::Result<()> {
     }
 }
 
-fn size_u32(len: usize) -> io::Result<u32> {
+pub(super) fn size_u32(len: usize) -> io::Result<u32> {
     u32::try_from(len).map_err(|_| io::Error::from(io::ErrorKind::InvalidInput))
 }
 

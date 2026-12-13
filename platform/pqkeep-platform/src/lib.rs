@@ -12,12 +12,16 @@ mod windows;
 #[cfg(windows)]
 mod windows_fs;
 #[cfg(windows)]
+mod windows_private_file;
+#[cfg(windows)]
 pub use windows::{current_wer_flags, is_console, suppress_wer_heap_reporting, write_console};
 #[cfg(windows)]
 pub use windows_fs::{
     create_private_dir, delete_on_close, file_id, is_private_own, persistent_acls,
     rename_no_replace, rename_replace,
 };
+#[cfg(windows)]
+pub use windows_private_file::create_private_file;
 #[cfg(windows)]
 mod console_input;
 #[cfg(windows)]

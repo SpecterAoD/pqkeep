@@ -79,9 +79,10 @@ fehlerhafte Eingaben führen nie zu einem Absturz (Property-Tests).
   per Hardlink (scheitert atomar, wenn die Datei existiert), mit ausdrücklichem Überschreiben per
   Umbenennen. Auf Dateisystemen ohne Hardlinks (z. B. FAT) Prüfen + Umbenennen (nicht atomar).
 - **Linux:** Rechte `0600`; beim Laden Warnung, wenn Gruppe oder andere lesen dürfen.
-- **Windows:** Rechte erbt die Datei vom Zielordner. Empfehlung: im Benutzerprofil ablegen
-  (z. B. `%USERPROFILE%\Documents\…`), dort hat standardmäßig nur der Benutzer Zugriff. Eigene
-  ACLs setzt das Programm nicht (dafür wäre `unsafe`-Code nötig).
+- **Windows:** geheime Dateien erhalten beim Anlegen eine geschützte ACL für Eigentümer und SYSTEM,
+  die vor dem Schreiben geprüft wird. Öffentliche Dateien und Chiffretexte erben weiterhin die
+  Rechte des Zielordners. Datenträger ohne dauerhafte ACLs werden für geheime Dateien abgelehnt;
+  eine ausdrückliche Freigabe folgt gesondert in #412.
 - Der Container enthält keine Pfade.
 
 ## Öffentliche Schlüsseldatei (`*.pub.json`)

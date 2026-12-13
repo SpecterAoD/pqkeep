@@ -98,6 +98,22 @@ pub(crate) fn open_new(path: &Path) -> std::io::Result<OutputFile> {
     Ok(file)
 }
 
+/// DE: Wie `open_new`, aber für geheime Ausgaben mit eigener Windows-ACL (#412).
+/// EN: Like `open_new`, but with an independent Windows ACL for secret outputs (#412).
+pub(crate) fn open_new_secret(path: &Path) -> std::io::Result<OutputFile> {
+    #[cfg(windows)]
+    {
+        #[cfg(test)]
+        checkpoint(path, Point::BeforeOpen)?;
+        let file = pqkeep_platform::create_private_file(path)?;
+        #[cfg(test)]
+        let file = OutputFile::new(file, path);
+        Ok(file)
+    }
+    #[cfg(not(windows))]
+    open_new(path)
+}
+
 /// DE: Linux: namenlose Datei (`O_TMPFILE`) im Ordner von `pseudo` – nach Kill oder Absturz bleibt
 /// kein benannter Rest (#338). `Ok(None)`, wenn das Dateisystem es nicht kann oder die Datei nicht
 /// über ihren Deskriptor veröffentlicht werden könnte; dann nimmt der Aufrufer [`open_new`].
