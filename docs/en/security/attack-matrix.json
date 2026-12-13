@@ -2322,7 +2322,10 @@
         "src/fs_identity.rs",
         "src/fs_policy.rs",
         "src/fsutil.rs",
-        "platform/pqkeep-platform/src/windows_private_file_tests.rs"
+        "platform/pqkeep-platform/src/windows_private_file_tests.rs",
+        "platform/pqkeep-platform/src/windows_path.rs",
+        "platform/pqkeep-platform/src/windows_fs_tests.rs",
+        "src/files/output_entries.rs"
       ],
       "scenario": {
         "de": "Source-Austausch/gleichzeitige Zielanlage/FAT-Fallback",
@@ -2550,6 +2553,30 @@
           "symbol": "verbatim_path_keeps_unc_and_existing_verbatim_paths",
           "kind": "rust-unit",
           "stage": "existing"
+        },
+        {
+          "path": "platform/pqkeep-platform/src/windows_fs_tests.rs",
+          "symbol": "private_dir_supports_long_paths_without_inheritance",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "src/files/output_412_tests.rs",
+          "symbol": "original_name_child_stays_private_when_published",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "src/files/output_412_tests.rs",
+          "symbol": "implicit_archive_parent_stays_private_when_published",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "src/files/output_412_tests.rs",
+          "symbol": "unprotected_existing_archive_directory_is_rejected_before_use",
+          "kind": "rust-unit",
+          "stage": "existing"
         }
       ],
       "ci_refs": [
@@ -2626,6 +2653,21 @@
           "type": "negative-control",
           "ref": "https://github.com/SpecterAoD/pqkeep/issues/412#issuecomment-7670837605",
           "run": "#412 native Windows x64 on real FAT32: without opt-in target absent (exit 8); before live rename-ID fix opted-in output was published but command failed (exit 1); after fix generate, directory decrypt, original-name decrypt and public-API rekey returned success on fresh synthetic targets"
+        },
+        {
+          "type": "negative-control",
+          "ref": "src/files/output_412_tests.rs::original_name_child_stays_private_when_published, implicit_archive_parent_stays_private_when_published",
+          "run": "#412 native Windows x64: both tests failed with InvalidData before private child directory creation; both passed after the change; cli_random_name failed 2/5 before and passed 5/5 after"
+        },
+        {
+          "type": "negative-control",
+          "ref": "platform/pqkeep-platform/src/windows_fs_tests.rs::private_dir_supports_long_paths_without_inheritance",
+          "run": "#412 native Windows x64: ordinary long-path directory succeeded, old CreateDirectoryW failed with OS error 3; verbatim path fixed the test"
+        },
+        {
+          "type": "negative-control",
+          "ref": "src/files/output_412_tests.rs::unprotected_existing_archive_directory_is_rejected_before_use",
+          "run": "#412 native Windows x64: the old recursive directory creator accepted an inherited, unprotected child; the private-directory creator rejects it before creating a descendant and cleans up its own scratch root"
         }
       ],
       "gap": {

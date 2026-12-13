@@ -41,7 +41,8 @@ nur dort, wo andere Konten sie nicht lesen können.
   Veröffentlichen, Überschreiben und Aufräumen laufen über das Handle; Identität ist Datenträger und
   Datei-Index. Unter FAT32 kann sich dieser Index beim Umbenennen über das Handle ändern: Vor der
   Veröffentlichung gilt die erfasste Identität, danach wird das Ziel mit der aktuellen Identität
-  desselben offenen Handles verglichen.
+  desselben offenen Handles verglichen. Archiv-Unterordner, auch der unter `--original-name`
+  veröffentlichte Wurzelordner, erhalten schon beim Anlegen eine eigene geschützte ACL.
 - **Aufräumen** nach einem Fehler entfernt nur das eigene Objekt (an Deskriptor bzw. Handle
   gebunden); ein fremder Eintrag unter dem Temporärnamen bleibt unberührt.
 

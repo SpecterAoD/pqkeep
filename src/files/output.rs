@@ -1,15 +1,17 @@
 //! DE: Sichere Ausgabe: Es wird nur in eine Temporärdatei bzw. einen Temporär-
 //! ordner neben dem Ziel geschrieben. Veröffentlicht wird erst nach vollständiger
-//! Prüfung; scheitert etwas, entfernt `Drop` die eigene Temporärausgabe, das Ziel
-//! entsteht nie. Vorhandene Ziele werden nicht überschrieben.
+//! Prüfung. Vor einer Veröffentlichung entfernt `Drop` bei Fehlern nur die eigene
+//! Temporärausgabe. Scheitert eine Prüfung danach, kann das Ziel bereits bestehen;
+//! es wird nicht blind gelöscht. Vorhandene Ziele werden nicht überschrieben.
 //! Linux: Dateien 0600, Ordner 0700.
 //!
 //! EN: Safe output: data is only written to a temporary file or directory next
-//! to the target. Publishing happens only after full verification; if anything
-//! fails, `Drop` removes our own temporary output and the target never appears.
-//! Existing targets are never overwritten. Linux: files 0600, directories 0700.
+//! to the target. Before publication, `Drop` removes only our own temporary output
+//! on failure. If a later check fails, the target may already exist and is not
+//! blindly removed. Existing targets are never overwritten. Linux: files 0600,
+//! directories 0700.
 
-use std::fs::{self, DirBuilder};
+use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
@@ -64,17 +66,6 @@ fn ensure_absent(target: &Path) -> Result<()> {
         return Err(Error::Io(ErrorKind::AlreadyExists));
     }
     Ok(())
-}
-
-fn dir_builder() -> DirBuilder {
-    let mut builder = DirBuilder::new();
-    builder.recursive(true);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::DirBuilderExt;
-        builder.mode(0o700);
-    }
-    builder
 }
 
 impl TempOutput {
@@ -275,8 +266,7 @@ fn join<'a>(root: &Path, parts: impl Iterator<Item = &'a str>) -> PathBuf {
 /// DE: Legt einen (bereits geprüften) Ordner unter `root` an.
 /// EN: Creates an (already validated) directory below `root`.
 pub(crate) fn create_dir<'a>(root: &Path, parts: impl Iterator<Item = &'a str>) -> Result<()> {
-    dir_builder().create(join(root, parts))?;
-    Ok(())
+    super::output_entries::create_tree(root, &join(root, parts))
 }
 
 /// DE: Legt eine neue Datei unter `root` an (Elternordner bei Bedarf).
@@ -287,7 +277,7 @@ pub(crate) fn create_file<'a>(
 ) -> Result<OutputFile> {
     let path = join(root, parts);
     if let Some(parent) = path.parent() {
-        dir_builder().create(parent)?;
+        super::output_entries::create_tree(root, parent)?;
     }
     let file = open_new(&path)?;
     crate::fs_policy::ensure_private(&handle_of(&file)?.metadata()?)?;

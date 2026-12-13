@@ -38,7 +38,8 @@ the target name; (5) no named plaintext leftover after a kill where the file sys
   volumes with access lists; publication, overwrite and cleanup go via the handle; identity is
   volume and file index. FAT32 can change that index during a handle-based rename: the checks
   before publication use the recorded identity, while the check after publication compares the
-  target with the same live handle's current identity.
+  target with the same live handle's current identity. Archive subdirectories, including the root
+  restored under `--original-name`, receive their own protected ACL when created.
 - **Cleanup** after a failure removes only the own object (descriptor or handle bound); a foreign
   entry under the temporary name is never touched.
 

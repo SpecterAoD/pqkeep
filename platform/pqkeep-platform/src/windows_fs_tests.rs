@@ -82,3 +82,34 @@ fn private_dir_is_created_once() {
     std::fs::create_dir(&plain).unwrap();
     assert!(!is_private_own(&open_dir(&plain)).unwrap());
 }
+
+#[test]
+fn private_dir_supports_long_paths_without_inheritance() {
+    let root = tempfile::tempdir().unwrap();
+    let mut parent = root.path().to_path_buf();
+    for _ in 0..4 {
+        parent.push("x".repeat(70));
+        std::fs::create_dir(&parent).unwrap();
+    }
+    let ordinary = parent.join("ordinary");
+    std::fs::create_dir(&ordinary).unwrap();
+    assert!(ordinary.as_os_str().len() > 260);
+    let private = parent.join("private");
+    create_private_dir(&private).unwrap();
+    let handle = OpenOptions::new()
+        .access_mode(0x80 | 0x2_0000)
+        .custom_flags(0x0200_0000)
+        .open(&private)
+        .unwrap();
+    assert!(is_private_own(&handle).unwrap());
+    assert!(
+        !is_private_own(
+            &OpenOptions::new()
+                .access_mode(0x80 | 0x2_0000)
+                .custom_flags(0x0200_0000)
+                .open(&ordinary)
+                .unwrap()
+        )
+        .unwrap()
+    );
+}
