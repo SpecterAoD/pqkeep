@@ -4,13 +4,14 @@
 //! overwritten from the calling thread before the fiber is deleted.
 
 use super::{Probe, SecretStackError, size_bytes, wipe};
+use crate::working_set::{Quota, reserve};
 use core::ffi::c_void;
 use std::io;
 use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
 use windows_sys::Win32::System::Memory::VirtualUnlock;
 use windows_sys::Win32::System::Threading::{
-    ConvertFiberToThread, ConvertThreadToFiber, CreateFiberEx, DeleteFiber, GetCurrentProcess,
-    GetProcessWorkingSetSize, IsThreadAFiber, SetProcessWorkingSetSize, SwitchToFiber,
+    ConvertFiberToThread, ConvertThreadToFiber, CreateFiberEx, DeleteFiber, IsThreadAFiber,
+    SwitchToFiber,
 };
 
 const CANARY: u8 = 0xA5;
@@ -19,6 +20,7 @@ const TOP_MARGIN: usize = 256;
 struct Ctx<'a> {
     call: &'a mut dyn FnMut(),
     caller: *mut c_void,
+    quota: &'a mut Quota,
     size: usize,
     page: usize,
     probe: bool,
@@ -56,48 +58,22 @@ unsafe extern "system" fn entry(param: *mut c_void) {
 mod memory;
 use memory::{invalid_layout, page_size, prepare};
 
-/// DE: Hebt den Mindest-Arbeitssatz an, damit `VirtualLock` für `bytes` gelingt (auch vom Heap-Bereich genutzt).
-/// EN: Raises the minimum working set so that `VirtualLock` succeeds for `bytes` (also used by the heap region).
-pub(crate) fn raise_working_set(bytes: usize) -> Result<(), io::Error> {
-    let (mut min, mut max) = (0usize, 0usize);
-    // SAFETY: Beide Zeiger zeigen auf gültige lokale Variablen, das Handle ist der eigene Prozess.
-    if unsafe { GetProcessWorkingSetSize(GetCurrentProcess(), &raw mut min, &raw mut max) } == 0 {
-        return Err(io::Error::last_os_error());
-    }
-    let need = bytes
-        .checked_add(1 << 20)
-        .ok_or_else(|| io::Error::other("working set overflow"))?;
-    if min >= need {
-        return Ok(());
-    }
-    let new_min = min
-        .checked_add(need)
-        .ok_or_else(|| io::Error::other("working set overflow"))?;
-    let new_max = min
-        .checked_add(need.saturating_mul(2))
-        .ok_or_else(|| io::Error::other("working set overflow"))?;
-    // SAFETY: Our own process handle; the requested limits have been checked for overflow.
-    if unsafe { SetProcessWorkingSetSize(GetCurrentProcess(), new_min, max.max(new_max)) } == 0 {
-        return Err(io::Error::last_os_error());
-    }
-    Ok(())
-}
-
-fn begin(size_kib: usize) -> Result<(usize, usize, usize, *mut c_void), SecretStackError> {
+fn begin(size_kib: usize) -> Result<(usize, usize, usize, Quota, *mut c_void), SecretStackError> {
     let page = page_size()?;
     let size = size_bytes(size_kib, page)?;
     // SAFETY: Reine Abfrage des aktuellen Threads.
     if unsafe { IsThreadAFiber() } != 0 {
         return Err(SecretStackError::Unsupported);
     }
-    let reserve = size.checked_add(page).ok_or(SecretStackError::Size)?;
-    raise_working_set(reserve).map_err(SecretStackError::Lock)?;
+    let reserve_bytes = size.checked_add(page).ok_or(SecretStackError::Size)?;
+    // DE: Kontingent bis nach `VirtualUnlock` halten (#456). EN: Hold the quota until after `VirtualUnlock` (#456).
+    let quota = reserve(reserve_bytes).map_err(SecretStackError::Lock)?;
     // SAFETY: Wandelt den aktuellen Thread in einen Fiber; wird unten mit `ConvertFiberToThread` zurückgenommen.
     let caller = unsafe { ConvertThreadToFiber(core::ptr::null()) };
     if caller.is_null() {
         return Err(SecretStackError::Map(io::Error::last_os_error()));
     }
-    Ok((page, size, reserve, caller))
+    Ok((page, size, reserve_bytes, quota, caller))
 }
 
 pub(super) fn run<R>(
@@ -105,7 +81,7 @@ pub(super) fn run<R>(
     f: impl FnOnce() -> R,
     probe: bool,
 ) -> Result<(R, Option<Probe>), SecretStackError> {
-    let (page, size, reserve, caller) = begin(size_kib)?;
+    let (page, size, reserve, mut quota, caller) = begin(size_kib)?;
     let mut slot: Option<std::thread::Result<R>> = None;
     let mut job = Some(f);
     let mut call = || {
@@ -116,6 +92,7 @@ pub(super) fn run<R>(
     let mut ctx = Ctx {
         call: &mut call,
         caller,
+        quota: &mut quota,
         size,
         page,
         probe,

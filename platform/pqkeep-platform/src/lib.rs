@@ -56,6 +56,9 @@ mod overlap_tests;
 pub mod secret_heap;
 #[cfg(all(any(target_os = "linux", windows), feature = "secret-stack"))]
 pub mod secret_stack;
+#[cfg(all(windows, feature = "secret-stack"))]
+#[path = "working_set_windows.rs"]
+mod working_set;
 
 mod encoded_path;
 pub use encoded_path::EncodedPath;

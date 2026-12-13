@@ -1,0 +1,77 @@
+//! DE: Tests des Sperrkontingents (#456). EN: Lock quota tests (#456).
+#![allow(clippy::unwrap_used, clippy::expect_used)]
+
+use super::{MARGIN, current, reserve, share};
+use std::sync::{Mutex, MutexGuard, PoisonError};
+
+// DE: Die Tests mit großen Reservierungen laufen nacheinander, damit Schwellen eindeutig bleiben.
+// EN: Tests with large reservations run one after another so that thresholds stay unambiguous.
+static SERIAL: Mutex<()> = Mutex::new(());
+
+fn serial() -> MutexGuard<'static, ()> {
+    SERIAL.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+#[test]
+fn the_first_reservation_carries_the_margin() {
+    assert_eq!(share(0, 3 << 20), Some((3 << 20) + MARGIN));
+}
+
+#[test]
+fn further_reservations_add_exactly_their_bytes() {
+    assert_eq!(share(1 << 20, 3 << 20), Some(3 << 20));
+}
+
+#[test]
+fn share_overflow_is_refused() {
+    assert_eq!(share(0, usize::MAX), None);
+}
+
+// DE: Zwei gleichzeitige Reservierungen heben das Minimum zusammen an, nicht nur um die größere.
+// EN: Two concurrent reservations raise the minimum together, not just by the larger one.
+#[test]
+fn concurrent_reservations_are_summed_in_the_working_set() {
+    let _serial = serial();
+    let first = reserve(8 << 20).unwrap();
+    let second = reserve(8 << 20).unwrap();
+    let (min, _) = current().unwrap();
+    assert!(
+        min >= (16 << 20) + MARGIN,
+        "minimum {min} below both reservations"
+    );
+    drop((first, second));
+}
+
+#[test]
+fn growing_a_reservation_raises_the_minimum() {
+    let _serial = serial();
+    let mut quota = reserve(1 << 20).unwrap();
+    quota.grow_to(24 << 20).unwrap();
+    let (min, _) = current().unwrap();
+    assert!(
+        min >= (24 << 20) + MARGIN,
+        "minimum {min} below the grown reservation"
+    );
+    quota.grow_to(1 << 20).unwrap();
+    assert_eq!(
+        quota.bytes,
+        24 << 20,
+        "shrinking via grow_to must not happen"
+    );
+}
+
+// DE: Nach der Rückgabe sinkt das Minimum wieder; es wächst nicht mit jedem Aufruf (andere Tests halten weit weniger).
+// EN: After returning, the minimum drops again; it does not grow with every call (other tests hold far less).
+#[test]
+fn returning_a_reservation_lowers_the_minimum_again() {
+    let _serial = serial();
+    let quota = reserve(96 << 20).unwrap();
+    let (raised, _) = current().unwrap();
+    assert!(raised >= 96 << 20, "minimum {raised} not raised");
+    drop(quota);
+    let (lowered, _) = current().unwrap();
+    assert!(
+        lowered < 64 << 20,
+        "minimum {lowered} stayed high after return"
+    );
+}
