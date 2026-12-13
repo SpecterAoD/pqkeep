@@ -259,7 +259,9 @@ fn write_and_publish(
             rename_handle(handle, temp, path, true)?;
             #[cfg(test)]
             checkpoint(path, Point::AfterPublish)?;
-            verify(path, id)?;
+            // DE: FAT kann die ID beim Rename ändern; aktuelle Handle-ID prüfen.
+            // EN: FAT may change the ID on rename; verify the live handle's current ID.
+            verify(path, Identity::of(handle)?)?;
         }
         Overwrite::No if strict => publish_no_overwrite_strict(temp, handle, path)?,
         Overwrite::No => publish_no_overwrite(temp, handle, path)?,

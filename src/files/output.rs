@@ -13,8 +13,8 @@ use std::fs::{self, DirBuilder};
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
-use super::output_guard::{Guard, cleanup, make_temp_dir, new_file};
-use crate::fs_identity::{is_own, rename_handle, rename_noreplace, replaced, verify};
+use super::output_guard::{Guard, cleanup, make_temp_dir, new_file, publish_child_dir};
+use crate::fs_identity::{Identity, is_own, rename_handle, rename_noreplace, replaced, verify};
 use crate::fsutil::{OutputFile, handle_of, open_new, publish_no_overwrite, sync_dir, temp_path};
 use crate::{Error, Result};
 
@@ -175,11 +175,9 @@ impl TempOutput {
         ensure_absent(target)?;
         // DE: Quelle über das Handle (#338). EN: Source via the handle (#338).
         let source = self.path().join(child);
-        let id = crate::fs_identity::Identity::at(&source)?;
         #[cfg(test)]
         checkpoint(&source, Point::BeforeRename)?;
-        rename_noreplace(&source, target)?;
-        verify(target, id)?;
+        publish_child_dir(&source, target)?;
         sync_dir(target);
         self.published = true;
         // DE: Handle schließen (Windows: sonst kein Entfernen möglich). EN: Close the handle first.
@@ -233,8 +231,8 @@ impl TempOutput {
             }
             #[cfg(test)]
             checkpoint(&self.target, Point::AfterPublish)?;
-            if let Some(id) = id {
-                verify(&self.target, id)?;
+            if let Some(g) = self.guard.as_ref() {
+                verify(&self.target, Identity::of(&g.handle)?)?;
             }
         } else {
             let guard = self.guard.as_ref().ok_or_else(replaced)?;

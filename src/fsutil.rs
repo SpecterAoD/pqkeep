@@ -246,11 +246,11 @@ fn publish(
         Ok(()) => {
             #[cfg(test)]
             checkpoint(temp, Point::AfterPublish)?;
-            // DE: Abweichung: Fehler melden, aber nichts unter dem Zielnamen entfernen – der Eintrag
-            //     ist dann nicht nachweislich unserer (Codex-Fund #358).
-            // EN: Mismatch: report an error but remove nothing under the target name – the entry
-            //     is then not provably ours (Codex finding #358).
-            verify(path, id)?;
+            // DE: FAT kann die ID beim Rename ändern: aktuelle Handle-ID prüfen. Bei Abweichung
+            //     Fehler melden, aber nichts unter dem Zielnamen entfernen (#358).
+            // EN: FAT may change the ID on rename: check the current handle ID. On mismatch,
+            //     report an error but remove nothing under the target name (#358).
+            verify(path, Identity::of(handle)?)?;
             #[cfg(test)]
             checkpoint(temp, Point::BeforeRemoveFile)?;
             // DE: Nur den eigenen Temporärnamen entfernen. EN: Only remove our own temporary name.
@@ -273,7 +273,7 @@ fn publish(
             rename_handle(handle, temp, path, false)?;
             #[cfg(test)]
             checkpoint(path, Point::AfterPublish)?;
-            verify(path, id)
+            verify(path, Identity::of(handle)?)
         }
         Err(e) => Err(e),
     }
