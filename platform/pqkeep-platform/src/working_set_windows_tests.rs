@@ -1,7 +1,7 @@
 //! DE: Tests des Sperrkontingents (#456). EN: Lock quota tests (#456).
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
-use super::{MARGIN, current, reserve, reserved, share};
+use super::{MARGIN, current, ledger, require, reserve, target};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 // DE: Die Tests mit großen Reservierungen laufen nacheinander, damit Schwellen eindeutig bleiben.
@@ -13,18 +13,26 @@ fn serial() -> MutexGuard<'static, ()> {
 }
 
 #[test]
-fn the_first_reservation_carries_the_margin() {
-    assert_eq!(share(0, 3 << 20), Some((3 << 20) + MARGIN));
+fn target_without_reservations_has_no_margin() {
+    assert_eq!(
+        target(200 << 10, 16 << 20, 0),
+        Some((200 << 10) + (16 << 20))
+    );
 }
 
 #[test]
-fn further_reservations_add_exactly_their_bytes() {
-    assert_eq!(share(1 << 20, 3 << 20), Some(3 << 20));
+fn target_counts_lasting_need_reservations_and_margin() {
+    assert_eq!(
+        target(200 << 10, 16 << 20, 3 << 20),
+        Some((200 << 10) + (16 << 20) + (3 << 20) + MARGIN)
+    );
 }
 
 #[test]
-fn share_overflow_is_refused() {
-    assert_eq!(share(0, usize::MAX), None);
+fn target_overflow_is_refused() {
+    assert_eq!(target(usize::MAX, 0, 1), None);
+    assert_eq!(target(1, usize::MAX, 0), None);
+    assert_eq!(target(1, 0, usize::MAX), None);
 }
 
 // DE: Zwei gleichzeitige Reservierungen heben das Minimum zusammen an, nicht nur um die größere.
@@ -82,7 +90,26 @@ fn returning_a_reservation_lowers_the_minimum_again() {
 fn the_counter_tracks_active_reservations() {
     let _serial = serial();
     let quota = reserve(80 << 20).unwrap();
-    assert!(*reserved() >= 80 << 20, "active reservation not counted");
+    assert!(
+        ledger().reserved >= 80 << 20,
+        "active reservation not counted"
+    );
     drop(quota);
-    assert!(*reserved() < 40 << 20, "returned reservation still counted");
+    assert!(
+        ledger().reserved < 40 << 20,
+        "returned reservation still counted"
+    );
+}
+
+// DE: Der dauerhafte Bedarf der Seitensperren bleibt erhalten, wenn Reservierungen zurückkommen (Rückschritt aus #456).
+// EN: The lasting need of page locks is kept when reservations are returned (regression found in #456).
+#[test]
+fn returning_a_reservation_keeps_the_lasting_need() {
+    let _serial = serial();
+    require(40 << 20).unwrap();
+    let quota = reserve(8 << 20).unwrap();
+    drop(quota);
+    let (min, _) = current().unwrap();
+    assert!(min >= 40 << 20, "minimum {min} fell below the lasting need");
+    assert!(ledger().lasting >= 40 << 20);
 }

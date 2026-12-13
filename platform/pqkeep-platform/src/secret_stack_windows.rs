@@ -4,7 +4,7 @@
 //! overwritten from the calling thread before the fiber is deleted.
 
 use super::{Probe, SecretStackError, size_bytes, wipe};
-use crate::working_set::{Quota, reserve};
+use crate::lock_quota::{Quota, reserve};
 use core::ffi::c_void;
 use std::io;
 use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};

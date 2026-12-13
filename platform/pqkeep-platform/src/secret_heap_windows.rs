@@ -2,7 +2,7 @@
 //! EN: Windows: `VirtualAlloc` region with `VirtualLock` (lock quota reserved beforehand, #456).
 
 use super::SecretHeapError;
-use crate::working_set::{Quota, reserve};
+use crate::lock_quota::{Quota, reserve};
 use core::ffi::c_void;
 use std::io;
 use windows_sys::Win32::Storage::FileSystem::WriteFile;
