@@ -2303,7 +2303,6 @@
         "docs/en/security/FILE_IO_RACES.md",
         "platform/pqkeep-platform/src/windows_fs.rs",
         "platform/pqkeep-platform/src/windows_private_file.rs",
-        "platform/pqkeep-platform/src/windows_private_file_tests.rs",
         "src/cli/integrate/linux.rs",
         "src/cli/integrate/thunar.rs",
         "src/cli/integrate/windows.rs",
@@ -2314,13 +2313,15 @@
         "src/files/output.rs",
         "src/files/output_412_tests.rs",
         "src/files/output_guard.rs",
+        "src/files/race_412_optin_tests.rs",
         "src/files/paths.rs",
         "src/files/race_tests.rs",
         "src/files/source_open.rs",
         "src/files/walk.rs",
         "src/fs_identity.rs",
         "src/fs_policy.rs",
-        "src/fsutil.rs"
+        "src/fsutil.rs",
+        "platform/pqkeep-platform/src/windows_private_file_tests.rs"
       ],
       "scenario": {
         "de": "Source-Austausch/gleichzeitige Zielanlage/FAT-Fallback",
@@ -2408,6 +2409,24 @@
         {
           "path": "platform/pqkeep-platform/src/windows_private_file_tests.rs",
           "symbol": "private_creator_rejects_inheritance_and_concurrent_data_access",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "src/files/race_412_optin_tests.rs",
+          "symbol": "unprotected_file_requires_explicit_opt_in_and_does_not_leak_between_threads",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "src/files/race_412_optin_tests.rs",
+          "symbol": "unprotected_directory_requires_explicit_opt_in",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "src/fs_policy_tests.rs",
+          "symbol": "only_the_private_acl_refusal_maps_to_readable_by_others",
           "kind": "rust-unit",
           "stage": "existing"
         },
@@ -2571,13 +2590,18 @@
         },
         {
           "type": "negative-control",
+          "ref": "src/files/race_412_optin_tests.rs::unprotected_file_requires_explicit_opt_in_and_does_not_leak_between_threads",
+          "run": "PR #454: Linux red run fails with readable_by_others before opt-in; the same file and directory tests pass after 9870b4a"
+        },
+        {
+          "type": "negative-control",
           "ref": "platform/pqkeep-platform/src/windows_private_file_tests.rs::private_creator_preserves_long_path_support",
           "run": "#412 native Windows x64: before path normalization the ordinary long-path control succeeded and private CreateFileW failed with OS error 3; after the fix all three private-file tests passed (32/32 platform tests)"
         }
       ],
       "gap": {
-        "de": "Die Rennen aus #338 sind behoben und per Test belegt. #412 legt geheime Windows-Dateien mit eigener privater ACL an; ein zweites Standardkonto konnte auf NTFS die normale Kontroll-Datei, aber nicht die geheime Datei lesen oder zum Schreiben öffnen. Der Langpfadtest scheiterte vor der Korrektur nativ und bestand danach. Die vollständige #412-Abdeckung (Opt-in, CLI, FAT) gehört zu den Folge-PRs; exFAT, CIFS und ntfs3 sind nicht nativ geprüft. Prozesse unter dem eigenen Konto und root/Administrator liegen außerhalb des Bedrohungsmodells.",
-        "en": "The races from #338 are fixed and backed by tests. #412 creates Windows secret files with their own private ACL; on NTFS a second standard account could read and open the ordinary control file for writing, but could not read or open the secret file for writing. The long-path test failed natively before the fix and passed afterward. Full #412 coverage (opt-in, CLI, FAT) belongs to the follow-up PRs; exFAT, CIFS and ntfs3 have not been tested natively. Processes under the own account and root/administrator are outside the threat model."
+        "de": "Die Rennen aus #338 sind behoben und per Test belegt. #412 legt geheime Windows-Dateien mit eigener privater ACL an; ein zweites Standardkonto konnte auf NTFS die normale Kontroll-Datei, aber nicht die geheime Datei lesen oder zum Schreiben öffnen. Langpfade sind nativ rot-grün geprüft. Das Bibliotheks-Opt-in ist lokal getestet; auf echtem FAT32 wurde ein Rename-ID-Fehler reproduziert, dessen Korrektur im Folge-PR liegt. CLI, vollständige CI und exFAT bleiben offen. Prozesse unter dem eigenen Konto und root/Administrator liegen außerhalb des Bedrohungsmodells.",
+        "en": "The races from #338 are fixed and backed by tests. #412 creates Windows secret files with their own private ACL; on NTFS a second standard account could read or write-open the ordinary control but not the secret file. Long paths passed native red-green testing. Library opt-in is locally tested; a rename-ID failure was reproduced on real FAT32 and its fix belongs to the follow-up PR. CLI, complete CI and exFAT remain open. Processes under the own account and root/administrator are outside the threat model."
       },
       "next_evidence": {
         "de": "#412 umsetzen (private Zugriffsliste, Warnung und Bestätigung bei Datenträgern ohne Rechte); weitere Dateisysteme nativ prüfen.",

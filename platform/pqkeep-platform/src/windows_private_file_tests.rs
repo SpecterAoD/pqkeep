@@ -13,7 +13,7 @@ fn private_creator_rejects_inheritance_and_concurrent_data_access() {
     assert!(!exact_private_acl(&File::open(&ordinary).unwrap()).unwrap());
 
     let path = root.path().join("geheim-🔐.tmp");
-    let file = create_private_file(&path).unwrap();
+    let file = create_private_file(&path, false).unwrap();
     assert!(persistent_acls(&file).unwrap());
     assert!(is_private_own(&file).unwrap());
     assert!(exact_private_acl(&file).unwrap());
@@ -22,7 +22,7 @@ fn private_creator_rejects_inheritance_and_concurrent_data_access() {
     drop(file);
     assert!(exact_private_acl(&File::open(&path).unwrap()).unwrap());
     assert_eq!(
-        create_private_file(&path).unwrap_err().kind(),
+        create_private_file(&path, false).unwrap_err().kind(),
         io::ErrorKind::AlreadyExists
     );
 }

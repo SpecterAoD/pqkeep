@@ -53,7 +53,14 @@ Konten sie lesen oder betreten könnten, z. B. auf FAT mit `fmask`/`dmask` 022; 
 Unter Windows werden geheime Dateien mit einer geschützten ACL angelegt, die nur Eigentümer und
 SYSTEM vollen Zugriff gewährt; die ACL wird am neuen Handle geprüft, bevor ein geheimes Byte
 geschrieben wird. Die Rechte werden nicht vom Zielordner geerbt. Datenträger ohne dauerhafte ACLs
-werden abgelehnt. Geheime Ordnerausgaben benötigen noch eine gesonderte Prüfung im Rahmen von #412.
+werden abgelehnt, sofern der Aufrufer nicht ausdrücklich
+`files::allow_unprotected_target(true)` für den aktuellen Thread setzt. Linux lehnt Ausgaben,
+deren tatsächlicher Modus andere Konten zulässt, ebenso standardmäßig ab und erlaubt sie nur mit
+dieser Freigabe. Dann können jedes lokale Konto und jeder mit dem Datenträger die Ausgabe lesen.
+Der Aufrufer muss den vorherigen Freigabezustand nach der Operation wiederherstellen. Die
+CLI-Warnung und Bestätigung folgen in #412 Teil 3. Auch Windows-
+Zwischenordner für geheime Archive prüfen den Datenträger vor dem Schreiben von Einträgen.
+Ein Betriebssystemfehler bei der Prüfung wird durch die Freigabe niemals übergangen.
 
 ## Quellen
 
@@ -83,8 +90,9 @@ Unterstützt sind nur Linux (x86_64, aarch64) und Windows (x86_64); andere Ziele
 ## Verbleibende Grenzen
 
 - Prozesse unter dem eigenen Konto, root und Administratoren liegen außerhalb.
-- Windows: geheime Ordnerausgaben und die ausdrückliche Behandlung von Datenträgern ohne wirksame
-  ACLs bleiben Teil von #412. Der Zugriff eines zweiten Standardkontos ist noch nicht nativ geprüft.
+- Windows: Echtes FAT/exFAT und der Zugriff eines zweiten Standardkontos benötigen noch native
+  Prüfungen. Ein Datenträger, der dauerhafte ACL-Unterstützung meldet, sie aber nicht durchsetzt,
+  lässt sich allein mit diesem Flag nicht als sicher beweisen.
 - Nativ geprüft sind nur ext4, tmpfs und vfat; CIFS, ntfs3, exFAT und ähnliche nicht.
 - Teilt ein anderes Konto die primäre Gruppe (gleiche GID), gilt es nicht als fremd.
 - Stromausfall: Klartext-Blöcke können physisch auf dem Datenträger bleiben; Vollverschlüsselung wird
