@@ -1,9 +1,18 @@
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
-use super::{clean_temps, own_temp, with_tag};
+use super::{child_args, clean_temps, own_temp, with_tag};
 
 const TAG: &str = "00112233aabbccdd";
 const RND: &str = "0123456789abcdef";
+
+#[test]
+fn consent_flag_is_passed_to_the_dialog_child_before_its_command() {
+    assert_eq!(
+        child_args(&["decrypt", "--out", "plain"], true),
+        ["--allow-unprotected-target", "decrypt", "--out", "plain"]
+    );
+    assert_eq!(child_args(&["decrypt"], false), ["decrypt"]);
+}
 
 #[test]
 fn own_temp_needs_our_tag_and_pattern() {

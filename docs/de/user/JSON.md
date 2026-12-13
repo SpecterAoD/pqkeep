@@ -18,6 +18,7 @@ nur mit neuer Schema-Kennung.
 | 5 | `target_exists` | Ziel existiert bereits |
 | 6 | `no_windows` | keine Fenster möglich (Kontextmenü) |
 | 7 | `invalid_signature` | Signatur ungültig (`verify`) |
+| 8 | `unprotected_target` | Geheimes Ziel ohne wirksame private Dateirechte; im JSON-Modus keine Rückfrage, bitte eigenes Ziel oder ausdrücklich `--allow-unprotected-target` wählen |
 
 ## Gemeinsame Hülle (Schema `pqkeep-json/1`)
 

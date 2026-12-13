@@ -23,8 +23,8 @@ use super::factor_ui::{Ask, Extra, for_decrypt, ui_texts};
 use super::integrate_text::{IntegrateTexts, integrate_texts};
 use super::io::{CliResult, Failure, code};
 
-/// DE: Höchstzahl an Versuchen (z. B. bei zu schwacher Passphrase). EN: Maximum number of attempts.
-const ATTEMPTS: usize = 3;
+#[path = "context_dialog_repeat.rs"]
+mod repeat;
 
 pub(super) struct Ui<'a> {
     pub dlg: Dialog,
@@ -106,43 +106,6 @@ impl Ui<'_> {
             targets,
             Some(&tag),
         )
-    }
-
-    /// DE: Wiederholt `step` nach Fehlern auf Wunsch. EN: Repeats `step` after errors on request.
-    pub(super) fn repeat(
-        &self,
-        out: &str,
-        mut step: impl FnMut() -> CliResult<Outcome>,
-    ) -> CliResult {
-        // DE: Pfad maskiert anzeigen – ein Zeilenumbruch im Namen täuscht sonst eigene Zeilen vor.
-        // EN: Show the path escaped – a newline in the name would otherwise fake own lines.
-        let out = &super::files_cmd::shown(Path::new(out));
-        for _ in 0..ATTEMPTS {
-            match step()? {
-                Outcome::Done { warn, signers, .. } if warn.is_empty() => {
-                    // DE: Geprüften Absender nennen (#287). EN: Name the verified sender (#287).
-                    let signer = super::context_sign::signer_lines(self.lang, &signers);
-                    self.dlg.info(&format!("{}\n{out}{signer}", self.d.done));
-                    return Ok(());
-                }
-                // DE: Ein unvollständiges Archiv darf nicht wie ein voller Erfolg aussehen.
-                // EN: An incomplete archive must not look like a full success.
-                Outcome::Done { warn, .. } => {
-                    let d = self.d;
-                    let text = format!("{}\n{out}\n\n{}\n{warn}", d.done, d.incomplete);
-                    self.dlg.warning(&text);
-                    return Ok(());
-                }
-                Outcome::Cancelled { .. } => return Err(cancelled()),
-                Outcome::Failed { msg, .. } => {
-                    self.dlg.error(&format!("{}\n\n{msg}", self.d.failed));
-                    if !self.dlg.question(self.d.retry) {
-                        break;
-                    }
-                }
-            }
-        }
-        Err(Failure::new(code::ERROR, ""))
     }
 
     pub(super) fn pick(

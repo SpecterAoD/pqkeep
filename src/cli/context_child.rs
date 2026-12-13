@@ -9,6 +9,7 @@
 //! writes into every temporary name (`.<target>.tmp-<tag><16 hex>`, also for free names
 //! `target (n)`); finished targets stay.
 
+use std::cell::Cell;
 use std::io::{BufRead, BufReader, Read};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, ExitStatus, Stdio};
@@ -20,6 +21,39 @@ use pqkeep::security::Lang;
 
 use super::dialog::Dialog;
 use super::io::{CliResult, Failure, code};
+
+thread_local! {
+    static ALLOW_UNPROTECTED_TARGET: Cell<bool> = const { Cell::new(false) };
+}
+
+pub(super) fn set_unprotected_target(allow: bool) {
+    ALLOW_UNPROTECTED_TARGET.with(|flag| flag.set(allow));
+}
+
+/// DE/EN: Setzt die Kontext-Freigabe am Ende eines Ablaufs zurück / resets consent after a flow.
+pub(super) struct ConsentScope;
+
+impl ConsentScope {
+    pub(super) fn new() -> Self {
+        set_unprotected_target(false);
+        Self
+    }
+}
+
+impl Drop for ConsentScope {
+    fn drop(&mut self) {
+        set_unprotected_target(false);
+    }
+}
+
+fn child_args<'a>(args: &[&'a str], allow: bool) -> Vec<&'a str> {
+    let mut out = Vec::with_capacity(args.len() + usize::from(allow));
+    if allow {
+        out.push("--allow-unprotected-target");
+    }
+    out.extend_from_slice(args);
+    out
+}
 
 /// DE: Ergebnis eines Kindprozesses. EN: Result of a child process.
 pub(super) enum Outcome {
@@ -70,8 +104,9 @@ pub(super) fn spawn(lang: Lang, args: &[&str], stdin: Stdio) -> CliResult<Child>
     let mut cmd = Command::new(exe);
     super::dialog::no_console_window(&mut cmd);
     super::notices::mark_dialog_child(&mut cmd);
+    let allow = ALLOW_UNPROTECTED_TARGET.with(Cell::get);
     cmd.args(["--lang", code])
-        .args(args)
+        .args(child_args(args, allow))
         .stdin(stdin)
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())

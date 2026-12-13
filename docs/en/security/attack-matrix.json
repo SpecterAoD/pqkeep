@@ -2306,6 +2306,7 @@
         "src/cli/integrate/linux.rs",
         "src/cli/integrate/thunar.rs",
         "src/cli/integrate/windows.rs",
+        "src/cli/unprotected_target.rs",
         "src/cli/temps.rs",
         "src/cli/unattended.rs",
         "src/crypto/factor.rs",
@@ -2427,6 +2428,24 @@
         {
           "path": "src/fs_policy_tests.rs",
           "symbol": "only_the_private_acl_refusal_maps_to_readable_by_others",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "src/cli/io_tests.rs",
+          "symbol": "unprotected_target_has_a_distinct_exit_code_and_batch_guidance",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "src/cli/unprotected_target_tests.rs",
+          "symbol": "confirmation_retries_once_with_scoped_opt_in",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "src/cli/context_child_tests.rs",
+          "symbol": "consent_flag_is_passed_to_the_dialog_child_before_its_command",
           "kind": "rust-unit",
           "stage": "existing"
         },
@@ -2595,13 +2614,23 @@
         },
         {
           "type": "negative-control",
+          "ref": "src/cli/io_tests.rs::unprotected_target_has_a_distinct_exit_code_and_batch_guidance",
+          "run": "PR #455: Linux red run fails with exit code 1 instead of 8; the opt-in flag parser test also fails with UnknownArgument"
+        },
+        {
+          "type": "negative-control",
           "ref": "platform/pqkeep-platform/src/windows_private_file_tests.rs::private_creator_preserves_long_path_support",
           "run": "#412 native Windows x64: before path normalization the ordinary long-path control succeeded and private CreateFileW failed with OS error 3; after the fix all three private-file tests passed (32/32 platform tests)"
+        },
+        {
+          "type": "negative-control",
+          "ref": "https://github.com/SpecterAoD/pqkeep/issues/412#issuecomment-7670837605",
+          "run": "#412 native Windows x64 on real FAT32: without opt-in target absent (exit 8); before live rename-ID fix opted-in output was published but command failed (exit 1); after fix generate, directory decrypt, original-name decrypt and public-API rekey returned success on fresh synthetic targets"
         }
       ],
       "gap": {
-        "de": "Die Rennen aus #338 sind behoben und per Test belegt. #412 legt geheime Windows-Dateien mit eigener privater ACL an; ein zweites Standardkonto konnte auf NTFS die normale Kontroll-Datei, aber nicht die geheime Datei lesen oder zum Schreiben öffnen. Langpfade sind nativ rot-grün geprüft. Das Bibliotheks-Opt-in ist lokal getestet; auf echtem FAT32 wurde ein Rename-ID-Fehler reproduziert, dessen Korrektur im Folge-PR liegt. CLI, vollständige CI und exFAT bleiben offen. Prozesse unter dem eigenen Konto und root/Administrator liegen außerhalb des Bedrohungsmodells.",
-        "en": "The races from #338 are fixed and backed by tests. #412 creates Windows secret files with their own private ACL; on NTFS a second standard account could read or write-open the ordinary control but not the secret file. Long paths passed native red-green testing. Library opt-in is locally tested; a rename-ID failure was reproduced on real FAT32 and its fix belongs to the follow-up PR. CLI, complete CI and exFAT remain open. Processes under the own account and root/administrator are outside the threat model."
+        "de": "Die Rennen aus #338 sind behoben und per Test belegt. #412 legt geheime Windows-Dateien mit eigener privater ACL an; ein zweites Standardkonto konnte auf NTFS die normale Kontroll-Datei, aber nicht die geheime Datei lesen oder zum Schreiben öffnen. Langpfade sowie Ablehnung und Opt-in auf echter FAT32-SD-Karte wurden nativ rot-grün geprüft. Die vollständige CI und das externe Review dieses integrierten Heads stehen aus; exFAT, CIFS und ntfs3 sind nicht nativ geprüft. Automatische Wiederholung für Mehrfachausgaben/Rekey ist aus Sicherheitsgründen nicht vorgesehen. Prozesse unter dem eigenen Konto und root/Administrator liegen außerhalb des Bedrohungsmodells.",
+        "en": "The races from #338 are fixed and backed by tests. #412 creates Windows secret files with their own private ACL; on NTFS a second standard account could read or write-open an ordinary control file but not the secret file. Long paths, refusal and opt-in on a real FAT32 SD card passed native red-green checks. Full CI and external review of this integrated head are pending; exFAT, CIFS and ntfs3 have not been tested natively. Automatic retry for multi-output and rekey invocations is intentionally excluded for safety. Processes under the own account and root/administrator are outside the threat model."
       },
       "next_evidence": {
         "de": "#412 umsetzen (private Zugriffsliste, Warnung und Bestätigung bei Datenträgern ohne Rechte); weitere Dateisysteme nativ prüfen.",

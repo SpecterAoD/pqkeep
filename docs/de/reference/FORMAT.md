@@ -83,7 +83,8 @@ fehlerhafte Eingaben führen nie zu einem Absturz (Property-Tests).
   die vor dem Schreiben geprüft wird. Öffentliche Dateien und Chiffretexte erben weiterhin die
   Rechte des Zielordners. Datenträger ohne dauerhafte ACLs werden für geheime Dateien abgelehnt;
   außer wenn der Bibliotheksaufrufer sie ausdrücklich mit `files::allow_unprotected_target(true)`
-  freigibt. Die Bestätigung in der CLI folgt in #412 Teil 3.
+  freigibt. Die CLI fragt interaktiv mit Vorauswahl Nein; Batch und JSON benötigen
+  `--allow-unprotected-target`.
 - Der Container enthält keine Pfade.
 
 ## Öffentliche Schlüsseldatei (`*.pub.json`)

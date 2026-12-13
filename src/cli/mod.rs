@@ -75,6 +75,7 @@ mod topics_de;
 mod topics_en;
 mod unattended;
 mod unlock;
+mod unprotected_target;
 mod validate;
 
 use std::io::IsTerminal;
@@ -240,7 +241,19 @@ fn execute(argv: &[String], lang: Lang, report: HardeningReport) -> CliResult {
             sandbox::enable(&Profile::Cli(access), sandboxed, verbose, lang).map_err(early)?;
         }
     }
-    dispatch(t, lang, &matches, sandboxed, verbose)
+    let interactive = std::io::stdin().is_terminal() && std::io::stdout().is_terminal();
+    let can_prompt = interactive
+        && !unattended::batch()
+        && unprotected_target::retry_safe(&matches)
+        && matches
+            .subcommand()
+            .is_none_or(|(_, m)| !json_out::wanted(m));
+    unprotected_target::run(
+        matches.get_flag("allow-unprotected-target"),
+        can_prompt,
+        lang,
+        || dispatch(t, lang, &matches, sandboxed, verbose),
+    )
 }
 
 #[cfg(target_os = "linux")]

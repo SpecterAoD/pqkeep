@@ -94,6 +94,7 @@ PQKeep selbst läuft unter Linux zusätzlich in seiner Sandbox (Landlock, seccom
 | Option | Wirkung |
 |---|---|
 | `--batch` | fragt **nie** nach; fehlt eine Eingabe, Abbruch mit Exit-Code 2 |
+| `--allow-unprotected-target` | erlaubt ein geheimes Ziel ohne wirksame private Dateirechte ausdrücklich auch im Batch-Modus; sonst Exit-Code 8. Andere lokale Konten und jeder mit dem Datenträger können die Ausgabe lesen; eigenen Ordner oder `umask=077` bevorzugen. |
 | `--passphrase-file <pfad>` | Passphrase aus Datei: reguläre Datei, keine Verknüpfung, ≤ 4 KiB, eine Zeile; Linux: nur für den Eigentümer lesbar (`chmod 600`/`400`), Eigentümer = aufrufender Benutzer oder root (systemd-Credentials) |
 | `--passphrase-stdin` | eine Zeile von stdin (nicht zusammen mit `--passphrase-file`) |
 | `--sign-passphrase-file <pfad>` | nur mit `encrypt --sign-with`: Passphrase des Signaturschlüssels (Absender-Signatur, #44/#286), gleiche Regeln wie `--passphrase-file`; nötig, wenn die Datei selbst eine Passphrase bekommt |
@@ -108,7 +109,7 @@ PQKeep selbst läuft unter Linux zusätzlich in seiner Sandbox (Landlock, seccom
 
 `0` Erfolg · `1` Fehler · `2` Bedienfehler (auch `--batch` ohne Eingabe) · `3` Entschlüsselung
 fehlgeschlagen · `4` Passphrase zu schwach · `5` Ziel existiert · `6` keine Fenster (Kontextmenü) ·
-`7` Signatur ungültig (`verify`). Die Exit-Codes sind eine stabile Schnittstelle. Maschinenlesbare
+`7` Signatur ungültig (`verify`) · `8` geheimes Ziel ohne wirksame private Dateirechte. Die Exit-Codes sind eine stabile Schnittstelle. Maschinenlesbare
 Ausgabe: `--json` bei `encrypt`, `decrypt`, `check`, `inspect`, `verify` (Schema und Beispiele:
 [JSON.md](JSON.md)).
 

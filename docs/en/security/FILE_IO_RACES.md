@@ -36,7 +36,9 @@ the target name; (5) no named plaintext leftover after a kill where the file sys
 - **Windows:** outputs are opened without delete sharing, so nobody can rename or replace them while
   open; temporary directories get a protected access list (owner, SYSTEM) and an owner check on
   volumes with access lists; publication, overwrite and cleanup go via the handle; identity is
-  volume and file index.
+  volume and file index. FAT32 can change that index during a handle-based rename: the checks
+  before publication use the recorded identity, while the check after publication compares the
+  target with the same live handle's current identity.
 - **Cleanup** after a failure removes only the own object (descriptor or handle bound); a foreign
   entry under the temporary name is never touched.
 
@@ -53,8 +55,11 @@ without persistent ACLs are refused unless the caller explicitly enables
 `files::allow_unprotected_target(true)` for the current thread. Linux likewise refuses outputs
 whose actual mode permits other accounts unless that opt-in is set. This is a library decision;
 with opt-in, every local account and anyone holding the medium may read the output. The caller
-must restore the previous opt-in state after the operation. The CLI warning and confirmation
-follow in #412 part 3. Windows secret directory staging also
+must restore the previous opt-in state after the operation. The CLI refuses by default with exit
+code 8; an interactive terminal or context menu asks with No preselected, while batch and JSON
+require `--allow-unprotected-target`. Automatic retry is limited to commands with a single secret
+output; multi-output and rekey invocations require the explicit option to avoid repeating an
+operation after an earlier output or backup was published. Windows secret directory staging also
 checks the volume before writing archive members. An OS query error is never overridden by opt-in.
 
 ## Sources
@@ -84,9 +89,10 @@ Only Linux (x86_64, aarch64) and Windows (x86_64) are supported; other targets r
 ## Remaining limits
 
 - Processes under the user's own account, root and administrators are out of scope.
-- Windows: actual FAT/exFAT and second-standard-account access still need native checks. A volume
-  claiming persistent ACL support but not enforcing them cannot be proven safe from that flag alone.
-- Only ext4, tmpfs and vfat are checked natively; CIFS, ntfs3, exFAT and similar are not.
+- Windows: NTFS access was checked with a second standard account; refusal and explicit opt-in were
+  tested on a real FAT32 SD card with synthetic data. exFAT remains untested. A volume claiming
+  persistent ACL support but not enforcing it cannot be proven safe from that flag alone.
+- Linux ext4, tmpfs and vfat are checked natively; CIFS, ntfs3 and similar are not.
 - A user sharing the primary group (same GID) with another account is not detected as foreign.
 - Power loss: plaintext blocks may physically remain on disk; full-disk encryption is recommended.
 
@@ -101,3 +107,5 @@ Deterministic checkpoints (`cfg(test)` only, no production hook): `src/files/rac
 `src/cli/integrate/thunar_tests.rs`, `src/cli/integrate/linux_tests.rs`,
 `src/cli/integrate/windows_tests.rs`, `tests/integrity_kill.rs`. Red-before/green-after evidence and
 mutation runs are recorded in the evidence matrix (QA1-FS-008, QA1-CLAIM-002).
+The native FAT32 red/green observations, including publication and rekey, are recorded in
+[issue #412](https://github.com/SpecterAoD/pqkeep/issues/412#issuecomment-7670837605).
