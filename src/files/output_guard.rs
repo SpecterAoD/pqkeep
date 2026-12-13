@@ -12,7 +12,24 @@ use std::path::{Path, PathBuf};
 
 use crate::Result;
 use crate::fs_identity::{Identity, clear_dir, is_own};
-use crate::fsutil::{OutputFile, handle_of};
+use crate::fsutil::{OutputFile, handle_of, open_new, open_new_secret, open_unnamed};
+
+/// DE: Temporärdatei: unter Linux namenlos, sonst benannt (#338); benannt unter Linux nur in nicht
+/// fremd beschreibbaren Ordnern, weil Veröffentlichen und Aufräumen dann über den Namen laufen.
+/// EN: Unnamed on Linux, else named (#338); named on Linux only in directories that are not
+/// foreign-writable, because publishing and cleanup then work by name.
+pub(super) fn new_file(temp: &Path, secret: bool) -> Result<OutputFile> {
+    if let Some(file) = open_unnamed(temp)? {
+        return Ok(file);
+    }
+    #[cfg(target_os = "linux")]
+    crate::fs_policy::ensure_unshared_parent(temp)?;
+    Ok(if secret {
+        open_new_secret(temp)?
+    } else {
+        open_new(temp)?
+    })
+}
 
 /// DE: Offenes eigenes Objekt. EN: Open own object.
 pub(super) struct Guard {
