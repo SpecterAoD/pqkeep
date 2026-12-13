@@ -40,7 +40,7 @@ fn private_creator_preserves_long_path_support() {
     assert!(ordinary.as_os_str().len() > 260);
 
     let private = parent.join("private.tmp");
-    let file = create_private_file(&private, false).unwrap();
+    let file = create_private_file(&private).unwrap();
     assert!(exact_private_acl(&file).unwrap());
     drop(file);
     assert!(is_private_own(&File::open(&private).unwrap()).unwrap());
