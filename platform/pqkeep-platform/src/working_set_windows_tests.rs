@@ -1,7 +1,7 @@
 //! DE: Tests des Sperrkontingents (#456). EN: Lock quota tests (#456).
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
-use super::{MARGIN, current, reserve, share};
+use super::{MARGIN, current, reserve, reserved, share};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 // DE: Die Tests mit großen Reservierungen laufen nacheinander, damit Schwellen eindeutig bleiben.
@@ -74,4 +74,15 @@ fn returning_a_reservation_lowers_the_minimum_again() {
         lowered < 64 << 20,
         "minimum {lowered} stayed high after return"
     );
+}
+
+// DE: Der Zähler führt jede aktive Reservierung und gibt sie wieder frei (andere Tests halten weit weniger).
+// EN: The counter tracks every active reservation and releases it again (other tests hold far less).
+#[test]
+fn the_counter_tracks_active_reservations() {
+    let _serial = serial();
+    let quota = reserve(80 << 20).unwrap();
+    assert!(*reserved() >= 80 << 20, "active reservation not counted");
+    drop(quota);
+    assert!(*reserved() < 40 << 20, "returned reservation still counted");
 }
