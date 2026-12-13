@@ -26,3 +26,33 @@ fn private_creator_rejects_inheritance_and_concurrent_data_access() {
         io::ErrorKind::AlreadyExists
     );
 }
+
+#[test]
+fn private_creator_preserves_long_path_support() {
+    let root = tempfile::tempdir().unwrap();
+    let mut parent = root.path().to_path_buf();
+    for _ in 0..4 {
+        parent.push("x".repeat(70));
+        std::fs::create_dir(&parent).unwrap();
+    }
+    let ordinary = parent.join("ordinary.tmp");
+    File::create(&ordinary).unwrap();
+    assert!(ordinary.as_os_str().len() > 260);
+
+    let private = parent.join("private.tmp");
+    let file = create_private_file(&private, false).unwrap();
+    assert!(exact_private_acl(&file).unwrap());
+    drop(file);
+    assert!(is_private_own(&File::open(&private).unwrap()).unwrap());
+}
+
+#[test]
+fn verbatim_path_keeps_unc_and_existing_verbatim_paths() {
+    let unc = Path::new(r"\\server\share\folder\secret.tmp");
+    assert_eq!(
+        verbatim_path(unc).unwrap(),
+        Path::new(r"\\?\UNC\server\share\folder\secret.tmp")
+    );
+    let already = Path::new(r"\\?\C:\folder\secret.tmp");
+    assert_eq!(verbatim_path(already).unwrap(), already);
+}

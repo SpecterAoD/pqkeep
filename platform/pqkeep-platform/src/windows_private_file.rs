@@ -1,11 +1,11 @@
 //! DE: Geheime Windows-Ausgaben entstehen mit eigener geschützter ACL (#412).
 //! EN: Windows secret outputs are created with their own protected ACL (#412).
 
-use std::ffi::OsStr;
+use std::ffi::{OsStr, OsString};
 use std::fs::File;
 use std::io;
 use std::os::windows::io::{AsRawHandle, FromRawHandle};
-use std::path::Path;
+use std::path::{Component, Path, PathBuf, Prefix};
 
 use windows_sys::Win32::Foundation::{GENERIC_WRITE, INVALID_HANDLE_VALUE, LocalFree};
 use windows_sys::Win32::Globalization::{CSTR_EQUAL, CompareStringOrdinal};
@@ -85,6 +85,7 @@ fn create_unchecked(path: &Path) -> io::Result<File> {
         lpSecurityDescriptor: descriptor.0,
         bInheritHandle: 0,
     };
+    let path = verbatim_path(path)?;
     let name = wide(path.as_os_str());
     // SAFETY: NUL-terminated path and valid attributes are retained until CreateFileW returns.
     let handle = unsafe {
@@ -103,6 +104,36 @@ fn create_unchecked(path: &Path) -> io::Result<File> {
     }
     // SAFETY: CreateFileW returned a new, valid owned handle, transferred exactly once to File.
     Ok(unsafe { File::from_raw_handle(handle) })
+}
+
+// DE: CreateFileW benötigt ohne Prozessrichtlinie für lange Pfade einen Verbatim-Präfix.
+// EN: CreateFileW needs a verbatim prefix for long paths without process policy opt-in.
+fn verbatim_path(path: &Path) -> io::Result<PathBuf> {
+    let absolute = std::path::absolute(path)?;
+    let prefix = match absolute.components().next() {
+        Some(Component::Prefix(prefix)) => prefix.kind(),
+        _ => return Err(io::ErrorKind::InvalidInput.into()),
+    };
+    match prefix {
+        Prefix::Disk(_) => {
+            let mut name = OsString::from(r"\\?\");
+            name.push(absolute.as_os_str());
+            Ok(name.into())
+        }
+        Prefix::UNC(server, share) => {
+            let mut name = OsString::from(r"\\?\UNC\");
+            name.push(server);
+            name.push(r"\");
+            name.push(share);
+            for component in absolute.components().skip(2) {
+                name.push(r"\");
+                name.push(component.as_os_str());
+            }
+            Ok(name.into())
+        }
+        Prefix::Verbatim(_) | Prefix::VerbatimDisk(_) | Prefix::VerbatimUNC(_, _) => Ok(absolute),
+        Prefix::DeviceNS(_) => Err(io::ErrorKind::InvalidInput.into()),
+    }
 }
 
 /// DE: Vergleicht die tatsächliche DACL mit der von Windows normalisierten Soll-DACL.
