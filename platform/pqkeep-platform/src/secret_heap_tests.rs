@@ -179,3 +179,17 @@ fn growing_a_region_block_inside_outside_is_refused_and_works_afterwards() {
     .expect("scope (RLIMIT_MEMLOCK?)");
     assert!(grown);
 }
+
+// DE: Gleichzeitig gehaltene Heap-Bereiche dürfen sich das Sperrkontingent nicht wegnehmen (#456).
+// EN: Heap regions held at the same time must not take the lock quota from each other (#456).
+#[test]
+fn concurrent_scopes_hold_their_locked_regions_at_the_same_time() {
+    let overlap = crate::overlap_tests::Overlap::default();
+    let errors = overlap.run(|o| scope(128, || o.hold()).map_err(|e| e.to_string()));
+    assert!(
+        errors.is_empty(),
+        "{} of {} concurrent scopes failed: {errors:?}",
+        errors.len(),
+        crate::overlap_tests::THREADS
+    );
+}
