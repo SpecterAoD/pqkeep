@@ -2675,8 +2675,8 @@
         "en": "The races from #338 are fixed and backed by tests. #412 creates Windows secret files with their own private ACL; on NTFS a second standard account could read or write-open an ordinary control file but not the secret file. Long paths, refusal and opt-in on a real FAT32 SD card passed native red-green checks. Full CI and external review of this integrated head are pending; exFAT, CIFS and ntfs3 have not been tested natively. Automatic retry for multi-output and rekey invocations is intentionally excluded for safety. Processes under the own account and root/administrator are outside the threat model."
       },
       "next_evidence": {
-        "de": "#412 umsetzen (private Zugriffsliste, Warnung und Bestätigung bei Datenträgern ohne Rechte); weitere Dateisysteme nativ prüfen.",
-        "en": "Implement #412 (private access list, warning and confirmation for media without permissions); check further filesystems natively."
+        "de": "Finale CI und externes Review für #412 abschließen; exFAT, CIFS und ntfs3 bei verfügbarer Hardware nativ prüfen.",
+        "en": "Complete final CI and external review for #412; check exFAT, CIFS and ntfs3 natively when hardware is available."
       },
       "retired": false,
       "replacement": null
