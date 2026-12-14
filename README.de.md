@@ -106,7 +106,8 @@ sammeln, später entschlüsseln“).
 
 ### Befehlsübersicht
 
-Linux-Builds brauchen glibc ≥ 2.35 (z. B. Ubuntu 22.04+, Debian 12+, Linux Mint 21+); Releases
+Linux braucht Kernel ≥ 6.12 (volle Landlock-Sandbox; ältere Kernel verarbeiten keine Geheimnisse) und glibc ≥ 2.35,
+z. B. Debian 13+, oder Ubuntu 24.04 / Linux Mint 22 mit HWE-Kernel (`linux-generic-hwe-24.04`); Releases
 enthalten Linux-Archive für x86_64 und ARM64, Debian-Pakete (amd64, arm64) und ein
 Windows-Archiv. Bau aus dem Quelltext (Rust ≥ 1.88): `cargo build --release --locked` (Programm:
 `target/release/pqkeep`).

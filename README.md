@@ -101,7 +101,8 @@ today's common public-key encryption ("harvest now, decrypt later").
 
 ### Command overview
 
-Linux builds need glibc ≥ 2.35 (e.g. Ubuntu 22.04+, Debian 12+, Linux Mint 21+); releases provide
+Linux needs kernel ≥ 6.12 (full Landlock sandbox; older kernels refuse to process secrets) and glibc ≥ 2.35,
+e.g. Debian 13+, or Ubuntu 24.04 / Linux Mint 22 with the HWE kernel (`linux-generic-hwe-24.04`); releases provide
 Linux x86_64 and ARM64 archives, Debian packages (amd64, arm64) and a Windows archive. Build from
 source (Rust ≥ 1.88): `cargo build --release --locked` (binary: `target/release/pqkeep`).
 
