@@ -104,7 +104,10 @@ these examples do not install a service.
 **Unattended options:** `--batch` never prompts (missing input → exit code 2); a secret target
 without effective private permissions is refused with exit code 8 unless the operator explicitly
 passes `--allow-unprotected-target`. That permits every local account and anyone holding the medium
-to read the output; use a private directory or `umask=077` instead where possible. `--passphrase-file <path>`
+to read the output; use a private directory or `umask=077` instead where possible. For an
+interactive single-target `generate` or `decrypt`, the CLI checks the target before asking for
+the passphrase or factor file, so accepting the warning does not repeat those prompts. The actual
+write checks protection again and aborts if it has changed. `--passphrase-file <path>`
 reads one line from a regular, non-link file ≤ 4 KiB, on Linux readable by the owner only (`chmod 600`/`400`)
 and owned by the calling user or root (systemd credentials); `--passphrase-stdin` reads one line (not
 together with `--passphrase-file`); `encrypt --sign-with … --sign-passphrase-file <path>` reads the signing

@@ -99,6 +99,11 @@ PQKeep selbst läuft unter Linux zusätzlich in seiner Sandbox (Landlock, seccom
 | `--passphrase-stdin` | eine Zeile von stdin (nicht zusammen mit `--passphrase-file`) |
 | `--sign-passphrase-file <pfad>` | nur mit `encrypt --sign-with`: Passphrase des Signaturschlüssels (Absender-Signatur, #44/#286), gleiche Regeln wie `--passphrase-file`; nötig, wenn die Datei selbst eine Passphrase bekommt |
 
+Bei interaktivem `generate` oder `decrypt` mit einem Ziel prüft die CLI das Ziel vor der
+Passphrase- und Faktordatei-Abfrage. Nach Bestätigung der Warnung werden diese Eingaben nicht
+erneut verlangt. Die tatsächliche Ausgabe prüft den Schutz nochmals und bricht ab, falls er sich
+inzwischen geändert hat.
+
 - **Keine Umgebungsvariablen** für Passphrasen: sie sind über `/proc`, Absturzberichte und Kindprozesse
   sichtbar. Unter Windows prüft PQKeep die Rechte der Passphrase-Datei nicht (keine ACL-Prüfung ohne
   `unsafe`) – dort selbst für passende Rechte sorgen.
