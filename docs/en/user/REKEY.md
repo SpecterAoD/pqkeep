@@ -75,8 +75,9 @@ copies, then use its old passphrase and (for v2) factor. A retry does not overwr
 backup; choose another new backup path after checking the state. There is no automatic restore.
 
 New outputs and backups require filesystem hard-link support; otherwise rekey fails closed.
-Linux uses private new files (0600) and final no-follow/nonblocking reads. Windows inherits
-directory ACLs; use a private user directory. Native sharing-lock tests cover read/replace
+Linux uses private new files (0600) and final no-follow/nonblocking reads. Windows creates
+new key files and backups with their own private ACL (owner and SYSTEM only), independent of the
+directory (#412). Native sharing-lock tests cover read/replace
 denial, not antivirus behavior, hostile reparse races or an additional ACL policy. Final-link
 checks do not protect against hostile parent-directory writers.
 

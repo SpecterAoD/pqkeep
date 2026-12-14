@@ -144,6 +144,10 @@ arguments – only a hidden prompt, `--passphrase-stdin` or `--passphrase-file` 
   commits, CI on Linux and Windows, hardened workflows, OpenSSF Scorecard and
   [OpenSSF Best Practices badge](https://www.bestpractices.dev/projects/16717) (passing)
   ([`docs/en/security/CI_SECURITY.md`](docs/en/security/CI_SECURITY.md)).
+- Secret outputs (decrypted files, key and factor files) are private: Linux `0600`/`0700`, Windows
+  owner and SYSTEM only; they do not inherit permissions from the target directory. Targets without
+  effective permissions (e.g. FAT) are refused with exit code 8 unless you explicitly confirm or pass
+  `--allow-unprotected-target` ([`docs/en/security/FILE_IO_RACES.md`](docs/en/security/FILE_IO_RACES.md)).
 - Threat model: [`docs/en/reference/THREAT_MODEL.md`](docs/en/reference/THREAT_MODEL.md) · Sandbox:
   [`docs/en/user/SANDBOX.md`](docs/en/user/SANDBOX.md) · Report a vulnerability: [`SECURITY.md`](SECURITY.md)
 

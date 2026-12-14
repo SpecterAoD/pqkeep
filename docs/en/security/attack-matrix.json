@@ -2577,6 +2577,12 @@
           "symbol": "unprotected_existing_archive_directory_is_rejected_before_use",
           "kind": "rust-unit",
           "stage": "existing"
+        },
+        {
+          "path": "platform/pqkeep-platform/src/windows_private_file_tests.rs",
+          "symbol": "opt_in_covers_only_file_systems_without_acls",
+          "kind": "rust-unit",
+          "stage": "existing"
         }
       ],
       "ci_refs": [
@@ -2668,15 +2674,20 @@
           "type": "negative-control",
           "ref": "src/files/output_412_tests.rs::unprotected_existing_archive_directory_is_rejected_before_use",
           "run": "#412 native Windows x64: the old recursive directory creator accepted an inherited, unprotected child; the private-directory creator rejects it before creating a descendant and cleans up its own scratch root"
+        },
+        {
+          "type": "negative-control",
+          "ref": "platform/pqkeep-platform/src/windows_private_file_tests.rs::opt_in_covers_only_file_systems_without_acls",
+          "run": "#412 native Windows x64: failed on 1b9d8da (opt-in accepted a mismatching ACL and suggested the opt-in), passes after eb56c2c"
         }
       ],
       "gap": {
-        "de": "Die Rennen aus #338 sind behoben und per Test belegt. #412 legt geheime Windows-Dateien mit eigener privater ACL an; ein zweites Standardkonto konnte auf NTFS die normale Kontroll-Datei, aber nicht die geheime Datei lesen oder zum Schreiben öffnen. Langpfade sowie Ablehnung und Opt-in auf echter FAT32-SD-Karte wurden nativ rot-grün geprüft. Die vollständige CI und das externe Review dieses integrierten Heads stehen aus; exFAT, CIFS und ntfs3 sind nicht nativ geprüft. Automatische Wiederholung für Mehrfachausgaben/Rekey ist aus Sicherheitsgründen nicht vorgesehen. Prozesse unter dem eigenen Konto und root/Administrator liegen außerhalb des Bedrohungsmodells.",
-        "en": "The races from #338 are fixed and backed by tests. #412 creates Windows secret files with their own private ACL; on NTFS a second standard account could read or write-open an ordinary control file but not the secret file. Long paths, refusal and opt-in on a real FAT32 SD card passed native red-green checks. Full CI and external review of this integrated head are pending; exFAT, CIFS and ntfs3 have not been tested natively. Automatic retry for multi-output and rekey invocations is intentionally excluded for safety. Processes under the own account and root/administrator are outside the threat model."
+        "de": "Die Rennen aus #338 sind behoben und per Test belegt. #412 legt geheime Windows-Dateien mit eigener privater ACL an; ein zweites Standardkonto konnte auf NTFS die normale Kontroll-Datei, aber nicht die geheime Datei lesen oder zum Schreiben öffnen. Langpfade sowie Ablehnung und Opt-in auf echter FAT32-SD-Karte wurden nativ rot-grün geprüft. Die Freigabe gilt nur für Datenträger ohne ACLs; eine abweichende NTFS-ACL wird immer abgelehnt. exFAT, CIFS und ntfs3 sind nicht nativ geprüft. Automatische Wiederholung für Mehrfachausgaben/Rekey ist aus Sicherheitsgründen nicht vorgesehen. Prozesse unter dem eigenen Konto und root/Administrator liegen außerhalb des Bedrohungsmodells.",
+        "en": "The races from #338 are fixed and backed by tests. #412 creates Windows secret files with their own private ACL; on NTFS a second standard account could read or write-open an ordinary control file but not the secret file. Long paths, refusal and opt-in on a real FAT32 SD card passed native red-green checks. The opt-in applies only to volumes without ACLs; a mismatching NTFS ACL is always refused. exFAT, CIFS and ntfs3 have not been tested natively. Automatic retry for multi-output and rekey invocations is intentionally excluded for safety. Processes under the own account and root/administrator are outside the threat model."
       },
       "next_evidence": {
-        "de": "Finale CI und externes Review für #412 abschließen; exFAT, CIFS und ntfs3 bei verfügbarer Hardware nativ prüfen.",
-        "en": "Complete final CI and external review for #412; check exFAT, CIFS and ntfs3 natively when hardware is available."
+        "de": "exFAT, CIFS/SMB und ntfs3 bei verfügbarer Hardware nativ prüfen (Folge-Issue zu #412).",
+        "en": "Check exFAT, CIFS/SMB and ntfs3 natively when hardware is available (follow-up issue to #412)."
       },
       "retired": false,
       "replacement": null
