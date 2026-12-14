@@ -15,7 +15,9 @@
   Bytes, die zusätzlich zur Passphrase nötig sind. Getrennt von Schlüsseldatei und Passphrase
   aufbewahren (z. B. USB-Stick) und an einem zweiten Ort sichern. Geht sie verloren, lässt sich
   **nichts** mehr öffnen, was damit geschützt wurde – auch nicht mit der richtigen Passphrase.
-  Sie muss Ihnen gehören und darf nur für Sie lesbar sein (Linux: `chmod 600`); pqkeep
+  Sie muss Ihnen gehören und darf nur für Sie lesbar sein (Linux: `chmod 600`). Auf Datenträgern
+  ohne wirksame Rechte (z. B. FAT-USB-Stick mit `fmask=022`) brauchen Anlegen und Verwenden jedes Mal
+  `--allow-unprotected-target`; besser mit `umask=077` einhängen. pqkeep
   überschreibt sie nie und zeigt ihren Inhalt nie an. Wer sie kopieren kann, besitzt den Faktor –
   sie schützt vor einer erratenen oder abgegriffenen Passphrase, nicht vor Schadsoftware auf dem
   eigenen Rechner. Dateien und Schlüssel mit Faktordatei (Format v2) können ältere

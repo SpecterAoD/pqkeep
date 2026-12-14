@@ -68,7 +68,9 @@ Batch und JSON erfordern `--allow-unprotected-target`. Automatisch wiederholt we
 mit einer einzelnen geheimen Ausgabe; bei mehreren Ausgaben oder Rekey ist die Option nötig, damit
 ein bereits veröffentlichtes Ergebnis oder Backup nicht erneut verarbeitet wird. Auch Windows-
 Zwischenordner für geheime Archive prüfen den Datenträger vor dem Schreiben von Einträgen.
-Ein Betriebssystemfehler bei der Prüfung wird durch die Freigabe niemals übergangen.
+Das Lesen einer Faktordatei mit offenen Rechten folgt derselben Regel: abgelehnt, außer die Freigabe
+ist gesetzt; Eigentümer muss weiterhin das aufrufende Konto oder root sein. Ein Betriebssystemfehler
+bei der Prüfung wird durch die Freigabe niemals übergangen.
 
 ## Quellen
 

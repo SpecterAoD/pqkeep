@@ -2583,6 +2583,12 @@
           "symbol": "opt_in_covers_only_file_systems_without_acls",
           "kind": "rust-unit",
           "stage": "existing"
+        },
+        {
+          "path": "src/crypto/factor_412_tests.rs",
+          "symbol": "factor_with_open_permissions_is_readable_only_with_explicit_opt_in",
+          "kind": "rust-unit",
+          "stage": "existing"
         }
       ],
       "ci_refs": [
@@ -2679,6 +2685,11 @@
           "type": "negative-control",
           "ref": "platform/pqkeep-platform/src/windows_private_file_tests.rs::opt_in_covers_only_file_systems_without_acls",
           "run": "#412 native Windows x64: failed on 1b9d8da (opt-in accepted a mismatching ACL and suggested the opt-in), passes after eb56c2c"
+        },
+        {
+          "type": "negative-control",
+          "ref": "src/crypto/factor_412_tests.rs::factor_with_open_permissions_is_readable_only_with_explicit_opt_in",
+          "run": "#412 Linux x86_64: failed on 81b4c45 (consented factor on open medium unusable, Codex finding on PR #458), passes after the fix; hand mutation without the opt-in check detected"
         }
       ],
       "gap": {

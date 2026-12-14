@@ -62,7 +62,8 @@ code 8; an interactive terminal or context menu asks with No preselected, while 
 require `--allow-unprotected-target`. Automatic retry is limited to commands with a single secret
 output; multi-output and rekey invocations require the explicit option to avoid repeating an
 operation after an earlier output or backup was published. Windows secret directory staging also
-checks the volume before writing archive members. An OS query error is never overridden by opt-in.
+checks the volume before writing archive members. Reading a factor file with open permissions follows the same rule: refused unless the opt-in is set;
+its owner must still be the calling user or root. An OS query error is never overridden by opt-in.
 
 ## Sources
 
