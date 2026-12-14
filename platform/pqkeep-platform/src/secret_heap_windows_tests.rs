@@ -12,6 +12,7 @@ fn failed_heap_release_aborts() {
         let arena = Arena {
             base: std::ptr::without_provenance_mut(1),
             len: 4096,
+            _quota: crate::lock_quota::reserve(4096).unwrap(),
         };
         drop(arena);
         return;

@@ -70,7 +70,9 @@ temporäre Stack-/Compilerkopien bleiben offen, siehe [Teilplan](../../en/securi
   Start wirksam gemacht); bei tar.gz einmal von
   Hand (`docs/de/user/INSTALL.md`, Abschnitt „Gesperrter Speicher“). Ohne sie: klare Meldung mit Limit und
   Abhilfe, sicherer Abbruch. Windows fordert nur Working-Set-
-  Kapazität im eigenen Prozess an; Verweigerung führt ebenfalls zum Fehler.
+  Kapazität im eigenen Prozess an; Verweigerung führt ebenfalls zum Fehler. Seitensperren, Geheimstack und
+  Heap-Bereich teilen sich ein prozessweites Kontingentbuch (`pqkeep_platform::lock_quota`), damit gleichzeitige
+  Sperren sich das Kontingent nicht wegnehmen (#456, Tests `concurrent_*_at_the_same_time`, `lock_quota::tests`).
 - Der **Arbeitsspeicher von Argon2id** (256 MiB – 1 GiB) liegt nun in typisiertem gesperrtem
   Secret-Speicher des Aufrufers und wird vor dem Entsperren vollständig gelöscht.
 - Interne Puffer der Krypto-Crates (z. B. expandierte ML-KEM/ML-DSA-Schlüssel, AES-Schlüsselplan)

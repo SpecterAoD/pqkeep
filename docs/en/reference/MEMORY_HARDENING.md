@@ -26,7 +26,9 @@ System/compiler limits are distinct from the enforced lock policy. See [LOCKED_S
    startup), tar.gz users set it once by hand
    (`docs/en/user/INSTALL.md`, "Locked memory"); without it a clear message names limit and remedy and the
    operation fails safely. Windows requests current-process working-set
-   capacity and fails if denied. Temporary provider stack/register copies remain outside this guarantee;
+   capacity and fails if denied; page locks, secret stack and heap region share one process-wide quota ledger
+   (`pqkeep_platform::lock_quota`), so concurrent locks do not take the quota from each other (#456, tests
+   `concurrent_*_at_the_same_time`, `lock_quota::tests`). Temporary provider stack/register copies remain outside this guarantee;
    open upstream-copy findings are not approved unlocked fallbacks. Hibernation can persist locked RAM. Recommendation: encrypted swap/page file,
    avoid hibernation or use full-disk encryption.
 2. **Core dumps:** CLI startup, including `serve`, attempts `RLIMIT_CORE` = 0 and

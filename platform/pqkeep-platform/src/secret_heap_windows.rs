@@ -1,8 +1,8 @@
-//! DE: Windows: `VirtualAlloc`-Bereich mit `VirtualLock` (Arbeitssatz vorher angehoben).
-//! EN: Windows: `VirtualAlloc` region with `VirtualLock` (working set raised beforehand).
+//! DE: Windows: `VirtualAlloc`-Bereich mit `VirtualLock` (Sperrkontingent vorher reserviert, #456).
+//! EN: Windows: `VirtualAlloc` region with `VirtualLock` (lock quota reserved beforehand, #456).
 
 use super::SecretHeapError;
-use crate::secret_stack::raise_working_set;
+use crate::lock_quota::{Quota, reserve};
 use core::ffi::c_void;
 use std::io;
 use windows_sys::Win32::Storage::FileSystem::WriteFile;
@@ -33,12 +33,14 @@ pub(super) fn page_size() -> Result<usize, SecretHeapError> {
 pub(super) struct Arena {
     base: *mut u8,
     len: usize,
+    // DE: Wird nach `Drop::drop` (Entsperren) freigegeben (#456). EN: Released after `Drop::drop` (unlock) (#456).
+    _quota: Quota,
 }
 
 impl Arena {
     /// DE: `len` ist ein Vielfaches der Seitengröße. EN: `len` is a multiple of the page size.
     pub(super) fn new(len: usize) -> Result<Self, SecretHeapError> {
-        raise_working_set(len).map_err(SecretHeapError::Lock)?;
+        let quota = reserve(len).map_err(SecretHeapError::Lock)?;
         // SAFETY: Neue, private Abbildung ohne feste Adresse; das Ergebnis wird auf null geprüft.
         let base = unsafe {
             VirtualAlloc(
@@ -60,6 +62,7 @@ impl Arena {
         Ok(Self {
             base: base.cast(),
             len,
+            _quota: quota,
         })
     }
 

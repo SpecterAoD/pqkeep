@@ -118,6 +118,27 @@ fn acquire_page(reg: &mut Registry, page: usize, size: usize) -> bool {
     }
 }
 
+/// DE: Sperrkapazität für `bytes` vorbereiten. Windows: über das prozessweite Kontingentbuch der Plattform, damit
+/// Seitensperren, Geheimstack und Heap-Bereich sich das Kontingent nicht gegenseitig wegnehmen (#456).
+/// EN: Prepare lock capacity for `bytes`. Windows: via the platform's process-wide quota ledger so that page locks,
+/// secret stack and heap region do not take the quota from each other (#456).
+fn prepare_capacity(bytes: usize) -> bool {
+    #[cfg(windows)]
+    {
+        bytes
+            .checked_add(CAPACITY_MARGIN)
+            .is_some_and(|need| pqkeep_platform::lock_quota::require(need).is_ok())
+    }
+    #[cfg(not(windows))]
+    {
+        region::prepare_lock_capacity(bytes).is_ok()
+    }
+}
+
+/// DE: Reserve wie bisher in `region` (16 MiB) für nicht gesperrte Seiten. EN: Margin as before in `region` (16 MiB).
+#[cfg(windows)]
+const CAPACITY_MARGIN: usize = 16 * 1024 * 1024;
+
 fn lock_capacity(pages: usize, span: &Range<usize>) -> Option<usize> {
     pages
         .checked_mul(region::page::size())?
@@ -156,7 +177,7 @@ impl LockedRange {
         let size = region::page::size();
         let mut reg = registry();
         let total = lock_capacity(reg.len(), &span);
-        if total.is_none_or(|n| region::prepare_lock_capacity(n).is_err()) {
+        if total.is_none_or(|n| !prepare_capacity(n)) {
             FAILED.fetch_add(1, Ordering::Relaxed);
             return false;
         }
