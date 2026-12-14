@@ -133,7 +133,11 @@ pub fn probe_secret_file(target: &Path) -> Result<()> {
 /// DE/EN: Fehler beim Anlegen oder Prüfen des leeren Probeordners / probe creation or check error.
 pub fn probe_secret_dir(target: &Path) -> Result<()> {
     let probe = crate::fsutil::temp_path(&target.with_file_name(".pqkeep-probe"))?;
-    drop(output::TempOutput::dir(&probe)?);
+    let output = output::TempOutput::dir(&probe)?;
+    // DE: Auch Dateien im Ordner müssen private Rechte bekommen (FAT: fmask und dmask getrennt).
+    // EN: Child files must be private too (FAT has independent fmask and dmask).
+    probe_secret_file(&output.path().join("child"))?;
+    drop(output);
     Ok(())
 }
 

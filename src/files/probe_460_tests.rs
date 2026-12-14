@@ -43,3 +43,13 @@ fn fat_directory_probe_reports_consent_error_and_cleans_up() {
     assert!(!target.exists());
     assert_eq!(std::fs::read_dir(root.path()).unwrap().count(), 0);
 }
+
+#[test]
+fn private_fat_directory_with_readable_child_files_requires_consent() {
+    let root = tempfile::tempdir().unwrap();
+    let _fat = fat_masks(0o022, 0o077);
+    let target = root.path().join("secret-dir");
+    assert!(is_unprotected(&probe_secret_dir(&target).unwrap_err()));
+    assert!(!target.exists());
+    assert_eq!(std::fs::read_dir(root.path()).unwrap().count(), 0);
+}

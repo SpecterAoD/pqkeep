@@ -271,3 +271,22 @@ fn v2_directory_header_selects_preflight_without_unlocking() {
     assert!(matches!(preflight(&args, Lang::En), Some(Ok(()))));
     assert!(!target.exists());
 }
+
+#[test]
+fn generate_and_factor_preflight_leave_no_files() {
+    let root = tempfile::tempdir().unwrap();
+    for (command, extra) in [
+        ("generate", &["--name", "synthetic"][..]),
+        ("factor", &[][..]),
+    ] {
+        let target = root.path().join(format!("{command}.bin"));
+        let mut args = vec!["pqkeep", command, "--out", target.to_str().unwrap()];
+        args.extend_from_slice(extra);
+        let matches = crate::cli::args::build(Lang::En)
+            .try_get_matches_from(args)
+            .unwrap();
+        assert!(matches!(preflight(&matches, Lang::En), Some(Ok(()))));
+        assert!(!target.exists());
+    }
+    assert_eq!(std::fs::read_dir(root.path()).unwrap().count(), 0);
+}
