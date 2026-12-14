@@ -216,3 +216,7 @@ fn permissions_ok(_meta: &Metadata) -> bool {
 #[cfg(test)]
 #[path = "factor_cleanup_owner_tests.rs"]
 mod cleanup_owner_tests;
+
+#[cfg(all(test, target_os = "linux"))]
+#[path = "factor_412_tests.rs"]
+mod factor_412_tests;
