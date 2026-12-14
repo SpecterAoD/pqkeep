@@ -252,6 +252,7 @@ fn execute(argv: &[String], lang: Lang, report: HardeningReport) -> CliResult {
         matches.get_flag("allow-unprotected-target"),
         can_prompt,
         lang,
+        &matches,
         || dispatch(t, lang, &matches, sandboxed, verbose),
     )
 }
