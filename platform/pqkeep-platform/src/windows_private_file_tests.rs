@@ -62,8 +62,9 @@ fn verbatim_path_keeps_unc_and_existing_verbatim_paths() {
 // is always refused and does not point to the opt-in.
 #[test]
 fn opt_in_covers_only_file_systems_without_acls() {
-    let unprotected =
-        |error: &io::Error| error.get_ref().is_some_and(|c| c.is::<UnprotectedTarget>());
+    fn unprotected(error: &io::Error) -> bool {
+        matches!(error.get_ref(), Some(cause) if cause.is::<UnprotectedTarget>())
+    }
     assert!(decide(&Protection::Private, false).is_ok());
     assert!(decide(&Protection::NoAcls, true).is_ok());
     assert!(unprotected(
