@@ -6,7 +6,7 @@ use dialoguer::Confirm;
 use dialoguer::theme::ColorfulTheme;
 use pqkeep::files;
 use pqkeep::security::Lang;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use super::io::{CliResult, code};
 
@@ -78,13 +78,82 @@ fn run_with_prompt(
     first
 }
 
+fn run_with_preflight(
+    explicit: bool,
+    can_prompt: bool,
+    preflight: impl FnOnce() -> Option<CliResult>,
+    mut action: impl FnMut() -> CliResult,
+    prompt: impl FnOnce() -> bool,
+) -> CliResult {
+    if !explicit && can_prompt {
+        match preflight() {
+            // DE: Nach einer Probe nie neu starten: ein späterer Schutzwechsel muss abbrechen.
+            // EN: Never restart after a probe: a later protection change must abort.
+            Some(Ok(())) => return call(&mut action, false),
+            Some(Err(failure)) if failure.code == code::UNPROTECTED_TARGET => {
+                return if prompt() {
+                    call(&mut action, true)
+                } else {
+                    Err(failure)
+                };
+            }
+            Some(Err(failure)) => return Err(failure),
+            None => {}
+        }
+    }
+    run_with_prompt(explicit, can_prompt, action, prompt)
+}
+
+fn content(source: &Path) -> Option<files::Content> {
+    match files::inspect(source) {
+        Ok(header) => Some(header.content),
+        Err(pqkeep::Error::Unsupported) => files::inspect_v2(source).ok().map(|h| h.content),
+        Err(_) => None,
+    }
+}
+
+fn preflight(matches: &ArgMatches, lang: Lang) -> Option<CliResult> {
+    let (name, m) = matches.subcommand()?;
+    let target = match name {
+        "generate" | "factor" => m.get_one::<PathBuf>("out")?.clone(),
+        "decrypt" if retry_safe(matches) => {
+            let source = super::files_cmd::source(m);
+            if super::privacy::restore(m, &source) {
+                source
+            } else {
+                m.get_one::<PathBuf>("out").cloned().or_else(|| {
+                    super::files_cmd::default_for(m, super::files_cmd::default_decrypted(&source))
+                })?
+            }
+        }
+        _ => return None,
+    };
+    let probe = if name == "decrypt" {
+        if content(&super::files_cmd::source(m))? == files::Content::Directory {
+            files::probe_secret_dir(&target)
+        } else {
+            files::probe_secret_file(&target)
+        }
+    } else {
+        files::probe_secret_file(&target)
+    };
+    Some(probe.map_err(|e| super::io::Failure::from_error(&e, lang)))
+}
+
 pub(super) fn run(
     explicit: bool,
     can_prompt: bool,
     lang: Lang,
+    matches: &ArgMatches,
     action: impl FnMut() -> CliResult,
 ) -> CliResult {
-    run_with_prompt(explicit, can_prompt, action, || confirm(lang))
+    run_with_preflight(
+        explicit,
+        can_prompt,
+        || preflight(matches, lang),
+        action,
+        || confirm(lang),
+    )
 }
 
 #[cfg(test)]

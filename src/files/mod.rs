@@ -37,6 +37,9 @@ mod output_entries;
 mod output_guard;
 pub mod paths;
 #[cfg(all(test, target_os = "linux"))]
+#[path = "probe_460_tests.rs"]
+mod probe_460_tests;
+#[cfg(all(test, target_os = "linux"))]
 #[path = "race_338_fallback_tests.rs"]
 mod race_338_fallback_tests;
 #[cfg(all(test, target_os = "linux"))]
@@ -105,6 +108,34 @@ use crate::security::{Passphrase, StrongPassphrase};
 
 /// DE: Empfohlene Dateiendung. EN: Recommended file extension.
 pub const EXTENSION: &str = "pqkf";
+
+/// DE: Prüft ein geheimes Dateiziel vor der Eingabe, ohne Daten zu schreiben oder zu veröffentlichen.
+/// Die echte Ausgabe prüft den Schutz später erneut; ein Wechsel dazwischen bleibt ein Fehler.
+/// EN: Probes a secret file target before input without writing or publishing data. The real
+/// output checks protection again, so a change between both checks remains an error.
+///
+/// # Errors
+/// DE/EN: Fehler beim Anlegen oder Prüfen des leeren Probeobjekts / probe creation or check error.
+pub fn probe_secret_file(target: &Path) -> Result<()> {
+    // DE: Kurzer Basisname hält auch lange Windows-Zielnamen unter der Komponentengrenze.
+    // EN: A short base keeps long Windows target names below the component limit.
+    let probe = crate::fsutil::temp_path(&target.with_file_name(".pqkeep-probe"))?;
+    let (output, file) = output::TempOutput::secret_file(&probe)?;
+    drop(file);
+    drop(output);
+    Ok(())
+}
+
+/// DE: Entsprechende Vorprüfung für ein geheimes Ordnerziel.
+/// EN: Equivalent preflight for a secret directory target.
+///
+/// # Errors
+/// DE/EN: Fehler beim Anlegen oder Prüfen des leeren Probeordners / probe creation or check error.
+pub fn probe_secret_dir(target: &Path) -> Result<()> {
+    let probe = crate::fsutil::temp_path(&target.with_file_name(".pqkeep-probe"))?;
+    drop(output::TempOutput::dir(&probe)?);
+    Ok(())
+}
 
 /// DE: Zusätzliche Optionen beim Verschlüsseln (Format v4, `docs/en/reference/V4_DRAFT.md`); Standard = keine,
 /// dann bleiben v1–v3 Byte für Byte gleich. Vorläufig bis #98.
