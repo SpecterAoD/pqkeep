@@ -9,7 +9,7 @@
 use std::path::{Path, PathBuf};
 
 use super::context::utf8;
-use super::context_child::Outcome;
+use super::context_child::{ConsentScope, Outcome, set_unprotected_target};
 use super::context_dialog::{Ui, cancelled};
 use super::context_many::{all_pqkf, container_default, container_target, selection_dir};
 use super::factor_cmd::FLAG;
@@ -41,9 +41,20 @@ fn summary(out: &str, done: &[String]) -> String {
     text
 }
 
+fn confirm_unprotected(ui: &Ui<'_>, msg: String, allowed: &mut bool) -> Option<CliResult> {
+    let warning = super::unprotected_target::warning(ui.lang);
+    if ui.dlg.question_no(warning) {
+        set_unprotected_target(true);
+        *allowed = true;
+        None
+    } else {
+        Some(Err(Failure::new(code::UNPROTECTED_TARGET, msg)))
+    }
+}
+
 /// DE: Ergebnis anzeigen; `Some(..)` = fertig, `None` = erneut versuchen.
 /// EN: Show the result; `Some(..)` = finished, `None` = try again.
-fn show(ui: &Ui<'_>, m: &ManyTexts, outcome: Outcome) -> Option<CliResult> {
+fn show(ui: &Ui<'_>, m: &ManyTexts, outcome: Outcome, allowed: &mut bool) -> Option<CliResult> {
     let d = ui.d;
     match outcome {
         Outcome::Done {
@@ -81,6 +92,9 @@ fn show(ui: &Ui<'_>, m: &ManyTexts, outcome: Outcome) -> Option<CliResult> {
             out,
             done,
         } => {
+            if c == code::UNPROTECTED_TARGET && done.is_empty() && !*allowed {
+                return confirm_unprotected(ui, msg, allowed);
+            }
             let text = format!("{}\n\n{msg}\n\n{}", d.failed, summary(&out, &done));
             ui.dlg.error(&text);
             // DE: WEAK/USAGE entstehen vor der ersten Datei – Wiederholen erzeugt keine Doppel.
@@ -92,8 +106,10 @@ fn show(ui: &Ui<'_>, m: &ManyTexts, outcome: Outcome) -> Option<CliResult> {
 }
 
 fn repeat(ui: &Ui<'_>, m: &ManyTexts, mut step: impl FnMut() -> CliResult<Outcome>) -> CliResult {
+    let _consent = ConsentScope::new();
+    let mut allowed = false;
     for _ in 0..ATTEMPTS {
-        if let Some(result) = show(ui, m, step()?) {
+        if let Some(result) = show(ui, m, step()?, &mut allowed) {
             return result;
         }
     }

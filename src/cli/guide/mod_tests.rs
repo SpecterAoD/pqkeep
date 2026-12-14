@@ -1,7 +1,7 @@
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use super::signing::sign_args;
-use super::{command_line, quote, wanted};
+use super::{child_args, command_line, consent_of, quote, wanted};
 use crate::cli::args::build;
 use pqkeep::security::Lang;
 
@@ -58,5 +58,34 @@ fn never_wanted_without_a_terminal() {
         let m = build(Lang::En).try_get_matches_from(argv).unwrap();
         let (name, sub) = m.subcommand().unwrap();
         assert!(!wanted(name, sub), "{argv:?}");
+    }
+}
+
+/// DE: #412: Die ausdrückliche Freigabe erreicht die Kindbefehle des geführten Ablaufs, vor dem Befehl
+/// (Codex-Fund zu PR #458); ohne Freigabe wird nichts ergänzt.
+/// EN: #412: The explicit opt-in reaches guided-flow child commands, before the command (Codex finding on
+/// PR #458); without it nothing is added.
+#[test]
+fn guided_child_commands_receive_the_explicit_opt_in() {
+    let command = ["generate".to_owned(), "--name".to_owned(), "A".to_owned()];
+    for (argv, expected) in [
+        (
+            vec!["pqkeep", "generate", "--allow-unprotected-target"],
+            true,
+        ),
+        (
+            vec!["pqkeep", "--allow-unprotected-target", "generate"],
+            true,
+        ),
+        (vec!["pqkeep", "generate"], false),
+    ] {
+        let matches = build(Lang::En).try_get_matches_from(&argv).unwrap();
+        let (_, sub) = matches.subcommand().unwrap();
+        let args = child_args(Lang::En, consent_of(sub), &command);
+        let flag = args.iter().position(|a| a == "--allow-unprotected-target");
+        assert_eq!(flag.is_some(), expected, "{argv:?} -> {args:?}");
+        if let Some(at) = flag {
+            assert!(at < args.iter().position(|a| a == "generate").unwrap());
+        }
     }
 }

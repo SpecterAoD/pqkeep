@@ -39,7 +39,10 @@ nur dort, wo andere Konten sie nicht lesen können.
   ersetzen, solange sie offen sind; Temporärordner bekommen eine geschützte Zugriffsliste
   (Eigentümer, SYSTEM) und eine Eigentümerprüfung auf Datenträgern mit Zugriffslisten;
   Veröffentlichen, Überschreiben und Aufräumen laufen über das Handle; Identität ist Datenträger und
-  Datei-Index.
+  Datei-Index. Unter FAT32 kann sich dieser Index beim Umbenennen über das Handle ändern: Vor der
+  Veröffentlichung gilt die erfasste Identität, danach wird das Ziel mit der aktuellen Identität
+  desselben offenen Handles verglichen. Archiv-Unterordner, auch der unter `--original-name`
+  veröffentlichte Wurzelordner, erhalten schon beim Anlegen eine eigene geschützte ACL.
 - **Aufräumen** nach einem Fehler entfernt nur das eigene Objekt (an Deskriptor bzw. Handle
   gebunden); ein fremder Eintrag unter dem Temporärnamen bleibt unberührt.
 
@@ -53,7 +56,21 @@ Konten sie lesen oder betreten könnten, z. B. auf FAT mit `fmask`/`dmask` 022; 
 Unter Windows werden geheime Dateien mit einer geschützten ACL angelegt, die nur Eigentümer und
 SYSTEM vollen Zugriff gewährt; die ACL wird am neuen Handle geprüft, bevor ein geheimes Byte
 geschrieben wird. Die Rechte werden nicht vom Zielordner geerbt. Datenträger ohne dauerhafte ACLs
-werden abgelehnt. Geheime Ordnerausgaben benötigen noch eine gesonderte Prüfung im Rahmen von #412.
+werden abgelehnt, sofern der Aufrufer nicht ausdrücklich
+`files::allow_unprotected_target(true)` für den aktuellen Thread setzt. Auf Datenträgern mit
+dauerhaften ACLs wird eine neue Datei mit abweichendem Eigentümer oder abweichender DACL immer
+abgelehnt; die Freigabe gilt dort nicht. Linux lehnt Ausgaben,
+deren tatsächlicher Modus andere Konten zulässt, ebenso standardmäßig ab und erlaubt sie nur mit
+dieser Freigabe. Dann können jedes lokale Konto und jeder mit dem Datenträger die Ausgabe lesen.
+Der Aufrufer muss den vorherigen Freigabezustand nach der Operation wiederherstellen. Die CLI
+lehnt standardmäßig mit Exit-Code 8 ab; Terminal und Kontextmenü fragen mit Vorauswahl Nein,
+Batch und JSON erfordern `--allow-unprotected-target`. Automatisch wiederholt werden nur Vorgänge
+mit einer einzelnen geheimen Ausgabe; bei mehreren Ausgaben oder Rekey ist die Option nötig, damit
+ein bereits veröffentlichtes Ergebnis oder Backup nicht erneut verarbeitet wird. Auch Windows-
+Zwischenordner für geheime Archive prüfen den Datenträger vor dem Schreiben von Einträgen.
+Das Lesen einer Faktordatei mit offenen Rechten folgt derselben Regel: abgelehnt, außer die Freigabe
+ist gesetzt; Eigentümer muss weiterhin das aufrufende Konto oder root sein. Ein Betriebssystemfehler
+bei der Prüfung wird durch die Freigabe niemals übergangen.
 
 ## Quellen
 
@@ -83,9 +100,11 @@ Unterstützt sind nur Linux (x86_64, aarch64) und Windows (x86_64); andere Ziele
 ## Verbleibende Grenzen
 
 - Prozesse unter dem eigenen Konto, root und Administratoren liegen außerhalb.
-- Windows: geheime Ordnerausgaben und die ausdrückliche Behandlung von Datenträgern ohne wirksame
-  ACLs bleiben Teil von #412. Der Zugriff eines zweiten Standardkontos ist noch nicht nativ geprüft.
-- Nativ geprüft sind nur ext4, tmpfs und vfat; CIFS, ntfs3, exFAT und ähnliche nicht.
+- Windows: NTFS wurde mit einem zweiten Standardkonto geprüft; Ablehnung und ausdrückliche Freigabe
+  wurden mit synthetischen Daten auf einer echten FAT32-SD-Karte getestet. exFAT ist ungeprüft. Ein
+  Datenträger, der dauerhafte ACL-Unterstützung meldet, sie aber nicht durchsetzt, lässt sich allein
+  mit diesem Flag nicht als sicher beweisen.
+- Unter Linux wurden ext4, tmpfs und vfat nativ geprüft; CIFS, ntfs3 und ähnliche nicht.
 - Teilt ein anderes Konto die primäre Gruppe (gleiche GID), gilt es nicht als fremd.
 - Stromausfall: Klartext-Blöcke können physisch auf dem Datenträger bleiben; Vollverschlüsselung wird
   empfohlen.
@@ -101,3 +120,5 @@ Deterministische Haltepunkte (nur `cfg(test)`, kein Haken im ausgelieferten Code
 `src/cli/integrate/thunar_tests.rs`, `src/cli/integrate/linux_tests.rs`,
 `src/cli/integrate/windows_tests.rs`, `tests/integrity_kill.rs`. Rot-vorher/grün-nachher-Belege und
 Mutationsläufe stehen in der Nachweismatrix (QA1-FS-008, QA1-CLAIM-002).
+Die nativen FAT32-Rot-Grün-Beobachtungen zu Veröffentlichung und Rekey stehen in
+[Issue #412](https://github.com/SpecterAoD/pqkeep/issues/412#issuecomment-7670837605).

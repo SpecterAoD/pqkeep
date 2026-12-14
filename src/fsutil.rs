@@ -98,22 +98,22 @@ pub(crate) fn open_new(path: &Path) -> std::io::Result<OutputFile> {
     Ok(file)
 }
 
-/// DE: Wie `open_new`, aber für geheime Ausgaben mit eigener Windows-ACL (#412).
-/// EN: Like `open_new`, but with an independent Windows ACL for secret outputs (#412).
-pub(crate) fn open_new_secret(path: &Path) -> std::io::Result<OutputFile> {
+/// DE/EN: Geheime Windows-Ausgabe mit eigener ACL / secret Windows output with its own ACL (#412).
+pub(crate) fn open_new_secret(path: &Path) -> Result<OutputFile> {
     #[cfg(windows)]
     {
         #[cfg(test)]
         checkpoint(path, Point::BeforeOpen)?;
-        let file = pqkeep_platform::create_private_file(path)?;
+        let file =
+            pqkeep_platform::create_private_file(path, crate::fs_policy::unprotected_allowed())
+                .map_err(crate::fs_policy::map_private_file_error)?;
         #[cfg(test)]
         let file = OutputFile::new(file, path);
         Ok(file)
     }
     #[cfg(not(windows))]
-    open_new(path)
+    open_new(path).map_err(Error::from)
 }
-
 /// DE: Linux: namenlose Datei (`O_TMPFILE`) im Ordner von `pseudo` – nach Kill oder Absturz bleibt
 /// kein benannter Rest (#338). `Ok(None)`, wenn das Dateisystem es nicht kann oder die Datei nicht
 /// über ihren Deskriptor veröffentlicht werden könnte; dann nimmt der Aufrufer [`open_new`].
@@ -246,11 +246,11 @@ fn publish(
         Ok(()) => {
             #[cfg(test)]
             checkpoint(temp, Point::AfterPublish)?;
-            // DE: Abweichung: Fehler melden, aber nichts unter dem Zielnamen entfernen – der Eintrag
-            //     ist dann nicht nachweislich unserer (Codex-Fund #358).
-            // EN: Mismatch: report an error but remove nothing under the target name – the entry
-            //     is then not provably ours (Codex finding #358).
-            verify(path, id)?;
+            // DE: FAT kann die ID beim Rename ändern: aktuelle Handle-ID prüfen. Bei Abweichung
+            //     Fehler melden, aber nichts unter dem Zielnamen entfernen (#358).
+            // EN: FAT may change the ID on rename: check the current handle ID. On mismatch,
+            //     report an error but remove nothing under the target name (#358).
+            verify(path, Identity::of(handle)?)?;
             #[cfg(test)]
             checkpoint(temp, Point::BeforeRemoveFile)?;
             // DE: Nur den eigenen Temporärnamen entfernen. EN: Only remove our own temporary name.
@@ -273,7 +273,7 @@ fn publish(
             rename_handle(handle, temp, path, false)?;
             #[cfg(test)]
             checkpoint(path, Point::AfterPublish)?;
-            verify(path, id)
+            verify(path, Identity::of(handle)?)
         }
         Err(e) => Err(e),
     }

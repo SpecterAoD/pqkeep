@@ -1,20 +1,22 @@
 //! DE: Sichere Ausgabe: Es wird nur in eine Temporärdatei bzw. einen Temporär-
 //! ordner neben dem Ziel geschrieben. Veröffentlicht wird erst nach vollständiger
-//! Prüfung; scheitert etwas, entfernt `Drop` die eigene Temporärausgabe, das Ziel
-//! entsteht nie. Vorhandene Ziele werden nicht überschrieben.
+//! Prüfung. Vor einer Veröffentlichung entfernt `Drop` bei Fehlern nur die eigene
+//! Temporärausgabe. Scheitert eine Prüfung danach, kann das Ziel bereits bestehen;
+//! es wird nicht blind gelöscht. Vorhandene Ziele werden nicht überschrieben.
 //! Linux: Dateien 0600, Ordner 0700.
 //!
 //! EN: Safe output: data is only written to a temporary file or directory next
-//! to the target. Publishing happens only after full verification; if anything
-//! fails, `Drop` removes our own temporary output and the target never appears.
-//! Existing targets are never overwritten. Linux: files 0600, directories 0700.
+//! to the target. Before publication, `Drop` removes only our own temporary output
+//! on failure. If a later check fails, the target may already exist and is not
+//! blindly removed. Existing targets are never overwritten. Linux: files 0600,
+//! directories 0700.
 
-use std::fs::{self, DirBuilder};
+use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
-use super::output_guard::{Guard, cleanup, make_temp_dir, new_file};
-use crate::fs_identity::{is_own, rename_handle, rename_noreplace, replaced, verify};
+use super::output_guard::{Guard, cleanup, make_temp_dir, new_file, publish_child_dir};
+use crate::fs_identity::{Identity, is_own, rename_handle, rename_noreplace, replaced, verify};
 use crate::fsutil::{OutputFile, handle_of, open_new, publish_no_overwrite, sync_dir, temp_path};
 use crate::{Error, Result};
 
@@ -64,17 +66,6 @@ fn ensure_absent(target: &Path) -> Result<()> {
         return Err(Error::Io(ErrorKind::AlreadyExists));
     }
     Ok(())
-}
-
-fn dir_builder() -> DirBuilder {
-    let mut builder = DirBuilder::new();
-    builder.recursive(true);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::DirBuilderExt;
-        builder.mode(0o700);
-    }
-    builder
 }
 
 impl TempOutput {
@@ -136,6 +127,10 @@ impl TempOutput {
                 return Err(error);
             }
         };
+        #[cfg(windows)]
+        if let Some(guard) = output.guard.as_ref() {
+            crate::fs_policy::ensure_protected_volume(&guard.handle)?;
+        }
         Ok(output)
     }
 
@@ -156,6 +151,10 @@ impl TempOutput {
                 return Err(error);
             }
         };
+        #[cfg(windows)]
+        if let Some(guard) = output.guard.as_ref() {
+            crate::fs_policy::ensure_protected_volume(&guard.handle)?;
+        }
         Ok(output)
     }
 
@@ -167,11 +166,9 @@ impl TempOutput {
         ensure_absent(target)?;
         // DE: Quelle über das Handle (#338). EN: Source via the handle (#338).
         let source = self.path().join(child);
-        let id = crate::fs_identity::Identity::at(&source)?;
         #[cfg(test)]
         checkpoint(&source, Point::BeforeRename)?;
-        rename_noreplace(&source, target)?;
-        verify(target, id)?;
+        publish_child_dir(&source, target)?;
         sync_dir(target);
         self.published = true;
         // DE: Handle schließen (Windows: sonst kein Entfernen möglich). EN: Close the handle first.
@@ -225,8 +222,8 @@ impl TempOutput {
             }
             #[cfg(test)]
             checkpoint(&self.target, Point::AfterPublish)?;
-            if let Some(id) = id {
-                verify(&self.target, id)?;
+            if let Some(g) = self.guard.as_ref() {
+                verify(&self.target, Identity::of(&g.handle)?)?;
             }
         } else {
             let guard = self.guard.as_ref().ok_or_else(replaced)?;
@@ -269,8 +266,7 @@ fn join<'a>(root: &Path, parts: impl Iterator<Item = &'a str>) -> PathBuf {
 /// DE: Legt einen (bereits geprüften) Ordner unter `root` an.
 /// EN: Creates an (already validated) directory below `root`.
 pub(crate) fn create_dir<'a>(root: &Path, parts: impl Iterator<Item = &'a str>) -> Result<()> {
-    dir_builder().create(join(root, parts))?;
-    Ok(())
+    super::output_entries::create_tree(root, &join(root, parts))
 }
 
 /// DE: Legt eine neue Datei unter `root` an (Elternordner bei Bedarf).
@@ -281,7 +277,7 @@ pub(crate) fn create_file<'a>(
 ) -> Result<OutputFile> {
     let path = join(root, parts);
     if let Some(parent) = path.parent() {
-        dir_builder().create(parent)?;
+        super::output_entries::create_tree(root, parent)?;
     }
     let file = open_new(&path)?;
     crate::fs_policy::ensure_private(&handle_of(&file)?.metadata()?)?;

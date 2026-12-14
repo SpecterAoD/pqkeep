@@ -151,6 +151,10 @@ verwenden; `--passphrase-file` wird nicht unterstützt. Siehe [`docs/de/user/REK
   Audit, signierte Commits, CI unter Linux und Windows, gehärtete Workflows, OpenSSF Scorecard und
   [OpenSSF-Best-Practices-Badge](https://www.bestpractices.dev/projects/16717) (Stufe passing)
   ([`docs/de/security/CI_SECURITY.md`](docs/de/security/CI_SECURITY.md)).
+- Geheime Ausgaben (entschlüsselte Dateien, Schlüssel- und Faktordateien) sind privat: Linux
+  `0600`/`0700`, Windows nur Eigentümer und SYSTEM; sie erben keine Rechte vom Zielordner. Ziele ohne
+  wirksame Rechte (z. B. FAT) werden mit Exit-Code 8 abgelehnt, außer Sie bestätigen ausdrücklich oder
+  geben `--allow-unprotected-target` an ([`docs/de/security/FILE_IO_RACES.md`](docs/de/security/FILE_IO_RACES.md)).
 - Bedrohungsmodell: [`docs/de/reference/THREAT_MODEL.md`](docs/de/reference/THREAT_MODEL.md) · Sandbox:
   [`docs/de/user/SANDBOX.md`](docs/de/user/SANDBOX.md) · Sicherheitslücke melden: [`SECURITY.md`](SECURITY.de.md)
 

@@ -15,6 +15,7 @@ mod levels;
 mod signing;
 mod text;
 
+use std::cell::Cell;
 use std::io::IsTerminal;
 use std::path::{Path, PathBuf};
 
@@ -92,18 +93,46 @@ fn path(
     }
 }
 
-/// DE: Startet `pqkeep --lang <x> <args…>` mit geerbtem Terminal; liefert den Exit-Code.
-/// EN: Runs `pqkeep --lang <x> <args…>` with the inherited terminal; returns the exit code.
+/// DE: Startet `pqkeep --lang <x> [--allow-unprotected-target] <args…>` mit geerbtem Terminal; liefert den
+/// Exit-Code. EN: Runs `pqkeep --lang <x> [--allow-unprotected-target] <args…>` with the inherited terminal;
+/// returns the exit code.
 fn child(lang: Lang, args: &[String]) -> CliResult<i32> {
     let fail = |e: std::io::Error| Failure::from_error(&e.into(), lang);
     let exe = std::env::current_exe().map_err(fail)?;
-    let code = if lang == Lang::De { "de" } else { "en" };
     let status = std::process::Command::new(exe)
-        .args(["--lang", code])
-        .args(args)
+        .args(child_args(lang, CONSENT.with(Cell::get), args))
         .status()
         .map_err(fail)?;
     Ok(status.code().unwrap_or(1))
+}
+
+thread_local! {
+    // DE: Ausdrückliche Freigabe des Aufrufers für Ziele ohne wirksame Rechte (#412).
+    // EN: The caller's explicit consent for targets without effective permissions (#412).
+    static CONSENT: Cell<bool> = const { Cell::new(false) };
+}
+
+/// DE: Hat der Aufrufer `--allow-unprotected-target` angegeben? EN: Did the caller pass the opt-in?
+fn consent_of(m: &ArgMatches) -> bool {
+    m.try_get_one::<bool>("allow-unprotected-target")
+        .ok()
+        .flatten()
+        .copied()
+        .unwrap_or(false)
+}
+
+/// DE: Argumente des Kindprozesses: Sprache, ggf. Freigabe, dann der Befehl.
+/// EN: Child arguments: language, the opt-in if given, then the command.
+fn child_args(lang: Lang, consent: bool, args: &[String]) -> Vec<String> {
+    let code = if lang == Lang::De { "de" } else { "en" };
+    let mut all = vec!["--lang".to_owned(), code.to_owned()];
+    // DE: Als globaler Schalter vor dem Befehl (nach `--` wäre er ein Dateiname).
+    // EN: As a global switch before the command (after `--` it would be a file name).
+    if consent {
+        all.push("--allow-unprotected-target".to_owned());
+    }
+    all.extend_from_slice(args);
+    all
 }
 
 /// DE: Argument für die Anzeige als Shell-Befehl quoten. EN: Quote an argument for display.
@@ -150,6 +179,7 @@ pub fn wanted(name: &str, m: &ArgMatches) -> bool {
 /// creating a key.
 pub fn run(name: &str, lang: Lang, m: &ArgMatches) -> CliResult {
     let given = super::factor_cmd::path(m).map(|p| p.to_string_lossy().into_owned());
+    CONSENT.with(|c| c.set(consent_of(m)));
     match name {
         "generate" => keygen(lang, None, given).map(|_| ()),
         "sign" => sign(lang),

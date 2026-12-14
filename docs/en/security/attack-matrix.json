@@ -2303,10 +2303,10 @@
         "docs/en/security/FILE_IO_RACES.md",
         "platform/pqkeep-platform/src/windows_fs.rs",
         "platform/pqkeep-platform/src/windows_private_file.rs",
-        "platform/pqkeep-platform/src/windows_private_file_tests.rs",
         "src/cli/integrate/linux.rs",
         "src/cli/integrate/thunar.rs",
         "src/cli/integrate/windows.rs",
+        "src/cli/unprotected_target.rs",
         "src/cli/temps.rs",
         "src/cli/unattended.rs",
         "src/crypto/factor.rs",
@@ -2314,13 +2314,18 @@
         "src/files/output.rs",
         "src/files/output_412_tests.rs",
         "src/files/output_guard.rs",
+        "src/files/race_412_optin_tests.rs",
         "src/files/paths.rs",
         "src/files/race_tests.rs",
         "src/files/source_open.rs",
         "src/files/walk.rs",
         "src/fs_identity.rs",
         "src/fs_policy.rs",
-        "src/fsutil.rs"
+        "src/fsutil.rs",
+        "platform/pqkeep-platform/src/windows_private_file_tests.rs",
+        "platform/pqkeep-platform/src/windows_path.rs",
+        "platform/pqkeep-platform/src/windows_fs_tests.rs",
+        "src/files/output_entries.rs"
       ],
       "scenario": {
         "de": "Source-Austausch/gleichzeitige Zielanlage/FAT-Fallback",
@@ -2408,6 +2413,42 @@
         {
           "path": "platform/pqkeep-platform/src/windows_private_file_tests.rs",
           "symbol": "private_creator_rejects_inheritance_and_concurrent_data_access",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "src/files/race_412_optin_tests.rs",
+          "symbol": "unprotected_file_requires_explicit_opt_in_and_does_not_leak_between_threads",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "src/files/race_412_optin_tests.rs",
+          "symbol": "unprotected_directory_requires_explicit_opt_in",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "src/fs_policy_tests.rs",
+          "symbol": "only_the_private_acl_refusal_maps_to_readable_by_others",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "src/cli/io_tests.rs",
+          "symbol": "unprotected_target_has_a_distinct_exit_code_and_batch_guidance",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "src/cli/unprotected_target_tests.rs",
+          "symbol": "confirmation_retries_once_with_scoped_opt_in",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "src/cli/context_child_tests.rs",
+          "symbol": "consent_flag_is_passed_to_the_dialog_child_before_its_command",
           "kind": "rust-unit",
           "stage": "existing"
         },
@@ -2512,6 +2553,42 @@
           "symbol": "verbatim_path_keeps_unc_and_existing_verbatim_paths",
           "kind": "rust-unit",
           "stage": "existing"
+        },
+        {
+          "path": "platform/pqkeep-platform/src/windows_fs_tests.rs",
+          "symbol": "private_dir_supports_long_paths_without_inheritance",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "src/files/output_412_tests.rs",
+          "symbol": "original_name_child_stays_private_when_published",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "src/files/output_412_tests.rs",
+          "symbol": "implicit_archive_parent_stays_private_when_published",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "src/files/output_412_tests.rs",
+          "symbol": "unprotected_existing_archive_directory_is_rejected_before_use",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "platform/pqkeep-platform/src/windows_private_file_tests.rs",
+          "symbol": "opt_in_covers_only_file_systems_without_acls",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "src/crypto/factor_412_tests.rs",
+          "symbol": "factor_with_open_permissions_is_readable_only_with_explicit_opt_in",
+          "kind": "rust-unit",
+          "stage": "existing"
         }
       ],
       "ci_refs": [
@@ -2571,17 +2648,57 @@
         },
         {
           "type": "negative-control",
+          "ref": "src/files/race_412_optin_tests.rs::unprotected_file_requires_explicit_opt_in_and_does_not_leak_between_threads",
+          "run": "PR #454: Linux red run fails with readable_by_others before opt-in; the same file and directory tests pass after 9870b4a"
+        },
+        {
+          "type": "negative-control",
+          "ref": "src/cli/io_tests.rs::unprotected_target_has_a_distinct_exit_code_and_batch_guidance",
+          "run": "PR #455: Linux red run fails with exit code 1 instead of 8; the opt-in flag parser test also fails with UnknownArgument"
+        },
+        {
+          "type": "negative-control",
           "ref": "platform/pqkeep-platform/src/windows_private_file_tests.rs::private_creator_preserves_long_path_support",
           "run": "#412 native Windows x64: before path normalization the ordinary long-path control succeeded and private CreateFileW failed with OS error 3; after the fix all three private-file tests passed (32/32 platform tests)"
+        },
+        {
+          "type": "negative-control",
+          "ref": "https://github.com/SpecterAoD/pqkeep/issues/412#issuecomment-7670837605",
+          "run": "#412 native Windows x64 on real FAT32: without opt-in target absent (exit 8); before live rename-ID fix opted-in output was published but command failed (exit 1); after fix generate, directory decrypt, original-name decrypt and public-API rekey returned success on fresh synthetic targets"
+        },
+        {
+          "type": "negative-control",
+          "ref": "src/files/output_412_tests.rs::original_name_child_stays_private_when_published, implicit_archive_parent_stays_private_when_published",
+          "run": "#412 native Windows x64: both tests failed with InvalidData before private child directory creation; both passed after the change; cli_random_name failed 2/5 before and passed 5/5 after"
+        },
+        {
+          "type": "negative-control",
+          "ref": "platform/pqkeep-platform/src/windows_fs_tests.rs::private_dir_supports_long_paths_without_inheritance",
+          "run": "#412 native Windows x64: ordinary long-path directory succeeded, old CreateDirectoryW failed with OS error 3; verbatim path fixed the test"
+        },
+        {
+          "type": "negative-control",
+          "ref": "src/files/output_412_tests.rs::unprotected_existing_archive_directory_is_rejected_before_use",
+          "run": "#412 native Windows x64: the old recursive directory creator accepted an inherited, unprotected child; the private-directory creator rejects it before creating a descendant and cleans up its own scratch root"
+        },
+        {
+          "type": "negative-control",
+          "ref": "platform/pqkeep-platform/src/windows_private_file_tests.rs::opt_in_covers_only_file_systems_without_acls",
+          "run": "#412 native Windows x64: failed on 1b9d8da (opt-in accepted a mismatching ACL and suggested the opt-in), passes after eb56c2c"
+        },
+        {
+          "type": "negative-control",
+          "ref": "src/crypto/factor_412_tests.rs::factor_with_open_permissions_is_readable_only_with_explicit_opt_in",
+          "run": "#412 Linux x86_64: failed on 81b4c45 (consented factor on open medium unusable, Codex finding on PR #458), passes after the fix; hand mutation without the opt-in check detected"
         }
       ],
       "gap": {
-        "de": "Die Rennen aus #338 sind behoben und per Test belegt. #412 legt geheime Windows-Dateien mit eigener privater ACL an; ein zweites Standardkonto konnte auf NTFS die normale Kontroll-Datei, aber nicht die geheime Datei lesen oder zum Schreiben öffnen. Der Langpfadtest scheiterte vor der Korrektur nativ und bestand danach. Die vollständige #412-Abdeckung (Opt-in, CLI, FAT) gehört zu den Folge-PRs; exFAT, CIFS und ntfs3 sind nicht nativ geprüft. Prozesse unter dem eigenen Konto und root/Administrator liegen außerhalb des Bedrohungsmodells.",
-        "en": "The races from #338 are fixed and backed by tests. #412 creates Windows secret files with their own private ACL; on NTFS a second standard account could read and open the ordinary control file for writing, but could not read or open the secret file for writing. The long-path test failed natively before the fix and passed afterward. Full #412 coverage (opt-in, CLI, FAT) belongs to the follow-up PRs; exFAT, CIFS and ntfs3 have not been tested natively. Processes under the own account and root/administrator are outside the threat model."
+        "de": "Die Rennen aus #338 sind behoben und per Test belegt. #412 legt geheime Windows-Dateien mit eigener privater ACL an; ein zweites Standardkonto konnte auf NTFS die normale Kontroll-Datei, aber nicht die geheime Datei lesen oder zum Schreiben öffnen. Langpfade sowie Ablehnung und Opt-in auf echter FAT32-SD-Karte wurden nativ rot-grün geprüft. Die Freigabe gilt nur für Datenträger ohne ACLs; eine abweichende NTFS-ACL wird immer abgelehnt. exFAT, CIFS und ntfs3 sind nicht nativ geprüft. Automatische Wiederholung für Mehrfachausgaben/Rekey ist aus Sicherheitsgründen nicht vorgesehen. Prozesse unter dem eigenen Konto und root/Administrator liegen außerhalb des Bedrohungsmodells.",
+        "en": "The races from #338 are fixed and backed by tests. #412 creates Windows secret files with their own private ACL; on NTFS a second standard account could read or write-open an ordinary control file but not the secret file. Long paths, refusal and opt-in on a real FAT32 SD card passed native red-green checks. The opt-in applies only to volumes without ACLs; a mismatching NTFS ACL is always refused. exFAT, CIFS and ntfs3 have not been tested natively. Automatic retry for multi-output and rekey invocations is intentionally excluded for safety. Processes under the own account and root/administrator are outside the threat model."
       },
       "next_evidence": {
-        "de": "#412 umsetzen (private Zugriffsliste, Warnung und Bestätigung bei Datenträgern ohne Rechte); weitere Dateisysteme nativ prüfen.",
-        "en": "Implement #412 (private access list, warning and confirmation for media without permissions); check further filesystems natively."
+        "de": "exFAT, CIFS/SMB und ntfs3 bei verfügbarer Hardware nativ prüfen (Folge-Issue zu #412).",
+        "en": "Check exFAT, CIFS/SMB and ntfs3 natively when hardware is available (follow-up issue to #412)."
       },
       "retired": false,
       "replacement": null

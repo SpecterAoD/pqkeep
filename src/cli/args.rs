@@ -232,12 +232,17 @@ fn pass_commands(lang: Lang) -> [Command; 2] {
 }
 
 /// DE: Globale Schalter (gelten für alle Befehle). EN: Global switches (apply to all commands).
-fn global_args(lang: Lang) -> [Arg; 4] {
+fn global_args(lang: Lang) -> [Arg; 5] {
     let t = texts(lang);
     [
         flag("verbose", t.arg_verbose).short('v').global(true),
         flag("no-sandbox", super::sandbox::arg_help(lang)).global(true),
         flag("batch", t.arg_batch).global(true),
+        flag(
+            "allow-unprotected-target",
+            super::unprotected_target::flag_help(lang),
+        )
+        .global(true),
         opt("passphrase-file", t.arg_passphrase_file)
             .global(true)
             .value_parser(value_parser!(PathBuf)),

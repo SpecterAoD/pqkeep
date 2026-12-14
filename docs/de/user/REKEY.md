@@ -79,8 +79,9 @@ Faktor nutzen. Wiederholung überschreibt die bestehende Sicherung nicht; nach Z
 einen anderen neuen Sicherungspfad wählen. Es gibt keinen automatischen Restore.
 
 Neuausgaben und Sicherungen benötigen Hardlinks; sonst schlägt Rekey geschlossen fehl. Linux
-legt neue Dateien mit 0600 an und liest final ohne Linkfolgen/nicht blockierend. Windows erbt
-Verzeichnis-ACLs; privates Benutzerverzeichnis nutzen. Native Sharing-Locktests prüfen Lese- und
+legt neue Dateien mit 0600 an und liest final ohne Linkfolgen/nicht blockierend. Windows legt
+neue Schlüsseldateien und Sicherungen mit eigener privater ACL an (nur Eigentümer und SYSTEM),
+unabhängig vom Verzeichnis (#412). Native Sharing-Locktests prüfen Lese- und
 Austauschsperren, keine Antivirus-, feindliche Reparse-Race- oder zusätzliche ACL-Garantie.
 Finale Linkprüfungen schützen nicht gegen fremde Schreiber im Elternverzeichnis.
 

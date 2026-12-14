@@ -82,7 +82,9 @@ fehlerhafte Eingaben führen nie zu einem Absturz (Property-Tests).
 - **Windows:** geheime Dateien erhalten beim Anlegen eine geschützte ACL für Eigentümer und SYSTEM,
   die vor dem Schreiben geprüft wird. Öffentliche Dateien und Chiffretexte erben weiterhin die
   Rechte des Zielordners. Datenträger ohne dauerhafte ACLs werden für geheime Dateien abgelehnt;
-  eine ausdrückliche Freigabe folgt gesondert in #412.
+  außer wenn der Bibliotheksaufrufer sie ausdrücklich mit `files::allow_unprotected_target(true)`
+  freigibt. Die CLI fragt interaktiv mit Vorauswahl Nein; Batch und JSON benötigen
+  `--allow-unprotected-target`.
 - Der Container enthält keine Pfade.
 
 ## Öffentliche Schlüsseldatei (`*.pub.json`)

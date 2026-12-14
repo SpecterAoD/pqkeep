@@ -205,7 +205,12 @@ fn open_existing(path: &Path) -> std::io::Result<File> {
 fn permissions_ok(meta: &Metadata) -> bool {
     use std::os::unix::fs::MetadataExt;
     let euid = rustix::process::geteuid().as_raw();
-    meta.mode() & 0o077 == 0 && (meta.uid() == euid || meta.uid() == 0)
+    // DE: Offene Rechte (z. B. FAT ohne wirksame Rechte) nur mit ausdrücklicher Freigabe wie beim Anlegen
+    // (#412); der Eigentümer bleibt immer Pflicht.
+    // EN: Open permissions (e.g. FAT without effective permissions) only with explicit opt-in as on creation
+    // (#412); the owner check always applies.
+    let private = meta.mode() & 0o077 == 0;
+    (private || crate::fs_policy::unprotected_allowed()) && (meta.uid() == euid || meta.uid() == 0)
 }
 
 #[cfg(not(target_os = "linux"))]
@@ -216,3 +221,7 @@ fn permissions_ok(_meta: &Metadata) -> bool {
 #[cfg(test)]
 #[path = "factor_cleanup_owner_tests.rs"]
 mod cleanup_owner_tests;
+
+#[cfg(all(test, target_os = "linux"))]
+#[path = "factor_412_tests.rs"]
+mod factor_412_tests;

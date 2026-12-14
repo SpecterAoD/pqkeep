@@ -13,7 +13,7 @@ fn private_creator_rejects_inheritance_and_concurrent_data_access() {
     assert!(!exact_private_acl(&File::open(&ordinary).unwrap()).unwrap());
 
     let path = root.path().join("geheim-🔐.tmp");
-    let file = create_private_file(&path).unwrap();
+    let file = create_private_file(&path, false).unwrap();
     assert!(persistent_acls(&file).unwrap());
     assert!(is_private_own(&file).unwrap());
     assert!(exact_private_acl(&file).unwrap());
@@ -22,7 +22,7 @@ fn private_creator_rejects_inheritance_and_concurrent_data_access() {
     drop(file);
     assert!(exact_private_acl(&File::open(&path).unwrap()).unwrap());
     assert_eq!(
-        create_private_file(&path).unwrap_err().kind(),
+        create_private_file(&path, false).unwrap_err().kind(),
         io::ErrorKind::AlreadyExists
     );
 }
@@ -55,4 +55,27 @@ fn verbatim_path_keeps_unc_and_existing_verbatim_paths() {
     );
     let already = Path::new(r"\\?\C:\folder\secret.tmp");
     assert_eq!(verbatim_path(already).unwrap(), already);
+}
+
+// DE: Die Freigabe gilt nur für Dateisysteme ohne ACLs; eine abweichende NTFS-ACL bleibt immer abgelehnt und
+// verweist nicht auf die Freigabe. EN: The opt-in covers only file systems without ACLs; a mismatching NTFS ACL
+// is always refused and does not point to the opt-in.
+#[test]
+fn opt_in_covers_only_file_systems_without_acls() {
+    fn unprotected(error: &io::Error) -> bool {
+        matches!(error.get_ref(), Some(cause) if cause.is::<UnprotectedTarget>())
+    }
+    assert!(decide(&Protection::Private, false).is_ok());
+    assert!(decide(&Protection::NoAcls, true).is_ok());
+    assert!(unprotected(
+        &decide(&Protection::NoAcls, false).unwrap_err()
+    ));
+    for allow in [false, true] {
+        let error = decide(&Protection::Mismatch, allow).expect_err("mismatching ACL accepted");
+        assert_eq!(error.kind(), io::ErrorKind::PermissionDenied);
+        assert!(
+            !unprotected(&error),
+            "mismatching ACL must not suggest the opt-in"
+        );
+    }
 }

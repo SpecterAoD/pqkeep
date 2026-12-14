@@ -1,11 +1,12 @@
 //! DE: Geheime Windows-Ausgaben entstehen mit eigener geschützter ACL (#412).
 //! EN: Windows secret outputs are created with their own protected ACL (#412).
 
-use std::ffi::{OsStr, OsString};
+use std::ffi::OsStr;
+use std::fmt;
 use std::fs::File;
 use std::io;
 use std::os::windows::io::{AsRawHandle, FromRawHandle};
-use std::path::{Component, Path, PathBuf, Prefix};
+use std::path::Path;
 
 use windows_sys::Win32::Foundation::{GENERIC_WRITE, INVALID_HANDLE_VALUE, LocalFree};
 use windows_sys::Win32::Globalization::{CSTR_EQUAL, CompareStringOrdinal};
@@ -22,10 +23,24 @@ use windows_sys::Win32::Storage::FileSystem::{
 };
 
 use crate::windows_fs::{check, delete_on_close, is_private_own, persistent_acls, size_u32, wide};
+use crate::windows_path::verbatim_path;
 
 // DE: OW gilt nur für den tatsächlichen Eigentümer; Vererbung aus dem Elternordner ist gesperrt.
 // EN: OW applies only to the actual owner; inheritance from the parent is disabled.
 const PRIVATE_FILE_SDDL: &str = "D:P(A;;FA;;;OW)(A;;FA;;;SY)";
+
+/// DE: Die Datei kann keine wirksame private ACL garantieren.
+/// EN: The file cannot guarantee an effective private ACL.
+#[derive(Debug)]
+pub struct UnprotectedTarget;
+
+impl fmt::Display for UnprotectedTarget {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("target does not enforce private file permissions")
+    }
+}
+
+impl std::error::Error for UnprotectedTarget {}
 
 struct Descriptor(PSECURITY_DESCRIPTOR);
 
@@ -39,32 +54,62 @@ impl Drop for Descriptor {
 /// DE: Erstellt eine neue Datei mit geschützter ACL (Eigentümer und SYSTEM), ohne Datenfreigabe.
 /// EN: Creates a new file with a protected owner-and-SYSTEM ACL and no data sharing.
 /// # Errors
-/// DE/EN: Win32-Fehler, vorhandenes Ziel oder fehlende dauerhafte ACL-Unterstützung.
-pub fn create_private_file(path: &Path) -> io::Result<File> {
+/// DE: Win32-Fehler, vorhandenes Ziel, fehlende dauerhafte ACL-Unterstützung ohne `allow_unprotected`
+/// ([`UnprotectedTarget`]) oder eine nicht prüfbare private ACL (unabhängig von `allow_unprotected`).
+/// EN: Win32 error, existing target, missing persistent ACL support without `allow_unprotected`
+/// ([`UnprotectedTarget`]) or an unverifiable private ACL (regardless of `allow_unprotected`).
+pub fn create_private_file(path: &Path, allow_unprotected: bool) -> io::Result<File> {
     let file = create_unchecked(path)?;
-    let protected = persistent_acls(&file).and_then(|yes| {
-        if yes {
-            is_private_own(&file).and_then(|own| {
-                if own {
-                    exact_private_acl(&file)
-                } else {
-                    Ok(false)
-                }
-            })
-        } else {
-            Ok(false)
+    match protection(&file).and_then(|found| decide(&found, allow_unprotected)) {
+        Ok(()) => Ok(file),
+        Err(error) => {
+            // DE: Vor dem ersten Byte nur unser gerade angelegtes Objekt über sein Handle entfernen.
+            // EN: Before the first byte, remove only our just-created object through its handle.
+            delete_on_close(&file)?;
+            Err(error)
         }
-    });
-    if matches!(protected.as_ref(), Ok(true)) {
-        return Ok(file);
     }
-    let error = protected
-        .err()
-        .unwrap_or_else(|| io::ErrorKind::PermissionDenied.into());
-    // DE: Vor dem ersten Byte nur unser gerade angelegtes Objekt über sein Handle entfernen.
-    // EN: Before the first byte, remove only our just-created object through its handle.
-    delete_on_close(&file)?;
-    Err(error)
+}
+
+/// DE: Ergebnis der ACL-Prüfung einer neu angelegten Datei. EN: ACL check result of a newly created file.
+#[derive(Debug)]
+enum Protection {
+    /// DE: Eigene, exakt private ACL. EN: Own, exactly private ACL.
+    Private,
+    /// DE: Dateisystem speichert keine ACLs (z. B. FAT). EN: File system stores no ACLs (e.g. FAT).
+    NoAcls,
+    /// DE: ACLs vorhanden, aber Eigentümer oder DACL weichen ab. EN: ACLs present, but owner or DACL differ.
+    Mismatch,
+}
+
+fn protection(file: &File) -> io::Result<Protection> {
+    if !persistent_acls(file)? {
+        return Ok(Protection::NoAcls);
+    }
+    if is_private_own(file)? && exact_private_acl(file)? {
+        Ok(Protection::Private)
+    } else {
+        Ok(Protection::Mismatch)
+    }
+}
+
+/// DE: Behalten (`Ok`) oder ablehnen (`Err` mit Grund). EN: Keep (`Ok`) or refuse (`Err` with reason).
+fn decide(found: &Protection, allow_unprotected: bool) -> io::Result<()> {
+    match found {
+        Protection::Private => Ok(()),
+        Protection::NoAcls if allow_unprotected => Ok(()),
+        Protection::NoAcls => Err(io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            UnprotectedTarget,
+        )),
+        // DE: Auf einem Dateisystem mit ACLs deutet eine Abweichung auf ein Problem hin; die Freigabe für FAT
+        // hilft dort nicht und gilt deshalb nicht. EN: On a file system with ACLs a mismatch indicates a problem;
+        // the FAT opt-in does not help there and therefore does not apply.
+        Protection::Mismatch => Err(io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            "private file ACL could not be verified",
+        )),
+    }
 }
 
 fn create_unchecked(path: &Path) -> io::Result<File> {
@@ -104,36 +149,6 @@ fn create_unchecked(path: &Path) -> io::Result<File> {
     }
     // SAFETY: CreateFileW returned a new, valid owned handle, transferred exactly once to File.
     Ok(unsafe { File::from_raw_handle(handle) })
-}
-
-// DE: CreateFileW benötigt ohne Prozessrichtlinie für lange Pfade einen Verbatim-Präfix.
-// EN: CreateFileW needs a verbatim prefix for long paths without process policy opt-in.
-fn verbatim_path(path: &Path) -> io::Result<PathBuf> {
-    let absolute = std::path::absolute(path)?;
-    let prefix = match absolute.components().next() {
-        Some(Component::Prefix(prefix)) => prefix.kind(),
-        _ => return Err(io::ErrorKind::InvalidInput.into()),
-    };
-    match prefix {
-        Prefix::Disk(_) => {
-            let mut name = OsString::from(r"\\?\");
-            name.push(absolute.as_os_str());
-            Ok(name.into())
-        }
-        Prefix::UNC(server, share) => {
-            let mut name = OsString::from(r"\\?\UNC\");
-            name.push(server);
-            name.push(r"\");
-            name.push(share);
-            for component in absolute.components().skip(2) {
-                name.push(r"\");
-                name.push(component.as_os_str());
-            }
-            Ok(name.into())
-        }
-        Prefix::Verbatim(_) | Prefix::VerbatimDisk(_) | Prefix::VerbatimUNC(_, _) => Ok(absolute),
-        Prefix::DeviceNS(_) => Err(io::ErrorKind::InvalidInput.into()),
-    }
 }
 
 /// DE: Vergleicht die tatsächliche DACL mit der von Windows normalisierten Soll-DACL.

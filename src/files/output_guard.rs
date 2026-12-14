@@ -11,7 +11,11 @@ use std::fs::File;
 use std::path::{Path, PathBuf};
 
 use crate::Result;
-use crate::fs_identity::{Identity, clear_dir, is_own};
+#[cfg(not(windows))]
+use crate::fs_identity::rename_noreplace;
+use crate::fs_identity::{Identity, clear_dir, is_own, verify};
+#[cfg(windows)]
+use crate::fs_identity::{rename_handle, replaced};
 use crate::fsutil::{OutputFile, handle_of, open_new, open_new_secret, open_unnamed};
 
 /// DE: Temporärdatei: unter Linux namenlos, sonst benannt (#338); benannt unter Linux nur in nicht
@@ -60,9 +64,15 @@ impl Guard {
             .custom_flags(libc::O_NOFOLLOW | libc::O_DIRECTORY | libc::O_CLOEXEC)
             .open(temp)?;
         let meta = handle.metadata()?;
-        // DE: Gruppe und andere ohne Rechte (untere 6 Bit null). EN: No group/other bits.
-        let private = meta.mode().trailing_zeros() >= 6;
-        let own = meta.uid() == rustix::process::geteuid().as_raw() && private;
+        // DE: Nur der eigene neue Ordner; offene FAT-Rechte erfordern die ausdrückliche Freigabe.
+        // EN: Only our own new directory; open FAT permissions require explicit opt-in.
+        #[cfg(test)]
+        let mode = crate::fs_test_switches::masked(meta.mode(), true);
+        #[cfg(not(test))]
+        let mode = meta.mode();
+        let private = mode.trailing_zeros() >= 6;
+        let own = meta.uid() == rustix::process::geteuid().as_raw()
+            && (private || crate::fs_policy::unprotected_allowed());
         if !own {
             return Err(crate::fs_identity::replaced().into());
         }
@@ -120,6 +130,27 @@ impl Guard {
     pub(super) fn dir(_temp: &Path) -> Result<Option<Self>> {
         Ok(None)
     }
+}
+
+/// DE: Kindordner auf FAT über ein offenes Handle veröffentlichen: dessen ID kann beim Rename
+/// wechseln. EN: Publish a child directory through its open handle; FAT may change its ID.
+pub(super) fn publish_child_dir(source: &Path, target: &Path) -> Result<()> {
+    let id = Identity::at(source)?;
+    #[cfg(windows)]
+    {
+        let guard = Guard::dir(source)?.ok_or_else(replaced)?;
+        if guard.id != id {
+            return Err(replaced().into());
+        }
+        rename_handle(&guard.handle, source, target, false)?;
+        verify(target, Identity::of(&guard.handle)?)?;
+    }
+    #[cfg(not(windows))]
+    {
+        rename_noreplace(source, target)?;
+        verify(target, id)?;
+    }
+    Ok(())
 }
 
 /// DE: Linux: ist der geöffnete Ordner leer? Gelesen über den Deskriptor (`openat(fd, ".")`), nicht

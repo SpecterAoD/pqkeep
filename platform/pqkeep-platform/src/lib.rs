@@ -12,6 +12,8 @@ mod windows;
 #[cfg(windows)]
 mod windows_fs;
 #[cfg(windows)]
+mod windows_path;
+#[cfg(windows)]
 mod windows_private_file;
 #[cfg(windows)]
 pub use windows::{current_wer_flags, is_console, suppress_wer_heap_reporting, write_console};
@@ -21,7 +23,7 @@ pub use windows_fs::{
     rename_no_replace, rename_replace,
 };
 #[cfg(windows)]
-pub use windows_private_file::create_private_file;
+pub use windows_private_file::{UnprotectedTarget, create_private_file};
 #[cfg(windows)]
 mod console_input;
 #[cfg(windows)]

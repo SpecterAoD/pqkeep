@@ -133,6 +133,7 @@ pub fn delete_on_close(file: &File) -> io::Result<()> {
 /// # Errors
 /// DE/EN: `AlreadyExists` oder Win32-Fehler / or Win32 error.
 pub fn create_private_dir(path: &Path) -> io::Result<()> {
+    let name = wide(crate::windows_path::verbatim_path(path)?.as_os_str());
     let sddl = wide(OsStr::new(PRIVATE_DIR_SDDL));
     let mut descriptor: PSECURITY_DESCRIPTOR = std::ptr::null_mut();
     // SAFETY: `sddl` is a NUL-terminated UTF-16 string; `descriptor` receives a LocalAlloc'd
@@ -150,7 +151,6 @@ pub fn create_private_dir(path: &Path) -> io::Result<()> {
         lpSecurityDescriptor: descriptor,
         bInheritHandle: 0,
     };
-    let name = wide(path.as_os_str());
     // SAFETY: `name` is NUL-terminated; `attributes` and its descriptor are valid for the call.
     let result = check(unsafe { CreateDirectoryW(name.as_ptr(), &raw const attributes) });
     // SAFETY: `descriptor` was allocated by ConvertStringSecurityDescriptor… and is freed once.
