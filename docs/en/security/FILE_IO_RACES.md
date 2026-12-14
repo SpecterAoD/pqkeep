@@ -53,7 +53,8 @@ public keys and signatures are not affected. On Windows, secret files are create
 ACL granting full access only to the owner and SYSTEM; the ACL is checked on the new handle before
 any secret byte is written. They do not inherit permissions from the target directory. Volumes
 without persistent ACLs are refused unless the caller explicitly enables
-`files::allow_unprotected_target(true)` for the current thread. Linux likewise refuses outputs
+`files::allow_unprotected_target(true)` for the current thread. On a volume with persistent ACLs, a
+new file whose owner or DACL does not match is always refused; the opt-in does not apply there. Linux likewise refuses outputs
 whose actual mode permits other accounts unless that opt-in is set. This is a library decision;
 with opt-in, every local account and anyone holding the medium may read the output. The caller
 must restore the previous opt-in state after the operation. The CLI refuses by default with exit

@@ -57,7 +57,9 @@ Unter Windows werden geheime Dateien mit einer geschützten ACL angelegt, die nu
 SYSTEM vollen Zugriff gewährt; die ACL wird am neuen Handle geprüft, bevor ein geheimes Byte
 geschrieben wird. Die Rechte werden nicht vom Zielordner geerbt. Datenträger ohne dauerhafte ACLs
 werden abgelehnt, sofern der Aufrufer nicht ausdrücklich
-`files::allow_unprotected_target(true)` für den aktuellen Thread setzt. Linux lehnt Ausgaben,
+`files::allow_unprotected_target(true)` für den aktuellen Thread setzt. Auf Datenträgern mit
+dauerhaften ACLs wird eine neue Datei mit abweichendem Eigentümer oder abweichender DACL immer
+abgelehnt; die Freigabe gilt dort nicht. Linux lehnt Ausgaben,
 deren tatsächlicher Modus andere Konten zulässt, ebenso standardmäßig ab und erlaubt sie nur mit
 dieser Freigabe. Dann können jedes lokale Konto und jeder mit dem Datenträger die Ausgabe lesen.
 Der Aufrufer muss den vorherigen Freigabezustand nach der Operation wiederherstellen. Die CLI

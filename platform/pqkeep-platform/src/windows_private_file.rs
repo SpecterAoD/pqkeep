@@ -54,7 +54,10 @@ impl Drop for Descriptor {
 /// DE: Erstellt eine neue Datei mit geschützter ACL (Eigentümer und SYSTEM), ohne Datenfreigabe.
 /// EN: Creates a new file with a protected owner-and-SYSTEM ACL and no data sharing.
 /// # Errors
-/// DE/EN: Win32-Fehler, vorhandenes Ziel oder fehlende dauerhafte ACL-Unterstützung.
+/// DE: Win32-Fehler, vorhandenes Ziel, fehlende dauerhafte ACL-Unterstützung ohne `allow_unprotected`
+/// ([`UnprotectedTarget`]) oder eine nicht prüfbare private ACL (unabhängig von `allow_unprotected`).
+/// EN: Win32 error, existing target, missing persistent ACL support without `allow_unprotected`
+/// ([`UnprotectedTarget`]) or an unverifiable private ACL (regardless of `allow_unprotected`).
 pub fn create_private_file(path: &Path, allow_unprotected: bool) -> io::Result<File> {
     let file = create_unchecked(path)?;
     match protection(&file).and_then(|found| decide(&found, allow_unprotected)) {
@@ -94,10 +97,17 @@ fn protection(file: &File) -> io::Result<Protection> {
 fn decide(found: &Protection, allow_unprotected: bool) -> io::Result<()> {
     match found {
         Protection::Private => Ok(()),
-        Protection::NoAcls | Protection::Mismatch if allow_unprotected => Ok(()),
-        _ => Err(io::Error::new(
+        Protection::NoAcls if allow_unprotected => Ok(()),
+        Protection::NoAcls => Err(io::Error::new(
             io::ErrorKind::PermissionDenied,
             UnprotectedTarget,
+        )),
+        // DE: Auf einem Dateisystem mit ACLs deutet eine Abweichung auf ein Problem hin; die Freigabe für FAT
+        // hilft dort nicht und gilt deshalb nicht. EN: On a file system with ACLs a mismatch indicates a problem;
+        // the FAT opt-in does not help there and therefore does not apply.
+        Protection::Mismatch => Err(io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            "private file ACL could not be verified",
         )),
     }
 }
