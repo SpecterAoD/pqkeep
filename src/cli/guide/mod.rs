@@ -124,9 +124,13 @@ fn consent_of(m: &ArgMatches) -> bool {
 /// DE: Argumente des Kindprozesses: Sprache, ggf. Freigabe, dann der Befehl.
 /// EN: Child arguments: language, the opt-in if given, then the command.
 fn child_args(lang: Lang, consent: bool, args: &[String]) -> Vec<String> {
-    let _ = consent;
     let code = if lang == Lang::De { "de" } else { "en" };
     let mut all = vec!["--lang".to_owned(), code.to_owned()];
+    // DE: Als globaler Schalter vor dem Befehl (nach `--` wäre er ein Dateiname).
+    // EN: As a global switch before the command (after `--` it would be a file name).
+    if consent {
+        all.push("--allow-unprotected-target".to_owned());
+    }
     all.extend_from_slice(args);
     all
 }
