@@ -111,3 +111,17 @@ fn vector_registers_are_cleared_after_the_run_and_after_a_panic() {
         "pattern left in registers after panic"
     );
 }
+
+// DE: Gleichzeitig gehaltene Sperren dürfen sich das Sperrkontingent nicht gegenseitig wegnehmen (#456).
+// EN: Locks held at the same time must not take the lock quota from each other (#456).
+#[test]
+fn concurrent_runs_hold_their_locked_stacks_at_the_same_time() {
+    let overlap = crate::overlap_tests::Overlap::default();
+    let errors = overlap.run(|o| run(sizes::KEM_KIB, || o.hold()).map_err(|e| e.to_string()));
+    assert!(
+        errors.is_empty(),
+        "{} of {} concurrent runs failed: {errors:?}",
+        errors.len(),
+        crate::overlap_tests::THREADS
+    );
+}

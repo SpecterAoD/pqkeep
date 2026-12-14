@@ -1,6 +1,6 @@
 //! DE: Geprüfte Windows-Fiber-Seitengeometrie und Sperre. EN: Verified Windows fiber page geometry and lock.
 
-use super::{Ctx, SecretStackError, raise_working_set};
+use super::{Ctx, SecretStackError};
 use core::ffi::c_void;
 use std::io;
 use windows_sys::Win32::System::Memory::{
@@ -97,7 +97,8 @@ pub(super) fn prepare(ctx: &mut Ctx<'_>) -> Result<(), SecretStackError> {
             return Err(invalid_layout());
         }
     }
-    raise_working_set(extent).map_err(SecretStackError::Lock)?;
+    // DE: Reservierung auf die tatsächliche Sperrlänge erweitern (#456). EN: Extend the reservation to the actual lock length (#456).
+    ctx.quota.grow_to(extent).map_err(SecretStackError::Lock)?;
     let lock_start = base + ctx.page;
     // SAFETY: All pages in the range were verified committed and writable.
     if unsafe { VirtualLock(lock_start as *const c_void, high - lock_start) } == 0 {
