@@ -56,3 +56,25 @@ fn verbatim_path_keeps_unc_and_existing_verbatim_paths() {
     let already = Path::new(r"\\?\C:\folder\secret.tmp");
     assert_eq!(verbatim_path(already).unwrap(), already);
 }
+
+// DE: Die Freigabe gilt nur für Dateisysteme ohne ACLs; eine abweichende NTFS-ACL bleibt immer abgelehnt und
+// verweist nicht auf die Freigabe. EN: The opt-in covers only file systems without ACLs; a mismatching NTFS ACL
+// is always refused and does not point to the opt-in.
+#[test]
+fn opt_in_covers_only_file_systems_without_acls() {
+    let unprotected =
+        |error: &io::Error| error.get_ref().is_some_and(|c| c.is::<UnprotectedTarget>());
+    assert!(decide(&Protection::Private, false).is_ok());
+    assert!(decide(&Protection::NoAcls, true).is_ok());
+    assert!(unprotected(
+        &decide(&Protection::NoAcls, false).unwrap_err()
+    ));
+    for allow in [false, true] {
+        let error = decide(&Protection::Mismatch, allow).expect_err("mismatching ACL accepted");
+        assert_eq!(error.kind(), io::ErrorKind::PermissionDenied);
+        assert!(
+            !unprotected(&error),
+            "mismatching ACL must not suggest the opt-in"
+        );
+    }
+}

@@ -57,30 +57,49 @@ impl Drop for Descriptor {
 /// DE/EN: Win32-Fehler, vorhandenes Ziel oder fehlende dauerhafte ACL-Unterstützung.
 pub fn create_private_file(path: &Path, allow_unprotected: bool) -> io::Result<File> {
     let file = create_unchecked(path)?;
-    let protected = persistent_acls(&file).and_then(|yes| {
-        if !yes {
-            return Ok(false);
+    match protection(&file).and_then(|found| decide(&found, allow_unprotected)) {
+        Ok(()) => Ok(file),
+        Err(error) => {
+            // DE: Vor dem ersten Byte nur unser gerade angelegtes Objekt über sein Handle entfernen.
+            // EN: Before the first byte, remove only our just-created object through its handle.
+            delete_on_close(&file)?;
+            Err(error)
         }
-        is_private_own(&file).and_then(|own| {
-            if own {
-                exact_private_acl(&file)
-            } else {
-                Ok(false)
-            }
-        })
-    });
-    if matches!(protected.as_ref(), Ok(true))
-        || (allow_unprotected && matches!(protected.as_ref(), Ok(false)))
-    {
-        return Ok(file);
     }
-    let error = protected
-        .err()
-        .unwrap_or_else(|| io::Error::new(io::ErrorKind::PermissionDenied, UnprotectedTarget));
-    // DE: Vor dem ersten Byte nur unser gerade angelegtes Objekt über sein Handle entfernen.
-    // EN: Before the first byte, remove only our just-created object through its handle.
-    delete_on_close(&file)?;
-    Err(error)
+}
+
+/// DE: Ergebnis der ACL-Prüfung einer neu angelegten Datei. EN: ACL check result of a newly created file.
+#[derive(Debug)]
+enum Protection {
+    /// DE: Eigene, exakt private ACL. EN: Own, exactly private ACL.
+    Private,
+    /// DE: Dateisystem speichert keine ACLs (z. B. FAT). EN: File system stores no ACLs (e.g. FAT).
+    NoAcls,
+    /// DE: ACLs vorhanden, aber Eigentümer oder DACL weichen ab. EN: ACLs present, but owner or DACL differ.
+    Mismatch,
+}
+
+fn protection(file: &File) -> io::Result<Protection> {
+    if !persistent_acls(file)? {
+        return Ok(Protection::NoAcls);
+    }
+    if is_private_own(file)? && exact_private_acl(file)? {
+        Ok(Protection::Private)
+    } else {
+        Ok(Protection::Mismatch)
+    }
+}
+
+/// DE: Behalten (`Ok`) oder ablehnen (`Err` mit Grund). EN: Keep (`Ok`) or refuse (`Err` with reason).
+fn decide(found: &Protection, allow_unprotected: bool) -> io::Result<()> {
+    match found {
+        Protection::Private => Ok(()),
+        Protection::NoAcls | Protection::Mismatch if allow_unprotected => Ok(()),
+        _ => Err(io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            UnprotectedTarget,
+        )),
+    }
 }
 
 fn create_unchecked(path: &Path) -> io::Result<File> {
