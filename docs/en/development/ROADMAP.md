@@ -28,6 +28,18 @@ Details zu jedem Schritt: [`SPEC.md`](../reference/SPEC.md), Abschnitt 7. Jeder 
 / P0/P1 first – #338, then #411, #412, #397, #404, #413; no beta.8 while #338 is open; #402 and
 #386 step 4 only after #411.
 
+**Kernarchitektur / core architecture (#98, #99; Entscheidung / decision 15.12.2026):** nach den offenen
+P1-Themen, aber vor #71 (crates.io) und 0.1.0 – eine Core-Trennung nach 0.1.0 wäre für Nutzer der
+Bibliothek ein Breaking Change. Reihenfolge: (1) P1 abschließen – #404 (inkl. #129), #413, #397, #336;
+(2) #147 so weit, dass die Typen für Geheimnisse feststehen; parallel ab sofort #98 nur als Entwurf/ADR
+(keine Codeverschiebung); (3) #98 als ergänzender Adapter; (4) #99 in kleinen PRs, Modul für Modul,
+Matrixpfade jeweils im selben PR umziehen; (5) Beta mit getrenntem Core, dann #71 und 0.1.0.
+/ After the open P1 items but before #71 (crates.io) and 0.1.0 – splitting the core after 0.1.0
+would break library users. Order: (1) finish P1 – #404 (incl. #129), #413, #397, #336; (2) #147 until
+secret types are settled; meanwhile #98 as design/ADR only (no code moves); (3) #98 as an additive
+adapter; (4) #99 in small PRs, module by module, moving matrix paths in the same PR; (5) beta with the
+split core, then #71 and 0.1.0.
+
 - [x] [#338](https://github.com/SpecterAoD/pqkeep/issues/338) (P0): Datei-Races – alle vier Teile
   gemergt ([#434](https://github.com/SpecterAoD/pqkeep/pull/434),
   [#440](https://github.com/SpecterAoD/pqkeep/pull/440),
