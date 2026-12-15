@@ -2,6 +2,27 @@
 //! EN: Isolated platform FFI; root retains ownership of protected secret storage.
 #![deny(unsafe_op_in_unsafe_fn)]
 
+// DE: Nur Linux und Windows auf x86_64/aarch64 sind unterstützt (SPEC 8a Regel 1, #404); die Plattform-Crate
+//     verweigert den Bau wie Bibliothek und Binärdateien, auch ohne Features.
+// EN: Only Linux and Windows on x86_64/aarch64 are supported (SPEC 8a rule 1, #404); the platform crate refuses
+//     to build like the library and binaries, also without features.
+#[cfg(not(any(target_os = "linux", windows)))]
+compile_error!(
+    "pqkeep-platform: unsupported target OS (supported: Linux, Windows; SPEC section 8a rule 1, #404)"
+);
+// DE: Linux auf x86_64/aarch64, Windows nur auf x86_64. EN: Linux on x86_64/aarch64, Windows on x86_64 only.
+#[cfg(not(any(
+    all(
+        target_os = "linux",
+        any(target_arch = "x86_64", target_arch = "aarch64")
+    ),
+    all(windows, target_arch = "x86_64"),
+    not(any(target_os = "linux", windows))
+)))]
+compile_error!(
+    "pqkeep-platform: unsupported target architecture (supported: Linux x86_64/aarch64, Windows x86_64; SPEC section 8a rule 1, #404)"
+);
+
 #[cfg(all(target_os = "linux", feature = "residue-scan"))]
 pub mod stack_fixture;
 
