@@ -12,6 +12,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 FOREIGN_OS = 'x86_64-unknown-freebsd'
 FOREIGN_ARCH = 'riscv64gc-unknown-linux-gnu'
+# DE: Windows nur auf x86_64 (SPEC 8a Regel 1). EN: Windows on x86_64 only (SPEC 8a rule 1).
+WINDOWS_ARM = 'aarch64-pc-windows-msvc'
 OS_MESSAGE = 'unsupported target OS'
 ARCH_MESSAGE = 'unsupported target architecture'
 
@@ -27,7 +29,7 @@ class UnsupportedTargetTests(unittest.TestCase):
     def setUpClass(cls):
         installed = subprocess.run(['rustup', 'target', 'list', '--installed'],
                                    capture_output=True, text=True, check=True).stdout.split()
-        for target in (FOREIGN_OS, FOREIGN_ARCH):
+        for target in (FOREIGN_OS, FOREIGN_ARCH, WINDOWS_ARM):
             if target not in installed:
                 raise AssertionError(f'rustup target add {target}')
 
@@ -49,7 +51,9 @@ class UnsupportedTargetTests(unittest.TestCase):
     def test_platform_crate_refuses_a_foreign_architecture(self):
         # DE: Ohne Features, damit kein C-Teil (psm) vor der Sperre scheitert.
         # EN: Without features so that no C part (psm) fails before the refusal.
-        self.assert_refused(check(FOREIGN_ARCH, '-p', 'pqkeep-platform'), ARCH_MESSAGE, 'pqkeep-platform')
+        for target in (FOREIGN_ARCH, WINDOWS_ARM):
+            with self.subTest(target=target):
+                self.assert_refused(check(target, '-p', 'pqkeep-platform'), ARCH_MESSAGE, target)
 
 
 if __name__ == '__main__':
