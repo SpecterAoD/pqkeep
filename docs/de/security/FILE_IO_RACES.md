@@ -97,14 +97,31 @@ Linux-Desktop-Integration und das Windows-Manifest nutzen eigene zufällige Temp
 Unterstützt sind nur Linux (x86_64, aarch64) und Windows (x86_64); andere Ziele verweigern den Bau
 (#404).
 
+## Native Dateisystemprüfung (#459)
+
+Manuelle native Läufe mit synthetischen Daten (Dezember 2026; Linux Mint 22 mit Kernel 7.0 und voller
+Sandbox; Windows 11). Exit-Codes von `decrypt`/`factor` ohne / mit `--allow-unprotected-target`:
+
+| Dateisystem | Ergebnis |
+|---|---|
+| vfat, exFAT unter Linux (`fmask=022`) | 8 / 0; eine zugestimmte Faktordatei ist nur mit Freigabe lesbar; ein zweites Konto kann zugestimmte Ausgaben lesen |
+| vfat, exFAT, ntfs-3g unter Linux (`umask=077`) | 0; Ausgaben `0600`/`0700`, ein zweites Konto wird abgewiesen |
+| ntfs-3g ohne Rechteoptionen; Wurzel eines ntfs3-Mounts | als fremd beschreibbar abgelehnt (#338, Exit 1); die Freigabe hebt das nicht auf. ntfs3 ignoriert `umask`/`fmask`/`dmask` für neue Einträge (Kernel 6.8 und 7.0); ein privater Unterordner (`mkdir -m 700`) funktioniert |
+| CIFS (Linux-Client, Synology-Freigabe) | Standard `0755`: 8 / 0; `file_mode=0600,dir_mode=0700`: 0, ein zweites lokales Konto wird abgewiesen. Rechte der Freigabe auf dem Server liegen außerhalb von PQKeep |
+| exFAT unter Windows (VHDX) | 8 / 0; keine ACLs |
+| NTFS unter Windows (VHDX) und SMB-Freigabe `\\localhost\…` auf NTFS | 0; nur Eigentümer und SYSTEM; ein zweites Konto wird über SMB und lokal abgewiesen |
+
+Windows liest Faktordateien weiterhin ohne Rechteprüfung (#129).
+
 ## Verbleibende Grenzen
 
 - Prozesse unter dem eigenen Konto, root und Administratoren liegen außerhalb.
 - Windows: NTFS wurde mit einem zweiten Standardkonto geprüft; Ablehnung und ausdrückliche Freigabe
-  wurden mit synthetischen Daten auf einer echten FAT32-SD-Karte getestet. exFAT ist ungeprüft. Ein
+  wurden mit synthetischen Daten auf einer echten FAT32-SD-Karte getestet, exFAT und SMB wie oben. Ein
   Datenträger, der dauerhafte ACL-Unterstützung meldet, sie aber nicht durchsetzt, lässt sich allein
   mit diesem Flag nicht als sicher beweisen.
-- Unter Linux wurden ext4, tmpfs und vfat nativ geprüft; CIFS, ntfs3 und ähnliche nicht.
+- Unter Linux wurden ext4, tmpfs, vfat, exFAT, ntfs3, ntfs-3g und CIFS nativ geprüft (Abbilddateien und
+  eine Netzwerkfreigabe, siehe oben); physische Wechseldatenträger wurden nicht verwendet.
 - Teilt ein anderes Konto die primäre Gruppe (gleiche GID), gilt es nicht als fremd.
 - Stromausfall: Klartext-Blöcke können physisch auf dem Datenträger bleiben; Vollverschlüsselung wird
   empfohlen.
