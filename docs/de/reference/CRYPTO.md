@@ -21,6 +21,7 @@
 Die `pqkeep-…`-Crates sind eng angepasste Kopien der RustCrypto-Originale (Speicherhärtung;
 Algorithmen, Konstanten und Ausgabebytes unverändert). Quellen und Änderungen: [`vendor/README.md`](../../../vendor/README.md).
 
+
 ## Begründung der Crate-Wahl
 
 Geprüft wurden RustCrypto (`ml-kem`, `ml-dsa`, `aes-gcm`, `argon2`) und `libcrux` (Stand 06.11.2026,
@@ -54,7 +55,8 @@ crates.io und RustSec-Datenbank).
 | Profil `hardened` | 1 GiB | 4 | Kerne, max. 8 |
 | zulässig (Erzeugen und Lesen) | 64 MiB … 1 GiB | 3 … 10 | 1 … 16 |
 
-Zu schwache Parameter werden auch beim Lesen abgelehnt (Downgrade-Schutz), zu hohe verhindern
+Zu schwache Parameter werden auch beim Les
+en abgelehnt (Downgrade-Schutz), zu hohe verhindern
 Ressourcenerschöpfung durch manipulierte Header. Die Prüfung erfolgt **vor** der Ableitung.
 
 ## Tests
@@ -84,7 +86,8 @@ Seed-basierte Fälle, darunter Prüfungen der impliziten Ablehnung nach FIPS 203
 
 ## Grenzen (ehrlich)
 
-- **Nicht FIPS-140-validiert, nicht extern auditiert.** Die Verfahren entsprechen FIPS 203/204, die
+- **
+Nicht FIPS-140-validiert, nicht extern auditiert.** Die Verfahren entsprechen FIPS 203/204, die
   Implementierungen sind aber nicht zertifiziert.
 - **Zeroize ist „best effort“:** Der Compiler kann Kopien anlegen (Register, Stack, Verschiebungen),
   das Betriebssystem kann Speicher auslagern (Swap) oder in Core Dumps schreiben. Speicherseiten
@@ -105,7 +108,8 @@ Seed-basierte Fälle, darunter Prüfungen der impliziten Ablehnung nach FIPS 203
   (nur ML-KEM-1024), mit Hinweis „experimentell“ und Abwahl (`--no-anonymous-recipients`, Rückfrage im Menü). Robustheit: ein falscher Schlüssel ergibt durch implizite Ablehnung nur Zufall, die Hülle
   scheitert an AES-GCM; die Anzahl der Zugänge bleibt sichtbar.
 - **Verborgener Absender** (`--hide-sender`, Format v4, #316): Die ML-DSA-87-Signatur steht im
-  verschlüsselten Trailer und deckt Header, SHA3-512 des Klartexts (samt Füllung) und beide Längen ab.
+  verschlüsselte
+n Trailer und deckt Header, SHA3-512 des Klartexts (samt Füllung) und beide Längen ab.
   Wer die Datei entschlüsseln kann, sieht den Absender. Ein Empfänger kennt den Dateischlüssel und kann
   den Strom neu verschlüsseln; die Signatur bleibt aber nur gültig, wenn Header (samt Zugängen und
   Schlüsselbindung), Klartext und Längen unverändert bleiben – ein Umverpacken für andere scheitert.
@@ -120,6 +124,56 @@ Seed-basierte Fälle, darunter Prüfungen der impliziten Ablehnung nach FIPS 203
   Schlüsselformate, Tests und Angriffsfläche. Für ein Werkzeug ohne Echtzeit-Protokoll (gespeicherte
   Dateien) überwiegt vorerst die Einfachheit. Neubewertung in Issue #56, sobald sich ein Format für
   hybride Schlüssel etabliert hat.
+
+## Hybrid-Neubewertung (#56, 15.12.2026)
+
+**Entscheidung (vorgeschlagen, Bestätigung des Eigentümers auf [#56](https://github.com/SpecterAoD/pqkeep/issues/56) ausstehend): die Vertagung wird fortgesetzt.**
+Die Begründung aus der Zeit vor der Beta gilt weiter. Zum Stand vom 15.12.2026 ist der genannte
+Auslöser („ein Format für hybride Schlüssel hat sich etabliert“) **nicht erfüllt**: Nur die
+TLS-spezifische hybride Schlüsselvereinbarung ist ein RFC; kein allgemeiner Hybrid-KEM hat
+RFC-Status erreicht, kein Entwurf definiert ein stabiles Format für gespeicherte Schlüssel oder
+Dateien, und die Entwürfe sind im Detail uneinig.
+
+### Stand der Standardisierung (Primärquellen geprüft am 15.12.2026)
+
+| Dokument | Status | Umfang | Relevanz für gespeicherte Dateien/Schlüssel |
+|---|---|---|---|
+| [RFC 10024](https://datatracker.ietf.org/doc/rfc10024/) „PQ/T Hybrid Key Agreement for TLS 1.3“ (X25519MLKEM768, August 2026) | RFC, Standards Track | Nur TLS-1.3-Gruppe | Keine: kein Schlüssel- oder Dateiformat |
+| [RFC 9954](https://datatracker.ietf.org/doc/rfc9954/) „Hybrid Key Exchange in TLS 1.3“ (Juli 2026) | RFC | TLS-1.3-Rahmenwerk | Keine |
+| [X-Wing, draft-connolly-cfrg-xwing-kem-11](https://datatracker.ietf.org/doc/draft-connolly-cfrg-xwing-kem/) (September 2026) | Internet-Draft, unabhängiger Strom, ohne IETF-Status | Allgemeiner Hybrid-KEM | Kein RFC; kein stabiles Speicherformat |
+| [draft-ietf-hpke-pq-05](https://datatracker.ietf.org/doc/draft-ietf-hpke-pq/) (Juli 2026) | Internet-Draft | PQ-/Hybrid-Algorithmen für HPKE | Protokollnutzung, kein Dateiformat |
+| [draft-irtf-cfrg-concrete-hybrid-kems-04](https://datatracker.ietf.org/doc/draft-irtf-cfrg-concrete-hybrid-kems/) | Internet-Draft (IRTF) | Kombinator-Konstruktionen | Details zwischen den Entwürfen ungeklärt (z. B. Behandlung der All-zero-Ablehnung bei X25519) |
+| [NIST IR 8547](https://csrc.nist.gov/pubs/ir/8547/final) „Transition to Post-Quantum Cryptography Standards“ (Oktober 2026) | Final | Übergangsleitlinie | ML-KEM bleibt der zugelassene PQ-KEM |
+| [NIST SP 800-227](https://csrc.nist.gov/pubs/sp/800/227/final) „Recommendations for Key-Encapsulation Mechanisms“ (September 2025) | Final | KEM-Empfehlungen | Kombinator-Leitlinie: Geheimnisse, Chiffrate und Domänenseparator binden (§4.6) |
+| [RFC 7748](https://datatracker.ietf.org/doc/rfc7748/) §6.1 | Informational | X25519 | Die All-zero-Prüfung des gemeinsamen Geheimnisses ist ein MAY; ein Entwurf muss sie explizit und fail-closed machen |
+
+Hinweis: „zugelassen“, „sicher“ und „FIPS-validiert“ sind getrennte Begriffe; dieser Abschnitt
+behauptet keine FIPS-Validierung einer PQKeep-Umsetzung.
+
+### Messbare Neubewertungs-Auslöser
+
+1. Ein allgemeiner X25519-+-ML-KEM-KEM wird als RFC veröffentlicht mit festen Key-Encodings und
+   einer festen All-zero-Regel (Kandidaten: X-Wing, oder HPKE-PQ zusammen mit der CFRG-Arbeit zu
+   konkreten Hybrid-KEMs).
+2. Ein gepflegter Provider, der [`deny.toml`](../../../deny.toml)/RustSec-/Advisory-Prüfungen besteht und das gesperrte
+   Protected-Workspace-Muster unterstützt, wird verfügbar (heute haben nur die ML-KEM-Pfade solche
+   Workspaces).
+3. Veröffentlichte Kryptanalyse schwächt das Vertrauen in ML-KEM (FIPS 203).
+
+### Mindestbedingungen für jeden künftigen Hybrid-Entwurf
+
+- Der Kombinator bindet beide Geheimnisse, beide Chiffrate und einen Domänenseparator
+  (SP 800-227 §4.6).
+- Die All-zero-Behandlung des X25519-Geheimnisses ist explizit und fail-closed; kein schwächerer
+  Rückfall.
+- Neue authentifizierte Algorithmus-IDs und eine neue Formatversion oder Slot-Art; Leser lehnen
+  unbekannte Versionen ab; kein automatischer Downgrade oder Rückfall; v1–v4-Dateien bleiben
+  lesbar.
+- Gesperrter Speicher deckt den X25519-Geheim-Scalar ab.
+- Eigener Plan, Eigentümerfreigabe, Tests und Definition of Done gemäß SPEC Abschnitt 9.
+
+**Die Umsetzung ist nicht freigegeben.** Sie erfordert eigenen Plan, Freigabe, Tests und
+Definition of Done. Verfolgung: [#56](https://github.com/SpecterAoD/pqkeep/issues/56).
 - **TLS nicht eingebaut** (SPEC 5b nennt optional rustls): Die API lauscht standardmäßig nur auf
   127.0.0.1; für Netzzugriff ist ein Reverse Proxy mit TLS vorgesehen ([`API.md`](../user/API.md)). Das hält
   die TLS-Bibliothek samt eigener Sicherheitsmeldungen aus dem Programm heraus.

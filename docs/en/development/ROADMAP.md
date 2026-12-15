@@ -4,7 +4,8 @@ Details zu jedem Schritt: [`SPEC.md`](../reference/SPEC.md), Abschnitt 7. Jeder 
 
 **Stand / status (11.12.2026):** Schritte 0–7 abgeschlossen, Betas [`v0.1.0-beta.1`](https://github.com/SpecterAoD/pqkeep/releases/tag/v0.1.0-beta.1) bis [`v0.1.0-beta.9`](https://github.com/SpecterAoD/pqkeep/releases/tag/v0.1.0-beta.9) veröffentlicht (`v0.1.0-beta.5` und `v0.1.0-beta.8` getaggt, nicht veröffentlicht); U0, U1 (mit Absender-Signatur in `.pqkf`, #44), U2 und U4 umgesetzt, U5 Format v4 umgesetzt (Strom #83, Füllung, anonyme Empfänger experimentell, verborgener Absender, Stufe „Privatsphäre hoch“; #316); Container-Audit #335; Datei-Races #338: Sicherheitsbehebung GHSA-9vh5-2vch-2r68 in beta.7, danach race-sichere Quellen und Reste-Erkennung; die drei in der Gesamtprüfung bestätigten Rennen mit Teil 1 behoben (#434), Teile 2–4 (#440, #445, #447) – alle vier Teile behoben, behoben in beta.9 (GHSA-6j9f-7455-2j72); Gesamtprüfung #405 abgeschlossen (Regeln SPEC v2.25 §8a, Nachweis-Matrix, wöchentliche Mutationstests #426); serde_json 1.0.157 gegen RUSTSEC-2026-0649/0650 (#436). / Steps 0–7 done, seven betas published up to beta.9 (beta.5 and beta.8 tagged, not released); U0, U1 (including the sender signature in `.pqkf`, #44), U2 and U4 implemented, U5 format v4 implemented (stream #83, padding, experimental anonymous recipients, hidden sender, level "privacy high"; #316); container audit #335; file races #338: security fix GHSA-9vh5-2vch-2r68 in beta.7, then race-safe sources and leftover detection; the three races confirmed in the full review fixed by part 1 (#434), parts 2–4 (#440, #445, #447) – all four parts fixed, fixed in beta.9 (GHSA-6j9f-7455-2j72); full review #405 completed (rules SPEC v2.25 §8a, evidence matrix, weekly mutation tests #426); serde_json 1.0.157 for RUSTSEC-2026-0649/0650 (#436).
 
-**Aktuelle Planung / current planning:** [Meilensteine M0–M7 / milestones](https://github.com/SpecterAoD/pqkeep/milestones) und [Project-Board](https://github.com/users/SpecterAoD/projects/1). Diese Datei zeigt den bisherigen Weg. / This file shows the way so far.
+**Aktuelle Planung / current planning:
+** [Meilensteine M0–M7 / milestones](https://github.com/SpecterAoD/pqkeep/milestones) und [Project-Board](https://github.com/users/SpecterAoD/projects/1). Diese Datei zeigt den bisherigen Weg. / This file shows the way so far.
 
 | Schritt | Inhalt | Ergebnis |
 |---|---|---|
@@ -18,7 +19,8 @@ Details zu jedem Schritt: [`SPEC.md`](../reference/SPEC.md), Abschnitt 7. Jeder 
 | 4 | `cli.rs`: Menü, Subcommands, integrierte zweisprachige Hilfe | CLI-Integrationstests, Hilfetests DE/EN |
 | 5 | `api.rs`: Axum-REST-API, Härtung | HTTP-Integrationstests inkl. Auth, Limits, DoS-Schutz |
 | 5a | Sandboxing Linux: Landlock (Dateipfade), Seccomp-BPF (Systemaufrufe), Profile für CLI und API | Verbotene Zugriffe scheitern, normale Abläufe funktionieren |
-| 6 | CI/CD, Release-Workflow mit Signierung, Dokumentation | Grüne CI, Beta-Trockenlauf mit Verifikation |
+| 6 | CI/CD, Release-Workflow mit Signierung, Dokumentation | Grüne CI, Beta-Trockenlauf mi
+t Verifikation |
 | 7 | Abschluss-Review, erste signierte Beta | `v0.1.0-beta.1` veröffentlicht und verifiziert |
 
 ## In Bearbeitung / In progress
@@ -46,7 +48,8 @@ split core, then #71 and 0.1.0.
   [#445](https://github.com/SpecterAoD/pqkeep/pull/445),
   [#447](https://github.com/SpecterAoD/pqkeep/pull/447)), behoben in beta.9 (GHSA-6j9f-7455-2j72);
   Windows-Rechte geheimer Ausgaben folgen in #412.
-  / File races – all four parts merged, fixed in beta.9 (GHSA-6j9f-7455-2j72); Windows permissions of
+  / File races – all four parts merged, fixed in beta.9 (GHSA-6
+j9f-7455-2j72); Windows permissions of
   secret outputs follow in #412.
 - [ ] [#425](https://github.com/SpecterAoD/pqkeep/issues/425): Mutationstests – erster Lauf 08.12.2026
   (Stand vor #434): 464 erkannt, 295 überlebt, 100 nicht übersetzbar; Einordnung (Testlücke,
@@ -69,7 +72,8 @@ split core, then #71 and 0.1.0.
   vollständiger eigener Provider-Drop in [PR303](https://github.com/SpecterAoD/pqkeep/pull/303).
   / Locked NFKC workspaces and complete owned-state destruction merged.
   [Interne Bewertungsmetadaten / internal assessment metadata](../security/archive/ASSESSMENT_METADATA_PLAN.md)
-  nach Main gemergt ([PR304](https://github.com/SpecterAoD/pqkeep/pull/304)).
+  nach Main gem
+ergt ([PR304](https://github.com/SpecterAoD/pqkeep/pull/304)).
   / Internal assessment metadata merged; Main acceptance tracked separately.
   [Archiv-Framing und interne Einträge / archive framing and entry records](../security/archive/ARCHIVE_METADATA_PLAN.md)
   nach Main gemergt ([PR305](https://github.com/SpecterAoD/pqkeep/pull/305)).
@@ -92,7 +96,8 @@ split core, then #71 and 0.1.0.
   [Geliehene interne Pfadteile / borrowed internal path components](../security/archive/PATH_COMPONENT_PLAN.md)
   nach Main gemergt ([PR311](https://github.com/SpecterAoD/pqkeep/pull/311)).
   / Borrowed path components merged; native Main acceptance tracked separately.
-  [Stabile typisierte Seeds / stable typed seed owners](../security/archive/SEED_OWNER_PLAN.md)
+  [St
+abile typisierte Seeds / stable typed seed owners](../security/archive/SEED_OWNER_PLAN.md)
   nach Main gemergt ([PR312](https://github.com/SpecterAoD/pqkeep/pull/312)).
   / Stable typed caller seed views merged; native Main acceptance tracked separately.
   [Direkte gesperrte Terminaleingabe / direct protected terminal input](../security/archive/TERMINAL_INPUT_PLAN.md)
@@ -119,7 +124,8 @@ In progress / In Bearbeitung; bounded prerequisite, production path consumers an
 - [x] [#405](https://github.com/SpecterAoD/pqkeep/issues/405): Gesamtprüfung (Prüf-PRs #406–#410,
   Inventur, SPEC v2.25 §8a #415, Nachweis-Matrix #422); Funde in #338, #397, #404, #411–#414.
   / Full review completed; findings tracked in the issues listed.
-- [x] [#414](https://github.com/SpecterAoD/pqkeep/issues/414): Doku an Code angeglichen
+- [x] [#414](https://github.com/SpecterAoD/pqke
+ep/issues/414): Doku an Code angeglichen
   ([#429](https://github.com/SpecterAoD/pqkeep/pull/429)). / Documentation aligned with the code.
 - [x] [#435](https://github.com/SpecterAoD/pqkeep/issues/435): serde_json 1.0.157
   ([#436](https://github.com/SpecterAoD/pqkeep/pull/436)), Fork `pqkeep-serde_json` 1.0.157 auf
@@ -139,7 +145,8 @@ In progress / In Bearbeitung; bounded prerequisite, production path consumers an
   - Historische Reproduzierbarkeit/Preview-Gating, unabhängiges Audit, TUF und SignPath bleiben
     #269/#154/#143/#88. / Separate follow-ups retain their scope.
 
-- [x] [#117](https://github.com/SpecterAoD/pqkeep/issues/117): `pqkeep list` – authentisierte v1/v2-Archivliste ohne Extraktion; begrenzte Metadaten erst nach vollständiger Prüfung, eigenes List-JSON. / Authenticated v1/v2 archive listing without extraction; bounded metadata after full verification, dedicated listing JSON. ([PR #283](https://github.com/SpecterAoD/pqkeep/pull/283), 21.11.2026)
+- [x] [#117](https://github.com/SpecterAoD/pqkeep/issues/117): `pqkeep list` – authentisierte v1/v2-Archivliste ohne Extraktion; begrenzte Metadaten erst nach vollständiger Prüfung, eigenes List-JSON. / Authenticated v1/v2 archive listing without extraction; bounded metadata after full verification, dedicated listing JSON. ([PR #283](htt
+ps://github.com/SpecterAoD/pqkeep/pull/283), 21.11.2026)
   - Mit Eigentümerfreigabe signiert nach main übernommen; [DE/EN-Anleitung](../user/LIST.md), [Plan/Testzuordnung und Grenzen](../security/LIST_DESIGN.md). #116/#86 abgeschlossen, #118 konsolidiert. / Owner-authorized signed main merge; bilingual usage, design, test mapping and limits linked; dependencies complete.
   - [PR-CI](https://github.com/SpecterAoD/pqkeep/actions/runs/44932164489): Linux 628/589, Windows 568/531; [acht Fuzz-Ziele](https://github.com/SpecterAoD/pqkeep/actions/runs/44932178185) bestanden; [main-Abnahme](https://github.com/SpecterAoD/pqkeep/actions/runs/44936806831). / Native full suites and all eight existing fuzz targets passed; main validation linked.
   - Integrität ist keine Absenderidentität; bestehende Formate unverändert. Allgemeine API/Crate-Aufteilung/GUI und breite QA bleiben #98/#99/#63/#153. / Integrity is not sender identity; existing formats unchanged; general API/crate/GUI and broad QA work remain separate.
@@ -148,14 +155,16 @@ In progress / In Bearbeitung; bounded prerequisite, production path consumers an
   - Mit ausdrücklicher Eigentümerfreigabe signiert gemergt; [DE/EN-Anleitung](../user/REKEY.md), [Entwurf und Grenzen](../security/REKEY_DESIGN.md). / Signed merge with explicit owner authorization; bilingual usage, design and limits linked.
   - [PR-CI](https://github.com/SpecterAoD/pqkeep/actions/runs/44885410985): Linux 605/566, Windows 544/507; [acht Fuzz-Ziele](https://github.com/SpecterAoD/pqkeep/actions/runs/44885478805) bestanden. / Native full suites and all eight fuzz targets passed.
 
-- [x] [#152](https://github.com/SpecterAoD/pqkeep/issues/152): QA-2: Deterministic fault injection and crash-recovery tests / Deterministische Fehler-Injektion und Crash-Recovery-Tests. ([PR #279](https://github.com/SpecterAoD/pqkeep/pull/279), 21.11.2026)
+- [x] [#152](https://github.com/SpecterAoD/pqkeep/issues/152): QA-2: Deterministic fault injection and crash-recove
+ry tests / Deterministische Fehler-Injektion und Crash-Recovery-Tests. ([PR #279](https://github.com/SpecterAoD/pqkeep/pull/279), 21.11.2026)
   - P2, M2; A–E approved and merged with owner authorization; dependency #151 / PR #251 complete. / A–E freigegeben und mit ausdrücklicher Freigabe gemergt; Abhängigkeit abgeschlossen.
   - Twelve new bounded cases, native Linux/Windows tests and rollback verified; [design](../security/FAULT_RECOVERY.md), [evidence](../security/FAULT_RECOVERY_EVIDENCE.md), [final CI](https://github.com/SpecterAoD/pqkeep/actions/runs/44823927772). / Zwölf neue begrenzte Fälle, native Tests und Rücksetzung nachgewiesen.
   - Process kills and simulated I/O faults do not prove OS-crash/power-loss durability; broad matrix gaps and #124 remain open; #109 is now completed. / Prozessabbrüche und simulierte I/O-Fehler belegen keine OS-/Stromverlustdauerhaftigkeit; übergreifende Matrixlücken und #124 bleiben offen; #109 ist inzwischen abgeschlossen.
 - [x] [#151](https://github.com/SpecterAoD/pqkeep/issues/151): QA-1: Versioned attack test matrix and baseline / Versionierte Angriffstest-Matrix und Baseline. ([PR #251](https://github.com/SpecterAoD/pqkeep/pull/251), 16.11.2026)
   - Status: Completed / Abgeschlossen; Priority / Priorität: P2; Milestone / Meilenstein: M2.
   - 47 versioned DE/EN cases, offline validation and native Linux/Windows CI; evidence and limits: [attack matrix](../security/ATTACK_TEST_MATRIX.md), [baseline](../security/attack-baseline.json), [verified CI](https://github.com/SpecterAoD/pqkeep/actions/runs/43949469492). / 47 versionierte DE/EN-Fälle, Offline-Validierung und native Linux-/Windows-CI; Nachweise und Grenzen in Matrix und Baseline.
-  - Dependencies / Abhängigkeiten: [#97](https://github.com/SpecterAoD/pqkeep/issues/97) completed / abgeschlossen. Follow-up #152 completed / Folgeschritt #152 abgeschlossen ([PR #279](https://github.com/SpecterAoD/pqkeep/pull/279)); [#153](https://github.com/SpecterAoD/pqkeep/issues/153), [#154](https://github.com/SpecterAoD/pqkeep/issues/154) remain open / bleiben offen.
+  - Dependencies / Abhängigkeiten: [#97](https://github.com/SpecterAoD/pqkeep/issues/97) completed / abgeschlossen. Follow-up #152 completed / Folgeschritt #152 abgeschlossen ([PR #279](https://github.com/SpecterAoD/pqkeep/pull/279)); [#153](https://github.com/SpecterAoD/pqkeep/issues/153), [#154
+](https://github.com/SpecterAoD/pqkeep/issues/154) remain open / bleiben offen.
   - Catalogue completed; documented crash/OOM/race, Windows and replay limitations remain. / Katalog abgeschlossen; dokumentierte Crash-/OOM-/Race-, Windows- und Replay-Grenzen bleiben bestehen.
 - [x] [#222](https://github.com/SpecterAoD/pqkeep/issues/222): Hilfetests für alle CLI-Unterbefehle auf Deutsch und Englisch, mit und ohne API-Feature; `serve` nur mit API. / Help tests for every CLI subcommand in German and English, with and without the API feature; `serve` only with API. ([PR #243](https://github.com/SpecterAoD/pqkeep/pull/243), 15.11.2026)
 - [x] [#224](https://github.com/SpecterAoD/pqkeep/issues/224): Sichere Backup-Monitoring-Beispiele für `pqkeep check --json` mit Bash/jq und PowerShell, DE/EN-Dokumentation und nativen Linux-/Windows-Tests. / Secure backup monitoring examples for `pqkeep check --json` using Bash/jq and PowerShell, bilingual documentation and native Linux/Windows tests. ([PR #245](https://github.com/SpecterAoD/pqkeep/pull/245), 16.11.2026)
@@ -166,14 +175,15 @@ In progress / In Bearbeitung; bounded prerequisite, production path consumers an
 |---|---|---|
 | U0 | Zweiter Faktor als Faktordatei – Format v2 gemeinsam mit U2: [V2_DRAFT.md](../reference/V2_DRAFT.md); Core und Kommandozeile (`pqkeep factor`, `--factor-file`) sowie Menü, geführter Ablauf und Kontextmenü umgesetzt; TPM/FIDO2 als Recherche | #39–#41 |
 | U1 | Digitale Signaturen mit ML-DSA-87: `sign`/`verify`, Absender-Signatur für `.pqkf` – keine qualifizierte eIDAS-Signatur; U1-1 Format `.pqsig` + Core und U1-2 `sign`/`verify` umgesetzt ([SIGNATURE_FORMAT.md](../reference/SIGNATURE_FORMAT.md)); U1-3 Absender-Signatur in `.pqkf` als Format v3 umgesetzt ([V3_SIGNED.md](../reference/V3_SIGNED.md)) | #42–#44 |
-| U2 | Mehrere Empfänger pro Container (ML-KEM-1024 je Empfänger) – Format v2: [V2_DRAFT.md](../reference/V2_DRAFT.md); Core, Kommandozeile (`--to` mehrfach, `--with-passphrase`), Menü und Kontextmenü umgesetzt | #45–#47 |
+| U2 | Mehrere Empfänger pro Container (ML-KEM-1024 je Empfänger) – Format v2: [V2_DRAFT.md](../reference/V2_DRAFT.md); Core, Kommandozeile (`--to` mehrfach, `--with-passphrase`), Menü und Kontextmenü 
+umgesetzt | #45–#47 |
 | U3 | Einrichtungs-Assistent in der Konsole, Notfall-Backup | #48–#50 |
 | U4 | Kontextmenü (Rechtsklick) mit Passphrase-Dialog; U4-1 Linux, U4-2 Windows und U4-3 Fenster unter Linux und Windows, U4-4 Mehrfachauswahl sowie U4-5 Thunar umgesetzt ([INTEGRATION.md](../user/INTEGRATION.md)) | #51–#53, #72, #92 |
 | U5 | Privatsphäre und Metadaten, optional und konfigurierbar (Standard aus, Stufe `--privacy high`): zufällige äußere Dateinamen, Padding, anonyme Empfänger, verborgener Absender, verschlüsselte Zeitstempel und erweiterte Attribute – Reihenfolge #315 → #316 (mit #83, vor #98) → Archiv-Erweiterung im Backup-Epic | #315, #316, #123 |
 | GUI | Optionale moderne grafische Oberfläche, rein in Rust, ohne Web-Technik und Netzwerk; Sicherheit vorab neu bewerten (SPEC-Änderung nötig) | #58–#65 (Meilenstein M3) |
 | – | Spiegel-Modus für Ordner | #54 |
 | – | Diceware-Generator mit gemeinfreier Wortliste | #55 |
-| – | Hybrid-Verfahren (X25519 + ML-KEM) neu bewerten | #56 |
+| – | Hybrid-Verfahren (X25519 + ML-KEM) neu bewertet (15.12.2026): Vertagung fortgesetzt, Auslöser und Mindestbedingungen in [CRYPTO.md](../reference/CRYPTO.md#hybrid-neubewertung-56-15122026) | [#56](https://github.com/SpecterAoD/pqkeep/issues/56) |
 | iOS | iOS-App (ferne Zukunft): Machbarkeit, Architektur, Bedrohungsmodell | #66 (Meilenstein M7) |
 
 ## Offene Punkte außerhalb des Codes
@@ -190,7 +200,8 @@ DE: #147 R8 In Bearbeitung: tatsächlichen Parser-Schutzrecord vor In-place-
 Akquisition mit bestehendem SecretState sperren; Main320 vollständig abgenommen.
 EN: #147 R8 In progress: prelock parser protection range metadata; full native
 acceptance completed on Main320; remaining parser/provider/process gaps OPEN. See
-[plan](../security/archive/PARSER_PROTECTION_OWNER_PLAN.md).
+[plan](../security/archive/PARSER_P
+ROTECTION_OWNER_PLAN.md).
 
 DE: #147 R8 In Bearbeitung: gesamten konkreten SliceRead-Parser vor Allokation
 und privater Bindung sperren; private Fehlerpositionen nicht speichern.
