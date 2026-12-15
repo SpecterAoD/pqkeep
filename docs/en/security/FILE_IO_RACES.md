@@ -89,13 +89,30 @@ the Windows manifest use their own random temporary names.
 Only Linux (x86_64, aarch64) and Windows (x86_64) are supported; other targets refuse to build
 (#404).
 
+## Native file-system checks (#459)
+
+Manual native runs with synthetic data (December 2026; Linux Mint 22 with kernel 7.0 and the full
+sandbox; Windows 11). Exit codes of `decrypt`/`factor` without / with `--allow-unprotected-target`:
+
+| File system | Result |
+|---|---|
+| vfat, exFAT on Linux (`fmask=022`) | 8 / 0; a consented factor file is readable only with the opt-in; a second account can read consented output |
+| vfat, exFAT, ntfs-3g on Linux (`umask=077`) | 0; outputs `0600`/`0700`, a second account is refused |
+| ntfs-3g without permission options; ntfs3 mount root | refused as foreign-writable (#338, exit 1); the opt-in does not override this. ntfs3 ignores `umask`/`fmask`/`dmask` for new entries (kernel 6.8 and 7.0); a private subdirectory (`mkdir -m 700`) works |
+| CIFS (Linux client, Synology share) | default `0755`: 8 / 0; `file_mode=0600,dir_mode=0700`: 0, a second local account is refused. Server-side share permissions are outside PQKeep's control |
+| exFAT on Windows (VHDX) | 8 / 0; no ACLs |
+| NTFS on Windows (VHDX) and an SMB share `\\localhost\…` on NTFS | 0; owner and SYSTEM only; a second account is refused over SMB and locally |
+
+Windows still reads factor files without a permission check (#129).
+
 ## Remaining limits
 
 - Processes under the user's own account, root and administrators are out of scope.
 - Windows: NTFS access was checked with a second standard account; refusal and explicit opt-in were
-  tested on a real FAT32 SD card with synthetic data. exFAT remains untested. A volume claiming
+  tested on a real FAT32 SD card with synthetic data, exFAT and SMB as listed above. A volume claiming
   persistent ACL support but not enforcing it cannot be proven safe from that flag alone.
-- Linux ext4, tmpfs and vfat are checked natively; CIFS, ntfs3 and similar are not.
+- Linux ext4, tmpfs, vfat, exFAT, ntfs3, ntfs-3g and CIFS are checked natively (image files and a network
+  share, see above); physical removable media were not used.
 - A user sharing the primary group (same GID) with another account is not detected as foreign.
 - Power loss: plaintext blocks may physically remain on disk; full-disk encryption is recommended.
 
