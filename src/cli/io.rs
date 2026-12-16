@@ -125,6 +125,9 @@ fn source_message(field: &str) -> Option<&'static str> {
         "shared_directory" => Some(
             "Der Zielordner ist für andere Konten beschreibbar; dort kann PQKeep diese Datei nicht sicher schreiben oder ersetzen – nichts geschrieben, bitte einen eigenen Ordner wählen; Wechseldatenträger mit umask=077 einhängen, bei ntfs3 einen privaten Unterordner (mkdir -m 700) nutzen (#338) / the target directory is writable by other accounts; PQKeep cannot safely write or replace this file there – nothing written, please choose a directory of your own; mount removable media with umask=077, on ntfs3 use a private subdirectory (mkdir -m 700) (#338)",
         ),
+        "token_permissions" => Some(
+            "Die Token-Datei gehört einem fremden Konto oder andere Konten dürfen sie ändern – wer sie ändert, erhält API-Zugang; bitte nur für das eigene Konto beschreibbar machen (Linux: chmod 600; Windows: nur eigenes Konto, SYSTEM, Administratoren) (#129) / the token file belongs to a foreign account or other accounts may change it – whoever changes it gains API access; make it writable by your own account only (Linux: chmod 600; Windows: own account, SYSTEM, Administrators only) (#129)",
+        ),
         "readable_by_others" => Some(
             "Am Ziel könnten andere Konten die Ausgabe lesen (z. B. FAT-Datenträger mit fmask/dmask 022) – diese Ausgabe wurde nicht geschrieben; bitte einen eigenen Ordner, umask=077 oder ausdrücklich --allow-unprotected-target wählen / other accounts could read the output at the target (e.g. a FAT medium with fmask/dmask 022) – this output was not written; choose a private directory, umask=077, or explicitly pass --allow-unprotected-target",
         ),

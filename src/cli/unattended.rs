@@ -37,14 +37,14 @@ struct UnattendedTexts {
 
 static DE: UnattendedTexts = UnattendedTexts {
     invalid: "Passphrase-Datei ungültig (keine reguläre Datei, Verknüpfung, größer als 4 KiB, mehr als eine Zeile oder kein UTF-8).",
-    perms: "Passphrase-Datei hat zu offene Rechte oder einen fremden Eigentümer – bitte „chmod 600“ (nur der eigene Benutzer bzw. root).",
+    perms: "Passphrase-Datei hat zu offene Rechte oder einen fremden Eigentümer – bitte „chmod 600“ (nur der eigene Benutzer bzw. root); unter Windows dürfen nur das eigene Konto, SYSTEM und Administratoren Zugriff haben.",
     conflict: "--passphrase-file und --passphrase-stdin schließen sich aus.",
     batch: "--batch: Eine Eingabe wäre nötig. Bitte --passphrase-file oder --passphrase-stdin bzw. --force --yes angeben.",
 };
 
 static EN: UnattendedTexts = UnattendedTexts {
     invalid: "Passphrase file invalid (not a regular file, a link, larger than 4 KiB, more than one line or not UTF-8).",
-    perms: "Passphrase file has too open permissions or a foreign owner – please \"chmod 600\" (own user or root only).",
+    perms: "Passphrase file has too open permissions or a foreign owner – please \"chmod 600\" (own user or root only); on Windows only the own account, SYSTEM and Administrators may have access.",
     conflict: "--passphrase-file and --passphrase-stdin are mutually exclusive.",
     batch: "--batch: input would be required. Please pass --passphrase-file or --passphrase-stdin, or --force --yes.",
 };
@@ -117,16 +117,18 @@ fn open(path: &Path) -> std::io::Result<File> {
 /// DE: Rechte und Eigentümer (Linux). EN: Permissions and owner (Linux).
 #[cfg(target_os = "linux")]
 // DE: Maske 0o077 (Gruppe/andere) ist lesbarer als `trailing_zeros`. EN: Mask is clearer.
-#[allow(clippy::verbose_bit_mask)]
-fn permissions_ok(meta: &fs::Metadata) -> bool {
+#[allow(clippy::verbose_bit_mask, clippy::unnecessary_wraps)]
+fn permissions_ok(_file: &fs::File, meta: &fs::Metadata) -> std::io::Result<bool> {
     use std::os::unix::fs::MetadataExt;
     let euid = rustix::process::geteuid().as_raw();
-    meta.mode() & 0o077 == 0 && (meta.uid() == euid || meta.uid() == 0)
+    Ok(meta.mode() & 0o077 == 0 && (meta.uid() == euid || meta.uid() == 0))
 }
 
-#[cfg(not(target_os = "linux"))]
-fn permissions_ok(_meta: &fs::Metadata) -> bool {
-    true
+/// DE: Zugriffsliste und Eigentümer (Windows, #129): nur eigenes Konto, SYSTEM, Administratoren.
+/// EN: Access list and owner (Windows, #129): own account, SYSTEM, Administrators only.
+#[cfg(windows)]
+fn permissions_ok(file: &fs::File, _meta: &fs::Metadata) -> std::io::Result<bool> {
+    Ok(pqkeep_platform::file_access(file)?.private())
 }
 
 /// DE: Liest die Passphrase aus der Datei, falls `--passphrase-file` gesetzt ist.
@@ -164,7 +166,7 @@ fn read_checked(path: &Path, lang: Lang) -> CliResult<Passphrase> {
     if !meta.is_file() {
         return Err(invalid());
     }
-    if !permissions_ok(&meta) {
+    if !permissions_ok(&file, &meta).map_err(io)? {
         return Err(Failure::new(code::USAGE, s.perms));
     }
     let mut buf = SecretBytes::zeroed(usize::try_from(MAX_FILE + 1).map_err(|_| invalid())?)

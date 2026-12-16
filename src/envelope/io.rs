@@ -36,6 +36,9 @@ pub enum FileWarning {
         /// DE: Rechtebits. EN: Permission bits.
         mode: u32,
     },
+    /// DE: Andere Konten haben Zugriff laut Zugriffsliste, oder der Datenträger hat keine (Windows, #129).
+    /// EN: Other accounts have access per the access list, or the volume has none (Windows, #129).
+    PermissiveAcl,
 }
 
 impl FileWarning {
@@ -48,6 +51,16 @@ impl FileWarning {
             }
             (Self::PermissiveMode { mode }, Lang::En) => {
                 format!("file is readable by others (mode {mode:o}); recommended: chmod 600")
+            }
+            (Self::PermissiveAcl, Lang::De) => {
+                "Datei ist für andere Konten zugänglich (Zugriffsliste); \
+                 empfohlen: nur das eigene Konto, SYSTEM und Administratoren berechtigen"
+                    .to_owned()
+            }
+            (Self::PermissiveAcl, Lang::En) => {
+                "file is accessible to other accounts (access list); \
+                 recommended: grant only the own account, SYSTEM and Administrators"
+                    .to_owned()
             }
         }
     }
@@ -110,10 +123,14 @@ pub fn load_public(path: &Path) -> Result<PublicKeyFile> {
 /// # Errors
 /// DE/EN: [`Error::Io`], [`Error::InvalidInput`] (`file`).
 pub fn read_limited(path: &Path) -> Result<String> {
+    read_limited_from(File::open(path)?)
+}
+
+/// DE: Wie [`read_limited`], aber aus einer bereits geprüften Datei. EN: Like [`read_limited`], from a checked file.
+pub(crate) fn read_limited_from(file: File) -> Result<String> {
     let mut text = String::new();
     let limit = u64::try_from(MAX_FILE_BYTES + 1).unwrap_or(u64::MAX);
-    File::open(path)?
-        .take(limit)
+    file.take(limit)
         .read_to_string(&mut text)
         .map_err(|_| Error::InvalidInput { field: "file" })?;
     Ok(text)
@@ -132,11 +149,13 @@ pub(super) fn permission_warnings(file: &File) -> Result<Vec<FileWarning>> {
     })
 }
 
-#[cfg(not(unix))]
-// DE: Gleiche Signatur wie die Unix-Variante. EN: Same signature as the Unix variant.
-#[allow(clippy::unnecessary_wraps)]
-pub(super) fn permission_warnings(_file: &File) -> Result<Vec<FileWarning>> {
-    Ok(Vec::new())
+#[cfg(windows)]
+pub(super) fn permission_warnings(file: &File) -> Result<Vec<FileWarning>> {
+    Ok(if pqkeep_platform::file_access(file)?.private() {
+        Vec::new()
+    } else {
+        vec![FileWarning::PermissiveAcl]
+    })
 }
 
 /// DE: Schreibt `data` atomar nach `path`. EN: Writes `data` atomically to `path`.

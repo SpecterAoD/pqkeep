@@ -14,7 +14,7 @@ use sha3::Sha3_256;
 use subtle::ConstantTimeEq;
 
 use crate::crypto::{SecretBytes, locked_hash::LockedHash, rng};
-use crate::envelope::{Overwrite, hex_decode, hex_encode, read_limited, write_atomic};
+use crate::envelope::{Overwrite, hex_decode, hex_encode, write_atomic};
 use crate::{Error, Result};
 
 /// DE: Präfix jedes Tokens (erleichtert Secret-Scannern das Erkennen).
@@ -63,9 +63,10 @@ impl TokenHash {
     /// EN: Reads the hash from a token file.
     ///
     /// # Errors
-    /// DE/EN: [`Error::Io`], [`Error::InvalidInput`] (`token-file`).
+    /// DE/EN: [`Error::Io`], [`Error::InvalidInput`] (`token-file`, `token_permissions` – fremd
+    /// beschreibbar oder fremder Eigentümer / foreign-writable or foreign owner, #129).
     pub fn load(path: &Path) -> Result<Self> {
-        let text = read_limited(path)?;
+        let text = super::token_file::read(path)?;
         let invalid = Error::InvalidInput {
             field: "token-file",
         };
