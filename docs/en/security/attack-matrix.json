@@ -7241,6 +7241,11 @@
           "type": "mutation",
           "ref": "platform/pqkeep-platform/src/acl_policy.rs",
           "run": "#129: cargo-mutants 27/27 caught on Linux (after writing the right masks as literals; |→^ on disjoint flags was equivalent)"
+        },
+        {
+          "type": "mutation",
+          "ref": "platform/pqkeep-platform/src/acl_bytes.rs",
+          "run": "#129: cargo-mutants 52/52 caught on Linux (first run 75/80 with acl_policy: missing tests for the DACL present flag, the ACE minimum size and 15 sub-authorities were added; minimum ACE size raised to 16 bytes)"
         }
       ],
       "claim_sources": [

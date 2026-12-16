@@ -186,3 +186,35 @@ fn sid_bounds() {
     assert_eq!(sid_at(&sixteen, 0), None, "more than 15 sub-authorities");
     assert_eq!(sid_at(SYSTEM, usize::MAX - 1), None);
 }
+
+#[test]
+fn dacl_offset_without_present_flag_is_a_null_dacl() {
+    let mut bytes = descriptor(ME, Some(&acl(&[ace(0, 0, 0x001F_01FF, ME)])));
+    assert!(access(&bytes, &[ME]).unwrap().private(), "positive control");
+    bytes[2] &= !0x04;
+    let open = access(&bytes, &[ME]).unwrap();
+    assert!(open.others_read && open.others_write);
+}
+
+#[test]
+fn every_ace_needs_header_mask_and_smallest_sid() {
+    // DE: Deny-ACE mit Größe 12 (zu klein) und 16 (genau passend). EN: Deny ACE sized 12 (too small) and 16.
+    let dacl_at = 20 + ME.len();
+    for (size, ok) in [(12u16, false), (16, true)] {
+        let mut deny = ace(1, 0, 0, &SYSTEM[..8]);
+        deny.resize(usize::from(size), 0);
+        deny[2..4].copy_from_slice(&size.to_le_bytes());
+        let bytes = descriptor(ME, Some(&acl(&[deny])));
+        assert_eq!(bytes.len(), dacl_at + 8 + usize::from(size));
+        assert_eq!(access(&bytes, &[ME]).is_some(), ok, "size {size}");
+    }
+}
+
+#[test]
+fn sid_with_fifteen_sub_authorities_is_the_maximum() {
+    let mut fifteen = vec![1, 15, 0, 0, 0, 0, 0, 5];
+    fifteen.resize(8 + 60, 7);
+    assert_eq!(sid_at(&fifteen, 0), Some(&fifteen[..]));
+    let read = with_dacl(ME, &[ace(0, 0, 1, &fifteen)]).unwrap();
+    assert!(read.others_read);
+}

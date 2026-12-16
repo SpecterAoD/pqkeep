@@ -68,7 +68,8 @@ fn aces(acl: &[u8]) -> Option<Vec<RawAce<'_>>> {
     let mut at = 8usize;
     for _ in 0..count {
         let size = usize::from(u16_at(acl, at + 2)?);
-        if size < 4 || size % 4 != 0 {
+        // DE: Kopf + Maske + kleinste SID = 16 Byte. EN: Header + mask + smallest SID = 16 bytes.
+        if size < 16 || size % 4 != 0 {
             return None;
         }
         let ace = acl.get(at..at.checked_add(size)?)?;
