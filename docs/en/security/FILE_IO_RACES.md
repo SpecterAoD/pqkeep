@@ -77,10 +77,14 @@ links and must be regular files with the recorded identity and size. Any mismatc
 ## Leftovers and CLI helpers
 
 After a successful operation the command line looks for leftovers of earlier runs next to the target
-(`.<target>.tmp-<16|32 hex>`, no link, own user on Unix, older than ten minutes including every
+(`.<target>.tmp-<16|32 hex>`, no link, own account, older than ten minutes including every
 entry of a directory). Interactively it asks (default no), in batch mode it only reports. Removal is
 bound to the inspected object (`files::Leftover`): on Linux only in directories that are not
 foreign-writable, directory content via the handle; on Windows via a handle without delete sharing.
+Ownership is checked on the bound handle when finding and again before removal (#465): Linux UID =
+effective UID; Windows owner SID = token user or the process's default owner (Administrators only
+for an elevated run). Root, SYSTEM and Administrators otherwise do not count as own; FAT has no
+provable owner, so leftovers there are never offered.
 The Thunar backup is created exclusively and never follows a link; the Linux desktop integration and
 the Windows manifest use their own random temporary names.
 

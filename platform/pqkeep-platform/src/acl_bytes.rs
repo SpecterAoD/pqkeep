@@ -26,13 +26,7 @@ const DENY_TYPES: [u8; 4] = [1, 6, 10, 12];
 #[must_use]
 pub fn access(descriptor: &[u8], own: &[&[u8]]) -> Option<FileAccess> {
     let control = u16_at(descriptor, 2)?;
-    if descriptor.first() != Some(&1) || control & SE_SELF_RELATIVE == 0 {
-        return None;
-    }
-    let owner = sid_at(
-        descriptor,
-        Some(offset(descriptor, 4)?).filter(|&o| o != 0)?,
-    )?;
+    let owner = owner(descriptor)?;
     let classify = |sid: &[u8]| {
         let trusted = own.contains(&sid) || [SYSTEM, ADMINISTRATORS, OWNER_RIGHTS].contains(&sid);
         if trusted {
@@ -56,6 +50,20 @@ pub fn access(descriptor: &[u8], own: &[&[u8]]) -> Option<FileAccess> {
         })
         .collect::<Vec<_>>();
     Some(evaluate(classify(owner), Some(&entries)))
+}
+
+/// DE: Eigentümer-SID eines selbstrelativen Deskriptors; `None` = beschädigt oder ohne Eigentümer.
+/// EN: Owner SID of a self-relative descriptor; `None` = corrupt or without owner.
+#[must_use]
+pub fn owner(descriptor: &[u8]) -> Option<&[u8]> {
+    let control = u16_at(descriptor, 2)?;
+    if descriptor.first() != Some(&1) || control & SE_SELF_RELATIVE == 0 {
+        return None;
+    }
+    sid_at(
+        descriptor,
+        Some(offset(descriptor, 4)?).filter(|&o| o != 0)?,
+    )
 }
 
 type RawAce<'a> = (AceKind, bool, u32, Option<&'a [u8]>);

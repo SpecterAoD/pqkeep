@@ -49,11 +49,25 @@ impl Leftover {
         &self.path
     }
 
+    /// DE: Gehört der Rest dem eigenen Konto? Geprüft wird das gebundene Objekt über ein neues Handle
+    /// (Linux: UID = euid, Windows: Eigentümer-SID = Token-Benutzer oder Standard-Eigentümer, #465).
+    /// Ausgetauschtes Objekt oder Fehler: `false`.
+    /// EN: Does the leftover belong to the own account? The bound object is checked via a new handle
+    /// (Linux: UID = euid, Windows: owner SID = token user or default owner, #465). Replaced object or
+    /// error: `false`.
+    #[must_use]
+    pub fn is_own(&self) -> bool {
+        open_bound(&self.path, self.dir).is_ok_and(|handle| {
+            Identity::of(&handle).is_ok_and(|id| id == self.id) && owned(&handle)
+        })
+    }
+
     /// DE: Entfernt den Rest nur, wenn unter dem Namen noch dasselbe Objekt liegt.
     /// EN: Removes the leftover only if the same object is still under the name.
     ///
     /// # Errors
-    /// DE/EN: [`crate::Error::Io`] (u. a. ausgetauscht / e.g. replaced), unter Linux
+    /// DE/EN: [`crate::Error::Io`] (u. a. ausgetauscht oder fremder Eigentümer / e.g. replaced or
+    /// foreign owner, #465), unter Linux
     /// [`crate::Error::InvalidInput`] `shared_directory` (fremd beschreibbarer Ordner /
     /// foreign-writable directory).
     pub fn remove(&self) -> Result<()> {
@@ -62,6 +76,10 @@ impl Leftover {
         let handle = open_bound(&self.path, self.dir)?;
         if Identity::of(&handle)? != self.id {
             return Err(crate::fs_identity::replaced().into());
+        }
+        // DE: Nur nachweislich Eigenes entfernen (Regel 10, #465). EN: Remove only what is provably own.
+        if !owned(&handle) {
+            return Err(std::io::Error::from(std::io::ErrorKind::PermissionDenied).into());
         }
         #[cfg(target_os = "linux")]
         {
@@ -92,6 +110,21 @@ impl Leftover {
     }
 }
 
+/// DE: Eigentümer des Handles ist das eigene Konto; jeder Fehler = nein. EN: Handle owner is the own
+/// account; any error = no.
+#[cfg(target_os = "linux")]
+fn owned(handle: &File) -> bool {
+    use std::os::unix::fs::MetadataExt;
+    handle
+        .metadata()
+        .is_ok_and(|meta| meta.uid() == rustix::process::geteuid().as_raw())
+}
+
+#[cfg(windows)]
+fn owned(handle: &File) -> bool {
+    pqkeep_platform::owned_by_me(handle).unwrap_or(false)
+}
+
 /// DE: Ohne Link-Folgen öffnen (Linux `O_PATH`, Windows ohne „Löschen teilen“, mit DELETE).
 /// EN: Open without following links (Linux `O_PATH`, Windows without delete sharing, with DELETE).
 fn open_bound(path: &Path, dir: bool) -> std::io::Result<File> {
@@ -106,7 +139,7 @@ fn open_bound(path: &Path, dir: bool) -> std::io::Result<File> {
     }
     #[cfg(windows)]
     {
-        use crate::fs_identity::windows::{DELETE, READ_ATTRIBUTES, SHARE_NO_DELETE};
+        use crate::fs_identity::windows::{DELETE, READ_ATTRIBUTES, READ_CONTROL, SHARE_NO_DELETE};
         use std::os::windows::fs::{MetadataExt, OpenOptionsExt};
         // DE/EN: FILE_FLAG_OPEN_REPARSE_POINT (+ BACKUP_SEMANTICS nur für Ordner / only for directories)
         let flags = if dir {
@@ -115,7 +148,7 @@ fn open_bound(path: &Path, dir: bool) -> std::io::Result<File> {
             0x0020_0000
         };
         let file = fs::OpenOptions::new()
-            .access_mode(READ_ATTRIBUTES | DELETE)
+            .access_mode(READ_ATTRIBUTES | READ_CONTROL | DELETE)
             .share_mode(SHARE_NO_DELETE)
             .custom_flags(flags)
             .open(path)?;
@@ -126,3 +159,7 @@ fn open_bound(path: &Path, dir: bool) -> std::io::Result<File> {
         Ok(file)
     }
 }
+
+#[cfg(test)]
+#[path = "leftover_465_tests.rs"]
+mod leftover_465_tests;

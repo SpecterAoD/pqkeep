@@ -47,7 +47,7 @@ AREAS = {
     'main-files': ('linux', 'pqkeep', (),
                    ('src/fs_identity.rs', 'src/fsutil.rs', 'src/files/output_guard.rs',
                     'src/files/output.rs', 'src/files/source_open.rs', 'src/envelope/io.rs',
-                    'src/api/token_file.rs'),
+                    'src/api/token_file.rs', 'src/files/leftover.rs'),
                    ('--lib', '--test=files_output', '--test=files_recovery', '--test=integrity_kill',
                     '--test=envelope_io', '--test=rekey_io', '--test=files_roundtrip',
                     '--test=cli_leftovers', '--test=api_token')),
