@@ -235,7 +235,7 @@ pub(crate) fn facts_of(dir: &Path) -> std::io::Result<DirFacts> {
 /// bit ([`foreign_writable`]): foreign owner, "others" or a non-private group with write access (#129).
 /// # Errors
 /// DE/EN: `fstat`.
-#[cfg(target_os = "linux")]
+#[cfg(all(target_os = "linux", feature = "api"))]
 pub(crate) fn foreign_writable_file(file: &std::fs::File) -> std::io::Result<bool> {
     use std::os::unix::fs::MetadataExt;
     let meta = file.metadata()?;

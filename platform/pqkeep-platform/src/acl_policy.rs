@@ -107,6 +107,18 @@ pub fn evaluate(owner: Trustee, dacl: Option<&[Ace]>) -> FileAccess {
     access
 }
 
+/// DE: Passt eine SID von `sid_len` Byte hinter Kopf (4) und Maske (4) in ein ACE von `ace_size` Byte?
+/// Kleinste gültige SID: 8 Byte. Sonst gilt die ACL als beschädigt (fail-closed).
+/// EN: Does a SID of `sid_len` bytes fit after header (4) and mask (4) into an ACE of `ace_size` bytes?
+/// Smallest valid SID: 8 bytes. Otherwise the ACL counts as corrupt (fail closed).
+#[must_use]
+pub fn sid_fits(ace_size: u16, sid_len: u32) -> bool {
+    sid_len >= 8
+        && sid_len
+            .checked_add(8)
+            .is_some_and(|need| u32::from(ace_size) >= need)
+}
+
 #[cfg(test)]
 #[path = "acl_policy_tests.rs"]
 mod tests;

@@ -11,14 +11,15 @@ use windows_sys::Win32::Foundation::{CloseHandle, HANDLE, LocalFree};
 use windows_sys::Win32::Security::Authorization::{GetSecurityInfo, SE_FILE_OBJECT};
 use windows_sys::Win32::Security::{
     ACCESS_ALLOWED_ACE, ACE_HEADER, ACL, ACL_SIZE_INFORMATION, AclSizeInformation,
-    DACL_SECURITY_INFORMATION, EqualSid, GetAce, GetAclInformation, GetTokenInformation,
-    IsValidSid, IsWellKnownSid, OWNER_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR, PSID,
-    TOKEN_INFORMATION_CLASS, TOKEN_OWNER, TOKEN_QUERY, TOKEN_USER, TokenOwner, TokenUser,
-    WinBuiltinAdministratorsSid, WinCreatorOwnerRightsSid, WinLocalSystemSid,
+    DACL_SECURITY_INFORMATION, EqualSid, GetAce, GetAclInformation, GetLengthSid,
+    GetTokenInformation, IsValidSid, IsWellKnownSid, OWNER_SECURITY_INFORMATION,
+    PSECURITY_DESCRIPTOR, PSID, TOKEN_INFORMATION_CLASS, TOKEN_OWNER, TOKEN_QUERY, TOKEN_USER,
+    TokenOwner, TokenUser, WinBuiltinAdministratorsSid, WinCreatorOwnerRightsSid,
+    WinLocalSystemSid,
 };
 use windows_sys::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
 
-use crate::acl_policy::{Ace, AceKind, FileAccess, Trustee, evaluate};
+use crate::acl_policy::{Ace, AceKind, FileAccess, Trustee, evaluate, sid_fits};
 use crate::windows_fs::{check, persistent_acls, size_u32};
 
 const ACCESS_ALLOWED_ACE_TYPE: u8 = 0;
@@ -97,7 +98,11 @@ fn entry(dacl: *mut ACL, index: u32, me: &Me) -> io::Result<Ace> {
     let mut raw: *mut core::ffi::c_void = std::ptr::null_mut();
     // SAFETY: `index` < AceCount of the valid ACL; `raw` receives a pointer into the ACL.
     check(unsafe { GetAce(dacl, index, &raw mut raw) })?;
-    // SAFETY: Every ACE starts with an ACE_HEADER (unaligned reads: ACEs are only 4-byte aligned).
+    if raw.is_null() {
+        return Err(io::ErrorKind::InvalidData.into());
+    }
+    // SAFETY: Non-null pointer from GetAce into the live ACL; every ACE starts with an ACE_HEADER
+    // (unaligned read: ACEs are only 4-byte aligned).
     let header = unsafe { raw.cast::<ACE_HEADER>().read_unaligned() };
     let inherit_only = header.AceFlags & INHERIT_ONLY_ACE != 0;
     let kind = match header.AceType {
@@ -117,15 +122,21 @@ fn entry(dacl: *mut ACL, index: u32, me: &Me) -> io::Result<Ace> {
             trustee,
         });
     }
+    // DE: Kopf + Maske + kleinste SID müssen im ACE liegen, bevor Maske und SID gelesen werden.
+    // EN: Header + mask + smallest SID must lie inside the ACE before mask and SID are read.
+    if !sid_fits(header.AceSize, 8) {
+        return Err(io::ErrorKind::InvalidData.into());
+    }
     let ace = raw.cast::<ACCESS_ALLOWED_ACE>();
-    // SAFETY: Type 0 has the ACCESS_ALLOWED_ACE layout; the SID starts at `SidStart` inside the ACE.
-    let (mask, sid) = unsafe {
+    // SAFETY: Type 0 has the ACCESS_ALLOWED_ACE layout and AceSize covers header, mask and at least
+    // the fixed SID part; `SidStart` lies inside the ACE.
+    let (mask, sid): (u32, PSID) = unsafe {
         (
             (&raw const (*ace).Mask).read_unaligned(),
             (&raw const (*ace).SidStart).cast_mut().cast(),
         )
     };
-    let trustee = me.classify(sid)?;
+    let trustee = me.classify_within(sid, header.AceSize)?;
     Ok(Ace {
         kind,
         inherit_only,
@@ -152,6 +163,19 @@ impl Me {
         unsafe { CloseHandle(token) };
         let (user, owner) = result?;
         Ok(Self { user, owner })
+    }
+
+    /// DE: Wie [`Self::classify`], aber die SID muss vollständig im ACE liegen. EN: SID must lie fully inside the ACE.
+    fn classify_within(&self, sid: PSID, ace_size: u16) -> io::Result<Trustee> {
+        // SAFETY: `sid` points inside the ACE; IsValidSid reads only the SID's own fields.
+        if unsafe { IsValidSid(sid) } == 0 {
+            return Err(io::ErrorKind::InvalidData.into());
+        }
+        // SAFETY: `sid` is a valid SID (checked above); GetLengthSid only reads it.
+        if !sid_fits(ace_size, unsafe { GetLengthSid(sid) }) {
+            return Err(io::ErrorKind::InvalidData.into());
+        }
+        self.classify(sid)
     }
 
     fn classify(&self, sid: PSID) -> io::Result<Trustee> {
