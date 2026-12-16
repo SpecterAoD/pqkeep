@@ -17,7 +17,7 @@ use windows_sys::Win32::Security::{
 };
 use windows_sys::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
 
-use crate::acl_bytes::{access, sid_at};
+use crate::acl_bytes::{access, owner, sid_at};
 use crate::acl_policy::FileAccess;
 use crate::windows_fs::{check, persistent_acls, size_u32};
 
@@ -31,14 +31,31 @@ pub fn file_access(file: &File) -> io::Result<FileAccess> {
     if !persistent_acls(file)? {
         return Ok(FileAccess::NO_ACLS);
     }
-    let (user, owner) = own_sids()?;
-    let descriptor = descriptor(file)?;
-    access(&descriptor, &[&user, &owner]).ok_or_else(|| io::ErrorKind::InvalidData.into())
+    let (user, default_owner) = own_sids()?;
+    let descriptor = descriptor(file, OWNER_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION)?;
+    access(&descriptor, &[&user, &default_owner]).ok_or_else(|| io::ErrorKind::InvalidData.into())
+}
+
+/// DE: Gehört das offene Objekt dem eigenen Konto (Token-Benutzer oder Standard-Eigentümer)? SYSTEM und
+/// Administratoren zählen nur als Standard-Eigentümer eines erhöhten Prozesses – wie unter Linux euid,
+/// nicht root (#465). Datenträger ohne ACLs (FAT) haben keinen nachweisbaren Eigentümer: `false`.
+/// EN: Does the open object belong to the own account (token user or default owner)? SYSTEM and
+/// Administrators count only as the default owner of an elevated process – like euid, not root, on
+/// Linux (#465). Volumes without ACLs (FAT) have no provable owner: `false`.
+/// # Errors
+/// DE/EN: Win32-Fehler oder beschädigter Deskriptor / Win32 error or corrupt descriptor.
+pub fn owned_by_me(file: &File) -> io::Result<bool> {
+    if !persistent_acls(file)? {
+        return Ok(false);
+    }
+    let (user, default_owner) = own_sids()?;
+    let descriptor = descriptor(file, OWNER_SECURITY_INFORMATION)?;
+    let found = owner(&descriptor).ok_or(io::ErrorKind::InvalidData)?;
+    Ok(found == user.as_slice() || found == default_owner.as_slice())
 }
 
 /// DE: Selbstrelativer Deskriptor (Eigentümer + DACL) des Handles. EN: Self-relative descriptor of the handle.
-fn descriptor(file: &File) -> io::Result<Vec<u8>> {
-    let info = OWNER_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION;
+fn descriptor(file: &File, info: u32) -> io::Result<Vec<u8>> {
     let mut needed = 0u32;
     // SAFETY: Size query with a NULL buffer of length 0; only `needed` is written.
     unsafe {

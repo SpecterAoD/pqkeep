@@ -1,7 +1,7 @@
 //! DE: #129: Selbstrelative Deskriptoren aus Bytes, inklusive beschädigter Daten.
 //! EN: #129: self-relative descriptors from bytes, including corrupt data.
 
-use super::{ADMINISTRATORS, OWNER_RIGHTS, SYSTEM, access, sid_at};
+use super::{ADMINISTRATORS, OWNER_RIGHTS, SYSTEM, access, owner, sid_at};
 use crate::acl_policy::FileAccess;
 
 /// DE: Eigenes Konto (S-1-5-21-1-2-3-1001). EN: Own account.
@@ -217,4 +217,16 @@ fn sid_with_fifteen_sub_authorities_is_the_maximum() {
     assert_eq!(sid_at(&fifteen, 0), Some(&fifteen[..]));
     let read = with_dacl(ME, &[ace(0, 0, 1, &fifteen)]).unwrap();
     assert!(read.others_read);
+}
+
+#[test]
+fn owner_is_read_without_the_dacl() {
+    assert_eq!(owner(&descriptor(ME, None)), Some(ME));
+    assert_eq!(owner(&descriptor(USERS, Some(&acl(&[])))), Some(USERS));
+    let mut no_owner = descriptor(ME, None);
+    no_owner[4..8].copy_from_slice(&0u32.to_le_bytes());
+    assert_eq!(owner(&no_owner), None);
+    let mut absolute = descriptor(ME, None);
+    absolute[3] &= 0x7F;
+    assert_eq!(owner(&absolute), None);
 }

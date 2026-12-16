@@ -1,11 +1,11 @@
 //! DE: Temporärnamen auf der Kommandozeile (#338 PR 5): Kennung `--temp-tag` an die Bibliothek
 //! geben und nach einem erfolgreichen Vorgang **Reste früherer, abgebrochener Läufe** neben dem
-//! Ziel erkennen (`.<ziel>.tmp-<16|32 Hex>`, kein Symlink, unter Unix eigener Benutzer, älter als
+//! Ziel erkennen (`.<ziel>.tmp-<16|32 Hex>`, kein Symlink, eigenes Konto (Linux UID, Windows Eigentümer-SID, #465), älter als
 //! zehn Minuten – ein parallel laufender Vorgang wird nie gestört). Interaktiv folgt eine Rückfrage
 //! (Vorauswahl Nein), mit `--batch` oder ohne Terminal nur ein Hinweis auf stderr.
 //! EN: Temporary names on the command line (#338 PR 5): pass the `--temp-tag` to the library and,
 //! after a successful operation, detect **leftovers of earlier aborted runs** next to the target
-//! (`.<target>.tmp-<16|32 hex>`, no symlink, own user on Unix, older than ten minutes – a run in
+//! (`.<target>.tmp-<16|32 hex>`, no symlink, own account (Linux UID, Windows owner SID, #465), older than ten minutes – a run in
 //! progress is never disturbed). Interactively a question follows (default no); with `--batch` or
 //! without a terminal only a notice on stderr.
 
@@ -110,17 +110,6 @@ fn old_enough(path: &Path, meta: &std::fs::Metadata) -> bool {
     true
 }
 
-#[cfg(unix)]
-fn own(meta: &std::fs::Metadata) -> bool {
-    use std::os::unix::fs::MetadataExt;
-    meta.uid() == rustix::process::geteuid().as_raw()
-}
-
-#[cfg(not(unix))]
-fn own(_meta: &std::fs::Metadata) -> bool {
-    true
-}
-
 /// DE: Reste neben `target`, je an das geprüfte Objekt gebunden (#338 Teil 4).
 /// EN: Leftovers next to `target`, each bound to the inspected object (#338 part 4).
 pub(super) fn find(target: &Path) -> Vec<files::Leftover> {
@@ -147,7 +136,8 @@ pub(super) fn find(target: &Path) -> Vec<files::Leftover> {
             // EN: Bind first, then inspect – the bound object is what gets inspected.
             let bound = files::Leftover::bind(&path)?;
             let meta = std::fs::symlink_metadata(&path).ok()?;
-            let fits = !meta.file_type().is_symlink() && own(&meta) && old_enough(&path, &meta);
+            // DE: Eigentümer am gebundenen Handle (#465). EN: Owner on the bound handle (#465).
+            let fits = !meta.file_type().is_symlink() && bound.is_own() && old_enough(&path, &meta);
             (fits && files::Leftover::bind(&path).as_ref() == Some(&bound)).then_some(bound)
         })
         .collect();

@@ -35,7 +35,7 @@ mod windows;
 #[cfg(windows)]
 mod windows_acl_read;
 #[cfg(windows)]
-pub use windows_acl_read::file_access;
+pub use windows_acl_read::{file_access, owned_by_me};
 #[cfg(windows)]
 mod windows_fs;
 #[cfg(windows)]

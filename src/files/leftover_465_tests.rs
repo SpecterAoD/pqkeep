@@ -3,8 +3,32 @@
 #![allow(clippy::unwrap_used)]
 
 use super::Leftover;
+#[cfg(windows)]
 use std::path::Path;
 
+#[test]
+fn own_leftover_is_own() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("own");
+    std::fs::write(&path, b"rest").unwrap();
+    assert!(Leftover::bind(&path).unwrap().is_own());
+}
+
+/// DE: Linux: Eine root-eigene Datei ist für ein normales Konto nicht eigen (Gegenstück zu SYSTEM).
+/// EN: Linux: a root-owned file is not own for a regular account (counterpart of SYSTEM).
+#[cfg(target_os = "linux")]
+#[test]
+fn root_owned_file_is_not_own() {
+    let root = rustix::process::geteuid().is_root();
+    assert_eq!(
+        Leftover::bind(std::path::Path::new("/etc/passwd"))
+            .unwrap()
+            .is_own(),
+        root
+    );
+}
+
+#[cfg(windows)]
 fn set_owner(path: &Path, sid: &str) {
     let out = std::process::Command::new("icacls")
         .arg(path)
@@ -14,6 +38,7 @@ fn set_owner(path: &Path, sid: &str) {
     assert!(out.status.success(), "icacls /setowner {sid} failed");
 }
 
+#[cfg(windows)]
 #[test]
 fn foreign_owned_file_is_not_removed() {
     let dir = tempfile::tempdir().unwrap();
@@ -30,6 +55,7 @@ fn foreign_owned_file_is_not_removed() {
     assert_eq!(std::fs::read(&foreign).unwrap(), b"fremd");
 }
 
+#[cfg(windows)]
 #[test]
 fn system_owned_file_is_not_own() {
     let dir = tempfile::tempdir().unwrap();
