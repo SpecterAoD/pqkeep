@@ -66,3 +66,26 @@ fn system_owned_file_is_not_own() {
     assert!(Leftover::bind(&path).unwrap().remove().is_err());
     assert!(path.exists());
 }
+
+/// DE: Eigentümer = eigenes Benutzerkonto (nicht der Standard-Eigentümer eines erhöhten Prozesses) ist eigen.
+/// EN: Owner = own user account (not an elevated process's default owner) is own.
+#[cfg(windows)]
+#[test]
+fn file_owned_by_the_token_user_is_own() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("user");
+    std::fs::write(&path, b"rest").unwrap();
+    // DE: Eigene SID aus `whoami /user` (über SSH ist USERDOMAIN unzuverlässig). EN: Own SID via whoami.
+    let out = std::process::Command::new("whoami")
+        .args(["/user", "/fo", "csv", "/nh"])
+        .output()
+        .unwrap();
+    let text = String::from_utf8_lossy(&out.stdout);
+    let sid = text.trim().rsplit(',').next().unwrap().trim_matches('"');
+    assert!(sid.starts_with("S-1-5-"), "{text}");
+    set_owner(&path, &format!("*{sid}"));
+    let bound = Leftover::bind(&path).unwrap();
+    assert!(bound.is_own());
+    bound.remove().unwrap();
+    assert!(!path.exists());
+}
