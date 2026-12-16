@@ -126,3 +126,7 @@ fn open_bound(path: &Path, dir: bool) -> std::io::Result<File> {
         Ok(file)
     }
 }
+
+#[cfg(all(test, windows))]
+#[path = "leftover_465_tests.rs"]
+mod leftover_465_tests;

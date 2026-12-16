@@ -175,3 +175,20 @@ fn removal_is_bound_to_the_inspected_leftover() {
         "fremder Ordner gelöscht / foreign directory removed"
     );
 }
+
+/// DE: #465: Ein Rest mit fremdem Eigentümer wird nicht angeboten (Windows; `icacls /setowner` braucht
+/// SeRestorePrivilege, Admin/CI-Runner). EN: #465: a leftover with a foreign owner is not offered.
+#[cfg(windows)]
+#[test]
+fn foreign_owned_leftovers_are_not_offered() {
+    let dir = tempfile::tempdir().unwrap();
+    let own = old_file(dir.path(), &format!(".a.txt.tmp-{HEX16}"));
+    let foreign = old_file(dir.path(), &format!(".a.txt.tmp-{}", "e".repeat(16)));
+    let out = std::process::Command::new("icacls")
+        .arg(&foreign)
+        .args(["/setowner", "*S-1-5-32-545"])
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "icacls failed");
+    assert_eq!(paths(&find(&dir.path().join("a.txt"))), vec![own]);
+}
