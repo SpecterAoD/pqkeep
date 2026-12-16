@@ -5,23 +5,15 @@
 //! be tested table-driven on every system; the handle query lives in `windows_acl_read.rs`.
 
 /// DE: Rechte, die Daten preisgeben. EN: Rights that disclose data.
-const READ_RIGHTS: u32 = FILE_READ_DATA | GENERIC_READ;
+// DE/EN: FILE_READ_DATA | GENERIC_READ – als Literal, weil `|`→`^` bei getrennten Bits gleichwertig wäre (#425).
+const READ_RIGHTS: u32 = 0x8000_0001;
 /// DE: Rechte, die Daten ändern oder die Datei ersetzen. EN: Rights that change data or replace the file.
-const WRITE_RIGHTS: u32 = FILE_WRITE_DATA | FILE_APPEND_DATA | DELETE | GENERIC_WRITE;
+// DE/EN: FILE_WRITE_DATA | FILE_APPEND_DATA | DELETE | GENERIC_WRITE.
+const WRITE_RIGHTS: u32 = 0x4001_0006;
 /// DE: Rechte, mit denen sich jemand jedes andere Recht geben kann – zählen als Lesen und Schreiben.
 /// EN: Rights that let someone grant themselves any other right – count as read and write.
-const CONTROL_RIGHTS: u32 = WRITE_DAC | WRITE_OWNER | GENERIC_ALL | MAXIMUM_ALLOWED;
-
-const FILE_READ_DATA: u32 = 0x0000_0001;
-const FILE_WRITE_DATA: u32 = 0x0000_0002;
-const FILE_APPEND_DATA: u32 = 0x0000_0004;
-const DELETE: u32 = 0x0001_0000;
-const WRITE_DAC: u32 = 0x0004_0000;
-const WRITE_OWNER: u32 = 0x0008_0000;
-const MAXIMUM_ALLOWED: u32 = 0x0200_0000;
-const GENERIC_ALL: u32 = 0x1000_0000;
-const GENERIC_WRITE: u32 = 0x4000_0000;
-const GENERIC_READ: u32 = 0x8000_0000;
+// DE/EN: WRITE_DAC | WRITE_OWNER | MAXIMUM_ALLOWED | GENERIC_ALL.
+const CONTROL_RIGHTS: u32 = 0x120C_0000;
 
 /// DE: Wem ein Eintrag gilt. Vertrauenswürdig sind das eigene Konto (Token-Benutzer und
 /// Standard-Eigentümer), OWNER RIGHTS, SYSTEM und Administratoren – wie unter Linux euid und root.

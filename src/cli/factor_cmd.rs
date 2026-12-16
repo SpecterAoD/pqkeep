@@ -111,7 +111,7 @@ pub fn message(field: &str) -> Option<&'static str> {
             "Hier wird keine Faktordatei verwendet – bitte --factor-file weglassen / no factor file is used here – please omit --factor-file"
         }
         "factor_permissions" => {
-            "Faktordatei ist für andere zugänglich – sie muss Ihnen gehören und darf nur für Sie lesbar sein (chmod 600) / factor file is accessible to others – it must belong to you and be readable by you only (chmod 600); auf Datenträgern ohne wirksame Rechte (z. B. FAT) nur ausdrücklich mit --allow-unprotected-target / on media without effective permissions (e.g. FAT) only explicitly with --allow-unprotected-target"
+            "Faktordatei ist für andere zugänglich – sie muss Ihnen gehören und darf nur für Sie lesbar sein (Linux: chmod 600; Windows: nur eigenes Konto, SYSTEM, Administratoren) / factor file is accessible to others – it must belong to you and be readable by you only (Linux: chmod 600; Windows: own account, SYSTEM, Administrators only); auf Datenträgern ohne wirksame Rechte (z. B. FAT) nur ausdrücklich mit --allow-unprotected-target / on media without effective permissions (e.g. FAT) only explicitly with --allow-unprotected-target"
         }
         "factor" => {
             "Keine gültige Faktordatei (reguläre Datei mit genau 32 Bytes) / not a valid factor file (regular file with exactly 32 bytes)"
