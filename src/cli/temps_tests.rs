@@ -177,7 +177,7 @@ fn removal_is_bound_to_the_inspected_leftover() {
 }
 
 /// DE: #465: Ein Rest mit fremdem Eigentümer wird nicht angeboten (Windows; `icacls /setowner` braucht
-/// SeRestorePrivilege, Admin/CI-Runner). EN: #465: a leftover with a foreign owner is not offered.
+/// `SeRestorePrivilege`, Admin/CI-Runner). EN: #465: a leftover with a foreign owner is not offered.
 #[cfg(windows)]
 #[test]
 fn foreign_owned_leftovers_are_not_offered() {
