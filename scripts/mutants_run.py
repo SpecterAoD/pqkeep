@@ -19,7 +19,8 @@ import ci_locked_exec
 
 P = 'platform/pqkeep-platform/src/'
 PLATFORM_SHARED = (P + 'secret_stack.rs', P + 'secret_heap.rs', P + 'secret_heap/*.rs',
-                   P + 'hardened.rs', P + 'clear_regs.rs')
+                   P + 'hardened.rs', P + 'clear_regs.rs', P + 'acl_policy.rs',
+                   P + 'acl_bytes.rs')
 # DE/EN: Bereich: (Plattform, Paket, Feature-Argumente, Dateien, zusätzliche Cargo-Argumente).
 AREAS = {
     'platform-linux': ('linux', 'pqkeep-platform', ('--all-features',),
@@ -27,7 +28,8 @@ AREAS = {
                                           P + 'core_limits_linux.rs'), ()),
     'platform-windows': ('win32', 'pqkeep-platform', ('--all-features',),
                          PLATFORM_SHARED + (P + 'secret_stack_windows.rs', P + 'secret_heap_windows.rs',
-                                            P + 'windows_fs.rs', P + 'windows.rs', P + 'wer.rs'), ()),
+                                            P + 'windows_fs.rs', P + 'windows.rs', P + 'wer.rs',
+                                            P + 'windows_acl_read.rs'), ()),
     'residue-windows': ('win32', 'pqkeep-platform', ('--all-features',),
                         (P + 'residue_scan.rs', P + 'residue_scan_regions.rs'), ()),
     'main-crypto': ('linux', 'pqkeep', (),
@@ -44,10 +46,11 @@ AREAS = {
                         '--test=process_capability', '--test=sandbox_api', '--test=sandbox_cli')),
     'main-files': ('linux', 'pqkeep', (),
                    ('src/fs_identity.rs', 'src/fsutil.rs', 'src/files/output_guard.rs',
-                    'src/files/output.rs', 'src/files/source_open.rs', 'src/envelope/io.rs'),
+                    'src/files/output.rs', 'src/files/source_open.rs', 'src/envelope/io.rs',
+                    'src/api/token_file.rs'),
                    ('--lib', '--test=files_output', '--test=files_recovery', '--test=integrity_kill',
                     '--test=envelope_io', '--test=rekey_io', '--test=files_roundtrip',
-                    '--test=cli_leftovers')),
+                    '--test=cli_leftovers', '--test=api_token')),
 }
 # DE: Der Hauptcrate hat Windows-Zweige (`cfg(windows)`, z. B. Rechte von Faktordateien, Ausgabe per Handle); sie
 #     werden nur unter Windows übersetzt und deshalb dort mutiert – gleiche Dateien, zusätzlich Windows-Testziele.

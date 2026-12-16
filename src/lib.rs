@@ -82,3 +82,6 @@ mod rekey_crash_tests;
 
 #[cfg(test)]
 mod locked_owner_test_support;
+#[cfg(all(test, windows))]
+#[path = "read_acl_129_tests.rs"]
+mod read_acl_129_tests;

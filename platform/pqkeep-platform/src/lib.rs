@@ -26,10 +26,16 @@ compile_error!(
 #[cfg(all(target_os = "linux", feature = "residue-scan"))]
 pub mod stack_fixture;
 
+pub mod acl_bytes;
+pub mod acl_policy;
 mod wer;
 pub use wer::WerFlags;
 #[cfg(windows)]
 mod windows;
+#[cfg(windows)]
+mod windows_acl_read;
+#[cfg(windows)]
+pub use windows_acl_read::file_access;
 #[cfg(windows)]
 mod windows_fs;
 #[cfg(windows)]

@@ -105,8 +105,8 @@ erneut verlangt. Die tatsächliche Ausgabe prüft den Schutz nochmals und bricht
 inzwischen geändert hat.
 
 - **Keine Umgebungsvariablen** für Passphrasen: sie sind über `/proc`, Absturzberichte und Kindprozesse
-  sichtbar. Unter Windows prüft PQKeep die Rechte der Passphrase-Datei nicht (keine ACL-Prüfung ohne
-  `unsafe`) – dort selbst für passende Rechte sorgen.
+  sichtbar. Unter Windows darf die Zugriffsliste der Passphrase-Datei nur dem eigenen Konto, SYSTEM und
+  Administratoren Zugriff geben, und der Eigentümer muss einer davon sein (#129).
 - Eine Passphrase auf dem Server ist schwächer als der Empfänger-Modus: wer den Server übernimmt, hat
   sie. Für Backups daher den Empfänger-Modus bevorzugen.
 

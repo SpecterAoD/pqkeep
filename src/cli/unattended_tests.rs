@@ -121,3 +121,24 @@ fn open_refuses_a_link_without_following_it() {
     let err = super::open(&at).err().unwrap();
     assert_eq!(err.kind(), std::io::ErrorKind::InvalidInput, "{err:?}");
 }
+
+/// DE: #129: Unter Windows gilt dieselbe Strenge wie unter Linux (keine Freigabe möglich).
+/// EN: #129: Windows applies the same strictness as Linux (no opt-in).
+#[cfg(windows)]
+#[test]
+fn acl_open_to_others_is_rejected() {
+    let dir = tempfile::tempdir().unwrap();
+    let p = write(dir.path(), "pass", b"geheim\n", 0o600);
+    // DE: Positivkontrolle: geerbte Profil-ACL (Konto, SYSTEM, Administratoren). EN: Positive control.
+    assert!(read_checked(&p, Lang::En).is_ok(), "inherited profile ACL");
+    let out = std::process::Command::new("icacls")
+        .arg(&p)
+        .args(["/grant", "*S-1-5-32-545:(R)"])
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "icacls failed");
+    assert!(
+        read_checked(&p, Lang::En).is_err(),
+        "Users:(R) must be refused"
+    );
+}

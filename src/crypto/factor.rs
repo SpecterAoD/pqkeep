@@ -76,7 +76,7 @@ impl Factor {
         if !meta.is_file() {
             return Err(FIELD);
         }
-        if !permissions_ok(&meta) {
+        if !permissions_ok(&file, &meta)? {
             return Err(MODE);
         }
         // DE: Ein Byte mehr als nötig lesen, um zu große Dateien zu erkennen.
@@ -201,8 +201,8 @@ fn open_existing(path: &Path) -> std::io::Result<File> {
 /// DE: Rechte und Eigentümer (Linux). EN: Permissions and owner (Linux).
 #[cfg(target_os = "linux")]
 // DE: Maske 0o077 (Gruppe/andere) ist lesbarer als `trailing_zeros`. EN: Mask is clearer.
-#[allow(clippy::verbose_bit_mask)]
-fn permissions_ok(meta: &Metadata) -> bool {
+#[allow(clippy::verbose_bit_mask, clippy::unnecessary_wraps)]
+fn permissions_ok(_file: &File, meta: &Metadata) -> Result<bool> {
     use std::os::unix::fs::MetadataExt;
     let euid = rustix::process::geteuid().as_raw();
     // DE: Offene Rechte (z. B. FAT ohne wirksame Rechte) nur mit ausdrücklicher Freigabe wie beim Anlegen
@@ -210,12 +210,18 @@ fn permissions_ok(meta: &Metadata) -> bool {
     // EN: Open permissions (e.g. FAT without effective permissions) only with explicit opt-in as on creation
     // (#412); the owner check always applies.
     let private = meta.mode() & 0o077 == 0;
-    (private || crate::fs_policy::unprotected_allowed()) && (meta.uid() == euid || meta.uid() == 0)
+    Ok((private || crate::fs_policy::unprotected_allowed())
+        && (meta.uid() == euid || meta.uid() == 0))
 }
 
-#[cfg(not(target_os = "linux"))]
-fn permissions_ok(_meta: &Metadata) -> bool {
-    true
+/// DE: Zugriffsliste und Eigentümer (Windows, #129), gleiche Regel wie Linux: andere Konten ohne Zugriff
+/// (sonst nur mit Freigabe, z. B. FAT), Eigentümer immer das eigene Konto, SYSTEM oder Administratoren.
+/// EN: Access list and owner (Windows, #129), same rule as Linux: no access for other accounts (else
+/// only with opt-in, e.g. FAT), owner always the own account, SYSTEM or Administrators.
+#[cfg(windows)]
+fn permissions_ok(file: &File, _meta: &Metadata) -> Result<bool> {
+    let access = pqkeep_platform::file_access(file)?;
+    Ok(!access.foreign_owner && (access.private() || crate::fs_policy::unprotected_allowed()))
 }
 
 #[cfg(test)]

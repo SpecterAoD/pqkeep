@@ -112,7 +112,7 @@ reads one line from a regular, non-link file ≤ 4 KiB, on Linux readable by the
 and owned by the calling user or root (systemd credentials); `--passphrase-stdin` reads one line (not
 together with `--passphrase-file`); `encrypt --sign-with … --sign-passphrase-file <path>` reads the signing
 key's passphrase with the same rules (needed when the file itself gets a passphrase, #286). **No environment variables** for passphrases (visible via `/proc`, crash
-reports, child processes). Windows: no permission check of the file (no ACL check without `unsafe`).
+reports, child processes). Windows: the access list may grant only the own account, SYSTEM and Administrators, and the owner must be one of them (#129).
 A passphrase on the server is weaker than recipient mode – prefer recipient mode for backups.
 
 **Exit codes:** 0 success, 1 error, 2 usage (also `--batch` without input), 3 decryption failed, 4 weak
