@@ -86,11 +86,15 @@ einen Link ab.
 ## Reste und Hilfswege der CLI
 
 Nach einem erfolgreichen Vorgang sucht die Kommandozeile neben dem Ziel nach Resten früherer Läufe
-(`.<ziel>.tmp-<16|32 Hex>`, kein Link, unter Unix eigener Benutzer, älter als zehn Minuten, bei
+(`.<ziel>.tmp-<16|32 Hex>`, kein Link, eigenes Konto, älter als zehn Minuten, bei
 Ordnern jeder Eintrag darin). Interaktiv folgt eine Rückfrage (Vorauswahl Nein), im Batch-Betrieb nur
 ein Hinweis. Das Entfernen ist an das geprüfte Objekt gebunden (`files::Leftover`): unter Linux nur in
 nicht fremd beschreibbaren Ordnern, Ordnerinhalt über das Handle; unter Windows über ein Handle ohne
-„Löschen teilen“. Die Thunar-Sicherung wird exklusiv angelegt und folgt keinem Link; die
+„Löschen teilen“. Der Eigentümer wird beim Finden und erneut vor dem Entfernen am gebundenen Handle
+geprüft (#465): Linux UID = effektive UID; Windows Eigentümer-SID = Token-Benutzer oder
+Standard-Eigentümer des Prozesses (Administratoren nur bei erhöhtem Lauf). root, SYSTEM und
+Administratoren zählen sonst nicht als eigen; FAT hat keinen nachweisbaren Eigentümer, dort werden Reste
+nie angeboten. Die Thunar-Sicherung wird exklusiv angelegt und folgt keinem Link; die
 Linux-Desktop-Integration und das Windows-Manifest nutzen eigene zufällige Temporärnamen.
 
 ## Plattformen
