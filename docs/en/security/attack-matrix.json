@@ -7198,8 +7198,8 @@
       "v2_ids": [],
       "evidence_refs": [],
       "gap": {
-        "de": "FAT-Zweig unter Windows (`NO_ACLS`) nur per Handtest; Mutationslauf der Windows-Zweige der Root-Crate fehlt (#425).",
-        "en": "Windows FAT branch (`NO_ACLS`) only by hand test; mutation run of the root crate's Windows branches is missing (#425)."
+        "de": "FAT-Zweig unter Windows (`NO_ACLS`) nur per Handtest (#129, FAT32-SD-Karte: Faktor ohne Freigabe abgelehnt, mit Freigabe nutzbar; Passphrase- und Token-Datei abgelehnt; NTFS-Kontrollen angenommen); wöchentlicher Mutationslauf der Windows-Zweige steht aus (#425).",
+        "en": "Windows FAT branch (`NO_ACLS`) only by hand test (#129, FAT32 SD card: factor refused without opt-in, usable with it; passphrase and token file refused; NTFS controls accepted); weekly mutation run of the Windows branches is pending (#425)."
       },
       "next_evidence": {
         "de": "Wöchentlicher Mutationslauf (`platform-windows`, `main-files-windows`) mit `acl_policy.rs`, `windows_acl_read.rs`, `token_file.rs`.",
@@ -7217,6 +7217,11 @@
           "type": "mutation",
           "ref": "src/crypto/factor.rs, src/cli/unattended.rs, src/envelope/io.rs, src/api/token_file.rs, platform/pqkeep-platform/src/windows_acl_read.rs (Windows branches)",
           "run": "#129 hand mutations on Windows: dropping the factor owner or privacy check, the passphrase check, the key warning, the token write or owner check, the trustee classification or the well-known SIDs fails the read_acl_129/unattended/windows_acl_read tests; the token owner mutant survived until token_file_with_foreign_owner_is_refused was added; FileAccess::NO_ACLS replaced by default survives (FAT hand test only)"
+        },
+        {
+          "type": "mutation",
+          "ref": "platform/pqkeep-platform/src/acl_policy.rs",
+          "run": "#129: cargo-mutants 27/27 caught on Linux (after writing the right masks as literals; |→^ on disjoint flags was equivalent)"
         }
       ],
       "claim_sources": [
