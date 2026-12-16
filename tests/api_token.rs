@@ -69,6 +69,26 @@ fn token_file_is_private() {
     assert_eq!(mode & 0o777, 0o600);
 }
 
+/// DE: #129: Wer die Token-Datei schreiben kann, setzt einen eigenen Hash ein → ablehnen.
+/// Lesen durch andere bleibt erlaubt (nur ein Hash). EN: #129: whoever can write the token file
+/// plants their own hash → refuse. Reading by others stays allowed (hash only).
+#[cfg(target_os = "linux")]
+#[test]
+fn foreign_writable_token_file_is_refused() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("api.token");
+    let _ = token::create(&path, Overwrite::No).unwrap();
+    for mode in [0o644, 0o604, 0o400] {
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(mode)).unwrap();
+        assert!(TokenHash::load(&path).is_ok(), "{mode:o} must stay usable");
+    }
+    for mode in [0o602, 0o606, 0o666] {
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(mode)).unwrap();
+        assert!(TokenHash::load(&path).is_err(), "{mode:o} must be refused");
+    }
+}
+
 #[test]
 fn malformed_token_files_are_rejected() {
     let dir = tempfile::tempdir().unwrap();
