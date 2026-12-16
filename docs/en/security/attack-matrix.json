@@ -7053,6 +7053,7 @@
       "category": "File I/O",
       "component_paths": [
         "platform/pqkeep-platform/src/acl_policy.rs",
+        "platform/pqkeep-platform/src/acl_bytes.rs",
         "platform/pqkeep-platform/src/windows_acl_read.rs",
         "src/crypto/factor.rs",
         "src/cli/unattended.rs",
@@ -7175,6 +7176,24 @@
           "kind": "rust-unit",
           "path": "platform/pqkeep-platform/src/acl_policy_tests.rs",
           "symbol": "null_dacl_grants_everything",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "platform/pqkeep-platform/src/acl_bytes_tests.rs",
+          "symbol": "corrupt_descriptors_are_rejected",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "platform/pqkeep-platform/src/acl_bytes_tests.rs",
+          "symbol": "corrupt_aces_are_rejected",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "platform/pqkeep-platform/src/acl_bytes_tests.rs",
+          "symbol": "inherited_profile_acl_is_private",
           "stage": "existing"
         }
       ],

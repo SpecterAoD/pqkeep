@@ -19,7 +19,8 @@ import ci_locked_exec
 
 P = 'platform/pqkeep-platform/src/'
 PLATFORM_SHARED = (P + 'secret_stack.rs', P + 'secret_heap.rs', P + 'secret_heap/*.rs',
-                   P + 'hardened.rs', P + 'clear_regs.rs', P + 'acl_policy.rs')
+                   P + 'hardened.rs', P + 'clear_regs.rs', P + 'acl_policy.rs',
+                   P + 'acl_bytes.rs')
 # DE/EN: Bereich: (Plattform, Paket, Feature-Argumente, Dateien, zusätzliche Cargo-Argumente).
 AREAS = {
     'platform-linux': ('linux', 'pqkeep-platform', ('--all-features',),
