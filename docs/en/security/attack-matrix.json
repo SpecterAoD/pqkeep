@@ -7119,6 +7119,12 @@
         },
         {
           "kind": "rust-unit",
+          "path": "src/read_acl_129_tests.rs",
+          "symbol": "token_file_with_foreign_owner_is_refused",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
           "path": "src/cli/unattended_tests.rs",
           "symbol": "acl_open_to_others_is_rejected",
           "stage": "existing"
@@ -7206,6 +7212,11 @@
           "type": "negative-control",
           "ref": "src/read_acl_129_tests.rs, src/cli/unattended_tests.rs::acl_open_to_others_is_rejected, tests/api_token.rs::foreign_writable_token_file_is_refused",
           "run": "#129: on main c46d53d the four Windows refusal/warning tests, the Windows passphrase test and the Linux token test fail; they pass with the change"
+        },
+        {
+          "type": "mutation",
+          "ref": "src/crypto/factor.rs, src/cli/unattended.rs, src/envelope/io.rs, src/api/token_file.rs, platform/pqkeep-platform/src/windows_acl_read.rs (Windows branches)",
+          "run": "#129 hand mutations on Windows: dropping the factor owner or privacy check, the passphrase check, the key warning, the token write or owner check, the trustee classification or the well-known SIDs fails the read_acl_129/unattended/windows_acl_read tests; the token owner mutant survived until token_file_with_foreign_owner_is_refused was added; FileAccess::NO_ACLS replaced by default survives (FAT hand test only)"
         }
       ],
       "claim_sources": [

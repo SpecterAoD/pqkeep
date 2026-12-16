@@ -116,3 +116,21 @@ fn token_file_readable_by_everyone_stays_usable() {
     icacls(&path, &["/grant", &format!("{EVERYONE}:(R)")]);
     crate::api::token::TokenHash::load(&path).unwrap();
 }
+
+#[cfg(feature = "api")]
+#[test]
+fn token_file_with_foreign_owner_is_refused() {
+    let root = tempfile::tempdir().unwrap();
+    let path = root.path().join("api.token");
+    // DE: Token-Datei erbt die Profil-ACL (eigenes Konto ausdrücklich) und bleibt nach dem Wechsel lesbar.
+    // EN: The token file inherits the profile ACL (own account explicitly) and stays readable after the change.
+    crate::api::token::create(&path, Overwrite::No).unwrap();
+    crate::api::token::TokenHash::load(&path).unwrap();
+    icacls(&path, &["/setowner", USERS]);
+    assert_eq!(
+        crate::api::token::TokenHash::load(&path).err(),
+        Some(Error::InvalidInput {
+            field: "token_permissions"
+        })
+    );
+}
