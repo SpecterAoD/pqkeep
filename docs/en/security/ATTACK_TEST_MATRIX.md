@@ -12,7 +12,7 @@ The separate [roadmap draft #247](https://github.com/SpecterAoD/pqkeep/pull/247)
 
 The catalogue records existing assertions and missing evidence; it does not certify that every
 attack is prevented. Reuse the [v2 catalogue](../reference/V2_TESTS.md), [threat model](../reference/THREAT_MODEL.md) and
-[CI policy](CI_SECURITY.md). Related hardening #129 and #147–#150 remains open.
+[CI policy](CI_SECURITY.md). Related hardening #147–#150 remains open.
 #152 owns deterministic fault/crash/recovery injection, #153 expanded parser/IPC/permission
 fuzzing and sanitizer work, #154 reproducible builds, independent audit and the release gate.
 Approved #152 A–E finalizes 1.1.0: 59 cases; twelve new bounded cases have native execution proof.
@@ -169,7 +169,7 @@ unchanged; a catalogue edit alone does not run fuzzing.
 Known limits remain explicit in each case: valid whole-file replay is accepted; no trusted
 freshness register/global version floor exists. Relabelled versions, weak KDF settings and modified
 slots are rejected within existing tests. Old copies remain readable after recipient changes.
-Windows has no equivalent sandbox or dedicated ACL checks; WER suppression is not guaranteed.
+Windows has no equivalent sandbox (#130); access lists of read secret files are checked since #129; WER suppression is not guaranteed.
 Locking is mandatory (see LOCKED_SECRETS.md); zeroization retains compiler/OS limits; abort skips Drop. Ordinary cleanup tests do not prove
 SIGKILL/OOM/power-loss recovery. Source/publish/FAT races are documented. STREAM buffers are bounded,
 but source/path bookkeeping and Argon2 memory are not constant total process memory.

@@ -12,7 +12,7 @@ Keine Änderung von Produktivcode, Kryptografie, Formaten oder Abhängigkeiten. 
 
 Der Katalog erfasst vorhandene Assertions und fehlende Nachweise; er bescheinigt keine vollständige
 Angriffsabwehr. [v2-Katalog](../reference/V2_TESTS.md), [Bedrohungsmodell](../reference/THREAT_MODEL.md) und
-[CI-Regeln](CI_SECURITY.md) werden wiederverwendet. #129 und #147–#150 bleiben offene Härtung.
+[CI-Regeln](CI_SECURITY.md) werden wiederverwendet. #147–#150 bleiben offene Härtung.
 #152 übernimmt deterministische Fault-/Crash-/Recovery-Injektion, #153 Parser-/IPC-/Permissions-
 Fuzzing und Sanitizer-Ausbau, #154 reproduzierbare Builds, unabhängigen Audit und Release-Gate.
 Freigegebenes #152-A–E finalisiert 1.1.0: 59 Fälle; zwölf neue begrenzte Fälle sind nativ belegt.
@@ -153,8 +153,8 @@ unverändert; Katalogänderung allein startet kein Fuzzing.
 
 Grenzen in jedem Fall: gültiges Replay wird akzeptiert, kein Frischeregister/globaler Versionsboden.
 Versionsumschreiben, schwache KDF und Slot-Manipulation werden im konkreten Testscope abgewiesen.
-Alte Kopien bleiben nach Empfängerwechsel lesbar. Windows ohne gleichwertige Sandbox/eigene ACL-
-Prüfung, WER-Sperre nicht garantiert. Sperren zwingend (siehe LOCKED_SECRETS.md); Zeroize mit Compiler-/OS-Grenzen; Abort ohne Drop. Normales Cleanup
+Alte Kopien bleiben nach Empfängerwechsel lesbar. Windows ohne gleichwertige Sandbox (#130); Zugriffslisten gelesener
+Geheimdateien werden seit #129 geprüft; WER-Sperre nicht garantiert. Sperren zwingend (siehe LOCKED_SECRETS.md); Zeroize mit Compiler-/OS-Grenzen; Abort ohne Drop. Normales Cleanup
 beweist keine SIGKILL-/OOM-/Stromausfall-Recovery. Source-/Publish-/FAT-Rennen dokumentiert.
 STREAM-Puffer begrenzt, Gesamtprozess mit Source-/Pfadlisten und Argon2 nicht konstant im Speicher.
 ARM64 nur 4-KiB-Seiten belegt; 64 KiB benötigt Sonderprüfung. Windows ARM64 kein aktuelles CI-/Releaseziel.

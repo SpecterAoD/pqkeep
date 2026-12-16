@@ -7046,6 +7046,182 @@
           "ref": "#338"
         }
       ]
+    },
+    {
+      "id": "QA1-CLAIM-003",
+      "kind": "claim",
+      "category": "File I/O",
+      "component_paths": [
+        "platform/pqkeep-platform/src/acl_policy.rs",
+        "platform/pqkeep-platform/src/windows_acl_read.rs",
+        "src/crypto/factor.rs",
+        "src/cli/unattended.rs",
+        "src/envelope/io.rs",
+        "src/api/token_file.rs",
+        "src/fs_policy.rs"
+      ],
+      "scenario": {
+        "de": "Faktor-, Passphrase-, Schlüssel- oder Token-Datei lesen, deren Zugriffsliste (Windows) bzw. Rechtebits (Linux) anderen Konten Zugriff geben oder die einem fremden Konto gehört.",
+        "en": "Read a factor, passphrase, key or token file whose access list (Windows) or mode bits (Linux) grant other accounts access, or which a foreign account owns."
+      },
+      "expected_behavior": {
+        "de": "Windows wie Linux: Faktordatei mit Zugriff für andere nur mit `--allow-unprotected-target`, fremder Eigentümer immer abgelehnt (`factor_permissions`); Passphrase-Datei streng abgelehnt; Schlüsseldatei lädt mit Warnung; Token-Datei abgelehnt (`token_permissions`), wenn fremder Eigentümer oder fremd beschreibbar – Lesen durch andere bleibt erlaubt. Vertrauenswürdig unter Windows: eigenes Konto, OWNER RIGHTS, SYSTEM, Administratoren; unbekannte ACE-Typen und NULL-DACL zählen als offen; jeder Abfragefehler bricht ab.",
+        "en": "Windows like Linux: a factor file accessible to others only with `--allow-unprotected-target`, a foreign owner always refused (`factor_permissions`); a passphrase file strictly refused; a key file loads with a warning; a token file refused (`token_permissions`) when foreign-owned or foreign-writable – reading by others stays allowed. Trusted on Windows: own account, OWNER RIGHTS, SYSTEM, Administrators; unknown ACE types and a NULL DACL count as open; any query error aborts."
+      },
+      "boundary": {
+        "de": "Angreifer ist ein anderes Konto; eigenes Konto, root, SYSTEM und Administratoren sind außerhalb des Bedrohungsmodells. Rechte am Elternordner (Ersetzen per Umbenennen) deckt QA1-CLAIM-002 ab. FAT unter Windows nur per Handtest (SD-Karte), nicht in der CI.",
+        "en": "The attacker is another account; own account, root, SYSTEM and Administrators are out of scope. Rights on the parent directory (replacement by rename) are covered by QA1-CLAIM-002. FAT on Windows only by hand test (SD card), not in CI."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64",
+        "windows-x86_64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Windows-Tests ändern ACLs mit `icacls`; `/setowner` braucht SeRestorePrivilege (Admin, CI-Runner).",
+        "en": "Windows tests change ACLs with `icacls`; `/setowner` needs SeRestorePrivilege (admin, CI runner)."
+      },
+      "test_refs": [
+        {
+          "kind": "rust-unit",
+          "path": "src/read_acl_129_tests.rs",
+          "symbol": "factor_readable_by_everyone_is_refused_without_opt_in",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "src/read_acl_129_tests.rs",
+          "symbol": "factor_with_foreign_owner_is_refused_even_with_opt_in",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "src/read_acl_129_tests.rs",
+          "symbol": "key_file_readable_by_users_warns",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "src/read_acl_129_tests.rs",
+          "symbol": "token_file_writable_by_everyone_is_refused",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "src/read_acl_129_tests.rs",
+          "symbol": "token_file_readable_by_everyone_stays_usable",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "src/cli/unattended_tests.rs",
+          "symbol": "acl_open_to_others_is_rejected",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "tests/api_token.rs",
+          "symbol": "foreign_writable_token_file_is_refused",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "platform/pqkeep-platform/src/windows_acl_read_tests.rs",
+          "symbol": "private_file_and_inherited_profile_acl_are_private",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "platform/pqkeep-platform/src/windows_acl_read_tests.rs",
+          "symbol": "grants_to_other_groups_are_reported",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "platform/pqkeep-platform/src/windows_acl_read_tests.rs",
+          "symbol": "foreign_owner_is_reported_and_trusted_owners_are_not",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "platform/pqkeep-platform/src/windows_acl_read_tests.rs",
+          "symbol": "removed_grant_leaves_the_file_private",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "platform/pqkeep-platform/src/acl_policy_tests.rs",
+          "symbol": "single_rights_map_to_read_or_write",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "platform/pqkeep-platform/src/acl_policy_tests.rs",
+          "symbol": "unknown_entries_fail_closed_even_when_trusted_or_inherit_only",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "platform/pqkeep-platform/src/acl_policy_tests.rs",
+          "symbol": "null_dacl_grants_everything",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest",
+            "windows-latest"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P1",
+      "issues": [
+        129,
+        404
+      ],
+      "v2_ids": [],
+      "evidence_refs": [],
+      "gap": {
+        "de": "FAT-Zweig unter Windows (`NO_ACLS`) nur per Handtest; Mutationslauf der Windows-Zweige der Root-Crate fehlt (#425).",
+        "en": "Windows FAT branch (`NO_ACLS`) only by hand test; mutation run of the root crate's Windows branches is missing (#425)."
+      },
+      "next_evidence": {
+        "de": "Wöchentlicher Mutationslauf (`platform-windows`, `main-files-windows`) mit `acl_policy.rs`, `windows_acl_read.rs`, `token_file.rs`.",
+        "en": "Weekly mutation run (`platform-windows`, `main-files-windows`) including `acl_policy.rs`, `windows_acl_read.rs`, `token_file.rs`."
+      },
+      "retired": false,
+      "replacement": null,
+      "can_fail_evidence": [
+        {
+          "type": "negative-control",
+          "ref": "src/read_acl_129_tests.rs, src/cli/unattended_tests.rs::acl_open_to_others_is_rejected, tests/api_token.rs::foreign_writable_token_file_is_refused",
+          "run": "#129: on main c46d53d the four Windows refusal/warning tests, the Windows passphrase test and the Linux token test fail; they pass with the change"
+        }
+      ],
+      "claim_sources": [
+        {
+          "type": "doc",
+          "ref": "docs/en/security/FILE_IO_RACES.md:106"
+        },
+        {
+          "type": "doc",
+          "ref": "docs/en/user/API.md:27"
+        },
+        {
+          "type": "issue",
+          "ref": "#129"
+        }
+      ]
     }
   ]
 }

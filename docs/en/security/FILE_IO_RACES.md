@@ -63,7 +63,7 @@ require `--allow-unprotected-target`. Automatic retry is limited to commands wit
 output; multi-output and rekey invocations require the explicit option to avoid repeating an
 operation after an earlier output or backup was published. Windows secret directory staging also
 checks the volume before writing archive members. Reading a factor file with open permissions follows the same rule: refused unless the opt-in is set;
-its owner must still be the calling user or root. An OS query error is never overridden by opt-in.
+its owner must still be the calling user or root (Windows: own account, SYSTEM or Administrators; the access list is evaluated like the mode bits, #129). An OS query error is never overridden by opt-in.
 
 ## Sources
 
@@ -103,7 +103,7 @@ sandbox; Windows 11). Exit codes of `decrypt`/`factor` without / with `--allow-u
 | exFAT on Windows (VHDX) | 8 / 0; no ACLs |
 | NTFS on Windows (VHDX) and an SMB share `\\localhost\…` on NTFS | 0; owner and SYSTEM only; a second account is refused over SMB and locally |
 
-Windows still reads factor files without a permission check (#129).
+Since #129 Windows checks owner and access list when reading factor, passphrase and key files (key files: warning only, as on Linux).
 
 ## Remaining limits
 

@@ -69,7 +69,8 @@ mit einer einzelnen geheimen Ausgabe; bei mehreren Ausgaben oder Rekey ist die O
 ein bereits veröffentlichtes Ergebnis oder Backup nicht erneut verarbeitet wird. Auch Windows-
 Zwischenordner für geheime Archive prüfen den Datenträger vor dem Schreiben von Einträgen.
 Das Lesen einer Faktordatei mit offenen Rechten folgt derselben Regel: abgelehnt, außer die Freigabe
-ist gesetzt; Eigentümer muss weiterhin das aufrufende Konto oder root sein. Ein Betriebssystemfehler
+ist gesetzt; Eigentümer muss weiterhin das aufrufende Konto oder root sein (Windows: eigenes Konto, SYSTEM
+oder Administratoren; die Zugriffsliste wird wie die Rechtebits bewertet, #129). Ein Betriebssystemfehler
 bei der Prüfung wird durch die Freigabe niemals übergangen.
 
 ## Quellen
@@ -111,7 +112,7 @@ Sandbox; Windows 11). Exit-Codes von `decrypt`/`factor` ohne / mit `--allow-unpr
 | exFAT unter Windows (VHDX) | 8 / 0; keine ACLs |
 | NTFS unter Windows (VHDX) und SMB-Freigabe `\\localhost\…` auf NTFS | 0; nur Eigentümer und SYSTEM; ein zweites Konto wird über SMB und lokal abgewiesen |
 
-Windows liest Faktordateien weiterhin ohne Rechteprüfung (#129).
+Seit #129 prüft Windows beim Lesen von Faktor-, Passphrase- und Schlüsseldateien Eigentümer und Zugriffsliste (Schlüsseldateien: nur Warnung, wie unter Linux).
 
 ## Verbleibende Grenzen
 
