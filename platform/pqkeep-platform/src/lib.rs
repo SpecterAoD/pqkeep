@@ -26,6 +26,7 @@ compile_error!(
 #[cfg(all(target_os = "linux", feature = "residue-scan"))]
 pub mod stack_fixture;
 
+pub mod acl_bytes;
 pub mod acl_policy;
 mod wer;
 pub use wer::WerFlags;
