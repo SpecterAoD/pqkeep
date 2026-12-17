@@ -303,3 +303,33 @@ fn limited_needs_a_present_dacl_but_not_the_protected_flag() {
     let bytes = protected(ME, &good);
     assert_eq!(limited(&bytes[..bytes.len() - 1], &[SYSTEM], LIMITED), None);
 }
+
+/// DE: Codex-Fund #473: Ohne OWNER-RIGHTS-Eintrag behält der Eigentümer implizit `WRITE_DAC` und kann die
+/// Liste zurücksetzen – eine leere oder nur eingeschränkte Liste ist daher nicht „limited“.
+/// EN: Codex finding #473: without an OWNER RIGHTS entry the owner keeps implicit `WRITE_DAC` and can reset
+/// the list – an empty or merely restricted list is therefore not "limited".
+#[test]
+fn dacl_without_owner_rights_is_not_limited() {
+    assert_eq!(
+        limited(&protected(ME, &[]), &[SYSTEM], LIMITED),
+        Some(false),
+        "empty DACL"
+    );
+    let no_owner_rights = [ace(0, 0, LIMITED, ME), ace(0, 0, 0x001F_FFFF, SYSTEM)];
+    assert_eq!(
+        limited(&protected(ME, &no_owner_rights), &[SYSTEM], LIMITED),
+        Some(false)
+    );
+    // DE: Ein nur vererbbarer OWNER-RIGHTS-Eintrag wirkt nicht auf das Objekt selbst.
+    // EN: An inherit-only OWNER RIGHTS entry does not apply to the object itself.
+    let inherit_only = [ace(0, 0x08, LIMITED, OWNER_RIGHTS), ace(0, 0, LIMITED, ME)];
+    assert_eq!(
+        limited(&protected(ME, &inherit_only), &[SYSTEM], LIMITED),
+        Some(false)
+    );
+    let with_owner_rights = [ace(0, 0, LIMITED, OWNER_RIGHTS), ace(0, 0, LIMITED, ME)];
+    assert_eq!(
+        limited(&protected(ME, &with_owner_rights), &[SYSTEM], LIMITED),
+        Some(true)
+    );
+}
