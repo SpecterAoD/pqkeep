@@ -28,8 +28,9 @@ OpenSSL, rustls, restic/Borg) ergab:
    Windows-Unterstützung, Dateimanager-Integration, grafische Dialoge, `pqkeepw`, Startassistent und
    interaktives Terminal-Menü. Schnittstelle bleiben Befehle, `--batch`, Passphrase-Dateien und JSON.
 3. **Nichts geht verloren.** Der vollständige Stand vor dem Entfernen bleibt im Branch
-   `archive/windows-desktop` und im signierten Tag `archive-windows-desktop-2026-12`. Die Issues bleiben
-   offen im Meilenstein „Frozen until after 1.0 – Windows & Desktop“.
+   `archive/windows-desktop` und im signierten Tag `archive-windows-desktop-2026-12`. Die Issues sind als
+   „not planned“ mit Label `status:frozen` im Meilenstein „Frozen until after 1.0 – Windows & Desktop“
+   geschlossen (Suche `is:closed label:status:frozen`) und werden bei der Wiederaufnahme wieder geöffnet.
 4. **Richtung für die nächsten Meilensteine:** Hybridverfahren ist Pflicht (#56); nur TLS 1.3 mit
    hybridem Schlüsselaustausch; maximale Härtung inklusive verschlüsseltem Speicher mit bewährten
    Mitteln (`memfd_secret` #480, Key Shielding #481); Interoperabilität mit age (#478) und OpenPGP

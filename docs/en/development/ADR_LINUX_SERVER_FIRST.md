@@ -28,8 +28,9 @@ OpenSSL, rustls, restic/Borg) showed:
    file-manager integration, graphical dialogs, `pqkeepw`, the setup wizard and the interactive
    terminal menu. Commands, `--batch`, passphrase files and JSON remain the interface.
 3. **Nothing is lost.** The complete state before removal stays in branch `archive/windows-desktop`
-   and signed tag `archive-windows-desktop-2026-12`. The issues stay open in milestone
-   "Frozen until after 1.0 – Windows & Desktop".
+   and signed tag `archive-windows-desktop-2026-12`. The issues are closed as "not planned" with label `status:frozen`
+   in milestone "Frozen until after 1.0 – Windows & Desktop" (search `is:closed label:status:frozen`) and
+   are reopened when the topic is revisited.
 4. **Direction for the next milestones:** hybrid encryption is mandatory (#56); TLS 1.3 only with
    hybrid key exchange; maximum hardening including encrypted memory with proven mechanisms
    (`memfd_secret` #480, key shielding #481); interoperability with age (#478) and OpenPGP (#479);
