@@ -7434,6 +7434,11 @@
           "type": "negative-control",
           "ref": "tests/process_access.rs::hardened_pqkeep_is_not_readable_by_the_same_account",
           "run": "#149: on c1057a1 (test only) Windows grants vm_read, vm_write, vm_operation, create_thread, dup_handle, write_dac, write_owner and thread context/suspend/write_dac; passes with the change; Linux green before and after (PR_SET_DUMPABLE)"
+        },
+        {
+          "type": "mutation",
+          "ref": "platform/pqkeep-platform/src/windows_process_guard.rs, src/hardening/mod.rs (Windows branch)",
+          "run": "#149: 8 Windows hand mutations caught (no-op restriction, skipped threads, wider process/thread masks, missing OWNER RIGHTS entry, verification always true, observe always true – the last after adding the pre-hardening check)"
         }
       ],
       "claim_sources": [
