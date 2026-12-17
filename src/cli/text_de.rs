@@ -115,13 +115,5 @@ pub static DE: Texts = Texts {
     msg_need_key: "Diese Datei ist für einen Empfänger verschlüsselt. Bitte --key <Schlüsseldatei> angeben.",
     msg_no_key_needed: "Diese Datei ist mit einer Passphrase geschützt; --key wird nicht benötigt.",
     msg_unknown_topic: "Unbekanntes Thema",
-    menu_title: "PQKeep – was möchten Sie tun?",
-    menu_items: "Schlüssel erstellen (geführt)|Passphrase erzeugen|Passphrase prüfen|Datei anzeigen|Öffentlichen Schlüssel exportieren|Verschlüsseln|Entschlüsseln|Datei signieren (geführt)|Signatur prüfen (geführt)|Faktordatei erzeugen|Hilfe / Help|Beenden",
-    menu_path: "Pfad",
-    menu_out: "Ziel (leer = Standard)",
-    menu_recipient: "Öffentliche Schlüsseldatei des Empfängers (leer = Passphrase)",
-    menu_keyfile: "Eigene Schlüsseldatei (.key.json)",
-    menu_hint_passphrase: "Hinweis: mindestens 128 Bit Stärke – z. B. 24 zufällige Zeichen mit Groß-/Kleinbuchstaben, Ziffer und Sonderzeichen; keine Wiederholungen/Folgen. Tipp: „Passphrase erzeugen“.",
     msg_pass_too_short: "Zu kurz für die gewählte Mindeststärke (--min-bits); nötige Zeichen mindestens:",
-    menu_pass_len: "Länge in Zeichen (24–256)",
 };

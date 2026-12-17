@@ -7,8 +7,6 @@
 //! make a complete success look "incomplete" there. The child process therefore gets a marker
 //! and leaves the root warning out.
 
-use std::process::Command;
-
 /// DE: Markierung für Kindprozesse der Fensterabläufe. EN: Marker for child processes of window flows.
 pub const DIALOG_CHILD_ENV: &str = "PQKEEP_DIALOG_CHILD";
 
@@ -16,11 +14,6 @@ pub const DIALOG_CHILD_ENV: &str = "PQKEEP_DIALOG_CHILD";
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 pub fn is_dialog_child() -> bool {
     std::env::var_os(DIALOG_CHILD_ENV).is_some()
-}
-
-/// DE: Markiert einen Kindprozess eines Fensterablaufs. EN: Marks a child process of a window flow.
-pub fn mark_dialog_child(cmd: &mut Command) {
-    cmd.env(DIALOG_CHILD_ENV, "1");
 }
 
 /// DE: Soll die root-Warnung erscheinen? EN: Should the root warning appear?

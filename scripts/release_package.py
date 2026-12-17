@@ -1,12 +1,10 @@
 #!/usr/bin/env python3
 """Verpackt ein Release-Binary reproduzierbar / packages a release binary reproducibly.
 
-DE: Erzeugt `pqkeep-<version>-<ziel>.tar.gz` (Linux) bzw. `.zip` (Windows; zusätzlich das
-    Startprogramm `pqkeepw.exe` aus demselben Ordner, Pflicht) mit Binary, LICENSE,
+DE: Erzeugt `pqkeep-<version>-<ziel>.tar.gz` (Linux) bzw. `.zip` (Windows) mit Binary, LICENSE,
     NOTICE, README.md und den Lizenztexten der eingebetteten Wortlisten (LICENSES-wordlists.md). Feste Reihenfolge, feste Zeitstempel (SOURCE_DATE_EPOCH), keine
     Benutzer-/Gruppennamen – gleiche Eingaben ergeben ein bitgleiches Archiv.
-EN: Creates `pqkeep-<version>-<target>.tar.gz` (Linux) or `.zip` (Windows; additionally the
-    launcher `pqkeepw.exe` from the same folder, required) with binary, LICENSE,
+EN: Creates `pqkeep-<version>-<target>.tar.gz` (Linux) or `.zip` (Windows) with binary, LICENSE,
     NOTICE, README.md and the licence texts of the embedded word lists (LICENSES-wordlists.md). Fixed order, fixed timestamps (SOURCE_DATE_EPOCH), no user/group
     names – equal inputs give a bit-identical archive.
 
@@ -46,14 +44,9 @@ def archive_name(version: str, target: str) -> str:
 
 
 def binaries(binary: str, target: str) -> list:
-    """DE/EN: Programme des Pakets; Windows mit `pqkeepw.exe` / package programs; Windows adds it."""
-    found = [binary]
-    if "windows" in target:
-        launcher = os.path.join(os.path.dirname(binary), "pqkeepw.exe")
-        if not os.path.isfile(launcher):
-            raise FileNotFoundError(f"pqkeepw.exe fehlt / missing: {launcher}")
-        found.append(launcher)
-    return found
+    """DE/EN: Programme des Pakets / package programs (nur `pqkeep`, ADR Linux server first)."""
+    del target
+    return [binary]
 
 
 def members(binary: str, root: str, target: str = "") -> list:

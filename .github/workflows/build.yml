@@ -65,8 +65,6 @@ jobs:
             artifact: dist-x86_64-pc-windows-msvc
             deb_arch: ""
             exe: pqkeep.exe
-            # DE: Startprogramm ohne Konsolenfenster (Kontextmenü). EN: Launcher without console window.
-            extra: pqkeepw.exe
             # DE: CFG beibehalten; /Brepro verhindert variable PE-Linker-Zeitstempel und PDB-IDs.
             # EN: Preserve CFG; /Brepro avoids varying PE linker timestamps and PDB IDs.
             flags: "-C control-flow-guard -C link-arg=/Brepro"

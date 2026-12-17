@@ -10,26 +10,14 @@ mod anonymous;
 mod args;
 mod args_files;
 mod check_cmd;
-mod context;
-mod context_child;
-mod context_dialog;
-mod context_dialog_many;
-mod context_many;
-mod context_sign;
-mod dialog;
-mod dialog_text;
 mod factor_cmd;
-mod factor_ui;
 mod files_cmd;
 mod files_json;
 mod files_many;
-mod guide;
 mod help;
 mod hidden_sender;
 mod inspect_json;
 mod inspect_v2;
-mod integrate;
-mod integrate_text;
 mod io;
 mod json_out;
 mod keys;
@@ -38,12 +26,10 @@ mod list_json;
 mod list_text;
 mod many_text;
 mod memlock_hint;
-mod menu;
 mod notices;
 mod preview;
 mod privacy;
 mod recipients;
-mod recipients_ui;
 mod rekey_cmd;
 mod rekey_input;
 mod rekey_text;
@@ -105,33 +91,10 @@ pub fn run() -> ExitCode {
     let t = texts(lang);
     warn_if_root(t);
     preview::show(t);
-    let interactive = std::io::stdin().is_terminal() && std::io::stdout().is_terminal();
-    let result = if argv.len() <= 1 && interactive {
-        menu::run(t, lang, |a| run_child(&a, lang))
-    } else {
-        execute(&argv, lang, report)
-    };
+    // DE: Kein interaktives Menü mehr (ADR Linux-Server first); ohne Befehl zeigt clap die Hilfe.
+    // EN: No interactive menu any more (ADR Linux server first); without a command clap shows the help.
+    let result = execute(&argv, lang, report);
     finish(result, t)
-}
-
-/// DE: Menüaktion als eigener Prozess mit voller Sandbox (Landlock lässt sich nicht
-/// lockern; der Menü-Prozess selbst verarbeitet keine Passphrasen oder Schlüssel).
-/// Fehlermeldungen gibt der Kindprozess selbst aus.
-/// EN: Menu action as its own process with the full sandbox (Landlock cannot be
-/// relaxed; the menu process itself handles no passphrases or keys). The child
-/// prints its own error messages.
-fn run_child(argv: &[String], lang: Lang) -> CliResult {
-    let fail = |e: std::io::Error| Failure::from_error(&e.into(), lang);
-    let exe = std::env::current_exe().map_err(fail)?;
-    let mut cmd = std::process::Command::new(exe);
-    cmd.args(argv.iter().skip(1));
-    preview::mark_child(&mut cmd);
-    let status = cmd.status().map_err(fail)?;
-    if status.success() {
-        Ok(())
-    } else {
-        Err(Failure::new(code::ERROR, ""))
-    }
 }
 
 fn print_hardening(t: &Texts, report: HardeningReport) {
@@ -161,13 +124,9 @@ fn dispatch_json(t: &Texts, lang: Lang, name: &str, m: &ArgMatches) -> CliResult
 }
 
 /// DE: Führt den geparsten Befehl aus. EN: Runs the parsed command.
-fn dispatch(
-    t: &Texts,
-    lang: Lang,
-    matches: &ArgMatches,
-    sandboxed: bool,
-    verbose: bool,
-) -> CliResult {
+// DE/EN: `sandboxed` nutzt nur `serve` (Feature `api`). / Only `serve` (feature `api`) uses `sandboxed`.
+#[cfg_attr(not(feature = "api"), allow(unused_variables))]
+fn dispatch(t: &Texts, lang: Lang, matches: &ArgMatches, sandboxed: bool) -> CliResult {
     if let Some((name, m)) = matches.subcommand()
         && json_out::wanted(m)
     {
@@ -193,8 +152,6 @@ fn dispatch(
             Ok(())
         }
         Some(("man", _)) => help::man(lang),
-        Some(("integrate", m)) => integrate::run(lang, m, sandboxed, verbose),
-        Some(("context", m)) => context::run(t, lang, m),
         #[cfg(feature = "api")]
         Some(("serve", m)) => serve::serve(lang, m, sandboxed),
         _ => Err(Failure::new(code::USAGE, "")),
@@ -217,13 +174,6 @@ fn execute(argv: &[String], lang: Lang, report: HardeningReport) -> CliResult {
         }
     };
     unattended::configure(&matches);
-    // DE: Geführter Ablauf (Terminal, fehlende Angaben) vor der Sandbox: er startet Kindprozesse.
-    // EN: Guided flow (terminal, missing input) before the sandbox: it starts child processes.
-    if let Some((name, m)) = matches.subcommand()
-        && guide::wanted(name, m)
-    {
-        return guide::run(name, lang, m);
-    }
     let sandboxed = !matches.get_flag("no-sandbox");
     if !sandboxed {
         sandbox::confirm_disabled(lang)?;
@@ -253,7 +203,7 @@ fn execute(argv: &[String], lang: Lang, report: HardeningReport) -> CliResult {
         can_prompt,
         lang,
         &matches,
-        || dispatch(t, lang, &matches, sandboxed, verbose),
+        || dispatch(t, lang, &matches, sandboxed),
     )
 }
 

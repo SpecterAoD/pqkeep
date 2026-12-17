@@ -10,7 +10,6 @@ Installation, daily use, servers, interfaces.
 
 - [REST API](user/API.md)
 - [Installation](user/INSTALL.md)
-- [File manager context menu](user/INTEGRATION.md)
 - [Machine-readable output and exit codes](user/JSON.md)
 - [Key management](user/KEY_MANAGEMENT.md)
 - [Archive listing without extraction](user/LIST.md)

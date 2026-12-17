@@ -38,8 +38,7 @@ class UnsupportedTargetTests(unittest.TestCase):
         self.assertIn(message, result.stderr, result.stderr[-2000:])
 
     def test_library_and_binaries_refuse_a_foreign_os(self):
-        for args in (['-p', 'pqkeep', '--lib'], ['-p', 'pqkeep', '--bin', 'pqkeep'],
-                     ['-p', 'pqkeep', '--bin', 'pqkeepw']):
+        for args in (['-p', 'pqkeep', '--lib'], ['-p', 'pqkeep', '--bin', 'pqkeep']):
             with self.subTest(args=args):
                 self.assert_refused(check(FOREIGN_OS, *args), OS_MESSAGE, ' '.join(args))
 

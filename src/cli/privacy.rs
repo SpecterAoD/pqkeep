@@ -64,18 +64,6 @@ pub fn decrypt_arg(lang: Lang) -> Arg {
     flag(ORIGINAL_NAME, help).conflicts_with("out")
 }
 
-/// DE: Frage im Menü. EN: Menu question.
-pub fn menu_question(lang: Lang) -> &'static str {
-    match lang {
-        Lang::De => {
-            "Privatsphäre hoch (zufälliger Dateiname, verborgene Größe und Empfänger, Absender verborgen beim Signieren; lesbar ab beta.6)?"
-        }
-        Lang::En => {
-            "Privacy high (random file name, hidden size and recipients, sender hidden when signing; readable from beta.6)?"
-        }
-    }
-}
-
 /// DE: Meldungen zu Feldnamen der Bibliothek. EN: Messages for library field names.
 pub fn message(field: &str) -> Option<&'static str> {
     (field == "original_name").then_some(
@@ -183,93 +171,6 @@ pub fn is_random_path(src: &Path) -> bool {
 /// EN: Restore the original name? `--original-name` or random shape without `--out`.
 pub fn restore(m: &ArgMatches, src: &Path) -> bool {
     m.get_flag(ORIGINAL_NAME) || (m.get_one::<PathBuf>("out").is_none() && is_random_path(src))
-}
-
-/// DE: Stufe „Privatsphäre hoch“ für Kindprozesse (Name, Füllung, Absender, anonyme Empfänger).
-/// EN: Level "privacy high" for child processes (name, padding, sender, anonymous recipients).
-pub const LEVEL_HIGH: [&str; 2] = ["--privacy", "high"];
-
-/// DE: Platzhalter-Ziel fürs Aufräumen: passt auf jeden zufälligen Namen (mit eigener Kennung).
-/// EN: Placeholder target for cleanup: matches any random name (with own tag).
-pub const ANY_RANDOM: &str = ".pqkeep-any-random-name";
-
-/// DE: Frage im Kontextmenü (nur die Stufe, #315). EN: Context menu question (level only, #315).
-pub fn context_question(lang: Lang) -> &'static str {
-    match lang {
-        Lang::De => {
-            "Privatsphäre hoch? Zufälliger Dateiname, verborgene genaue Größe und Empfänger, beim Signieren verborgener Absender; lesbar erst ab PQKeep beta.6."
-        }
-        Lang::En => {
-            "Privacy high? Random file name, hidden exact size and recipients, hidden sender when signing; readable only from PQKeep beta.6."
-        }
-    }
-}
-
-/// DE: Frage im Terminal (Standard Nein). EN: Question in the terminal (default no).
-pub fn ask_terminal(lang: Lang) -> CliResult<bool> {
-    dialoguer::Confirm::new()
-        .with_prompt(context_question(lang))
-        .default(false)
-        .interact()
-        .map_err(|_| Failure::new(code::ERROR, ""))
-}
-
-/// DE: Ziel beim Verschlüsseln im Kontextmenü (eine Quelle): zufällig oder freier Standardname,
-/// dazu die Zusatzargumente. EN: Target when encrypting from the context menu (one source): random
-/// or free default name, plus the extra arguments.
-pub fn context_encrypt_target(
-    private: bool,
-    path: &str,
-    lang: Lang,
-) -> CliResult<(String, &'static [&'static str])> {
-    let fail = |e: pqkeep::Error| Failure::from_error(&e, lang);
-    if private {
-        let target = files::random_target(&dir_of(Path::new(path))).map_err(fail)?;
-        return Ok((super::context::utf8(&target, lang)?, &LEVEL_HIGH));
-    }
-    let default = super::files_cmd::default_encrypted(Path::new(path));
-    Ok((super::context::out_arg(default.as_deref(), lang)?, &[]))
-}
-
-/// DE: Aufräumziele bei mehreren Quellen mit zufälligen Namen: je Ordner ein Platzhalter.
-/// EN: Cleanup targets for several sources with random names: one placeholder per directory.
-pub fn any_random_targets(dirs: impl IntoIterator<Item = PathBuf>) -> Vec<PathBuf> {
-    let mut out: Vec<PathBuf> = dirs.into_iter().map(|d| d.join(ANY_RANDOM)).collect();
-    out.sort();
-    out.dedup();
-    out
-}
-
-/// DE: Argumente fürs Kontextmenü: Originalname mit freiem Namen statt `--out`.
-/// EN: Arguments for the context menu: original name with a free name instead of `--out`.
-pub const CONTEXT_RESTORE: [&str; 2] = ["--original-name", "--rename"];
-
-/// DE: Ziel zum Aufräumen eigener Reste beim Entschlüsseln: bei zufälligem Namen die Quelle (die
-/// Temporärausgaben heißen nach ihr), sonst das Standardziel.
-/// EN: Target for cleaning up own leftovers when decrypting: for a random name the source (the
-/// temporary output is named after it), else the default target.
-pub fn cleanup_target(source: &Path) -> Option<PathBuf> {
-    if is_random_path(source) {
-        Some(source.to_path_buf())
-    } else {
-        super::files_cmd::default_decrypted(source)
-    }
-}
-
-/// DE: Ziel fürs Fenster-Kontextmenü: bei zufälligem Namen die Quelle selbst (Anzeige; Reste heißen
-/// nach ihr) und [`CONTEXT_RESTORE`], sonst ein freies `--out`-Ziel.
-/// EN: Target for the window context menu: for a random name the source itself (display; leftovers
-/// are named after it) and [`CONTEXT_RESTORE`], else a free `--out` target.
-pub fn context_out(
-    source: &Path,
-    path: &str,
-    lang: Lang,
-) -> CliResult<(String, Option<[&'static str; 2]>)> {
-    if is_random_path(source) {
-        return Ok((path.to_owned(), Some(CONTEXT_RESTORE)));
-    }
-    let default = super::files_cmd::default_decrypted(source);
-    Ok((super::context::out_arg(default.as_deref(), lang)?, None))
 }
 
 /// DE: Entschlüsselt unter dem Originalnamen neben der Quelle; `--rename` wählt einen freien Namen.

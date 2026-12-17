@@ -193,33 +193,6 @@ pub(super) fn check(lang: Lang, target: &Path) {
     }
 }
 
-/// DE: Kontextmenü: nach Erfolg Reste neben den Zielen im Dialog nennen, Vorauswahl Nein.
-/// EN: Context menu: after success name leftovers next to the targets in the dialog, default no.
-pub(super) fn ask_dialog(dlg: &super::dialog::Dialog, lang: Lang, targets: &[PathBuf]) {
-    let found: Vec<files::Leftover> = targets.iter().flat_map(|t| find(t)).collect();
-    if found.is_empty() {
-        return;
-    }
-    let names: Vec<String> = found
-        .iter()
-        .map(|l| super::files_cmd::shown(l.path()))
-        .collect();
-    let question = localize(
-        "Reste früherer abgebrochener Läufe gefunden (temporäre, evtl. unverschlüsselte Daten). Entfernen? / Leftovers of earlier aborted runs found (temporary, possibly unencrypted data). Remove them?",
-        lang,
-    );
-    if dlg.question_no(&format!("{question}\n\n{}", names.join("\n"))) {
-        let failed = found.iter().filter(|p| remove(p).is_err()).count();
-        if failed > 0 {
-            let text = localize(
-                "Nicht alle Reste entfernt / not all leftovers removed",
-                lang,
-            );
-            dlg.warning(&format!("{text}: {failed}/{}", found.len()));
-        }
-    }
-}
-
 #[cfg(test)]
 #[path = "temps_tests.rs"]
 mod tests;

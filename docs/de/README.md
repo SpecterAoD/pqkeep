@@ -10,7 +10,6 @@ Installation, Alltag, Server, Oberflächen.
 
 - [REST-API](user/API.md)
 - [Installation](user/INSTALL.md)
-- [Kontextmenü im Dateimanager](user/INTEGRATION.md)
 - [Maschinenlesbare Ausgabe (`--json`) und Exit-Codes](user/JSON.md)
 - [Schlüsselverwaltung](user/KEY_MANAGEMENT.md)
 - [Archivliste ohne Extraktion](user/LIST.md)
