@@ -14,6 +14,7 @@
 //! `SeDebugPrivilege` (like root on Linux).
 
 use std::io;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use windows_sys::Win32::Foundation::{CloseHandle, HANDLE};
 use windows_sys::Win32::Security::Authorization::{SE_KERNEL_OBJECT, SetSecurityInfo};
@@ -39,6 +40,12 @@ const FULL: u32 = 0x001F_FFFF;
 /// DE/EN: `READ_CONTROL | WRITE_DAC`.
 const READ_WRITE_DAC: u32 = 0x0002_0000 | 0x0004_0000;
 
+/// DE: Erst nach einem vollständig geprüften Durchlauf (Prozess und alle Threads) gesetzt. Die Prozess-DACL
+/// allein ist kein Abschlussmerkmal: Ein abgebrochener Lauf kann sie schon gesetzt haben (Codex-Fund #473).
+/// EN: Set only after a fully verified run (process and all threads). The process DACL alone is no
+/// completion marker: an aborted run may already have set it (Codex finding #473).
+static COMPLETE: AtomicBool = AtomicBool::new(false);
+
 /// DE: Schränkt den Zugriff auf den eigenen Prozess und seine Threads ein und prüft das Ergebnis.
 /// Mehrfacher Aufruf ist unschädlich.
 /// EN: Restricts access to the own process and its threads and verifies the result. Repeated calls
@@ -46,9 +53,11 @@ const READ_WRITE_DAC: u32 = 0x0002_0000 | 0x0004_0000;
 /// # Errors
 /// DE/EN: Win32-Fehler oder Prüfung fehlgeschlagen / Win32 error or verification failed.
 pub fn restrict_process_access() -> io::Result<()> {
-    // DE: Schon eingeschränkt: Threads lassen sich danach bewusst nicht mehr umschreiben.
-    // EN: Already restricted: threads deliberately cannot be rewritten afterwards.
-    if process_access_restricted()? {
+    // DE: Schon vollständig eingeschränkt: Threads lassen sich danach bewusst nicht mehr umschreiben. Nach
+    // einem abgebrochenen Lauf scheitert ein neuer Lauf an den schon gesperrten Threads (fail-closed).
+    // EN: Already fully restricted: threads deliberately cannot be rewritten afterwards. After an aborted
+    // run a new run fails on the threads already locked (fail closed).
+    if COMPLETE.load(Ordering::Acquire) {
         return Ok(());
     }
     let (user, _) = own_sids()?;
@@ -69,21 +78,24 @@ pub fn restrict_process_access() -> io::Result<()> {
         unsafe { CloseHandle(handle) };
         result?;
     }
-    if process_access_restricted()? {
+    if is_limited(process, PROCESS_ALLOWED)? {
+        COMPLETE.store(true, Ordering::Release);
         Ok(())
     } else {
         Err(io::ErrorKind::PermissionDenied.into())
     }
 }
 
-/// DE: Ist der Prozess eingeschränkt? Liest nur, ändert nichts.
-/// EN: Is the process restricted? Reads only, changes nothing.
+/// DE: Ist der Prozess vollständig eingeschränkt (Prozess-DACL geprüft und ein vollständiger Lauf von
+/// [`restrict_process_access`])? Liest nur, ändert nichts.
+/// EN: Is the process fully restricted (process DACL checked and a complete run of
+/// [`restrict_process_access`])? Reads only, changes nothing.
 /// # Errors
 /// DE/EN: Win32-Fehler oder beschädigter Deskriptor / Win32 error or corrupt descriptor.
 pub fn process_access_restricted() -> io::Result<bool> {
     // SAFETY: Pseudo-handle of the current process with full access; never closed.
     let process = unsafe { GetCurrentProcess() };
-    is_limited(process, PROCESS_ALLOWED)
+    Ok(COMPLETE.load(Ordering::Acquire) && is_limited(process, PROCESS_ALLOWED)?)
 }
 
 /// DE: Ist der aufrufende Thread eingeschränkt? Liest nur. EN: Is the calling thread restricted? Reads only.

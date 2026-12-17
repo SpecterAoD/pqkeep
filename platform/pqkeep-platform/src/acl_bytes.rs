@@ -53,10 +53,12 @@ pub fn access(descriptor: &[u8], own: &[&[u8]]) -> Option<FileAccess> {
 }
 
 /// DE: Gewährt die DACL eines Kernel-Objekts (Prozess, Thread) außer `full` niemandem mehr als `allowed`
-/// (#149)? `false` bei fehlender/NULL-DACL oder unbekanntem ACE-Typ; `None` = beschädigt. Das Kennzeichen
+/// (#149)? Verlangt einen wirksamen OWNER-RIGHTS-Eintrag (er hebt die impliziten Eigentümerrechte wie
+/// `WRITE_DAC` auf). `false` bei fehlender/NULL-DACL oder unbekanntem ACE-Typ; `None` = beschädigt. Das Kennzeichen
 /// „geschützt“ zählt hier nicht: Prozesse und Threads erben nichts von einem Elternobjekt.
 /// EN: Does the DACL of a kernel object (process, thread) grant nobody except `full` more than `allowed`
-/// (#149)? `false` for a missing/NULL DACL or an unknown ACE type; `None` = corrupt. The "protected" flag
+/// (#149)? Requires an effective OWNER RIGHTS entry (it removes the owner's implicit rights such as
+/// `WRITE_DAC`). `false` for a missing/NULL DACL or an unknown ACE type; `None` = corrupt. The "protected" flag
 /// does not matter here: processes and threads inherit nothing from a parent object.
 #[must_use]
 pub fn limited(descriptor: &[u8], full: &[&[u8]], allowed: u32) -> Option<bool> {
@@ -69,16 +71,22 @@ pub fn limited(descriptor: &[u8], full: &[&[u8]], allowed: u32) -> Option<bool> 
         return Some(false);
     }
     let entries = aces(descriptor.get(start..)?)?;
+    let owner_rights = entries.iter().any(|&(kind, inherit_only, _, sid)| {
+        kind == AceKind::Allow && !inherit_only && sid == Some(OWNER_RIGHTS)
+    });
     Some(
-        entries
-            .iter()
-            .all(|&(kind, inherit_only, mask, sid)| match kind {
-                AceKind::Unknown => false,
-                AceKind::Deny => true,
-                AceKind::Allow => {
-                    inherit_only || sid.is_some_and(|s| full.contains(&s)) || mask & !allowed == 0
-                }
-            }),
+        owner_rights
+            && entries
+                .iter()
+                .all(|&(kind, inherit_only, mask, sid)| match kind {
+                    AceKind::Unknown => false,
+                    AceKind::Deny => true,
+                    AceKind::Allow => {
+                        inherit_only
+                            || sid.is_some_and(|s| full.contains(&s))
+                            || mask & !allowed == 0
+                    }
+                }),
     )
 }
 

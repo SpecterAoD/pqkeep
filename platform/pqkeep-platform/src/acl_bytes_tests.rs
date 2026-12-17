@@ -265,7 +265,11 @@ fn limited_dacl_grants_nobody_more_than_allowed() {
             "{extra:#x}"
         );
     }
-    let ignored = [ace(1, 0, 0x001F_FFFF, ME), ace(0, 0x08, 0x001F_FFFF, ME)];
+    let ignored = [
+        ace(0, 0, LIMITED, OWNER_RIGHTS),
+        ace(1, 0, 0x001F_FFFF, ME),
+        ace(0, 0x08, 0x001F_FFFF, ME),
+    ];
     assert_eq!(
         limited(&protected(ME, &ignored), &[SYSTEM], LIMITED),
         Some(true)
@@ -279,7 +283,7 @@ fn limited_dacl_grants_nobody_more_than_allowed() {
 
 #[test]
 fn limited_needs_a_present_dacl_but_not_the_protected_flag() {
-    let good = [ace(0, 0, LIMITED, ME)];
+    let good = [ace(0, 0, LIMITED, OWNER_RIGHTS), ace(0, 0, LIMITED, ME)];
     // DE: Neue Threads erhalten die Standard-DACL ohne Schutzkennzeichen. EN: New threads get the
     // default DACL without the protected flag.
     let unprotected = descriptor(ME, Some(&acl(&good)));
