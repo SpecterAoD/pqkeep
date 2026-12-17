@@ -5,9 +5,29 @@ use std::fs::File;
 use std::io;
 use std::os::unix::fs::FileExt;
 
-/// DE: Durchsucht den Prozess in einem Durchgang nach invertierten Mustern; jeder Lesefehler scheitert.
-/// EN: Scans the process once for inverted patterns; every read error fails.
+const MAX_STALE_RETRIES: usize = 2;
+
+/// DE: Durchsucht den Prozess vollständig; nur nachweislich verschwundene VMAs erlauben einen neuen Versuch.
+/// EN: Scans the whole process; only a proven vanished VMA permits a fresh attempt.
 pub fn scan(needles: &[&[u8]]) -> Vec<Hits> {
+    retry_vanished(|| scan_once(needles)).expect("incomplete scan of own process memory")
+}
+
+pub(super) fn retry_vanished<T>(
+    mut attempt: impl FnMut() -> (io::Result<T>, bool),
+) -> io::Result<T> {
+    for index in 0..=MAX_STALE_RETRIES {
+        let (result, vanished) = attempt();
+        match result {
+            Ok(value) => return Ok(value),
+            Err(_) if vanished && index < MAX_STALE_RETRIES => {}
+            Err(error) => return Err(error),
+        }
+    }
+    unreachable!()
+}
+
+fn scan_once(needles: &[&[u8]]) -> (io::Result<Vec<Hits>>, bool) {
     let mem = File::open("/proc/self/mem").unwrap();
     let (regions, snapshot) = regions();
     let page = guard::page_size();
@@ -15,7 +35,14 @@ pub fn scan(needles: &[&[u8]]) -> Vec<Hits> {
     let regions =
         guard::without_guard_pages(regions, page, |at, buf| pagemap.read_exact_at(buf, at))
             .expect("classify own guard pages");
-    let result = scan_regions(&regions, needles, |at, buf| read_mem_exact(&mem, at, buf));
+    let mut vanished = false;
+    let result = scan_regions(&regions, needles, |at, buf| {
+        let result = read_mem_exact(&mem, at, buf);
+        if result.is_err() {
+            vanished = address_unmapped(at).unwrap_or(false);
+        }
+        result
+    });
     let result = result.map_err(|error| {
         io::Error::new(
             error.kind(),
@@ -27,7 +54,24 @@ pub fn scan(needles: &[&[u8]]) -> Vec<Hits> {
         )
     });
     std::hint::black_box(&snapshot);
-    result.expect("incomplete scan of own process memory")
+    (result, vanished)
+}
+
+pub(super) fn address_unmapped(at: u64) -> io::Result<bool> {
+    for line in std::fs::read_to_string("/proc/self/maps")?.lines() {
+        let Some((start, end)) = line
+            .split_whitespace()
+            .next()
+            .and_then(|s| s.split_once('-'))
+        else {
+            return Err(io::Error::other("invalid maps entry"));
+        };
+        let parse = |value| u64::from_str_radix(value, 16).map_err(io::Error::other);
+        if parse(start)? <= at && at < parse(end)? {
+            return Ok(false);
+        }
+    }
+    Ok(true)
 }
 
 pub(super) fn read_mem_exact(mem: &File, at: u64, buf: &mut [u8]) -> io::Result<()> {

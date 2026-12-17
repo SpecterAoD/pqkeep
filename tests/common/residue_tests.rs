@@ -27,6 +27,47 @@ fn snapshot_is_retried_after_its_own_buffer_moves() {
     assert_eq!(text, "stable");
 }
 
+#[test]
+fn vanished_mapping_requires_a_new_complete_scan() {
+    let mut scans = 0;
+    let result = super::linux_read::retry_vanished(|| {
+        scans += 1;
+        if scans == 1 {
+            (Err(io::Error::other("VMA vanished")), true)
+        } else {
+            (Ok(7), false)
+        }
+    });
+    assert_eq!(result.unwrap(), 7);
+    assert_eq!(scans, 2);
+}
+
+#[test]
+fn mapped_or_repeated_read_errors_still_fail() {
+    let mut scans = 0;
+    let error = super::linux_read::retry_vanished::<()>(|| {
+        scans += 1;
+        (Err(io::Error::other("unreadable mapped page")), false)
+    });
+    assert!(error.is_err());
+    assert_eq!(scans, 1);
+
+    let error = super::linux_read::retry_vanished::<()>(|| {
+        scans += 1;
+        (Err(io::Error::other("unstable mappings")), true)
+    });
+    assert!(error.is_err());
+    assert_eq!(scans, 4);
+}
+
+#[test]
+fn maps_check_distinguishes_live_and_unmapped_addresses() {
+    let marker = 0u8;
+    let stack_address = (&raw const marker) as u64;
+    assert!(!super::linux_read::address_unmapped(stack_address).unwrap());
+    assert!(super::linux_read::address_unmapped(u64::MAX).unwrap());
+}
+
 fn region(start: u64, end: u64, locked_kb: u64) -> Region {
     Region {
         name: "[test]".into(),
