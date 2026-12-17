@@ -88,7 +88,7 @@
     },
     {
       "path": "src/rt/protected.rs",
-      "sha256": "f53d0a8efc251fb0b71cf4660aeefe2a8c21d0b43512fbfd9a8ac7070518c9c4"
+      "sha256": "ea9283a161914efbc652d2bf245efdbb826170b7fbb629f1dc7cc9fe90ff51e5"
     },
     {
       "path": "src/server/conn/http1.rs",

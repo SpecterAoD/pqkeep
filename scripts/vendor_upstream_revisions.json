@@ -1,0 +1,108 @@
+{
+  "aes-0.9.2": {
+    "repository": "https://github.com/RustCrypto/block-ciphers",
+    "commit": "18108aeb41300d4dcfc580acb81de9d8169a8f79",
+    "path": "aes"
+  },
+  "aes-gcm-0.11.1": {
+    "repository": "https://github.com/RustCrypto/AEADs",
+    "commit": "2eff6ccb137850202ad581afb6e947f302ccbbcf",
+    "path": "aes-gcm"
+  },
+  "argon2-0.6.0": {
+    "repository": "https://github.com/RustCrypto/password-hashes",
+    "commit": "b1e0ad6fe229b1ba74e4696c7359ab45d7e931f0",
+    "path": "argon2"
+  },
+  "axum-0.8.9": {
+    "repository": "https://github.com/tokio-rs/axum",
+    "commit": "c59208c86fded335cd85e388030ad59347b0e5ae",
+    "path": "axum"
+  },
+  "base64ct-1.8.3": {
+    "repository": "https://github.com/RustCrypto/formats",
+    "commit": "9adf88fe3e6e0fb9f8cf20b54747aff67a3eca6e",
+    "path": "base64ct"
+  },
+  "blake2-0.11.0": {
+    "repository": "https://github.com/RustCrypto/hashes",
+    "commit": "fa3084083d946ac12436567d5a59c0935d5db1fa",
+    "path": "blake2"
+  },
+  "ghash-0.6.0": {
+    "repository": "https://github.com/RustCrypto/universal-hashes",
+    "commit": "2ec214089615c06e19560cd1222366f5d7c79163",
+    "path": "ghash"
+  },
+  "hkdf-0.13.0": {
+    "repository": "https://github.com/RustCrypto/KDFs",
+    "commit": "bfb3b209abeeaa02277935b167e06bac320b2773",
+    "path": "hkdf"
+  },
+  "hmac-0.13.0": {
+    "repository": "https://github.com/RustCrypto/MACs",
+    "commit": "0236c8eb50098dd7f277a71ab89caaeb1e7314df",
+    "path": "hmac"
+  },
+  "hyper-1.12.0": {
+    "repository": "https://github.com/hyperium/hyper",
+    "commit": "7f67699ce32d717081deb7018b4da7d679277ac0",
+    "path": "",
+    "test_args": ["--features", "full"]
+  },
+  "hyper-util-0.1.21": {
+    "repository": "https://github.com/hyperium/hyper-util",
+    "commit": "23a868965964c1d6bb1b94f30ba4c420a4bebe7c",
+    "path": ""
+  },
+  "keccak-0.2.2": {
+    "repository": "https://github.com/RustCrypto/sponges",
+    "commit": "ae480398120a0e753048dcf03dfeb2f6882c15aa",
+    "path": "keccak"
+  },
+  "ml-dsa-0.1.2": {
+    "repository": "https://github.com/RustCrypto/signatures",
+    "commit": "25e6bf946725ace2af69b15874c29131acc7db60",
+    "path": "ml-dsa"
+  },
+  "ml-kem-0.3.4": {
+    "repository": "https://github.com/RustCrypto/KEMs",
+    "commit": "6855b16a6cca9fc1c3eaea76776a7cd50ad67846",
+    "path": "ml-kem"
+  },
+  "module-lattice-0.2.4": {
+    "repository": "https://github.com/RustCrypto/KEMs",
+    "commit": "d1f3b0897b220c1cc4ab203c53465416c59a903c",
+    "path": "module-lattice"
+  },
+  "polyval-0.7.3": {
+    "repository": "https://github.com/RustCrypto/universal-hashes",
+    "commit": "b69f449b165afe7a0dcfe076a2572098f2f0a17f",
+    "path": "polyval"
+  },
+  "region-4.0.2": {
+    "repository": "https://github.com/darfink/region-rs",
+    "commit": "61ec3c63d51e0a8e6e67b7c112bc5031b0693bda",
+    "path": ""
+  },
+  "serde_json-1.0.157": {
+    "repository": "https://github.com/serde-rs/json",
+    "commit": "fb0e0849a5f39efdf2847519d762fd130ec9f290",
+    "path": ""
+  },
+  "sha3-0.12.0": {
+    "repository": "https://github.com/RustCrypto/hashes",
+    "commit": "0bdea4f919f86c17f75c6177567520010fedb735",
+    "path": "sha3"
+  },
+  "shake-0.1.0": {
+    "repository": "https://github.com/RustCrypto/XOFs",
+    "commit": "8f3e56dc4e197b8adbc3d5a9ed109e326d6b159c",
+    "path": "shake"
+  },
+  "sponge-cursor-0.1.0": {
+    "repository": "https://github.com/RustCrypto/utils",
+    "commit": "9c8674f4fdf00fb524cd06d89da29d125db07582",
+    "path": "sponge-cursor"
+  }
+}

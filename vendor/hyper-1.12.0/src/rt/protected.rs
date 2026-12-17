@@ -35,6 +35,9 @@ pub(crate) enum ReadBuffer {
 }
 
 impl ReadBuffer {
+    #[cfg(test)]
+    pub(crate) fn new() -> Self { Self::with_capacity(0) }
+
     pub(crate) fn with_capacity(capacity: usize) -> Self {
         let mut storage = BytesMut::with_capacity(capacity);
         storage.resize(storage.capacity(), 0);
@@ -133,7 +136,7 @@ impl ReadBuffer {
         self.commit(bytes.len());
     }
 
-    #[cfg(test)]
+    #[cfg(all(test, feature = "nightly"))]
     pub(crate) fn reset_fixture(&mut self, bytes: &[u8]) {
         self.advance(self.len());
         self.extend_from_slice(bytes);
@@ -194,4 +197,14 @@ impl From<BytesMut> for ReadBuffer {
 
 impl PartialEq for ReadBuffer {
     fn eq(&self, other: &Self) -> bool { self.as_ref() == other.as_ref() }
+}
+
+#[cfg(test)]
+impl PartialEq<[u8]> for ReadBuffer {
+    fn eq(&self, other: &[u8]) -> bool { self.as_ref() == other }
+}
+
+#[cfg(test)]
+impl PartialEq<&str> for ReadBuffer {
+    fn eq(&self, other: &&str) -> bool { self.as_ref() == other.as_bytes() }
 }
