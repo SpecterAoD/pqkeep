@@ -6,13 +6,14 @@
 use crate::acl_policy::{Ace, AceKind, FileAccess, Trustee, evaluate};
 
 /// DE/EN: SYSTEM (S-1-5-18).
-const SYSTEM: &[u8] = &[1, 1, 0, 0, 0, 0, 0, 5, 18, 0, 0, 0];
+pub const SYSTEM: &[u8] = &[1, 1, 0, 0, 0, 0, 0, 5, 18, 0, 0, 0];
 /// DE/EN: BUILTIN\Administrators (S-1-5-32-544).
 const ADMINISTRATORS: &[u8] = &[1, 2, 0, 0, 0, 0, 0, 5, 32, 0, 0, 0, 0x20, 2, 0, 0];
 /// DE/EN: OWNER RIGHTS (S-1-3-4).
-const OWNER_RIGHTS: &[u8] = &[1, 1, 0, 0, 0, 0, 0, 3, 4, 0, 0, 0];
+pub const OWNER_RIGHTS: &[u8] = &[1, 1, 0, 0, 0, 0, 0, 3, 4, 0, 0, 0];
 
 const SE_DACL_PRESENT: u16 = 0x0004;
+const SE_DACL_PROTECTED: u16 = 0x1000;
 const SE_SELF_RELATIVE: u16 = 0x8000;
 const ACCESS_ALLOWED_ACE_TYPE: u8 = 0;
 const INHERIT_ONLY_ACE: u8 = 0x08;
@@ -50,6 +51,34 @@ pub fn access(descriptor: &[u8], own: &[&[u8]]) -> Option<FileAccess> {
         })
         .collect::<Vec<_>>();
     Some(evaluate(classify(owner), Some(&entries)))
+}
+
+/// DE: Gewährt eine geschützte DACL außer `full` niemandem mehr als `allowed` (#149)? `false` bei
+/// fehlender/NULL-DACL, nicht geschützter (erbbarer) DACL oder unbekanntem ACE-Typ; `None` = beschädigt.
+/// EN: Does a protected DACL grant nobody except `full` more than `allowed` (#149)? `false` for a
+/// missing/NULL DACL, an unprotected (inheritable) DACL or an unknown ACE type; `None` = corrupt.
+#[must_use]
+pub fn limited(descriptor: &[u8], full: &[&[u8]], allowed: u32) -> Option<bool> {
+    let control = u16_at(descriptor, 2)?;
+    if descriptor.first() != Some(&1) || control & SE_SELF_RELATIVE == 0 {
+        return None;
+    }
+    let start = offset(descriptor, 16)?;
+    if control & SE_DACL_PRESENT == 0 || control & SE_DACL_PROTECTED == 0 || start == 0 {
+        return Some(false);
+    }
+    let entries = aces(descriptor.get(start..)?)?;
+    Some(
+        entries
+            .iter()
+            .all(|&(kind, inherit_only, mask, sid)| match kind {
+                AceKind::Unknown => false,
+                AceKind::Deny => true,
+                AceKind::Allow => {
+                    inherit_only || sid.is_some_and(|s| full.contains(&s)) || mask & !allowed == 0
+                }
+            }),
+    )
 }
 
 /// DE: Eigentümer-SID eines selbstrelativen Deskriptors; `None` = beschädigt oder ohne Eigentümer.

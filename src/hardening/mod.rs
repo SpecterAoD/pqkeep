@@ -118,7 +118,8 @@ mod platform {
     pub(super) fn harden() -> HardeningReport {
         HardeningReport {
             core_dumps_disabled: false,
-            not_dumpable: false,
+            // DE: Gegenstück zu PR_SET_DUMPABLE (#149), zurückgelesen. EN: Counterpart, read back.
+            not_dumpable: pqkeep_platform::restrict_process_access().is_ok(),
             wer_heap_reporting_disabled: pqkeep_platform::suppress_wer_heap_reporting().is_ok(),
         }
     }
@@ -126,7 +127,7 @@ mod platform {
     pub(super) fn observe() -> HardeningReport {
         HardeningReport {
             core_dumps_disabled: false,
-            not_dumpable: false,
+            not_dumpable: matches!(pqkeep_platform::process_access_restricted(), Ok(true)),
             wer_heap_reporting_disabled: matches!(
                 pqkeep_platform::current_wer_flags(),
                 Ok(pqkeep_platform::WerFlags::Present(flags)) if flags & 1 != 0

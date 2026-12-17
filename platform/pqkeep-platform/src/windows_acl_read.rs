@@ -54,25 +54,24 @@ pub fn owned_by_me(file: &File) -> io::Result<bool> {
     Ok(found == user.as_slice() || found == default_owner.as_slice())
 }
 
-/// DE: Selbstrelativer Deskriptor (Eigentümer + DACL) des Handles. EN: Self-relative descriptor of the handle.
+/// DE: Selbstrelativer Deskriptor (Eigentümer + DACL) der Datei. EN: Self-relative descriptor of the file.
 fn descriptor(file: &File, info: u32) -> io::Result<Vec<u8>> {
+    descriptor_of(file.as_raw_handle(), info)
+}
+
+/// DE: Selbstrelativer Deskriptor eines beliebigen Kernel-Objekts (Datei, Prozess, Thread); das Handle
+/// braucht `READ_CONTROL`. EN: Self-relative descriptor of any kernel object; the handle needs
+/// `READ_CONTROL`.
+pub(crate) fn descriptor_of(handle: HANDLE, info: u32) -> io::Result<Vec<u8>> {
     let mut needed = 0u32;
     // SAFETY: Size query with a NULL buffer of length 0; only `needed` is written.
-    unsafe {
-        GetKernelObjectSecurity(
-            file.as_raw_handle(),
-            info,
-            std::ptr::null_mut(),
-            0,
-            &raw mut needed,
-        )
-    };
+    unsafe { GetKernelObjectSecurity(handle, info, std::ptr::null_mut(), 0, &raw mut needed) };
     let mut buffer = vec![0u8; usize::try_from(needed).unwrap_or(0).max(1)];
     let capacity = size_u32(buffer.len())?;
-    // SAFETY: Valid handle owned by `file`; `buffer` has `capacity` writable bytes and outlives the call.
+    // SAFETY: Valid handle supplied by the caller; `buffer` has `capacity` writable bytes.
     check(unsafe {
         GetKernelObjectSecurity(
-            file.as_raw_handle(),
+            handle,
             info,
             buffer.as_mut_ptr().cast(),
             capacity,
@@ -88,7 +87,7 @@ fn descriptor(file: &File, info: u32) -> io::Result<Vec<u8>> {
 }
 
 /// DE: SIDs von Token-Benutzer und Standard-Eigentümer als Bytes. EN: Token user and default owner SIDs as bytes.
-fn own_sids() -> io::Result<(Vec<u8>, Vec<u8>)> {
+pub(crate) fn own_sids() -> io::Result<(Vec<u8>, Vec<u8>)> {
     let mut token: HANDLE = std::ptr::null_mut();
     // SAFETY: Pseudo-handle of the current process; `token` receives a handle closed below.
     check(unsafe { OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &raw mut token) })?;
