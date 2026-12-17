@@ -18,8 +18,10 @@ pub mod sandbox;
 pub struct HardeningReport {
     /// DE: Core-Dump-Größe auf 0 gesetzt. EN: Core dump size set to 0.
     pub core_dumps_disabled: bool,
-    /// DE: Prozess nicht dumpbar (auch kein ptrace durch denselben Benutzer).
-    /// EN: Process not dumpable (also no ptrace by the same user).
+    /// DE: Prozess nicht dumpbar: kein ptrace/Speicherlesen durch denselben Benutzer (Linux
+    /// `PR_SET_DUMPABLE`, Windows eingeschränkte Prozess-/Thread-Zugriffslisten, #149).
+    /// EN: Process not dumpable: no ptrace/memory reads by the same user (Linux `PR_SET_DUMPABLE`,
+    /// Windows restricted process/thread access lists, #149).
     pub not_dumpable: bool,
     /// DE: Windows-WER-NOHEAP bestätigt, keine vollständige Dumpsperre.
     /// EN: Windows WER NOHEAP confirmed, not a complete dump barrier.

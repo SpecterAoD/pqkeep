@@ -98,11 +98,18 @@ ohne sie zu ändern. Direkte Library-/Router-Aufrufer legen ihre Prozesspolicy s
 - **Linux:** `RLIMIT_CORE` = 0 (keine Core-Dateien) und `PR_SET_DUMPABLE` = 0. Letzteres verhindert
   zusätzlich, dass andere Prozesse desselben Benutzers ohne root-Rechte den Speicher per `ptrace`
   lesen (z. B. Debugger, `/proc/<pid>/mem`).
-- **Windows:** Der explizite Aufruf von `harden_process()` ergänzt im eigenen Prozess
-  WER-NOHEAP und prüft die Flags erneut. Der Berichtswert `wer_heap_reporting_disabled`
-  bestätigt ausschließlich diese Heap-Berichtsminderung, keine vollständige Dumpsperre.
-  `complete`, `core_dumps_disabled` und `not_dumpable` bleiben falsch. Vorhandene Flags
-  bleiben erhalten; keine Registry-/ACL-/Systemänderung. `DumpType=0` bedeutet
+- **Windows:** `harden_process()` schränkt die Zugriffslisten des eigenen Prozesses, aller eigenen
+  Threads und die Standard-DACL des Tokens (später entstehende Threads) ein: Eigenes Konto und
+  OWNER RIGHTS dürfen nur warten, eingeschränkt abfragen und beenden (Threads: nur warten), SYSTEM
+  behält Vollzugriff; jede Liste wird zurückgelesen, `not_dumpable` ist erst danach wahr (#149).
+  Ein anderer Prozess desselben Kontos kann PQKeep damit weder lesen noch beschreiben, keine
+  Thread-Register lesen, keine Handles kopieren, nicht debuggen oder dumpen – das Gegenstück zu
+  `PR_SET_DUMPABLE`. Grenze: Ein Admin mit aktiviertem `SeDebugPrivilege` umgeht jede Zugriffsliste
+  (wie root unter Linux; eine erhöhte OpenSSH-Sitzung hat es z. B. aktiv). Zusätzlich ergänzt
+  `harden_process()` WER-NOHEAP und prüft die Flags erneut. Der Berichtswert
+  `wer_heap_reporting_disabled` bestätigt ausschließlich diese Heap-Berichtsminderung, keine
+  vollständige Dumpsperre. `complete` und `core_dumps_disabled` bleiben falsch. Vorhandene Flags
+  bleiben erhalten; keine Registry- oder Systemänderung. `DumpType=0` bedeutet
   **Custom Dump**, nicht „aus“. LocalDumps sind von der WER-Abschaltung unabhängig.
   Globale und anwendungsspezifische Dump-/Debugger-Policies müssen für den konkreten
   Betrieb administrativ geprüft werden; keine Registry-Änderung allein aus diesem Hinweis.

@@ -7326,6 +7326,126 @@
           "ref": "#129"
         }
       ]
+    },
+    {
+      "id": "QA1-CLAIM-004",
+      "kind": "claim",
+      "category": "Memory",
+      "component_paths": [
+        "platform/pqkeep-platform/src/windows_process_guard.rs",
+        "platform/pqkeep-platform/src/acl_bytes.rs",
+        "src/hardening/mod.rs"
+      ],
+      "scenario": {
+        "de": "Ein anderer Prozess desselben Kontos ohne Sonderrechte öffnet einen laufenden, gehärteten `pqkeep` zum Lesen/Schreiben des Speichers, Lesen von Thread-Registern, Kopieren von Handles oder Ändern der Zugriffsliste.",
+        "en": "Another process of the same account without special privileges opens a running, hardened `pqkeep` to read/write memory, read thread registers, duplicate handles or change its access list."
+      },
+      "expected_behavior": {
+        "de": "Linux: `PR_SET_DUMPABLE=0` verweigert `/proc/<pid>/mem`. Windows: Prozess-, Thread- und Standard-DACL erlauben dem eigenen Konto und OWNER RIGHTS nur Warten/eingeschränkte Abfrage/Beenden (Threads: nur Warten), SYSTEM voll; jede Liste wird zurückgelesen, `not_dumpable` erst danach wahr; auch später erzeugte Threads sind geschützt.",
+        "en": "Linux: `PR_SET_DUMPABLE=0` refuses `/proc/<pid>/mem`. Windows: process, thread and default DACLs allow the own account and OWNER RIGHTS only wait/limited query/terminate (threads: wait only), SYSTEM full; every list is read back, `not_dumpable` true only then; threads created later are protected too."
+      },
+      "boundary": {
+        "de": "Administratoren mit aktiviertem `SeDebugPrivilege` und root sind außerhalb des Bedrohungsmodells (eine erhöhte OpenSSH-Sitzung hat es aktiv; die Messung schaltet daher alle Privilegien ab). Kindprozesse und Handle-Vererbung: #150. Dumps durch WER/LocalDumps: #149 PR 2/3.",
+        "en": "Administrators with an enabled `SeDebugPrivilege` and root are out of scope (an elevated OpenSSH session has it enabled, so the probe disables all privileges). Child processes and handle inheritance: #150. WER/LocalDumps dumps: #149 PR 2/3."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64",
+        "windows-x86_64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Windows: Testkonto ist Administrator (CI-Runner, Test-Laptop); die Messung schaltet ihre Privilegien ab. Linux: kein root.",
+        "en": "Windows: test account is an administrator (CI runner, test laptop); the probe disables its privileges. Linux: not root."
+      },
+      "test_refs": [
+        {
+          "kind": "rust-integration",
+          "path": "tests/process_access.rs",
+          "symbol": "hardened_pqkeep_is_not_readable_by_the_same_account",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "tests/process_access.rs",
+          "symbol": "unhardened_process_is_exposed_positive_control",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "platform/pqkeep-platform/tests/process_guard_tests.rs",
+          "symbol": "restriction_applies_verifies_and_is_idempotent",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "tests/hardening_process.rs",
+          "symbol": "harden_process_applies_and_is_idempotent",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "platform/pqkeep-platform/src/acl_bytes_tests.rs",
+          "symbol": "limited_dacl_grants_nobody_more_than_allowed",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "platform/pqkeep-platform/src/acl_bytes_tests.rs",
+          "symbol": "limited_needs_a_present_dacl_but_not_the_protected_flag",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest",
+            "windows-latest"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P1",
+      "issues": [
+        149,
+        404
+      ],
+      "v2_ids": [],
+      "evidence_refs": [],
+      "gap": {
+        "de": "Kein Mutationslauf der Windows-Zweige im Wochenlauf (#425); Linux-Gegenprobe mit Fremdkonto/root auf zweitem Rechner steht aus.",
+        "en": "No weekly mutation run of the Windows branches (#425); Linux cross-check with a foreign account/root on a second machine is pending."
+      },
+      "next_evidence": {
+        "de": "Wöchentlicher Mutationslauf `platform-windows` mit `windows_process_guard.rs`.",
+        "en": "Weekly mutation run `platform-windows` including `windows_process_guard.rs`."
+      },
+      "retired": false,
+      "replacement": null,
+      "can_fail_evidence": [
+        {
+          "type": "negative-control",
+          "ref": "tests/process_access.rs::hardened_pqkeep_is_not_readable_by_the_same_account",
+          "run": "#149: on c1057a1 (test only) Windows grants vm_read, vm_write, vm_operation, create_thread, dup_handle, write_dac, write_owner and thread context/suspend/write_dac; passes with the change; Linux green before and after (PR_SET_DUMPABLE)"
+        }
+      ],
+      "claim_sources": [
+        {
+          "type": "doc",
+          "ref": "docs/en/reference/MEMORY_HARDENING.md:38"
+        },
+        {
+          "type": "issue",
+          "ref": "#149"
+        }
+      ]
     }
   ]
 }

@@ -35,11 +35,18 @@ System/compiler limits are distinct from the enforced lock policy. See [LOCKED_S
    `PR_SET_DUMPABLE` = 0 on Linux, then reads both settings back. Failed setters,
    failed queries or missing confirmation cause exit before argument/dialog/password
    processing. `observe_process()` only queries the current policy; direct library/router
-   callers own their process policy (audit A8). Windows dump policies
-   remain externally managed. An explicit harden_process() call adds and verifies current-process
+   callers own their process policy (audit A8). On Windows, harden_process() restricts the access
+   lists of the own process, all own threads and the token default DACL (threads created later):
+   the own account and OWNER RIGHTS may only wait, query limited information and terminate (threads:
+   wait only), SYSTEM keeps full access; every list is read back and `not_dumpable` is true only
+   after that check (#149). So another process of the same account can no longer read or write
+   memory, read thread registers, duplicate handles, debug or dump PQKeep – the counterpart of
+   `PR_SET_DUMPABLE`. Limit: an administrator with an enabled `SeDebugPrivilege` bypasses any
+   access list (like root on Linux; e.g. an elevated OpenSSH session has it enabled). Windows dump
+   policies remain externally managed. harden_process() also adds and verifies current-process
    WER NOHEAP while preserving existing flags; wer_heap_reporting_disabled reports only this
-   partial mitigation. Complete/core_dumps_disabled/not_dumpable remain false on Windows.
-   No registry/ACL/system change. `DumpType=0` selects a custom dump; LocalDumps operate independently
+   partial mitigation. complete/core_dumps_disabled remain false on Windows.
+   No registry or system change. `DumpType=0` selects a custom dump; LocalDumps operate independently
    of disabled WER. Review effective global/per-app/debugger policy for the actual deployment;
    do not edit the registry based on this note. See [Microsoft](https://learn.microsoft.com/en-us/windows/win32/wer/collecting-user-mode-dumps).
 3. **Immediate zeroing:** managed secret types wipe on drop; the inventory identifies remaining
