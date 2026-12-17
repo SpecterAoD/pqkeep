@@ -13,7 +13,6 @@ const ADMINISTRATORS: &[u8] = &[1, 2, 0, 0, 0, 0, 0, 5, 32, 0, 0, 0, 0x20, 2, 0,
 pub const OWNER_RIGHTS: &[u8] = &[1, 1, 0, 0, 0, 0, 0, 3, 4, 0, 0, 0];
 
 const SE_DACL_PRESENT: u16 = 0x0004;
-const SE_DACL_PROTECTED: u16 = 0x1000;
 const SE_SELF_RELATIVE: u16 = 0x8000;
 const ACCESS_ALLOWED_ACE_TYPE: u8 = 0;
 const INHERIT_ONLY_ACE: u8 = 0x08;
@@ -53,10 +52,12 @@ pub fn access(descriptor: &[u8], own: &[&[u8]]) -> Option<FileAccess> {
     Some(evaluate(classify(owner), Some(&entries)))
 }
 
-/// DE: Gewährt eine geschützte DACL außer `full` niemandem mehr als `allowed` (#149)? `false` bei
-/// fehlender/NULL-DACL, nicht geschützter (erbbarer) DACL oder unbekanntem ACE-Typ; `None` = beschädigt.
-/// EN: Does a protected DACL grant nobody except `full` more than `allowed` (#149)? `false` for a
-/// missing/NULL DACL, an unprotected (inheritable) DACL or an unknown ACE type; `None` = corrupt.
+/// DE: Gewährt die DACL eines Kernel-Objekts (Prozess, Thread) außer `full` niemandem mehr als `allowed`
+/// (#149)? `false` bei fehlender/NULL-DACL oder unbekanntem ACE-Typ; `None` = beschädigt. Das Kennzeichen
+/// „geschützt“ zählt hier nicht: Prozesse und Threads erben nichts von einem Elternobjekt.
+/// EN: Does the DACL of a kernel object (process, thread) grant nobody except `full` more than `allowed`
+/// (#149)? `false` for a missing/NULL DACL or an unknown ACE type; `None` = corrupt. The "protected" flag
+/// does not matter here: processes and threads inherit nothing from a parent object.
 #[must_use]
 pub fn limited(descriptor: &[u8], full: &[&[u8]], allowed: u32) -> Option<bool> {
     let control = u16_at(descriptor, 2)?;
@@ -64,7 +65,7 @@ pub fn limited(descriptor: &[u8], full: &[&[u8]], allowed: u32) -> Option<bool> 
         return None;
     }
     let start = offset(descriptor, 16)?;
-    if control & SE_DACL_PRESENT == 0 || control & SE_DACL_PROTECTED == 0 || start == 0 {
+    if control & SE_DACL_PRESENT == 0 || start == 0 {
         return Some(false);
     }
     let entries = aces(descriptor.get(start..)?)?;

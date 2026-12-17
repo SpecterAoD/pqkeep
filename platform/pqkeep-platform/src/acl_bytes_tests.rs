@@ -278,13 +278,15 @@ fn limited_dacl_grants_nobody_more_than_allowed() {
 }
 
 #[test]
-fn limited_needs_a_present_protected_dacl() {
+fn limited_needs_a_present_dacl_but_not_the_protected_flag() {
     let good = [ace(0, 0, LIMITED, ME)];
+    // DE: Neue Threads erhalten die Standard-DACL ohne Schutzkennzeichen. EN: New threads get the
+    // default DACL without the protected flag.
     let unprotected = descriptor(ME, Some(&acl(&good)));
     assert_eq!(
         limited(&unprotected, &[SYSTEM], LIMITED),
-        Some(false),
-        "inheritable"
+        Some(true),
+        "default DACL"
     );
     let mut null = descriptor(ME, None);
     null[3] |= 0x10;
