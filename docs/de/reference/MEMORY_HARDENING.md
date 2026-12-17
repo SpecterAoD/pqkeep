@@ -98,13 +98,14 @@ ohne sie zu ändern. Direkte Library-/Router-Aufrufer legen ihre Prozesspolicy s
 - **Linux:** `RLIMIT_CORE` = 0 (keine Core-Dateien) und `PR_SET_DUMPABLE` = 0. Letzteres verhindert
   zusätzlich, dass andere Prozesse desselben Benutzers ohne root-Rechte den Speicher per `ptrace`
   lesen (z. B. Debugger, `/proc/<pid>/mem`).
-- **Windows:** `harden_process()` schränkt die Zugriffslisten des eigenen Prozesses, aller eigenen
-  Threads und die Standard-DACL des Tokens (später entstehende Threads) ein: Eigenes Konto und
-  OWNER RIGHTS dürfen nur warten, eingeschränkt abfragen und beenden (Threads: nur warten), SYSTEM
-  behält Vollzugriff; jede Liste wird zurückgelesen, `not_dumpable` ist erst danach wahr (#149).
-  Ein anderer Prozess desselben Kontos kann PQKeep damit weder lesen noch beschreiben, keine
-  Thread-Register lesen, keine Handles kopieren, nicht debuggen oder dumpen – das Gegenstück zu
-  `PR_SET_DUMPABLE`. Grenze: Ein Admin mit aktiviertem `SeDebugPrivilege` umgeht jede Zugriffsliste
+- **Windows:** `harden_process()` schränkt die Zugriffslisten des eigenen Prozesses und aller zu
+  diesem Zeitpunkt vorhandenen Threads ein: Eigenes Konto und OWNER RIGHTS dürfen nur warten,
+  eingeschränkt abfragen und beenden (Threads: nur warten), SYSTEM behält Vollzugriff; jede Liste
+  wird zurückgelesen, `not_dumpable` ist erst danach wahr (#149). Ein anderer Prozess desselben
+  Kontos kann PQKeep damit weder lesen noch beschreiben, keine Handles kopieren, nicht debuggen oder
+  dumpen – das Gegenstück zu `PR_SET_DUMPABLE`. Offen: Später entstehende Threads (Argon2-/rayon-
+  Lanes, tokio in `serve`) behalten die Standard-DACL; ihre Register bleiben für dasselbe Konto
+  lesbar bis #149 PR 1b (ihr Speicher ist über die Prozess-DACL geschützt). Grenze: Ein Admin mit aktiviertem `SeDebugPrivilege` umgeht jede Zugriffsliste
   (wie root unter Linux; eine erhöhte OpenSSH-Sitzung hat es z. B. aktiv). Zusätzlich ergänzt
   `harden_process()` WER-NOHEAP und prüft die Flags erneut. Der Berichtswert
   `wer_heap_reporting_disabled` bestätigt ausschließlich diese Heap-Berichtsminderung, keine

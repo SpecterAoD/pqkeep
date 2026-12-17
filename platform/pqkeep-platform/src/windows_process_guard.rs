@@ -1,12 +1,14 @@
 //! DE: Windows-Gegenstück zu `PR_SET_DUMPABLE=0` (#149): Prozesse desselben Kontos dürfen PQKeep weder
-//! lesen, beschreiben, debuggen noch dumpen. Geschützte Zugriffslisten am eigenen Prozess, an allen
-//! eigenen Threads und als Standard-DACL des Tokens (für später erzeugte Threads, z. B. Argon2-Lanes).
+//! lesen, beschreiben, debuggen noch dumpen. Geschützte Zugriffslisten am eigenen Prozess und an allen
+//! zum Härtungszeitpunkt vorhandenen Threads. Später erzeugte Threads (z. B. Argon2-Lanes) behalten
+//! vorerst die Standard-DACL (offen: #149 PR 1b); ihr Speicher ist über die Prozess-DACL geschützt.
 //! OWNER RIGHTS nimmt dem Eigentümer das implizite Recht, die Liste zurückzusetzen. Jede Liste wird
 //! zurückgelesen und mit [`crate::acl_bytes::limited`] geprüft; jeder Fehler bricht ab.
 //! Grenze: Administratoren mit aktiviertem `SeDebugPrivilege` (wie root unter Linux).
 //! EN: Windows counterpart of `PR_SET_DUMPABLE=0` (#149): processes of the same account must not read,
-//! write, debug or dump PQKeep. Protected access lists on the own process, on all own threads and as the
-//! token default DACL (for threads created later, e.g. Argon2 lanes). OWNER RIGHTS removes the owner's
+//! write, debug or dump PQKeep. Protected access lists on the own process and on all threads present at
+//! hardening time. Threads created later (e.g. Argon2 lanes) keep the default DACL for now (open: #149
+//! PR 1b); their memory is protected by the process DACL. OWNER RIGHTS removes the owner's
 //! implicit right to reset the list. Every list is read back and checked with
 //! [`crate::acl_bytes::limited`]; any error aborts. Limit: administrators with an enabled
 //! `SeDebugPrivilege` (like root on Linux).
@@ -17,11 +19,10 @@ use windows_sys::Win32::Foundation::{CloseHandle, HANDLE};
 use windows_sys::Win32::Security::Authorization::{SE_KERNEL_OBJECT, SetSecurityInfo};
 use windows_sys::Win32::Security::{
     ACL, ACL_REVISION, AddAccessAllowedAce, DACL_SECURITY_INFORMATION, InitializeAcl,
-    PROTECTED_DACL_SECURITY_INFORMATION, SetTokenInformation, TOKEN_ADJUST_DEFAULT,
-    TOKEN_DEFAULT_DACL, TokenDefaultDacl,
+    PROTECTED_DACL_SECURITY_INFORMATION,
 };
 use windows_sys::Win32::System::Threading::{
-    GetCurrentProcess, GetCurrentProcessId, GetCurrentThread, OpenProcessToken, OpenThread,
+    GetCurrentProcess, GetCurrentProcessId, GetCurrentThread, OpenThread,
 };
 
 use crate::acl_bytes::{OWNER_RIGHTS, SYSTEM, limited};
@@ -31,7 +32,7 @@ use crate::windows_threads::threads_of;
 
 /// DE/EN: `SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_TERMINATE`.
 const PROCESS_ALLOWED: u32 = 0x0010_1001;
-/// DE/EN: `SYNCHRONIZE` – für Threads und neue Objekte / for threads and new objects.
+/// DE/EN: `SYNCHRONIZE` – für Threads / for threads.
 const THREAD_ALLOWED: u32 = 0x0010_0000;
 /// DE/EN: `PROCESS_ALL_ACCESS` / `THREAD_ALL_ACCESS` (`STANDARD_RIGHTS_REQUIRED | SYNCHRONIZE | 0xFFFF`).
 const FULL: u32 = 0x001F_FFFF;
@@ -52,9 +53,6 @@ pub fn restrict_process_access() -> io::Result<()> {
     }
     let (user, _) = own_sids()?;
     let thread_acl = Acl::new(&user, THREAD_ALLOWED)?;
-    // DE: Zuerst die Standard-DACL: Threads, die ab jetzt entstehen, sind schon geschützt.
-    // EN: Default DACL first: threads created from now on are already protected.
-    set_default_dacl(&thread_acl)?;
     // SAFETY: Pseudo-handle of the current process with full access; never closed.
     let process = unsafe { GetCurrentProcess() };
     apply(process, &Acl::new(&user, PROCESS_ALLOWED)?, PROCESS_ALLOWED)?;
@@ -78,14 +76,23 @@ pub fn restrict_process_access() -> io::Result<()> {
     }
 }
 
-/// DE: Sind Prozess und aktueller Thread eingeschränkt? Liest nur, ändert nichts.
-/// EN: Are the process and the current thread restricted? Reads only, changes nothing.
+/// DE: Ist der Prozess eingeschränkt? Liest nur, ändert nichts.
+/// EN: Is the process restricted? Reads only, changes nothing.
 /// # Errors
 /// DE/EN: Win32-Fehler oder beschädigter Deskriptor / Win32 error or corrupt descriptor.
 pub fn process_access_restricted() -> io::Result<bool> {
-    // SAFETY: Pseudo-handles of the current process/thread with full access; never closed.
-    let (process, thread) = unsafe { (GetCurrentProcess(), GetCurrentThread()) };
-    Ok(is_limited(process, PROCESS_ALLOWED)? && is_limited(thread, THREAD_ALLOWED)?)
+    // SAFETY: Pseudo-handle of the current process with full access; never closed.
+    let process = unsafe { GetCurrentProcess() };
+    is_limited(process, PROCESS_ALLOWED)
+}
+
+/// DE: Ist der aufrufende Thread eingeschränkt? Liest nur. EN: Is the calling thread restricted? Reads only.
+/// # Errors
+/// DE/EN: Win32-Fehler oder beschädigter Deskriptor / Win32 error or corrupt descriptor.
+pub fn current_thread_access_restricted() -> io::Result<bool> {
+    // SAFETY: Pseudo-handle of the current thread with full access; never closed.
+    let thread = unsafe { GetCurrentThread() };
+    is_limited(thread, THREAD_ALLOWED)
 }
 
 fn apply(handle: HANDLE, acl: &Acl, allowed: u32) -> io::Result<()> {
@@ -116,23 +123,6 @@ fn apply(handle: HANDLE, acl: &Acl, allowed: u32) -> io::Result<()> {
 fn is_limited(handle: HANDLE, allowed: u32) -> io::Result<bool> {
     let descriptor = descriptor_of(handle, DACL_SECURITY_INFORMATION)?;
     limited(&descriptor, &[SYSTEM], allowed).ok_or_else(|| io::ErrorKind::InvalidData.into())
-}
-
-fn set_default_dacl(acl: &Acl) -> io::Result<()> {
-    let mut token: HANDLE = std::ptr::null_mut();
-    // SAFETY: Pseudo-handle of the current process; `token` receives a handle closed below.
-    check(unsafe { OpenProcessToken(GetCurrentProcess(), TOKEN_ADJUST_DEFAULT, &raw mut token) })?;
-    let value = TOKEN_DEFAULT_DACL {
-        DefaultDacl: acl.as_ptr(),
-    };
-    let size = size_u32(size_of::<TOKEN_DEFAULT_DACL>()).unwrap_or(0);
-    // SAFETY: Valid token with TOKEN_ADJUST_DEFAULT; `value` points to an ACL that outlives the call.
-    let ok =
-        unsafe { SetTokenInformation(token, TokenDefaultDacl, (&raw const value).cast(), size) };
-    let result = check(ok);
-    // SAFETY: `token` was opened above and is closed exactly once.
-    unsafe { CloseHandle(token) };
-    result
 }
 
 /// DE: Eigene Zugriffsliste: SYSTEM voll, OWNER RIGHTS und eigenes Konto nur `allowed`.

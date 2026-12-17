@@ -39,7 +39,9 @@ mod windows_process_guard;
 #[cfg(windows)]
 pub use windows_acl_read::{file_access, owned_by_me};
 #[cfg(windows)]
-pub use windows_process_guard::{process_access_restricted, restrict_process_access};
+pub use windows_process_guard::{
+    current_thread_access_restricted, process_access_restricted, restrict_process_access,
+};
 #[cfg(windows)]
 mod windows_fs;
 #[cfg(windows)]

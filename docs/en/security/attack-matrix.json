@@ -7341,8 +7341,8 @@
         "en": "Another process of the same account without special privileges opens a running, hardened `pqkeep` to read/write memory, read thread registers, duplicate handles or change its access list."
       },
       "expected_behavior": {
-        "de": "Linux: `PR_SET_DUMPABLE=0` verweigert `/proc/<pid>/mem`. Windows: Prozess-, Thread- und Standard-DACL erlauben dem eigenen Konto und OWNER RIGHTS nur Warten/eingeschränkte Abfrage/Beenden (Threads: nur Warten), SYSTEM voll; jede Liste wird zurückgelesen, `not_dumpable` erst danach wahr; auch später erzeugte Threads sind geschützt.",
-        "en": "Linux: `PR_SET_DUMPABLE=0` refuses `/proc/<pid>/mem`. Windows: process, thread and default DACLs allow the own account and OWNER RIGHTS only wait/limited query/terminate (threads: wait only), SYSTEM full; every list is read back, `not_dumpable` true only then; threads created later are protected too."
+        "de": "Linux: `PR_SET_DUMPABLE=0` verweigert `/proc/<pid>/mem` und ptrace. Windows: Prozess-DACL und DACL aller beim Härten vorhandenen Threads erlauben dem eigenen Konto und OWNER RIGHTS nur Warten/eingeschränkte Abfrage/Beenden (Threads: nur Warten), SYSTEM voll; zurückgelesen, `not_dumpable` erst danach wahr; Kindprozesse lassen sich weiter starten.",
+        "en": "Linux: `PR_SET_DUMPABLE=0` refuses `/proc/<pid>/mem` and ptrace. Windows: the process DACL and the DACLs of all threads present at hardening allow the own account and OWNER RIGHTS only wait/limited query/terminate (threads: wait only), SYSTEM full; read back, `not_dumpable` true only then; child processes can still be started."
       },
       "boundary": {
         "de": "Administratoren mit aktiviertem `SeDebugPrivilege` und root sind außerhalb des Bedrohungsmodells (eine erhöhte OpenSSH-Sitzung hat es aktiv; die Messung schaltet daher alle Privilegien ab). Kindprozesse und Handle-Vererbung: #150. Dumps durch WER/LocalDumps: #149 PR 2/3.",
@@ -7420,8 +7420,8 @@
       "v2_ids": [],
       "evidence_refs": [],
       "gap": {
-        "de": "Kein Mutationslauf der Windows-Zweige im Wochenlauf (#425); Linux-Gegenprobe mit Fremdkonto/root auf zweitem Rechner steht aus.",
-        "en": "No weekly mutation run of the Windows branches (#425); Linux cross-check with a foreign account/root on a second machine is pending."
+        "de": "Später erzeugte Threads (rayon, tokio) behalten unter Windows die Standard-DACL – Register für dasselbe Konto lesbar (#149 PR 1b, Test `restriction_applies_verifies_and_is_idempotent` hält das fest). Kein Mutationslauf der Windows-Zweige im Wochenlauf (#425). Linux-Fremdkonto/root und Core-Datei nur per Handtest (Raspberry Pi, aarch64).",
+        "en": "Threads created later (rayon, tokio) keep the default DACL on Windows – registers readable by the same account (#149 PR 1b, recorded by `restriction_applies_verifies_and_is_idempotent`). No weekly mutation run of the Windows branches (#425). Linux foreign account/root and core file only by hand test (Raspberry Pi, aarch64)."
       },
       "next_evidence": {
         "de": "Wöchentlicher Mutationslauf `platform-windows` mit `windows_process_guard.rs`.",
