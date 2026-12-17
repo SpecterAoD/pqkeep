@@ -11,6 +11,9 @@ use pqkeep::hardening::harden_process;
 
 #[test]
 fn harden_process_applies_and_is_idempotent() {
+    // DE: Vorher nicht bestätigt – sonst wäre `observe_process` wertlos (Mutationsfund #149).
+    // EN: Not confirmed beforehand – otherwise `observe_process` would be worthless (mutation, #149).
+    assert!(!pqkeep::hardening::observe_process().not_dumpable);
     let first = harden_process();
     let second = harden_process();
     assert_eq!(first, second);
