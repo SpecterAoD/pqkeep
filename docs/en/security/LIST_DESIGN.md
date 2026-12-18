@@ -1,5 +1,7 @@
 # #117 – Vorab-Abstimmung / Pre-implementation coordination
 
+> **Note (0.2.0):** PQKeep supports Linux only. Windows and desktop parts described here (context menu, dialogs, menu, `pqkeepw`) are frozen until after 1.0 and kept in the branch `archive/windows-desktop` ([ADR Linux server first](../development/ADR_LINUX_SERVER_FIRST.md)).
+
 Stand / snapshot: 21.11.2026, main `e66b92556af2835e9a211582d94efd637114f6c8`.
 Status: Eigentümerfreigabe vom 21.11.2026 für diesen Plan, Umsetzung, Tests, signierte Commits
 und PR ohne erneute Einzelfreigabe; Merge nach main ausdrücklich ausgenommen. /

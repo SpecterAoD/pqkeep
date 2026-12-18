@@ -47,16 +47,6 @@ statt eines Absturzes.
 `ENOSYS`, damit glibc auf das prüfbare `clone` ausweicht; `ioctl` ohne `TIOCSTI`/`TIOCLINUX`
 (kein Einschleusen von Terminal-Eingaben); `prlimit64` nur lesend; `prctl` nur für Namen.
 
-## Interaktives Menü
-
-Landlock lässt sich nicht lockern. Deshalb startet das Menü **jede Aktion als eigenen Prozess**
-mit voller Sandbox für genau diese Aktion. Der Menü-Prozess selbst ist nicht eingeschränkt
-(er muss Programme starten können), verarbeitet aber weder Passphrasen noch Schlüssel – er
-fragt nur Pfade und Namen ab (auch den Pfad einer Faktordatei; gelesen wird sie erst im
-Kindprozess). Dasselbe gilt für die geführten Abläufe (`pqkeep generate`, `sign`,
-`verify` im Terminal ohne Pflichtangaben): Sie fragen nur ab und starten dann dieselben Befehle als
-eigene Prozesse mit voller Sandbox.
-
 ## `--no-sandbox`
 
 Schaltet beides ab – **nur zur Fehlersuche**, falls pqkeep mit Sandbox nicht startet. Es
@@ -65,8 +55,7 @@ erscheint eine Warnung mit den Risiken; im Terminal muss zusätzlich bestätigt 
 
 ## Grenzen
 
-- **Nur Linux.** Windows hat kein gleichwertiges Verfahren ohne großen Aufwand (AppContainer);
-  dort gibt es keine Sandbox.
+- **Nur Linux**, wie PQKeep selbst (ADR Linux-Server first).
 - **Alter Kernel ohne vollständiges Landlock:** Die Operation scheitert vor der Verarbeitung
   von Geheimnissen. Teilweiser Schutz (z. B. Kernel 6.8 ohne Signal-Scope) genügt nicht.
 - **Seccomp nur auf `x86_64` und `aarch64`** (Grenze von seccompiler); sonst scheitert die Operation.

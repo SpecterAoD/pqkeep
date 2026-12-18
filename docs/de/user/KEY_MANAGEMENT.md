@@ -15,16 +15,13 @@
   Bytes, die zusätzlich zur Passphrase nötig sind. Getrennt von Schlüsseldatei und Passphrase
   aufbewahren (z. B. USB-Stick) und an einem zweiten Ort sichern. Geht sie verloren, lässt sich
   **nichts** mehr öffnen, was damit geschützt wurde – auch nicht mit der richtigen Passphrase.
-  Sie muss Ihnen gehören und darf nur für Sie lesbar sein (Linux: `chmod 600`; Windows: Zugriffsliste nur für das eigene
-  Konto, SYSTEM und Administratoren, #129). Auf Datenträgern
+  Sie muss Ihnen gehören und darf nur für Sie lesbar sein (`chmod 600`, #129). Auf Datenträgern
   ohne wirksame Rechte (z. B. FAT-USB-Stick mit `fmask=022`) brauchen Anlegen und Verwenden jedes Mal
   `--allow-unprotected-target`; besser mit `umask=077` einhängen. pqkeep
   überschreibt sie nie und zeigt ihren Inhalt nie an. Wer sie kopieren kann, besitzt den Faktor –
   sie schützt vor einer erratenen oder abgegriffenen Passphrase, nicht vor Schadsoftware auf dem
   eigenen Rechner. Dateien und Schlüssel mit Faktordatei (Format v2) können ältere
-  pqkeep-Versionen nicht öffnen. Menü („Faktordatei erzeugen“), geführte Abläufe und Kontextmenü
-  bieten sie ebenfalls an und fragen beim Entschlüsseln bzw. Signieren nur dann danach, wenn die
-  Datei oder der Schlüssel sie verlangt.
+  pqkeep-Versionen nicht öffnen.
 - Öffentliche Schlüssel (`*.pub.json`) sind nicht geheim; sie lassen sich jederzeit mit
   `pqkeep export` aus der Schlüsseldatei neu erzeugen.
 - Verschlüsselte Dateien (`.pqkf`) im Empfänger-Modus lassen sich **nur** mit der passenden

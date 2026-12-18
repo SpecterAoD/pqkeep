@@ -170,7 +170,7 @@ fn help_lists_json_and_all_exit_codes() {
                 "--json",
                 "pqkeep-json/1",
                 "7  Signatur ungültig",
-                "6  keine Fenster",
+                "6  reserviert",
             ],
         ),
         (
@@ -179,7 +179,7 @@ fn help_lists_json_and_all_exit_codes() {
                 "--json",
                 "pqkeep-json/1",
                 "7  invalid signature",
-                "6  no windows",
+                "6  reserved",
             ],
         ),
     ] {

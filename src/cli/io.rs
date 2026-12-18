@@ -47,8 +47,10 @@ pub mod code {
     pub const WEAK: u8 = 4;
     /// DE/EN: Ziel existiert / target exists.
     pub const EXISTS: u8 = 5;
-    /// DE: Keine Fenster möglich (`context --dialog`; `pqkeepw.exe` öffnet dann eine Konsole).
-    /// EN: No windows possible (`context --dialog`; `pqkeepw.exe` then opens a console).
+    /// DE: Reserviert: früher „keine Fenster möglich“ (Kontextmenü, eingefroren); wird nicht mehr
+    /// vergeben und nicht neu belegt (stabile Schnittstelle).
+    /// EN: Reserved: formerly "no windows possible" (context menu, frozen); no longer issued and
+    /// never reused (stable interface).
     pub const NO_WINDOWS: u8 = 6;
     /// DE/EN: Signatur ungültig / signature invalid (`verify`).
     pub const INVALID: u8 = 7;

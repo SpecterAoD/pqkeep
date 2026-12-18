@@ -25,9 +25,8 @@
 | Unbefugter API-Zugriff, Token-Raten | Standard nur 127.0.0.1, 256-Bit-Token nur als Hash gespeichert, Vergleich in konstanter Zeit, Sperre nach 5 Fehlversuchen; Netzwerkzugriff nur hinter Reverse Proxy mit TLS |
 | Webseite im Browser spricht die lokale API an (Aussperren, DNS-Rebinding, #253) | Browser-Anfragen (`Origin`/`Sec-Fetch-Site`) → 403, ohne `--allow-remote` nur lokale `Host`-Werte, Anfragen ohne Token zählen nicht zur Sperre |
 | Rückschlüsse aus der Antwortzeit von `/v1/validate` | Jede Antwort wird auf eine feste Mindestdauer aufgefüllt |
-| Ausnutzen einer Lücke in pqkeep oder einer Bibliothek (Parser) | Sandbox unter Linux: Landlock (nur genannte Pfade, API gar keine) und Seccomp (kein `execve`/`fork`/`ptrace`, kein Netzwerk in der CLI, keine neuen Sockets in der API), Menü-Aktionen als eigene Prozesse (`SANDBOX.md`) |
-| Passphrase im Kontextmenü (Fenster-Modus) | Weg nur per Pipe vom Passwortfenster in den Kindprozess mit Sandbox, nie über Argumente/Umgebung; Grenze: zenity/kdialog bzw. PowerShell/.NET halten sie kurz ungenullt im eigenen Speicher (`INTEGRATION.md`) |
-| Geheimnisse in Swap/Core Dumps | Speichersperre, Core-Dump-Sperre (Linux), kein Prozess-/Debugger-Zugriff durch dasselbe Konto (Linux und Windows, #149), sofortiges Nullen (best effort, siehe `MEMORY_HARDENING.md`) |
+| Ausnutzen einer Lücke in pqkeep oder einer Bibliothek (Parser) | Sandbox unter Linux: Landlock (nur genannte Pfade, API gar keine) und Seccomp (kein `execve`/`fork`/`ptrace`, kein Netzwerk in der CLI, keine neuen Sockets in der API) (`SANDBOX.md`) |
+| Geheimnisse in Swap/Core Dumps | Speichersperre, Core-Dump-Sperre, kein Prozess-/Debugger-Zugriff durch dasselbe Konto (#149), sofortiges Nullen (best effort, siehe `MEMORY_HARDENING.md`) |
 | Lieferkette | Gesperrte Abhängigkeiten, `cargo deny`, wöchentliches Audit, signierte Commits/Releases |
 
 ## Nachweise und Grenzen (#151)
@@ -38,14 +37,14 @@ Register, kein vertrauenswürdiger Frischezähler und kein globaler Mindestversi
 Nonces verhindern kein Replay der gesamten Datei. Versionsumschreiben/KDF-Absenken/Slot-Manipulation
 werden separat geprüft; v1 bleibt unterstützt. Neuverschlüsselung widerruft keine alten Kopien.
 Normales Fehler-Cleanup beweist keine Crash-/OOM-/Stromausfall-Recovery: bei Abort/SIGKILL läuft
-Drop nicht, temporärer Klartext kann bleiben. Windows ohne Sandbox/eigene ACL-Prüfung; Landlock bleibt kernelabhängig.
+Drop nicht, temporärer Klartext kann bleiben. PQKeep unterstützt nur Linux (Windows und Desktop-Oberflächen sind eingefroren, ADR Linux-Server first); Landlock bleibt kernelabhängig.
 Secret-Speicher muss vollständig gesperrt sein, sonst Fehler (siehe security/LOCKED_SECRETS.md). Source-/Publish-/FAT-Rennen siehe FILE_FORMAT.md
 und FORMAT.md. STREAM-Puffer sind begrenzt, Source-/Pfadlisten und Argon2 benötigen weiteren Speicher.
 
 Der freigegebene [Fault-/Recovery-Testentwurf](../security/FAULT_RECOVERY.md) (#152) definiert
 Commitgrenze, Bestandsschutz und isolierte Prozessabbrüche. Schritt B implementiert lokale
-Envelope-/STREAM-Fehlertests; C ergänzt Faktor-/Archiv-/Decrypt-/Cleanup- und Eltern-sync-Fehler
-sowie Windows-Sharing-Locks. D ergänzt bestätigte Child-Kills und frische Prüfprozesse.
+Envelope-/STREAM-Fehlertests; C ergänzt Faktor-/Archiv-/Decrypt-/Cleanup- und Eltern-sync-Fehler.
+D ergänzt bestätigte Child-Kills und frische Prüfprozesse.
 [Native Nachweise](../security/FAULT_RECOVERY_EVIDENCE.md) liegen vor; OS-/Stromausfallgarantien bleiben offen.
 
 ## Sichtbar trotz Verschlüsselung
@@ -62,9 +61,6 @@ sowie Windows-Sharing-Locks. D ergänzt bestätigte Child-Kills und frische Prü
   ist das nicht.
 - Lokale Angreifer mit Schreibrechten im Quellordner während des Verschlüsselns (TOCTOU, siehe
   `FILE_FORMAT.md`).
-- **Kontextmenü-Einträge** (Linux `~/.local/share`, Windows `HKCU\Software\Classes`): Programme des
-  eigenen Benutzerkontos können sie verändern und so einen anderen Befehl unterschieben. Das entspricht
-  dem kompromittierten Rechner; `integrate status` meldet geänderte Einträge (`INTEGRATION.md`).
 - Sicheres Löschen von Originalen (auf SSDs unzuverlässig; Verschlüsselung statt Löschen).
 - Nicht FIPS-140-validiert, nicht extern auditiert.
 
@@ -75,8 +71,7 @@ v2-Faktor verlangen. Identität/Format erhalten, keine KDF-Absenkung. Neue Ziele
 ohne Ersetzen; bestätigter Austausch erst nach exakter verschlüsselter Altsicherung. Keine Temps
 übernehmen oder bestehende Sicherung ersetzen. Vertrauenswürdige Verzeichnisse/ein Schreiber
 nötig: Snapshotprüfung ist kein atomarer CAS/Prozesslock. Prozessabbrüche belegen keine OS-/
-Stromverlustgarantie, Eltern-sync bleibt best effort. Windows-Sperrtests ergänzen keine AV-/
-Reparse-/ACL-Garantie. Alte Kopien behalten alten Schutz, werden nicht widerrufen/sicher gelöscht.
+Stromverlustgarantie, Eltern-sync bleibt best effort. Alte Kopien behalten alten Schutz, werden nicht widerrufen/sicher gelöscht.
 Siehe [REKEY.md](../user/REKEY.md) und [Entwurf/Testinvarianten](../../en/security/REKEY_DESIGN.md).
 Explizite Metadatenfreigabe über `list`: Nutzdaten verwerfen, Namen/Größen erst nach
 vollständiger Integritäts-/Strukturprüfung, begrenzte Sammlung ohne Disk-Spool. Fehler enthalten

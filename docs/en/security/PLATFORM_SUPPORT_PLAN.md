@@ -1,5 +1,7 @@
 # Verified platform support / verifizierte Plattformunterstützung (#147 R7)
 
+> **Note (0.2.0):** PQKeep supports Linux only. Windows and desktop parts described here (context menu, dialogs, menu, `pqkeepw`) are frozen until after 1.0 and kept in the branch `archive/windows-desktop` ([ADR Linux server first](../development/ADR_LINUX_SERVER_FIRST.md)).
+
 DE: Eigentümerentscheidung vom23.11.2026: zuerst verifizierte Plattform-/Helper-
 Unterstützung entwickeln; keine pauschale Abschaltung bestehender Windows-/GUI-Pfade.
 Dieser konkrete Teilplan ergänzt das vorher freigegebene R7. Keine Installation,

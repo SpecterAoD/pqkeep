@@ -9,7 +9,7 @@ stdout (one line); so do `encrypt` and `decrypt`. Exit codes and schema are a
 **Exit codes:** 0 `ok`; 1 `error` (e.g. file missing, not a pqkeep file, I/O); 2 `usage` (arguments,
 missing input with `--batch`, factor file missing/superfluous); 3 `decrypt_failed` (wrong
 passphrase/key/factor file **or** tampering, deliberately indistinguishable); 4 `weak_passphrase`;
-5 `target_exists`; 6 `no_windows` (context menu); 7 `invalid_signature` (`verify`);
+5 `target_exists`; 6 `no_windows` (reserved: formerly context menu, no longer issued); 7 `invalid_signature` (`verify`);
 8 `unprotected_target` (secret target lacks effective private permissions; no interactive prompt
 in JSON mode, use a private target or explicitly pass `--allow-unprotected-target`).
 
