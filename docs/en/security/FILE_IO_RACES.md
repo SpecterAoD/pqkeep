@@ -1,5 +1,7 @@
 # File I/O races (#338)
 
+> **Note (0.2.0):** PQKeep supports Linux only. Windows and desktop parts described here (context menu, dialogs, menu, `pqkeepw`) are frozen until after 1.0 and kept in the branch `archive/windows-desktop` ([ADR Linux server first](../development/ADR_LINUX_SERVER_FIRST.md)).
+
 **English** | [Deutsch](../../de/security/FILE_IO_RACES.md)
 
 **Status (2026-12-11):** all four parts of #338 are merged (#434, #440, #445, #447). Earlier

@@ -1,5 +1,7 @@
 # Sicherheits-Selbstreview
 
+> **Hinweis (0.2.0):** PQKeep unterstützt nur Linux. Hier beschriebene Windows- und Desktop-Teile (Kontextmenü, Dialoge, Menü, `pqkeepw`) sind bis nach 1.0 eingefroren und im Zweig `archive/windows-desktop` aufbewahrt ([ADR Linux-Server first](../development/ADR_LINUX_SERVER_FIRST.md)).
+
 [English](../../en/security/SECURITY_REVIEW.md) | **Deutsch**
 
 Selbstreview vor `v0.1.0-beta.1` (SPEC Schritt 7), Stand 07.11.2026, Commit-Basis `main` nach

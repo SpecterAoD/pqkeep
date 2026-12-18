@@ -29,11 +29,10 @@ on stderr) plus a summary; every file is checked. Exit code 0 all fine, 3 wrong 
 tampering (deliberately indistinguishable), 1 other error, 2 usage; with several files the first error
 counts. `pqkeep inspect` without a secret only shows header data – **no** integrity check.
 
-### JSON monitoring (Linux and Windows)
+### JSON monitoring
 
 Use the executable [Bash example](../../../scripts/check_backups.sh) with **jq ≥ 1.6**, or the
-[PowerShell example](../../../scripts/check_backups.ps1) with **PowerShell ≥ 7.4** (`pwsh`, not Windows
-PowerShell 5.1). Both run `pqkeep --batch check --json --key … --passphrase-file …`.
+[PowerShell example](../../../scripts/check_backups.ps1) with **PowerShell ≥ 7.4** (`pwsh` on Linux). Both run `pqkeep --batch check --json --key … --passphrase-file …`.
 Use scripts from a reviewed checkout and adapt all executable, key, passphrase and backup paths.
 The selection must use the same key and its passphrase; these examples target recipient backups
 without an additional factor file.
@@ -53,22 +52,21 @@ missing backups too, use expected paths, e.g.
 `files=("/mnt/backups/daily.pqkf" "/mnt/backups/weekly.pqkf")`. A glob only knows existing entries;
 it cannot guarantee completeness. Select 1–1000 sources per invocation (the CLI limit).
 
-**Windows – save as a standalone `.ps1` script and run with `pwsh -NoProfile -NonInteractive -File`:**
+**PowerShell – save as a standalone `.ps1` script and run with `pwsh -NoProfile -NonInteractive -File`:**
 
 ```powershell
 $ErrorActionPreference = 'Stop'
-$files = @(Get-ChildItem -LiteralPath 'D:\Backups' -Filter '*.pqkf' -File |
+$files = @(Get-ChildItem -LiteralPath '/srv/backups' -Filter '*.pqkf' -File |
     ForEach-Object { $_.FullName })
-& 'C:\Tools\pqkeep\scripts\check_backups.ps1' `
-    -Pqkeep 'C:\Tools\pqkeep\pqkeep.exe' `
-    -KeyFile 'C:\Secure\backup.key.json' -PassphraseFile 'C:\Secure\pass' -Sources $files
+& '/opt/pqkeep/scripts/check_backups.ps1' `
+    -Pqkeep '/usr/bin/pqkeep' `
+    -KeyFile '/etc/pqkeep/backup.key.json' -PassphraseFile '/etc/pqkeep/pass' -Sources $files
 exit $LASTEXITCODE
 ```
 
-An expected list also works: `$files = @('D:\Backups\daily.pqkf', 'D:\Backups\weekly.pqkf')`.
+An expected list also works: `$files = @('/srv/backups/daily.pqkf', '/srv/backups/weekly.pqkf')`.
 Literal paths and argument arrays preserve spaces, Unicode and special characters. Run the
-scripts as separate processes; do not source/dot-source them into your session. No execution-policy
-bypass is needed; local policy must permit the reviewed script.
+scripts as separate processes; do not source/dot-source them into your session.
 
 **Validation and exit codes:** Only documented [JSON.md](JSON.md) fields are used: `schema`,
 `command`, `ok`, `exit_code`, `results`, `summary` and `error.code`/`error.kind`. Additional fields
@@ -89,8 +87,8 @@ followed by counters. `decrypt_failed` deliberately cannot distinguish wrong cre
 
 **Secrets and limits:** The scripts never read the passphrase file themselves; only its path is
 passed. No passphrase in code, arguments or environment variables. Provision the file securely
-beforehand: UTF-8 without BOM, one line, at most 4 KiB, regular file; Linux owner-only permissions
-`0600`/`0400`, restrictive Windows ACL (not checked by PQKeep). Keep the private key and passphrase
+beforehand: UTF-8 without BOM, one line, at most 4 KiB, regular file; owner-only permissions
+`0600`/`0400` (not checked by PQKeep). Keep the private key and passphrase
 on the trusted checking/admin machine. No backup plaintext is written; sandboxing stays enabled.
 Bash briefly stores only the JSON response in a private temporary file (`mktemp`, mode `0600`),
 removed on exit, so invalid NUL bytes are detected too. PowerShell keeps the response in memory.
@@ -112,14 +110,14 @@ reads one line from a regular, non-link file ≤ 4 KiB, on Linux readable by the
 and owned by the calling user or root (systemd credentials); `--passphrase-stdin` reads one line (not
 together with `--passphrase-file`); `encrypt --sign-with … --sign-passphrase-file <path>` reads the signing
 key's passphrase with the same rules (needed when the file itself gets a passphrase, #286). **No environment variables** for passphrases (visible via `/proc`, crash
-reports, child processes). Windows: the access list may grant only the own account, SYSTEM and Administrators, and the owner must be one of them (#129).
+reports, child processes).
 A passphrase on the server is weaker than recipient mode – prefer recipient mode for backups.
 
 **Exit codes:** 0 success, 1 error, 2 usage (also `--batch` without input), 3 decryption failed, 4 weak
-passphrase, 5 target exists, 6 no windows (context menu), 7 invalid signature, 8 unprotected
+passphrase, 5 target exists, 6 reserved (formerly context menu), 7 invalid signature, 8 unprotected
 secret target – a stable interface.
 `--json` for `encrypt`, `decrypt`, `check`, `inspect`, `verify` ([JSON.md](JSON.md)).
 
 **Limits:** no daemon and no own upload (the CLI sandbox forbids network access by design); release
-binaries for x86_64 only – build other architectures (ARM servers, Raspberry Pi) from source; check
+binaries for Linux x86_64 and ARM64 (also as Debian packages); check
 backups regularly with `pqkeep check` and do a real restore now and then.

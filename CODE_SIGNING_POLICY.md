@@ -2,11 +2,12 @@
 
 **English** | [Deutsch](CODE_SIGNING_POLICY.de.md)
 
-**Status (2026-11-08):** the first application to the [SignPath Foundation](https://signpath.org) was
-declined for now because the project does not yet have enough visibility; we will apply again later.
-Until an application is approved, release binaries are published **unsigned** and protected by
-GitHub build attestation, a Sigstore signature and checksums. Once approved, Windows releases will
-carry the following attribution:
+**Status (2026-12-18):** PQKeep supports Linux only; Windows is frozen until after 1.0
+([ADR Linux server first](docs/en/development/ADR_LINUX_SERVER_FIRST.md)). Linux release artifacts are
+protected by GitHub build attestation, a Sigstore signature and checksums; there is no Authenticode
+signing. The SignPath application (first declined on 2026-11-08 for lack of visibility) is paused with
+Windows. Should Windows releases resume and an application be approved, they will carry the following
+attribution:
 
 > Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org)
 

@@ -1,5 +1,7 @@
 # Fault recovery evidence
 
+> **Note (0.2.0):** PQKeep supports Linux only. Windows and desktop parts described here (context menu, dialogs, menu, `pqkeepw`) are frozen until after 1.0 and kept in the branch `archive/windows-desktop` ([ADR Linux server first](../development/ADR_LINUX_SERVER_FIRST.md)).
+
 **English** | [Deutsch](../../de/security/FAULT_RECOVERY_EVIDENCE.md)
 [Main CI 44838917029](https://github.com/SpecterAoD/pqkeep/actions/runs/44838917029/job/136642157083)
 exposed a BrokenPipe race: a restart child without a pause could exit before the parent sent

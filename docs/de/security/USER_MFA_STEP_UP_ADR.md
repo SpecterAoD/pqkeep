@@ -1,5 +1,7 @@
 # Benutzer-MFA, Passkeys und aktionsgebundene Step-up-Authentifizierung (#278)
 
+> **Hinweis (0.2.0):** PQKeep unterstützt nur Linux. Hier beschriebene Windows- und Desktop-Teile (Kontextmenü, Dialoge, Menü, `pqkeepw`) sind bis nach 1.0 eingefroren und im Zweig `archive/windows-desktop` aufbewahrt ([ADR Linux-Server first](../development/ADR_LINUX_SERVER_FIRST.md)).
+
 [English](../../en/security/USER_MFA_STEP_UP_ADR.md) | **Deutsch**
 
 > **Status: Vorgeschlagen — nur Planung.** Dieses ADR dokumentiert eine vorgeschlagene

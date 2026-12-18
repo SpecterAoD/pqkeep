@@ -1,5 +1,7 @@
 # Format v2: factor file and several recipients
 
+> **Note (0.2.0):** PQKeep supports Linux only. Windows and desktop parts described here (context menu, dialogs, menu, `pqkeepw`) are frozen until after 1.0 and kept in the branch `archive/windows-desktop` ([ADR Linux server first](../development/ADR_LINUX_SERVER_FIRST.md)).
+
 **English** | [Deutsch](../../de/reference/V2_DRAFT.md)
 
 > **Approved draft; implemented in the Rust core. The factor file is usable from the command line**

@@ -25,7 +25,7 @@ pqkeep serve --token-file api.token --bind 127.0.0.1:9000
   alte Token wird damit ungültig. Der Hash ist nicht geheim, aber wer die Datei ändern kann, setzt ein
   eigenes Token ein: `serve` lehnt eine Token-Datei ab, die einem fremden Konto gehört oder von
   anderen Konten beschrieben werden kann (Linux: Schreibbits für Gruppe/andere, außer der eigenen
-  privaten Gruppe; Windows: Zugriffsliste), #129.
+  privaten Gruppe), #129.
 - Tokens aus Umgebungsvariablen werden bewusst nicht unterstützt (landen leicht in Logs und
   Prozesslisten).
 - Jede Anfrage außer `/v1/health` braucht `Authorization: Bearer <Token>`.

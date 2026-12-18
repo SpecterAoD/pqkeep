@@ -24,7 +24,7 @@ pqkeep serve --token-file api.token --bind 127.0.0.1:9000
   its SHA3-256 hash (Linux: mode `0600`). `--force` replaces an existing file; the old token becomes
   invalid. The hash is not secret, but whoever can change the file can plant their own token: `serve`
   refuses a token file owned by another account or writable by other accounts (Linux: group/other
-  write bits, except your own private group; Windows: access list), #129.
+  write bits, except your own private group), #129.
 - Tokens from environment variables are deliberately unsupported (they easily end up in logs and
   process lists).
 - Every request except `/v1/health` needs `Authorization: Bearer <token>`.

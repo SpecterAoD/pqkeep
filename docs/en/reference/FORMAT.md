@@ -1,5 +1,7 @@
 # Container format (key file)
 
+> **Note (0.2.0):** PQKeep supports Linux only. Windows and desktop parts described here (context menu, dialogs, menu, `pqkeepw`) are frozen until after 1.0 and kept in the branch `archive/windows-desktop` ([ADR Linux server first](../development/ADR_LINUX_SERVER_FIRST.md)).
+
 **English** | [Deutsch](../../de/reference/FORMAT.md)
 
 > This document describes the **key file** (`*.key.json`, version 1). With a factor file, key file version 2 is written ([V2_DRAFT.md](V2_DRAFT.md)). Encrypted files (`.pqkf`): [FILE_FORMAT.md](FILE_FORMAT.md).
