@@ -1,15 +1,17 @@
-# MASTER PROJECT SPECIFICATION v2.25: PQKeep (Core, CLI & API)
+# MASTER PROJECT SPECIFICATION v2.26: PQKeep (Core, CLI & API)
 
 > **Language note:** This English version is the authoritative one (version 2.25). The German
 > version [`SPEC.md`](../../de/reference/SPEC.md) is a translation and may lag behind; if they contradict each other,
 > the English version applies. Outstanding translation updates are tracked as issues (label
 > `needs translation`).
 >
-> **Sprachhinweis:** Diese englische Fassung (Version 2.25) ist maßgeblich. [`SPEC.md`](../../de/reference/SPEC.md) ist
+> **Sprachhinweis:** Diese englische Fassung (Version 2.26) ist maßgeblich. [`SPEC.md`](../../de/reference/SPEC.md) ist
 > die Übersetzung und kann zeitlich nachhinken; bei Widersprüchen gilt die englische Fassung.
 > Offene Übersetzungen werden als Issues geführt (Label `needs translation`).
 
 > Change v2.19 (2026-11-22, owner-authorized autonomous security fix through main): mandatory secret locking including KDF/HKDF workspaces; fail on unavailable locks, bounded input, wipe before release. Format/derivation bytes unchanged. See [LOCKED_SECRETS.md](../security/LOCKED_SECRETS.md).
+
+> Change v2.26 (2026-12-17, decision SpecterAoD, [ADR](../development/ADR_LINUX_SERVER_FIRST.md)): **Linux server first** – supported platforms Linux x86_64/aarch64 only, Windows refuses to build like every other target; Windows and desktop (menu, context menu, dialogs, `pqkeepw`) frozen until after 1.0 and archived (`archive/windows-desktop`, tag `archive-windows-desktop-2026-12`); hybrid schemes (#56) and TLS 1.3 with hybrid key exchange are mandatory for new work; proven implementations (age, OpenSSL, OpenPGP, rustls) instead of own inventions; section 8a rules 1, 2, 5 and 6 adjusted; remaining Windows/desktop passages are removed together with the code (#475–#477).
 
 > Change v2.25 (2026-12-03, full review #405, decision SpecterAoD): new **section 8a engineering rules for security** – supported platforms Linux x86_64/aarch64 and Windows x86_64 only, all other targets must refuse to build (enforcement pending in #404); equal protection on Linux and Windows without lasting exceptions; fail-closed without weaker fallbacks; handles instead of paths after a check; findings confirmed by tests and code fixes proven red → green (the test fails before on every affected platform and passes on Linux and Windows after); mutation testing of protection code; external review of the latest commit, the author never resolves review threads; evidence matrix for every protection claim; Definition of Done extended accordingly.
 
@@ -58,7 +60,7 @@
 
 ## 1. Project goal & architecture principles
 
-Highly secure, memory-safe, cross-platform application (Windows & Linux) in pure Rust for **generating, storing and managing** post-quantum keys (ML-KEM, ML-DSA) and symmetric keys (AES-256).
+Highly secure, memory-safe application for Linux servers in pure Rust for **generating, storing and managing** post-quantum keys (ML-KEM, ML-DSA) and symmetric keys (AES-256).
 
 - **No backdoors, minimal attack surface:** Strict input validation (length, character set, format). No telemetry, **no outgoing network connections**. The API only accepts incoming connections.
 - **Modular file limits (adapted):** Bilingual comments use many lines, therefore:
@@ -313,10 +315,10 @@ Each step is completed only after a green `cargo test` and approval. At most 300
 - [ ] Plan presented and approved
 - [ ] Production files ≤ 300 lines, functions ≤ 50, test files ≤ 400; tests only in separate files
 - [ ] Docs in English (German in the same PR or a translation issue); comments/help texts bilingual (DE/EN)
-- [ ] `fmt`, `clippy -D warnings`, `cargo test --locked` green on Linux **and** Windows
+- [ ] `fmt`, `clippy -D warnings`, `cargo test --locked` green on Linux (x86_64; aarch64 in CI)
 - [ ] No hard-coded secrets, no `unwrap()`/`expect()` in production code
 - [ ] Negative and boundary tests present, not only the success case
-- [ ] Rules of section 8a met: supported platforms only; the protection this step changes works the same on Linux and Windows and adds no new difference (remaining known gaps tracked in #404 until 0.1.0); fail-closed; handles after checks
+- [ ] Rules of section 8a met: supported platforms only (Linux); proven building blocks, no weakened protection; fail-closed; handles after checks
 - [ ] Every finding handled in this step is settled per section 8a rule 5 (reproducing test, disproving evidence, or the stated reason why no test is possible); every code fix is shown red → green per rule 6 (documentation-only fixes: commit and reason); changed protection code has mutation results without surviving mutants (once #413 is set up)
 - [ ] External review of the latest commit; every review thread answered with evidence per section 8a rule 8; no thread resolved by the author; no open P0/P1/major finding without an issue and maintainer approval
 - [ ] Every new or changed protection claim is in the evidence matrix with its test
@@ -511,12 +513,12 @@ ciphertext. Native acceptance and DSA/AES/Argon2 proofs stay open; no full R6 cl
 
 Background: the full review #405 (2026-12) found protection gaps in paths considered solved, Linux/Windows differences, review findings left unanswered for weeks, findings rated by reading code instead of testing, and tests that pass on measurement errors. These rules apply to every change.
 
-1. **Supported platforms.** Linux x86_64 and aarch64 (kernel ≥ 6.12 for the full Landlock ABI 6 – older kernels refuse private work – and glibc ≥ 2.35; e.g. Debian 13+, Ubuntu 24.04 or Linux Mint 22 with the HWE kernel) and Windows x86_64 (Windows 10/11). Every other target (macOS, BSD, Windows ARM64, 32-bit, Android, iOS, …) is not supported and refuses to build (`compile_error!` in the library, both binaries and the platform crate; Windows only on x86_64). Enforced and tested by `tests/test_unsupported_os.py` and `tests/test_unsupported_arch.py` in CI (#404).
-2. **Equal protection on Linux and Windows.** Windows gets the same protection as Linux – no lasting exceptions. Known gaps (sandbox, crash dumps/WER, staging files, fiber stack edge, reparse points; list in #404) are bugs that must be closed before 0.1.0. A change that adds a new difference is not merged.
+1. **Supported platforms.** Linux x86_64 and aarch64 only (kernel ≥ 6.12 for the full Landlock ABI 6 – older kernels refuse private work – and glibc ≥ 2.35; e.g. Debian 13+, Ubuntu 24.04 or Linux Mint 22 with the HWE kernel). Every other target – Windows, macOS, BSD, 32-bit, Android, iOS, … – is not supported and refuses to build (`compile_error!` in the library, the binary and the platform crate). Enforced and tested by `tests/test_unsupported_os.py` and `tests/test_unsupported_arch.py` in CI. Windows and desktop support are frozen until after 1.0 ([ADR](../development/ADR_LINUX_SERVER_FIRST.md)).
+2. **Proven building blocks, maximum hardening.** New cryptography and transport use proven implementations (age, OpenSSL, OpenPGP, rustls) instead of own constructions; hybrid schemes (classical + ML-KEM) and TLS 1.3 with hybrid key exchange are mandatory. Hardening aims for the maximum Linux offers with proven mechanisms; a change that weakens existing protection is not merged.
 3. **Fail-closed.** The protection path has no "best effort". Every result of a protection call (memory locking, dump/fork advice, ACLs, sandbox, process hardening) is checked; if it fails, the sensitive operation does not run. A weaker fallback is not allowed.
 4. **Handles instead of paths.** After a check (identity, owner, type), reading, writing, publishing and deleting go through the checked handle or descriptor. Cleanup never removes an object it has not proven to be its own.
-5. **Findings are confirmed by tests, not by reading.** A review finding counts as *confirmed* only when a test reproduces it and fails on Linux and Windows (or on the affected platform, stated with reason); otherwise it is *unconfirmed*, never "real" or "false" by assertion. *False* needs evidence as well (a test or a precise code proof). Where no test is possible (pure documentation), this is stated with reason.
-6. **Code fixes are proven red → green.** The reproducing test runs on Linux and Windows. A code fix is accepted only if the test fails before the change on every affected platform and passes after it on both systems (on an unaffected system it passes before and after). A documentation-only fix is settled with the commit and the reason why no test is possible (rules 5 and 8).
+5. **Findings are confirmed by tests, not by reading.** A review finding counts as *confirmed* only when a test reproduces it and fails on Linux (x86_64, and aarch64 where relevant); otherwise it is *unconfirmed*, never "real" or "false" by assertion. *False* needs evidence as well (a test or a precise code proof). Where no test is possible (pure documentation), this is stated with reason.
+6. **Code fixes are proven red → green.** A code fix is accepted only if the reproducing test fails before the change and passes after it. A documentation-only fix is settled with the commit and the reason why no test is possible (rules 5 and 8).
 7. **Tests must be able to fail.** A measurement error fails the test. Every residue or protection check has a positive control. The search pattern exists only in inverted form and never as a plain copy; plain bytes are allowed only in the object under test (locked) and in deliberate positive controls, which use a different value or run separately from the measurement they could distort. Protection code must be covered by mutation testing (`cargo-mutants`); a surviving mutant in protection code is a finding. Vendor patches must keep the upstream test suites building and passing. Both are set up in #413; until then, protection code without mutation results counts as *unverified* in the evidence matrix.
 8. **Review.** No merge without an external review of the latest commit. If the reviewer is unavailable, the merge waits. Every review thread is answered with evidence: for a fixed finding the test and the commit; for a handed-over finding the issue number; for a false finding the disproving test or the precise code proof (rule 5); for a documentation-only finding the commit and the reason why no test is possible. The author never resolves review threads; a thread is resolved only after a re-review confirms the fix or by the maintainer. "Pre-existing" is accepted only with an issue number. Existing issues are checked before a new one is opened.
 9. **Evidence matrix.** The authoritative evidence matrix consists of `claim` and `finding` cases in `docs/en/security/attack-matrix.json`; `docs/en/security/EVIDENCE_MATRIX.md` is its generated view (#405). Each protection claim in documentation, closed issues and advisories needs a test that fails if the claim is false and recorded can-fail evidence. Only `covered` is *verified*; all other claims are *unverified* and are not presented as fact. A contradiction between documentation and code is a bug (#414).
