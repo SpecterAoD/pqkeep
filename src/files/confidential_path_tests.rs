@@ -93,24 +93,6 @@ fn non_unicode_unix_path_roundtrips_without_loss() {
     );
 }
 
-#[cfg(windows)]
-#[test]
-fn non_unicode_windows_path_roundtrips_without_loss() {
-    use std::{
-        ffi::OsString,
-        os::windows::ffi::{OsStrExt, OsStringExt},
-    };
-    let source = OsString::from_wide(&[0x43, 0x3a, 0x5c, 0xd800, 0x5c, 0xdc00]);
-    let path = ConfidentialPath::from_path(Path::new(&source)).unwrap();
-    physical(&path);
-    assert!(
-        path.expose()
-            .as_os_str()
-            .encode_wide()
-            .eq(source.encode_wide())
-    );
-}
-
 #[test]
 fn native_path_unwind_cleanup_is_bounded() {
     isolated_test(

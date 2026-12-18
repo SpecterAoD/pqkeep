@@ -52,15 +52,15 @@ an explicit CLI invocation.
 Remove the package with `sudo apt remove pqkeep`. Even `sudo apt purge pqkeep` leaves
 user-created keys and files untouched: there are no conffiles, and the only maintainer script is
 `postinst` for memory locking (see "Locked memory").
-Context menus created manually with `pqkeep integrate` remain user data and can become
-stale; remove them explicitly with the existing CLI beforehand if desired. Packaging
-never invokes integration commands automatically.
+Context menus created with `pqkeep integrate` (versions before 0.2.0) remain user data. From 0.2.0
+on, PQKeep no longer contains this command; remove such entries with the older version before
+upgrading, or delete them manually. Packaging never touches them.
 
-### Archives (Linux and Windows)
+### Archives (Linux)
 
-Besides the packages, releases include archives: `pqkeep-<version>-x86_64-unknown-linux-gnu.tar.gz`,
-`pqkeep-<version>-aarch64-unknown-linux-gnu.tar.gz` and `pqkeep-<version>-x86_64-pc-windows-msvc.zip`.
-They contain the program (Windows: `pqkeep.exe` and `pqkeepw.exe`), `LICENSE`, `NOTICE`,
+Besides the packages, releases include archives: `pqkeep-<version>-x86_64-unknown-linux-gnu.tar.gz`
+and `pqkeep-<version>-aarch64-unknown-linux-gnu.tar.gz`.
+They contain the program, `LICENSE`, `NOTICE`,
 `LICENSES-wordlists.md` and the README. Before unpacking, verify checksum, attestation and signature as
 described in the [README](../../../README.md#verifying-a-release).
 
@@ -69,10 +69,7 @@ tar xzf pqkeep-<version>-x86_64-unknown-linux-gnu.tar.gz
 ./pqkeep-<version>-x86_64-unknown-linux-gnu/pqkeep --version
 ```
 
-Windows (PowerShell): `Expand-Archive pqkeep-<version>-x86_64-pc-windows-msvc.zip .`, then
-`.\pqkeep-<version>-x86_64-pc-windows-msvc\pqkeep.exe --version`. An archive installs nothing: copy the
-program into a folder on your search path. The Windows program is not signed, so SmartScreen may warn on the
-first start ([signing policy](../../../CODE_SIGNING_POLICY.md)). The Linux archives bring neither man pages nor
+An archive installs nothing: copy the program into a folder on your search path. The archives bring neither man pages nor
 the `CAP_IPC_LOCK` capability; see [Locked memory](#locked-memory-memlock) for details.
 
 ### Shell completions and man page for archives
@@ -204,7 +201,7 @@ naming limit and remedy) instead of running unlocked.
   `@pqkeep - memlock 1200000` (KiB, for the group after a new login), `LimitMEMLOCK=1200M` in a systemd
   unit, `--ulimit memlock=1258291200` for containers.
 - The capability only allows locking memory; Linux then treats the program more strictly (e.g.
-  `LD_PRELOAD` is ignored). Windows needs none of this.
+  `LD_PRELOAD` is ignored).
 
 A release package version looks like `0.1.0~beta.2-1` (the tilde sorts pre-releases before
 `0.1.0-1`); the file name follows the scheme of the other release files. CI versions such as

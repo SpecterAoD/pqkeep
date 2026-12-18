@@ -28,8 +28,7 @@
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
-        "linux-arm64",
-        "windows-x86_64"
+        "linux-arm64"
       ],
       "features": [
         "default",
@@ -66,8 +65,7 @@
           "matrix_filter": [
             "ubuntu-latest",
             "ubuntu-22.04",
-            "ubuntu-22.04-arm",
-            "windows-latest"
+            "ubuntu-22.04-arm"
           ],
           "gate": "required-except-arm64",
           "stage": "existing"
@@ -80,7 +78,6 @@
       "v2_ids": [],
       "evidence_refs": [
         "B1-linux-x86_64",
-        "B1-windows-x86_64",
         "B1-linux-arm64"
       ],
       "can_fail_evidence": [],
@@ -120,8 +117,7 @@
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
-        "linux-arm64",
-        "windows-x86_64"
+        "linux-arm64"
       ],
       "features": [
         "default",
@@ -158,8 +154,7 @@
           "matrix_filter": [
             "ubuntu-latest",
             "ubuntu-22.04",
-            "ubuntu-22.04-arm",
-            "windows-latest"
+            "ubuntu-22.04-arm"
           ],
           "gate": "required-except-arm64",
           "stage": "existing"
@@ -172,7 +167,6 @@
       "v2_ids": [],
       "evidence_refs": [
         "B1-linux-x86_64",
-        "B1-windows-x86_64",
         "B1-linux-arm64"
       ],
       "can_fail_evidence": [],
@@ -212,8 +206,7 @@
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
-        "linux-arm64",
-        "windows-x86_64"
+        "linux-arm64"
       ],
       "features": [
         "default",
@@ -334,8 +327,7 @@
           "matrix_filter": [
             "ubuntu-latest",
             "ubuntu-22.04",
-            "ubuntu-22.04-arm",
-            "windows-latest"
+            "ubuntu-22.04-arm"
           ],
           "gate": "required-except-arm64",
           "stage": "existing"
@@ -348,7 +340,6 @@
       "v2_ids": [],
       "evidence_refs": [
         "B1-linux-x86_64",
-        "B1-windows-x86_64",
         "B1-linux-arm64"
       ],
       "can_fail_evidence": [],
@@ -387,8 +378,7 @@
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
-        "linux-arm64",
-        "windows-x86_64"
+        "linux-arm64"
       ],
       "features": [
         "default",
@@ -431,8 +421,7 @@
           "matrix_filter": [
             "ubuntu-latest",
             "ubuntu-22.04",
-            "ubuntu-22.04-arm",
-            "windows-latest"
+            "ubuntu-22.04-arm"
           ],
           "gate": "required-except-arm64",
           "stage": "existing"
@@ -445,7 +434,6 @@
       "v2_ids": [],
       "evidence_refs": [
         "B1-linux-x86_64",
-        "B1-windows-x86_64",
         "B1-linux-arm64"
       ],
       "can_fail_evidence": [],
@@ -485,8 +473,7 @@
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
-        "linux-arm64",
-        "windows-x86_64"
+        "linux-arm64"
       ],
       "features": [
         "default",
@@ -523,8 +510,7 @@
           "matrix_filter": [
             "ubuntu-latest",
             "ubuntu-22.04",
-            "ubuntu-22.04-arm",
-            "windows-latest"
+            "ubuntu-22.04-arm"
           ],
           "gate": "required-except-arm64",
           "stage": "existing"
@@ -537,7 +523,6 @@
       "v2_ids": [],
       "evidence_refs": [
         "B1-linux-x86_64",
-        "B1-windows-x86_64",
         "B1-linux-arm64"
       ],
       "can_fail_evidence": [],
@@ -576,8 +561,7 @@
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
-        "linux-arm64",
-        "windows-x86_64"
+        "linux-arm64"
       ],
       "features": [
         "default",
@@ -614,8 +598,7 @@
           "matrix_filter": [
             "ubuntu-latest",
             "ubuntu-22.04",
-            "ubuntu-22.04-arm",
-            "windows-latest"
+            "ubuntu-22.04-arm"
           ],
           "gate": "required-except-arm64",
           "stage": "existing"
@@ -628,7 +611,6 @@
       "v2_ids": [],
       "evidence_refs": [
         "B1-linux-x86_64",
-        "B1-windows-x86_64",
         "B1-linux-arm64"
       ],
       "can_fail_evidence": [],
@@ -668,8 +650,7 @@
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
-        "linux-arm64",
-        "windows-x86_64"
+        "linux-arm64"
       ],
       "features": [
         "default",
@@ -784,8 +765,7 @@
           "matrix_filter": [
             "ubuntu-latest",
             "ubuntu-22.04",
-            "ubuntu-22.04-arm",
-            "windows-latest"
+            "ubuntu-22.04-arm"
           ],
           "gate": "required-except-arm64",
           "stage": "existing"
@@ -798,7 +778,6 @@
       "v2_ids": [],
       "evidence_refs": [
         "B1-linux-x86_64",
-        "B1-windows-x86_64",
         "B1-linux-arm64"
       ],
       "can_fail_evidence": [],
@@ -839,8 +818,7 @@
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
-        "linux-arm64",
-        "windows-x86_64"
+        "linux-arm64"
       ],
       "features": [
         "default",
@@ -901,8 +879,7 @@
           "matrix_filter": [
             "ubuntu-latest",
             "ubuntu-22.04",
-            "ubuntu-22.04-arm",
-            "windows-latest"
+            "ubuntu-22.04-arm"
           ],
           "gate": "required-except-arm64",
           "stage": "existing"
@@ -915,7 +892,6 @@
       "v2_ids": [],
       "evidence_refs": [
         "B1-linux-x86_64",
-        "B1-windows-x86_64",
         "B1-linux-arm64"
       ],
       "can_fail_evidence": [],
@@ -956,8 +932,7 @@
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
-        "linux-arm64",
-        "windows-x86_64"
+        "linux-arm64"
       ],
       "features": [
         "default",
@@ -994,8 +969,7 @@
           "matrix_filter": [
             "ubuntu-latest",
             "ubuntu-22.04",
-            "ubuntu-22.04-arm",
-            "windows-latest"
+            "ubuntu-22.04-arm"
           ],
           "gate": "required-except-arm64",
           "stage": "existing"
@@ -1010,7 +984,6 @@
       ],
       "evidence_refs": [
         "B1-linux-x86_64",
-        "B1-windows-x86_64",
         "B1-linux-arm64"
       ],
       "can_fail_evidence": [],
@@ -1051,8 +1024,7 @@
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
-        "linux-arm64",
-        "windows-x86_64"
+        "linux-arm64"
       ],
       "features": [
         "default",
@@ -1125,8 +1097,7 @@
           "matrix_filter": [
             "ubuntu-latest",
             "ubuntu-22.04",
-            "ubuntu-22.04-arm",
-            "windows-latest"
+            "ubuntu-22.04-arm"
           ],
           "gate": "required-except-arm64",
           "stage": "existing"
@@ -1140,7 +1111,6 @@
       "v2_ids": [],
       "evidence_refs": [
         "B1-linux-x86_64",
-        "B1-windows-x86_64",
         "B1-linux-arm64"
       ],
       "can_fail_evidence": [],
@@ -1181,8 +1151,7 @@
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
-        "linux-arm64",
-        "windows-x86_64"
+        "linux-arm64"
       ],
       "features": [
         "default",
@@ -1225,8 +1194,7 @@
           "matrix_filter": [
             "ubuntu-latest",
             "ubuntu-22.04",
-            "ubuntu-22.04-arm",
-            "windows-latest"
+            "ubuntu-22.04-arm"
           ],
           "gate": "required-except-arm64",
           "stage": "existing"
@@ -1243,7 +1211,6 @@
       ],
       "evidence_refs": [
         "B1-linux-x86_64",
-        "B1-windows-x86_64",
         "B1-linux-arm64"
       ],
       "can_fail_evidence": [],
@@ -1284,8 +1251,7 @@
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
-        "linux-arm64",
-        "windows-x86_64"
+        "linux-arm64"
       ],
       "features": [
         "default",
@@ -1316,8 +1282,7 @@
           "matrix_filter": [
             "ubuntu-latest",
             "ubuntu-22.04",
-            "ubuntu-22.04-arm",
-            "windows-latest"
+            "ubuntu-22.04-arm"
           ],
           "gate": "required-except-arm64",
           "stage": "existing"
@@ -1333,7 +1298,6 @@
       ],
       "evidence_refs": [
         "B1-linux-x86_64",
-        "B1-windows-x86_64",
         "B1-linux-arm64"
       ],
       "can_fail_evidence": [],
@@ -1374,8 +1338,7 @@
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
-        "linux-arm64",
-        "windows-x86_64"
+        "linux-arm64"
       ],
       "features": [
         "default",
@@ -1406,8 +1369,7 @@
           "matrix_filter": [
             "ubuntu-latest",
             "ubuntu-22.04",
-            "ubuntu-22.04-arm",
-            "windows-latest"
+            "ubuntu-22.04-arm"
           ],
           "gate": "required-except-arm64",
           "stage": "existing"
@@ -1420,14 +1382,11 @@
       "v2_ids": [],
       "evidence_refs": [
         "B1-linux-x86_64",
-        "B1-windows-x86_64",
         "B1-linux-arm64",
         "PR251-ubuntu-latest-default",
         "PR251-ubuntu-latest-no-default",
         "PR251-ubuntu-22.04-default",
-        "PR251-ubuntu-22.04-arm-default",
-        "PR251-windows-latest-default",
-        "PR251-windows-latest-no-default"
+        "PR251-ubuntu-22.04-arm-default"
       ],
       "can_fail_evidence": [],
       "gap": {
@@ -1467,8 +1426,7 @@
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
-        "linux-arm64",
-        "windows-x86_64"
+        "linux-arm64"
       ],
       "features": [
         "default",
@@ -1505,8 +1463,7 @@
           "matrix_filter": [
             "ubuntu-latest",
             "ubuntu-22.04",
-            "ubuntu-22.04-arm",
-            "windows-latest"
+            "ubuntu-22.04-arm"
           ],
           "gate": "required-except-arm64",
           "stage": "existing"
@@ -1519,14 +1476,11 @@
       "v2_ids": [],
       "evidence_refs": [
         "B1-linux-x86_64",
-        "B1-windows-x86_64",
         "B1-linux-arm64",
         "PR251-ubuntu-latest-default",
         "PR251-ubuntu-latest-no-default",
         "PR251-ubuntu-22.04-default",
-        "PR251-ubuntu-22.04-arm-default",
-        "PR251-windows-latest-default",
-        "PR251-windows-latest-no-default"
+        "PR251-ubuntu-22.04-arm-default"
       ],
       "can_fail_evidence": [],
       "gap": {
@@ -1566,8 +1520,7 @@
       "automation": "automatable",
       "platforms": [
         "linux-x86_64",
-        "linux-arm64",
-        "windows-x86_64"
+        "linux-arm64"
       ],
       "features": [
         "default",
@@ -1594,7 +1547,6 @@
       "v2_ids": [],
       "evidence_refs": [
         "B1-linux-x86_64",
-        "B1-windows-x86_64",
         "B1-linux-arm64"
       ],
       "can_fail_evidence": [],
@@ -1753,8 +1705,7 @@
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
-        "linux-arm64",
-        "windows-x86_64"
+        "linux-arm64"
       ],
       "features": [
         "default",
@@ -1803,8 +1754,7 @@
           "matrix_filter": [
             "ubuntu-latest",
             "ubuntu-22.04",
-            "ubuntu-22.04-arm",
-            "windows-latest"
+            "ubuntu-22.04-arm"
           ],
           "gate": "required-except-arm64",
           "stage": "existing"
@@ -1817,7 +1767,6 @@
       "v2_ids": [],
       "evidence_refs": [
         "B1-linux-x86_64",
-        "B1-windows-x86_64",
         "B1-linux-arm64"
       ],
       "can_fail_evidence": [],
@@ -1895,8 +1844,7 @@
           "matrix_filter": [
             "ubuntu-latest",
             "ubuntu-22.04",
-            "ubuntu-22.04-arm",
-            "windows-latest"
+            "ubuntu-22.04-arm"
           ],
           "gate": "required-except-arm64",
           "stage": "existing"
@@ -1948,7 +1896,7 @@
       "coverage_status": "missing",
       "automation": "automatable",
       "platforms": [
-        "windows-x86_64"
+        "linux-x86_64"
       ],
       "features": [
         "default",
@@ -1976,7 +1924,7 @@
         "de": "Konkrete fehlende Variante im verknüpften Issue prüfen; keine Produktänderung in #151.",
         "en": "Review the missing variant in the linked issue; no production change in #151."
       },
-      "retired": false,
+      "retired": true,
       "replacement": null
     },
     {
@@ -2005,8 +1953,7 @@
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
-        "linux-arm64",
-        "windows-x86_64"
+        "linux-arm64"
       ],
       "features": [
         "default",
@@ -2043,8 +1990,7 @@
           "matrix_filter": [
             "ubuntu-latest",
             "ubuntu-22.04",
-            "ubuntu-22.04-arm",
-            "windows-latest"
+            "ubuntu-22.04-arm"
           ],
           "gate": "required-except-arm64",
           "stage": "existing"
@@ -2057,7 +2003,6 @@
       "v2_ids": [],
       "evidence_refs": [
         "B1-linux-x86_64",
-        "B1-windows-x86_64",
         "B1-linux-arm64"
       ],
       "can_fail_evidence": [],
@@ -2141,8 +2086,7 @@
           "matrix_filter": [
             "ubuntu-latest",
             "ubuntu-22.04",
-            "ubuntu-22.04-arm",
-            "windows-latest"
+            "ubuntu-22.04-arm"
           ],
           "gate": "required-except-arm64",
           "stage": "existing"
@@ -2194,7 +2138,7 @@
       "coverage_status": "missing",
       "automation": "automatable",
       "platforms": [
-        "windows-x86_64"
+        "linux-x86_64"
       ],
       "features": [
         "default",
@@ -2222,7 +2166,7 @@
         "de": "Konkrete fehlende Variante im verknüpften Issue prüfen; keine Produktänderung in #151.",
         "en": "Review the missing variant in the linked issue; no production change in #151."
       },
-      "retired": false,
+      "retired": true,
       "replacement": null
     },
     {
@@ -2251,8 +2195,7 @@
       "automation": "automatable",
       "platforms": [
         "linux-x86_64",
-        "linux-arm64",
-        "windows-x86_64"
+        "linux-arm64"
       ],
       "features": [
         "default",
@@ -2280,7 +2223,6 @@
       "v2_ids": [],
       "evidence_refs": [
         "B1-linux-x86_64",
-        "B1-windows-x86_64",
         "B1-linux-arm64"
       ],
       "can_fail_evidence": [],
@@ -2301,8 +2243,6 @@
       "category": "Filesystem",
       "component_paths": [
         "docs/en/security/FILE_IO_RACES.md",
-        "platform/pqkeep-platform/src/windows_fs.rs",
-        "platform/pqkeep-platform/src/windows_private_file.rs",
         "src/cli/unprotected_target.rs",
         "src/cli/temps.rs",
         "src/cli/unattended.rs",
@@ -2319,9 +2259,6 @@
         "src/fs_identity.rs",
         "src/fs_policy.rs",
         "src/fsutil.rs",
-        "platform/pqkeep-platform/src/windows_private_file_tests.rs",
-        "platform/pqkeep-platform/src/windows_path.rs",
-        "platform/pqkeep-platform/src/windows_fs_tests.rs",
         "src/files/output_entries.rs"
       ],
       "scenario": {
@@ -2341,8 +2278,7 @@
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
-        "linux-arm64",
-        "windows-x86_64"
+        "linux-arm64"
       ],
       "features": [
         "default",
@@ -2390,26 +2326,8 @@
           "stage": "existing"
         },
         {
-          "path": "src/files/race_tests.rs",
-          "symbol": "windows_open_temp_output_cannot_be_renamed",
-          "kind": "rust-unit",
-          "stage": "existing"
-        },
-        {
-          "path": "src/files/race_tests.rs",
-          "symbol": "windows_replaced_temp_dir_is_rejected",
-          "kind": "rust-unit",
-          "stage": "existing"
-        },
-        {
           "path": "src/files/output_412_tests.rs",
           "symbol": "secret_file_blocks_inheritance_and_data_opens_through_publication",
-          "kind": "rust-unit",
-          "stage": "existing"
-        },
-        {
-          "path": "platform/pqkeep-platform/src/windows_private_file_tests.rs",
-          "symbol": "private_creator_rejects_inheritance_and_concurrent_data_access",
           "kind": "rust-unit",
           "stage": "existing"
         },
@@ -2422,12 +2340,6 @@
         {
           "path": "src/files/race_412_optin_tests.rs",
           "symbol": "unprotected_directory_requires_explicit_opt_in",
-          "kind": "rust-unit",
-          "stage": "existing"
-        },
-        {
-          "path": "src/fs_policy_tests.rs",
-          "symbol": "only_the_private_acl_refusal_maps_to_readable_by_others",
           "kind": "rust-unit",
           "stage": "existing"
         },
@@ -2516,24 +2428,6 @@
           "stage": "existing"
         },
         {
-          "path": "platform/pqkeep-platform/src/windows_private_file_tests.rs",
-          "symbol": "private_creator_preserves_long_path_support",
-          "kind": "rust-unit",
-          "stage": "existing"
-        },
-        {
-          "path": "platform/pqkeep-platform/src/windows_private_file_tests.rs",
-          "symbol": "verbatim_path_keeps_unc_and_existing_verbatim_paths",
-          "kind": "rust-unit",
-          "stage": "existing"
-        },
-        {
-          "path": "platform/pqkeep-platform/src/windows_fs_tests.rs",
-          "symbol": "private_dir_supports_long_paths_without_inheritance",
-          "kind": "rust-unit",
-          "stage": "existing"
-        },
-        {
           "path": "src/files/output_412_tests.rs",
           "symbol": "original_name_child_stays_private_when_published",
           "kind": "rust-unit",
@@ -2552,12 +2446,6 @@
           "stage": "existing"
         },
         {
-          "path": "platform/pqkeep-platform/src/windows_private_file_tests.rs",
-          "symbol": "opt_in_covers_only_file_systems_without_acls",
-          "kind": "rust-unit",
-          "stage": "existing"
-        },
-        {
           "path": "src/crypto/factor_412_tests.rs",
           "symbol": "factor_with_open_permissions_is_readable_only_with_explicit_opt_in",
           "kind": "rust-unit",
@@ -2571,8 +2459,7 @@
           "matrix_filter": [
             "ubuntu-latest",
             "ubuntu-22.04",
-            "ubuntu-22.04-arm",
-            "windows-latest"
+            "ubuntu-22.04-arm"
           ],
           "gate": "required-except-arm64",
           "stage": "existing"
@@ -2702,8 +2589,7 @@
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
-        "linux-arm64",
-        "windows-x86_64"
+        "linux-arm64"
       ],
       "features": [
         "default",
@@ -2746,8 +2632,7 @@
           "matrix_filter": [
             "ubuntu-latest",
             "ubuntu-22.04",
-            "ubuntu-22.04-arm",
-            "windows-latest"
+            "ubuntu-22.04-arm"
           ],
           "gate": "required-except-arm64",
           "stage": "existing"
@@ -2761,7 +2646,6 @@
       "v2_ids": [],
       "evidence_refs": [
         "B1-linux-x86_64",
-        "B1-windows-x86_64",
         "B1-linux-arm64"
       ],
       "can_fail_evidence": [],
@@ -2802,8 +2686,7 @@
       "automation": "automatable",
       "platforms": [
         "linux-x86_64",
-        "linux-arm64",
-        "windows-x86_64"
+        "linux-arm64"
       ],
       "features": [
         "default",
@@ -2864,8 +2747,7 @@
           "matrix_filter": [
             "ubuntu-latest",
             "ubuntu-22.04",
-            "ubuntu-22.04-arm",
-            "windows-latest"
+            "ubuntu-22.04-arm"
           ],
           "gate": "required-except-arm64",
           "stage": "existing"
@@ -2879,7 +2761,6 @@
       "v2_ids": [],
       "evidence_refs": [
         "B1-linux-x86_64",
-        "B1-windows-x86_64",
         "B1-linux-arm64"
       ],
       "can_fail_evidence": [],
@@ -2920,8 +2801,7 @@
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
-        "linux-arm64",
-        "windows-x86_64"
+        "linux-arm64"
       ],
       "features": [
         "default",
@@ -2952,8 +2832,7 @@
           "matrix_filter": [
             "ubuntu-latest",
             "ubuntu-22.04",
-            "ubuntu-22.04-arm",
-            "windows-latest"
+            "ubuntu-22.04-arm"
           ],
           "gate": "required-except-arm64",
           "stage": "existing"
@@ -2967,7 +2846,6 @@
       "v2_ids": [],
       "evidence_refs": [
         "B1-linux-x86_64",
-        "B1-windows-x86_64",
         "B1-linux-arm64"
       ],
       "can_fail_evidence": [],
@@ -3033,8 +2911,7 @@
           "matrix_filter": [
             "ubuntu-latest",
             "ubuntu-22.04",
-            "ubuntu-22.04-arm",
-            "windows-latest"
+            "ubuntu-22.04-arm"
           ],
           "gate": "required-except-arm64",
           "stage": "existing"
@@ -3086,7 +2963,7 @@
       "coverage_status": "manual",
       "automation": "manual",
       "platforms": [
-        "windows-x86_64"
+        "linux-x86_64"
       ],
       "features": [
         "default",
@@ -3114,7 +2991,7 @@
         "de": "Konkrete fehlende Variante im verknüpften Issue prüfen; keine Produktänderung in #151.",
         "en": "Review the missing variant in the linked issue; no production change in #151."
       },
-      "retired": false,
+      "retired": true,
       "replacement": null
     },
     {
@@ -3143,8 +3020,7 @@
       "automation": "automatable",
       "platforms": [
         "linux-x86_64",
-        "linux-arm64",
-        "windows-x86_64"
+        "linux-arm64"
       ],
       "features": [
         "default",
@@ -3230,8 +3106,7 @@
           "matrix_filter": [
             "ubuntu-latest",
             "ubuntu-22.04",
-            "ubuntu-22.04-arm",
-            "windows-latest"
+            "ubuntu-22.04-arm"
           ],
           "gate": "required-except-arm64",
           "stage": "existing"
@@ -3316,8 +3191,7 @@
           "matrix_filter": [
             "ubuntu-latest",
             "ubuntu-22.04",
-            "ubuntu-22.04-arm",
-            "windows-latest"
+            "ubuntu-22.04-arm"
           ],
           "gate": "required-except-arm64",
           "stage": "existing"
@@ -3367,7 +3241,7 @@
       "coverage_status": "missing",
       "automation": "automatable",
       "platforms": [
-        "windows-x86_64"
+        "linux-x86_64"
       ],
       "features": [
         "default",
@@ -3395,7 +3269,7 @@
         "de": "Konkrete fehlende Variante im verknüpften Issue prüfen; keine Produktänderung in #151.",
         "en": "Review the missing variant in the linked issue; no production change in #151."
       },
-      "retired": false,
+      "retired": true,
       "replacement": null
     },
     {
@@ -3422,8 +3296,7 @@
       "automation": "automatable",
       "platforms": [
         "linux-x86_64",
-        "linux-arm64",
-        "windows-x86_64"
+        "linux-arm64"
       ],
       "features": [
         "default",
@@ -3477,8 +3350,7 @@
       "automation": "not-applicable",
       "platforms": [
         "linux-x86_64",
-        "linux-arm64",
-        "windows-x86_64"
+        "linux-arm64"
       ],
       "features": [
         "default",
@@ -3533,8 +3405,7 @@
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
-        "linux-arm64",
-        "windows-x86_64"
+        "linux-arm64"
       ],
       "features": [
         "default",
@@ -3565,8 +3436,7 @@
           "matrix_filter": [
             "ubuntu-latest",
             "ubuntu-22.04",
-            "ubuntu-22.04-arm",
-            "windows-latest"
+            "ubuntu-22.04-arm"
           ],
           "gate": "required-except-arm64",
           "stage": "existing"
@@ -3579,7 +3449,6 @@
       "v2_ids": [],
       "evidence_refs": [
         "B1-linux-x86_64",
-        "B1-windows-x86_64",
         "B1-linux-arm64"
       ],
       "can_fail_evidence": [],
@@ -3762,8 +3631,7 @@
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
-        "linux-arm64",
-        "windows-x86_64"
+        "linux-arm64"
       ],
       "features": [
         "default",
@@ -3824,8 +3692,7 @@
           "matrix_filter": [
             "ubuntu-latest",
             "ubuntu-22.04",
-            "ubuntu-22.04-arm",
-            "windows-latest"
+            "ubuntu-22.04-arm"
           ],
           "gate": "required-except-arm64",
           "stage": "existing"
@@ -3838,7 +3705,6 @@
       "v2_ids": [],
       "evidence_refs": [
         "B1-linux-x86_64",
-        "B1-windows-x86_64",
         "B1-linux-arm64"
       ],
       "can_fail_evidence": [],
@@ -3878,8 +3744,7 @@
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
-        "linux-arm64",
-        "windows-x86_64"
+        "linux-arm64"
       ],
       "features": [
         "api"
@@ -3927,8 +3792,7 @@
           "matrix_filter": [
             "ubuntu-latest",
             "ubuntu-22.04",
-            "ubuntu-22.04-arm",
-            "windows-latest"
+            "ubuntu-22.04-arm"
           ],
           "gate": "required-except-arm64",
           "stage": "existing"
@@ -3941,7 +3805,6 @@
       "v2_ids": [],
       "evidence_refs": [
         "B1-linux-x86_64",
-        "B1-windows-x86_64",
         "B1-linux-arm64"
       ],
       "can_fail_evidence": [],
@@ -3981,8 +3844,7 @@
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
-        "linux-arm64",
-        "windows-x86_64"
+        "linux-arm64"
       ],
       "features": [
         "api"
@@ -4030,8 +3892,7 @@
           "matrix_filter": [
             "ubuntu-latest",
             "ubuntu-22.04",
-            "ubuntu-22.04-arm",
-            "windows-latest"
+            "ubuntu-22.04-arm"
           ],
           "gate": "required-except-arm64",
           "stage": "existing"
@@ -4044,7 +3905,6 @@
       "v2_ids": [],
       "evidence_refs": [
         "B1-linux-x86_64",
-        "B1-windows-x86_64",
         "B1-linux-arm64"
       ],
       "can_fail_evidence": [],
@@ -4084,8 +3944,7 @@
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
-        "linux-arm64",
-        "windows-x86_64"
+        "linux-arm64"
       ],
       "features": [
         "default",
@@ -4254,8 +4113,7 @@
           "matrix_filter": [
             "ubuntu-latest",
             "ubuntu-22.04",
-            "ubuntu-22.04-arm",
-            "windows-latest"
+            "ubuntu-22.04-arm"
           ],
           "gate": "required-except-arm64",
           "stage": "existing"
@@ -4269,7 +4127,6 @@
       "v2_ids": [],
       "evidence_refs": [
         "B1-linux-x86_64",
-        "B1-windows-x86_64",
         "B1-linux-arm64"
       ],
       "can_fail_evidence": [],
@@ -4309,8 +4166,7 @@
       "automation": "automatable",
       "platforms": [
         "linux-x86_64",
-        "linux-arm64",
-        "windows-x86_64"
+        "linux-arm64"
       ],
       "features": [
         "no-default"
@@ -4332,8 +4188,7 @@
           "workflow": ".github/workflows/ci.yml",
           "job": "test",
           "matrix_filter": [
-            "ubuntu-latest",
-            "windows-latest"
+            "ubuntu-latest"
           ],
           "gate": "required-except-arm64",
           "stage": "existing"
@@ -4345,8 +4200,7 @@
       ],
       "v2_ids": [],
       "evidence_refs": [
-        "PR251-ubuntu-latest-no-default",
-        "PR251-windows-latest-no-default"
+        "PR251-ubuntu-latest-no-default"
       ],
       "can_fail_evidence": [],
       "gap": {
@@ -4384,8 +4238,7 @@
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
-        "linux-arm64",
-        "windows-x86_64"
+        "linux-arm64"
       ],
       "features": [
         "default",
@@ -4410,8 +4263,7 @@
           "matrix_filter": [
             "ubuntu-latest",
             "ubuntu-22.04",
-            "ubuntu-22.04-arm",
-            "windows-latest"
+            "ubuntu-22.04-arm"
           ],
           "gate": "required-except-arm64",
           "stage": "existing"
@@ -4424,14 +4276,11 @@
       "v2_ids": [],
       "evidence_refs": [
         "B1-linux-x86_64",
-        "B1-windows-x86_64",
         "B1-linux-arm64",
         "PR251-ubuntu-latest-default",
         "PR251-ubuntu-latest-no-default",
         "PR251-ubuntu-22.04-default",
-        "PR251-ubuntu-22.04-arm-default",
-        "PR251-windows-latest-default",
-        "PR251-windows-latest-no-default"
+        "PR251-ubuntu-22.04-arm-default"
       ],
       "can_fail_evidence": [],
       "gap": {
@@ -4531,7 +4380,7 @@
       "coverage_status": "not-applicable",
       "automation": "not-applicable",
       "platforms": [
-        "windows-arm64"
+        "linux-x86_64"
       ],
       "features": [
         "default",
@@ -4558,7 +4407,7 @@
         "de": "Konkrete fehlende Variante im verknüpften Issue prüfen; keine Produktänderung in #151.",
         "en": "Review the missing variant in the linked issue; no production change in #151."
       },
-      "retired": false,
+      "retired": true,
       "replacement": null
     },
     {
@@ -4584,8 +4433,7 @@
       "coverage_status": "partial",
       "automation": "automated",
       "platforms": [
-        "linux-x86_64",
-        "windows-x86_64"
+        "linux-x86_64"
       ],
       "features": [
         "default",
@@ -4614,8 +4462,7 @@
           "workflow": ".github/workflows/ci.yml",
           "job": "binary",
           "matrix_filter": [
-            "ubuntu-latest",
-            "windows-latest"
+            "ubuntu-latest"
           ],
           "gate": "required-except-arm64",
           "stage": "existing"
@@ -4665,8 +4512,7 @@
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
-        "linux-arm64",
-        "windows-x86_64"
+        "linux-arm64"
       ],
       "features": [
         "default",
@@ -4727,8 +4573,7 @@
           "matrix_filter": [
             "ubuntu-latest",
             "ubuntu-22.04",
-            "ubuntu-22.04-arm",
-            "windows-latest"
+            "ubuntu-22.04-arm"
           ],
           "gate": "required-except-arm64",
           "stage": "existing"
@@ -4743,9 +4588,7 @@
         "B152-ubuntu-latest-default",
         "B152-ubuntu-latest-no-default",
         "B152-ubuntu-22.04-default",
-        "B152-ubuntu-22.04-arm-default",
-        "B152-windows-latest-default",
-        "B152-windows-latest-no-default"
+        "B152-ubuntu-22.04-arm-default"
       ],
       "can_fail_evidence": [],
       "gap": {
@@ -4785,8 +4628,7 @@
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
-        "linux-arm64",
-        "windows-x86_64"
+        "linux-arm64"
       ],
       "features": [
         "default",
@@ -4865,8 +4707,7 @@
           "matrix_filter": [
             "ubuntu-latest",
             "ubuntu-22.04",
-            "ubuntu-22.04-arm",
-            "windows-latest"
+            "ubuntu-22.04-arm"
           ],
           "gate": "required-except-arm64",
           "stage": "existing"
@@ -4881,9 +4722,7 @@
         "B152-ubuntu-latest-default",
         "B152-ubuntu-latest-no-default",
         "B152-ubuntu-22.04-default",
-        "B152-ubuntu-22.04-arm-default",
-        "B152-windows-latest-default",
-        "B152-windows-latest-no-default"
+        "B152-ubuntu-22.04-arm-default"
       ],
       "can_fail_evidence": [],
       "gap": {
@@ -4922,8 +4761,7 @@
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
-        "linux-arm64",
-        "windows-x86_64"
+        "linux-arm64"
       ],
       "features": [
         "default",
@@ -4954,8 +4792,7 @@
           "matrix_filter": [
             "ubuntu-latest",
             "ubuntu-22.04",
-            "ubuntu-22.04-arm",
-            "windows-latest"
+            "ubuntu-22.04-arm"
           ],
           "gate": "required-except-arm64",
           "stage": "existing"
@@ -4970,9 +4807,7 @@
         "B152-ubuntu-latest-default",
         "B152-ubuntu-latest-no-default",
         "B152-ubuntu-22.04-default",
-        "B152-ubuntu-22.04-arm-default",
-        "B152-windows-latest-default",
-        "B152-windows-latest-no-default"
+        "B152-ubuntu-22.04-arm-default"
       ],
       "can_fail_evidence": [],
       "gap": {
@@ -5012,8 +4847,7 @@
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
-        "linux-arm64",
-        "windows-x86_64"
+        "linux-arm64"
       ],
       "features": [
         "default",
@@ -5056,8 +4890,7 @@
           "matrix_filter": [
             "ubuntu-latest",
             "ubuntu-22.04",
-            "ubuntu-22.04-arm",
-            "windows-latest"
+            "ubuntu-22.04-arm"
           ],
           "gate": "required-except-arm64",
           "stage": "existing"
@@ -5072,9 +4905,7 @@
         "B152-ubuntu-latest-default",
         "B152-ubuntu-latest-no-default",
         "B152-ubuntu-22.04-default",
-        "B152-ubuntu-22.04-arm-default",
-        "B152-windows-latest-default",
-        "B152-windows-latest-no-default"
+        "B152-ubuntu-22.04-arm-default"
       ],
       "can_fail_evidence": [],
       "gap": {
@@ -5113,8 +4944,7 @@
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
-        "linux-arm64",
-        "windows-x86_64"
+        "linux-arm64"
       ],
       "features": [
         "default",
@@ -5157,8 +4987,7 @@
           "matrix_filter": [
             "ubuntu-latest",
             "ubuntu-22.04",
-            "ubuntu-22.04-arm",
-            "windows-latest"
+            "ubuntu-22.04-arm"
           ],
           "gate": "required-except-arm64",
           "stage": "existing"
@@ -5173,9 +5002,7 @@
         "B152-ubuntu-latest-default",
         "B152-ubuntu-latest-no-default",
         "B152-ubuntu-22.04-default",
-        "B152-ubuntu-22.04-arm-default",
-        "B152-windows-latest-default",
-        "B152-windows-latest-no-default"
+        "B152-ubuntu-22.04-arm-default"
       ],
       "can_fail_evidence": [],
       "gap": {
@@ -5214,8 +5041,7 @@
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
-        "linux-arm64",
-        "windows-x86_64"
+        "linux-arm64"
       ],
       "features": [
         "default",
@@ -5258,8 +5084,7 @@
           "matrix_filter": [
             "ubuntu-latest",
             "ubuntu-22.04",
-            "ubuntu-22.04-arm",
-            "windows-latest"
+            "ubuntu-22.04-arm"
           ],
           "gate": "required-except-arm64",
           "stage": "existing"
@@ -5274,9 +5099,7 @@
         "B152-ubuntu-latest-default",
         "B152-ubuntu-latest-no-default",
         "B152-ubuntu-22.04-default",
-        "B152-ubuntu-22.04-arm-default",
-        "B152-windows-latest-default",
-        "B152-windows-latest-no-default"
+        "B152-ubuntu-22.04-arm-default"
       ],
       "can_fail_evidence": [],
       "gap": {
@@ -5393,7 +5216,7 @@
       "coverage_status": "partial",
       "automation": "automated",
       "platforms": [
-        "windows-x86_64"
+        "linux-x86_64"
       ],
       "features": [
         "default",
@@ -5403,47 +5226,14 @@
         "de": "Nur synthetische Testdaten; OS-/Featurebedingungen der referenzierten Tests beachten.",
         "en": "Synthetic test data only; observe OS/feature conditions of referenced tests."
       },
-      "test_refs": [
-        {
-          "path": "tests/windows_storage_locks.rs",
-          "symbol": "fs009_locked_key_replace_preserves_original_and_retry_succeeds",
-          "kind": "rust-integration",
-          "stage": "existing"
-        },
-        {
-          "path": "tests/windows_storage_locks.rs",
-          "symbol": "fs009_locked_archive_does_not_publish_plaintext_and_retry_succeeds",
-          "kind": "rust-integration",
-          "stage": "existing"
-        },
-        {
-          "path": "tests/windows_storage_locks.rs",
-          "symbol": "fs009_locked_factor_read_fails_then_reopens_without_replacement",
-          "kind": "rust-integration",
-          "stage": "existing"
-        }
-      ],
-      "ci_refs": [
-        {
-          "workflow": ".github/workflows/ci.yml",
-          "job": "test",
-          "matrix_filter": [
-            "windows-latest"
-          ],
-          "gate": "required-except-arm64",
-          "stage": "existing"
-        }
-      ],
+      "test_refs": [],
+      "ci_refs": [],
       "priority": "P2",
       "issues": [
         152
       ],
       "v2_ids": [],
-      "evidence_refs": [
-        "B152-windows-latest-default",
-        "B152-windows-latest-no-default",
-        "B152-windows-initial-sharing-failed"
-      ],
+      "evidence_refs": [],
       "can_fail_evidence": [],
       "gap": {
         "de": "Kann-scheitern-Beleg fehlt (#405).",
@@ -5453,7 +5243,7 @@
         "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
         "en": "Add a negative control or mutation with run evidence (#405)."
       },
-      "retired": false,
+      "retired": true,
       "replacement": null
     },
     {
@@ -5483,8 +5273,7 @@
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
-        "linux-arm64",
-        "windows-x86_64"
+        "linux-arm64"
       ],
       "features": [
         "default",
@@ -5533,8 +5322,7 @@
           "matrix_filter": [
             "ubuntu-latest",
             "ubuntu-22.04",
-            "ubuntu-22.04-arm",
-            "windows-latest"
+            "ubuntu-22.04-arm"
           ],
           "gate": "required-except-arm64",
           "stage": "existing"
@@ -5549,9 +5337,7 @@
         "B152-ubuntu-latest-default",
         "B152-ubuntu-latest-no-default",
         "B152-ubuntu-22.04-default",
-        "B152-ubuntu-22.04-arm-default",
-        "B152-windows-latest-default",
-        "B152-windows-latest-no-default"
+        "B152-ubuntu-22.04-arm-default"
       ],
       "can_fail_evidence": [],
       "gap": {
@@ -5592,8 +5378,7 @@
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
-        "linux-arm64",
-        "windows-x86_64"
+        "linux-arm64"
       ],
       "features": [
         "default",
@@ -5636,8 +5421,7 @@
           "matrix_filter": [
             "ubuntu-latest",
             "ubuntu-22.04",
-            "ubuntu-22.04-arm",
-            "windows-latest"
+            "ubuntu-22.04-arm"
           ],
           "gate": "required-except-arm64",
           "stage": "existing"
@@ -5652,9 +5436,7 @@
         "B152-ubuntu-latest-default",
         "B152-ubuntu-latest-no-default",
         "B152-ubuntu-22.04-default",
-        "B152-ubuntu-22.04-arm-default",
-        "B152-windows-latest-default",
-        "B152-windows-latest-no-default"
+        "B152-ubuntu-22.04-arm-default"
       ],
       "can_fail_evidence": [],
       "gap": {
@@ -5695,8 +5477,7 @@
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
-        "linux-arm64",
-        "windows-x86_64"
+        "linux-arm64"
       ],
       "features": [
         "default",
@@ -5751,8 +5532,7 @@
           "matrix_filter": [
             "ubuntu-latest",
             "ubuntu-22.04",
-            "ubuntu-22.04-arm",
-            "windows-latest"
+            "ubuntu-22.04-arm"
           ],
           "gate": "required-except-arm64",
           "stage": "existing"
@@ -5767,9 +5547,7 @@
         "B152-ubuntu-latest-default",
         "B152-ubuntu-latest-no-default",
         "B152-ubuntu-22.04-default",
-        "B152-ubuntu-22.04-arm-default",
-        "B152-windows-latest-default",
-        "B152-windows-latest-no-default"
+        "B152-ubuntu-22.04-arm-default"
       ],
       "can_fail_evidence": [],
       "gap": {
@@ -5810,8 +5588,7 @@
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
-        "linux-arm64",
-        "windows-x86_64"
+        "linux-arm64"
       ],
       "features": [
         "default",
@@ -5836,8 +5613,7 @@
           "matrix_filter": [
             "ubuntu-latest",
             "ubuntu-22.04",
-            "ubuntu-22.04-arm",
-            "windows-latest"
+            "ubuntu-22.04-arm"
           ],
           "gate": "required-except-arm64",
           "stage": "existing"
@@ -5852,9 +5628,7 @@
         "B152-ubuntu-latest-default",
         "B152-ubuntu-latest-no-default",
         "B152-ubuntu-22.04-default",
-        "B152-ubuntu-22.04-arm-default",
-        "B152-windows-latest-default",
-        "B152-windows-latest-no-default"
+        "B152-ubuntu-22.04-arm-default"
       ],
       "can_fail_evidence": [],
       "gap": {
@@ -5895,8 +5669,7 @@
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
-        "linux-arm64",
-        "windows-x86_64"
+        "linux-arm64"
       ],
       "features": [
         "default",
@@ -5975,8 +5748,7 @@
           "matrix_filter": [
             "ubuntu-latest",
             "ubuntu-22.04",
-            "ubuntu-22.04-arm",
-            "windows-latest"
+            "ubuntu-22.04-arm"
           ],
           "gate": "required-except-arm64",
           "stage": "existing"
@@ -6028,8 +5800,7 @@
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
-        "linux-arm64",
-        "windows-x86_64"
+        "linux-arm64"
       ],
       "features": [
         "default",
@@ -6078,8 +5849,7 @@
           "matrix_filter": [
             "ubuntu-latest",
             "ubuntu-22.04",
-            "ubuntu-22.04-arm",
-            "windows-latest"
+            "ubuntu-22.04-arm"
           ],
           "gate": "required-except-arm64",
           "stage": "existing"
@@ -6132,8 +5902,7 @@
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
-        "linux-arm64",
-        "windows-x86_64"
+        "linux-arm64"
       ],
       "features": [
         "default",
@@ -6182,8 +5951,7 @@
           "matrix_filter": [
             "ubuntu-latest",
             "ubuntu-22.04",
-            "ubuntu-22.04-arm",
-            "windows-latest"
+            "ubuntu-22.04-arm"
           ],
           "gate": "required-except-arm64",
           "stage": "existing"
@@ -6235,8 +6003,7 @@
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
-        "linux-arm64",
-        "windows-x86_64"
+        "linux-arm64"
       ],
       "features": [
         "default",
@@ -6285,8 +6052,7 @@
           "matrix_filter": [
             "ubuntu-latest",
             "ubuntu-22.04",
-            "ubuntu-22.04-arm",
-            "windows-latest"
+            "ubuntu-22.04-arm"
           ],
           "gate": "required-except-arm64",
           "stage": "existing"
@@ -6340,8 +6106,7 @@
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
-        "linux-arm64",
-        "windows-x86_64"
+        "linux-arm64"
       ],
       "features": [
         "default",
@@ -6414,8 +6179,7 @@
           "matrix_filter": [
             "ubuntu-latest",
             "ubuntu-22.04",
-            "ubuntu-22.04-arm",
-            "windows-latest"
+            "ubuntu-22.04-arm"
           ],
           "gate": "required-except-arm64",
           "stage": "existing"
@@ -6469,8 +6233,7 @@
       "automation": "automated",
       "platforms": [
         "linux-x86_64",
-        "linux-arm64",
-        "windows-x86_64"
+        "linux-arm64"
       ],
       "features": [
         "default",
@@ -6519,8 +6282,7 @@
           "matrix_filter": [
             "ubuntu-latest",
             "ubuntu-22.04",
-            "ubuntu-22.04-arm",
-            "windows-latest"
+            "ubuntu-22.04-arm"
           ],
           "gate": "required-except-arm64",
           "stage": "existing"
@@ -6654,9 +6416,7 @@
         "src/fs_identity.rs",
         "src/error.rs",
         "src/files/leftover.rs",
-        "src/cli/temps.rs",
-        "platform/pqkeep-platform/src/windows_acl_read.rs",
-        "platform/pqkeep-platform/src/acl_bytes.rs"
+        "src/cli/temps.rs"
       ],
       "scenario": {
         "de": "Schlüssel-/Faktordatei in einem fremd beschreibbaren Ordner anlegen oder ersetzen; beim Entschlüsseln eines Ordners einen fremden Ordner mit Inhalt unter den Temporärnamen schieben.",
@@ -6674,8 +6434,7 @@
       "coverage_status": "partial",
       "automation": "automated",
       "platforms": [
-        "linux-x86_64",
-        "windows-x86_64"
+        "linux-x86_64"
       ],
       "features": [
         "default"
@@ -6888,36 +6647,6 @@
           "path": "src/files/leftover_465_tests.rs",
           "symbol": "root_owned_file_is_not_own",
           "stage": "existing"
-        },
-        {
-          "kind": "rust-unit",
-          "path": "src/files/leftover_465_tests.rs",
-          "symbol": "foreign_owned_file_is_not_removed",
-          "stage": "existing"
-        },
-        {
-          "kind": "rust-unit",
-          "path": "src/files/leftover_465_tests.rs",
-          "symbol": "system_owned_file_is_not_own",
-          "stage": "existing"
-        },
-        {
-          "kind": "rust-unit",
-          "path": "src/files/leftover_465_tests.rs",
-          "symbol": "file_owned_by_the_token_user_is_own",
-          "stage": "existing"
-        },
-        {
-          "kind": "rust-unit",
-          "path": "src/cli/temps_tests.rs",
-          "symbol": "foreign_owned_leftovers_are_not_offered",
-          "stage": "existing"
-        },
-        {
-          "kind": "rust-unit",
-          "path": "platform/pqkeep-platform/src/acl_bytes_tests.rs",
-          "symbol": "owner_is_read_without_the_dacl",
-          "stage": "existing"
         }
       ],
       "ci_refs": [
@@ -6996,9 +6725,6 @@
       "kind": "claim",
       "category": "File I/O",
       "component_paths": [
-        "platform/pqkeep-platform/src/acl_policy.rs",
-        "platform/pqkeep-platform/src/acl_bytes.rs",
-        "platform/pqkeep-platform/src/windows_acl_read.rs",
         "src/crypto/factor.rs",
         "src/cli/unattended.rs",
         "src/envelope/io.rs",
@@ -7021,8 +6747,7 @@
       "coverage_status": "partial",
       "automation": "automated",
       "platforms": [
-        "linux-x86_64",
-        "windows-x86_64"
+        "linux-x86_64"
       ],
       "features": [
         "default"
@@ -7069,75 +6794,9 @@
           "stage": "existing"
         },
         {
-          "kind": "rust-unit",
-          "path": "src/cli/unattended_tests.rs",
-          "symbol": "acl_open_to_others_is_rejected",
-          "stage": "existing"
-        },
-        {
           "kind": "rust-integration",
           "path": "tests/api_token.rs",
           "symbol": "foreign_writable_token_file_is_refused",
-          "stage": "existing"
-        },
-        {
-          "kind": "rust-unit",
-          "path": "platform/pqkeep-platform/src/windows_acl_read_tests.rs",
-          "symbol": "private_file_and_inherited_profile_acl_are_private",
-          "stage": "existing"
-        },
-        {
-          "kind": "rust-unit",
-          "path": "platform/pqkeep-platform/src/windows_acl_read_tests.rs",
-          "symbol": "grants_to_other_groups_are_reported",
-          "stage": "existing"
-        },
-        {
-          "kind": "rust-unit",
-          "path": "platform/pqkeep-platform/src/windows_acl_read_tests.rs",
-          "symbol": "foreign_owner_is_reported_and_trusted_owners_are_not",
-          "stage": "existing"
-        },
-        {
-          "kind": "rust-unit",
-          "path": "platform/pqkeep-platform/src/windows_acl_read_tests.rs",
-          "symbol": "removed_grant_leaves_the_file_private",
-          "stage": "existing"
-        },
-        {
-          "kind": "rust-unit",
-          "path": "platform/pqkeep-platform/src/acl_policy_tests.rs",
-          "symbol": "single_rights_map_to_read_or_write",
-          "stage": "existing"
-        },
-        {
-          "kind": "rust-unit",
-          "path": "platform/pqkeep-platform/src/acl_policy_tests.rs",
-          "symbol": "unknown_entries_fail_closed_even_when_trusted_or_inherit_only",
-          "stage": "existing"
-        },
-        {
-          "kind": "rust-unit",
-          "path": "platform/pqkeep-platform/src/acl_policy_tests.rs",
-          "symbol": "null_dacl_grants_everything",
-          "stage": "existing"
-        },
-        {
-          "kind": "rust-unit",
-          "path": "platform/pqkeep-platform/src/acl_bytes_tests.rs",
-          "symbol": "corrupt_descriptors_are_rejected",
-          "stage": "existing"
-        },
-        {
-          "kind": "rust-unit",
-          "path": "platform/pqkeep-platform/src/acl_bytes_tests.rs",
-          "symbol": "corrupt_aces_are_rejected",
-          "stage": "existing"
-        },
-        {
-          "kind": "rust-unit",
-          "path": "platform/pqkeep-platform/src/acl_bytes_tests.rs",
-          "symbol": "inherited_profile_acl_is_private",
           "stage": "existing"
         }
       ],
@@ -7146,8 +6805,7 @@
           "workflow": ".github/workflows/ci.yml",
           "job": "test",
           "matrix_filter": [
-            "ubuntu-latest",
-            "windows-latest"
+            "ubuntu-latest"
           ],
           "gate": "required-except-arm64",
           "stage": "existing"
@@ -7212,8 +6870,6 @@
       "kind": "claim",
       "category": "Memory",
       "component_paths": [
-        "platform/pqkeep-platform/src/windows_process_guard.rs",
-        "platform/pqkeep-platform/src/acl_bytes.rs",
         "src/hardening/mod.rs"
       ],
       "scenario": {
@@ -7232,8 +6888,7 @@
       "coverage_status": "partial",
       "automation": "automated",
       "platforms": [
-        "linux-x86_64",
-        "windows-x86_64"
+        "linux-x86_64"
       ],
       "features": [
         "default"
@@ -7257,26 +6912,8 @@
         },
         {
           "kind": "rust-integration",
-          "path": "platform/pqkeep-platform/tests/process_guard_tests.rs",
-          "symbol": "restriction_applies_verifies_and_is_idempotent",
-          "stage": "existing"
-        },
-        {
-          "kind": "rust-integration",
           "path": "tests/hardening_process.rs",
           "symbol": "harden_process_applies_and_is_idempotent",
-          "stage": "existing"
-        },
-        {
-          "kind": "rust-unit",
-          "path": "platform/pqkeep-platform/src/acl_bytes_tests.rs",
-          "symbol": "limited_dacl_grants_nobody_more_than_allowed",
-          "stage": "existing"
-        },
-        {
-          "kind": "rust-unit",
-          "path": "platform/pqkeep-platform/src/acl_bytes_tests.rs",
-          "symbol": "limited_needs_a_present_dacl_but_not_the_protected_flag",
           "stage": "existing"
         }
       ],
@@ -7285,8 +6922,7 @@
           "workflow": ".github/workflows/ci.yml",
           "job": "test",
           "matrix_filter": [
-            "ubuntu-latest",
-            "windows-latest"
+            "ubuntu-latest"
           ],
           "gate": "required-except-arm64",
           "stage": "existing"

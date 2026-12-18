@@ -50,12 +50,6 @@ fn stop(mut child: Child) {
     let _ = child.wait();
 }
 
-#[cfg(windows)]
-fn exposed(pid: u32) -> Vec<&'static str> {
-    pqkeep_platform::process_probe::granted(pid).expect("probe measurement")
-}
-
-#[cfg(target_os = "linux")]
 fn exposed(pid: u32) -> Vec<&'static str> {
     // DE: `/proc/<pid>/mem` verlangt dieselbe Prüfung wie ptrace (PTRACE_MODE_ATTACH).
     // EN: `/proc/<pid>/mem` requires the same check as ptrace (PTRACE_MODE_ATTACH).
@@ -70,14 +64,7 @@ fn exposed(pid: u32) -> Vec<&'static str> {
 
 #[test]
 fn unhardened_process_is_exposed_positive_control() {
-    #[cfg(windows)]
-    let child = Command::new("ping")
-        .args(["-n", "30", "127.0.0.1"])
-        .stdout(Stdio::null())
-        .spawn();
-    #[cfg(target_os = "linux")]
-    let child = Command::new("sleep").arg("30").spawn();
-    let child = child.unwrap();
+    let child = Command::new("sleep").arg("30").spawn().unwrap();
     std::thread::sleep(Duration::from_millis(500));
     let found = exposed(child.id());
     stop(child);

@@ -84,14 +84,6 @@ pub(crate) fn open_new(path: &Path) -> std::io::Result<OutputFile> {
     //     DELETE-Recht für das eigene Umbenennen per Handle (#338).
     // EN: Windows: without delete sharing → others cannot rename or replace the file; DELETE
     //     access for our own rename via the handle (#338).
-    #[cfg(windows)]
-    {
-        use crate::fs_identity::windows::{DELETE, GENERIC_WRITE, SHARE_NO_DELETE};
-        use std::os::windows::fs::OpenOptionsExt;
-        options
-            .access_mode(GENERIC_WRITE | DELETE)
-            .share_mode(SHARE_NO_DELETE);
-    }
     let file = options.open(path)?;
     #[cfg(test)]
     let file = OutputFile::new(file, path);
@@ -100,18 +92,6 @@ pub(crate) fn open_new(path: &Path) -> std::io::Result<OutputFile> {
 
 /// DE/EN: Geheime Windows-Ausgabe mit eigener ACL / secret Windows output with its own ACL (#412).
 pub(crate) fn open_new_secret(path: &Path) -> Result<OutputFile> {
-    #[cfg(windows)]
-    {
-        #[cfg(test)]
-        checkpoint(path, Point::BeforeOpen)?;
-        let file =
-            pqkeep_platform::create_private_file(path, crate::fs_policy::unprotected_allowed())
-                .map_err(crate::fs_policy::map_private_file_error)?;
-        #[cfg(test)]
-        let file = OutputFile::new(file, path);
-        Ok(file)
-    }
-    #[cfg(not(windows))]
     open_new(path).map_err(Error::from)
 }
 /// DE: Linux: namenlose Datei (`O_TMPFILE`) im Ordner von `pseudo` – nach Kill oder Absturz bleibt

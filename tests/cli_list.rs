@@ -265,21 +265,3 @@ fn closed_stdout_is_an_io_failure_after_a_valid_listing() {
         assert!(!err.contains("panicked") && !err.contains("innen.txt"));
     }
 }
-
-#[cfg(windows)]
-#[test]
-fn native_windows_exclusive_source_lock_returns_only_an_error() {
-    use std::os::windows::fs::OpenOptionsExt;
-    let f = Fixture::new(false);
-    let held = std::fs::OpenOptions::new()
-        .read(true)
-        .share_mode(0)
-        .open(f.root.path().join("input.pqkf"))
-        .unwrap();
-    let (code, out, err) = f.run(true, "en");
-    assert_eq!(code, 1);
-    assert!(object(&out).get("entries").is_none());
-    assert!(!err.contains("innen.txt"));
-    drop(held);
-    assert_eq!(f.run(true, "en").0, 0);
-}

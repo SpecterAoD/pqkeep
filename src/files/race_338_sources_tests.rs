@@ -27,12 +27,6 @@ fn link(target: &Path, at: &Path) {
     std::os::unix::fs::symlink(target, at).unwrap();
 }
 
-#[cfg(windows)]
-fn link(target: &Path, at: &Path) {
-    // DE: Braucht Entwicklermodus oder das Symlink-Recht. EN: Needs developer mode or the privilege.
-    std::os::windows::fs::symlink_file(target, at).unwrap();
-}
-
 /// DE: Konkurrierender Prozess: ersetzt `a` durch eine längere Datei. EN: Replaces `a` with a longer file.
 fn replace_with_longer(path: &Path) {
     let dir = path.parent().unwrap();

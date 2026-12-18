@@ -111,25 +111,10 @@ pub(super) fn password(
     #[cfg(target_os = "linux")]
     let mode =
         super::terminal_mode::Mode::new().map_err(|e| Failure::from_error(&e.into(), lang))?;
-    #[cfg(windows)]
-    let stdin = std::io::stdin();
-    #[cfg(windows)]
-    let mode = {
-        use std::os::windows::io::AsHandle;
-        pqkeep_platform::ConsoleInputMode::new(stdin.as_handle())
-            .map_err(|e| Failure::from_error(&e.into(), lang))?
-    };
     let result = read_password(&term, &mut session, t, lang, prompt);
     #[cfg(target_os = "linux")]
     mode.restore(result.is_err())
         .map_err(|e| Failure::from_error(&e.into(), lang))?;
-    #[cfg(windows)]
-    (if result.is_err() {
-        mode.restore_after_error()
-    } else {
-        mode.restore()
-    })
-    .map_err(|e| Failure::from_error(&e.into(), lang))?;
     result
 }
 

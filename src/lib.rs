@@ -8,13 +8,14 @@
 
 #![forbid(unsafe_code)]
 
-// DE: Nur Linux und Windows sind unterstützt (SPEC 8a Regel 1, #404); anderswo fehlen u. a. die
-//     Schutzmaßnahmen gegen Datei-Races (#338) – lieber gar nicht bauen.
-// EN: Only Linux and Windows are supported (SPEC 8a rule 1, #404); elsewhere the file race
-//     protections (#338) and more are missing – better not build at all.
-#[cfg(not(any(target_os = "linux", windows)))]
+// DE: Nur Linux ist unterstützt (SPEC 8a Regel 1, ADR Linux-Server first); Windows ist bis nach 1.0
+//     eingefroren und archiviert, anderswo fehlen u. a. Sandbox und Schutz gegen Datei-Races – lieber gar
+//     nicht bauen.
+// EN: Only Linux is supported (SPEC 8a rule 1, ADR Linux server first); Windows is frozen until after
+//     1.0 and archived, elsewhere the sandbox and file race protections are missing – better not build.
+#[cfg(not(target_os = "linux"))]
 compile_error!(
-    "pqkeep: unsupported target OS (supported: Linux, Windows; SPEC section 8a rule 1, #404)"
+    "pqkeep: unsupported target OS (supported: Linux; Windows is frozen, see ADR_LINUX_SERVER_FIRST.md)"
 );
 
 #[cfg(feature = "api")]
@@ -39,7 +40,7 @@ pub use error::{Error, Result};
 //     `System` weiter. Wer das Feature abschaltet, muss `SecretAlloc` selbst setzen, sonst `Error::AllocatorMissing`.
 // EN: The locked heap region for AEAD (#386) needs this global allocator; outside a region it forwards to `System`.
 //     Whoever disables the feature must install `SecretAlloc` themselves, otherwise `Error::AllocatorMissing`.
-#[cfg(all(feature = "secret-alloc", any(target_os = "linux", windows)))]
+#[cfg(all(feature = "secret-alloc", target_os = "linux"))]
 #[global_allocator]
 static ALLOCATOR: pqkeep_platform::secret_heap::SecretAlloc =
     pqkeep_platform::secret_heap::SecretAlloc;
@@ -82,6 +83,3 @@ mod rekey_crash_tests;
 
 #[cfg(test)]
 mod locked_owner_test_support;
-#[cfg(all(test, windows))]
-#[path = "read_acl_129_tests.rs"]
-mod read_acl_129_tests;

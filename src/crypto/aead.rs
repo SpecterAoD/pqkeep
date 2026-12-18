@@ -14,9 +14,9 @@
 //! EN: Other targets have no entry point; there the computation runs directly (state before #386).
 
 use aes_gcm::aead::{AeadInOut, Nonce, consts};
-#[cfg(any(target_os = "linux", windows))]
+#[cfg(target_os = "linux")]
 use pqkeep_platform::hardened::{self, HardenedError, Kind};
-#[cfg(any(target_os = "linux", windows))]
+#[cfg(target_os = "linux")]
 use pqkeep_platform::secret_heap::{Plain, SecretHeapError};
 
 use super::secret_state::SecretState;
@@ -67,7 +67,7 @@ pub(crate) fn cipher(key: &[u8]) -> Result<SecretState<Aes256Gcm>> {
 
 /// DE: Führt `f` gehärtet aus; ohne Allokator [`Error::AllocatorMissing`], sonst [`Error::MemoryLock`] (nie ungeschützt).
 /// EN: Runs `f` hardened; without allocator [`Error::AllocatorMissing`], else [`Error::MemoryLock`] (never unprotected).
-#[cfg(any(target_os = "linux", windows))]
+#[cfg(target_os = "linux")]
 pub(crate) fn hardened_aead<R: Plain>(f: impl FnOnce() -> R) -> Result<R> {
     hardened::run(Kind::Aead, f).map_err(|e| match e {
         HardenedError::Heap(SecretHeapError::NotInstalled) => Error::AllocatorMissing,
@@ -76,7 +76,7 @@ pub(crate) fn hardened_aead<R: Plain>(f: impl FnOnce() -> R) -> Result<R> {
 }
 
 /// DE: Ohne Eintrittspunkt (andere Zielsysteme): direkt ausführen. EN: Without entry point (other targets): run directly.
-#[cfg(not(any(target_os = "linux", windows)))]
+#[cfg(not(target_os = "linux"))]
 #[allow(clippy::unnecessary_wraps)]
 pub(crate) fn hardened_aead<R: Copy + 'static>(f: impl FnOnce() -> R) -> Result<R> {
     Ok(f())
@@ -184,7 +184,7 @@ pub fn open(key: &[u8], nonce: &[u8], ciphertext: &[u8], aad: &[u8]) -> Result<S
     Ok(plaintext)
 }
 
-#[cfg(all(test, not(feature = "secret-alloc"), any(target_os = "linux", windows)))]
+#[cfg(all(test, not(feature = "secret-alloc"), target_os = "linux"))]
 #[path = "aead_allocator_tests.rs"]
 mod allocator_tests;
 #[cfg(test)]

@@ -113,13 +113,11 @@ fn rec005_short_interrupted_and_zero_writes() {
     }
 }
 
-#[cfg(any(target_os = "linux", windows))]
+#[cfg(target_os = "linux")]
 #[test]
 fn rec005_os_errors_and_messages_expose_no_secrets() {
     #[cfg(target_os = "linux")]
     let codes = [libc::ENOSPC, libc::EACCES];
-    #[cfg(windows)]
-    let codes = [112, 5]; // DE/EN: ERROR_DISK_FULL, ERROR_ACCESS_DENIED.
     let keys = Keys::new(false);
     for code in codes {
         let dir = tempfile::tempdir().unwrap();

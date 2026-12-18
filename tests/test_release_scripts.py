@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Tests für release_package.py und release_smoke.py / tests for the release scripts.
 
-DE: Prüft Archivnamen, Inhalt und Reproduzierbarkeit (zweimal packen = bitgleich) für tar.gz und
-    zip sowie die Trockenlauf-Ausgabe des Rauchtests. Aufruf: python3 tests/test_release_scripts.py
-EN: Checks archive names, content and reproducibility (packing twice = bit-identical) for tar.gz
-    and zip, and the smoke test dry run. Usage: python3 tests/test_release_scripts.py
+DE: Prüft Archivnamen, Inhalt und Reproduzierbarkeit (zweimal packen = bitgleich) für tar.gz
+    (Windows-Ziele werden abgelehnt) sowie die Trockenlauf-Ausgabe des Rauchtests. Aufruf: python3 tests/test_release_scripts.py
+EN: Checks archive names, content and reproducibility (packing twice = bit-identical) (tar.gz only,
+    Windows targets are refused), and the smoke test dry run. Usage: python3 tests/test_release_scripts.py
 """
 
 import script_path  # noqa: F401  (DE: scripts/ importierbar. EN: makes scripts/ importable.)
@@ -13,7 +13,6 @@ import os
 import sys
 import tarfile
 import tempfile
-import zipfile
 
 import release_package as rp  # noqa: E402
 import release_smoke as rs  # noqa: E402
@@ -33,15 +32,20 @@ def pack(binary: str, target: str, out: str) -> str:
 def test_names() -> None:
     assert rp.archive_name("0.1.0", "x86_64-unknown-linux-gnu") == "pqkeep-0.1.0-x86_64-unknown-linux-gnu.tar.gz"
     assert rp.archive_name("0.1.0", "aarch64-unknown-linux-gnu") == "pqkeep-0.1.0-aarch64-unknown-linux-gnu.tar.gz"
-    assert rp.archive_name("0.1.0", "x86_64-pc-windows-msvc") == "pqkeep-0.1.0-x86_64-pc-windows-msvc.zip"
+    for foreign in ("x86_64-pc-windows-msvc", "x86_64-apple-darwin"):
+        try:
+            rp.archive_name("0.1.0", foreign)
+            raise AssertionError(f"Fremdziel akzeptiert / foreign target accepted: {foreign}")
+        except ValueError:
+            pass
+        assert rp.main(["pqkeep", "0.1.0", foreign, "out", "--dry-run"]) == 2
 
 
 def test_reproducible_and_content() -> None:
     os.environ["SOURCE_DATE_EPOCH"] = "1700000000"
     with tempfile.TemporaryDirectory() as tmp:
         for target, exe in [("x86_64-unknown-linux-gnu", "pqkeep"),
-                            ("aarch64-unknown-linux-gnu", "pqkeep"),
-                            ("x86_64-pc-windows-msvc", "pqkeep.exe")]:
+                            ("aarch64-unknown-linux-gnu", "pqkeep")]:
             binary = os.path.join(tmp, exe)
             with open(binary, "wb") as f:
                 f.write(b"\x7fELF fake binary")
@@ -49,13 +53,10 @@ def test_reproducible_and_content() -> None:
             b = pack(binary, target, os.path.join(tmp, "b"))
             assert digest(a) == digest(b), f"nicht reproduzierbar / not reproducible: {target}"
             prefix = f"pqkeep-1.2.3-beta.1-{target}/"
-            if a.endswith(".zip"):
-                names = zipfile.ZipFile(a).namelist()
-            else:
-                with tarfile.open(a) as t:
-                    names = t.getnames()
-                    assert all(m.uid == 0 and m.mtime == 1700000000 for m in t.getmembers())
-                    assert t.extractfile(prefix + exe).read() == open(binary, "rb").read()
+            with tarfile.open(a) as t:
+                names = t.getnames()
+                assert all(m.uid == 0 and m.mtime == 1700000000 for m in t.getmembers())
+                assert t.extractfile(prefix + exe).read() == open(binary, "rb").read()
             expected = [exe, "LICENSE", "NOTICE", "README.md", "LICENSES-wordlists.md"]
             assert sorted(names) == sorted(prefix + n for n in expected), names
 

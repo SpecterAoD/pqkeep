@@ -43,10 +43,7 @@ def tree(root: Path) -> Path:
         directory.mkdir(parents=True)
         sbom = rb.complete(json.loads(json.dumps(SBOM)), VERSION, target, COMMIT)
         (directory / f"{BASE}{target}.cdx.json").write_text(json.dumps(sbom))
-        arch = rm.TARGETS.get(target)
-        if arch is None:
-            (directory / f"{BASE}{target}.zip").write_bytes(b"PK zip")
-            continue
+        arch = rm.TARGETS[target]
         data, digest = archive(target)
         (directory / f"{BASE}{target}.tar.gz").write_bytes(data)
         (directory / f"{BASE}{arch}.deb").write_bytes(b"!<arch> " + arch.encode())
@@ -83,18 +80,17 @@ class ManifestTest(unittest.TestCase):
         self.root = Path(self.tmp.name)
         self.addCleanup(self.tmp.cleanup)
 
-    def test_manifest_lists_five_artifacts(self):
+    def test_manifest_lists_four_artifacts(self):
         artifacts = rm.names("0.1.0-beta.2", ("archive", "deb"))
         self.assertEqual(artifacts, {
             "pqkeep-0.1.0-beta.2-x86_64-unknown-linux-gnu.tar.gz", "pqkeep-0.1.0-beta.2-amd64.deb",
-            "pqkeep-0.1.0-beta.2-aarch64-unknown-linux-gnu.tar.gz", "pqkeep-0.1.0-beta.2-arm64.deb",
-            "pqkeep-0.1.0-beta.2-x86_64-pc-windows-msvc.zip"})
-        self.assertEqual(len(rm.names("0.1.0-beta.2", ("sbom", "deb-sbom"))), 5)
+            "pqkeep-0.1.0-beta.2-aarch64-unknown-linux-gnu.tar.gz", "pqkeep-0.1.0-beta.2-arm64.deb"})
+        self.assertEqual(len(rm.names("0.1.0-beta.2", ("sbom", "deb-sbom"))), 4)
 
     def test_collect_copies_complete_set(self):
         dist = self.root / "dist"
         rm.collect(tree(self.root), dist, VERSION, COMMIT)
-        self.assertEqual(len(list(dist.iterdir())), 10)
+        self.assertEqual(len(list(dist.iterdir())), 8)
         self.assertEqual(rm.main(["collect", str(self.root / "downloads"), str(dist), VERSION, COMMIT]), 1)
 
     def broken(self, change) -> None:
@@ -116,7 +112,7 @@ class ManifestTest(unittest.TestCase):
             "leere Datei": lambda d, amd, arm: (amd / amd_deb).write_bytes(b""),
             "Link": lambda d, amd, arm: ((amd / amd_deb).unlink(), (amd / amd_deb).symlink_to(arm / arm_deb)),
             "doppelter Inhalt": lambda d, amd, arm: shutil.copyfile(
-                d / f"dist-{rm.WINDOWS}" / f"{BASE}{rm.WINDOWS}.zip", amd / "copy.zip"),
+                amd / f"{BASE}{AMD}.tar.gz", arm / f"{BASE}{ARM}.tar.gz"),
             "Paket falscher Architektur": lambda d, amd, arm: shutil.copyfile(arm / arm_deb, amd / amd_deb),
             "SBOM vertauscht": lambda d, amd, arm: shutil.copyfile(
                 arm / f"{BASE}{ARM}.cdx.json", amd / f"{BASE}{AMD}.cdx.json"),
@@ -138,7 +134,7 @@ class ManifestTest(unittest.TestCase):
 
     def test_verify_accepts_complete_bundle_only(self):
         dist = bundle(self.root)
-        self.assertEqual(len(list(dist.iterdir())), 18)
+        self.assertEqual(len(list(dist.iterdir())), 15)
         self.assertEqual(rm.main(["verify", str(dist), VERSION]), 0)
         deb, sums = dist / f"{BASE}arm64.deb", dist / rm.SUMS
         original, text = deb.read_bytes(), sums.read_text()

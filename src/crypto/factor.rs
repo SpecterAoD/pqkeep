@@ -173,28 +173,13 @@ fn open_existing(path: &Path) -> std::io::Result<File> {
     // EN: Windows: open the reparse point itself instead of following it (#338 part 3). Only
     //     FILE_FLAG_OPEN_REPARSE_POINT – without BACKUP_SEMANTICS, which only directories need and
     //     which can bypass access checks with backup privileges.
-    #[cfg(windows)]
-    {
-        use std::os::windows::fs::OpenOptionsExt;
-        options.custom_flags(0x0020_0000);
-    }
     match options.open(path) {
         #[cfg(target_os = "linux")]
         Err(e) if e.raw_os_error() == Some(libc::ELOOP) => {
             Err(std::io::ErrorKind::InvalidInput.into())
         }
         Err(e) => Err(e),
-        Ok(file) => {
-            #[cfg(windows)]
-            {
-                use std::os::windows::fs::MetadataExt;
-                // DE/EN: FILE_ATTRIBUTE_REPARSE_POINT
-                if file.metadata()?.file_attributes() & 0x400 != 0 {
-                    return Err(std::io::ErrorKind::InvalidInput.into());
-                }
-            }
-            Ok(file)
-        }
+        Ok(file) => Ok(file),
     }
 }
 
@@ -212,16 +197,6 @@ fn permissions_ok(_file: &File, meta: &Metadata) -> Result<bool> {
     let private = meta.mode() & 0o077 == 0;
     Ok((private || crate::fs_policy::unprotected_allowed())
         && (meta.uid() == euid || meta.uid() == 0))
-}
-
-/// DE: Zugriffsliste und Eigentümer (Windows, #129), gleiche Regel wie Linux: andere Konten ohne Zugriff
-/// (sonst nur mit Freigabe, z. B. FAT), Eigentümer immer das eigene Konto, SYSTEM oder Administratoren.
-/// EN: Access list and owner (Windows, #129), same rule as Linux: no access for other accounts (else
-/// only with opt-in, e.g. FAT), owner always the own account, SYSTEM or Administrators.
-#[cfg(windows)]
-fn permissions_ok(file: &File, _meta: &Metadata) -> Result<bool> {
-    let access = pqkeep_platform::file_access(file)?;
-    Ok(!access.foreign_owner && (access.private() || crate::fs_policy::unprotected_allowed()))
 }
 
 #[cfg(test)]

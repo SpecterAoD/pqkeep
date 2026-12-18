@@ -67,8 +67,6 @@ fn nested_and_platform_paths() {
     // DE: Unter Windows ergibt `join` Backslash-Pfade (C:\Users\…\AppData\Local\Temp\…).
     // EN: On Windows `join` yields backslash paths (C:\Users\…\AppData\Local\Temp\…).
     let path = sub.join("schlüssel.json");
-    #[cfg(windows)]
-    assert!(path.to_string_lossy().contains('\\'));
     envelope::write_atomic(&path, b"{}", Overwrite::No).unwrap();
     assert_eq!(std::fs::read(&path).unwrap(), b"{}");
 }

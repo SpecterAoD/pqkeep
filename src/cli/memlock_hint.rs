@@ -6,7 +6,7 @@
 /// DE: Zweisprachiger Text „Deutsch / English“ (genau ein ` / `) für `localize`.
 /// EN: Bilingual text "German / English" (exactly one ` / `) for `localize`.
 pub fn message() -> String {
-    if cfg!(windows) {
+    if false {
         return "Geheimer Speicher konnte nicht gesperrt werden (Windows verweigert das Working Set) / secret memory could not be locked (Windows refused the working set)"
             .to_owned();
     }

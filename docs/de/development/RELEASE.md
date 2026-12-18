@@ -14,9 +14,8 @@ Häkchenliste: [Release-Checkliste](#release-checkliste) (unten).
    „Prüfung“ muss grün sein. Es entsteht **kein** GitHub-Release. Hinweis: Attestationen und
    Sigstore-Einträge sind öffentlich und dauerhaft (nur Prüfsummen und Workflow-Identität).
 
-**Paketinhalt:** Linux `pqkeep`; Windows `pqkeep.exe` und das Startprogramm `pqkeepw.exe` (Kontextmenü
-ohne Konsolenfenster). Beide Windows-Programme durchlaufen die Härtungsprüfung; fehlt `pqkeepw.exe`,
-bricht das Verpacken ab. Mit SignPath wären beide zu signieren.
+**Paketinhalt:** nur `pqkeep`. Windows-Pakete und `pqkeepw` sind bis nach 1.0 eingefroren
+([ADR Linux-Server first](ADR_LINUX_SERVER_FIRST.md)).
 
 ## Release oder Beta
 
@@ -38,18 +37,17 @@ bricht das Verpacken ab. Mit SignPath wären beide zu signieren.
 
 ## Artefakte und Manifest
 
-Ein Release besteht aus genau fünf Nutzartefakten, je mit eigener CycloneDX-SBOM:
+Ein Release besteht aus genau vier Nutzartefakten, je mit eigener CycloneDX-SBOM:
 
 | Artefakt | Datei | SBOM |
 |---|---|---|
 | Linux AMD64 | `pqkeep-<Version>-x86_64-unknown-linux-gnu.tar.gz` | `…-x86_64-unknown-linux-gnu.cdx.json` |
 | Linux ARM64 | `pqkeep-<Version>-aarch64-unknown-linux-gnu.tar.gz` | `…-aarch64-unknown-linux-gnu.cdx.json` |
-| Windows | `pqkeep-<Version>-x86_64-pc-windows-msvc.zip` | `…-x86_64-pc-windows-msvc.cdx.json` |
 | Debian amd64 | `pqkeep-<Version>-amd64.deb` | `pqkeep-<Version>-amd64.deb.cdx.json` |
 | Debian arm64 | `pqkeep-<Version>-arm64.deb` | `pqkeep-<Version>-arm64.deb.cdx.json` |
 
-Dazu kommen `SHA256SUMS` (alle zehn Dateien) und je ein Sigstore-Bundle (`.sigstore.json`) für
-die fünf Artefakte und `SHA256SUMS`. Jedes Artefakt erhält eine Build-Provenance- und eine
+Dazu kommen `SHA256SUMS` (alle acht Dateien) und je ein Sigstore-Bundle (`.sigstore.json`) für
+die vier Artefakte und `SHA256SUMS`. Jedes Artefakt erhält eine Build-Provenance- und eine
 CycloneDX-Attestation; die Provenance liegt zusätzlich als `pqkeep-<Version>.intoto.jsonl` im
 Release (Sigstore-Bundle, offline prüfbar mit `gh attestation verify <datei> --bundle …`; der Job
 „Prüfung“ prüft sie gegen jedes Artefakt).
@@ -72,11 +70,6 @@ Release (Sigstore-Bundle, offline prüfbar mit `gh attestation verify <datei> --
   `…:architecture`, `…:binary-sha256`.
 - **Builds:** beide Linux-Ziele nativ (`ubuntu-22.04`, `ubuntu-22.04-arm`), glibc-Symbole bis
   2.35; getestete Distributionen und Grenzen: [Paket-Tests](PACKAGE_TESTS.md).
-
-## Windows-Signatur (SignPath)
-
-Erst nach Zusage der SignPath Foundation: Signierschritt vor dem Verpacken einbauen, Zugangsdaten
-nur als Secret im Environment `release`, Hinweis gemäß [`CODE_SIGNING_POLICY.md`](../../../CODE_SIGNING_POLICY.de.md).
 
 ## Vorschau-Builds (wöchentlich)
 
@@ -104,11 +97,11 @@ gibt oder die CI auf dem Commit nicht grün ist; von Hand startet er immer. Bei 
 der Schritt „Kanal prüfen“ in `build.yml` bricht ab, wenn ein Release `+preview.` trägt oder eine
 Vorschau nicht. Wer `build.yml` ändert, prüft das mit einem Trockenlauf des Release-Workflows.
 
-Neue Vorschauen ab PR #281 werden vor Veröffentlichung geprüft: Prüfsummen für fünf Pakete und
-fünf SBOMs, Sigstore-Bundles für die fünf Pakete und `SHA256SUMS`, Build-Provenance (auch als
-`.intoto.jsonl`) und CycloneDX-Attestationen für alle fünf Pakete. Verifikation wie bei Releases,
+Neue Vorschauen ab PR #281 werden vor Veröffentlichung geprüft: Prüfsummen für vier Pakete und
+vier SBOMs, Sigstore-Bundles für die vier Pakete und `SHA256SUMS`, Build-Provenance (auch als
+`.intoto.jsonl`) und CycloneDX-Attestationen für alle vier Pakete. Verifikation wie bei Releases,
 aber mit Identität `https://github.com/SpecterAoD/pqkeep/.github/workflows/preview.yml@refs/heads/main`.
-Alte Vorschauen erhalten nachträglich keine Signaturen. Kein SignPath/Authenticode; Signaturen
+Alte Vorschauen erhalten nachträglich keine Signaturen. Signaturen
 belegen Herkunft und Unverändertheit, keine unabhängige Sicherheitsprüfung.
 Vorschauen sind **nicht unabhängig geprüft** und nicht für Daten gedacht, die nicht verloren gehen dürfen.
 
@@ -118,14 +111,13 @@ Vorschauen sind **nicht unabhängig geprüft** und nicht für Daten gedacht, die
 
 (auch für Betas)
 
-- [ ] CI auf `main` grün (Linux und Windows), `cargo audit`/`deny` ohne offene Funde
+- [ ] CI auf `main` grün (Linux x86_64 und ARM64), `cargo audit`/`deny` ohne offene Funde
 - [ ] Version in `Cargo.toml` und `CHANGELOG` angepasst
 - [ ] **Signierten** Git-Tag `vX.Y.Z` bzw. `vX.Y.Z-beta.N` erstellt
 - [ ] Release-Workflow lief im Environment `release` (Reviewer hat freigegeben)
-- [ ] Fünf Artefakte (Linux AMD64/ARM64, Windows, Debian amd64/arm64): je Build-Provenance- und
+- [ ] Vier Artefakte (Linux AMD64/ARM64, Debian amd64/arm64): je Build-Provenance- und
       SBOM-Attestation, Sigstore-Signatur, SBOM; `SHA256SUMS` (signiert); Manifest-Job grün
 - [ ] Paketrevision in `packaging/debian/metadata.json` geprüft (neue Upstream-Version: `1`)
-- [ ] Windows-Binary mit SignPath signiert (sobald freigegeben), sonst Hinweis auf SmartScreen in den Release-Notes
 - [ ] Verifikations-Job grün (Attestation, Signatur, Prüfsumme)
 - [ ] Release-Entwurf geprüft (Assets, Notes) und von Hand veröffentlicht
 - [ ] Beta als „Pre-release“ markiert

@@ -43,12 +43,6 @@ fn options(dir: bool) -> OpenOptions {
     }
     #[cfg(not(target_os = "linux"))]
     let _ = dir;
-    #[cfg(windows)]
-    {
-        use std::os::windows::fs::OpenOptionsExt;
-        // DE/EN: FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_BACKUP_SEMANTICS
-        options.custom_flags(crate::fs_identity::windows::NO_FOLLOW);
-    }
     options
 }
 
@@ -63,14 +57,6 @@ fn open_nofollow(path: &Path, dir: bool) -> Result<File> {
         }
         Error::from(e)
     })?;
-    #[cfg(windows)]
-    {
-        use std::os::windows::fs::MetadataExt;
-        // DE/EN: FILE_ATTRIBUTE_REPARSE_POINT
-        if file.metadata()?.file_attributes() & 0x400 != 0 {
-            return Err(changed());
-        }
-    }
     Ok(file)
 }
 
@@ -88,20 +74,6 @@ pub(crate) enum Kind {
 /// observation without following (#338 part 3): one `lstat` on Unix, one handle without
 /// following reparse points on Windows.
 pub(crate) fn observe(path: &Path) -> Result<(Kind, Identity, u64)> {
-    #[cfg(windows)]
-    {
-        use std::os::windows::fs::MetadataExt;
-        let handle = crate::fs_identity::windows::open_attributes(path)?;
-        let meta = handle.metadata()?;
-        // DE/EN: FILE_ATTRIBUTE_REPARSE_POINT
-        let kind = if meta.file_attributes() & 0x400 != 0 {
-            Kind::Link
-        } else {
-            kind_of(meta.file_type())
-        };
-        Ok((kind, Identity::of(&handle)?, meta.len()))
-    }
-    #[cfg(not(windows))]
     {
         let meta = fs::symlink_metadata(path)?;
         Ok((
@@ -131,14 +103,6 @@ fn kind_of(file_type: fs::FileType) -> Kind {
 /// returned: on Windows the caller keeps it until the walk ends so no visited directory can be
 /// renamed or replaced.
 pub(crate) fn list_dir(dir: &Path, expected: Identity) -> Result<(Vec<fs::DirEntry>, File)> {
-    #[cfg(windows)]
-    let handle = {
-        use std::os::windows::fs::OpenOptionsExt;
-        let mut options = options(true);
-        options.share_mode(crate::fs_identity::windows::SHARE_NO_DELETE);
-        options.open(dir)?
-    };
-    #[cfg(not(windows))]
     let handle = open_nofollow(dir, true)?;
     if !handle.metadata()?.is_dir() || Identity::of(&handle)? != expected {
         return Err(changed());

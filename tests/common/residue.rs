@@ -252,20 +252,6 @@ pub(crate) fn scan_regions(
     Ok(all)
 }
 
-#[cfg(windows)]
-pub fn scan(needles: &[&[u8]]) -> Vec<Hits> {
-    pqkeep_platform::residue_scan::scan(needles)
-        .expect("incomplete Windows residue scan")
-        .into_iter()
-        .map(|f| Hits {
-            locked: f.locked,
-            open: f.open,
-            stack: f.stack,
-            places: f.places,
-        })
-        .collect()
-}
-
 /// DE: Sucht gezielt im Stack des aufrufenden Threads (auch unterhalb des Stackzeigers). Bereichsgrenzen und Puffer
 /// werden früh angelegt, damit die Suche selbst den Stack kaum benutzt.
 /// EN: Searches the calling thread's stack (also below the stack pointer). Bounds and buffer are set up early so the
@@ -356,20 +342,4 @@ fn stack_mappings(low: u64, high: u64) -> Vec<(u64, u64)> {
         }
     }
     ranges
-}
-
-#[cfg(windows)]
-pub struct StackProbe(pqkeep_platform::residue_scan::StackProbe);
-
-#[cfg(windows)]
-impl StackProbe {
-    pub fn new() -> Self {
-        Self(pqkeep_platform::residue_scan::StackProbe::new())
-    }
-
-    pub fn count(&mut self, inverted: &[u8]) -> usize {
-        self.0
-            .count(inverted)
-            .expect("incomplete Windows stack scan")
-    }
 }

@@ -59,37 +59,3 @@ fn raw_unix_names_roundtrip_without_unicode_conversion() {
         b"public/\xff/\x80"
     );
 }
-
-#[cfg(windows)]
-#[test]
-fn independent_surrogates_require_an_ascii_boundary() {
-    use std::ffi::OsString;
-    use std::os::windows::ffi::{OsStrExt, OsStringExt};
-    let mut storage = EncodedPath::empty();
-    storage.prepare(32).unwrap();
-    storage.append_os(&OsString::from_wide(&[0xd800])).unwrap();
-    assert!(storage.append_os(&OsString::from_wide(&[0xdc00])).is_err());
-    assert!(storage.as_path().as_os_str().encode_wide().eq([0xd800]));
-    storage.append_text("\\").unwrap();
-    storage.append_os(&OsString::from_wide(&[0xdc00])).unwrap();
-    assert!(
-        storage
-            .as_path()
-            .as_os_str()
-            .encode_wide()
-            .eq([0xd800, 92, 0xdc00])
-    );
-}
-
-#[cfg(windows)]
-#[test]
-fn every_native_unit_roundtrips_including_unpaired_surrogates() {
-    use std::ffi::OsString;
-    use std::os::windows::ffi::{OsStrExt, OsStringExt};
-    for unit in u16::MIN..=u16::MAX {
-        let mut storage = EncodedPath::empty();
-        storage.prepare(8).unwrap();
-        storage.append_os(&OsString::from_wide(&[unit])).unwrap();
-        assert!(storage.as_path().as_os_str().encode_wide().eq([unit]));
-    }
-}

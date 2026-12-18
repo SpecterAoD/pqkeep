@@ -28,7 +28,7 @@ today's common public-key encryption ("harvest now, decrypt later").
   file, e.g. on a USB stick) – or for one or more people via their public key.
 - Sign documents and verify signatures.
 - Check encrypted backups completely without unpacking them.
-- Runs **locally** on Linux and Windows: no cloud, no account, no telemetry, no outgoing network
+- Runs **locally** on Linux (x86_64, ARM64): no cloud, no account, no telemetry, no outgoing network
   connections.
 
 ### Who it is for
@@ -45,7 +45,7 @@ today's common public-key encryption ("harvest now, decrypt later").
 1. **Download and verify** the archive for your platform from the
    [releases page](https://github.com/SpecterAoD/pqkeep/releases), together with `SHA256SUMS`:
    ```
-   sha256sum -c SHA256SUMS --ignore-missing     # Windows: Get-FileHash <file> -Algorithm SHA256
+   sha256sum -c SHA256SUMS --ignore-missing
    ```
    Unpack it (Debian/Ubuntu: `sudo apt install ./pqkeep-<version>-amd64.deb`, see
    [installation](docs/en/user/INSTALL.md)). Full origin check: [Verifying a release](#verifying-a-release).
@@ -98,7 +98,8 @@ today's common public-key encryption ("harvest now, decrypt later").
 
 Linux needs kernel ≥ 6.12 (full Landlock sandbox; older kernels refuse to process secrets) and glibc ≥ 2.35,
 e.g. Debian 13+, or Ubuntu 24.04 / Linux Mint 22 with the HWE kernel (`linux-generic-hwe-24.04`); releases provide
-Linux x86_64 and ARM64 archives, Debian packages (amd64, arm64) and a Windows archive. Build from
+Linux x86_64 and ARM64 archives and Debian packages (amd64, arm64). Windows and the desktop front ends
+are frozen until after 1.0 ([ADR Linux server first](docs/en/development/ADR_LINUX_SERVER_FIRST.md)). Build from
 source (Rust ≥ 1.88): `cargo build --release --locked` (binary: `target/release/pqkeep`).
 
 ```
@@ -134,11 +135,10 @@ arguments – only a hidden prompt, `--passphrase-stdin` or `--passphrase-file` 
   (Argon2); property-based tests for parsers; fuzzing.
 - Container and file formats authenticate their full header; strict parsing, downgrade checks.
 - Supply chain: locked dependencies, `cargo-deny` and RustSec checks in CI, weekly audit, signed
-  commits, CI on Linux and Windows, hardened workflows, OpenSSF Scorecard and
+  commits, CI on Linux x86_64 and ARM64, hardened workflows, OpenSSF Scorecard and
   [OpenSSF Best Practices badge](https://www.bestpractices.dev/projects/16717) (passing)
   ([`docs/en/security/CI_SECURITY.md`](docs/en/security/CI_SECURITY.md)).
-- Secret outputs (decrypted files, key and factor files) are private: Linux `0600`/`0700`, Windows
-  owner and SYSTEM only; they do not inherit permissions from the target directory. Targets without
+- Secret outputs (decrypted files, key and factor files) are private (`0600`/`0700`); they do not inherit permissions from the target directory. Targets without
   effective permissions (e.g. FAT) are refused with exit code 8 unless you explicitly confirm or pass
   `--allow-unprotected-target` ([`docs/en/security/FILE_IO_RACES.md`](docs/en/security/FILE_IO_RACES.md)).
 - Threat model: [`docs/en/reference/THREAT_MODEL.md`](docs/en/reference/THREAT_MODEL.md) · Sandbox:
@@ -152,7 +152,9 @@ arguments – only a hidden prompt, `--passphrase-stdin` or `--passphrase-file` 
   planned before 1.0.
 - **Validation status:** the libraries implement FIPS 203 and FIPS 204 but are **not FIPS 140
   validated** modules. PQKeep is not suitable where FIPS 140 validated cryptography is required.
-- **Platforms:** the sandbox is Linux only. The missing Windows equivalent is a known parity gap under [SPEC §8a, rule 2](docs/en/reference/SPEC.md#8a-engineering-rules-for-security-since-v225), tracked in [#404](https://github.com/SpecterAoD/pqkeep/issues/404).
+- **Platforms:** Linux x86_64 and ARM64 only; other systems refuse to build. Windows and the desktop
+  front ends are frozen until after 1.0 and kept in the branch `archive/windows-desktop`
+  ([ADR Linux server first](docs/en/development/ADR_LINUX_SERVER_FIRST.md)).
 
 ### How this project is developed
 
@@ -161,7 +163,7 @@ Anthropic), which writes most of the code and documentation under the maintainer
 Every change follows the written specification ([`docs/en/reference/SPEC.md`](docs/en/reference/SPEC.md); German original
 [`docs/en/reference/SPEC.md`](docs/en/reference/SPEC.md)), is
 planned and approved by the maintainer before implementation, goes through a pull request with CI
-on Linux and Windows (formatting, lints, tests, known-answer tests, dependency audit) and is
+on Linux (formatting, lints, tests, known-answer tests, dependency audit) and is
 merged only by the maintainer. AI-assisted commits carry a `Co-Authored-By` trailer. AI
 assistance is not a substitute for an independent security review.
 
@@ -176,20 +178,17 @@ Start with [`CONTRIBUTING.md`](CONTRIBUTING.md) and the
 Releases are built by GitHub Actions from this repository only. Each archive and each Debian
 package comes with a SHA-256 checksum, a build provenance attestation, a Sigstore signature and
 an SBOM (CycloneDX). Replace `<version>` and `<target>` with the values of the file you
-downloaded; the commands work the same way for `.zip` and `.deb` files
+downloaded; the commands work the same way for `.deb` files
 (`pqkeep-<version>-amd64.deb`, `pqkeep-<version>-arm64.deb`):
 
 ```
-sha256sum -c SHA256SUMS --ignore-missing          # Windows: Get-FileHash <file> -Algorithm SHA256
+sha256sum -c SHA256SUMS --ignore-missing
 gh attestation verify pqkeep-<version>-<target>.tar.gz --repo SpecterAoD/pqkeep
 cosign verify-blob --bundle pqkeep-<version>-<target>.tar.gz.sigstore.json \
   --certificate-identity "https://github.com/SpecterAoD/pqkeep/.github/workflows/release.yml@refs/tags/v<version>" \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
   pqkeep-<version>-<target>.tar.gz
 ```
-
-The Windows binary is not yet Authenticode-signed (see the [code signing policy](CODE_SIGNING_POLICY.md)),
-so Windows SmartScreen may warn when it is started for the first time.
 
 ### Documentation
 All documentation, grouped by topic: **[docs/en/README.md](docs/en/README.md)**. Good starting points:

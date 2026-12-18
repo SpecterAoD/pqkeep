@@ -15,9 +15,6 @@ use std::io;
 #[cfg(target_os = "linux")]
 #[path = "secret_stack_linux.rs"]
 mod imp;
-#[cfg(windows)]
-#[path = "secret_stack_windows.rs"]
-mod imp;
 
 /// DE: Kleinste und größte zulässige Stackgröße in KiB. EN: Smallest and largest permitted stack size in KiB.
 pub const MIN_KIB: usize = 16;

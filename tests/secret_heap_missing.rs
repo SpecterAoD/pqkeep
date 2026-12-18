@@ -3,7 +3,7 @@
 
 // DE: Tests dürfen unwrap/expect nutzen. EN: Tests may use unwrap/expect.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
-#![cfg(any(target_os = "linux", windows))]
+#![cfg(target_os = "linux")]
 
 use pqkeep_platform::secret_heap::{self, SecretHeapError};
 

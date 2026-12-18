@@ -90,28 +90,6 @@ fn unprotected_target_policy_requires_an_explicit_thread_local_choice() {
     assert!(super::require_protection(true).is_ok());
 }
 
-#[cfg(windows)]
-#[test]
-fn only_the_private_acl_refusal_maps_to_readable_by_others() {
-    let unprotected = std::io::Error::new(
-        std::io::ErrorKind::PermissionDenied,
-        pqkeep_platform::UnprotectedTarget,
-    );
-    assert!(matches!(
-        super::map_private_file_error(unprotected),
-        crate::Error::InvalidInput {
-            field: "readable_by_others"
-        }
-    ));
-    let ordinary_denial = std::io::Error::from_raw_os_error(5);
-    assert!(!matches!(
-        super::map_private_file_error(ordinary_denial),
-        crate::Error::InvalidInput {
-            field: "readable_by_others"
-        }
-    ));
-}
-
 #[cfg(target_os = "linux")]
 #[test]
 fn a_fifo_as_parent_does_not_block() {

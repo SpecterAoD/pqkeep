@@ -30,9 +30,3 @@ pub(super) fn read(path: &Path) -> Result<String> {
 fn writable_only_by_owner(file: &File) -> Result<bool> {
     Ok(!crate::fs_policy::foreign_writable_file(file)?)
 }
-
-#[cfg(windows)]
-fn writable_only_by_owner(file: &File) -> Result<bool> {
-    let access = pqkeep_platform::file_access(file)?;
-    Ok(!access.foreign_owner && !access.others_write)
-}

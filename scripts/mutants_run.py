@@ -19,20 +19,12 @@ import ci_locked_exec
 
 P = 'platform/pqkeep-platform/src/'
 PLATFORM_SHARED = (P + 'secret_stack.rs', P + 'secret_heap.rs', P + 'secret_heap/*.rs',
-                   P + 'hardened.rs', P + 'clear_regs.rs', P + 'acl_policy.rs',
-                   P + 'acl_bytes.rs')
+                   P + 'hardened.rs', P + 'clear_regs.rs')
 # DE/EN: Bereich: (Plattform, Paket, Feature-Argumente, Dateien, zusätzliche Cargo-Argumente).
 AREAS = {
     'platform-linux': ('linux', 'pqkeep-platform', ('--all-features',),
                        PLATFORM_SHARED + (P + 'secret_stack_linux.rs', P + 'secret_heap_linux.rs',
                                           P + 'core_limits_linux.rs'), ()),
-    'platform-windows': ('win32', 'pqkeep-platform', ('--all-features',),
-                         PLATFORM_SHARED + (P + 'secret_stack_windows.rs', P + 'secret_heap_windows.rs',
-                                            P + 'windows_fs.rs', P + 'windows.rs', P + 'wer.rs',
-                                            P + 'windows_acl_read.rs',
-                                            P + 'windows_process_guard.rs'), ()),
-    'residue-windows': ('win32', 'pqkeep-platform', ('--all-features',),
-                        (P + 'residue_scan.rs', P + 'residue_scan_regions.rs'), ()),
     'main-crypto': ('linux', 'pqkeep', (),
                     ('src/crypto/secret*.rs', 'src/crypto/aead.rs', 'src/crypto/locked_hash.rs',
                      'src/crypto/hkdf_locked.rs', 'src/crypto/factor.rs'),
@@ -53,11 +45,6 @@ AREAS = {
                     '--test=envelope_io', '--test=rekey_io', '--test=files_roundtrip',
                     '--test=cli_leftovers', '--test=api_token')),
 }
-# DE: Der Hauptcrate hat Windows-Zweige (`cfg(windows)`, z. B. Rechte von Faktordateien, Ausgabe per Handle); sie
-#     werden nur unter Windows übersetzt und deshalb dort mutiert – gleiche Dateien, zusätzlich Windows-Testziele.
-# EN: The main crate has Windows branches; they compile only on Windows and are mutated there – same files plus
-#     Windows test targets.
-WINDOWS_TESTS = {'main-files': ('--test=windows_storage_locks', '--test=rekey_windows')}
 # DE: Plattform-Code wird vor allem von Tests des Haupt-Crates geprüft (Rückstandstests mit
 #     Positivkontrolle, Härtung). Diese Bereiche mutieren `pqkeep-platform` und führen dazu genau
 #     diese Tests von `pqkeep` aus (#425). cargo-mutants baut den Basislauf nur mit dem mutierten
@@ -72,18 +59,11 @@ ROOT_TESTS = {
     'platform-linux-root': ('linux', 'platform-linux', ROOT_SHARED + (
         'hardening_process', 'hardening_memlock', 'hardening_memlock_limit', 'process_capability',
         'secret_runtime_hash')),
-    'platform-windows-root': ('win32', 'platform-windows', ROOT_SHARED + (
-        'hardening_process', 'hardening_memlock', 'windows_storage_locks', 'rekey_windows',
-        'terminal_input_windows', 'files_output', 'envelope_io')),
-    'residue-windows-root': ('win32', 'residue-windows', ROOT_SHARED),
 }
 for _name, (_os, _base, _tests) in ROOT_TESTS.items():
     _files = AREAS[_base][3]
     AREAS[_name] = (_os, 'pqkeep-platform', (), _files, tuple(f'--test={x}' for x in _tests))
 ROOT_TIMEOUT = '600'
-for _name in ('main-crypto', 'main-hardening', 'main-files'):
-    _, _pkg, _features, _files, _args = AREAS[_name]
-    AREAS[_name + '-windows'] = ('win32', _pkg, _features, _files, _args + WINDOWS_TESTS.get(_name, ()))
 SHARD = re.compile(r'^(0|[1-9][0-9]?)/([1-9][0-9]?)$')
 # DE: cargo-mutants: 0 alles erkannt, 2 überlebte Mutanten, 3 Zeitüberschreitungen – der Lauf ist
 #     vollständig und wird ausgewertet. Alles andere (z. B. 4 = Grundlauf rot) ist ein Fehler.

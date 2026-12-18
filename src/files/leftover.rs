@@ -99,14 +99,6 @@ impl Leftover {
             }
             Ok(())
         }
-        #[cfg(windows)]
-        {
-            if self.dir {
-                clear_dir(&self.path);
-            }
-            pqkeep_platform::delete_on_close(&handle)?;
-            Ok(())
-        }
     }
 }
 
@@ -120,11 +112,6 @@ fn owned(handle: &File) -> bool {
         .is_ok_and(|meta| meta.uid() == rustix::process::geteuid().as_raw())
 }
 
-#[cfg(windows)]
-fn owned(handle: &File) -> bool {
-    pqkeep_platform::owned_by_me(handle).unwrap_or(false)
-}
-
 /// DE: Ohne Link-Folgen öffnen (Linux `O_PATH`, Windows ohne „Löschen teilen“, mit DELETE).
 /// EN: Open without following links (Linux `O_PATH`, Windows without delete sharing, with DELETE).
 fn open_bound(path: &Path, dir: bool) -> std::io::Result<File> {
@@ -136,27 +123,6 @@ fn open_bound(path: &Path, dir: bool) -> std::io::Result<File> {
             .read(true)
             .custom_flags(libc::O_PATH | libc::O_NOFOLLOW | libc::O_CLOEXEC | kind)
             .open(path)
-    }
-    #[cfg(windows)]
-    {
-        use crate::fs_identity::windows::{DELETE, READ_ATTRIBUTES, READ_CONTROL, SHARE_NO_DELETE};
-        use std::os::windows::fs::{MetadataExt, OpenOptionsExt};
-        // DE/EN: FILE_FLAG_OPEN_REPARSE_POINT (+ BACKUP_SEMANTICS nur für Ordner / only for directories)
-        let flags = if dir {
-            0x0020_0000 | 0x0200_0000
-        } else {
-            0x0020_0000
-        };
-        let file = fs::OpenOptions::new()
-            .access_mode(READ_ATTRIBUTES | READ_CONTROL | DELETE)
-            .share_mode(SHARE_NO_DELETE)
-            .custom_flags(flags)
-            .open(path)?;
-        // DE/EN: FILE_ATTRIBUTE_REPARSE_POINT
-        if file.metadata()?.file_attributes() & 0x400 != 0 {
-            return Err(crate::fs_identity::replaced());
-        }
-        Ok(file)
     }
 }
 

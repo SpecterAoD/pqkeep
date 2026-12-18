@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Verpackt ein Release-Binary reproduzierbar / packages a release binary reproducibly.
 
-DE: Erzeugt `pqkeep-<version>-<ziel>.tar.gz` (Linux) bzw. `.zip` (Windows) mit Binary, LICENSE,
+DE: Erzeugt `pqkeep-<version>-<ziel>.tar.gz` (nur Linux, ADR Linux-Server first) mit Binary, LICENSE,
     NOTICE, README.md und den Lizenztexten der eingebetteten Wortlisten (LICENSES-wordlists.md). Feste Reihenfolge, feste Zeitstempel (SOURCE_DATE_EPOCH), keine
     Benutzer-/Gruppennamen – gleiche Eingaben ergeben ein bitgleiches Archiv.
-EN: Creates `pqkeep-<version>-<target>.tar.gz` (Linux) or `.zip` (Windows) with binary, LICENSE,
+EN: Creates `pqkeep-<version>-<target>.tar.gz` (Linux only, ADR Linux server first) with binary, LICENSE,
     NOTICE, README.md and the licence texts of the embedded word lists (LICENSES-wordlists.md). Fixed order, fixed timestamps (SOURCE_DATE_EPOCH), no user/group
     names – equal inputs give a bit-identical archive.
 
@@ -18,7 +18,6 @@ import io
 import os
 import sys
 import tarfile
-import zipfile
 
 # DE: (Name im Archiv, Pfad im Repo). Die Wortlisten sind ins Binary eingebettet; ihre Lizenzen
 #     (MIT, BSD-3-Clause, CC BY 4.0) verlangen die Weitergabe der Lizenztexte.
@@ -38,9 +37,10 @@ def epoch() -> int:
 
 
 def archive_name(version: str, target: str) -> str:
-    """DE/EN: Dateiname des Archivs / archive file name."""
-    ext = "zip" if "windows" in target else "tar.gz"
-    return f"pqkeep-{version}-{target}.{ext}"
+    """DE/EN: Dateiname des Archivs; nur Linux-Ziele / archive file name; Linux targets only."""
+    if not target.endswith("-unknown-linux-gnu"):
+        raise ValueError(f"Nur Linux-Ziele / Linux targets only: {target}")
+    return f"pqkeep-{version}-{target}.tar.gz"
 
 
 def binaries(binary: str, target: str) -> list:
@@ -72,19 +72,6 @@ def write_tar_gz(path: str, prefix: str, items: list, mtime: int) -> None:
             gz.write(raw.getvalue())
 
 
-def write_zip(path: str, prefix: str, items: list, mtime: int) -> None:
-    import time
-
-    # DE: ZIP kennt nur Zeiten ab 1980. EN: ZIP only supports times from 1980.
-    stamp = time.gmtime(max(mtime, 315532800))[:6]
-    with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
-        for name, src, mode in items:
-            info = zipfile.ZipInfo(f"{prefix}/{name}", date_time=stamp)
-            info.external_attr = (0o100000 | mode) << 16
-            info.compress_type = zipfile.ZIP_DEFLATED
-            zf.writestr(info, open(src, "rb").read())
-
-
 def main(argv: list) -> int:
     dry = "--dry-run" in argv
     args = [a for a in argv if a != "--dry-run"]
@@ -93,11 +80,10 @@ def main(argv: list) -> int:
         return 2
     binary, version, target, out_dir = args
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    name = archive_name(version, target)
-    prefix = name.rsplit(".zip", 1)[0].rsplit(".tar.gz", 1)[0]
     try:
+        name = archive_name(version, target)
         items = members(binary, root, target)
-    except FileNotFoundError as err:
+    except (FileNotFoundError, ValueError) as err:
         print(err)
         return 2
     print(f"{name}: " + ", ".join(i[0] for i in items))
@@ -105,8 +91,7 @@ def main(argv: list) -> int:
         return 0
     os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, name)
-    writer = write_zip if name.endswith(".zip") else write_tar_gz
-    writer(path, prefix, items, epoch())
+    write_tar_gz(path, name.removesuffix(".tar.gz"), items, epoch())
     print(path)
     return 0
 

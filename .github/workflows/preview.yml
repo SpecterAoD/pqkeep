@@ -130,16 +130,11 @@ jobs:
         with:
           subject-path: |
             dist/*.tar.gz
-            dist/*.zip
             dist/*.deb
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: dist/pqkeep-${{ env.VERSION }}-x86_64-unknown-linux-gnu.tar.gz
           sbom-path: dist/pqkeep-${{ env.VERSION }}-x86_64-unknown-linux-gnu.cdx.json
-      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
-        with:
-          subject-path: dist/pqkeep-${{ env.VERSION }}-x86_64-pc-windows-msvc.zip
-          sbom-path: dist/pqkeep-${{ env.VERSION }}-x86_64-pc-windows-msvc.cdx.json
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: dist/pqkeep-${{ env.VERSION }}-aarch64-unknown-linux-gnu.tar.gz
@@ -154,7 +149,7 @@ jobs:
           sbom-path: dist/pqkeep-${{ env.VERSION }}-arm64.deb.cdx.json
       - name: Prüfsummen / checksums
         working-directory: dist
-        run: sha256sum -- *.tar.gz *.zip *.deb *.cdx.json | sort -k2 > SHA256SUMS && cat SHA256SUMS
+        run: sha256sum -- *.tar.gz *.deb *.cdx.json | sort -k2 > SHA256SUMS && cat SHA256SUMS
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
         with:
           cosign-release: ${{ env.COSIGN_VERSION }}
@@ -163,7 +158,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for f in *.tar.gz *.zip *.deb SHA256SUMS; do
+          for f in *.tar.gz *.deb SHA256SUMS; do
             cosign sign-blob --yes --bundle "$f.sigstore.json" "$f"
           done
       - name: Provenance als Anhang / provenance as asset
@@ -180,12 +175,12 @@ jobs:
           set -euo pipefail
           sha256sum -c SHA256SUMS
           id="https://github.com/$SIGNER_WORKFLOW_REF"
-          for f in *.tar.gz *.zip *.deb SHA256SUMS; do
+          for f in *.tar.gz *.deb SHA256SUMS; do
             cosign verify-blob --bundle "$f.sigstore.json" \
               --certificate-identity "$id" \
               --certificate-oidc-issuer https://token.actions.githubusercontent.com "$f"
           done
-          for f in *.tar.gz *.zip *.deb; do
+          for f in *.tar.gz *.deb; do
             gh attestation verify "$f" --repo "$GITHUB_REPOSITORY" \
               --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/preview.yml"
             gh attestation verify "$f" --repo "$GITHUB_REPOSITORY" \
