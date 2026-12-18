@@ -1,7 +1,7 @@
 //! DE: #129: Selbstrelative Deskriptoren aus Bytes, inklusive beschädigter Daten.
 //! EN: #129: self-relative descriptors from bytes, including corrupt data.
 
-use super::{ADMINISTRATORS, OWNER_RIGHTS, SYSTEM, access, owner, sid_at};
+use super::{ADMINISTRATORS, OWNER_RIGHTS, SYSTEM, access, limited, owner, sid_at};
 use crate::acl_policy::FileAccess;
 
 /// DE: Eigenes Konto (S-1-5-21-1-2-3-1001). EN: Own account.
@@ -229,4 +229,111 @@ fn owner_is_read_without_the_dacl() {
     let mut absolute = descriptor(ME, None);
     absolute[3] &= 0x7F;
     assert_eq!(owner(&absolute), None);
+}
+
+/// DE: Prozess-DACL (#149): nur `SYNCHRONIZE | QUERY_LIMITED | TERMINATE` für andere als SYSTEM.
+/// EN: Process DACL (#149): only `SYNCHRONIZE | QUERY_LIMITED | TERMINATE` for anyone but SYSTEM.
+const LIMITED: u32 = 0x0010_1001;
+
+fn protected(owner: &[u8], aces: &[Vec<u8>]) -> Vec<u8> {
+    let mut bytes = descriptor(owner, Some(&acl(aces)));
+    bytes[3] |= 0x10;
+    bytes
+}
+
+#[test]
+fn limited_dacl_grants_nobody_more_than_allowed() {
+    let good = [
+        ace(0, 0, LIMITED, OWNER_RIGHTS),
+        ace(0, 0, LIMITED, ME),
+        ace(0, 0, 0x001F_FFFF, SYSTEM),
+    ];
+    assert_eq!(
+        limited(&protected(ME, &good), &[SYSTEM], LIMITED),
+        Some(true)
+    );
+    assert_eq!(
+        limited(&protected(ME, &good), &[], LIMITED),
+        Some(false),
+        "SYSTEM not exempt"
+    );
+    for extra in [0x0010, 0x0004_0000, 0x1000_0000, 0x0000_1002] {
+        let wider = [ace(0, 0, extra, ME)];
+        assert_eq!(
+            limited(&protected(ME, &wider), &[SYSTEM], LIMITED),
+            Some(false),
+            "{extra:#x}"
+        );
+    }
+    let ignored = [
+        ace(0, 0, LIMITED, OWNER_RIGHTS),
+        ace(1, 0, 0x001F_FFFF, ME),
+        ace(0, 0x08, 0x001F_FFFF, ME),
+    ];
+    assert_eq!(
+        limited(&protected(ME, &ignored), &[SYSTEM], LIMITED),
+        Some(true)
+    );
+    let unknown = [ace(5, 0, 0, ME)];
+    assert_eq!(
+        limited(&protected(ME, &unknown), &[SYSTEM], LIMITED),
+        Some(false)
+    );
+}
+
+#[test]
+fn limited_needs_a_present_dacl_but_not_the_protected_flag() {
+    let good = [ace(0, 0, LIMITED, OWNER_RIGHTS), ace(0, 0, LIMITED, ME)];
+    // DE: Neue Threads erhalten die Standard-DACL ohne Schutzkennzeichen. EN: New threads get the
+    // default DACL without the protected flag.
+    let unprotected = descriptor(ME, Some(&acl(&good)));
+    assert_eq!(
+        limited(&unprotected, &[SYSTEM], LIMITED),
+        Some(true),
+        "default DACL"
+    );
+    let mut null = descriptor(ME, None);
+    null[3] |= 0x10;
+    assert_eq!(limited(&null, &[SYSTEM], LIMITED), Some(false), "NULL DACL");
+    null[2] |= 0x04;
+    assert_eq!(
+        limited(&null, &[SYSTEM], LIMITED),
+        Some(false),
+        "present flag, offset 0"
+    );
+    let mut absolute = protected(ME, &good);
+    absolute[3] &= 0x7F;
+    assert_eq!(limited(&absolute, &[SYSTEM], LIMITED), None);
+    let bytes = protected(ME, &good);
+    assert_eq!(limited(&bytes[..bytes.len() - 1], &[SYSTEM], LIMITED), None);
+}
+
+/// DE: Codex-Fund #473: Ohne OWNER-RIGHTS-Eintrag behält der Eigentümer implizit `WRITE_DAC` und kann die
+/// Liste zurücksetzen – eine leere oder nur eingeschränkte Liste ist daher nicht „limited“.
+/// EN: Codex finding #473: without an OWNER RIGHTS entry the owner keeps implicit `WRITE_DAC` and can reset
+/// the list – an empty or merely restricted list is therefore not "limited".
+#[test]
+fn dacl_without_owner_rights_is_not_limited() {
+    assert_eq!(
+        limited(&protected(ME, &[]), &[SYSTEM], LIMITED),
+        Some(false),
+        "empty DACL"
+    );
+    let no_owner_rights = [ace(0, 0, LIMITED, ME), ace(0, 0, 0x001F_FFFF, SYSTEM)];
+    assert_eq!(
+        limited(&protected(ME, &no_owner_rights), &[SYSTEM], LIMITED),
+        Some(false)
+    );
+    // DE: Ein nur vererbbarer OWNER-RIGHTS-Eintrag wirkt nicht auf das Objekt selbst.
+    // EN: An inherit-only OWNER RIGHTS entry does not apply to the object itself.
+    let inherit_only = [ace(0, 0x08, LIMITED, OWNER_RIGHTS), ace(0, 0, LIMITED, ME)];
+    assert_eq!(
+        limited(&protected(ME, &inherit_only), &[SYSTEM], LIMITED),
+        Some(false)
+    );
+    let with_owner_rights = [ace(0, 0, LIMITED, OWNER_RIGHTS), ace(0, 0, LIMITED, ME)];
+    assert_eq!(
+        limited(&protected(ME, &with_owner_rights), &[SYSTEM], LIMITED),
+        Some(true)
+    );
 }

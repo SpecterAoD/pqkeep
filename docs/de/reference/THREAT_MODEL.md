@@ -27,7 +27,7 @@
 | Rückschlüsse aus der Antwortzeit von `/v1/validate` | Jede Antwort wird auf eine feste Mindestdauer aufgefüllt |
 | Ausnutzen einer Lücke in pqkeep oder einer Bibliothek (Parser) | Sandbox unter Linux: Landlock (nur genannte Pfade, API gar keine) und Seccomp (kein `execve`/`fork`/`ptrace`, kein Netzwerk in der CLI, keine neuen Sockets in der API), Menü-Aktionen als eigene Prozesse (`SANDBOX.md`) |
 | Passphrase im Kontextmenü (Fenster-Modus) | Weg nur per Pipe vom Passwortfenster in den Kindprozess mit Sandbox, nie über Argumente/Umgebung; Grenze: zenity/kdialog bzw. PowerShell/.NET halten sie kurz ungenullt im eigenen Speicher (`INTEGRATION.md`) |
-| Geheimnisse in Swap/Core Dumps | Speichersperre, Core-Dump-Sperre (Linux), sofortiges Nullen (best effort, siehe `MEMORY_HARDENING.md`) |
+| Geheimnisse in Swap/Core Dumps | Speichersperre, Core-Dump-Sperre (Linux), kein Prozess-/Debugger-Zugriff durch dasselbe Konto (Linux und Windows, #149), sofortiges Nullen (best effort, siehe `MEMORY_HARDENING.md`) |
 | Lieferkette | Gesperrte Abhängigkeiten, `cargo deny`, wöchentliches Audit, signierte Commits/Releases |
 
 ## Nachweise und Grenzen (#151)

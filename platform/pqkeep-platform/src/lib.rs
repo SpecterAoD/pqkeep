@@ -35,13 +35,21 @@ mod windows;
 #[cfg(windows)]
 mod windows_acl_read;
 #[cfg(windows)]
+mod windows_process_guard;
+#[cfg(windows)]
 pub use windows_acl_read::{file_access, owned_by_me};
+#[cfg(windows)]
+pub use windows_process_guard::{
+    current_thread_access_restricted, process_access_restricted, restrict_process_access,
+};
 #[cfg(windows)]
 mod windows_fs;
 #[cfg(windows)]
 mod windows_path;
 #[cfg(windows)]
 mod windows_private_file;
+#[cfg(windows)]
+mod windows_threads;
 #[cfg(windows)]
 pub use windows::{current_wer_flags, is_console, suppress_wer_heap_reporting, write_console};
 #[cfg(windows)]
@@ -76,6 +84,8 @@ mod own_group_linux;
 #[cfg(target_os = "linux")]
 pub use own_group_linux::own_group_is_private;
 
+#[cfg(all(windows, feature = "process-probe"))]
+pub mod process_probe;
 #[cfg(all(windows, feature = "residue-scan"))]
 pub mod residue_scan;
 

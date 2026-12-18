@@ -18,8 +18,10 @@ pub mod sandbox;
 pub struct HardeningReport {
     /// DE: Core-Dump-Größe auf 0 gesetzt. EN: Core dump size set to 0.
     pub core_dumps_disabled: bool,
-    /// DE: Prozess nicht dumpbar (auch kein ptrace durch denselben Benutzer).
-    /// EN: Process not dumpable (also no ptrace by the same user).
+    /// DE: Prozess nicht dumpbar: kein ptrace/Speicherlesen durch denselben Benutzer (Linux
+    /// `PR_SET_DUMPABLE`, Windows eingeschränkte Prozess-/Thread-Zugriffslisten, #149).
+    /// EN: Process not dumpable: no ptrace/memory reads by the same user (Linux `PR_SET_DUMPABLE`,
+    /// Windows restricted process/thread access lists, #149).
     pub not_dumpable: bool,
     /// DE: Windows-WER-NOHEAP bestätigt, keine vollständige Dumpsperre.
     /// EN: Windows WER NOHEAP confirmed, not a complete dump barrier.
@@ -118,7 +120,8 @@ mod platform {
     pub(super) fn harden() -> HardeningReport {
         HardeningReport {
             core_dumps_disabled: false,
-            not_dumpable: false,
+            // DE: Gegenstück zu PR_SET_DUMPABLE (#149), zurückgelesen. EN: Counterpart, read back.
+            not_dumpable: pqkeep_platform::restrict_process_access().is_ok(),
             wer_heap_reporting_disabled: pqkeep_platform::suppress_wer_heap_reporting().is_ok(),
         }
     }
@@ -126,7 +129,7 @@ mod platform {
     pub(super) fn observe() -> HardeningReport {
         HardeningReport {
             core_dumps_disabled: false,
-            not_dumpable: false,
+            not_dumpable: matches!(pqkeep_platform::process_access_restricted(), Ok(true)),
             wer_heap_reporting_disabled: matches!(
                 pqkeep_platform::current_wer_flags(),
                 Ok(pqkeep_platform::WerFlags::Present(flags)) if flags & 1 != 0

@@ -35,7 +35,7 @@ proxy); timing of `/v1/validate` (padded to a fixed minimum duration); exploitat
 API – and seccomp forbids `execve`/`fork`/`ptrace`, network in the CLI and new sockets in the API; menu
 actions run as separate processes, see `SANDBOX.md`); the context menu passphrase in window mode (only
 through a pipe from the password window into the sandboxed child, never via arguments/environment;
-limit: zenity/kdialog or PowerShell/.NET keep it briefly unzeroed in their own memory); secrets in swap/core dumps (page locking, core dump suppression on Linux, immediate zeroing –
+limit: zenity/kdialog or PowerShell/.NET keep it briefly unzeroed in their own memory); secrets in swap/core dumps (page locking, core dump suppression on Linux, same-account process/debugger access blocked on Linux and Windows (#149), immediate zeroing –
 best effort); supply chain (locked dependencies, cargo-deny, weekly audit, signed commits/releases).
 A forged sender of a `.pqkf` is addressed by the optional sender signature (format v3, #44): ML-DSA-87 over
 the header including recipients and the ciphertext, a key commitment against different plaintexts per

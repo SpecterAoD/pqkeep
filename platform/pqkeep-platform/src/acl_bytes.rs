@@ -6,11 +6,11 @@
 use crate::acl_policy::{Ace, AceKind, FileAccess, Trustee, evaluate};
 
 /// DE/EN: SYSTEM (S-1-5-18).
-const SYSTEM: &[u8] = &[1, 1, 0, 0, 0, 0, 0, 5, 18, 0, 0, 0];
+pub const SYSTEM: &[u8] = &[1, 1, 0, 0, 0, 0, 0, 5, 18, 0, 0, 0];
 /// DE/EN: BUILTIN\Administrators (S-1-5-32-544).
 const ADMINISTRATORS: &[u8] = &[1, 2, 0, 0, 0, 0, 0, 5, 32, 0, 0, 0, 0x20, 2, 0, 0];
 /// DE/EN: OWNER RIGHTS (S-1-3-4).
-const OWNER_RIGHTS: &[u8] = &[1, 1, 0, 0, 0, 0, 0, 3, 4, 0, 0, 0];
+pub const OWNER_RIGHTS: &[u8] = &[1, 1, 0, 0, 0, 0, 0, 3, 4, 0, 0, 0];
 
 const SE_DACL_PRESENT: u16 = 0x0004;
 const SE_SELF_RELATIVE: u16 = 0x8000;
@@ -50,6 +50,44 @@ pub fn access(descriptor: &[u8], own: &[&[u8]]) -> Option<FileAccess> {
         })
         .collect::<Vec<_>>();
     Some(evaluate(classify(owner), Some(&entries)))
+}
+
+/// DE: Gewährt die DACL eines Kernel-Objekts (Prozess, Thread) außer `full` niemandem mehr als `allowed`
+/// (#149)? Verlangt einen wirksamen OWNER-RIGHTS-Eintrag (er hebt die impliziten Eigentümerrechte wie
+/// `WRITE_DAC` auf). `false` bei fehlender/NULL-DACL oder unbekanntem ACE-Typ; `None` = beschädigt. Das Kennzeichen
+/// „geschützt“ zählt hier nicht: Prozesse und Threads erben nichts von einem Elternobjekt.
+/// EN: Does the DACL of a kernel object (process, thread) grant nobody except `full` more than `allowed`
+/// (#149)? Requires an effective OWNER RIGHTS entry (it removes the owner's implicit rights such as
+/// `WRITE_DAC`). `false` for a missing/NULL DACL or an unknown ACE type; `None` = corrupt. The "protected" flag
+/// does not matter here: processes and threads inherit nothing from a parent object.
+#[must_use]
+pub fn limited(descriptor: &[u8], full: &[&[u8]], allowed: u32) -> Option<bool> {
+    let control = u16_at(descriptor, 2)?;
+    if descriptor.first() != Some(&1) || control & SE_SELF_RELATIVE == 0 {
+        return None;
+    }
+    let start = offset(descriptor, 16)?;
+    if control & SE_DACL_PRESENT == 0 || start == 0 {
+        return Some(false);
+    }
+    let entries = aces(descriptor.get(start..)?)?;
+    let owner_rights = entries.iter().any(|&(kind, inherit_only, _, sid)| {
+        kind == AceKind::Allow && !inherit_only && sid == Some(OWNER_RIGHTS)
+    });
+    Some(
+        owner_rights
+            && entries
+                .iter()
+                .all(|&(kind, inherit_only, mask, sid)| match kind {
+                    AceKind::Unknown => false,
+                    AceKind::Deny => true,
+                    AceKind::Allow => {
+                        inherit_only
+                            || sid.is_some_and(|s| full.contains(&s))
+                            || mask & !allowed == 0
+                    }
+                }),
+    )
 }
 
 /// DE: Eigentümer-SID eines selbstrelativen Deskriptors; `None` = beschädigt oder ohne Eigentümer.
