@@ -218,7 +218,7 @@ All published artefacts (release, beta, release candidate) must be signed and ve
 - **Fuzzing:** `cargo-fuzz` for container parsers and API input, regularly via a scheduled workflow.
 - **API additionally:** Optional TLS (rustls) with modern cipher suites, token stored only as a hash, lockout after repeated failed attempts, security headers, no CORS by default.
 - **Backup and rotation:** Docs on backing up containers, key rotation and expiry. Note: secure deletion on SSDs is unreliable, therefore encryption instead of deletion as the protection principle.
-- **Optionally evaluate:** Hybrid schemes (e.g. X25519 + ML-KEM) for the transition period, with the decision documented.
+- **Hybrid direction:** Hybrid schemes are mandatory for new asymmetric encryption work (section 8a and the Linux server first ADR); implementation route and protocol boundaries: [CRYPTO.md](CRYPTO.md#hybrid-direction-for-the-02-line-56), #56.
 
 ## 5c. Licence & open-source purity
 

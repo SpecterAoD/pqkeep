@@ -214,7 +214,7 @@ Alle veröffentlichten Artefakte (Release, Beta, Release Candidate) müssen sign
 - **Fuzzing:** `cargo-fuzz` für Container-Parser und API-Eingaben, regelmäßig per geplantem Workflow.
 - **API zusätzlich:** Optionales TLS (rustls) mit modernen Cipher Suites, Token nur als Hash gespeichert, Sperre nach wiederholten Fehlversuchen, Sicherheits-Header, kein CORS standardmäßig.
 - **Backup und Rotation:** Doku zu Sicherung der Container, Schlüssel-Rotation und Ablaufdatum. Hinweis: Sicheres Löschen auf SSDs ist unzuverlässig, daher Verschlüsselung statt Löschen als Schutzprinzip.
-- **Optional prüfen:** Hybrid-Verfahren (z. B. X25519 + ML-KEM) für Übergangszeit, mit eigener Entscheidung dokumentiert.
+- **Hybridrichtung:** Hybridverfahren sind für neue asymmetrische Verschlüsselungsfunktionen Pflicht (Abschnitt 8a und ADR Linux-Server zuerst); Umsetzungsweg und Protokollgrenzen: [CRYPTO.md](CRYPTO.md#hybridrichtung-für-die-02-linie-56), #56.
 
 ## 5c. Lizenz & Open-Source-Reinheit
 

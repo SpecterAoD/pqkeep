@@ -188,7 +188,7 @@ In progress / In Bearbeitung; bounded prerequisite, production path consumers an
 | GUI | Optionale moderne grafische Oberfläche, rein in Rust, ohne Web-Technik und Netzwerk; Sicherheit vorab neu bewerten (SPEC-Änderung nötig) | #58–#65 (Meilenstein M3) |
 | – | Spiegel-Modus für Ordner | #54 |
 | – | Diceware-Generator mit gemeinfreier Wortliste | #55 |
-| – | Hybrid-Verfahren (X25519 + ML-KEM) neu bewerten | #56 |
+| – | Hybridentscheidung für Linux-First dokumentieren; danach age-Integration prüfen / Record Linux-first hybrid decision; then evaluate age integration | #56 → #478 |
 | iOS | iOS-App (ferne Zukunft): Machbarkeit, Architektur, Bedrohungsmodell | #66 (Meilenstein M7) |
 
 ## Offene Punkte außerhalb des Codes
