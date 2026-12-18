@@ -1,5 +1,7 @@
 # Locked random-name generation (#147 R8)
 
+> **Note (0.2.0):** PQKeep supports Linux only. Windows and desktop parts described here (context menu, dialogs, menu, `pqkeepw`) are frozen until after 1.0 and kept in the branch `archive/windows-desktop` ([ADR Linux server first](../development/ADR_LINUX_SERVER_FIRST.md)).
+
 This small patch extracts only random-name generation from the approved R7/R8
 plan. It uses existing SecretState, SecretBytes and ConfidentialText owners;
 no new dependencies, unsafe code, host settings or CLI/file-format changes.

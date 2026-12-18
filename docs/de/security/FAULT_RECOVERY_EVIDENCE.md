@@ -1,5 +1,7 @@
 # Nachweise für Fehler und Wiederanlauf
 
+> **Hinweis (0.2.0):** PQKeep unterstützt nur Linux. Hier beschriebene Windows- und Desktop-Teile (Kontextmenü, Dialoge, Menü, `pqkeepw`) sind bis nach 1.0 eingefroren und im Zweig `archive/windows-desktop` aufbewahrt ([ADR Linux-Server first](../development/ADR_LINUX_SERVER_FIRST.md)).
+
 [English](../../en/security/FAULT_RECOVERY_EVIDENCE.md) | **Deutsch**
 
 Issue #152: A–D am 17.11.2026, E am 20.11.2026 freigegeben. PR #279 erfasst finale lokale

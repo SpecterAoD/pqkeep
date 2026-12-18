@@ -1,5 +1,7 @@
 # Verified release chain / Verifizierte Release-Kette (#186)
 
+> **Note (0.2.0):** PQKeep supports Linux only. Windows and desktop parts described here (context menu, dialogs, menu, `pqkeepw`) are frozen until after 1.0 and kept in the branch `archive/windows-desktop` ([ADR Linux server first](../development/ADR_LINUX_SERVER_FIRST.md)).
+
 DE: Der Eigentümer hat die vollständige Bearbeitung einschließlich notwendiger Abhängigkeiten
 bis zum geprüften PR beauftragt. Merge nach main erfolgt ausschließlich durch den Eigentümer.
 Dieser Plan wird vor der Implementierung signiert versioniert. Keine Veröffentlichung, kein

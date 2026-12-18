@@ -1,5 +1,7 @@
 # Gesperrte native Pfadowner (#147 R8)
 
+> **Hinweis (0.2.0):** PQKeep unterstützt nur Linux. Hier beschriebene Windows- und Desktop-Teile (Kontextmenü, Dialoge, Menü, `pqkeepw`) sind bis nach 1.0 eingefroren und im Zweig `archive/windows-desktop` aufbewahrt ([ADR Linux-Server first](../development/ADR_LINUX_SERVER_FIRST.md)).
+
 Dieser begrenzte Vorbereitungspatch übernimmt den grundlegenden Pfadowner aus dem
 freigegebenen gemeinsamen R7/R8-Plan. Er stellt keine produktiven Pfadverbraucher
 um und schließt R7/R8 nicht ab.

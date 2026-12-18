@@ -8,7 +8,7 @@ Please **do not** open a public issue. Use GitHub's private reporting:
 **[Report a vulnerability](https://github.com/SpecterAoD/pqkeep/security/advisories/new)** (Security → Report a vulnerability in this repository).
 Published advisories: <https://github.com/SpecterAoD/pqkeep/security/advisories>. Helpful details:
 
-- affected version or commit, platform (Windows/Linux) and how PQKeep was used;
+- affected version or commit, platform (distribution, kernel, architecture) and how PQKeep was used;
 - steps to reproduce or a proof of concept (no real secrets, please);
 - your assessment of the impact.
 

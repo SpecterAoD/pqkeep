@@ -1,5 +1,7 @@
 # Datei-Races (#338)
 
+> **Hinweis (0.2.0):** PQKeep unterstützt nur Linux. Hier beschriebene Windows- und Desktop-Teile (Kontextmenü, Dialoge, Menü, `pqkeepw`) sind bis nach 1.0 eingefroren und im Zweig `archive/windows-desktop` aufbewahrt ([ADR Linux-Server first](../development/ADR_LINUX_SERVER_FIRST.md)).
+
 [English](../../en/security/FILE_IO_RACES.md) | **Deutsch**
 
 **Stand (11.12.2026):** Alle vier Teile von #338 sind gemergt (#434, #440, #445, #447). Vorarbeiten:

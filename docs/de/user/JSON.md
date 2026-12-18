@@ -16,7 +16,7 @@ nur mit neuer Schema-Kennung.
 | 3 | `decrypt_failed` | Entschlüsselung fehlgeschlagen: falsche Passphrase/Schlüssel/Faktordatei **oder** Manipulation (bewusst nicht unterscheidbar) |
 | 4 | `weak_passphrase` | Passphrase zu schwach |
 | 5 | `target_exists` | Ziel existiert bereits |
-| 6 | `no_windows` | keine Fenster möglich (Kontextmenü) |
+| 6 | `no_windows` | reserviert: früher Kontextmenü, wird nicht mehr vergeben |
 | 7 | `invalid_signature` | Signatur ungültig (`verify`) |
 | 8 | `unprotected_target` | Geheimes Ziel ohne wirksame private Dateirechte; im JSON-Modus keine Rückfrage, bitte eigenes Ziel oder ausdrücklich `--allow-unprotected-target` wählen |
 

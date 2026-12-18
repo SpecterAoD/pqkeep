@@ -1,5 +1,7 @@
 # Secret stack and vendor wipe evidence (#411)
 
+> **Note (0.2.0):** PQKeep supports Linux only. Windows and desktop parts described here (context menu, dialogs, menu, `pqkeepw`) are frozen until after 1.0 and kept in the branch `archive/windows-desktop` ([ADR Linux server first](../development/ADR_LINUX_SERVER_FIRST.md)).
+
 This matrix records observed results for the issue-specific protection paths. A passing
 cross-build is not native execution. The repository-wide [evidence matrix](EVIDENCE_MATRIX.md)
 tracks broader claims, including separate work on #338.

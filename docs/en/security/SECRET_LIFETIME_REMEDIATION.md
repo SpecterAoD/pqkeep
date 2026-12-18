@@ -1,5 +1,7 @@
 # Remediation proposal / Behebungsvorschlag (#147)
 
+> **Note (0.2.0):** PQKeep supports Linux only. Windows and desktop parts described here (context menu, dialogs, menu, `pqkeepw`) are frozen until after 1.0 and kept in the branch `archive/windows-desktop` ([ADR Linux server first](../development/ADR_LINUX_SERVER_FIRST.md)).
+
 DE: Konkreter Folgeplan zum [Auditregister](SECRET_LIFETIME_AUDIT.md). Dieser Audit-PR
 ändert keine produktiven Speicherpfade und autorisiert keine nachfolgende Implementierung,
 Systemänderung oder Veröffentlichung. Prioritäten betreffen die Reihenfolge der Nacharbeit.
