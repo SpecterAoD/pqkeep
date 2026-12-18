@@ -13,7 +13,7 @@
     clippy::expect_used,
     clippy::cast_possible_truncation
 )]
-#![cfg(any(target_os = "linux", windows))]
+#![cfg(target_os = "linux")]
 
 mod common;
 

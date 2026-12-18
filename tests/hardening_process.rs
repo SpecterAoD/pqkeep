@@ -27,19 +27,6 @@ fn harden_process_applies_and_is_idempotent() {
         assert_eq!(dumpable_behavior().unwrap(), DumpableBehavior::NotDumpable);
         assert!(!first.wer_heap_reporting_disabled);
     }
-    #[cfg(windows)]
-    {
-        assert!(first.wer_heap_reporting_disabled);
-        assert!(matches!(pqkeep_platform::current_wer_flags().unwrap(),
-            pqkeep_platform::WerFlags::Present(flags) if flags & 1 != 0));
-        // DE: Gegenstück zu PR_SET_DUMPABLE (#149); Core-Dump-Sperre fehlt weiter (WER, #149 PR 2/3).
-        // EN: Counterpart of PR_SET_DUMPABLE (#149); a core dump barrier is still missing (WER).
-        assert!(
-            first.not_dumpable && !first.core_dumps_disabled,
-            "{first:?}"
-        );
-        assert!(pqkeep::hardening::observe_process().not_dumpable);
-    }
     #[cfg(not(target_os = "linux"))]
     {
         // DE: Teilminderung unter Windows ist keine vollständige Dumpsperre.

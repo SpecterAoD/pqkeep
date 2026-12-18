@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Artefaktmanifest des Releases prüfen / check the release artifact manifest.
 
-DE: Das Manifest ist fest im Skript hinterlegt: fünf Nutzartefakte (Linux-Archiv AMD64 und
-    ARM64, Windows-ZIP, Debian-Paket amd64 und arm64) und je eine CycloneDX-SBOM. Fehlende,
+DE: Das Manifest ist fest im Skript hinterlegt: vier Nutzartefakte (Linux-Archiv AMD64 und
+    ARM64, Debian-Paket amd64 und arm64) und je eine CycloneDX-SBOM. Fehlende,
     zusätzliche, doppelte oder falsch zugeordnete Dateien führen zum Abbruch.
-EN: The manifest is fixed in this script: five user artifacts (Linux archive AMD64 and ARM64,
-    Windows ZIP, Debian package amd64 and arm64) and one CycloneDX SBOM each. Missing,
+EN: The manifest is fixed in this script: four user artifacts (Linux archive AMD64 and ARM64,
+    Debian package amd64 and arm64) and one CycloneDX SBOM each. Missing,
     additional, duplicate or wrongly assigned files abort the run.
 
 Aufruf / usage:
@@ -28,7 +28,6 @@ import tarfile
 import release_sbom
 from release_deb_check import TARGETS, check_package
 
-WINDOWS = "x86_64-pc-windows-msvc"
 SUMS = "SHA256SUMS"
 
 
@@ -41,8 +40,7 @@ def provenance(version: str) -> str:
 def manifest(version: str) -> dict[str, dict[str, str]]:
     """Je Build-Artefakt: Dateiname → Art (`archive`, `deb`, `sbom`, `deb-sbom`)."""
     base = f"pqkeep-{version}-"
-    result = {"dist-" + WINDOWS: {f"{base}{WINDOWS}.zip": "archive",
-                                  f"{base}{WINDOWS}.cdx.json": "sbom"}}
+    result: dict[str, dict[str, str]] = {}
     for target, arch in TARGETS.items():
         result["dist-" + target] = {
             f"{base}{target}.tar.gz": "archive", f"{base}{target}.cdx.json": "sbom",
@@ -91,9 +89,7 @@ def check_target(directory: Path, version: str, target: str, commit: str) -> Non
     sbom = json.loads(regular(directory / f"{base}{target}.cdx.json"))
     if sbom.get("serialNumber") != release_sbom.serial(version, target, commit):
         raise ValueError(f"SBOM gehört nicht zu {target} und diesem Commit")
-    arch = TARGETS.get(target)
-    if arch is None:
-        return
+    arch = TARGETS[target]
     binary = archive_binary(directory / f"{base}{target}.tar.gz", version, target)
     deb_version = deb_identity(directory / f"{base}{arch}.deb", arch, binary)
     deb_sbom = json.loads(regular(directory / f"{base}{arch}.deb.cdx.json"))

@@ -11,7 +11,8 @@ working are in [`CONTRIBUTING.md`](../../../CONTRIBUTING.md), the code map in
 - Rust stable (the repository pins `stable` with `rustfmt` and `clippy` in `rust-toolchain.toml`);
   minimum supported version 1.88.
 - Python 3 (standard library only) for the script tests.
-- Linux is the main development platform; Windows works for everything except the sandbox.
+- Linux (x86_64, aarch64) is the only supported platform; Windows is frozen until after 1.0
+  ([ADR Linux server first](ADR_LINUX_SERVER_FIRST.md)).
 
 ### Run the checks the CI runs
 
@@ -41,8 +42,8 @@ production code (allowed in tests). Functions over 50 code lines fail via clippy
 The approved [fault/recovery design](../security/FAULT_RECOVERY.md) (#152) records checkpoints,
 invariants and the process-crash/power-loss boundary. Approved step B adds scoped cfg(test)
 envelope tests and ordinary STREAM Write adapters, discovered by existing cargo test/CI.
-Approved C adds factor/archive/decrypt/cleanup and Unix parent-sync cases plus native Windows
-sharing-lock tests. Approved D adds acknowledged kill/restart/multistage tests. No OS/power-loss
+Approved C adds factor/archive/decrypt/cleanup and Unix parent-sync cases (the former native Windows
+sharing-lock tests are frozen with Windows). Approved D adds acknowledged kill/restart/multistage tests. No OS/power-loss
 guarantee or production hook. Two ignored private child entries are run explicitly by parent tests;
 they are not passing-skip evidence. Deadlines fail, never schedule termination.
 [Native execution and rollback evidence](../security/FAULT_RECOVERY_EVIDENCE.md) pins the tested revision.
@@ -50,8 +51,8 @@ they are not passing-skip evidence. Deadlines fail, never schedule termination.
 The [attack catalogue and baseline](../security/ATTACK_TEST_MATRIX.md) record scoped assertions and
 actual execution separately. Update case/test/CI references together; new execution records need
 the tested commit, platform/features and run/job/attempt. The validator is offline and does not
-execute stored commands. CI runs it on all four platforms; no-default runtime tests run on Ubuntu
-latest and Windows latest, while Ubuntu 22.04/ARM64 additionally compile no-default with clippy.
+execute stored commands. CI runs it on all three Linux runners; no-default runtime tests run on Ubuntu
+latest, while Ubuntu 22.04/ARM64 additionally compile no-default with clippy.
 
 ```
 cargo test --locked --test cli_files            # one integration test file
@@ -61,7 +62,6 @@ cargo test --locked --lib fault_                # envelope/factor/archive/I/O (#
 cargo test --locked --lib files_recovery_tests  # decrypt/cleanup and late tampering
 cargo test --locked --lib crash_                # parent tests start isolated children
 cargo test --locked --test files_recovery       # ordinary CLI/core with stale data
-cargo test --locked --test windows_storage_locks # native Windows only; 0 on Linux
 cargo test --locked --test crypto_stream_faults # ordinary STREAM I/O failures
 cargo test --locked --no-default-features --features secret-alloc # without the REST API
 ```
@@ -78,8 +78,8 @@ cargo test --locked --no-default-features --features secret-alloc # without the 
 
 ### Compile-fail snapshots
 
-Compare diagnostics with stable Rust on Ubuntu x86_64 and Windows x86_64, the platforms of the
-mandatory CI step (`ubuntu-latest`, `windows-latest`). Ordinary test runs leave the two snapshot
+Compare diagnostics with stable Rust on Ubuntu x86_64, the platform of the
+mandatory CI step (`ubuntu-latest`). Ordinary test runs leave the two snapshot
 harnesses ignored.
 
 ```bash
@@ -92,7 +92,7 @@ After a stable Rust upgrade, prefix the first and third commands with `TRYBUILD=
 on Ubuntu x86_64 to refresh the two sets of snapshots. Explicitly review every changed
 `.stderr` file: each fixture must still fail for its intended trait bound, missing method
 or type mismatch. Reject unrelated errors. Then run all three commands again without
-`TRYBUILD=overwrite`, on Linux and Windows, and require a successful comparison on both before accepting
+`TRYBUILD=overwrite` and require a successful comparison before accepting
 the snapshots.
 
 ### The sandbox (Linux)
@@ -134,15 +134,15 @@ stream tampering, passphrases, API requests). The weekly workflow `fuzz.yml` run
 Mutation tests (`cargo-mutants`, #413) check that the tests of the protection code notice deliberate code
 changes (SPEC section 8a rule 7). The areas (package, files, platform, built test targets) are fixed in
 `scripts/mutants_run.py`; the workflow `mutants.yml` runs them weekly (night to Tuesday, 01:17 UTC) and on
-demand, sharded across parallel jobs on Linux x86_64, Linux aarch64 and Windows.
+demand, sharded across parallel jobs on Linux x86_64 and Linux aarch64.
 `scripts/mutants_report.py` merges the runs: a mutant counts as missed only if it survives on every platform
 where its code was compiled; a mutant that is unviable somewhere and caught nowhere counts as unviable
 ("missed" elsewhere only means "not compiled" there). A missing or incomplete shard fails the run. The
 result is commented on tracking issue #425.
 
 Platform code is exercised mainly by root-crate tests (residue tests with positive controls,
-hardening). The areas `platform-linux-root`, `platform-windows-root` and `residue-windows-root` therefore
-mutate `pqkeep-platform` and run the listed `pqkeep` tests (`--test-package=pqkeep`, one test thread).
+hardening). The area `platform-linux-root` therefore
+mutates `pqkeep-platform` and run the listed `pqkeep` tests (`--test-package=pqkeep`, one test thread).
 `cargo-mutants` would build its baseline with the mutated package only, so the baseline is skipped and
 `mutants_run.py` first runs the same tests without a mutant; a red baseline fails the shard (#425).
 
@@ -161,8 +161,7 @@ approval. `cargo-mutants` does not mutate code under `tests/` (e.g. the Linux re
 mutations remain the check there.
 
 A survivor in code that the run's platform does not compile (another platform's `cfg` branch) is neither a
-test gap nor an equivalent mutant: it needs a run on a platform that compiles it. The main-crate areas
-therefore also run on Windows. Code that no supported platform compiles always survives. Such code
+test gap nor an equivalent mutant: it needs a run on a platform that compiles it. Code that no supported platform compiles always survives. Such code
 is removed rather than excluded: unsupported targets refuse to build (#404); the former fallback
 in `clear_regs.rs` for other architectures is a `compile_error!` since #428 (decision in #425).
 

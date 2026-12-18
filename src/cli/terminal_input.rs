@@ -15,20 +15,12 @@ pub(super) enum Action {
 
 pub(super) struct Input {
     scratch: SecretBytes,
-    #[cfg(windows)]
-    record: SecretBytes,
-    #[cfg(windows)]
-    pending: SecretBytes,
 }
 
 impl Input {
     pub(super) fn new() -> pqkeep::Result<Self> {
         Ok(Self {
             scratch: SecretBytes::zeroed(4)?,
-            #[cfg(windows)]
-            record: SecretBytes::zeroed(pqkeep_platform::CONSOLE_INPUT_STORAGE)?,
-            #[cfg(windows)]
-            pending: SecretBytes::zeroed(4)?,
         })
     }
 
@@ -37,16 +29,10 @@ impl Input {
     }
 
     pub(super) fn next(&mut self) -> io::Result<Action> {
-        #[cfg(not(windows))]
         self.scratch.expose_mut().zeroize();
         #[cfg(target_os = "linux")]
         return super::terminal_input_linux::next(self.scratch.expose_mut());
-        #[cfg(windows)]
-        {
-            use std::os::windows::io::AsHandle;
-            self.windows(std::io::stdin().as_handle())
-        }
-        #[cfg(not(any(target_os = "linux", windows)))]
+        #[cfg(not(target_os = "linux"))]
         {
             // DE: Bisherigen Provider auf anderen Plattformen erhalten; dort weiter OPEN.
             // EN: Preserve the existing provider elsewhere; its scratch remains OPEN.
@@ -62,28 +48,6 @@ impl Input {
                 _ => Action::Ignore,
             })
         }
-    }
-    #[cfg(windows)]
-    pub(super) fn windows(
-        &mut self,
-        handle: std::os::windows::io::BorrowedHandle<'_>,
-    ) -> io::Result<Action> {
-        use pqkeep_platform::ConsoleInputEvent as Event;
-        self.scratch.expose_mut().zeroize();
-        Ok(
-            match pqkeep_platform::read_console_input(
-                handle,
-                self.record.expose_mut(),
-                self.pending.expose_mut(),
-                self.scratch.expose_mut(),
-            )? {
-                Event::Text { len, repeat } => Action::Text { len, repeat },
-                Event::Backspace(repeat) => Action::Backspace(repeat),
-                Event::Finish => Action::Finish,
-                Event::Cancel => Action::Cancel,
-                Event::Ignore => Action::Ignore,
-            },
-        )
     }
 }
 

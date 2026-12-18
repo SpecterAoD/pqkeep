@@ -28,9 +28,6 @@ pub(super) fn resolve(path: &Path) -> Result<PathBuf> {
     match fs::symlink_metadata(&resolved) {
         Ok(meta) if !meta.file_type().is_file() => Err(INVALID),
         // DE: Windows-Dateinamen sind nicht case-sensitiv. EN: Windows names are case insensitive.
-        #[cfg(windows)]
-        Ok(_) => Ok(fs::canonicalize(resolved)?),
-        #[cfg(not(windows))]
         Ok(_) => Ok(resolved),
         Err(e) if e.kind() == ErrorKind::NotFound => Ok(resolved),
         Err(e) => Err(e.into()),

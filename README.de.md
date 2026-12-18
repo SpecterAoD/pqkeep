@@ -30,7 +30,7 @@ sammeln, später entschlüsseln“).
   Personen über deren öffentlichen Schlüssel.
 - Dokumente signieren und Signaturen prüfen.
 - Verschlüsselte Backups vollständig prüfen, ohne sie auszupacken.
-- Läuft **lokal** unter Linux und Windows: keine Cloud, kein Konto, keine Telemetrie, keine
+- Läuft **lokal** unter Linux (x86_64, ARM64): keine Cloud, kein Konto, keine Telemetrie, keine
   ausgehenden Netzwerkverbindungen.
 
 ### Für wen
@@ -48,7 +48,7 @@ sammeln, später entschlüsseln“).
 1. **Herunterladen und prüfen:** Archiv für die eigene Plattform und `SHA256SUMS` von der
    [Release-Seite](https://github.com/SpecterAoD/pqkeep/releases) laden:
    ```
-   sha256sum -c SHA256SUMS --ignore-missing     # Windows: Get-FileHash <Datei> -Algorithm SHA256
+   sha256sum -c SHA256SUMS --ignore-missing
    ```
    Entpacken (Debian/Ubuntu: `sudo apt install ./pqkeep-<Version>-amd64.deb`, siehe
    [Installation](docs/de/user/INSTALL.md)). Vollständige Herkunftsprüfung: [Release prüfen](#release-prüfen).
@@ -104,8 +104,8 @@ sammeln, später entschlüsseln“).
 
 Linux braucht Kernel ≥ 6.12 (volle Landlock-Sandbox; ältere Kernel verarbeiten keine Geheimnisse) und glibc ≥ 2.35,
 z. B. Debian 13+, oder Ubuntu 24.04 / Linux Mint 22 mit HWE-Kernel (`linux-generic-hwe-24.04`); Releases
-enthalten Linux-Archive für x86_64 und ARM64, Debian-Pakete (amd64, arm64) und ein
-Windows-Archiv. Bau aus dem Quelltext (Rust ≥ 1.88): `cargo build --release --locked` (Programm:
+enthalten Linux-Archive für x86_64 und ARM64 sowie Debian-Pakete (amd64, arm64). Windows und die
+Desktop-Oberflächen sind bis nach 1.0 eingefroren ([ADR Linux-Server first](docs/de/development/ADR_LINUX_SERVER_FIRST.md)). Bau aus dem Quelltext (Rust ≥ 1.88): `cargo build --release --locked` (Programm:
 `target/release/pqkeep`).
 
 ```
@@ -142,11 +142,11 @@ verwenden; `--passphrase-file` wird nicht unterstützt. Siehe [`docs/de/user/REK
 - Container- und Dateiformate authentisieren ihren gesamten Header; strenges Parsen,
   Downgrade-Prüfungen.
 - Lieferkette: feste Abhängigkeiten, `cargo-deny`- und RustSec-Prüfung in der CI, wöchentliches
-  Audit, signierte Commits, CI unter Linux und Windows, gehärtete Workflows, OpenSSF Scorecard und
+  Audit, signierte Commits, CI unter Linux x86_64 und ARM64, gehärtete Workflows, OpenSSF Scorecard und
   [OpenSSF-Best-Practices-Badge](https://www.bestpractices.dev/projects/16717) (Stufe passing)
   ([`docs/de/security/CI_SECURITY.md`](docs/de/security/CI_SECURITY.md)).
-- Geheime Ausgaben (entschlüsselte Dateien, Schlüssel- und Faktordateien) sind privat: Linux
-  `0600`/`0700`, Windows nur Eigentümer und SYSTEM; sie erben keine Rechte vom Zielordner. Ziele ohne
+- Geheime Ausgaben (entschlüsselte Dateien, Schlüssel- und Faktordateien) sind privat
+  (`0600`/`0700`); sie erben keine Rechte vom Zielordner. Ziele ohne
   wirksame Rechte (z. B. FAT) werden mit Exit-Code 8 abgelehnt, außer Sie bestätigen ausdrücklich oder
   geben `--allow-unprotected-target` an ([`docs/de/security/FILE_IO_RACES.md`](docs/de/security/FILE_IO_RACES.md)).
 - Bedrohungsmodell: [`docs/de/reference/THREAT_MODEL.md`](docs/de/reference/THREAT_MODEL.md) · Sandbox:
@@ -161,7 +161,9 @@ verwenden; `--passphrase-file` wird nicht unterstützt. Siehe [`docs/de/user/REK
 - **Validierung:** Die Bibliotheken setzen FIPS 203 und FIPS 204 um, sind aber **keine
   FIPS-140-validierten** Module. PQKeep eignet sich nicht, wo FIPS-140-validierte Kryptografie
   vorgeschrieben ist.
-- **Plattformen:** Die Sandbox gibt es nur unter Linux. Das fehlende Windows-Gegenstück ist eine bekannte Schutzlücke gemäß [SPEC §8a, Regel 2](docs/de/reference/SPEC.md#8a-entwicklungsregeln-für-sicherheit-seit-v225), erfasst in [#404](https://github.com/SpecterAoD/pqkeep/issues/404).
+- **Plattformen:** nur Linux x86_64 und ARM64; andere Systeme verweigern den Bau. Windows und die
+  Desktop-Oberflächen sind bis nach 1.0 eingefroren und im Zweig `archive/windows-desktop` aufbewahrt
+  ([ADR Linux-Server first](docs/de/development/ADR_LINUX_SERVER_FIRST.md)).
 
 ### Wie das Projekt entwickelt wird
 
@@ -169,7 +171,7 @@ PQKeep wird von einem Maintainer mit Hilfe eines KI-Assistenten (Claude von Anth
 entwickelt, der den Großteil von Code und Dokumentation nach Vorgabe des Maintainers schreibt.
 Jede Änderung folgt der Spezifikation ([`docs/de/reference/SPEC.md`](docs/de/reference/SPEC.md), englisch
 [`docs/en/reference/SPEC.md`](docs/en/reference/SPEC.md)), wird vorher geplant und
-freigegeben, läuft per Pull Request durch die CI unter Linux und Windows (Formatierung, Lints,
+freigegeben, läuft per Pull Request durch die CI unter Linux (Formatierung, Lints,
 Tests, Known-Answer-Tests, Abhängigkeitsprüfung) und wird nur vom Maintainer gemergt.
 KI-gestützte Commits tragen einen `Co-Authored-By`-Vermerk. Das ersetzt kein unabhängiges
 Sicherheitsreview.
@@ -185,19 +187,16 @@ Einstieg: [`CONTRIBUTING.md`](CONTRIBUTING.de.md) und die
 Releases baut ausschließlich GitHub Actions aus diesem Repository. Jedes Archiv und jedes
 Debian-Paket hat eine SHA-256-Prüfsumme, eine Build-Attestation, eine Sigstore-Signatur und eine
 SBOM (CycloneDX). `<Version>` und `<Ziel>` durch die Werte der geladenen Datei ersetzen; für
-`.zip` und `.deb` (`pqkeep-<Version>-amd64.deb`, `pqkeep-<Version>-arm64.deb`) gilt dasselbe:
+`.deb` (`pqkeep-<Version>-amd64.deb`, `pqkeep-<Version>-arm64.deb`) gilt dasselbe:
 
 ```
-sha256sum -c SHA256SUMS --ignore-missing          # Windows: Get-FileHash <Datei> -Algorithm SHA256
+sha256sum -c SHA256SUMS --ignore-missing
 gh attestation verify pqkeep-<Version>-<Ziel>.tar.gz --repo SpecterAoD/pqkeep
 cosign verify-blob --bundle pqkeep-<Version>-<Ziel>.tar.gz.sigstore.json \
   --certificate-identity "https://github.com/SpecterAoD/pqkeep/.github/workflows/release.yml@refs/tags/v<Version>" \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
   pqkeep-<Version>-<Ziel>.tar.gz
 ```
-
-Das Windows-Programm ist noch nicht Authenticode-signiert (siehe
-[Code signing policy](CODE_SIGNING_POLICY.de.md)); SmartScreen kann beim ersten Start warnen.
 
 ### Dokumentation
 Die gesamte Dokumentation nach Themen: **[docs/de/README.md](docs/de/README.md)**. Gute Einstiegspunkte:

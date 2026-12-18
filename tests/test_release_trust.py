@@ -17,8 +17,8 @@ class TrustTests(unittest.TestCase):
             trust.verify(*ARGS)
         inventory.assert_called_once_with(ARGS[0], ARGS[1])
         calls = [x.args[0] for x in execute.call_args_list]
-        self.assertEqual(21, len(calls))
-        self.assertEqual(6, sum(x[0] == 'cosign' for x in calls))
+        self.assertEqual(17, len(calls))
+        self.assertEqual(5, sum(x[0] == 'cosign' for x in calls))
         for command in calls:
             self.assertIn('https://github.com/owner/repo/.github/workflows/release.yml@refs/heads/main', command)
             if command[0] == 'gh':
@@ -47,7 +47,7 @@ class TrustTests(unittest.TestCase):
             execute.assert_not_called()
 
     def test_every_external_failure_stops_verification(self):
-        for stage in range(21):
+        for stage in range(17):
             with self.subTest(stage=stage), patch.object(trust.manifest, 'verify'), \
                     patch.object(trust, 'execute') as execute:
                 execute.side_effect = [None] * stage + [subprocess.CalledProcessError(1, 'verifier')]

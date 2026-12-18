@@ -18,13 +18,9 @@ class MutantsRunTests(unittest.TestCase):
                 with self.subTest(area=area, pattern=pattern):
                     self.assertTrue(list(root.glob(pattern)), f'{pattern} matches nothing')
 
-    def test_main_crate_areas_also_run_on_windows_with_the_same_files(self):
-        for name in ('main-crypto', 'main-hardening', 'main-files'):
-            with self.subTest(name=name):
-                linux, windows = runner.AREAS[name], runner.AREAS[name + '-windows']
-                self.assertEqual((linux[0], windows[0]), ('linux', 'win32'))
-                self.assertEqual(linux[3], windows[3])
-                self.assertTrue(set(linux[4]) <= set(windows[4]))
+    def test_only_linux_areas_remain(self):
+        # DE/EN: Windows ist eingefroren (ADR Linux-Server first) / Windows is frozen (ADR).
+        self.assertEqual({area[0] for area in runner.AREAS.values()}, {'linux'})
 
     def test_command_is_fixed_per_area_and_shard(self):
         command = runner.command_for('main-crypto', '3/8', 'out')
@@ -41,8 +37,8 @@ class MutantsRunTests(unittest.TestCase):
                 runner.command_for(area, shard, 'out')
 
     def test_wrong_platform_is_refused(self):
-        with patch.object(runner.sys, 'argv', ['x', 'platform-windows', '0/1', 'out']), \
-                patch.object(runner.sys, 'platform', 'linux'), \
+        with patch.object(runner.sys, 'argv', ['x', 'platform-linux', '0/1', 'out']), \
+                patch.object(runner.sys, 'platform', 'darwin'), \
                 patch.object(runner.subprocess, 'run') as run:
             with self.assertRaises(SystemExit):
                 runner.main()

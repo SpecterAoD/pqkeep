@@ -31,17 +31,6 @@ pub(crate) fn unprotected_allowed() -> bool {
     ALLOW_UNPROTECTED_TARGET.with(Cell::get)
 }
 
-#[cfg(windows)]
-pub(crate) fn map_private_file_error(error: std::io::Error) -> crate::Error {
-    if matches!(error.get_ref(), Some(cause) if cause.is::<pqkeep_platform::UnprotectedTarget>()) {
-        crate::Error::InvalidInput {
-            field: "readable_by_others",
-        }
-    } else {
-        error.into()
-    }
-}
-
 fn require_protection(protected: bool) -> Result<()> {
     if protected || unprotected_allowed() {
         Ok(())
@@ -50,11 +39,6 @@ fn require_protection(protected: bool) -> Result<()> {
             field: "readable_by_others",
         })
     }
-}
-
-#[cfg(windows)]
-pub(crate) fn ensure_protected_volume(file: &std::fs::File) -> Result<()> {
-    require_protection(pqkeep_platform::persistent_acls(file)?)
 }
 
 /// DE: Ermittelt Angaben, die nach dem Start der Sandbox nicht mehr verfügbar sind (Gruppen über

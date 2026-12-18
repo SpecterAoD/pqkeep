@@ -24,24 +24,13 @@ libc = "=0.2.191"
 # DE/EN: Nur für das Feature `secret-stack` / only for the `secret-stack` feature.
 psm = { version = "=0.1.32", optional = true }
 
-[target.'cfg(windows)'.dependencies]
-windows-sys = { version = "=0.101.0", features = ["Win32_Foundation", "Win32_Globalization", "Win32_Security", "Win32_Security_Authorization", "Win32_Storage_FileSystem", "Win32_System_Console", "Win32_System_Diagnostics_Debug", "Win32_System_Diagnostics_ToolHelp", "Win32_System_IO", "Win32_System_ErrorReporting", "Win32_System_Memory", "Win32_System_ProcessStatus", "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_UI_Input_KeyboardAndMouse"] }
-
-[target.'cfg(windows)'.dev-dependencies]
-windows-sys = { version = "=0.101.0", features = ["Win32_Security"] }
-tempfile = "3.27.0"
-
 [[test]]
 name = "compile_fail_tests"
 required-features = ["secret-heap"]
 
 [features]
-# DE/EN: Ausschließlich feste öffentliche Testereignisse / fixed public test events only.
-native-input-fixture = []
 # DE/EN: Nur für Rückstandstests: durchsucht den eigenen Prozessspeicher / residue tests only: scans own process memory.
 residue-scan = []
-# DE/EN: Nur für Tests (#149): Zugriffsprobe auf einen fremden Prozess / tests only: access probe on another process.
-process-probe = []
 # DE/EN: Geheimstack für sensible Aufrufe (#383) / secret stack for sensitive calls (#383).
 secret-stack = ["dep:psm"]
 # DE/EN: Gesperrter Heap-Bereich für sensible Aufrufe (#384) / locked heap scope for sensitive calls (#384).

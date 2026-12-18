@@ -12,7 +12,7 @@
     clippy::cast_possible_truncation,
     clippy::panic
 )]
-#![cfg(any(target_os = "linux", windows))]
+#![cfg(target_os = "linux")]
 
 mod common;
 

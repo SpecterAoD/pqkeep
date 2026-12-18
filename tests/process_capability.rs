@@ -74,23 +74,4 @@ fn process_readback_child() {
         assert_eq!(getrlimit(Resource::Core).maximum, Some(0));
         assert_eq!(dumpable_behavior().unwrap(), DumpableBehavior::NotDumpable);
     }
-    #[cfg(windows)]
-    {
-        use pqkeep_platform::{WerFlags, current_wer_flags};
-        let before = current_wer_flags().unwrap();
-        let observed = observe_process();
-        assert_eq!(current_wer_flags().unwrap(), before);
-        assert_eq!(
-            observed.wer_heap_reporting_disabled,
-            matches!(before, WerFlags::Present(flags) if flags & 1 != 0)
-        );
-        let applied = harden_process();
-        let after = current_wer_flags().unwrap();
-        assert!(applied.wer_heap_reporting_disabled);
-        assert_eq!(applied, observe_process());
-        assert!(!applied.complete());
-        if let (WerFlags::Present(old), WerFlags::Present(new)) = (before, after) {
-            assert_eq!(new & old, old);
-        }
-    }
 }

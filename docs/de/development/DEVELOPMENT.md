@@ -11,7 +11,8 @@ in [`CONTRIBUTING.md`](../../../CONTRIBUTING.de.md), der Wegweiser durch den Cod
 - Rust stable (das Repository legt in `rust-toolchain.toml` `stable` mit `rustfmt` und `clippy`
   fest); Mindestversion 1.88.
 - Python 3 (nur Standardbibliothek) für die Skripttests.
-- Hauptplattform ist Linux; unter Windows funktioniert alles außer der Sandbox.
+- Einzige unterstützte Plattform ist Linux (x86_64, aarch64); Windows ist bis nach 1.0 eingefroren
+  ([ADR Linux-Server first](ADR_LINUX_SERVER_FIRST.md)).
 
 ### Dieselben Prüfungen wie die CI
 
@@ -41,8 +42,8 @@ Produktionscode verboten (in Tests erlaubt). Funktionen über 50 Codezeilen sche
 Der freigegebene [Fault-/Recovery-Entwurf](../security/FAULT_RECOVERY.md) (#152) beschreibt Punkte,
 Invarianten und Prozesscrash-/Stromausfallgrenze. Freigegebener Schritt B ergänzt Scoped-
 cfg(test)-Envelope-Tests und normale STREAM-Write-Adapter, erkannt durch bestehendes cargo test/CI.
-Freigegebenes C ergänzt Faktor-/Archiv-/Decrypt-/Cleanup- und Unix-Eltern-sync-Fälle sowie native
-Windows-Sharing-Locktests. Freigegebenes D ergänzt bestätigte Kill-/Neustart-/Mehrstufentests.
+Freigegebenes C ergänzt Faktor-/Archiv-/Decrypt-/Cleanup- und Unix-Eltern-sync-Fälle (die früheren nativen
+Windows-Sharing-Locktests sind mit Windows eingefroren). Freigegebenes D ergänzt bestätigte Kill-/Neustart-/Mehrstufentests.
 Keine OS-/Stromausfallgarantie oder produktiver Hook. Zwei ignorierte private Child-Einstiege
 werden explizit von Parent-Tests gestartet, nicht als bestandene Skips gezählt. Fristen sind Fehler.
 [Native Ausführung und Rücksetzprobe](../security/FAULT_RECOVERY_EVIDENCE.md) erfassen die Testrevision.
@@ -50,7 +51,7 @@ werden explizit von Parent-Tests gestartet, nicht als bestandene Skips gezählt.
 [Angriffskatalog und Baseline](../security/ATTACK_TEST_MATRIX.md) trennen Assertions und Ausführung.
 Fall-/Test-/CI-Verweise gemeinsam pflegen; Nachweise benötigen Quell-SHA, Plattform/Features und
 Run/Job/Attempt. Der Validator arbeitet offline und führt keine gespeicherten Kommandos aus.
-Die CI prüft ihn auf vier Plattformen; No-default-Runtime läuft auf Ubuntu latest und Windows latest,
+Die CI prüft ihn auf allen drei Linux-Runnern; No-default-Runtime läuft auf Ubuntu latest,
 Ubuntu 22.04/ARM64 kompilieren No-default zusätzlich mit Clippy.
 
 ```
@@ -61,7 +62,6 @@ cargo test --locked --lib fault_                # Envelope/Faktor/Archiv/I/O (#1
 cargo test --locked --lib files_recovery_tests  # Decrypt/Cleanup und spätes Tampering
 cargo test --locked --lib crash_                # Parent-Tests starten isolierte Kinder
 cargo test --locked --test files_recovery       # normale CLI/Core mit alten Temps
-cargo test --locked --test windows_storage_locks # nur natives Windows; 0 auf Linux
 cargo test --locked --test crypto_stream_faults # normale STREAM-I/O-Fehler
 cargo test --locked --no-default-features --features secret-alloc # ohne REST-API
 ```
@@ -78,8 +78,8 @@ cargo test --locked --no-default-features --features secret-alloc # ohne REST-AP
 
 ### Snapshots für Compilerfehler
 
-Die Diagnosen mit Stable-Rust unter Ubuntu x86_64 und Windows x86_64 vergleichen, den Plattformen
-des verbindlichen CI-Schritts (`ubuntu-latest`, `windows-latest`). Normale Testläufe ignorieren beide
+Die Diagnosen mit Stable-Rust unter Ubuntu x86_64 vergleichen, der Plattform
+des verbindlichen CI-Schritts (`ubuntu-latest`). Normale Testläufe ignorieren beide
 Snapshot-Tests.
 
 ```bash
@@ -92,8 +92,8 @@ Nach einem Stable-Rust-Upgrade den ersten und dritten Befehl mit `TRYBUILD=overw
 unter Ubuntu x86_64 ausführen, um beide Snapshot-Sätze zu aktualisieren. Jede geänderte
 `.stderr`-Datei ausdrücklich prüfen: Jeder Testfall muss weiterhin an der vorgesehenen
 Trait-Schranke, fehlenden Methode oder Typabweichung scheitern. Sachfremde Fehler ablehnen.
-Danach alle drei Befehle ohne `TRYBUILD=overwrite` unter Linux und Windows erneut ausführen. Die
-Snapshots erst nach erfolgreichem Vergleich auf beiden übernehmen.
+Danach alle drei Befehle ohne `TRYBUILD=overwrite` erneut ausführen. Die
+Snapshots erst nach erfolgreichem Vergleich übernehmen.
 
 ### Die Sandbox (Linux)
 
@@ -135,15 +135,15 @@ führt alle aus.
 Mutationstests (`cargo-mutants`, #413) prüfen, ob die Tests des Schutzcodes absichtliche Codeänderungen
 bemerken (SPEC Abschnitt 8a Regel 7). Die Bereiche (Paket, Dateien, Plattform, gebaute Testziele) stehen
 fest in `scripts/mutants_run.py`; der Workflow `mutants.yml` führt sie wöchentlich (Nacht zu Dienstag,
-01:17 UTC) und auf Anforderung aus, aufgeteilt auf parallele Jobs unter Linux x86_64, Linux aarch64 und
-Windows. `scripts/mutants_report.py` fasst zusammen: Eine Mutante gilt nur als überlebt, wenn sie auf jeder
+01:17 UTC) und auf Anforderung aus, aufgeteilt auf parallele Jobs unter Linux x86_64 und Linux aarch64.
+`scripts/mutants_report.py` fasst zusammen: Eine Mutante gilt nur als überlebt, wenn sie auf jeder
 Plattform überlebt, auf der ihr Code übersetzt wurde; ist sie irgendwo nicht übersetzbar und nirgends
 erkannt, gilt sie als nicht übersetzbar („überlebt“ anderswo heißt dort nur „nicht übersetzt“). Ein
 fehlender oder unvollständiger Teil lässt den Lauf scheitern. Das Ergebnis steht als Kommentar im
 Sammel-Issue #425.
 
 Plattform-Code wird vor allem von Tests des Haupt-Crates geprüft (Rückstandstests mit Positivkontrolle,
-Härtung). Die Bereiche `platform-linux-root`, `platform-windows-root` und `residue-windows-root` mutieren
+Härtung). Der Bereich `platform-linux-root` mutiert
 daher `pqkeep-platform` und führen die genannten `pqkeep`-Tests aus (`--test-package=pqkeep`, ein
 Test-Thread). `cargo-mutants` würde den Basislauf nur mit dem mutierten Paket bauen; er wird deshalb
 übersprungen, und `mutants_run.py` führt vorher dieselben Tests ohne Mutante aus – eine rote Basis lässt
@@ -166,7 +166,7 @@ mutiert `cargo-mutants` nicht; dort bleiben Mutationen von Hand.
 
 Eine überlebte Mutante in Code, den die Plattform des Laufs nicht übersetzt (`cfg`-Zweig einer anderen
 Plattform), ist weder Testlücke noch gleichwertig: Sie braucht einen Lauf auf einer Plattform, die den Code
-übersetzt. Die Hauptcrate-Bereiche laufen deshalb auch unter Windows. Code, den keine unterstützte Plattform
+übersetzt. Code, den keine unterstützte Plattform
 übersetzt, überlebt immer. Solcher Code wird entfernt statt ausgeschlossen: Nicht unterstützte Ziele verweigern
 den Bau (#404); der frühere Rückfall in `clear_regs.rs` für andere Architekturen ist seit #428 ein
 `compile_error!` (Entscheidung in #425).

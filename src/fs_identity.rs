@@ -28,61 +28,18 @@ pub(crate) struct Identity {
     dev: u64,
     #[cfg(unix)]
     ino: u64,
-    #[cfg(windows)]
-    volume: u32,
-    #[cfg(windows)]
-    index: u64,
 }
 
 impl Identity {
     /// DE: Identität eines offenen Objekts. EN: Identity of an open object.
     pub(crate) fn of(file: &File) -> io::Result<Self> {
-        #[cfg(windows)]
-        {
-            let (volume, index) = pqkeep_platform::file_id(file)?;
-            Ok(Self { volume, index })
-        }
-        #[cfg(not(windows))]
         Ok(from(&file.metadata()?))
     }
 
     /// DE: Identität unter einem Namen, ohne Symlinks/Reparse-Punkten zu folgen.
     /// EN: Identity under a name without following symlinks/reparse points.
     pub(crate) fn at(path: &Path) -> io::Result<Self> {
-        #[cfg(windows)]
-        return Self::of(&windows::open_attributes(path)?);
-        #[cfg(not(windows))]
         Ok(from(&fs::symlink_metadata(path)?))
-    }
-}
-
-/// DE: Windows-Konstanten und Öffnen ohne Reparse-Folgen. EN: Windows constants, open without follow.
-#[cfg(windows)]
-pub(crate) mod windows {
-    use std::fs::{File, OpenOptions};
-    use std::os::windows::fs::OpenOptionsExt;
-    use std::path::Path;
-
-    /// DE/EN: `FILE_READ_ATTRIBUTES`.
-    pub const READ_ATTRIBUTES: u32 = 0x0000_0080;
-    /// DE/EN: `DELETE`.
-    pub const DELETE: u32 = 0x0001_0000;
-    /// DE/EN: `READ_CONTROL` (Sicherheitsbeschreibung lesen / read the security descriptor).
-    pub const READ_CONTROL: u32 = 0x0002_0000;
-    /// DE/EN: `GENERIC_WRITE`.
-    pub const GENERIC_WRITE: u32 = 0x4000_0000;
-    /// DE: Lesen und Schreiben teilen, Löschen/Umbenennen nicht. EN: Share read/write, not delete.
-    pub const SHARE_NO_DELETE: u32 = 0x1 | 0x2;
-    /// DE/EN: `FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_BACKUP_SEMANTICS`.
-    pub const NO_FOLLOW: u32 = 0x0020_0000 | 0x0200_0000;
-
-    /// DE: Nur Attribute lesen, Reparse-Punkten nicht folgen. EN: Read attributes only, no follow.
-    pub fn open_attributes(path: &Path) -> std::io::Result<File> {
-        OpenOptions::new()
-            .access_mode(READ_ATTRIBUTES)
-            .share_mode(0x1 | 0x2 | 0x4)
-            .custom_flags(NO_FOLLOW)
-            .open(path)
     }
 }
 
@@ -149,19 +106,8 @@ pub(crate) fn link_handle(file: &File, target: &Path) -> io::Result<bool> {
     }
 }
 
-/// DE: Windows: genau das offene Objekt per Handle umbenennen (ohne Ersetzen, atomar).
-/// EN: Windows: rename exactly the open object via the handle (no replace, atomic).
-#[cfg(windows)]
-pub(crate) fn link_handle(file: &File, target: &Path) -> io::Result<bool> {
-    match pqkeep_platform::rename_no_replace(file, target) {
-        Ok(()) => Ok(true),
-        Err(e) if e.kind() == ErrorKind::AlreadyExists => Err(e),
-        Err(_) => Ok(false),
-    }
-}
-
 /// DE: Andere Systeme: immer über den Namen. EN: Other systems: always via the name.
-#[cfg(not(any(target_os = "linux", windows)))]
+#[cfg(not(target_os = "linux"))]
 #[allow(clippy::unnecessary_wraps)] // DE/EN: gleiche Signatur wie unter Linux / same signature as on Linux
 pub(crate) fn link_handle(_file: &File, _target: &Path) -> io::Result<bool> {
     Ok(false)
@@ -170,12 +116,6 @@ pub(crate) fn link_handle(_file: &File, _target: &Path) -> io::Result<bool> {
 /// DE: Eigenen Temporärnamen freigeben (Windows über das Handle, da ohne „Löschen teilen“ offen).
 /// EN: Release our own temporary name (Windows via the handle, as it is open without delete sharing).
 pub(crate) fn release_name(temp: &Path, handle: &File) -> io::Result<()> {
-    #[cfg(windows)]
-    {
-        let _ = temp;
-        pqkeep_platform::delete_on_close(handle)
-    }
-    #[cfg(not(windows))]
     {
         let _ = handle;
         fs::remove_file(temp)
@@ -191,16 +131,6 @@ pub(crate) fn rename_handle(
     to: &Path,
     replace: bool,
 ) -> io::Result<()> {
-    #[cfg(windows)]
-    {
-        let _ = from;
-        if replace {
-            pqkeep_platform::rename_replace(handle, to)
-        } else {
-            pqkeep_platform::rename_no_replace(handle, to)
-        }
-    }
-    #[cfg(not(windows))]
     {
         let _ = handle;
         if replace {

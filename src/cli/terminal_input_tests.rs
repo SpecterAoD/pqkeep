@@ -22,16 +22,6 @@ impl Input {
             }
         }
         locked(&self.scratch);
-        #[cfg(windows)]
-        {
-            locked(&self.record);
-            locked(&self.pending);
-        }
-    }
-
-    #[cfg(windows)]
-    pub(crate) fn assert_record_wiped(&self) {
-        assert!(self.record.expose().iter().all(|byte| *byte == 0));
     }
 }
 
@@ -39,8 +29,6 @@ impl Input {
 fn terminal_input_buffers_are_locked_before_any_read() {
     let input = Input::public_fixture(&[]);
     input.assert_all_locked();
-    #[cfg(windows)]
-    input.assert_record_wiped();
 }
 
 #[cfg(target_os = "linux")]

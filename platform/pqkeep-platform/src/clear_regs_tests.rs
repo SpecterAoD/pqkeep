@@ -86,8 +86,7 @@ pub(crate) fn dump(out: &mut Dump) {
 /// and aarch64 d8–15. On aarch64 the restore loads a D register, which also zeroes the upper half, so nothing is
 /// checkable there. For a caller nothing changes, as the ABI restores exactly these parts after the sensitive call too.
 fn observable(r: usize) -> core::ops::Range<usize> {
-    let callee_saved = (cfg!(all(windows, target_arch = "x86_64")) && r >= 6)
-        || (cfg!(target_arch = "aarch64") && (8..16).contains(&r));
+    let callee_saved = cfg!(target_arch = "aarch64") && (8..16).contains(&r);
     if callee_saved { 0..0 } else { 0..16 }
 }
 

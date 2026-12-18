@@ -184,7 +184,7 @@ fn collect_tree(
     let mut held = Vec::new();
     while let Some((dir, prefix, id)) = stack.pop() {
         let (mut children, handle) = list_dir(&dir, id)?;
-        if cfg!(windows) {
+        if false {
             held.push(handle);
         }
         children.sort_by_key(fs::DirEntry::file_name);

@@ -16,14 +16,6 @@ pub(super) fn stdin_file() -> std::io::Result<File> {
     Ok(File::from(std::io::stdin().as_fd().try_clone_to_owned()?))
 }
 
-#[cfg(windows)]
-pub(super) fn stdin_file() -> std::io::Result<File> {
-    use std::os::windows::io::AsHandle;
-    Ok(File::from(
-        std::io::stdin().as_handle().try_clone_to_owned()?,
-    ))
-}
-
 // DE: Absichtliche Ausgabe direkt ans OS, ohne stdout-Zwischenpuffer.
 // EN: Intentional disclosure directly to the OS, without stdout staging.
 pub(super) fn stdout_file() -> std::io::Result<impl std::io::Write> {

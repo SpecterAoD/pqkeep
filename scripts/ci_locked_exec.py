@@ -60,8 +60,6 @@ PROFILES = (
                                       'target/x86_64-unknown-linux-gnu/release/pqkeep')),
     ('smoke-aarch64-unknown-linux-gnu', (sys.executable, 'scripts/release_smoke.py',
                                        'target/aarch64-unknown-linux-gnu/release/pqkeep')),
-    ('smoke-x86_64-pc-windows-msvc', (sys.executable, 'scripts/release_smoke.py',
-                                    'target/x86_64-pc-windows-msvc/release/pqkeep.exe')),
 )
 FUZZ_PROFILES = (
     ('fuzz-keyfile_parse', 'keyfile_parse'), ('fuzz-public_key_parse', 'public_key_parse'),

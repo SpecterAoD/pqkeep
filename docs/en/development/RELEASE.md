@@ -17,25 +17,20 @@ identity only).
 the draft under Releases, review it and publish. If something fails before publishing: delete the
 draft and the tag, fix, tag again.
 
-**Package content:** Linux `pqkeep`; Windows `pqkeep.exe` plus the launcher `pqkeepw.exe` (context menu
-without a console window). Both Windows programs pass the hardening check; packaging fails if
-`pqkeepw.exe` is missing. With SignPath both would have to be signed.
+**Package content:** `pqkeep` only. Windows packages and `pqkeepw` are frozen until after 1.0
+([ADR Linux server first](ADR_LINUX_SERVER_FIRST.md)).
 
-**Windows signing (SignPath):** only after approval by the SignPath Foundation – add the signing
-step before packaging, credentials only as secrets of the `release` environment.
-
-**Artifacts and manifest:** a release consists of exactly five user artifacts, each with its own
+**Artifacts and manifest:** a release consists of exactly four user artifacts, each with its own
 CycloneDX SBOM:
 
 | Artifact | File | SBOM |
 |---|---|---|
 | Linux AMD64 | `pqkeep-<version>-x86_64-unknown-linux-gnu.tar.gz` | `…-x86_64-unknown-linux-gnu.cdx.json` |
 | Linux ARM64 | `pqkeep-<version>-aarch64-unknown-linux-gnu.tar.gz` | `…-aarch64-unknown-linux-gnu.cdx.json` |
-| Windows | `pqkeep-<version>-x86_64-pc-windows-msvc.zip` | `…-x86_64-pc-windows-msvc.cdx.json` |
 | Debian amd64 | `pqkeep-<version>-amd64.deb` | `pqkeep-<version>-amd64.deb.cdx.json` |
 | Debian arm64 | `pqkeep-<version>-arm64.deb` | `pqkeep-<version>-arm64.deb.cdx.json` |
 
-`SHA256SUMS` covers all ten files; the five artifacts and `SHA256SUMS` each get a Sigstore bundle, and every
+`SHA256SUMS` covers all eight files; the four artifacts and `SHA256SUMS` each get a Sigstore bundle, and every
 artifact gets a build provenance and a CycloneDX attestation; the provenance is also attached as
 `pqkeep-<version>.intoto.jsonl` (Sigstore bundle, verifiable offline with
 `gh attestation verify <file> --bundle …`; the "verification" job checks it against every artifact). `scripts/release_manifest.py`
@@ -78,11 +73,11 @@ requests; changes to `build.yml` are built and tested by `release.yml` in the pu
 the step "check channel" in `build.yml` fails if a release carries `+preview.` or a preview does
 not. Whoever changes `build.yml` checks it with a dry run of the release workflow.
 
-New previews from PR #281 are verified before publication: checksums for five packages and
-five SBOMs, Sigstore bundles for the five packages and `SHA256SUMS`, build provenance (also as
-`.intoto.jsonl`) and CycloneDX attestations for all five packages. Verify as for releases,
+New previews from PR #281 are verified before publication: checksums for four packages and
+four SBOMs, Sigstore bundles for the four packages and `SHA256SUMS`, build provenance (also as
+`.intoto.jsonl`) and CycloneDX attestations for all four packages. Verify as for releases,
 but use identity `https://github.com/SpecterAoD/pqkeep/.github/workflows/preview.yml@refs/heads/main`.
-Older previews do not gain signatures retroactively. No SignPath/Authenticode; signatures prove
+Older previews do not gain signatures retroactively. Signatures prove
 origin and integrity, not an independent security audit.
 Previews are **not independently audited** and not meant for data you cannot lose.
 
@@ -90,14 +85,13 @@ Previews are **not independently audited** and not meant for data you cannot los
 
 (also for betas)
 
-- [ ] CI on `main` green (Linux and Windows), `cargo audit`/`deny` without open findings
+- [ ] CI on `main` green (Linux x86_64 and ARM64), `cargo audit`/`deny` without open findings
 - [ ] Version in `Cargo.toml` and `CHANGELOG` updated
 - [ ] **Signed** Git tag `vX.Y.Z` or `vX.Y.Z-beta.N` created
 - [ ] Release workflow ran in the `release` environment (reviewer approved)
-- [ ] Five artifacts (Linux AMD64/ARM64, Windows, Debian amd64/arm64): each with build provenance and
+- [ ] Four artifacts (Linux AMD64/ARM64, Debian amd64/arm64): each with build provenance and
       SBOM attestation, Sigstore signature and SBOM; `SHA256SUMS` (signed); manifest job green
 - [ ] Package revision in `packaging/debian/metadata.json` checked (new upstream version: `1`)
-- [ ] Windows binary signed with SignPath (once approved), otherwise a SmartScreen note in the release notes
 - [ ] Verification job green (attestation, signature, checksum)
 - [ ] Release draft checked (assets, notes) and published by hand
 - [ ] Beta marked as "Pre-release"

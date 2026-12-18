@@ -89,28 +89,13 @@ fn open(path: &Path) -> std::io::Result<File> {
         options.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
     }
     // DE/EN: FILE_FLAG_OPEN_REPARSE_POINT (ohne BACKUP_SEMANTICS / without BACKUP_SEMANTICS)
-    #[cfg(windows)]
-    {
-        use std::os::windows::fs::OpenOptionsExt;
-        options.custom_flags(0x0020_0000);
-    }
     match options.open(path) {
         #[cfg(target_os = "linux")]
         Err(e) if e.raw_os_error() == Some(libc::ELOOP) => {
             Err(std::io::ErrorKind::InvalidInput.into())
         }
         Err(e) => Err(e),
-        Ok(file) => {
-            #[cfg(windows)]
-            {
-                use std::os::windows::fs::MetadataExt;
-                // DE/EN: FILE_ATTRIBUTE_REPARSE_POINT
-                if file.metadata()?.file_attributes() & 0x400 != 0 {
-                    return Err(std::io::ErrorKind::InvalidInput.into());
-                }
-            }
-            Ok(file)
-        }
+        Ok(file) => Ok(file),
     }
 }
 
@@ -122,13 +107,6 @@ fn permissions_ok(_file: &fs::File, meta: &fs::Metadata) -> std::io::Result<bool
     use std::os::unix::fs::MetadataExt;
     let euid = rustix::process::geteuid().as_raw();
     Ok(meta.mode() & 0o077 == 0 && (meta.uid() == euid || meta.uid() == 0))
-}
-
-/// DE: Zugriffsliste und Eigentümer (Windows, #129): nur eigenes Konto, SYSTEM, Administratoren.
-/// EN: Access list and owner (Windows, #129): own account, SYSTEM, Administrators only.
-#[cfg(windows)]
-fn permissions_ok(file: &fs::File, _meta: &fs::Metadata) -> std::io::Result<bool> {
-    Ok(pqkeep_platform::file_access(file)?.private())
 }
 
 /// DE: Liest die Passphrase aus der Datei, falls `--passphrase-file` gesetzt ist.

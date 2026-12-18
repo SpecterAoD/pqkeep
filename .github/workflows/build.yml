@@ -58,16 +58,6 @@ jobs:
             exe: pqkeep
             extra: ""
             flags: ""
-          # DE: RUSTFLAGS überschreibt .cargo/config.toml – CFG daher hier ausdrücklich.
-          # EN: RUSTFLAGS overrides .cargo/config.toml – hence CFG explicitly here.
-          - os: windows-latest
-            target: x86_64-pc-windows-msvc
-            artifact: dist-x86_64-pc-windows-msvc
-            deb_arch: ""
-            exe: pqkeep.exe
-            # DE: CFG beibehalten; /Brepro verhindert variable PE-Linker-Zeitstempel und PDB-IDs.
-            # EN: Preserve CFG; /Brepro avoids varying PE linker timestamps and PDB IDs.
-            flags: "-C control-flow-guard -C link-arg=/Brepro"
           - os: ubuntu-22.04-arm
             target: aarch64-unknown-linux-gnu
             artifact: dist-aarch64-unknown-linux-gnu
@@ -144,8 +134,6 @@ jobs:
             echo "Kanal $found, erwartet $want / channel $found, expected $want" >&2
             exit 1
           fi
-      # DE: Platz für die Windows-Signatur (SignPath) nach deren Zusage – vor dem Verpacken.
-      # EN: Place for the Windows signature (SignPath) after approval – before packaging.
       - name: Paket / package
         run: |
           if command -v python3 >/dev/null; then py=python3; else py=python; fi

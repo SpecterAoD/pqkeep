@@ -149,15 +149,6 @@ pub(super) fn permission_warnings(file: &File) -> Result<Vec<FileWarning>> {
     })
 }
 
-#[cfg(windows)]
-pub(super) fn permission_warnings(file: &File) -> Result<Vec<FileWarning>> {
-    Ok(if pqkeep_platform::file_access(file)?.private() {
-        Vec::new()
-    } else {
-        vec![FileWarning::PermissiveAcl]
-    })
-}
-
 /// DE: Schreibt `data` atomar nach `path`. EN: Writes `data` atomically to `path`.
 ///
 /// # Errors
@@ -245,9 +236,6 @@ mod owner_tests;
 #[cfg(all(test, target_os = "linux"))]
 #[path = "io_race_338_tests.rs"]
 mod race_338_tests;
-#[cfg(all(test, windows))]
-#[path = "io_windows_338_tests.rs"]
-mod windows_338_tests;
 
 fn write_and_publish(
     mut file: OutputFile,

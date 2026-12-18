@@ -59,10 +59,10 @@ sudo apt remove pqkeep
 
 Auch `sudo apt purge pqkeep` entfernt keine selbst angelegten Schlüssel oder Dateien im
 Benutzerverzeichnis. Das Paket enthält keine Conffiles; einziges Maintainerskript ist `postinst`
-für die Speichersperre (siehe unten). Manuell
-mit `pqkeep integrate` erzeugte Kontextmenüs gehören weiterhin dem Benutzer und können
-nach der Deinstallation verwaisen; bei Bedarf vorher ausdrücklich über die bestehende
-CLI entfernen. Das Paket führt diesen Befehl niemals automatisch aus.
+für die Speichersperre (siehe unten). Mit
+`pqkeep integrate` (Versionen vor 0.2.0) erzeugte Kontextmenüs gehören dem Benutzer. Ab 0.2.0
+enthält PQKeep diesen Befehl nicht mehr; solche Einträge vor dem Update mit der älteren Version
+oder von Hand entfernen. Das Paket fasst sie nie an.
 
 Die Paketversion eines Releases lautet beispielsweise `0.1.0~beta.2-1` (die Tilde sortiert
 Vorabversionen vor `0.1.0-1`); der Dateiname folgt dem Schema der übrigen Release-Dateien.
@@ -70,11 +70,11 @@ CI-Versionen wie `0.1.0~beta.2-1~ci.<UTC-Zeit>.<Commit>` sortieren vor der entsp
 Release-Version. `pqkeep --version` zeigt die Upstream-Version aus Cargo an. Paket- und
 Programmversion haben unterschiedliche Zwecke.
 
-### Archive (Linux und Windows)
+### Archive (Linux)
 
-Neben den Paketen enthalten Releases Archive: `pqkeep-<Version>-x86_64-unknown-linux-gnu.tar.gz`,
-`pqkeep-<Version>-aarch64-unknown-linux-gnu.tar.gz` und `pqkeep-<Version>-x86_64-pc-windows-msvc.zip`.
-Sie enthalten das Programm (Windows: `pqkeep.exe` und `pqkeepw.exe`), `LICENSE`, `NOTICE`,
+Neben den Paketen enthalten Releases Archive: `pqkeep-<Version>-x86_64-unknown-linux-gnu.tar.gz`
+und `pqkeep-<Version>-aarch64-unknown-linux-gnu.tar.gz`.
+Sie enthalten das Programm, `LICENSE`, `NOTICE`,
 `LICENSES-wordlists.md` und die README. Vor dem Entpacken Prüfsumme, Attestation und Signatur wie im
 [README](../../../README.de.md#release-prüfen) beschrieben prüfen.
 
@@ -83,10 +83,7 @@ tar xzf pqkeep-<Version>-x86_64-unknown-linux-gnu.tar.gz
 ./pqkeep-<Version>-x86_64-unknown-linux-gnu/pqkeep --version
 ```
 
-Windows (PowerShell): `Expand-Archive pqkeep-<Version>-x86_64-pc-windows-msvc.zip .`, danach
-`.\pqkeep-<Version>-x86_64-pc-windows-msvc\pqkeep.exe --version`. Ein Archiv installiert nichts: Das
-Programm in einen Ordner im Suchpfad kopieren. Das Windows-Programm ist nicht signiert, SmartScreen kann beim
-ersten Start warnen ([Signaturrichtlinie](../../../CODE_SIGNING_POLICY.de.md)). Die Linux-Archive bringen weder
+Ein Archiv installiert nichts: Das Programm in einen Ordner im Suchpfad kopieren. Die Archive bringen weder
 Manpages noch die Fähigkeit `CAP_IPC_LOCK` mit; siehe [Gesperrter Speicher](#gesperrter-speicher-memlock).
 
 ### Shell-Vervollständigung und Manpage für Archive
@@ -225,7 +222,7 @@ Abhilfe), statt ungesperrt zu arbeiten.
   `@pqkeep - memlock 1200000` (KiB, gilt nach neuer Anmeldung für die Gruppe), für Dienste
   `LimitMEMLOCK=1200M` in der systemd-Unit, für Container `--ulimit memlock=1258291200`.
 - Die Fähigkeit erlaubt nur das Sperren von Speicher; Linux behandelt das Programm dann strenger
-  (z. B. wird `LD_PRELOAD` ignoriert). Windows braucht nichts davon.
+  (z. B. wird `LD_PRELOAD` ignoriert).
 
 ### Paket lokal bauen
 
