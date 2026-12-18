@@ -1,5 +1,7 @@
 # Secret copy inventory / Inventar der Secret-Kopien (#147)
 
+> **Note (0.2.0):** PQKeep supports Linux only. Windows and desktop parts described here (context menu, dialogs, menu, `pqkeepw`) are frozen until after 1.0 and kept in the branch `archive/windows-desktop` ([ADR Linux server first](../development/ADR_LINUX_SERVER_FIRST.md)).
+
 DE: Aktueller enger Ownerschritt auf Main5eb4696: Hash-/HKDF-Ausgabe und PRK ohne
 zusätzlichen typisierten Vec direkt in vorab gesperrte SecretBytes; HMAC/Scratch und
 Archiv-Framing/Record mit vor Allokation gesperrten inneren SecretWorkspace-Descriptoren.

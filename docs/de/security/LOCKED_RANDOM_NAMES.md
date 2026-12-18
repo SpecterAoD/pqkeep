@@ -1,5 +1,7 @@
 # Gesperrte Zufallsnamenerzeugung (#147 R8)
 
+> **Hinweis (0.2.0):** PQKeep unterstützt nur Linux. Hier beschriebene Windows- und Desktop-Teile (Kontextmenü, Dialoge, Menü, `pqkeepw`) sind bis nach 1.0 eingefroren und im Zweig `archive/windows-desktop` aufbewahrt ([ADR Linux-Server first](../development/ADR_LINUX_SERVER_FIRST.md)).
+
 Dieser kleine Patch extrahiert ausschließlich die Zufallsnamenerzeugung aus dem
 freigegebenen R7/R8-Plan. Bestehende SecretState-, SecretBytes- und ConfidentialText-
 Besitzer werden verwendet; keine neuen Abhängigkeiten, unsafe-Stellen,

@@ -1,5 +1,7 @@
 # Test catalogue v2
 
+> **Note (0.2.0):** PQKeep supports Linux only. Windows and desktop parts described here (context menu, dialogs, menu, `pqkeepw`) are frozen until after 1.0 and kept in the branch `archive/windows-desktop` ([ADR Linux server first](../development/ADR_LINUX_SERVER_FIRST.md)).
+
 **English** | [Deutsch](../../de/reference/V2_TESTS.md)
 
 Cross-cutting attack/platform evidence and open boundaries: [QA matrix](../security/ATTACK_TEST_MATRIX.md).

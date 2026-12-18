@@ -45,15 +45,6 @@ version uses an unexpected call, there is an error message instead of a crash.
 `ENOSYS` so that glibc falls back to the checkable `clone`; `ioctl` without `TIOCSTI`/`TIOCLINUX` (no
 injection of terminal input); `prlimit64` read-only; `prctl` only for names.
 
-## Interactive menu
-
-Landlock cannot be relaxed. The menu therefore starts **every action as its own process** with the
-full sandbox for exactly that action. The menu process itself is not restricted (it must be able to
-start programs) but processes neither passphrases nor keys – it only asks for paths and names (also
-the path of a factor file; it is read only in the child process). The same applies to the guided flows
-(`pqkeep generate`, `sign`, `verify` in a terminal without the required arguments): they only ask and
-then start the same commands as separate processes with the full sandbox.
-
 ## `--no-sandbox`
 
 Disables both – **for troubleshooting only**, if pqkeep does not start with the sandbox. A warning
@@ -62,8 +53,7 @@ report the problem then (distribution, kernel, `pqkeep --verbose`).
 
 ## Limitations
 
-- **Linux only.** Windows has no equivalent mechanism without major effort (AppContainer); there is
-  no sandbox there.
+- **Linux only**, like PQKeep itself (ADR Linux server first).
 - **Old kernel without full Landlock support:** the operation fails before processing secrets.
   Partial support (for example kernel 6.8: files and TCP but no signal scope) is insufficient.
 - **Seccomp only on `x86_64` and `aarch64`** (a limit of seccompiler); otherwise the operation fails.

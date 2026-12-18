@@ -6712,7 +6712,7 @@
       "claim_sources": [
         {
           "type": "doc",
-          "ref": "docs/en/security/FILE_IO_RACES.md:40"
+          "ref": "docs/en/security/FILE_IO_RACES.md:42"
         },
         {
           "type": "issue",
@@ -6853,7 +6853,7 @@
       "claim_sources": [
         {
           "type": "doc",
-          "ref": "docs/en/security/FILE_IO_RACES.md:106"
+          "ref": "docs/en/security/FILE_IO_RACES.md:108"
         },
         {
           "type": "doc",
@@ -6960,7 +6960,7 @@
       "claim_sources": [
         {
           "type": "doc",
-          "ref": "docs/en/reference/MEMORY_HARDENING.md:38"
+          "ref": "docs/en/reference/MEMORY_HARDENING.md:40"
         },
         {
           "type": "issue",

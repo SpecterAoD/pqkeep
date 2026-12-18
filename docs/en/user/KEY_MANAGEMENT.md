@@ -12,14 +12,12 @@ with AES-256-GCM, but its **metadata** is plaintext. Store the passphrase separa
 bytes required in addition to the passphrase. Keep it apart from key file and passphrase (e.g. on a
 USB stick) and back it up in a second place. If it is lost, **nothing** protected with it can be
 opened again – not even with the right passphrase. It must belong to you and be readable by you
-only (Linux: `chmod 600`; Windows: access list only for the own account, SYSTEM and
-Administrators, #129). On a medium without effective permissions (e.g. a FAT USB stick mounted
+only (`chmod 600`, #129). On a medium without effective permissions (e.g. a FAT USB stick mounted
 with `fmask=022`) creating and using it needs `--allow-unprotected-target` each time; better mount
 with `umask=077`. pqkeep never overwrites it and never shows its content. Whoever can copy
 it holds the factor – it protects against a guessed or captured passphrase, not against malware on
 your own machine. Files and keys with a factor file (format v2) cannot be opened by older pqkeep
-versions. The menu ("Create factor file"), the guided flows and the context menu offer it too and
-ask for it when decrypting or signing only if the file or the key requires it.
+versions.
 
 **Changing the passphrase:** `pqkeep rekey FILE --out NEW` changes the protection of a key file
 without changing the key or its ID. A confirmed in-place replacement requires a new exact encrypted

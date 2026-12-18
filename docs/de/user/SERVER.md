@@ -105,15 +105,14 @@ erneut verlangt. Die tatsächliche Ausgabe prüft den Schutz nochmals und bricht
 inzwischen geändert hat.
 
 - **Keine Umgebungsvariablen** für Passphrasen: sie sind über `/proc`, Absturzberichte und Kindprozesse
-  sichtbar. Unter Windows darf die Zugriffsliste der Passphrase-Datei nur dem eigenen Konto, SYSTEM und
-  Administratoren Zugriff geben, und der Eigentümer muss einer davon sein (#129).
+  sichtbar.
 - Eine Passphrase auf dem Server ist schwächer als der Empfänger-Modus: wer den Server übernimmt, hat
   sie. Für Backups daher den Empfänger-Modus bevorzugen.
 
 ## Exit-Codes
 
 `0` Erfolg · `1` Fehler · `2` Bedienfehler (auch `--batch` ohne Eingabe) · `3` Entschlüsselung
-fehlgeschlagen · `4` Passphrase zu schwach · `5` Ziel existiert · `6` keine Fenster (Kontextmenü) ·
+fehlgeschlagen · `4` Passphrase zu schwach · `5` Ziel existiert · `6` reserviert (früher Kontextmenü) ·
 `7` Signatur ungültig (`verify`) · `8` geheimes Ziel ohne wirksame private Dateirechte. Die Exit-Codes sind eine stabile Schnittstelle. Maschinenlesbare
 Ausgabe: `--json` bei `encrypt`, `decrypt`, `check`, `inspect`, `verify` (Schema und Beispiele:
 [JSON.md](JSON.md)).
@@ -136,12 +135,12 @@ pqkeep check --key backup.key.json /mnt/backups/*.pqkf
   Bedienfehler. Bei mehreren Dateien zählt der erste Fehler.
 - Ohne Geheimnis zeigt `pqkeep inspect` nur die Kopfdaten – das ist **keine** Integritätsprüfung.
 
-## Monitoring mit JSON (Linux und Windows)
+## Monitoring mit JSON
 
 Die ausführbaren Beispiele [check_backups.sh](../../../scripts/check_backups.sh) und
 [check_backups.ps1](../../../scripts/check_backups.ps1) prüfen die ausgewählten Dateien mit
 `pqkeep --batch check --json --key … --passphrase-file …`. Sie benötigen Bash mit **jq ≥ 1.6**
-bzw. **PowerShell ≥ 7.4** (`pwsh`, nicht Windows PowerShell 5.1). Skripte aus einem geprüften
+bzw. **PowerShell ≥ 7.4** (`pwsh` unter Linux). Skripte aus einem geprüften
 Checkout verwenden und die folgenden Programm-, Schlüssel-, Passphrase- und Backup-Pfade anpassen.
 Alle Dateien einer Auswahl müssen mit demselben Schlüssel und dessen Passphrase prüfbar sein;
 die Beispiele sind für Empfänger-Backups ohne zusätzliche Faktordatei vorgesehen.
@@ -161,22 +160,21 @@ Eine explizite Soll-Liste, z. B. `files=("/mnt/backups/daily.pqkf" "/mnt/backups
 erkennt auch einzelne fehlende Dateien. Ein Glob kennt nur vorhandene Einträge und kann diese
 Vollständigkeit nicht garantieren. Auswahl: 1–1000 Quellen pro Aufruf (CLI-Grenze).
 
-**Windows – als eigenes `.ps1`-Skript mit `pwsh -NoProfile -NonInteractive -File` ausführen:**
+**PowerShell – als eigenes `.ps1`-Skript mit `pwsh -NoProfile -NonInteractive -File` ausführen:**
 
 ```powershell
 $ErrorActionPreference = 'Stop'
-$files = @(Get-ChildItem -LiteralPath 'D:\Backups' -Filter '*.pqkf' -File |
+$files = @(Get-ChildItem -LiteralPath '/srv/backups' -Filter '*.pqkf' -File |
     ForEach-Object { $_.FullName })
-& 'C:\Tools\pqkeep\scripts\check_backups.ps1' `
-    -Pqkeep 'C:\Tools\pqkeep\pqkeep.exe' `
-    -KeyFile 'C:\Secure\backup.key.json' -PassphraseFile 'C:\Secure\pass' -Sources $files
+& '/opt/pqkeep/scripts/check_backups.ps1' `
+    -Pqkeep '/usr/bin/pqkeep' `
+    -KeyFile '/etc/pqkeep/backup.key.json' -PassphraseFile '/etc/pqkeep/pass' -Sources $files
 exit $LASTEXITCODE
 ```
 
-Auch hier ist eine Soll-Liste möglich: `$files = @('D:\Backups\daily.pqkf', 'D:\Backups\weekly.pqkf')`.
+Auch hier ist eine Soll-Liste möglich: `$files = @('/srv/backups/daily.pqkf', '/srv/backups/weekly.pqkf')`.
 `-LiteralPath` und Argumentlisten erhalten Leerzeichen, Unicode und Sonderzeichen. Die Skripte
 als eigene Prozesse ausführen, nicht mit `source` bzw. Dot-Sourcing in die eigene Sitzung laden.
-Keine Execution-Policy-Umgehung erforderlich; die lokale Richtlinie muss das geprüfte Skript erlauben.
 
 **Auswertung und Exit-Codes:** Beide Beispiele prüfen ausschließlich dokumentierte Felder aus
 [JSON.md](JSON.md): `schema`, `command`, `ok`, `exit_code`, `results` und `summary` sowie
@@ -200,7 +198,7 @@ Fehlerart ausgegeben, z. B. `FEHLER / ERROR: "…/daily.pqkf" (decrypt_failed)`,
 **Geheimnisse und Grenzen:** Die Skripte lesen die Passphrase-Datei nicht selbst. Sie übergeben
 nur deren Pfad; keine Passphrase in Code, Argumenten oder Umgebungsvariablen. Die Datei muss
 bereits sicher bereitgestellt sein: UTF-8 ohne BOM, eine Zeile, höchstens 4 KiB, reguläre Datei;
-Linux Eigentümerrechte `0600`/`0400`, Windows restriktive ACL (PQKeep prüft diese dort nicht).
+Eigentümerrechte `0600`/`0400` (PQKeep prüft diese dort nicht).
 Privater Schlüssel und Passphrase gehören auf den vertrauenswürdigen Prüf-/Admin-Rechner.
 Keine Klartexte werden aus den Backups geschrieben, die Sandbox bleibt aktiv. Bash speichert nur
 die JSON-Antwort kurz in einer privaten temporären Datei (`mktemp`, Modus `0600`) und entfernt sie
@@ -216,6 +214,5 @@ Einbindung in cron, systemd oder Aufgabenplanung separat prüfen; hier wird kein
 
 - Kein Dienst/Daemon und keine eigene Upload-Anbindung: Die CLI-Sandbox verbietet Netzwerkzugriffe
   bewusst; Uploads erledigen bewährte Werkzeuge.
-- Release-Programme gibt es für x86_64 (Linux, Windows); andere Architekturen (z. B. ARM-Server,
-  Raspberry Pi) aus dem Quelltext bauen.
+- Release-Programme gibt es für Linux x86_64 und ARM64 (auch als Debian-Pakete).
 - Backups regelmäßig mit `pqkeep check` prüfen (siehe oben) und gelegentlich wirklich wiederherstellen.

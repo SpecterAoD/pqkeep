@@ -1,5 +1,7 @@
 # Format v3: sender signature inside `.pqkf`
 
+> **Note (0.2.0):** PQKeep supports Linux only. Windows and desktop parts described here (context menu, dialogs, menu, `pqkeepw`) are frozen until after 1.0 and kept in the branch `archive/windows-desktop` ([ADR Linux server first](../development/ADR_LINUX_SERVER_FIRST.md)).
+
 **English** | [Deutsch](../../de/reference/V3_SIGNED.md)
 
 > Implements #44 (SPEC section 9, U1 – "extension for `.pqkf`"), SPEC v2.18. Until now a `.pqkf`
