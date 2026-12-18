@@ -5,7 +5,7 @@
 **Sicherheitslücken bitte nicht als öffentliches Issue melden**, sondern über **[Report a vulnerability](https://github.com/SpecterAoD/pqkeep/security/advisories/new)**
 (Security → Report a vulnerability in diesem Repository, private Meldung). Veröffentlichte
 Hinweise: <https://github.com/SpecterAoD/pqkeep/security/advisories>. Hilfreich: betroffene Version/Commit,
-Plattform, Schritte zur Reproduktion (ohne echte Geheimnisse), Einschätzung der Auswirkung.
+Plattform (Distribution, Kernel, Architektur), Schritte zur Reproduktion (ohne echte Geheimnisse), Einschätzung der Auswirkung.
 
 Ziele (keine Garantie, ein Maintainer in der Freizeit): Eingangsbestätigung innerhalb von 7 Tagen,
 erste Bewertung innerhalb von 30 Tagen, Behebung und abgestimmte Veröffentlichung innerhalb von 90
