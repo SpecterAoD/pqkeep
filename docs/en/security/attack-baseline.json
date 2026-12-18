@@ -778,29 +778,6 @@
           ]
         },
         {
-          "case_id": "QA1-ISO-004",
-          "test_refs": [
-            {
-              "path": "src/cli/context_child_tests.rs",
-              "symbol": "own_temp_needs_our_tag_and_pattern",
-              "kind": "rust-unit",
-              "stage": "existing"
-            },
-            {
-              "path": "src/cli/context_child_tests.rs",
-              "symbol": "clean_temps_removes_only_own_leftovers",
-              "kind": "rust-unit",
-              "stage": "existing"
-            },
-            {
-              "path": "src/cli/context_child_tests.rs",
-              "symbol": "tag_goes_right_after_the_command",
-              "kind": "rust-unit",
-              "stage": "existing"
-            }
-          ]
-        },
-        {
           "case_id": "QA1-REC-001",
           "test_refs": [
             {
@@ -813,23 +790,6 @@
               "path": "tests/files_malicious.rs",
               "symbol": "single_file_content_rules",
               "kind": "rust-integration",
-              "stage": "existing"
-            }
-          ]
-        },
-        {
-          "case_id": "QA1-REC-002",
-          "test_refs": [
-            {
-              "path": "tests/cli_context_dialog_many.rs",
-              "symbol": "cancel_midway_leaves_no_temporary_files",
-              "kind": "rust-integration",
-              "stage": "existing"
-            },
-            {
-              "path": "src/cli/context_child_tests.rs",
-              "symbol": "clean_temps_removes_only_own_leftovers",
-              "kind": "rust-unit",
               "stage": "existing"
             }
           ]
@@ -1077,12 +1037,6 @@
             {
               "path": "tests/cli_unattended.rs",
               "symbol": "sign_uses_the_global_passphrase_file",
-              "kind": "rust-integration",
-              "stage": "existing"
-            },
-            {
-              "path": "tests/cli_unattended.rs",
-              "symbol": "context_menu_refuses_batch_mode",
               "kind": "rust-integration",
               "stage": "existing"
             },
@@ -1813,29 +1767,6 @@
               "path": "tests/hardening_memlock.rs",
               "symbol": "secrets_are_locked_and_released",
               "kind": "rust-integration",
-              "stage": "existing"
-            }
-          ]
-        },
-        {
-          "case_id": "QA1-ISO-004",
-          "test_refs": [
-            {
-              "path": "src/cli/context_child_tests.rs",
-              "symbol": "own_temp_needs_our_tag_and_pattern",
-              "kind": "rust-unit",
-              "stage": "existing"
-            },
-            {
-              "path": "src/cli/context_child_tests.rs",
-              "symbol": "clean_temps_removes_only_own_leftovers",
-              "kind": "rust-unit",
-              "stage": "existing"
-            },
-            {
-              "path": "src/cli/context_child_tests.rs",
-              "symbol": "tag_goes_right_after_the_command",
-              "kind": "rust-unit",
               "stage": "existing"
             }
           ]
@@ -2891,29 +2822,6 @@
           ]
         },
         {
-          "case_id": "QA1-ISO-004",
-          "test_refs": [
-            {
-              "path": "src/cli/context_child_tests.rs",
-              "symbol": "own_temp_needs_our_tag_and_pattern",
-              "kind": "rust-unit",
-              "stage": "existing"
-            },
-            {
-              "path": "src/cli/context_child_tests.rs",
-              "symbol": "clean_temps_removes_only_own_leftovers",
-              "kind": "rust-unit",
-              "stage": "existing"
-            },
-            {
-              "path": "src/cli/context_child_tests.rs",
-              "symbol": "tag_goes_right_after_the_command",
-              "kind": "rust-unit",
-              "stage": "existing"
-            }
-          ]
-        },
-        {
           "case_id": "QA1-REC-001",
           "test_refs": [
             {
@@ -2926,23 +2834,6 @@
               "path": "tests/files_malicious.rs",
               "symbol": "single_file_content_rules",
               "kind": "rust-integration",
-              "stage": "existing"
-            }
-          ]
-        },
-        {
-          "case_id": "QA1-REC-002",
-          "test_refs": [
-            {
-              "path": "tests/cli_context_dialog_many.rs",
-              "symbol": "cancel_midway_leaves_no_temporary_files",
-              "kind": "rust-integration",
-              "stage": "existing"
-            },
-            {
-              "path": "src/cli/context_child_tests.rs",
-              "symbol": "clean_temps_removes_only_own_leftovers",
-              "kind": "rust-unit",
               "stage": "existing"
             }
           ]
@@ -3190,12 +3081,6 @@
             {
               "path": "tests/cli_unattended.rs",
               "symbol": "sign_uses_the_global_passphrase_file",
-              "kind": "rust-integration",
-              "stage": "existing"
-            },
-            {
-              "path": "tests/cli_unattended.rs",
-              "symbol": "context_menu_refuses_batch_mode",
               "kind": "rust-integration",
               "stage": "existing"
             },
@@ -4054,12 +3939,6 @@
               "symbol": "rec013_multistage_kill_distinguishes_committed_pending_and_unstarted",
               "kind": "rust-unit",
               "stage": "existing"
-            },
-            {
-              "path": "src/cli/context_child_tests.rs",
-              "symbol": "rec013_cleanup_after_actual_child_death_preserves_other_files",
-              "kind": "rust-unit",
-              "stage": "existing"
             }
           ]
         }
@@ -4426,12 +4305,6 @@
             {
               "path": "src/crash_recovery_tests.rs",
               "symbol": "rec013_multistage_kill_distinguishes_committed_pending_and_unstarted",
-              "kind": "rust-unit",
-              "stage": "existing"
-            },
-            {
-              "path": "src/cli/context_child_tests.rs",
-              "symbol": "rec013_cleanup_after_actual_child_death_preserves_other_files",
               "kind": "rust-unit",
               "stage": "existing"
             }
@@ -4802,12 +4675,6 @@
               "symbol": "rec013_multistage_kill_distinguishes_committed_pending_and_unstarted",
               "kind": "rust-unit",
               "stage": "existing"
-            },
-            {
-              "path": "src/cli/context_child_tests.rs",
-              "symbol": "rec013_cleanup_after_actual_child_death_preserves_other_files",
-              "kind": "rust-unit",
-              "stage": "existing"
             }
           ]
         }
@@ -5176,12 +5043,6 @@
               "symbol": "rec013_multistage_kill_distinguishes_committed_pending_and_unstarted",
               "kind": "rust-unit",
               "stage": "existing"
-            },
-            {
-              "path": "src/cli/context_child_tests.rs",
-              "symbol": "rec013_cleanup_after_actual_child_death_preserves_other_files",
-              "kind": "rust-unit",
-              "stage": "existing"
             }
           ]
         }
@@ -5440,12 +5301,6 @@
               "symbol": "fs009_locked_factor_read_fails_then_reopens_without_replacement",
               "kind": "rust-integration",
               "stage": "existing"
-            },
-            {
-              "path": "src/cli/context_child_tests.rs",
-              "symbol": "fs009_cleanup_sharing_lock_leaves_temp_until_handle_release",
-              "kind": "rust-unit",
-              "stage": "existing"
             }
           ]
         },
@@ -5560,12 +5415,6 @@
             {
               "path": "src/crash_recovery_tests.rs",
               "symbol": "rec013_multistage_kill_distinguishes_committed_pending_and_unstarted",
-              "kind": "rust-unit",
-              "stage": "existing"
-            },
-            {
-              "path": "src/cli/context_child_tests.rs",
-              "symbol": "rec013_cleanup_after_actual_child_death_preserves_other_files",
               "kind": "rust-unit",
               "stage": "existing"
             }
@@ -5826,12 +5675,6 @@
               "symbol": "fs009_locked_factor_read_fails_then_reopens_without_replacement",
               "kind": "rust-integration",
               "stage": "existing"
-            },
-            {
-              "path": "src/cli/context_child_tests.rs",
-              "symbol": "fs009_cleanup_sharing_lock_leaves_temp_until_handle_release",
-              "kind": "rust-unit",
-              "stage": "existing"
             }
           ]
         },
@@ -5946,12 +5789,6 @@
             {
               "path": "src/crash_recovery_tests.rs",
               "symbol": "rec013_multistage_kill_distinguishes_committed_pending_and_unstarted",
-              "kind": "rust-unit",
-              "stage": "existing"
-            },
-            {
-              "path": "src/cli/context_child_tests.rs",
-              "symbol": "rec013_cleanup_after_actual_child_death_preserves_other_files",
               "kind": "rust-unit",
               "stage": "existing"
             }

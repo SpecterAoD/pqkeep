@@ -2303,9 +2303,6 @@
         "docs/en/security/FILE_IO_RACES.md",
         "platform/pqkeep-platform/src/windows_fs.rs",
         "platform/pqkeep-platform/src/windows_private_file.rs",
-        "src/cli/integrate/linux.rs",
-        "src/cli/integrate/thunar.rs",
-        "src/cli/integrate/windows.rs",
         "src/cli/unprotected_target.rs",
         "src/cli/temps.rs",
         "src/cli/unattended.rs",
@@ -2447,12 +2444,6 @@
           "stage": "existing"
         },
         {
-          "path": "src/cli/context_child_tests.rs",
-          "symbol": "consent_flag_is_passed_to_the_dialog_child_before_its_command",
-          "kind": "rust-unit",
-          "stage": "existing"
-        },
-        {
           "path": "src/files/race_source_tests.rs",
           "symbol": "swapped_parent_directory_is_never_read",
           "kind": "rust-unit",
@@ -2521,24 +2512,6 @@
         {
           "path": "src/cli/temps_tests.rs",
           "symbol": "removal_is_bound_to_the_inspected_leftover",
-          "kind": "rust-unit",
-          "stage": "existing"
-        },
-        {
-          "path": "src/cli/integrate/thunar_tests.rs",
-          "symbol": "backup_never_follows_a_link",
-          "kind": "rust-unit",
-          "stage": "existing"
-        },
-        {
-          "path": "src/cli/integrate/linux_tests.rs",
-          "symbol": "a_concurrent_runs_temp_file_is_left_alone",
-          "kind": "rust-unit",
-          "stage": "existing"
-        },
-        {
-          "path": "src/cli/integrate/windows_tests.rs",
-          "symbol": "a_concurrent_runs_temp_file_is_left_alone",
           "kind": "rust-unit",
           "stage": "existing"
         },
@@ -3460,37 +3433,14 @@
         "de": "Nur synthetische Testdaten; OS-/Featurebedingungen der referenzierten Tests beachten.",
         "en": "Synthetic test data only; observe OS/feature conditions of referenced tests."
       },
-      "test_refs": [
-        {
-          "path": "src/cli/context_child_tests.rs",
-          "symbol": "own_temp_needs_our_tag_and_pattern",
-          "kind": "rust-unit",
-          "stage": "existing"
-        },
-        {
-          "path": "src/cli/context_child_tests.rs",
-          "symbol": "clean_temps_removes_only_own_leftovers",
-          "kind": "rust-unit",
-          "stage": "existing"
-        },
-        {
-          "path": "src/cli/context_child_tests.rs",
-          "symbol": "tag_goes_right_after_the_command",
-          "kind": "rust-unit",
-          "stage": "existing"
-        }
-      ],
+      "test_refs": [],
       "ci_refs": [],
       "priority": "P1",
       "issues": [
         150
       ],
       "v2_ids": [],
-      "evidence_refs": [
-        "B1-linux-x86_64",
-        "B1-windows-x86_64",
-        "B1-linux-arm64"
-      ],
+      "evidence_refs": [],
       "can_fail_evidence": [],
       "gap": {
         "de": "Bestehende Kindprozess-Tests prüfen Argumente/Cleanup, keine vollständigen Handle-/Cross-User-Grenzen.",
@@ -3564,8 +3514,7 @@
       "kind": "attack",
       "category": "Recovery",
       "component_paths": [
-        "src/files/output.rs",
-        "src/cli/context_child.rs"
+        "src/files/output.rs"
       ],
       "scenario": {
         "de": "Beschädigtes authentifiziertes Archiv, Prüfsumme/Ende falsch",
@@ -3650,12 +3599,11 @@
       "kind": "attack",
       "category": "Recovery",
       "component_paths": [
-        "src/files/output.rs",
-        "src/cli/context_child.rs"
+        "src/files/output.rs"
       ],
       "scenario": {
-        "de": "Benutzer bricht Mehrfachaktion ab",
-        "en": "Cancel a multi-file operation from the user interface."
+        "de": "Benutzer bricht eine Mehrfachaktion ab (Strg+C in der CLI)",
+        "en": "Cancel a multi-file operation (Ctrl+C in the CLI)."
       },
       "expected_behavior": {
         "de": "Eigene Reste entfernen, fremde Temp-Datei erhalten",
@@ -3666,8 +3614,8 @@
         "en": "Timed cancellation on Linux, not a deterministic write-point failure; helper also on Windows."
       },
       "implementation_state": "implemented",
-      "coverage_status": "partial",
-      "automation": "automated",
+      "coverage_status": "missing",
+      "automation": "automatable",
       "platforms": [
         "linux-x86_64",
         "linux-arm64"
@@ -3680,48 +3628,19 @@
         "de": "Nur synthetische Testdaten; OS-/Featurebedingungen der referenzierten Tests beachten.",
         "en": "Synthetic test data only; observe OS/feature conditions of referenced tests."
       },
-      "test_refs": [
-        {
-          "path": "tests/cli_context_dialog_many.rs",
-          "symbol": "cancel_midway_leaves_no_temporary_files",
-          "kind": "rust-integration",
-          "stage": "existing"
-        },
-        {
-          "path": "src/cli/context_child_tests.rs",
-          "symbol": "clean_temps_removes_only_own_leftovers",
-          "kind": "rust-unit",
-          "stage": "existing"
-        }
-      ],
-      "ci_refs": [
-        {
-          "workflow": ".github/workflows/ci.yml",
-          "job": "test",
-          "matrix_filter": [
-            "ubuntu-latest",
-            "ubuntu-22.04",
-            "ubuntu-22.04-arm",
-            "windows-latest"
-          ],
-          "gate": "required-except-arm64",
-          "stage": "existing"
-        }
-      ],
+      "test_refs": [],
+      "ci_refs": [],
       "priority": "P1",
       "issues": [
         151,
         152
       ],
       "v2_ids": [],
-      "evidence_refs": [
-        "B1-linux-x86_64",
-        "B1-linux-arm64"
-      ],
+      "evidence_refs": [],
       "can_fail_evidence": [],
       "gap": {
-        "de": "Zeitbasierter Abbruch unter Linux, kein deterministischer Schreibpunkt; Helper auch Windows.",
-        "en": "Timed cancellation on Linux, not a deterministic write-point failure; helper also on Windows."
+        "de": "Der bisherige Nachweis lief über das entfernte Dialog-Frontend (#476); CLI-Abbruchtest fehlt.",
+        "en": "The previous evidence used the removed dialog front end (#476); a CLI cancel test is missing."
       },
       "next_evidence": {
         "de": "Konkrete fehlende Variante im verknüpften Issue prüfen; keine Produktänderung in #151.",
@@ -3735,7 +3654,6 @@
       "kind": "attack",
       "category": "Recovery",
       "component_paths": [
-        "src/cli/context_child.rs",
         "src/cli/temps.rs",
         "src/files/output.rs",
         "src/fsutil.rs"
@@ -3825,8 +3743,7 @@
       "kind": "attack",
       "category": "Recovery",
       "component_paths": [
-        "src/files/output.rs",
-        "src/cli/context_child.rs"
+        "src/files/output.rs"
       ],
       "scenario": {
         "de": "Manipuliertes Backup beim Prüfen",
@@ -4302,12 +4219,6 @@
         {
           "path": "tests/cli_unattended.rs",
           "symbol": "sign_uses_the_global_passphrase_file",
-          "kind": "rust-integration",
-          "stage": "existing"
-        },
-        {
-          "path": "tests/cli_unattended.rs",
-          "symbol": "context_menu_refuses_batch_mode",
           "kind": "rust-integration",
           "stage": "existing"
         },
@@ -5464,8 +5375,7 @@
       "component_paths": [
         "src/envelope/io.rs",
         "src/crypto/factor.rs",
-        "src/files/decrypt.rs",
-        "src/cli/context_child.rs"
+        "src/files/decrypt.rs"
       ],
       "scenario": {
         "de": "Native Windows-Sharing-Locks auf Schlüssel, Archiv und Faktor",
@@ -5510,12 +5420,6 @@
           "path": "tests/windows_storage_locks.rs",
           "symbol": "fs009_locked_factor_read_fails_then_reopens_without_replacement",
           "kind": "rust-integration",
-          "stage": "existing"
-        },
-        {
-          "path": "src/cli/context_child_tests.rs",
-          "symbol": "fs009_cleanup_sharing_lock_leaves_temp_until_handle_release",
-          "kind": "rust-unit",
           "stage": "existing"
         }
       ],
@@ -5921,12 +5825,6 @@
         {
           "path": "src/crash_recovery_tests.rs",
           "symbol": "rec013_multistage_kill_distinguishes_committed_pending_and_unstarted",
-          "kind": "rust-unit",
-          "stage": "existing"
-        },
-        {
-          "path": "src/cli/context_child_tests.rs",
-          "symbol": "rec013_cleanup_after_actual_child_death_preserves_other_files",
           "kind": "rust-unit",
           "stage": "existing"
         }
@@ -6971,24 +6869,6 @@
           "kind": "rust-unit",
           "path": "src/cli/temps_tests.rs",
           "symbol": "removal_is_bound_to_the_inspected_leftover",
-          "stage": "existing"
-        },
-        {
-          "kind": "rust-unit",
-          "path": "src/cli/integrate/thunar_tests.rs",
-          "symbol": "backup_never_follows_a_link",
-          "stage": "existing"
-        },
-        {
-          "kind": "rust-unit",
-          "path": "src/cli/integrate/linux_tests.rs",
-          "symbol": "a_concurrent_runs_temp_file_is_left_alone",
-          "stage": "existing"
-        },
-        {
-          "kind": "rust-unit",
-          "path": "src/cli/integrate/windows_tests.rs",
-          "symbol": "a_concurrent_runs_temp_file_is_left_alone",
           "stage": "existing"
         },
         {
