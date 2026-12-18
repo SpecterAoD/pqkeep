@@ -204,7 +204,7 @@ pub fn build(lang: Lang) -> Command {
         .subcommands(super::args_files::file_commands(lang))
         .subcommands(super::sign_cmd::commands(lang))
         .subcommands(help_commands(lang));
-    with_integration(with_serve(cmd, lang), lang)
+    with_serve(cmd, lang)
 }
 
 /// DE: Passphrase-Befehle `validate` und `passphrase`. EN: Passphrase commands.
@@ -247,19 +247,6 @@ fn global_args(lang: Lang) -> [Arg; 5] {
             .global(true)
             .value_parser(value_parser!(PathBuf)),
     ]
-}
-
-/// DE: Kontextmenü-Befehle `integrate` und `context`. EN: Context menu commands.
-fn with_integration(cmd: Command, lang: Lang) -> Command {
-    let s = super::integrate_text::integrate_texts(lang);
-    cmd.subcommand(super::integrate::command(
-        base("integrate", s.about, s.after, lang),
-        lang,
-    ))
-    .subcommand(super::context::command(
-        base("context", s.ctx_about, s.ctx_after, lang),
-        lang,
-    ))
 }
 
 /// DE: Hängt `serve` an (nur mit Feature `api`). EN: Appends `serve` (feature `api` only).

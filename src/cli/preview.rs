@@ -31,14 +31,6 @@ pub fn show(t: &Texts) {
     }
 }
 
-/// DE: Kindprozess des Menüs: Markierung nur bei Vorschau-Builds setzen (Releases unverändert).
-/// EN: Menu child process: set the marker on preview builds only (releases unchanged).
-pub fn mark_child(cmd: &mut std::process::Command) {
-    if build_info::is_preview() {
-        cmd.env(SHOWN_ENV, "1");
-    }
-}
-
 #[cfg(test)]
 #[path = "preview_tests.rs"]
 mod preview_tests;

@@ -6,7 +6,6 @@
 #![allow(dead_code, clippy::unwrap_used)]
 
 pub mod archive;
-pub mod fake_dialog;
 pub mod integrity;
 pub mod rekey;
 pub mod residue;

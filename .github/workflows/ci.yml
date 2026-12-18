@@ -249,8 +249,7 @@ jobs:
       - run: |
           if command -v python3 >/dev/null; then py=python3; else py=python; fi
           bins=target/release/pqkeep
-          # DE: Windows: auch das Startprogramm pqkeepw.exe. EN: Windows: also the launcher pqkeepw.exe.
-          [ -f "$bins.exe" ] && bins="target/release/pqkeep.exe target/release/pqkeepw.exe"
+          [ -f "$bins.exe" ] && bins="target/release/pqkeep.exe"
           for bin in $bins; do "$py" scripts/check_binary.py "$bin"; done
 
   deny:

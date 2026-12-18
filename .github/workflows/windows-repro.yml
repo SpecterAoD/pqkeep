@@ -39,14 +39,14 @@ jobs:
           for run in first second; do
             echo "Build $run / build $run"
             CARGO_TARGET_DIR="$RUNNER_TEMP/pqkeep-$run" cargo build --release --locked --target x86_64-pc-windows-msvc
-            for exe in pqkeep.exe pqkeepw.exe; do
+            for exe in pqkeep.exe; do
               python scripts/check_binary.py "$RUNNER_TEMP/pqkeep-$run/x86_64-pc-windows-msvc/release/$exe"
             done
           done
       - name: Bitidentität prüfen / verify byte identity
         run: |
           set -euo pipefail
-          for exe in pqkeep.exe pqkeepw.exe; do
+          for exe in pqkeep.exe; do
             first="$RUNNER_TEMP/pqkeep-first/x86_64-pc-windows-msvc/release/$exe"
             second="$RUNNER_TEMP/pqkeep-second/x86_64-pc-windows-msvc/release/$exe"
             echo "$exe"

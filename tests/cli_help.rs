@@ -23,8 +23,6 @@ const COMMANDS: &[&str] = &[
     "factor",
     "check",
     "list",
-    "integrate",
-    "context",
     #[cfg(feature = "api")]
     "serve",
     "help",

@@ -85,8 +85,7 @@ tar xzf pqkeep-<Version>-x86_64-unknown-linux-gnu.tar.gz
 
 Windows (PowerShell): `Expand-Archive pqkeep-<Version>-x86_64-pc-windows-msvc.zip .`, danach
 `.\pqkeep-<Version>-x86_64-pc-windows-msvc\pqkeep.exe --version`. Ein Archiv installiert nichts: Das
-Programm in einen Ordner im Suchpfad kopieren (für das Kontextmenü `pqkeepw.exe` daneben, siehe
-[INTEGRATION.md](INTEGRATION.md)). Das Windows-Programm ist nicht signiert, SmartScreen kann beim
+Programm in einen Ordner im Suchpfad kopieren. Das Windows-Programm ist nicht signiert, SmartScreen kann beim
 ersten Start warnen ([Signaturrichtlinie](../../../CODE_SIGNING_POLICY.de.md)). Die Linux-Archive bringen weder
 Manpages noch die Fähigkeit `CAP_IPC_LOCK` mit; siehe [Gesperrter Speicher](#gesperrter-speicher-memlock).
 

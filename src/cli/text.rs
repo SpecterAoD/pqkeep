@@ -119,14 +119,6 @@ pub struct Texts {
     pub msg_need_key: &'static str,
     pub msg_no_key_needed: &'static str,
     pub msg_unknown_topic: &'static str,
-    pub menu_title: &'static str,
-    pub menu_items: &'static str,
-    pub menu_path: &'static str,
-    pub menu_out: &'static str,
-    pub menu_recipient: &'static str,
-    pub menu_keyfile: &'static str,
-    pub menu_hint_passphrase: &'static str,
-    pub menu_pass_len: &'static str,
     pub msg_pass_too_short: &'static str,
 }
 

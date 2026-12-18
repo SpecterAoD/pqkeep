@@ -35,9 +35,7 @@ sammeln, später entschlüsseln“).
 
 ### Für wen
 
-- **Menschen mit sensiblen Dateien und Backups**, die langfristigen Schutz wollen: interaktives
-  Menü im Terminal und Rechtsklick-Menü im Dateimanager (Linux und Windows) – ohne Befehle
-  auswendig zu lernen.
+- **Menschen mit sensiblen Dateien und Backups**, die langfristigen Schutz unter Linux wollen.
 - **Administratorinnen und Administratoren**, die Server-Backups verschlüsseln: unbeaufsichtigter
   Betrieb (`--batch`, `--passphrase-file`, systemd-Credentials), Backup-Prüfung mit Exit-Codes und
   JSON-Ausgabe – siehe [`docs/de/user/SERVER.md`](docs/de/user/SERVER.md).
@@ -62,8 +60,7 @@ sammeln, später entschlüsseln“).
    pqkeep encrypt test.txt                        # → test.txt.pqkf (fragt die Passphrase zweimal)
    pqkeep decrypt test.txt.pqkf --out kopie.txt   # → kopie.txt
    ```
-3. **Erkunden:** `pqkeep` ohne Argumente öffnet das interaktive Menü, `pqkeep help` die
-   eingebaute Hilfe (`--lang de|en`). Den Testordner danach löschen.
+3. **Erkunden:** `pqkeep help` zeigt die eingebaute Hilfe (`--lang de|en`). Den Testordner danach löschen.
 
 ### Funktionen
 
@@ -74,8 +71,7 @@ sammeln, später entschlüsseln“).
 - **Datei- und Ordnerverschlüsselung** (`.pqkf`): Passphrase-Modus oder Empfänger-Modus
   (ML-KEM-768, bis zu 64 Empfänger), Streaming-AEAD, sichere Entpackregeln, keine halbfertigen
   Ausgaben.
-- **Optionaler zweiter Faktor** (seit beta.3): eine Faktordatei (`pqkeep factor`, `--factor-file`;
-  auch im Menü und im Kontextmenü) zusätzlich zur Passphrase – siehe
+- **Optionaler zweiter Faktor** (seit beta.3): eine Faktordatei (`pqkeep factor`, `--factor-file`) zusätzlich zur Passphrase – siehe
   [`docs/de/user/KEY_MANAGEMENT.md`](docs/de/user/KEY_MANAGEMENT.md).
 - **Absender-Signatur in `.pqkf`** (seit beta.4): `encrypt --sign-with` signiert die verschlüsselte Datei
   selbst; `decrypt`/`check` prüfen sie und nennen den Absender, `--signer` verlangt einen bestimmten
@@ -85,7 +81,7 @@ sammeln, später entschlüsseln“).
 - **Mehr Privatsphäre** (ab beta.6, Format v4): `--pad` verbirgt die genaue Größe, `--hide-sender` legt
   die Absender-Signatur in den verschlüsselten Teil, `--stdin` verschlüsselt aus einer Pipe;
   **experimentell** anonyme Empfänger (`--anonymous-recipients`, ML-KEM-1024, #340). `--privacy high`
-  (auch Menü und Kontextmenü) fasst alles zusammen; anonyme Empfänger mit Warnung und abwählbar
+  fasst alles zusammen; anonyme Empfänger mit Warnung und abwählbar
   ([`docs/de/reference/V4_DRAFT.md`](docs/de/reference/V4_DRAFT.md)).
 - **Signaturen:** `sign`/`verify` mit ML-DSA-87 über den SHA3-512 der Datei (abgesetzte `.pqsig`;
   keine eIDAS-Signatur).
@@ -95,8 +91,8 @@ sammeln, später entschlüsseln“).
   Prüfung aus, ohne Extraktion; das JSON-Schema heißt `pqkeep-list/1`. Integrität ist keine
   Absenderidentität ([`docs/de/user/LIST.md`](docs/de/user/LIST.md)).
 - **Passphrasen:** Stärkeprüfung mit Begründung (Unicode NFKC, Muster, Wortlisten), Generator.
-- **Bedienung:** CLI mit interaktivem Menü und zweisprachiger Hilfe (Deutsch/Englisch);
-  Rechtsklick-Menü in Nemo, Nautilus, Dolphin, Thunar und im Windows-Explorer; lokale REST-API
+- **Bedienung:** CLI mit zweisprachiger Hilfe (Deutsch/Englisch), unbeaufsichtigtem Betrieb und
+  JSON-Ausgabe; lokale REST-API
   (`/v1/generate`, `/v1/validate`, `/v1/health`), standardmäßig nur an 127.0.0.1.
 - **Härtung:** `unsafe` im Anwendungscode verboten, Secret-Speichersperren einschließlich
   KDF-Arbeitspuffer zwingend (sonst Abbruch), Löschen vor Freigabe und Linux-Landlock/Seccomp.
@@ -113,8 +109,6 @@ Windows-Archiv. Bau aus dem Quelltext (Rust ≥ 1.88): `cargo build --release --
 `target/release/pqkeep`).
 
 ```
-pqkeep                                   # interaktives Menü (im Terminal)
-pqkeep generate                          # geführt: Zweck, Stärke, Angaben, Passphrase
 pqkeep passphrase                        # sichere Passphrase erzeugen
 pqkeep rekey anna.key.json --out anna.neu.key.json  # Schutz der Schlüsseldatei erneuern
 pqkeep generate --name "Max Muster" --out max.key.json
@@ -132,7 +126,6 @@ pqkeep verify --pub anna.pub.json vertrag.pdf     # [VERIFIED] / [INVALID]
 pqkeep help security                     # Hilfethemen: passphrase, algorithms, container, files, security, verify
 pqkeep serve --init-token --token-file api.token   # API-Token einmal anzeigen, nur Hash speichern
 pqkeep serve --token-file api.token      # REST-API auf 127.0.0.1:8787 (Bearer-Token)
-pqkeep integrate install                 # Rechtsklick-Menü in Nemo/Nautilus/Dolphin/Thunar (Linux)
 ```
 
 Sprache: `--lang de|en` (Standard: Systemsprache). Passphrasen sind nie Argumente auf der

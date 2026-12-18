@@ -33,9 +33,7 @@ today's common public-key encryption ("harvest now, decrypt later").
 
 ### Who it is for
 
-- **People with sensitive files and backups** who want long-term protection: interactive menu in
-  the terminal and a right-click menu in the file manager (Linux and Windows) – no commands to
-  memorise.
+- **People with sensitive files and backups** who want long-term protection on Linux.
 - **Administrators** encrypting server backups: unattended mode (`--batch`, `--passphrase-file`,
   systemd credentials), backup checks with exit codes and JSON output – see
   [`docs/en/user/SERVER.md`](docs/en/user/SERVER.md).
@@ -59,8 +57,7 @@ today's common public-key encryption ("harvest now, decrypt later").
    pqkeep encrypt test.txt                        # → test.txt.pqkf (asks for the passphrase twice)
    pqkeep decrypt test.txt.pqkf --out copy.txt    # → copy.txt
    ```
-3. **Explore:** run `pqkeep` without arguments for the interactive menu, `pqkeep help` for the
-   built-in help (`--lang en|de`). Delete the test folder when you are done.
+3. **Explore:** `pqkeep help` shows the built-in help (`--lang en|de`). Delete the test folder when you are done.
 
 ### Features
 
@@ -70,8 +67,7 @@ today's common public-key encryption ("harvest now, decrypt later").
   passphrase with **Argon2id**.
 - **File and directory encryption** (`.pqkf`): passphrase mode or recipient mode (ML-KEM-768, up to
   64 recipients), streaming AEAD, safe extraction rules, no partial output.
-- **Optional second factor** (since beta.3): a factor file (`pqkeep factor`, `--factor-file`; also in
-  the menu and the context menu) in addition to the passphrase – see [`docs/en/user/KEY_MANAGEMENT.md`](docs/en/user/KEY_MANAGEMENT.md).
+- **Optional second factor** (since beta.3): a factor file (`pqkeep factor`, `--factor-file`) in addition to the passphrase – see [`docs/en/user/KEY_MANAGEMENT.md`](docs/en/user/KEY_MANAGEMENT.md).
 - **Sender signature in `.pqkf`** (since beta.4): `encrypt --sign-with` signs the encrypted file itself;
   `decrypt`/`check` verify it and name the sender, `--signer` requires a specific one
   ([`docs/en/reference/V3_SIGNED.md`](docs/en/reference/V3_SIGNED.md)).
@@ -79,7 +75,7 @@ today's common public-key encryption ("harvest now, decrypt later").
   original name; `decrypt` restores it from the archive ([`docs/en/reference/FILE_FORMAT.md`](docs/en/reference/FILE_FORMAT.md)).
 - **More privacy** (from beta.6, format v4): `--pad` hides the exact size, `--hide-sender` moves the
   sender signature into the encrypted part, `--stdin` encrypts from a pipe; **experimental** anonymous
-  recipients (`--anonymous-recipients`, ML-KEM-1024, #340). `--privacy high` (also menu and context menu)
+  recipients (`--anonymous-recipients`, ML-KEM-1024, #340). `--privacy high`
   combines everything; anonymous recipients come with a warning and can be deselected
   ([`docs/en/reference/V4_DRAFT.md`](docs/en/reference/V4_DRAFT.md)).
 - **Signatures:** `sign`/`verify` with ML-DSA-87 over the file's SHA3-512 (detached `.pqsig`;
@@ -90,8 +86,7 @@ today's common public-key encryption ("harvest now, decrypt later").
   verification, without extraction; the JSON schema is `pqkeep-list/1`. Integrity is not sender
   identity ([`docs/en/user/LIST.md`](docs/en/user/LIST.md)).
 - **Passphrases:** strength check with reasons (Unicode NFKC, patterns, word lists), generator.
-- **Interfaces:** CLI with interactive menu and bilingual help (English/German); right-click menu
-  in Nemo, Nautilus, Dolphin, Thunar and Windows Explorer; local REST API (`/v1/generate`,
+- **Interfaces:** CLI with bilingual help (English/German), unattended mode and JSON output; local REST API (`/v1/generate`,
   `/v1/validate`, `/v1/health`) bound to 127.0.0.1 by default.
 - **Hardening:** `unsafe` forbidden in the application crate, mandatory secret memory locking
   (including KDF workspace; operation fails if unavailable), wiping before release and Linux
@@ -107,8 +102,6 @@ Linux x86_64 and ARM64 archives, Debian packages (amd64, arm64) and a Windows ar
 source (Rust ≥ 1.88): `cargo build --release --locked` (binary: `target/release/pqkeep`).
 
 ```
-pqkeep                                   # interactive menu (in a terminal)
-pqkeep generate                          # guided: purpose, strength, details, passphrase
 pqkeep passphrase                        # generate a secure passphrase
 pqkeep rekey jane.key.json --out jane.new.key.json  # renew key file protection
 pqkeep generate --name "Jane Doe" --out jane.key.json
@@ -126,7 +119,6 @@ pqkeep verify --pub anna.pub.json contract.pdf    # [VERIFIED] / [INVALID]
 pqkeep help security                     # topics: passphrase, algorithms, container, files, security, verify
 pqkeep serve --init-token --token-file api.token   # show API token once, store hash only
 pqkeep serve --token-file api.token      # REST API on 127.0.0.1:8787 (bearer token)
-pqkeep integrate install                 # right-click menu in Nemo/Nautilus/Dolphin/Thunar (Linux)
 ```
 
 Language: `--lang en|de` (default: system language). Passphrases are never command-line
