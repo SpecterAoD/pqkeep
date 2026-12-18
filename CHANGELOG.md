@@ -6,6 +6,51 @@ German release notes: see `docs/releases/`.
 
 ## [Unreleased]
 
+## [0.2.0-beta.1] – 2026-12-18
+
+First beta of the 0.2 line: **PQKeep is now a Linux tool** (server first, ADR
+`docs/en/development/ADR_LINUX_SERVER_FIRST.md`). **Not audited, not FIPS 140 validated – do not use for
+secrets you cannot afford to lose.**
+
+### Removed (breaking)
+- **Windows support** (#477, #475, #485): no Windows builds or release archives any more; every target other
+  than Linux x86_64/aarch64 refuses to build (`compile_error!`, test `tests/test_unsupported_os.py`). The
+  release consists of four artifacts (Linux archives x86_64/ARM64, Debian packages amd64/arm64).
+- **Desktop front ends** (#476, #484): terminal menu, guided flows, dialog windows, file-manager context menu
+  (`pqkeep integrate`, `pqkeep context`) and `pqkeepw`. Without arguments the CLI shows its help.
+  Context-menu entries created by older versions remain user data; remove them with the older version
+  or by hand.
+- The Windows and desktop code is kept, frozen until after 1.0, in the branch `archive/windows-desktop`
+  and the signed tag `archive-windows-desktop-2026-12`.
+  DE: **Windows-Unterstützung und Desktop-Oberflächen entfernt** (#484, #485): Nur noch Linux
+  x86_64/aarch64 baut; Menü, geführte Abläufe, Dialoge, Kontextmenü (`integrate`, `context`) und
+  `pqkeepw` entfallen. Der Code liegt eingefroren im Zweig `archive/windows-desktop`.
+
+### Security
+- **Token file checks** (#129, #468): `serve --token-file` refuses a token file owned by another account
+  or writable by other accounts (whoever can change it could plant their own token).
+- **Only own leftovers are removed** (#465, #470): cleanup reopens each leftover, checks identity and owner
+  (UID) on the bound handle and refuses foreign objects.
+- **Consent before secret work on unprotected targets** (#460, #462): interactive `generate` and
+  single-source `decrypt` probe the target directory before asking for a passphrase or factor file;
+  targets without effective private permissions (e.g. FAT) need confirmation or
+  `--allow-unprotected-target`, otherwise exit code 8.
+  DE: **Sicherheit:** Token-Datei-Prüfung (#468), nur eigene Reste werden entfernt (#470), Rückfrage vor
+  geheimer Arbeit auf ungeschützten Zielen (#462).
+
+### Changed
+- Exit code 6 (`no_windows`) is **reserved**: no longer issued and never reused (stable interface).
+- Minimum Linux kernel 6.12 (Landlock ABI 6) and glibc 2.35 documented as requirements (#461).
+- The platform crate refuses unsupported targets too (#404, #466).
+- Dependencies: getrandom 0.4.4, dialoguer 0.12.1, trybuild 1.0.127 (tests), CodeQL actions (#486–#489).
+
+### Known limitations
+- No external audit; libraries implement FIPS 203/204 but are not FIPS 140 validated.
+- Secret memory protection is best effort beyond page locking, dump exclusion and zeroing; encrypted
+  memory (`memfd_secret`, key shielding, #480, #481) is planned.
+- Hybrid KEM (classical + ML-KEM, #56) and age/OpenPGP interoperability (#478, #479) are planned for the
+  0.2 line.
+
 ## [0.1.0-beta.9] – 2026-12-11
 
 Seventh published beta. `v0.1.0-beta.8` was tagged but not released: the release smoke test failed
