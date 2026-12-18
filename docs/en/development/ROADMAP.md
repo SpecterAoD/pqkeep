@@ -4,7 +4,22 @@ Details zu jedem Schritt: [`SPEC.md`](../reference/SPEC.md), Abschnitt 7. Jeder 
 
 **Stand / status (11.12.2026):** Schritte 0–7 abgeschlossen, Betas [`v0.1.0-beta.1`](https://github.com/SpecterAoD/pqkeep/releases/tag/v0.1.0-beta.1) bis [`v0.1.0-beta.9`](https://github.com/SpecterAoD/pqkeep/releases/tag/v0.1.0-beta.9) veröffentlicht (`v0.1.0-beta.5` und `v0.1.0-beta.8` getaggt, nicht veröffentlicht); U0, U1 (mit Absender-Signatur in `.pqkf`, #44), U2 und U4 umgesetzt, U5 Format v4 umgesetzt (Strom #83, Füllung, anonyme Empfänger experimentell, verborgener Absender, Stufe „Privatsphäre hoch“; #316); Container-Audit #335; Datei-Races #338: Sicherheitsbehebung GHSA-9vh5-2vch-2r68 in beta.7, danach race-sichere Quellen und Reste-Erkennung; die drei in der Gesamtprüfung bestätigten Rennen mit Teil 1 behoben (#434), Teile 2–4 (#440, #445, #447) – alle vier Teile behoben, behoben in beta.9 (GHSA-6j9f-7455-2j72); Gesamtprüfung #405 abgeschlossen (Regeln SPEC v2.25 §8a, Nachweis-Matrix, wöchentliche Mutationstests #426); serde_json 1.0.157 gegen RUSTSEC-2026-0649/0650 (#436). / Steps 0–7 done, seven betas published up to beta.9 (beta.5 and beta.8 tagged, not released); U0, U1 (including the sender signature in `.pqkf`, #44), U2 and U4 implemented, U5 format v4 implemented (stream #83, padding, experimental anonymous recipients, hidden sender, level "privacy high"; #316); container audit #335; file races #338: security fix GHSA-9vh5-2vch-2r68 in beta.7, then race-safe sources and leftover detection; the three races confirmed in the full review fixed by part 1 (#434), parts 2–4 (#440, #445, #447) – all four parts fixed, fixed in beta.9 (GHSA-6j9f-7455-2j72); full review #405 completed (rules SPEC v2.25 §8a, evidence matrix, weekly mutation tests #426); serde_json 1.0.157 for RUSTSEC-2026-0649/0650 (#436).
 
-**Aktuelle Planung / current planning:** [Meilensteine M0–M7 / milestones](https://github.com/SpecterAoD/pqkeep/milestones) und [Project-Board](https://github.com/users/SpecterAoD/projects/1). Diese Datei zeigt den bisherigen Weg. / This file shows the way so far.
+**Neuausrichtung / realignment (Entscheidung / decision 17.12.2026, [ADR](ADR_LINUX_SERVER_FIRST.md)):**
+Linux-Server zuerst; Windows und Desktop bis nach 1.0 eingefroren und aus `main` entfernt (Archiv
+`archive/windows-desktop`, Tag `archive-windows-desktop-2026-12`); Hybridverfahren Pflicht (#56), nur TLS 1.3
+hybrid; bewährte Implementierungen (age, OpenSSL, OpenPGP, rustls) statt eigener; Interop mit age (#478) und
+OpenPGP (#479). Reihenfolge: (1) Umbau #474–#477, Release `0.2.0-beta.1`; (2) Hybrid und Interop (M2);
+(3) Härtung inkl. `memfd_secret` und Key Shielding (M3) und offene P1 (#397, #413, #425, #336);
+(4) Core-Trennung #98/#99, dann crates.io #71 (M1); (5) Server und Backup als Ergänzung zu restic/Borg (M4);
+(6) Server zu Server mit hybridem TLS 1.3 (M5); (7) Vertrauen und 1.0 (M6).
+/ Linux server first; Windows and desktop frozen until after 1.0 and removed from `main` (archived);
+hybrid mandatory, TLS 1.3 hybrid only; proven implementations instead of own ones; interop with age and
+OpenPGP. Order: (1) restructuring #474–#477, release `0.2.0-beta.1`; (2) hybrid and interop (M2);
+(3) hardening incl. `memfd_secret` and key shielding (M3) plus open P1; (4) core split #98/#99, then
+crates.io #71 (M1); (5) server and backup as a complement to restic/Borg (M4); (6) server to server with
+hybrid TLS 1.3 (M5); (7) trust and 1.0 (M6).
+
+**Aktuelle Planung / current planning:** [Meilensteine M0–M6, eingefroren, später / milestones](https://github.com/SpecterAoD/pqkeep/milestones) und [Project-Board](https://github.com/users/SpecterAoD/projects/1). Diese Datei zeigt den bisherigen Weg. / This file shows the way so far.
 
 | Schritt | Inhalt | Ergebnis |
 |---|---|---|
@@ -28,7 +43,7 @@ Details zu jedem Schritt: [`SPEC.md`](../reference/SPEC.md), Abschnitt 7. Jeder 
 / P0/P1 first – #338, then #411, #412, #397, #404, #413; no beta.8 while #338 is open; #402 and
 #386 step 4 only after #411.
 
-**Kernarchitektur / core architecture (#98, #99; Entscheidung / decision 15.12.2026):** nach den offenen
+**Kernarchitektur / core architecture (#98, #99; Entscheidung / decision 15.12.2026, Windows-Teil durch das ADR vom 17.12. überholt / Windows part superseded by the ADR of 2026-12-17):** nach den offenen
 P1-Themen, aber vor #71 (crates.io) und 0.1.0 – eine Core-Trennung nach 0.1.0 wäre für Nutzer der
 Bibliothek ein Breaking Change. Reihenfolge: (1) P1 abschließen – #404 (inkl. #129), #413, #397, #336;
 (2) #147 so weit, dass die Typen für Geheimnisse feststehen; parallel ab sofort #98 nur als Entwurf/ADR
