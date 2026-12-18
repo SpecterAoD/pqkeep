@@ -44,7 +44,7 @@ exclude = [
 resolver = "3"
 
 [workspace.dependencies]
-trybuild = "=1.0.126"
+trybuild = "=1.0.127"
 
 [lib]
 name = "pqkeep"
