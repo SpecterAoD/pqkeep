@@ -1,4 +1,4 @@
-# MASTER PROJECT SPECIFICATION v2.26: PQKeep (Core, CLI & API)
+# MASTER PROJECT SPECIFICATION v2.27: PQKeep (Core, CLI & API)
 
 > **Language note:** This English version is the authoritative one (version 2.25). The German
 > version [`SPEC.md`](../../de/reference/SPEC.md) is a translation and may lag behind; if they contradict each other,
@@ -11,6 +11,8 @@
 
 > Change v2.19 (2026-11-22, owner-authorized autonomous security fix through main): mandatory secret locking including KDF/HKDF workspaces; fail on unavailable locks, bounded input, wipe before release. Format/derivation bytes unchanged. See [LOCKED_SECRETS.md](../security/LOCKED_SECRETS.md).
 
+> Change v2.27 (2026-12-19, decision SpecterAoD, #56): section 5b – hybrid schemes replace the former "optionally evaluate" item (route and protocol boundaries in CRYPTO.md); TLS for the API is TLS 1.3 with hybrid key exchange per section 8a rule 2, tracked in #211 – until then only loopback plus a reverse proxy.
+>
 > Change v2.26 (2026-12-17, decision SpecterAoD, [ADR](../development/ADR_LINUX_SERVER_FIRST.md)): **Linux server first** – supported platforms Linux x86_64/aarch64 only, Windows refuses to build like every other target; Windows and desktop (menu, context menu, dialogs, `pqkeepw`) frozen until after 1.0 and archived (`archive/windows-desktop`, tag `archive-windows-desktop-2026-12`); hybrid schemes (#56) and TLS 1.3 with hybrid key exchange are mandatory for new work; proven implementations (age, OpenSSL, OpenPGP, rustls) instead of own inventions; section 8a rules 1, 2, 5 and 6 adjusted; remaining Windows/desktop passages are removed together with the code (#475–#477).
 
 > Change v2.25 (2026-12-03, full review #405, decision SpecterAoD): new **section 8a engineering rules for security** – supported platforms Linux x86_64/aarch64 and Windows x86_64 only, all other targets must refuse to build (enforcement pending in #404); equal protection on Linux and Windows without lasting exceptions; fail-closed without weaker fallbacks; handles instead of paths after a check; findings confirmed by tests and code fixes proven red → green (the test fails before on every affected platform and passes on Linux and Windows after); mutation testing of protection code; external review of the latest commit, the author never resolves review threads; evidence matrix for every protection claim; Definition of Done extended accordingly.
@@ -216,7 +218,7 @@ All published artefacts (release, beta, release candidate) must be signed and ve
 - **Compiler/linker hardening:** `overflow-checks = true` also in release, `lto`, `codegen-units = 1`, `strip`, `panic = "abort"` (release only; destructors do not run on panic). Linux: PIE, full RELRO (`-z relro -z now`), NX stack. Windows: ASLR (high entropy), DEP, Control Flow Guard. A CI job checks these properties on the built release binary (`scripts/check_binary.py`).
 - **Supply chain:** `cargo deny` with allowlists for licences and sources, plus a weekly scheduled advisory run (`.github/workflows/audit.yml`), as few dependencies as possible, optionally `cargo vet`, OpenSSF Scorecard workflow, Dependabot, 2FA for all maintainers.
 - **Fuzzing:** `cargo-fuzz` for container parsers and API input, regularly via a scheduled workflow.
-- **API additionally:** Optional TLS (rustls) with modern cipher suites, token stored only as a hash, lockout after repeated failed attempts, security headers, no CORS by default.
+- **API additionally:** TLS only as TLS 1.3 with hybrid key exchange (section 8a rule 2, #211; until then loopback plus a reverse proxy), token stored only as a hash, lockout after repeated failed attempts, security headers, no CORS by default.
 - **Backup and rotation:** Docs on backing up containers, key rotation and expiry. Note: secure deletion on SSDs is unreliable, therefore encryption instead of deletion as the protection principle.
 - **Hybrid direction:** Hybrid schemes are mandatory for new asymmetric encryption work (section 8a and the Linux server first ADR); implementation route and protocol boundaries: [CRYPTO.md](CRYPTO.md#hybrid-direction-for-the-02-line-56), #56.
 

@@ -120,9 +120,9 @@ Seed-basierte Fälle, darunter Prüfungen der impliziten Ablehnung nach FIPS 203
   [ADR Linux-Server zuerst](../development/ADR_LINUX_SERVER_FIRST.md) vom 17.12.2026 überholt.
   Der veröffentlichte Stand `0.2.0-beta.1` verschlüsselt für Empfänger weiterhin allein mit ML-KEM.
   Hybridunterstützung ist geplant und keine bereits vorhandene Schutzwirkung dieses Releases.
-- **TLS nicht eingebaut** (SPEC 5b nennt optional rustls): Die API lauscht standardmäßig nur auf
-  127.0.0.1; für Netzzugriff ist ein Reverse Proxy mit TLS vorgesehen ([`API.md`](../user/API.md)). Das hält
-  die TLS-Bibliothek samt eigener Sicherheitsmeldungen aus dem Programm heraus.
+- **TLS noch nicht eingebaut:** Eingebautes TLS muss TLS 1.3 mit hybridem Schlüsselaustausch sein (SPEC 5b und 8a, #211). Die API lauscht standardmäßig nur auf
+  127.0.0.1; für Netzzugriff ist ein Reverse Proxy mit TLS vorgesehen ([`API.md`](../user/API.md)). Bis #211
+  hält das eine TLS-Bibliothek samt eigener Sicherheitsmeldungen aus dem Programm heraus.
 - **Optionaler zweiter Faktor** (SPEC 5b) kam erst nach der Beta als Faktordatei mit eigener
   Formatversion 2 (Issues #39–#41, [V2_DRAFT.md](V2_DRAFT.md)). Bei unsignierter Datei-/Ordnerverschlüsselung ohne v4-Merkmal nutzt ein einzelner Zugang ohne Faktor v1;
   eine Faktordatei oder mehrere Zugänge wählen v2.
