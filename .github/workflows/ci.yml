@@ -257,4 +257,8 @@ jobs:
           echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/$f" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/$f" -C "$RUNNER_TEMP" gitleaks
       - name: gitleaks (ganze Historie / full history)
-        run: '"$RUNNER_TEMP/gitleaks" git --no-banner --redact --verbose --exit-code 1 .'
+        run: |
+          # DE: Alle Vorfahren des geprüften PR-Heads scannen, keine fremden PR-Refs.
+          # EN: Scan every ancestor of this PR head, not unrelated PR refs.
+          "$RUNNER_TEMP/gitleaks" git --no-banner --redact --verbose --exit-code 1 \
+            --log-opts="--full-history HEAD" .

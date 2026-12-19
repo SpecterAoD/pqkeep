@@ -16,6 +16,7 @@ const COMMANDS: &[&str] = &[
     "inspect",
     "export",
     "rekey",
+    "age",
     "encrypt",
     "decrypt",
     "sign",
