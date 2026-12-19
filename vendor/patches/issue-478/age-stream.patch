@@ -1,0 +1,202 @@
+--- age-0.13.0/src/primitives/stream.rs
++++ age-bounded-prototype/src/primitives/stream.rs
+@@ -3,7 +3,7 @@
+ use age_core::secrecy::{ExposeSecret, SecretSlice};
+ use chacha20poly1305::{
+     ChaCha20Poly1305,
+-    aead::{Aead, KeyInit, KeySizeUser, array::Array},
++    aead::{Aead, AeadInOut, KeyInit, KeySizeUser, array::Array},
+ };
+ use pin_project::pin_project;
+ use std::cmp;
+@@ -110,7 +110,7 @@
+         StreamWriter {
+             stream: Self::new(key),
+             inner,
+-            chunk: Zeroizing::new(Vec::with_capacity(CHUNK_SIZE)),
++            chunk: Zeroizing::new(Vec::with_capacity(ENCRYPTED_CHUNK_SIZE)),
+             #[cfg(feature = "async")]
+             encrypted_chunk: None,
+         }
+@@ -129,7 +129,7 @@
+         StreamWriter {
+             stream: Self::new(key),
+             inner,
+-            chunk: Zeroizing::new(Vec::with_capacity(CHUNK_SIZE)),
++            chunk: Zeroizing::new(Vec::with_capacity(ENCRYPTED_CHUNK_SIZE)),
+             encrypted_chunk: None,
+         }
+     }
+@@ -151,6 +151,7 @@
+             plaintext_len: None,
+             cur_plaintext_pos: 0,
+             chunk: None,
++            reusable_chunk: Some(Zeroizing::new(Vec::with_capacity(ENCRYPTED_CHUNK_SIZE))),
+         }
+     }
+ 
+@@ -173,9 +174,11 @@
+             plaintext_len: None,
+             cur_plaintext_pos: 0,
+             chunk: None,
++            reusable_chunk: Some(Zeroizing::new(Vec::with_capacity(ENCRYPTED_CHUNK_SIZE))),
+         }
+     }
+ 
++    #[cfg(any(feature = "async", test))]
+     fn encrypt_chunk(&mut self, chunk: &[u8], last: bool) -> io::Result<Vec<u8>> {
+         assert!(chunk.len() <= CHUNK_SIZE);
+ 
+@@ -192,6 +195,32 @@
+         Ok(encrypted)
+     }
+ 
++    // Reuse the locked writer buffer instead of allocating ciphertext per chunk.
++    fn encrypt_chunk_in_place(&mut self, chunk: &mut Vec<u8>, last: bool) -> io::Result<()> {
++        assert!(chunk.len() <= CHUNK_SIZE);
++        self.nonce.set_last(last).map_err(|_| {
++            io::Error::new(io::ErrorKind::WriteZero, "last chunk has been processed")
++        })?;
++        self.aead
++            .encrypt_in_place(&self.nonce.to_bytes().into(), b"", chunk)
++            .expect("the preallocated chunk fits the tag and cannot exceed MAX_BLOCKS");
++        self.nonce.increment_counter();
++        Ok(())
++    }
++
++    // A caller retrying the exact-size final chunk restores ciphertext first.
++    fn decrypt_chunk_in_place(&mut self, chunk: &mut Vec<u8>, last: bool) -> io::Result<()> {
++        assert!(chunk.len() <= ENCRYPTED_CHUNK_SIZE);
++        self.nonce.set_last(last).map_err(|_| {
++            io::Error::new(io::ErrorKind::InvalidData, "last chunk has been processed")
++        })?;
++        self.aead
++            .decrypt_in_place(&self.nonce.to_bytes().into(), b"", chunk)
++            .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "decryption error"))?;
++        self.nonce.increment_counter();
++        Ok(())
++    }
++
+     fn decrypt_chunk(&mut self, chunk: &[u8], last: bool) -> io::Result<SecretSlice<u8>> {
+         assert!(chunk.len() <= ENCRYPTED_CHUNK_SIZE);
+ 
+@@ -233,9 +262,9 @@
+     /// encryption process. Failing to call `finish` will result in a truncated file that
+     /// that will fail to decrypt.
+     pub fn finish(mut self) -> io::Result<W> {
+-        let encrypted = self.stream.encrypt_chunk(&self.chunk, true)?;
++        self.stream.encrypt_chunk_in_place(&mut self.chunk, true)?;
++        self.inner.write_all(&self.chunk)?;
+         self.chunk.zeroize();
+-        self.inner.write_all(&encrypted)?;
+         Ok(self.inner)
+     }
+ }
+@@ -256,9 +285,10 @@
+             // Only encrypt the chunk if we have more data to write, as the last
+             // chunk must be written in finish().
+             if !buf.is_empty() {
+-                let encrypted = self.stream.encrypt_chunk(&self.chunk, false)?;
++                self.stream.encrypt_chunk_in_place(&mut self.chunk, false)?;
++                let result = self.inner.write_all(&self.chunk);
+                 self.chunk.zeroize();
+-                self.inner.write_all(&encrypted)?;
++                result?;
+             }
+         }
+ 
+@@ -407,7 +437,8 @@
+     start: StartPos,
+     plaintext_len: Option<u64>,
+     cur_plaintext_pos: u64,
+-    chunk: Option<SecretSlice<u8>>,
++    chunk: Option<Zeroizing<Vec<u8>>>,
++    reusable_chunk: Option<Zeroizing<Vec<u8>>>,
+ }
+ 
+ impl<R> StreamReader<R> {
+@@ -436,20 +467,28 @@
+             // decryption failure.
+             let last = chunk.len() < ENCRYPTED_CHUNK_SIZE;
+ 
+-            self.chunk = match (self.stream.decrypt_chunk(chunk, last), last) {
+-                (Ok(chunk), _)
+-                    if chunk.expose_secret().is_empty() && self.cur_plaintext_pos > 0 =>
+-                {
+-                    assert!(last);
+-                    return Err(io::Error::new(
+-                        io::ErrorKind::InvalidData,
+-                        crate::fl!("err-stream-last-chunk-empty"),
+-                    ));
++            let mut plain = self
++                .reusable_chunk
++                .take()
++                .expect("chunk buffer is available");
++            plain.extend_from_slice(chunk);
++            if let Err(error) = self.stream.decrypt_chunk_in_place(&mut plain, last) {
++                if last {
++                    return Err(error);
+                 }
+-                (Ok(chunk), _) => Some(chunk),
+-                (Err(_), false) => Some(self.stream.decrypt_chunk(chunk, true)?),
+-                (Err(e), true) => return Err(e),
+-            };
++                // Authentication may have altered the scratch buffer. Retry only
++                // after restoring the original ciphertext for the final nonce.
++                plain.zeroize();
++                plain.extend_from_slice(chunk);
++                self.stream.decrypt_chunk_in_place(&mut plain, true)?;
++            }
++            if plain.is_empty() && self.cur_plaintext_pos > 0 {
++                return Err(io::Error::new(
++                    io::ErrorKind::InvalidData,
++                    crate::fl!("err-stream-last-chunk-empty"),
++                ));
++            }
++            self.chunk = Some(plain);
+         }
+ 
+         // We've finished with this encrypted chunk.
+@@ -466,21 +505,27 @@
+         let chunk = self.chunk.as_ref().unwrap();
+         let cur_chunk_offset = self.cur_plaintext_pos as usize % CHUNK_SIZE;
+ 
+-        if cur_chunk_offset >= chunk.expose_secret().len() {
++        if cur_chunk_offset >= chunk.len() {
+             return 0;
+         }
+-        let to_read = cmp::min(chunk.expose_secret().len() - cur_chunk_offset, buf.len());
++        let to_read = cmp::min(chunk.len() - cur_chunk_offset, buf.len());
+ 
+-        buf[..to_read]
+-            .copy_from_slice(&chunk.expose_secret()[cur_chunk_offset..cur_chunk_offset + to_read]);
++        buf[..to_read].copy_from_slice(&chunk[cur_chunk_offset..cur_chunk_offset + to_read]);
+         self.cur_plaintext_pos += to_read as u64;
+-        if self.cur_plaintext_pos % CHUNK_SIZE as u64 == 0 {
++        if self.cur_plaintext_pos.is_multiple_of(CHUNK_SIZE as u64) {
+             // We've finished with the current chunk.
+-            self.chunk = None;
++            self.recycle_chunk();
+         }
+ 
+         to_read
+     }
++
++    fn recycle_chunk(&mut self) {
++        if let Some(mut chunk) = self.chunk.take() {
++            chunk.zeroize();
++            self.reusable_chunk = Some(chunk);
++        }
++    }
+ }
+ 
+ impl<R: Read> StreamReader<R> {
+@@ -659,7 +704,7 @@
+             if let StartPos::Implicit(offset) = &mut self.start {
+                 *offset += self.encrypted_pos as u64;
+             }
+-            self.chunk = None;
++            self.recycle_chunk();
+             self.encrypted_pos = 0;
+             self.stream.nonce.set_counter(target_chunk_index);
+             self.cur_plaintext_pos = target_chunk_index * CHUNK_SIZE as u64;
