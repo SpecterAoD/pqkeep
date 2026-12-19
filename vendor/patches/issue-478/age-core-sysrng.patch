@@ -1,0 +1,12 @@
+--- age-core-0.13.0/src/format.rs
++++ age-core-sysrng-prototype/src/format.rs
+@@ -139,7 +139,8 @@
+             .collect()
+     }
+ 
+-    let mut rng = rand::rng();
++    // Avoid creating a thread-local RNG that outlives a locked heap scope.
++    let mut rng = rand::rand_core::UnwrapErr(rand::rngs::SysRng);
+ 
+     // Add a suffix to the random tag so users know what is going on.
+     let tag = format!("{}-grease", gen_arbitrary_string(&mut rng));

@@ -168,7 +168,8 @@ pub(crate) fn action(state: &Shared, point: Point) -> Option<Action> {
     if !state.active {
         return None;
     }
-    state.trace.push(point);
+    // DE/EN: Der öffentliche Test-Trace kann den Secret-Heap-Bereich überleben.
+    pqkeep_platform::secret_heap::outside(|| state.trace.push(point));
     let plan = *state.plans.get(state.index)?;
     if plan.point != point {
         return None;
