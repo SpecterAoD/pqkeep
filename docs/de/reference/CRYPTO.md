@@ -115,14 +115,51 @@ Seed-basierte Fälle, darunter Prüfungen der impliziten Ablehnung nach FIPS 203
 
 ## Entscheidungen vor der ersten Beta
 
-- **Kein Hybrid-Verfahren (X25519 + ML-KEM) in der Beta.** ML-KEM ist seit FIPS 203 standardisiert;
-  ein Hybrid schützt zusätzlich gegen einen unerwarteten Bruch von ML-KEM, verdoppelt aber
-  Schlüsselformate, Tests und Angriffsfläche. Für ein Werkzeug ohne Echtzeit-Protokoll (gespeicherte
-  Dateien) überwiegt vorerst die Einfachheit. Neubewertung in Issue #56, sobald sich ein Format für
-  hybride Schlüssel etabliert hat.
-- **TLS nicht eingebaut** (SPEC 5b nennt optional rustls): Die API lauscht standardmäßig nur auf
-  127.0.0.1; für Netzzugriff ist ein Reverse Proxy mit TLS vorgesehen ([`API.md`](../user/API.md)). Das hält
-  die TLS-Bibliothek samt eigener Sicherheitsmeldungen aus dem Programm heraus.
+- **Historische Entscheidung für die 0.1-Betas:** kein X25519-ML-KEM-Hybridverfahren umgesetzt.
+  Als Richtung für neue Arbeit ist dies durch das angenommene
+  [ADR Linux-Server zuerst](../development/ADR_LINUX_SERVER_FIRST.md) vom 17.12.2026 überholt.
+  Der veröffentlichte Stand `0.2.0-beta.1` verschlüsselt für Empfänger weiterhin allein mit ML-KEM.
+  Hybridunterstützung ist geplant und keine bereits vorhandene Schutzwirkung dieses Releases.
+- **TLS noch nicht eingebaut:** Eingebautes TLS muss TLS 1.3 mit hybridem Schlüsselaustausch sein (SPEC 5b und 8a, #211). Die API lauscht standardmäßig nur auf
+  127.0.0.1; für Netzzugriff ist ein Reverse Proxy mit TLS vorgesehen ([`API.md`](../user/API.md)). Bis #211
+  hält das eine TLS-Bibliothek samt eigener Sicherheitsmeldungen aus dem Programm heraus.
 - **Optionaler zweiter Faktor** (SPEC 5b) kam erst nach der Beta als Faktordatei mit eigener
   Formatversion 2 (Issues #39–#41, [V2_DRAFT.md](V2_DRAFT.md)). Bei unsignierter Datei-/Ordnerverschlüsselung ohne v4-Merkmal nutzt ein einzelner Zugang ohne Faktor v1;
   eine Faktordatei oder mehrere Zugänge wählen v2.
+
+## Hybridrichtung für die 0.2-Linie (#56)
+
+Neue asymmetrische Verschlüsselungsfunktionen müssen gemäß SPEC Abschnitt 8a gewartete
+Hybridimplementierungen nutzen. Als erste Integration ist der native age-Empfänger
+`mlkem768x25519` über die Rust-Crate `age` vorgeschlagen (#478). OpenPGP und hybrides TLS
+sind getrennte Protokollprofile (#479 und #211); Algorithmen und Kodierungen sind nicht austauschbar.
+
+Standardisierungsstand geprüft am 18.12.2026:
+
+- [RFC 10024](https://www.rfc-editor.org/rfc/rfc10024.html) legt hybride Schlüsselaushandlung
+  für TLS 1.3 fest, kein allgemeines gespeichertes Schlüssel- oder PQKeep-Dateiformat.
+- [HPKE-PQ Revision 05](https://datatracker.ietf.org/doc/draft-ietf-hpke-pq/05/) und
+  [konkrete hybride KEMs Revision 04](https://datatracker.ietf.org/doc/draft-irtf-cfrg-concrete-hybrid-kems/04/)
+  bleiben Internet-Drafts. Sie dürfen nicht als endgültige RFCs dargestellt werden.
+- [RFC 9980](https://www.rfc-editor.org/rfc/rfc9980.html) spezifiziert PQC-Erweiterungen für OpenPGP.
+  Ob eine geeignete Sequoia-Version sie umsetzt, wird in #479 geprüft.
+- [age 0.13.0](https://github.com/str4d/rage/releases/tag/v0.13.0) bietet `age::pq`.
+  Die Verfügbarkeit belegt weder ein Audit noch die Erfüllung der PQKeep-Speicherhärtung.
+
+Vor der Umsetzung von #478 genaue age-Spezifikation, Provider und Abhängigkeiten festlegen;
+das genaue age-HPKE-Profil nutzen (Go-API: `MLKEM768X25519`; Rust-age 0.13.0:
+`XWingRejectNonContrib` aus hpke 0.15.2 oder kompatibel). Die [Go-HPKE-Dokumentation](https://pkg.go.dev/filippo.io/hpke#MLKEM768X25519) nennt
+dieses KEM ebenfalls „X-Wing“; der Name allein belegt kein anderes Dateiformat. Vektoren und
+Interoperabilität mit dem offiziellen Go-age-CLI prüfen. Alle geheimen
+Speicherbereiche, Arbeitsbereiche, Kopien und Löschpfade prüfen. Nullen allein belegt keine
+Speichersperre. Fehlender Schutz blockiert die Integration und erlaubt keinen schwächeren Rückfall.
+
+Bestehende PQKeep-Dateien v1–v4 bleiben lesbar; authentifizierte Algorithmuskennungen werden nicht
+umgedeutet, es gibt keine automatische Konvertierung oder Herabstufung. age-Unterstützung ist ein
+getrenntes Formatprofil und macht bestehende `.pqkf`-Zugänge nicht hybrid. Eine native hybride
+`.pqkf`-Suite benötigt einen eigenen freigegebenen Format-, Schlüsselkodierungs- und
+Migrationsentwurf, abgestimmt mit #275/#276.
+
+Dieser Abschnitt dokumentiert den vorgeschlagenen Umsetzungsweg. Er gibt weder Providerintegration
+noch neue Kryptokonstruktionen oder Formatänderungen frei. #56 kann nach Review und Abnahme der
+Entscheidung abgeschlossen werden; Umsetzung und native Linux-x86_64-/aarch64-Nachweise bleiben #478.

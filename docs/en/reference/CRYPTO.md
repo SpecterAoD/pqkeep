@@ -113,13 +113,50 @@ cases, including checks of implicit rejection according to FIPS 203.
 
 ## Decisions before the first beta
 
-- **No hybrid scheme (X25519 + ML-KEM) in the beta.** ML-KEM has been standardised since FIPS 203; a
-  hybrid additionally protects against an unexpected break of ML-KEM but doubles key formats, tests
-  and attack surface. For a tool without a real-time protocol (stored files) simplicity prevails for
-  now. Re-evaluation in issue #56 once a format for hybrid keys has become established.
-- **TLS is not built in** (SPEC 5b mentions optional rustls): by default the API listens only on
-  127.0.0.1; for network access a reverse proxy with TLS is intended ([`API.md`](../user/API.md)). This
-  keeps the TLS library and its own security advisories out of the program.
+- **Historical decision for the 0.1 betas:** no X25519 + ML-KEM hybrid scheme was implemented.
+  This is superseded as the direction for new work by the accepted
+  [Linux server first ADR](../development/ADR_LINUX_SERVER_FIRST.md) of 2026-12-17.
+  The released `0.2.0-beta.1` still uses ML-KEM-only recipient encryption.
+  Hybrid support is planned, not a protection already provided by this release.
+- **TLS is not built in yet:** built-in TLS must be TLS 1.3 with hybrid key exchange (SPEC 5b and 8a, #211). By default the API listens only on
+  127.0.0.1; for network access a reverse proxy with TLS is intended ([`API.md`](../user/API.md)). Until
+  #211, this keeps a TLS library and its own security advisories out of the program.
 - **Optional second factor** (SPEC 5b) came only after the beta as a factor file with its own format
   version 2 (issues #39–#41, [V2_DRAFT.md](V2_DRAFT.md)). For unsigned file/directory encryption without a v4 feature, a single factorless slot uses v1;
   a factor file or multiple slots selects v2.
+
+## Hybrid direction for the 0.2 line (#56)
+
+New asymmetric encryption work must use maintained hybrid implementations, as required by
+SPEC section 8a. The proposed first integration is the native age `mlkem768x25519`
+recipient through the Rust `age` crate, tracked in #478. OpenPGP and hybrid TLS are separate
+protocol profiles (#479 and #211); their algorithms and encodings are not interchangeable.
+
+Standards checked on 2026-12-18:
+
+- [RFC 10024](https://www.rfc-editor.org/rfc/rfc10024.html) specifies hybrid key agreement
+  for TLS 1.3, not a general stored-key or PQKeep file format.
+- [HPKE-PQ revision 05](https://datatracker.ietf.org/doc/draft-ietf-hpke-pq/05/) and
+  [concrete hybrid KEMs revision 04](https://datatracker.ietf.org/doc/draft-irtf-cfrg-concrete-hybrid-kems/04/)
+  remain Internet-Drafts. They must not be presented as final RFCs.
+- [RFC 9980](https://www.rfc-editor.org/rfc/rfc9980.html) specifies PQC extensions to OpenPGP.
+  Whether a suitable Sequoia release implements them is evaluated in #479.
+- [age 0.13.0](https://github.com/str4d/rage/releases/tag/v0.13.0) provides `age::pq`.
+  Provider availability does not establish an audit or PQKeep memory-hardening compliance.
+
+Before #478 implementation, pin the exact age specification, provider and dependency revisions;
+use the exact age HPKE profile (Go API: `MLKEM768X25519`; Rust age 0.13.0:
+`XWingRejectNonContrib` from hpke 0.15.2 or compatible). The [Go HPKE documentation](https://pkg.go.dev/filippo.io/hpke#MLKEM768X25519) also calls
+this KEM “X-Wing”; the name alone does not establish a different wire format. Verify vectors and
+interoperability against the official Go age CLI. Review all secret
+storage, workspaces, copies and destruction paths. Zeroization alone is not proof of locked memory.
+Missing protection is a blocker, not permission for a weaker fallback.
+
+Keep existing PQKeep v1–v4 files readable; introduce no reinterpretation of their authenticated
+algorithm IDs and no automatic conversion or downgrade. Supporting age is a separate format profile,
+not hybridization of existing `.pqkf` slots. A native hybrid `.pqkf` suite needs its own approved
+format, key-encoding and migration design coordinated with #275/#276.
+
+This section records the proposed implementation route. It does not approve provider integration,
+new cryptographic constructions or changes to file formats. #56 can conclude after review and
+acceptance of the decision; #478 retains the implementation and native Linux x86_64/aarch64 evidence.

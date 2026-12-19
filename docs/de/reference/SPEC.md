@@ -1,9 +1,11 @@
-# MASTER-PROJEKT-SPEZIFIKATION v2.26: PQKeep (Core, CLI & API)
+# MASTER-PROJEKT-SPEZIFIKATION v2.27: PQKeep (Core, CLI & API)
 
 > **English version (authoritative):** [`SPEC.md` (Englisch)](../../en/reference/SPEC.md) – maßgeblich ist die englische Fassung; diese deutsche Übersetzung kann nachhinken, offene Übersetzungen laufen als Issues (Label `needs translation`). / The English version is authoritative; this German translation may lag behind, outstanding updates are tracked as issues (label `needs translation`).
 
 > Änderung v2.19 (22.11.2026, Eigentümerauftrag zur autonomen Sicherheitsbehebung bis main): Secret-Speicher einschließlich KDF-/HKDF-Arbeitspuffern zwingend sperren; Fehler statt ungesperrtem Fallback, begrenzte Eingaben und sichere Freigabe. Keine Änderung von Format-/Ableitungsbytes. Details: [LOCKED_SECRETS.md](../../en/security/LOCKED_SECRETS.md).
 
+> Änderung v2.27 (19.12.2026, Entscheidung SpecterAoD, #56): Abschnitt 5b – Hybridverfahren ersetzen den früheren Punkt „optional prüfen“ (Weg und Protokollgrenzen in CRYPTO.md); TLS für die API nur als TLS 1.3 mit hybridem Schlüsselaustausch gemäß Abschnitt 8a Regel 2, erfasst in #211 – bis dahin nur Loopback plus Reverse Proxy.
+>
 > Änderung v2.26 (17.12.2026, Entscheidung SpecterAoD, [ADR](../development/ADR_LINUX_SERVER_FIRST.md)): **Linux-Server zuerst** – unterstützt nur Linux x86_64/aarch64, Windows verweigert den Bau wie jedes andere Ziel; Windows und Desktop (Menü, Kontextmenü, Dialoge, `pqkeepw`) bis nach 1.0 eingefroren und archiviert (`archive/windows-desktop`, Tag `archive-windows-desktop-2026-12`); Hybridverfahren (#56) und TLS 1.3 mit hybridem Schlüsselaustausch sind für neue Arbeit Pflicht; bewährte Implementierungen (age, OpenSSL, OpenPGP, rustls) statt eigener Erfindungen; Abschnitt 8a Regeln 1, 2, 5 und 6 angepasst; übrige Windows-/Desktop-Stellen entfallen zusammen mit dem Code (#475–#477).
 
 > Änderung v2.25 (03.12.2026, Gesamtprüfung #405, Entscheidung SpecterAoD): neuer **Abschnitt 8a Entwicklungsregeln für Sicherheit** – unterstützt nur Linux x86_64/aarch64 und Windows x86_64, alle anderen Ziele müssen den Bau verweigern (Umsetzung offen in #404); gleicher Schutz unter Linux und Windows ohne dauerhafte Ausnahmen; fail-closed ohne schwächeren Rückfall; Handles statt Pfade nach einer Prüfung; Funde per Test bestätigt und Code-Behebungen rot → grün belegt (der Test scheitert vorher auf jeder betroffenen Plattform und besteht danach unter Linux und Windows); Mutationstests für Schutzcode; externes Review des letzten Commits, der Autor löst keine Review-Threads auf; Nachweis-Matrix für jede Schutzaussage; Definition of Done entsprechend erweitert.
@@ -212,9 +214,9 @@ Alle veröffentlichten Artefakte (Release, Beta, Release Candidate) müssen sign
 - **Compiler-/Linker-Härtung:** `overflow-checks = true` auch im Release, `lto`, `codegen-units = 1`, `strip`, `panic = "abort"` (nur Release; Destruktoren laufen bei Panik nicht). Linux: PIE, Full RELRO (`-z relro -z now`), NX-Stack. Windows: ASLR (High Entropy), DEP, Control Flow Guard. Ein CI-Job prüft diese Merkmale am gebauten Release-Binary (`scripts/check_binary.py`).
 - **Lieferkette:** `cargo deny` mit Allowlist für Lizenzen und Quellen, zusätzlich wöchentlicher geplanter Advisory-Lauf (`.github/workflows/audit.yml`), möglichst wenige Abhängigkeiten, optional `cargo vet`, OpenSSF-Scorecard-Workflow, Dependabot, 2FA für alle Maintainer.
 - **Fuzzing:** `cargo-fuzz` für Container-Parser und API-Eingaben, regelmäßig per geplantem Workflow.
-- **API zusätzlich:** Optionales TLS (rustls) mit modernen Cipher Suites, Token nur als Hash gespeichert, Sperre nach wiederholten Fehlversuchen, Sicherheits-Header, kein CORS standardmäßig.
+- **API zusätzlich:** TLS nur als TLS 1.3 mit hybridem Schlüsselaustausch (Abschnitt 8a Regel 2, #211; bis dahin Loopback plus Reverse Proxy), Token nur als Hash gespeichert, Sperre nach wiederholten Fehlversuchen, Sicherheits-Header, kein CORS standardmäßig.
 - **Backup und Rotation:** Doku zu Sicherung der Container, Schlüssel-Rotation und Ablaufdatum. Hinweis: Sicheres Löschen auf SSDs ist unzuverlässig, daher Verschlüsselung statt Löschen als Schutzprinzip.
-- **Optional prüfen:** Hybrid-Verfahren (z. B. X25519 + ML-KEM) für Übergangszeit, mit eigener Entscheidung dokumentiert.
+- **Hybridrichtung:** Hybridverfahren sind für neue asymmetrische Verschlüsselungsfunktionen Pflicht (Abschnitt 8a und ADR Linux-Server zuerst); Umsetzungsweg und Protokollgrenzen: [CRYPTO.md](CRYPTO.md#hybridrichtung-für-die-02-linie-56), #56.
 
 ## 5c. Lizenz & Open-Source-Reinheit
 

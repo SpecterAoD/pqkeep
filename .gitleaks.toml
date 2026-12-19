@@ -1,0 +1,11 @@
+# DE: Standardregeln bleiben aktiv. Ausnahme nur für den Namen des age-/HPKE-Profils
+#     `MLKEM768X25519`, den die Regel generic-api-key in der Doku fälschlich als Schlüssel meldet.
+# EN: Default rules stay active. Only the age/HPKE profile name `MLKEM768X25519` is excluded,
+#     which the generic-api-key rule falsely reports as a key in the documentation.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Algorithm name MLKEM768X25519 is not a secret (#56)"
+regexTarget = "secret"
+regexes = ['''^MLKEM768X25519$''']
