@@ -18,6 +18,7 @@ Installation, daily use, servers, interfaces.
 - [Passphrase rules](user/SECURITY_PASSPHRASE.md)
 - [PQKeep on servers](user/SERVER.md)
 - [age interoperability (hybrid)](user/AGE.md)
+- [OpenPGP with post-quantum hybrid (RFC 9980)](user/PGP.md)
 
 ## Reference
 

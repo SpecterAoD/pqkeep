@@ -18,6 +18,7 @@ Installation, Alltag, Server, Oberflächen.
 - [Passphrase-Regeln](user/SECURITY_PASSPHRASE.md)
 - [PQKeep auf Servern](user/SERVER.md)
 - [age-Interoperabilität (hybrid)](user/AGE.md)
+- [OpenPGP mit Post-Quanten-Hybrid (RFC 9980)](user/PGP.md)
 
 ## Referenz
 

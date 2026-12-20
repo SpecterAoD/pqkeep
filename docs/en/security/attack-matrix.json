@@ -7133,6 +7133,154 @@
           "ref": "#478"
         }
       ]
+    },
+    {
+      "id": "QA1-CLAIM-006",
+      "kind": "claim",
+      "category": "Interop",
+      "component_paths": [
+        "src/files/pgp_filter.rs",
+        "src/files/pgp_io.rs",
+        "src/files/pgp_cert.rs",
+        "src/crypto/pgp_key.rs",
+        "src/cli/pgp_cmd.rs"
+      ],
+      "scenario": {
+        "de": "OpenPGP-Dateien, Zertifikate und Signaturen nach RFC 9980 mit `pqkeep pgp`; Angreifer liefern klassische oder manipulierte Pakete, falsche Schlüssel, manipulierte Daten oder suchen Rückstände im Prozessspeicher.",
+        "en": "RFC 9980 OpenPGP files, certificates and signatures with `pqkeep pgp`; attackers supply classic or malformed packets, wrong keys, tampered data or look for residue in process memory."
+      },
+      "expected_behavior": {
+        "de": "Nur v6-Pakete mit RFC-9980-Verfahren erreichen rPGP; Schlüssel nur im PQKeep-Container; Ausgabe erst nach authentifiziertem Ende ohne Überschreiben; falscher Schlüssel/Manipulation = Exit 3; Signaturen nur mit dem passenden Zertifikat gültig; kein Klartext- oder Seed-Byte außerhalb gesperrten Speichers.",
+        "en": "Only v6 packets with RFC 9980 algorithms reach rPGP; keys only in the PQKeep container; output only after authenticated end without overwriting; wrong key/tampering = exit 3; signatures valid only with the matching certificate; no plaintext or seed byte outside locked memory."
+      },
+      "boundary": {
+        "de": "rPGP kompiliert klassische Verfahren weiterhin (Weg B, Anfrage rPGP #981); nur ML-DSA-65+Ed25519/ML-KEM-768+X25519; Sequoia-Interop in der CI.",
+        "en": "rPGP still compiles classic algorithms (option B, rPGP inquiry #981); only ML-DSA-65+Ed25519/ML-KEM-768+X25519; Sequoia interop in CI."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Linux, memlock ≥ 1 GiB; Testschlüssel und -passphrasen zur Laufzeit erzeugt.",
+        "en": "Linux, memlock ≥ 1 GiB; test keys and passphrases generated at runtime."
+      },
+      "test_refs": [
+        {
+          "kind": "rust-unit",
+          "path": "src/files/pgp_filter_tests.rs",
+          "symbol": "rfc9980_certificates_pass_and_classic_algorithms_are_refused",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "src/files/pgp_filter_tests.rs",
+          "symbol": "rfc9980_messages_pass_and_everything_else_is_refused",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "src/files/pgp_filter_tests.rs",
+          "symbol": "packet_framing_is_strict",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "src/crypto/pgp_key_tests.rs",
+          "symbol": "rebuilt_certificate_keeps_its_fingerprint_and_passes_the_pre_filter",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "tests/pgp_interop.rs",
+          "symbol": "round_trip_through_the_key_container_and_failures_are_exit_3",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "tests/pgp_interop.rs",
+          "symbol": "detached_signatures_verify_and_tampering_is_detected",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "tests/pgp_interop.rs",
+          "symbol": "classic_certificates_are_refused_before_use",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "tests/pgp_memory_residue.rs",
+          "symbol": "product_pgp_file_path_leaves_no_plaintext_in_unlocked_memory",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P1",
+      "issues": [
+        479
+      ],
+      "v2_ids": [],
+      "evidence_refs": [],
+      "gap": {
+        "de": "Mutationsbereich enthält die OpenPGP-Dateien, Ergebnis erst nach dem nächsten Wochenlauf (#425); kein unabhängiges Review.",
+        "en": "Mutation area includes the OpenPGP files; result only after the next weekly run (#425); no independent review."
+      },
+      "next_evidence": {
+        "de": "Wochenlauf `main-files` auswerten; Fuzz-Lauf `pgp_filter`.",
+        "en": "Review the weekly `main-files` run; fuzz run `pgp_filter`."
+      },
+      "retired": false,
+      "replacement": null,
+      "can_fail_evidence": [
+        {
+          "type": "negative-control",
+          "ref": "tests/pgp_memory_residue.rs::product_pgp_file_path_leaves_no_plaintext_in_unlocked_memory",
+          "run": "#479: found ML-DSA seed bytes on the regular stack before public_from_secret moved into locked memory (red), green after"
+        },
+        {
+          "type": "negative-control",
+          "ref": "tests/pgp_interop.rs::round_trip_through_the_key_container_and_failures_are_exit_3",
+          "run": "#479: tampered OCB tag returned Io(Other) before the read-error classification (red), Decrypt after"
+        }
+      ],
+      "claim_sources": [
+        {
+          "type": "doc",
+          "ref": "docs/en/user/PGP.md#keys-only-in-the-pqkeep-container"
+        },
+        {
+          "type": "doc",
+          "ref": "docs/en/user/PGP.md#only-rfc-9980-algorithms"
+        },
+        {
+          "type": "doc",
+          "ref": "docs/en/user/PGP.md#authenticated-output-only"
+        },
+        {
+          "type": "doc",
+          "ref": "docs/en/user/PGP.md#locked-memory"
+        },
+        {
+          "type": "issue",
+          "ref": "#479"
+        }
+      ]
     }
   ]
 }
