@@ -186,11 +186,31 @@ fn run_keyed(t: &Texts, lang: Lang, name: &str, args: &ArgMatches) -> CliResult 
     let (key, created, user) = unlocked(t, lang, args)?;
     let out = path_of(args, "out")?;
     match name {
-        "export" => pqkeep::files::pgp_export(&key, created, &user, out),
+        "export" => pqkeep::files::pgp_export(&key, created, &user, out).and_then(|()| {
+            let fingerprint = pqkeep::crypto::pgp_key::fingerprint(&key.public_key, created)?;
+            println!(
+                "{}: {fingerprint}",
+                de(lang, "OpenPGP-Fingerabdruck", "OpenPGP fingerprint")
+            );
+            Ok(())
+        }),
         "decrypt" => pqkeep::files::pgp_decrypt_file(path_of(args, "source")?, out, &key, created),
         _ => pqkeep::files::pgp_sign_file(path_of(args, "source")?, out, &key, created),
     }
     .map_err(fail)
+}
+
+/// DE/EN: OpenPGP-v6-Fingerabdruck ausgeben (ohne Entsperren) / print the v6 fingerprint.
+fn print_fingerprint(lang: Lang, key: &pqkeep::envelope::KeyFile) -> CliResult {
+    let fail = |e: pqkeep::Error| Failure::from_error(&e, lang);
+    let created = pqkeep::files::created_secs(key.created_utc()).map_err(fail)?;
+    let fingerprint =
+        pqkeep::crypto::pgp_key::fingerprint(key.public_key(), created).map_err(fail)?;
+    println!(
+        "{}: {fingerprint}",
+        de(lang, "OpenPGP-Fingerabdruck", "OpenPGP fingerprint")
+    );
+    Ok(())
 }
 
 pub(super) fn run(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult {
@@ -198,8 +218,7 @@ pub(super) fn run(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult {
     match m.subcommand() {
         Some(("keygen", args)) => {
             let key = super::keys::protect_new(t, lang, args, KeyAlgorithm::PgpHybrid, None)?;
-            drop(key);
-            Ok(())
+            print_fingerprint(lang, &key)
         }
         Some((name @ ("export" | "decrypt" | "sign"), args)) => run_keyed(t, lang, name, args),
         Some(("encrypt", args)) => {

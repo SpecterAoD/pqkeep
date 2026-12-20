@@ -99,7 +99,7 @@ pub use format_v2::{HeaderV2, Slot};
 pub use leftover::Leftover;
 pub use list::{EntryKind, ListEntry, Listing, MAX_LIST_ENTRIES, MAX_LIST_PATH_BYTES, list};
 pub use original::{ChooseTarget, decrypt_original};
-pub use pgp_cert::{dearmor, load_certificate, verify_file as pgp_verify_file};
+pub use pgp_cert::{dearmor, hex, load_certificate, verify_file as pgp_verify_file};
 pub use pgp_io::{created_secs, pgp_decrypt_file, pgp_encrypt_file, pgp_export, pgp_sign_file};
 pub use random_name::{is_random_name, random_name, random_target};
 pub use signed_io::SignedBy;

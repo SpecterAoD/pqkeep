@@ -75,6 +75,33 @@ pub fn public_from_secret(secret: &[u8]) -> Result<Vec<u8>> {
     Ok(out)
 }
 
+/// DE: v6-Fingerabdruck (Hex) aus öffentlichem Teil und Erstellzeit – ohne Entsperren.
+/// EN: v6 fingerprint (hex) from the public part and creation time – without unlocking.
+///
+/// # Errors
+/// DE/EN: Ungültiger öffentlicher Teil / invalid public part.
+pub fn fingerprint(public: &[u8], created: u32) -> Result<String> {
+    if public.len() != PUBLIC_LEN {
+        return Err(invalid("public length"));
+    }
+    let sign = &public[..32 + 1952];
+    let params =
+        PublicParams::try_from_reader(PublicKeyAlgorithm::MlDsa65Ed25519, Some(sign.len()), sign)
+            .map_err(invalid)?;
+    let inner = PubKeyInner::new(
+        KeyVersion::V6,
+        PublicKeyAlgorithm::MlDsa65Ed25519,
+        Timestamp::from_secs(created),
+        None,
+        params,
+    )
+    .map_err(invalid)?;
+    let key = packet::PublicKey::from_inner(inner).map_err(invalid)?;
+    Ok(crate::files::hex(
+        pgp::types::KeyDetails::fingerprint(&key).as_bytes(),
+    ))
+}
+
 /// DE: Neues Material (gesperrt) samt öffentlichem Teil. EN: Fresh material (locked) and public part.
 ///
 /// # Errors

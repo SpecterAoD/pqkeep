@@ -145,7 +145,9 @@ pub fn verify_file(source: &Path, signature: &Path, certificate: &Path) -> Resul
     Ok(hex(key.fingerprint().as_bytes()))
 }
 
-pub(super) fn hex(bytes: &[u8]) -> String {
+/// DE/EN: Kleinbuchstaben-Hex / lowercase hex.
+#[must_use]
+pub fn hex(bytes: &[u8]) -> String {
     use std::fmt::Write as _;
     bytes.iter().fold(String::new(), |mut out, b| {
         let _ = write!(out, "{b:02x}");

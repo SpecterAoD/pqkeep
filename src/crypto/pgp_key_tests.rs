@@ -4,7 +4,9 @@
 use pgp::ser::Serialize;
 use pgp::types::KeyDetails as _;
 
-use super::pgp_key::{PUBLIC_LEN, SECRET_LEN, generate, public_from_secret, signed_key};
+use super::pgp_key::{
+    PUBLIC_LEN, SECRET_LEN, fingerprint, generate, public_from_secret, signed_key,
+};
 use crate::files::pgp_filter::{Kind, check};
 
 const CREATED: u32 = 1_766_188_800;
@@ -24,6 +26,12 @@ fn rebuilt_certificate_keeps_its_fingerprint_and_passes_the_pre_filter() {
     let first = signed_key(secret.expose(), CREATED, "Backup <backup@example.org>").unwrap();
     let second = signed_key(secret.expose(), CREATED, "Backup <backup@example.org>").unwrap();
     assert_eq!(first.fingerprint(), second.fingerprint());
+    let public = public_from_secret(secret.expose()).unwrap();
+    assert_eq!(
+        fingerprint(&public, CREATED).unwrap(),
+        crate::files::hex(first.fingerprint().as_bytes()),
+        "fingerprint without unlocking matches the signed key"
+    );
     let later = signed_key(secret.expose(), CREATED + 1, "Backup <backup@example.org>").unwrap();
     assert_ne!(
         first.fingerprint(),
