@@ -67,6 +67,7 @@ FUZZ_PROFILES = (
     ('fuzz-pqkf_header', 'pqkf_header'), ('fuzz-pqkf_header_v2', 'pqkf_header_v2'),
     ('fuzz-archive_paths', 'archive_paths'), ('fuzz-stream_tamper', 'stream_tamper'),
     ('fuzz-passphrase', 'passphrase'), ('fuzz-api_requests', 'api_requests'),
+    ('fuzz-pgp_filter', 'pgp_filter'),
 )
 
 
