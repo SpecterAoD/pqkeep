@@ -54,6 +54,7 @@ PROFILES = (
                     '-p', 'test_backup_monitoring.py', '-v')),
     ('monitoring-fake', (sys.executable, 'tests/test_backup_monitoring.py',
                          'MonitoringTests', '-v')),
+    ('age-interop', (sys.executable, 'scripts/age_interop_go.py', 'target/debug/pqkeep')),
     ('terminal', (sys.executable, '-m', 'unittest', 'discover', '-s', 'tests',
                   '-p', 'test_terminal_secret.py', '-v')),
     ('smoke-x86_64-unknown-linux-gnu', (sys.executable, 'scripts/release_smoke.py',

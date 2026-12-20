@@ -82,6 +82,9 @@ today's common public-key encryption ("harvest now, decrypt later").
   not an eIDAS signature).
 - **Backup checks** (since beta.3): `pqkeep check` verifies encrypted files completely without
   writing anything; `--json` for scripts and monitoring ([`docs/en/user/JSON.md`](docs/en/user/JSON.md)).
+- **age interoperability** (#478): `pqkeep age` reads and writes age files for the hybrid
+  post-quantum recipient `mlkem768x25519` (ML-KEM-768 + X25519); identities stay in a protected
+  PQKeep key container, never in plaintext ([`docs/en/user/AGE.md`](docs/en/user/AGE.md)).
 - **Archive listing** (#117): `pqkeep list` shows bounded names and sizes only after full
   verification, without extraction; the JSON schema is `pqkeep-list/1`. Integrity is not sender
   identity ([`docs/en/user/LIST.md`](docs/en/user/LIST.md)).

@@ -56,14 +56,51 @@ fn age_file_access_is_limited_to_named_paths() {
         "age",
         "decrypt",
         text(&source),
-        "--identity",
+        "--key",
         text(&key),
         "--out",
         text(&target),
     ])
     .unwrap();
-    assert_eq!(decrypted.read, [source, key]);
+    assert_eq!(decrypted.read, [source.clone(), key.clone()]);
     assert_eq!(decrypted.write_dirs, [dir.path().to_path_buf()]);
+}
+
+#[test]
+fn age_key_subcommands_read_only_their_files() {
+    let (dir, source, key, factor) = setup();
+    let target = dir.path().join("output.age");
+    let (s, k, f, o) = (text(&source), text(&key), text(&factor), text(&target));
+    let with = access(&[
+        "pqkeep",
+        "age",
+        "decrypt",
+        s,
+        "-k",
+        k,
+        "-o",
+        o,
+        "--factor-file",
+        f,
+    ])
+    .unwrap();
+    assert_eq!(with.read, [factor.clone(), source.clone(), key.clone()]);
+    let generated = access(&["pqkeep", "age", "keygen", "-n", "a", "-o", o]).unwrap();
+    assert_eq!(generated.read, [] as [std::path::PathBuf; 0]);
+    assert_eq!(generated.write_dirs, [dir.path().to_path_buf()]);
+    let imported = access(&[
+        "pqkeep",
+        "age",
+        "import",
+        "--identity",
+        k,
+        "-n",
+        "a",
+        "-o",
+        o,
+    ])
+    .unwrap();
+    assert_eq!(imported.read, [key]);
 }
 
 #[test]

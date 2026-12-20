@@ -100,7 +100,7 @@ pub(super) fn out_optional(lang: Lang) -> Arg {
         .value_parser(value_parser!(PathBuf))
 }
 
-fn out_args(lang: Lang, required: bool) -> [Arg; 3] {
+pub(super) fn out_args(lang: Lang, required: bool) -> [Arg; 3] {
     let t = texts(lang);
     [
         opt("out", t.arg_out)

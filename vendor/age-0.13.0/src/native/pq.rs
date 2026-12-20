@@ -93,6 +93,23 @@ impl Identity {
     pub fn to_public(&self) -> Recipient {
         Recipient(Kem::sk_to_pk(&self.0))
     }
+
+    // PQKeep patch (#478): raw seed access so identities can live in an encrypted key
+    // container instead of a plaintext identity file. No format or algorithm change.
+
+    /// Restores an identity from its 32-byte X-Wing seed.
+    pub fn from_seed(seed: &[u8; 32]) -> Result<Self, &'static str> {
+        <Kem as hpke::Kem>::PrivateKey::from_bytes(seed.as_slice())
+            .map_err(|_| "invalid identity")
+            .map(Self)
+    }
+
+    /// Copies the 32-byte X-Wing seed into caller-provided storage.
+    pub fn write_seed(&self, out: &mut [u8; 32]) {
+        let mut sk_bytes = self.0.to_bytes();
+        out.copy_from_slice(sk_bytes.as_slice());
+        sk_bytes.zeroize();
+    }
 }
 
 impl crate::Identity for Identity {
@@ -150,6 +167,33 @@ impl crate::Identity for Identity {
 #[derive(Clone, PartialEq, Eq)]
 pub struct Recipient(<Kem as hpke::Kem>::PublicKey);
 
+// PQKeep patch (#478): raw public key bytes for key containers; same validation as parsing.
+impl Recipient {
+    /// Parses a recipient from its raw X-Wing public key bytes.
+    pub fn from_bytes(bytes: &[u8]) -> Result<Self, &'static str> {
+        let pk =
+            <Kem as hpke::Kem>::PublicKey::from_bytes(bytes).map_err(|_| "invalid recipient")?;
+
+        // No native PQ identity can produce a low-order X25519 public key.
+        // Reject such recipients at import; Go age rejects them during encryption.
+        let x25519 =
+            x25519_dalek::PublicKey::from(*bytes.last_chunk().ok_or("invalid recipient")?);
+        // Use a non-zero scalar for testing (so even if clamping were incorrectly
+        // omitted, it would have contributory behaviour.)
+        let scalar = x25519_dalek::StaticSecret::from([0x07; 32]);
+        if !scalar.diffie_hellman(&x25519).was_contributory() {
+            return Err("non-contributory X25519 recipient key");
+        }
+
+        Ok(Self(pk))
+    }
+
+    /// Returns the raw X-Wing public key bytes.
+    pub fn to_bytes(&self) -> Vec<u8> {
+        self.0.to_bytes().to_vec()
+    }
+}
+
 impl std::str::FromStr for Recipient {
     type Err = &'static str;
 
@@ -163,24 +207,8 @@ impl std::str::FromStr for Recipient {
                     .then_some(())
                     .ok_or("incorrect HRP")
             },
-            |_, bytes| {
-                let bytes: Vec<_> = bytes.collect();
-                let pk = <Kem as hpke::Kem>::PublicKey::from_bytes(&bytes)
-                    .map_err(|_| "invalid recipient")?;
-
-                // No native PQ identity can produce a low-order X25519 public key.
-                // Reject such recipients at import; Go age rejects them during encryption.
-                let x25519 =
-                    x25519_dalek::PublicKey::from(*bytes.last_chunk().ok_or("invalid recipient")?);
-                // Use a non-zero scalar for testing (so even if clamping were incorrectly
-                // omitted, it would have contributory behaviour.)
-                let scalar = x25519_dalek::StaticSecret::from([0x07; 32]);
-                if !scalar.diffie_hellman(&x25519).was_contributory() {
-                    return Err("non-contributory X25519 recipient key");
-                }
-
-                Ok(Self(pk))
-            },
+            // PQKeep patch (#478): validation moved to `from_bytes`, unchanged.
+            |_, bytes| Self::from_bytes(&bytes.collect::<Vec<_>>()),
         )
     }
 }

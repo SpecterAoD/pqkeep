@@ -78,54 +78,6 @@ impl<R: io::BufRead> io::BufRead for LimitedReader<R> {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::LimitedReader;
-    use std::io::{self, BufRead, Cursor, Read};
-
-    #[test]
-    fn limited_reader_read() {
-        for (input, limit) in [(&b"abc"[..], 4), (&b"abc"[..], 3)] {
-            let mut output = vec![];
-            LimitedReader::new(input, limit)
-                .read_to_end(&mut output)
-                .unwrap();
-            assert_eq!(output, input);
-        }
-
-        let mut output = vec![];
-        let mut reader = LimitedReader::new(&b"abcd"[..], 3);
-        let err = reader.read_to_end(&mut output).unwrap_err();
-        assert_eq!(err.kind(), io::ErrorKind::InvalidData);
-        assert_eq!(output, b"abc");
-        assert_eq!(
-            reader.read(&mut [0]).unwrap_err().kind(),
-            io::ErrorKind::InvalidData
-        );
-    }
-
-    #[test]
-    fn limited_reader_bufread() {
-        for (input, limit) in [(&b"abc"[..], 4), (&b"abc"[..], 3)] {
-            let mut output = vec![];
-            LimitedReader::new(Cursor::new(input), limit)
-                .read_until(b'\n', &mut output)
-                .unwrap();
-            assert_eq!(output, input);
-        }
-
-        let mut output = vec![];
-        let mut reader = LimitedReader::new(Cursor::new(&b"abcd"[..]), 3);
-        let err = reader.read_until(b'\n', &mut output).unwrap_err();
-        assert_eq!(err.kind(), io::ErrorKind::InvalidData);
-        assert_eq!(output, b"abc");
-        assert_eq!(
-            reader.fill_buf().unwrap_err().kind(),
-            io::ErrorKind::InvalidData
-        );
-    }
-}
-
 pub(crate) mod read {
     use std::str::FromStr;
 
@@ -204,29 +156,6 @@ pub(crate) mod read {
             },
         )
         .parse(input)
-    }
-
-    #[cfg(all(test, all(feature = "legacy-decrypt", feature = "ssh")))]
-    mod tests {
-        use super::wrapped_base64;
-
-        #[test]
-        fn wrapped_base64_accepts_irregular_wrapping() {
-            let footer = "\n-----END OPENSSH PRIVATE KEY-----";
-            let input = format!("Z\r\nm9v\nYg=\r\n={footer}");
-            let (rest, decoded) = wrapped_base64(&input).unwrap();
-            assert_eq!(rest, footer);
-            assert_eq!(decoded.as_slice(), b"foob");
-        }
-
-        #[test]
-        fn wrapped_base64_requires_canonical_encoding() {
-            for input in ["Yg", "Yh==", "Yg=A", "Yg==AAAA", "Yg ==", "Yg!A"] {
-                assert!(
-                    wrapped_base64(&format!("{input}\n-----END RSA PRIVATE KEY-----")).is_err()
-                );
-            }
-        }
     }
 
     pub(crate) fn base64_arg<A: AsRef<[u8]>, const N: usize, const B: usize>(

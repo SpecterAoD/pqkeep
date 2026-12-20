@@ -59,19 +59,22 @@ features = [
 ]
 default-features = false
 
+# PQKeep patch (#478): synchronous serialization only; async stays behind the "async" feature.
 [dependencies.cookie-factory]
 version = "0.3.1"
+default-features = false
+features = ["std"]
 
 [dependencies.hkdf]
 version = "0.13"
 
+# PQKeep patch (#478): no NIST curves in the product build (tests keep them as dev-dependency).
 [dependencies.hpke]
 version = "0.15.2"
 features = [
     "alloc",
     "chacha",
     "mlkem",
-    "nistp",
     "x25519",
 ]
 default-features = false

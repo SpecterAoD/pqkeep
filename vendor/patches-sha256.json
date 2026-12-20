@@ -532,5 +532,121 @@
       "path": "src/encoding.rs",
       "sha256": "4cc2604208e55605434914e253bf7b18b8a422f9e1afc6a79aa4910f53ca4d93"
     }
+  ],
+  "age-0.13.0": [
+    {
+      "path": "Cargo.toml",
+      "sha256": "69ac40c1450ad319a57545af368cea16e68af5c5250a8137e24682f50e27b19c"
+    },
+    {
+      "path": "LICENSE-APACHE",
+      "sha256": "3708458dee7f359ac6c9c5558023ed481be87e5372c43ebd7f2ca7ad23c12026"
+    },
+    {
+      "path": "LICENSE-MIT",
+      "sha256": "fe56c030c2d8c3404a37fe711cebb27ebea13d0aacf7e3524db4198335ad8cd1"
+    },
+    {
+      "path": "src/cli_common/error.rs",
+      "sha256": "bc1ef628531e298ed2504d1a3eb141976054252124c185549a1e114ba435ba16"
+    },
+    {
+      "path": "src/cli_common/file_io.rs",
+      "sha256": "ad9e0347d510277044e6d9f0fa706c84c9d4d759085d9a30a9c55a4853d748f5"
+    },
+    {
+      "path": "src/cli_common/recipients.rs",
+      "sha256": "04964eedaeb512a786dc1ebd61076e3f8bcd79504e52de3d9f0ed4aedf84a714"
+    },
+    {
+      "path": "src/format.rs",
+      "sha256": "2d9c028802b2e13f2036a0a339d23aa09bcbcc044029d942a99ffc0a0b55b253"
+    },
+    {
+      "path": "src/i18n.rs",
+      "sha256": "e610c0621a716478b803300d3e5331d09b158fb57c8a0c38d7b8beb63b9f7490"
+    },
+    {
+      "path": "src/identity.rs",
+      "sha256": "c7a70b68829430672884f36f9b9e5fa4116918155b4f0179b195562d2873aebe"
+    },
+    {
+      "path": "src/lib.rs",
+      "sha256": "c4abb9af1728173b629ae8ee971f33f6a75a484620c31a11db79291bf5172045"
+    },
+    {
+      "path": "src/native.rs",
+      "sha256": "95b9a9a5f514b1dabf9527abc269d8287ec0d2ff55c7078add5cb0c3fda272b0"
+    },
+    {
+      "path": "src/native/pq.rs",
+      "sha256": "bdba1870e0556660756d162049fbf841d829f7577b93dc7738949879c2692683"
+    },
+    {
+      "path": "src/native/tag.rs",
+      "sha256": "3f5e4683fd593e0c434fb6a5f759e85e16c10c051d8d91b259e67b088ed5d215"
+    },
+    {
+      "path": "src/native/tagpq.rs",
+      "sha256": "d89a80070db215a8476a7fb06827ed51ea8b63fcb17e7081274a7d572364d0d8"
+    },
+    {
+      "path": "src/native/x25519.rs",
+      "sha256": "f5605e98e26cf06f2e87cefb91dc8705ee4ec441461df434a7722c259855a091"
+    },
+    {
+      "path": "src/plugin.rs",
+      "sha256": "ca8601f1502af0aa9fbb8db32337d9d3fd7cde94fa8b0c5252ad30535d72e10e"
+    },
+    {
+      "path": "src/primitives.rs",
+      "sha256": "9660b71216bbc0a657414236a99eee98f9db18bb809e95e603473876db4de153"
+    },
+    {
+      "path": "src/primitives/armor.rs",
+      "sha256": "6c2adc9d1a598485e57bfc2ce164fb797b026867fe3beda189d4e9f8ca7d6ba6"
+    },
+    {
+      "path": "src/primitives/stream.rs",
+      "sha256": "ad1ef0a8efaef43538fb2281ebc540785e90d167fdca7e740f8787ef5d242d37"
+    },
+    {
+      "path": "src/protocol.rs",
+      "sha256": "effcc53831ff7004dbe3daf40a05853994bb89efb25aa7ae682564095bb697b1"
+    },
+    {
+      "path": "src/simple.rs",
+      "sha256": "27bc895e48e2ccfa2611826919eb6058ac8bf54fa682435b66f5a22c123c1b50"
+    },
+    {
+      "path": "src/ssh/identity.rs",
+      "sha256": "ec19ffb570186c5e70e489649832f4a5edbd4ba5e00298e6d19c04de0cfe6f28"
+    },
+    {
+      "path": "src/ssh/recipient.rs",
+      "sha256": "5991ae3cd7148b555e445c73c2ee224a198dbc262b1fd47af12be6335895bccc"
+    },
+    {
+      "path": "src/util.rs",
+      "sha256": "37b2bab332538dfae6a6ffaafcde06840468bdfa83377aef6f41ece678baae0b"
+    }
+  ],
+  "age-core-0.13.0": [
+    {
+      "path": "Cargo.toml",
+      "sha256": "7bf3c98ceba79cceb71988d7d80fa354b98c8f540455804f8d98bc50fecca880"
+    },
+    {
+      "path": "LICENSE-APACHE",
+      "sha256": "3708458dee7f359ac6c9c5558023ed481be87e5372c43ebd7f2ca7ad23c12026"
+    },
+    {
+      "path": "LICENSE-MIT",
+      "sha256": "fe56c030c2d8c3404a37fe711cebb27ebea13d0aacf7e3524db4198335ad8cd1"
+    },
+    {
+      "path": "src/format.rs",
+      "sha256": "ecf9f85f609e10bfb1c3353a7bf169fc42a12b312b2a87e1e25b847da90d149f"
+    }
   ]
 }

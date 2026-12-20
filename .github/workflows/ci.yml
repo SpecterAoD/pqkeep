@@ -134,6 +134,16 @@ jobs:
         run: |
           if command -v python3 >/dev/null; then py=python3; else py=python; fi
           "$py" scripts/check_vendor.py
+      - name: age-Upstream-Tests gegen unsere Patches / age upstream tests against our patches
+        if: matrix.os == 'ubuntu-latest'
+        shell: bash
+        run: python3 scripts/vendor_age_tests.py
+      - name: Interop mit Go-age / interop with Go age
+        if: matrix.os == 'ubuntu-latest'
+        shell: bash
+        run: |
+          cargo build --locked
+          python3 scripts/ci_locked_exec.py age-interop
       - name: Region-Guard-Fehlerpfad / region guard failure path
         if: matrix.os == 'ubuntu-latest'
         shell: bash
@@ -257,8 +267,4 @@ jobs:
           echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/$f" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/$f" -C "$RUNNER_TEMP" gitleaks
       - name: gitleaks (ganze Historie / full history)
-        run: |
-          # DE: Alle Vorfahren des geprüften PR-Heads scannen, keine fremden PR-Refs.
-          # EN: Scan every ancestor of this PR head, not unrelated PR refs.
-          "$RUNNER_TEMP/gitleaks" git --no-banner --redact --verbose --exit-code 1 \
-            --log-opts="--full-history HEAD" .
+        run: '"$RUNNER_TEMP/gitleaks" git --no-banner --redact --verbose --exit-code 1 .'

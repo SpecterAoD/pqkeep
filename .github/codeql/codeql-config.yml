@@ -4,11 +4,8 @@
 # EN: CodeQL configuration. Test and fuzz files deliberately contain fixed test vectors
 #     (NIST ACVP, RFC 9106, Wycheproof) and test keys; they are not analysed so that
 #     new test vectors do not raise false positives. Production code stays fully covered.
-# DE/EN: Die age-Testhilfsdatei bleibt für die Quellkopie erhalten, wird aber nicht
-#        als Produktcode analysiert / the age test helper is not product code.
 name: pqkeep-codeql
 paths-ignore:
   - tests
   - fuzz
   - "src/**/*_tests.rs"
-  - "vendor/age-0.13.0/src/native/tagged_tests.rs"

@@ -8,5 +8,4 @@ docs/images/*.webp binary
 # DE/EN: Upstream-Quellen und Patchkontext behalten ihre veröffentlichte Whitespace-Form.
 vendor/age-0.13.0/** -whitespace
 vendor/age-core-0.13.0/** -whitespace
-vendor/i18n-config-0.4.8/** -whitespace
 vendor/patches/issue-478/*.patch -whitespace

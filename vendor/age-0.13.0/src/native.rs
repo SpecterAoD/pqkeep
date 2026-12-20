@@ -4,15 +4,21 @@ use hkdf::Hkdf;
 use sha2::Sha256;
 
 pub mod pq;
+// PQKeep patch (#478): scrypt and the P-256 tag recipients are opt-in features.
+#[cfg(feature = "scrypt")]
 pub mod scrypt;
-#[cfg(feature = "legacy")]
+#[cfg(not(feature = "scrypt"))]
+pub(crate) mod scrypt {
+    // The header check (scrypt must be the only recipient) stays active without the feature.
+    pub(crate) const SCRYPT_RECIPIENT_TAG: &str = "scrypt";
+}
+#[cfg(all(feature = "legacy", feature = "p256-tag"))]
 pub mod tag;
+#[cfg(feature = "p256-tag")]
 pub mod tagpq;
 #[cfg(feature = "legacy-decrypt")]
 pub mod x25519;
 
-#[cfg(test)]
-mod tagged_tests;
 
 // Keep the HRPs available for CLI dispatch even when a recipient type is disabled.
 #[cfg(any(feature = "legacy-decrypt", feature = "cli-common"))]

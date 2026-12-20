@@ -2,7 +2,7 @@
 //! EN: Linux-first file adapter for the hybrid age profile `mlkem768x25519`.
 
 use std::fs::File;
-use std::io::{Read, Write};
+use std::io::{ErrorKind, Read, Write};
 use std::path::Path;
 
 use age::{Decryptor, Encryptor};
@@ -10,6 +10,8 @@ use pqkeep_platform::{secret_heap, secret_stack};
 
 use super::output::TempOutput;
 use super::source_open::{self, Kind};
+use crate::crypto::{KeyAlgorithm, SecretBytes};
+use crate::envelope::UnlockedKey;
 use crate::fsutil::OutputFile;
 use crate::{Error, Result};
 
@@ -21,14 +23,46 @@ fn regular_file(path: &Path) -> Result<(File, u64)> {
     Ok((source_open::open_file(path, identity, size)?, size))
 }
 
-fn protected(f: impl FnOnce() -> bool, failure: Error) -> Result<()> {
+/// DE: Ergebnis aus dem gesperrten Bereich, zeigerfrei kodiert: 0 ok, 1 Krypto, ab 2 E/A-Art.
+/// EN: Result leaving the locked scope, pointer-free: 0 ok, 1 crypto, 2+ I/O kind.
+type Outcome = u8;
+const OK: Outcome = 0;
+const CRYPTO: Outcome = 1;
+const KINDS: [ErrorKind; 9] = [
+    ErrorKind::Other,
+    ErrorKind::StorageFull,
+    ErrorKind::QuotaExceeded,
+    ErrorKind::PermissionDenied,
+    ErrorKind::AlreadyExists,
+    ErrorKind::NotFound,
+    ErrorKind::Interrupted,
+    ErrorKind::UnexpectedEof,
+    ErrorKind::WriteZero,
+];
+
+fn io(error: &std::io::Error) -> Outcome {
+    let index = KINDS
+        .iter()
+        .position(|kind| *kind == error.kind())
+        .unwrap_or(0);
+    u8::try_from(index).map_or(2, |index| index + 2)
+}
+
+fn protected(f: impl FnOnce() -> Outcome, crypto: Error) -> Result<()> {
     let result =
         secret_stack::run(512, || secret_heap::scope(4096, f)).map_err(|_| Error::MemoryLock)?;
     match result {
-        Ok(true) => Ok(()),
-        Ok(false) => Err(failure),
+        Ok(code) => outcome(code, crypto),
         Err(secret_heap::SecretHeapError::NotInstalled) => Err(Error::AllocatorMissing),
         Err(_) => Err(Error::MemoryLock),
+    }
+}
+
+fn outcome(code: Outcome, crypto: Error) -> Result<()> {
+    match code {
+        OK => Ok(()),
+        CRYPTO => Err(crypto),
+        code => Err(Error::Io(KINDS[usize::from(code - 2)])),
     }
 }
 
@@ -47,13 +81,18 @@ fn encrypt_inner(
     source: File,
     target: &mut OutputFile,
     recipients: &[age::pq::Recipient],
-) -> std::result::Result<(), ()> {
-    let encryptor = Encryptor::with_recipients(recipients.iter().map(|r| r as &dyn age::Recipient))
-        .map_err(|_| ())?;
-    let mut writer = encryptor.wrap_output(target).map_err(|_| ())?;
-    copy_bounded(source, &mut writer).map_err(|_| ())?;
-    let target = writer.finish().map_err(|_| ())?;
-    target.sync_all().map_err(|_| ())
+) -> Outcome {
+    let Ok(encryptor) =
+        Encryptor::with_recipients(recipients.iter().map(|r| r as &dyn age::Recipient))
+    else {
+        return CRYPTO;
+    };
+    // DE/EN: Ab hier sind alle Fehler Lese-/Schreibfehler / from here on all failures are I/O.
+    let written = encryptor.wrap_output(target).and_then(|mut writer| {
+        copy_bounded(source, &mut writer)?;
+        writer.finish()?.sync_all()
+    });
+    written.map_or_else(|error| io(&error), |()| OK)
 }
 
 /// DE: Verschlüsselt eine reguläre Datei für mindestens einen hybriden age-Empfänger.
@@ -75,44 +114,37 @@ pub fn age_encrypt_file(source: &Path, target: &Path, recipients: &[&str]) -> Re
     let (source, _) = regular_file(source)?;
     let (output, mut target_file) = TempOutput::file(target)?;
     protected(
-        || encrypt_inner(source, &mut target_file, &recipients).is_ok(),
+        || encrypt_inner(source, &mut target_file, &recipients),
         Error::Crypto,
     )?;
     output.publish()
 }
 
-fn parse_identity(contents: &str) -> std::result::Result<age::pq::Identity, ()> {
-    let mut lines = contents
-        .lines()
-        .map(str::trim)
-        .filter(|line| !line.is_empty() && !line.starts_with('#'));
-    let identity = lines.next().ok_or(())?.parse().map_err(|_| ())?;
-    if lines.next().is_some() {
-        return Err(());
+fn age_error(error: age::DecryptError) -> Outcome {
+    match error {
+        // DE: Gekürzter Kopf/Nonce ist eine beschädigte Datei (Exit 3), kein Dateisystemfehler.
+        // EN: A truncated header/nonce is a damaged file (exit 3), not a file-system failure.
+        age::DecryptError::Io(error) if error.kind() == ErrorKind::UnexpectedEof => CRYPTO,
+        age::DecryptError::Io(error) => io(&error),
+        _ => CRYPTO,
     }
-    Ok(identity)
 }
 
-fn decrypt_inner(
-    source: File,
-    target: &mut OutputFile,
-    key_file: File,
-) -> std::result::Result<(), ()> {
-    let mut encoded = String::new();
-    key_file
-        .take(4097)
-        .read_to_string(&mut encoded)
-        .map_err(|_| ())?;
-    if encoded.len() > 4096 {
-        return Err(());
+fn decrypt_inner(decryptor: Decryptor<File>, target: &mut OutputFile, seed: &[u8]) -> Outcome {
+    let Some(identity) = crate::crypto::age_key::identity(seed) else {
+        return CRYPTO;
+    };
+    let reader = match decryptor.decrypt(std::iter::once(&identity as &dyn age::Identity)) {
+        Ok(reader) => reader,
+        Err(error) => return age_error(error),
+    };
+    // DE: InvalidData kommt nur aus dem age-Strom (Authentifizierung), Schreibfehler sind E/A.
+    // EN: InvalidData only comes from the age stream (authentication); write failures are I/O.
+    match copy_bounded(reader, &mut *target).and_then(|()| target.sync_all()) {
+        Ok(()) => OK,
+        Err(error) if error.kind() == ErrorKind::InvalidData => CRYPTO,
+        Err(error) => io(&error),
     }
-    let identity = parse_identity(&encoded)?;
-    let decryptor = Decryptor::new(source).map_err(|_| ())?;
-    let reader = decryptor
-        .decrypt(std::iter::once(&identity as &dyn age::Identity))
-        .map_err(|_| ())?;
-    copy_bounded(reader, &mut *target).map_err(|_| ())?;
-    target.sync_all().map_err(|_| ())
 }
 
 /// DE: Entschlüsselt erst vollständig authentifiziert und veröffentlicht dann atomar.
@@ -120,19 +152,80 @@ fn decrypt_inner(
 ///
 /// # Errors
 /// DE/EN: Quell-/Zielfehler, ungültiger Schlüssel oder fehlgeschlagene Authentifizierung.
-pub fn age_decrypt_file(source: &Path, target: &Path, identity_file: &Path) -> Result<()> {
+pub fn age_decrypt_file(source: &Path, target: &Path, key: &UnlockedKey) -> Result<()> {
+    if key.algorithm != KeyAlgorithm::AgeHybrid {
+        return Err(Error::InvalidInput { field: "key" });
+    }
     let (source, _) = regular_file(source)?;
-    let (key_file, key_size) = regular_file(identity_file)?;
-    crate::fs_policy::ensure_private(&key_file.metadata()?)?;
-    if key_size > 4096 {
+    // DE: Der Kopf ist öffentlich und wird vor dem gesperrten Bereich gelesen; dessen Arena gibt
+    //     Freigaben erst am Ende zurück (wiederholtes Parsen bei vielen Empfängern).
+    // EN: The header is public and parsed before the locked scope, whose arena only reclaims at
+    //     the end (repeated parsing with many recipients).
+    let decryptor = match Decryptor::new(source) {
+        Ok(decryptor) => decryptor,
+        Err(error) => return outcome(age_error(error), Error::Decrypt),
+    };
+    let (output, mut target_file) = TempOutput::secret_file(target)?;
+    let seed = key.secret().expose();
+    protected(
+        || decrypt_inner(decryptor, &mut target_file, seed),
+        Error::Decrypt,
+    )?;
+    output.publish()
+}
+
+/// DE: Liest eine vorhandene Klartext-age-Identität einmalig in gesperrten Speicher und gibt den
+///     Seed für einen PQKeep-Schlüsselcontainer zurück (Umstieg; die Datei danach löschen).
+/// EN: Reads an existing plaintext age identity once into locked memory and returns the seed for
+///     a PQKeep key container (migration; delete the file afterwards).
+///
+/// # Errors
+/// DE/EN: Quelle, Rechte, Größe oder ungültige Identität / source, permissions, size, invalid.
+pub fn age_import_identity(identity_file: &Path) -> Result<SecretBytes> {
+    let (mut file, size) = regular_file(identity_file)?;
+    crate::fs_policy::ensure_private(&file.metadata()?)?;
+    let len = usize::try_from(size).map_err(|_| Error::InvalidInput {
+        field: "identity_file",
+    })?;
+    if len == 0 || len > 4096 {
         return Err(Error::InvalidInput {
             field: "identity_file",
         });
     }
-    let (output, mut target_file) = TempOutput::secret_file(target)?;
-    protected(
-        || decrypt_inner(source, &mut target_file, key_file).is_ok(),
-        Error::Decrypt,
-    )?;
-    output.publish()
+    let mut text = SecretBytes::zeroed(len)?;
+    file.read_exact(text.expose_mut())?;
+    let mut seed = SecretBytes::zeroed(crate::crypto::age_key::SEED_LEN)?;
+    let line = std::str::from_utf8(text.expose())
+        .ok()
+        .and_then(single_identity_line)
+        .ok_or(Error::InvalidInput {
+            field: "identity_file",
+        })?;
+    let out = seed.expose_mut();
+    let parsed = crate::crypto::age_key::locked(|| {
+        let mut buf = [0u8; 32];
+        let ok = line
+            .parse::<age::pq::Identity>()
+            .map(|id| id.write_seed(&mut buf))
+            .is_ok();
+        out.copy_from_slice(&buf);
+        buf.fill(0);
+        ok
+    })?;
+    if parsed {
+        Ok(seed)
+    } else {
+        Err(Error::InvalidInput {
+            field: "identity_file",
+        })
+    }
+}
+
+fn single_identity_line(text: &str) -> Option<&str> {
+    let mut lines = text
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty() && !line.starts_with('#'));
+    let line = lines.next()?;
+    lines.next().is_none().then_some(line)
 }

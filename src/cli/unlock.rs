@@ -93,7 +93,12 @@ pub fn open_key(t: &Texts, lang: Lang, m: &ArgMatches, key: &KeyFile) -> CliResu
 }
 
 /// DE: Schlüsseldatei laden (Warnungen ausgeben) und entsperren. EN: Load (print warnings) and unlock.
-fn load_key(t: &Texts, lang: Lang, m: &ArgMatches, path: &Path) -> CliResult<UnlockedKey> {
+pub(super) fn load_key(
+    t: &Texts,
+    lang: Lang,
+    m: &ArgMatches,
+    path: &Path,
+) -> CliResult<UnlockedKey> {
     let (key, warnings) = envelope::load(path).map_err(|e| Failure::from_error(&e, lang))?;
     for w in warnings {
         eprintln!("{}: {}", t.msg_warning, w.message(lang));

@@ -139,7 +139,7 @@ fn dispatch(t: &Texts, lang: Lang, matches: &ArgMatches, sandboxed: bool) -> Cli
         Some(("validate", m)) => validate::validate(t, lang, m),
         Some(("passphrase", m)) => validate::passphrase(t, lang, m),
         Some(("encrypt", m)) => files_cmd::encrypt(t, lang, m),
-        Some(("age", m)) => age_cmd::run(lang, m),
+        Some(("age", m)) => age_cmd::run(t, lang, m),
         Some(("decrypt", m)) => files_cmd::decrypt(t, lang, m),
         Some(("check", m)) => check_cmd::run(t, lang, m),
         Some(("list", m)) => list_cmd::run(t, lang, m),

@@ -1,0 +1,938 @@
+# PQKeep patch for age 0.13.0 (#478) – apply to the crates.io archive (sha256 pinned in
+# vendor/upstream-archives.json) with `patch -p1` in the package directory's parent.
+# The vendored copy additionally has the #[cfg(test)] modules removed (scripts/age_strip_tests.py);
+# CI runs the upstream tests on original + this patch (scripts/vendor_age_tests.py).
+# Concerns (each marked "PQKeep patch (#478)" in the source):
+#   1. stream: preallocated, reused in-place AEAD chunk buffers (no per-chunk ciphertext copies).
+#   2. no i18n: `fl!` yields stable Fluent message IDs; drops fluent/i18n-embed/rust-embed.
+#   3. opt-in recipients: scrypt (+ encrypted identities) and P-256 tag/tagpq behind features
+#      `scrypt` / `p256-tag` (off in PQKeep); hpke without `nistp`; header scrypt check kept.
+#   4. cookie-factory without async by default (async only with feature `async`).
+#   5. pq::Identity::from_seed / write_seed and pq::Recipient::from_bytes / to_bytes (same
+#      validation as parsing) for encrypted key containers (no format change).
+#   6. header writes keep the writer's I/O error kind (e.g. StorageFull) instead of `Other`.
+#   7. `[workspace]` table so the copy builds standalone; LICENSE texts from upstream rage repo.
+diff -ruN a/age-0.13.0/Cargo.toml b/age-0.13.0/Cargo.toml
+--- a/age-0.13.0/Cargo.toml
++++ b/age-0.13.0/Cargo.toml
+@@ -44,10 +44,12 @@
+ [features]
+ armor = []
+ async = [
++    "cookie-factory/async",
+     "dep:futures",
+     "dep:memchr",
+ ]
+ cli-common = [
++    "scrypt",
+     "dep:console",
+     "dep:is-terminal",
+     "dep:pinentry",
+@@ -56,6 +58,15 @@
+ default = ["legacy"]
+ legacy = ["legacy-decrypt"]
+ legacy-decrypt = []
++# PQKeep patch (#478): opt-in P-256 tag recipients and scrypt passphrase recipient.
++p256-tag = [
++    "dep:p256",
++    "hpke/nistp",
++]
++scrypt = [
++    "dep:scrypt",
++    "dep:salsa20",
++]
+ plugin = [
+     "age-core/plugin",
+     "dep:which",
+@@ -168,8 +179,11 @@
+ optional = true
+ default-features = false
+ 
++# PQKeep patch (#478): synchronous serialization only; async stays behind the "async" feature.
+ [dependencies.cookie-factory]
+ version = "0.3.1"
++default-features = false
++features = ["std"]
+ 
+ [dependencies.ctr]
+ version = "0.10"
+@@ -198,17 +212,11 @@
+     "alloc",
+     "chacha",
+     "mlkem",
+-    "nistp",
+     "x25519",
+ ]
+ default-features = false
+ 
+-[dependencies.i18n-embed]
+-version = "0.16"
+-features = ["fluent-system"]
+ 
+-[dependencies.i18n-embed-fl]
+-version = "0.10"
+ 
+ [dependencies.is-terminal]
+ version = "0.4"
+@@ -235,6 +243,7 @@
+ version = "0.14"
+ features = ["arithmetic"]
+ default-features = false
++optional = true
+ 
+ [dependencies.pin-project]
+ version = "1"
+@@ -256,16 +265,16 @@
+ optional = true
+ default-features = false
+ 
+-[dependencies.rust-embed]
+-version = "8"
+ 
+ [dependencies.salsa20]
+ version = "0.11"
+ features = ["zeroize"]
++optional = true
+ 
+ [dependencies.scrypt]
+ version = "0.12"
+ default-features = false
++optional = true
+ 
+ [dependencies.sha2]
+ version = "0.11"
+@@ -350,3 +359,6 @@
+ level = "warn"
+ priority = 0
+ check-cfg = ["cfg(fuzzing)"]
++
++[workspace]
++
+diff -ruN a/age-0.13.0/LICENSE-APACHE b/age-0.13.0/LICENSE-APACHE
+--- a/age-0.13.0/LICENSE-APACHE
++++ b/age-0.13.0/LICENSE-APACHE
+@@ -0,0 +1,202 @@
++                              Apache License
++                        Version 2.0, January 2004
++                     http://www.apache.org/licenses/
++
++TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
++
++1. Definitions.
++
++   "License" shall mean the terms and conditions for use, reproduction,
++   and distribution as defined by Sections 1 through 9 of this document.
++
++   "Licensor" shall mean the copyright owner or entity authorized by
++   the copyright owner that is granting the License.
++
++   "Legal Entity" shall mean the union of the acting entity and all
++   other entities that control, are controlled by, or are under common
++   control with that entity. For the purposes of this definition,
++   "control" means (i) the power, direct or indirect, to cause the
++   direction or management of such entity, whether by contract or
++   otherwise, or (ii) ownership of fifty percent (50%) or more of the
++   outstanding shares, or (iii) beneficial ownership of such entity.
++
++   "You" (or "Your") shall mean an individual or Legal Entity
++   exercising permissions granted by this License.
++
++   "Source" form shall mean the preferred form for making modifications,
++   including but not limited to software source code, documentation
++   source, and configuration files.
++
++   "Object" form shall mean any form resulting from mechanical
++   transformation or translation of a Source form, including but
++   not limited to compiled object code, generated documentation,
++   and conversions to other media types.
++
++   "Work" shall mean the work of authorship, whether in Source or
++   Object form, made available under the License, as indicated by a
++   copyright notice that is included in or attached to the work
++   (an example is provided in the Appendix below).
++
++   "Derivative Works" shall mean any work, whether in Source or Object
++   form, that is based on (or derived from) the Work and for which the
++   editorial revisions, annotations, elaborations, or other modifications
++   represent, as a whole, an original work of authorship. For the purposes
++   of this License, Derivative Works shall not include works that remain
++   separable from, or merely link (or bind by name) to the interfaces of,
++   the Work and Derivative Works thereof.
++
++   "Contribution" shall mean any work of authorship, including
++   the original version of the Work and any modifications or additions
++   to that Work or Derivative Works thereof, that is intentionally
++   submitted to Licensor for inclusion in the Work by the copyright owner
++   or by an individual or Legal Entity authorized to submit on behalf of
++   the copyright owner. For the purposes of this definition, "submitted"
++   means any form of electronic, verbal, or written communication sent
++   to the Licensor or its representatives, including but not limited to
++   communication on electronic mailing lists, source code control systems,
++   and issue tracking systems that are managed by, or on behalf of, the
++   Licensor for the purpose of discussing and improving the Work, but
++   excluding communication that is conspicuously marked or otherwise
++   designated in writing by the copyright owner as "Not a Contribution."
++
++   "Contributor" shall mean Licensor and any individual or Legal Entity
++   on behalf of whom a Contribution has been received by Licensor and
++   subsequently incorporated within the Work.
++
++2. Grant of Copyright License. Subject to the terms and conditions of
++   this License, each Contributor hereby grants to You a perpetual,
++   worldwide, non-exclusive, no-charge, royalty-free, irrevocable
++   copyright license to reproduce, prepare Derivative Works of,
++   publicly display, publicly perform, sublicense, and distribute the
++   Work and such Derivative Works in Source or Object form.
++
++3. Grant of Patent License. Subject to the terms and conditions of
++   this License, each Contributor hereby grants to You a perpetual,
++   worldwide, non-exclusive, no-charge, royalty-free, irrevocable
++   (except as stated in this section) patent license to make, have made,
++   use, offer to sell, sell, import, and otherwise transfer the Work,
++   where such license applies only to those patent claims licensable
++   by such Contributor that are necessarily infringed by their
++   Contribution(s) alone or by combination of their Contribution(s)
++   with the Work to which such Contribution(s) was submitted. If You
++   institute patent litigation against any entity (including a
++   cross-claim or counterclaim in a lawsuit) alleging that the Work
++   or a Contribution incorporated within the Work constitutes direct
++   or contributory patent infringement, then any patent licenses
++   granted to You under this License for that Work shall terminate
++   as of the date such litigation is filed.
++
++4. Redistribution. You may reproduce and distribute copies of the
++   Work or Derivative Works thereof in any medium, with or without
++   modifications, and in Source or Object form, provided that You
++   meet the following conditions:
++
++   (a) You must give any other recipients of the Work or
++       Derivative Works a copy of this License; and
++
++   (b) You must cause any modified files to carry prominent notices
++       stating that You changed the files; and
++
++   (c) You must retain, in the Source form of any Derivative Works
++       that You distribute, all copyright, patent, trademark, and
++       attribution notices from the Source form of the Work,
++       excluding those notices that do not pertain to any part of
++       the Derivative Works; and
++
++   (d) If the Work includes a "NOTICE" text file as part of its
++       distribution, then any Derivative Works that You distribute must
++       include a readable copy of the attribution notices contained
++       within such NOTICE file, excluding those notices that do not
++       pertain to any part of the Derivative Works, in at least one
++       of the following places: within a NOTICE text file distributed
++       as part of the Derivative Works; within the Source form or
++       documentation, if provided along with the Derivative Works; or,
++       within a display generated by the Derivative Works, if and
++       wherever such third-party notices normally appear. The contents
++       of the NOTICE file are for informational purposes only and
++       do not modify the License. You may add Your own attribution
++       notices within Derivative Works that You distribute, alongside
++       or as an addendum to the NOTICE text from the Work, provided
++       that such additional attribution notices cannot be construed
++       as modifying the License.
++
++   You may add Your own copyright statement to Your modifications and
++   may provide additional or different license terms and conditions
++   for use, reproduction, or distribution of Your modifications, or
++   for any such Derivative Works as a whole, provided Your use,
++   reproduction, and distribution of the Work otherwise complies with
++   the conditions stated in this License.
++
++5. Submission of Contributions. Unless You explicitly state otherwise,
++   any Contribution intentionally submitted for inclusion in the Work
++   by You to the Licensor shall be under the terms and conditions of
++   this License, without any additional terms or conditions.
++   Notwithstanding the above, nothing herein shall supersede or modify
++   the terms of any separate license agreement you may have executed
++   with Licensor regarding such Contributions.
++
++6. Trademarks. This License does not grant permission to use the trade
++   names, trademarks, service marks, or product names of the Licensor,
++   except as required for reasonable and customary use in describing the
++   origin of the Work and reproducing the content of the NOTICE file.
++
++7. Disclaimer of Warranty. Unless required by applicable law or
++   agreed to in writing, Licensor provides the Work (and each
++   Contributor provides its Contributions) on an "AS IS" BASIS,
++   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
++   implied, including, without limitation, any warranties or conditions
++   of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
++   PARTICULAR PURPOSE. You are solely responsible for determining the
++   appropriateness of using or redistributing the Work and assume any
++   risks associated with Your exercise of permissions under this License.
++
++8. Limitation of Liability. In no event and under no legal theory,
++   whether in tort (including negligence), contract, or otherwise,
++   unless required by applicable law (such as deliberate and grossly
++   negligent acts) or agreed to in writing, shall any Contributor be
++   liable to You for damages, including any direct, indirect, special,
++   incidental, or consequential damages of any character arising as a
++   result of this License or out of the use or inability to use the
++   Work (including but not limited to damages for loss of goodwill,
++   work stoppage, computer failure or malfunction, or any and all
++   other commercial damages or losses), even if such Contributor
++   has been advised of the possibility of such damages.
++
++9. Accepting Warranty or Additional Liability. While redistributing
++   the Work or Derivative Works thereof, You may choose to offer,
++   and charge a fee for, acceptance of support, warranty, indemnity,
++   or other liability obligations and/or rights consistent with this
++   License. However, in accepting such obligations, You may act only
++   on Your own behalf and on Your sole responsibility, not on behalf
++   of any other Contributor, and only if You agree to indemnify,
++   defend, and hold each Contributor harmless for any liability
++   incurred by, or claims asserted against, such Contributor by reason
++   of your accepting any such warranty or additional liability.
++
++END OF TERMS AND CONDITIONS
++
++APPENDIX: How to apply the Apache License to your work.
++
++   To apply the Apache License to your work, attach the following
++   boilerplate notice, with the fields enclosed by brackets "[]"
++   replaced with your own identifying information. (Don't include
++   the brackets!)  The text should be enclosed in the appropriate
++   comment syntax for the file format. We also recommend that a
++   file or class name and description of purpose be included on the
++   same "printed page" as the copyright notice for easier
++   identification within third-party archives.
++
++Copyright [yyyy] [name of copyright owner]
++
++Licensed under the Apache License, Version 2.0 (the "License");
++you may not use this file except in compliance with the License.
++You may obtain a copy of the License at
++
++	http://www.apache.org/licenses/LICENSE-2.0
++
++Unless required by applicable law or agreed to in writing, software
++distributed under the License is distributed on an "AS IS" BASIS,
++WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++See the License for the specific language governing permissions and
++limitations under the License.
++
+diff -ruN a/age-0.13.0/LICENSE-MIT b/age-0.13.0/LICENSE-MIT
+--- a/age-0.13.0/LICENSE-MIT
++++ b/age-0.13.0/LICENSE-MIT
+@@ -0,0 +1,21 @@
++The MIT License (MIT)
++
++Copyright (c) 2019 Jack Grigg
++
++Permission is hereby granted, free of charge, to any person obtaining a copy
++of this software and associated documentation files (the "Software"), to deal
++in the Software without restriction, including without limitation the rights
++to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
++copies of the Software, and to permit persons to whom the Software is
++furnished to do so, subject to the following conditions:
++
++The above copyright notice and this permission notice shall be included in
++all copies or substantial portions of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
++AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
++THE SOFTWARE.
+diff -ruN a/age-0.13.0/src/format.rs b/age-0.13.0/src/format.rs
+--- a/age-0.13.0/src/format.rs
++++ b/age-0.13.0/src/format.rs
+@@ -7,8 +7,8 @@
+ use crate::{
+     EncryptError,
+     error::DecryptError,
++    native::scrypt,
+     primitives::{HmacKey, HmacWriter},
+-    scrypt,
+ };
+ 
+ #[cfg(feature = "async")]
+@@ -222,9 +222,13 @@
+     }
+ 
+     pub(crate) fn write<W: Write>(&self, mut output: W) -> io::Result<()> {
++        // PQKeep patch (#478): keep the I/O error kind (e.g. StorageFull) of the writer.
+         cookie_factory::r#gen(write::header(self), &mut output)
+             .map(|_| ())
+-            .map_err(|e| io::Error::other(format!("failed to write header: {e}")))
++            .map_err(|e| match e {
++                cookie_factory::GenError::IoError(e) => e,
++                e => io::Error::other(format!("failed to write header: {e}")),
++            })
+     }
+ 
+     #[cfg(feature = "async")]
+diff -ruN a/age-0.13.0/src/i18n.rs b/age-0.13.0/src/i18n.rs
+--- a/age-0.13.0/src/i18n.rs
++++ b/age-0.13.0/src/i18n.rs
+@@ -1,36 +1,18 @@
+-use i18n_embed::{
+-    I18nEmbedError, LanguageLoader, Localizer,
+-    fluent::{FluentLanguageLoader, fluent_language_loader},
+-    unic_langid::LanguageIdentifier,
+-};
+-use rust_embed::RustEmbed;
+-use std::sync::LazyLock;
+-
+-#[derive(RustEmbed)]
+-#[folder = "i18n"]
+-struct Localizations;
+-
+-pub(crate) static LANGUAGE_LOADER: LazyLock<FluentLanguageLoader> = LazyLock::new(|| {
+-    let language_loader = fluent_language_loader!();
+-    // Ensure that the fallback language is always loaded, even if the library user
+-    // doesn't call `localizer().select(languages)`.
+-    let fallback: LanguageIdentifier = "en-US".parse().unwrap();
+-    language_loader
+-        .load_languages(&Localizations, &[fallback])
+-        .unwrap();
+-    language_loader
+-});
++// PQKeep patch (#478): no runtime localization. Messages are the stable Fluent message IDs
++// from `i18n/en-US/age.ftl`; this removes the fluent/i18n-embed/rust-embed dependency tree.
++// Arguments are still evaluated (by reference) so call sites keep their semantics.
+ 
+-/// Loads a localized age string.
++/// Returns the stable age message ID (PQKeep build without localization).
+ #[doc(hidden)]
+ #[macro_export]
+ macro_rules! fl {
+     ($message_id:literal) => {{
+-        i18n_embed_fl::fl!($crate::i18n::LANGUAGE_LOADER, $message_id)
++        ::std::string::String::from($message_id)
+     }};
+ 
+-    ($message_id:literal, $($args:expr),* $(,)?) => {{
+-        i18n_embed_fl::fl!($crate::i18n::LANGUAGE_LOADER, $message_id, $($args), *)
++    ($message_id:literal, $($name:ident = $value:expr),* $(,)?) => {{
++        $( let _ = &$value; )*
++        ::std::string::String::from($message_id)
+     }};
+ }
+ 
+@@ -42,8 +24,8 @@
+         write!($f, "{}", $crate::fl!($message_id))
+     };
+ 
+-    ($f:ident, $message_id:literal, $($args:expr),* $(,)?) => {
+-        write!($f, "{}", $crate::fl!($message_id, $($args), *))
++    ($f:ident, $message_id:literal, $($args:tt)*) => {
++        write!($f, "{}", $crate::fl!($message_id, $($args)*))
+     };
+ }
+ 
+@@ -55,49 +37,7 @@
+         writeln!($f, "{}", $crate::fl!($message_id))
+     };
+ 
+-    ($f:ident, $message_id:literal, $($args:expr),* $(,)?) => {
+-        writeln!($f, "{}", $crate::fl!($message_id, $($args), *))
++    ($f:ident, $message_id:literal, $($args:tt)*) => {
++        writeln!($f, "{}", $crate::fl!($message_id, $($args)*))
+     };
+ }
+-
+-/// Returns the [`Localizer`] to be used for localizing this library.
+-///
+-/// # Examples
+-///
+-/// ```
+-/// // Fetch the set of languages that the user's desktop environment requests.
+-/// let requested_languages = i18n_embed::DesktopLanguageRequester::requested_languages();
+-///
+-/// // Localize the age crate based on the requested languages.
+-/// //
+-/// // If none of the requested languages are available, or if this function
+-/// // is not called, age defaults to en-US.
+-/// age::localizer().select(&requested_languages).unwrap();
+-/// ```
+-pub fn localizer() -> Box<dyn Localizer> {
+-    Box::from(AgeLocalizer)
+-}
+-
+-struct AgeLocalizer;
+-
+-impl Localizer for AgeLocalizer {
+-    fn language_loader(&self) -> &'_ dyn LanguageLoader {
+-        &*LANGUAGE_LOADER
+-    }
+-
+-    fn i18n_assets(&self) -> &'_ dyn i18n_embed::I18nAssets {
+-        &Localizations
+-    }
+-
+-    fn select(
+-        &self,
+-        requested_languages: &[LanguageIdentifier],
+-    ) -> Result<Vec<LanguageIdentifier>, I18nEmbedError> {
+-        let supported_languages =
+-            i18n_embed::select(&*LANGUAGE_LOADER, &Localizations, requested_languages)?;
+-        // Unfortunately the common Windows terminals don't support Unicode Directionality
+-        // Isolation Marks, so we disable them for now.
+-        LANGUAGE_LOADER.set_use_isolating(false);
+-        Ok(supported_languages)
+-    }
+-}
+diff -ruN a/age-0.13.0/src/lib.rs b/age-0.13.0/src/lib.rs
+--- a/age-0.13.0/src/lib.rs
++++ b/age-0.13.0/src/lib.rs
+@@ -28,6 +28,9 @@
+ //! [age-encryption.org/v1]: https://age-encryption.org/v1
+ //! [rage]: https://crates.io/crates/rage
+ //! [Go]: https://filippo.io/age
++
++// PQKeep patch (#478): helpers only used by the opt-in scrypt/P-256 tag recipients.
++#![cfg_attr(not(all(feature = "scrypt", feature = "p256-tag")), allow(dead_code))]
+ #![cfg_attr(
+     not(feature = "legacy-decrypt"),
+     doc = "[`x25519::Recipient`]: https://docs.rs/age/latest/age/x25519/struct.Recipient.html",
+@@ -254,7 +257,6 @@
+ pub mod cli_common;
+ 
+ mod i18n;
+-pub use i18n::localizer;
+ 
+ //
+ // Simple interface
+@@ -273,15 +275,18 @@
+ 
+ mod native;
+ pub use native::pq;
++#[cfg(feature = "scrypt")]
+ pub use native::scrypt;
+-#[cfg(feature = "legacy")]
++#[cfg(all(feature = "legacy", feature = "p256-tag"))]
+ #[cfg_attr(docsrs, doc(cfg(feature = "legacy")))]
+ pub use native::tag;
++#[cfg(feature = "p256-tag")]
+ pub use native::tagpq;
+ #[cfg(feature = "legacy-decrypt")]
+ #[cfg_attr(docsrs, doc(cfg(feature = "legacy-decrypt")))]
+ pub use native::x25519;
+ 
++#[cfg(feature = "scrypt")]
+ pub mod encrypted;
+ 
+ #[cfg(feature = "plugin")]
+diff -ruN a/age-0.13.0/src/native/pq.rs b/age-0.13.0/src/native/pq.rs
+--- a/age-0.13.0/src/native/pq.rs
++++ b/age-0.13.0/src/native/pq.rs
+@@ -93,6 +93,23 @@
+     pub fn to_public(&self) -> Recipient {
+         Recipient(Kem::sk_to_pk(&self.0))
+     }
++
++    // PQKeep patch (#478): raw seed access so identities can live in an encrypted key
++    // container instead of a plaintext identity file. No format or algorithm change.
++
++    /// Restores an identity from its 32-byte X-Wing seed.
++    pub fn from_seed(seed: &[u8; 32]) -> Result<Self, &'static str> {
++        <Kem as hpke::Kem>::PrivateKey::from_bytes(seed.as_slice())
++            .map_err(|_| "invalid identity")
++            .map(Self)
++    }
++
++    /// Copies the 32-byte X-Wing seed into caller-provided storage.
++    pub fn write_seed(&self, out: &mut [u8; 32]) {
++        let mut sk_bytes = self.0.to_bytes();
++        out.copy_from_slice(sk_bytes.as_slice());
++        sk_bytes.zeroize();
++    }
+ }
+ 
+ impl crate::Identity for Identity {
+@@ -150,6 +167,33 @@
+ #[derive(Clone, PartialEq, Eq)]
+ pub struct Recipient(<Kem as hpke::Kem>::PublicKey);
+ 
++// PQKeep patch (#478): raw public key bytes for key containers; same validation as parsing.
++impl Recipient {
++    /// Parses a recipient from its raw X-Wing public key bytes.
++    pub fn from_bytes(bytes: &[u8]) -> Result<Self, &'static str> {
++        let pk =
++            <Kem as hpke::Kem>::PublicKey::from_bytes(bytes).map_err(|_| "invalid recipient")?;
++
++        // No native PQ identity can produce a low-order X25519 public key.
++        // Reject such recipients at import; Go age rejects them during encryption.
++        let x25519 =
++            x25519_dalek::PublicKey::from(*bytes.last_chunk().ok_or("invalid recipient")?);
++        // Use a non-zero scalar for testing (so even if clamping were incorrectly
++        // omitted, it would have contributory behaviour.)
++        let scalar = x25519_dalek::StaticSecret::from([0x07; 32]);
++        if !scalar.diffie_hellman(&x25519).was_contributory() {
++            return Err("non-contributory X25519 recipient key");
++        }
++
++        Ok(Self(pk))
++    }
++
++    /// Returns the raw X-Wing public key bytes.
++    pub fn to_bytes(&self) -> Vec<u8> {
++        self.0.to_bytes().to_vec()
++    }
++}
++
+ impl std::str::FromStr for Recipient {
+     type Err = &'static str;
+ 
+@@ -163,24 +207,8 @@
+                     .then_some(())
+                     .ok_or("incorrect HRP")
+             },
+-            |_, bytes| {
+-                let bytes: Vec<_> = bytes.collect();
+-                let pk = <Kem as hpke::Kem>::PublicKey::from_bytes(&bytes)
+-                    .map_err(|_| "invalid recipient")?;
+-
+-                // No native PQ identity can produce a low-order X25519 public key.
+-                // Reject such recipients at import; Go age rejects them during encryption.
+-                let x25519 =
+-                    x25519_dalek::PublicKey::from(*bytes.last_chunk().ok_or("invalid recipient")?);
+-                // Use a non-zero scalar for testing (so even if clamping were incorrectly
+-                // omitted, it would have contributory behaviour.)
+-                let scalar = x25519_dalek::StaticSecret::from([0x07; 32]);
+-                if !scalar.diffie_hellman(&x25519).was_contributory() {
+-                    return Err("non-contributory X25519 recipient key");
+-                }
+-
+-                Ok(Self(pk))
+-            },
++            // PQKeep patch (#478): validation moved to `from_bytes`, unchanged.
++            |_, bytes| Self::from_bytes(&bytes.collect::<Vec<_>>()),
+         )
+     }
+ }
+diff -ruN a/age-0.13.0/src/native.rs b/age-0.13.0/src/native.rs
+--- a/age-0.13.0/src/native.rs
++++ b/age-0.13.0/src/native.rs
+@@ -4,9 +4,17 @@
+ use sha2::Sha256;
+ 
+ pub mod pq;
++// PQKeep patch (#478): scrypt and the P-256 tag recipients are opt-in features.
++#[cfg(feature = "scrypt")]
+ pub mod scrypt;
+-#[cfg(feature = "legacy")]
++#[cfg(not(feature = "scrypt"))]
++pub(crate) mod scrypt {
++    // The header check (scrypt must be the only recipient) stays active without the feature.
++    pub(crate) const SCRYPT_RECIPIENT_TAG: &str = "scrypt";
++}
++#[cfg(all(feature = "legacy", feature = "p256-tag"))]
+ pub mod tag;
++#[cfg(feature = "p256-tag")]
+ pub mod tagpq;
+ #[cfg(feature = "legacy-decrypt")]
+ pub mod x25519;
+diff -ruN a/age-0.13.0/src/primitives/stream.rs b/age-0.13.0/src/primitives/stream.rs
+--- a/age-0.13.0/src/primitives/stream.rs
++++ b/age-0.13.0/src/primitives/stream.rs
+@@ -3,7 +3,7 @@
+ use age_core::secrecy::{ExposeSecret, SecretSlice};
+ use chacha20poly1305::{
+     ChaCha20Poly1305,
+-    aead::{Aead, KeyInit, KeySizeUser, array::Array},
++    aead::{Aead, AeadInOut, KeyInit, KeySizeUser, array::Array},
+ };
+ use pin_project::pin_project;
+ use std::cmp;
+@@ -110,7 +110,7 @@
+         StreamWriter {
+             stream: Self::new(key),
+             inner,
+-            chunk: Zeroizing::new(Vec::with_capacity(CHUNK_SIZE)),
++            chunk: Zeroizing::new(Vec::with_capacity(ENCRYPTED_CHUNK_SIZE)),
+             #[cfg(feature = "async")]
+             encrypted_chunk: None,
+         }
+@@ -129,7 +129,7 @@
+         StreamWriter {
+             stream: Self::new(key),
+             inner,
+-            chunk: Zeroizing::new(Vec::with_capacity(CHUNK_SIZE)),
++            chunk: Zeroizing::new(Vec::with_capacity(ENCRYPTED_CHUNK_SIZE)),
+             encrypted_chunk: None,
+         }
+     }
+@@ -151,6 +151,7 @@
+             plaintext_len: None,
+             cur_plaintext_pos: 0,
+             chunk: None,
++            reusable_chunk: Some(Zeroizing::new(Vec::with_capacity(ENCRYPTED_CHUNK_SIZE))),
+         }
+     }
+ 
+@@ -173,9 +174,11 @@
+             plaintext_len: None,
+             cur_plaintext_pos: 0,
+             chunk: None,
++            reusable_chunk: Some(Zeroizing::new(Vec::with_capacity(ENCRYPTED_CHUNK_SIZE))),
+         }
+     }
+ 
++    #[cfg(any(feature = "async", test))]
+     fn encrypt_chunk(&mut self, chunk: &[u8], last: bool) -> io::Result<Vec<u8>> {
+         assert!(chunk.len() <= CHUNK_SIZE);
+ 
+@@ -192,6 +195,32 @@
+         Ok(encrypted)
+     }
+ 
++    // Reuse the locked writer buffer instead of allocating ciphertext per chunk.
++    fn encrypt_chunk_in_place(&mut self, chunk: &mut Vec<u8>, last: bool) -> io::Result<()> {
++        assert!(chunk.len() <= CHUNK_SIZE);
++        self.nonce.set_last(last).map_err(|_| {
++            io::Error::new(io::ErrorKind::WriteZero, "last chunk has been processed")
++        })?;
++        self.aead
++            .encrypt_in_place(&self.nonce.to_bytes().into(), b"", chunk)
++            .expect("the preallocated chunk fits the tag and cannot exceed MAX_BLOCKS");
++        self.nonce.increment_counter();
++        Ok(())
++    }
++
++    // A caller retrying the exact-size final chunk restores ciphertext first.
++    fn decrypt_chunk_in_place(&mut self, chunk: &mut Vec<u8>, last: bool) -> io::Result<()> {
++        assert!(chunk.len() <= ENCRYPTED_CHUNK_SIZE);
++        self.nonce.set_last(last).map_err(|_| {
++            io::Error::new(io::ErrorKind::InvalidData, "last chunk has been processed")
++        })?;
++        self.aead
++            .decrypt_in_place(&self.nonce.to_bytes().into(), b"", chunk)
++            .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "decryption error"))?;
++        self.nonce.increment_counter();
++        Ok(())
++    }
++
+     fn decrypt_chunk(&mut self, chunk: &[u8], last: bool) -> io::Result<SecretSlice<u8>> {
+         assert!(chunk.len() <= ENCRYPTED_CHUNK_SIZE);
+ 
+@@ -233,9 +262,9 @@
+     /// encryption process. Failing to call `finish` will result in a truncated file that
+     /// that will fail to decrypt.
+     pub fn finish(mut self) -> io::Result<W> {
+-        let encrypted = self.stream.encrypt_chunk(&self.chunk, true)?;
++        self.stream.encrypt_chunk_in_place(&mut self.chunk, true)?;
++        self.inner.write_all(&self.chunk)?;
+         self.chunk.zeroize();
+-        self.inner.write_all(&encrypted)?;
+         Ok(self.inner)
+     }
+ }
+@@ -256,9 +285,10 @@
+             // Only encrypt the chunk if we have more data to write, as the last
+             // chunk must be written in finish().
+             if !buf.is_empty() {
+-                let encrypted = self.stream.encrypt_chunk(&self.chunk, false)?;
++                self.stream.encrypt_chunk_in_place(&mut self.chunk, false)?;
++                let result = self.inner.write_all(&self.chunk);
+                 self.chunk.zeroize();
+-                self.inner.write_all(&encrypted)?;
++                result?;
+             }
+         }
+ 
+@@ -407,7 +437,8 @@
+     start: StartPos,
+     plaintext_len: Option<u64>,
+     cur_plaintext_pos: u64,
+-    chunk: Option<SecretSlice<u8>>,
++    chunk: Option<Zeroizing<Vec<u8>>>,
++    reusable_chunk: Option<Zeroizing<Vec<u8>>>,
+ }
+ 
+ impl<R> StreamReader<R> {
+@@ -436,20 +467,28 @@
+             // decryption failure.
+             let last = chunk.len() < ENCRYPTED_CHUNK_SIZE;
+ 
+-            self.chunk = match (self.stream.decrypt_chunk(chunk, last), last) {
+-                (Ok(chunk), _)
+-                    if chunk.expose_secret().is_empty() && self.cur_plaintext_pos > 0 =>
+-                {
+-                    assert!(last);
+-                    return Err(io::Error::new(
+-                        io::ErrorKind::InvalidData,
+-                        crate::fl!("err-stream-last-chunk-empty"),
+-                    ));
++            let mut plain = self
++                .reusable_chunk
++                .take()
++                .expect("chunk buffer is available");
++            plain.extend_from_slice(chunk);
++            if let Err(error) = self.stream.decrypt_chunk_in_place(&mut plain, last) {
++                if last {
++                    return Err(error);
+                 }
+-                (Ok(chunk), _) => Some(chunk),
+-                (Err(_), false) => Some(self.stream.decrypt_chunk(chunk, true)?),
+-                (Err(e), true) => return Err(e),
+-            };
++                // Authentication may have altered the scratch buffer. Retry only
++                // after restoring the original ciphertext for the final nonce.
++                plain.zeroize();
++                plain.extend_from_slice(chunk);
++                self.stream.decrypt_chunk_in_place(&mut plain, true)?;
++            }
++            if plain.is_empty() && self.cur_plaintext_pos > 0 {
++                return Err(io::Error::new(
++                    io::ErrorKind::InvalidData,
++                    crate::fl!("err-stream-last-chunk-empty"),
++                ));
++            }
++            self.chunk = Some(plain);
+         }
+ 
+         // We've finished with this encrypted chunk.
+@@ -466,21 +505,27 @@
+         let chunk = self.chunk.as_ref().unwrap();
+         let cur_chunk_offset = self.cur_plaintext_pos as usize % CHUNK_SIZE;
+ 
+-        if cur_chunk_offset >= chunk.expose_secret().len() {
++        if cur_chunk_offset >= chunk.len() {
+             return 0;
+         }
+-        let to_read = cmp::min(chunk.expose_secret().len() - cur_chunk_offset, buf.len());
++        let to_read = cmp::min(chunk.len() - cur_chunk_offset, buf.len());
+ 
+-        buf[..to_read]
+-            .copy_from_slice(&chunk.expose_secret()[cur_chunk_offset..cur_chunk_offset + to_read]);
++        buf[..to_read].copy_from_slice(&chunk[cur_chunk_offset..cur_chunk_offset + to_read]);
+         self.cur_plaintext_pos += to_read as u64;
+-        if self.cur_plaintext_pos % CHUNK_SIZE as u64 == 0 {
++        if self.cur_plaintext_pos.is_multiple_of(CHUNK_SIZE as u64) {
+             // We've finished with the current chunk.
+-            self.chunk = None;
++            self.recycle_chunk();
+         }
+ 
+         to_read
+     }
++
++    fn recycle_chunk(&mut self) {
++        if let Some(mut chunk) = self.chunk.take() {
++            chunk.zeroize();
++            self.reusable_chunk = Some(chunk);
++        }
++    }
+ }
+ 
+ impl<R: Read> StreamReader<R> {
+@@ -659,7 +704,7 @@
+             if let StartPos::Implicit(offset) = &mut self.start {
+                 *offset += self.encrypted_pos as u64;
+             }
+-            self.chunk = None;
++            self.recycle_chunk();
+             self.encrypted_pos = 0;
+             self.stream.nonce.set_counter(target_chunk_index);
+             self.cur_plaintext_pos = target_chunk_index * CHUNK_SIZE as u64;
+diff -ruN a/age-0.13.0/src/primitives.rs b/age-0.13.0/src/primitives.rs
+--- a/age-0.13.0/src/primitives.rs
++++ b/age-0.13.0/src/primitives.rs
+@@ -5,6 +5,7 @@
+     Hmac, KeyInit, Mac,
+     digest::{CtOutput, MacError},
+ };
++#[cfg(feature = "scrypt")]
+ use scrypt::{Params as ScryptParams, errors::InvalidParams, scrypt as scrypt_inner};
+ use sha2::Sha256;
+ use std::io::{self, Write};
+@@ -61,6 +62,7 @@
+ /// scrypt from [RFC 7914] with r = 8 and P = 1. N must be a power of 2.
+ ///
+ /// [RFC 7914]: https://tools.ietf.org/html/rfc7914
++#[cfg(feature = "scrypt")]
+ pub(crate) fn scrypt(
+     salt: &[u8],
+     log_n: u8,
+@@ -78,9 +80,11 @@
+ mod tests {
+     use age_core::secrecy::ExposeSecret;
+ 
++    #[cfg(feature = "scrypt")]
+     use super::scrypt;
+ 
+     #[test]
++    #[cfg(feature = "scrypt")]
+     fn scrypt_known_answer() {
+         let key = scrypt(b"salt", 10, "password").unwrap();
+         assert_eq!(
+diff -ruN a/age-0.13.0/src/protocol.rs b/age-0.13.0/src/protocol.rs
+--- a/age-0.13.0/src/protocol.rs
++++ b/age-0.13.0/src/protocol.rs
+@@ -1,9 +1,12 @@
+ //! Encryption and decryption routines for age.
+ 
+-use age_core::{format::is_arbitrary_string, secrecy::SecretString};
++use age_core::format::is_arbitrary_string;
++#[cfg(feature = "scrypt")]
++use age_core::secrecy::SecretString;
+ use rand::{Rng, rand_core::UnwrapErr, rngs::SysRng};
+ 
+ use std::io::{self, BufRead, Read, Write};
++#[cfg(feature = "scrypt")]
+ use std::iter;
+ 
+ use crate::{
+@@ -12,8 +15,9 @@
+     format::{Header, HeaderV1},
+     keys::{mac_key, new_file_key, v1_payload_key},
+     primitives::stream::{PayloadKey, Stream, StreamReader, StreamWriter},
+-    scrypt,
+ };
++#[cfg(feature = "scrypt")]
++use crate::scrypt;
+ 
+ #[cfg(feature = "async")]
+ use futures::io::{AsyncBufRead, AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
+@@ -64,6 +68,7 @@
+     /// then use [`Encryptor::with_recipients`].
+     ///
+     /// [`pq::Identity`]: crate::pq::Identity
++    #[cfg(feature = "scrypt")]
+     pub fn with_user_passphrase(passphrase: SecretString) -> Self {
+         Self::with_recipients(iter::once(&scrypt::Recipient::new(passphrase) as _))
+             .expect("no errors can occur with this recipient set")
+@@ -92,7 +97,7 @@
+                             let err = if stanzas
+                                 .iter()
+                                 .chain(&r_stanzas)
+-                                .any(|stanza| stanza.tag == crate::scrypt::SCRYPT_RECIPIENT_TAG)
++                                .any(|stanza| stanza.tag == crate::native::scrypt::SCRYPT_RECIPIENT_TAG)
+                             {
+                                 EncryptError::MixedRecipientAndPassphrase
+                             } else {
+@@ -362,7 +367,9 @@
+     use age_core::secrecy::SecretString;
+ 
+     use super::{Decryptor, Encryptor};
+-    use crate::{Identity, Recipient, identity::IdentityFile, pq, scrypt};
++    use crate::{Identity, Recipient, identity::IdentityFile, pq};
++    #[cfg(feature = "scrypt")]
++    use crate::scrypt;
+ 
+     #[cfg(feature = "legacy")]
+     use crate::{EncryptError, x25519};
+@@ -517,6 +524,7 @@
+     }
+ 
+     #[test]
++    #[cfg(feature = "scrypt")]
+     fn scrypt_round_trip() {
+         let test_msg = b"This is a test message. For testing.";
+ 
+@@ -590,7 +598,7 @@
+     }
+ 
+     #[test]
+-    #[cfg(feature = "legacy")]
++    #[cfg(all(feature = "legacy", feature = "scrypt"))]
+     fn mixed_recipient_and_passphrase() {
+         let pk: x25519::Recipient = crate::x25519::tests::TEST_PK.parse().unwrap();
+         let passphrase =

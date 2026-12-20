@@ -28,6 +28,9 @@
 //! [age-encryption.org/v1]: https://age-encryption.org/v1
 //! [rage]: https://crates.io/crates/rage
 //! [Go]: https://filippo.io/age
+
+// PQKeep patch (#478): helpers only used by the opt-in scrypt/P-256 tag recipients.
+#![cfg_attr(not(all(feature = "scrypt", feature = "p256-tag")), allow(dead_code))]
 #![cfg_attr(
     not(feature = "legacy-decrypt"),
     doc = "[`x25519::Recipient`]: https://docs.rs/age/latest/age/x25519/struct.Recipient.html",
@@ -254,7 +257,6 @@ pub use primitives::armor;
 pub mod cli_common;
 
 mod i18n;
-pub use i18n::localizer;
 
 //
 // Simple interface
@@ -273,15 +275,18 @@ pub use simple::encrypt_and_armor;
 
 mod native;
 pub use native::pq;
+#[cfg(feature = "scrypt")]
 pub use native::scrypt;
-#[cfg(feature = "legacy")]
+#[cfg(all(feature = "legacy", feature = "p256-tag"))]
 #[cfg_attr(docsrs, doc(cfg(feature = "legacy")))]
 pub use native::tag;
+#[cfg(feature = "p256-tag")]
 pub use native::tagpq;
 #[cfg(feature = "legacy-decrypt")]
 #[cfg_attr(docsrs, doc(cfg(feature = "legacy-decrypt")))]
 pub use native::x25519;
 
+#[cfg(feature = "scrypt")]
 pub mod encrypted;
 
 #[cfg(feature = "plugin")]

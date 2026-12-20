@@ -79,7 +79,7 @@ use std::path::Path;
 
 pub use crate::fs_policy::allow_unprotected_target;
 pub use crate::fsutil::set_temp_tag;
-pub use age_io::{age_decrypt_file, age_encrypt_file};
+pub use age_io::{age_decrypt_file, age_encrypt_file, age_import_identity};
 pub use check::{check, check_with};
 pub use confidential_entries::ConfidentialEntries;
 pub use confidential_path::ConfidentialPath;

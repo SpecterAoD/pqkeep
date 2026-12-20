@@ -40,7 +40,7 @@ exclude = [
     "vendor/module-lattice-0.2.4", "vendor/shake-0.1.0", "vendor/sha3-0.12.0",
     "vendor/aes-0.9.2", "vendor/aes-gcm-0.11.1", "vendor/ghash-0.6.0", "vendor/polyval-0.7.3",
     "vendor/keccak-0.2.2", "vendor/sponge-cursor-0.1.0", "fuzz",
-    "vendor/age-0.13.0", "vendor/age-core-0.13.0", "vendor/i18n-config-0.4.8",
+    "vendor/age-0.13.0", "vendor/age-core-0.13.0",
 ]
 resolver = "3"
 
@@ -96,7 +96,6 @@ base64ct = { path = "vendor/base64ct-1.8.3" }
 hkdf = { path = "vendor/hkdf-0.13.0" }
 hmac = { path = "vendor/hmac-0.13.0" }
 age-core = { path = "vendor/age-core-0.13.0" }
-i18n-config = { path = "vendor/i18n-config-0.4.8" }
 ml-kem = { path = "vendor/ml-kem-0.3.4" }
 keccak = { path = "vendor/keccak-0.2.2" }
 module-lattice = { path = "vendor/module-lattice-0.2.4" }

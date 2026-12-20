@@ -6,6 +6,15 @@ German release notes: see `docs/releases/`.
 
 ## [Unreleased]
 
+### Added
+- **age interoperability** (#478): `pqkeep age keygen|import|recipient|encrypt|decrypt` for the hybrid
+  age recipient `mlkem768x25519` (ML-KEM-768 + X25519). Identities live only in the PQKeep key container
+  (algorithm `AGE-MLKEM768X25519`), never as plaintext files; output only after the authenticated end.
+  Provider: age 0.13.0 with documented patches (no i18n, scrypt/P-256 tag recipients off, no NIST
+  curves); its full upstream test suite incl. the C2SP test kit runs in CI. See `docs/en/user/AGE.md`.
+  DE: **age-Interoperabilität** (#478): hybride age-Dateien `mlkem768x25519`; Identitäten nur im
+  PQKeep-Schlüsselcontainer, nie im Klartext.
+
 ## [0.2.0-beta.1] – 2026-12-18
 
 First beta of the 0.2 line: **PQKeep is now a Linux tool** (server first, ADR

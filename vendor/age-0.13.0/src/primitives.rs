@@ -5,6 +5,7 @@ use hmac::{
     Hmac, KeyInit, Mac,
     digest::{CtOutput, MacError},
 };
+#[cfg(feature = "scrypt")]
 use scrypt::{Params as ScryptParams, errors::InvalidParams, scrypt as scrypt_inner};
 use sha2::Sha256;
 use std::io::{self, Write};
@@ -61,6 +62,7 @@ impl Write for HmacWriter {
 /// scrypt from [RFC 7914] with r = 8 and P = 1. N must be a power of 2.
 ///
 /// [RFC 7914]: https://tools.ietf.org/html/rfc7914
+#[cfg(feature = "scrypt")]
 pub(crate) fn scrypt(
     salt: &[u8],
     log_n: u8,

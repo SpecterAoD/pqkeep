@@ -3,16 +3,49 @@
 
 use std::fs;
 use std::io::ErrorKind;
-use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::process::Command;
-
-use age::secrecy::ExposeSecret;
 
 use crate::fault_fixture_tests::{assert_no_temps, plan};
 use crate::fault_io_tests::{Action, Failure, Point, Scope};
 
 const FOREIGN: &[u8] = b"foreign output / fremde Ausgabe";
+
+/// DE: age-Identität im PQKeep-Container (Testpassphrase zur Laufzeit, kleinste KDF-Parameter).
+/// EN: age identity in a PQKeep container (runtime test passphrase, smallest KDF parameters).
+fn age_key_file(path: &Path) -> (String, String) {
+    let pass =
+        crate::security::generator::generate(&crate::security::generator::Options::default())
+            .unwrap();
+    let params = crate::crypto::kdf::KdfParams {
+        memory_kib: crate::crypto::kdf::MIN_MEMORY_KIB,
+        iterations: crate::crypto::kdf::MIN_ITERATIONS,
+        parallelism: 1,
+    };
+    let meta = crate::envelope::Metadata {
+        name: "age test".into(),
+        organization: None,
+        company: None,
+        department: None,
+        account_type: None,
+    };
+    let key = crate::envelope::KeyFile::generate(
+        &pass,
+        crate::crypto::KeyAlgorithm::AgeHybrid,
+        &meta,
+        &params,
+    )
+    .unwrap();
+    crate::envelope::save(&key, path, crate::envelope::Overwrite::No).unwrap();
+    let recipient = crate::crypto::age_key::recipient(key.public_key()).unwrap();
+    (pass.as_ref().expose_str().to_owned(), recipient)
+}
+
+fn unlock(path: &Path, pass: &str) -> crate::envelope::UnlockedKey {
+    let (key, _) = crate::envelope::load(path).unwrap();
+    key.unlock(&crate::security::Passphrase::new(pass).unwrap())
+        .unwrap()
+}
 
 fn create_foreign_target(temp: &Path) {
     fs::write(temp.parent().unwrap().join("target"), FOREIGN).unwrap();
@@ -31,7 +64,11 @@ fn age_encrypt_io_failures_leave_no_final_or_temporary_file() {
             root.path(),
             plan(point, Action::Fail(Failure::Kind(ErrorKind::StorageFull))),
         );
-        assert!(super::age_encrypt_file(&source, &target, &[&recipient]).is_err());
+        // DE/EN: Speicher voll ist ein E/A-Fehler, kein Kryptofehler / storage full is I/O, not crypto.
+        assert_eq!(
+            super::age_encrypt_file(&source, &target, &[&recipient]),
+            Err(crate::Error::Io(ErrorKind::StorageFull))
+        );
         scope.finish();
         assert!(!target.exists());
         assert_no_temps(root.path());
@@ -47,24 +84,26 @@ fn age_decrypt_io_failures_leave_no_plaintext_file() {
     let source = root.path().join("source");
     let encrypted = root.path().join("encrypted");
     let target = root.path().join("restored");
-    let identity_file = root.path().join("identity");
-    let identity = age::pq::Identity::generate();
+    let (pass, recipient) = age_key_file(&root.path().join("age.key.json"));
+    let key = unlock(&root.path().join("age.key.json"), &pass);
     fs::write(&source, vec![0x5a; 65_537]).unwrap();
-    fs::write(&identity_file, identity.to_string().expose_secret()).unwrap();
-    fs::set_permissions(&identity_file, fs::Permissions::from_mode(0o600)).unwrap();
-    super::age_encrypt_file(&source, &encrypted, &[&identity.to_public().to_string()]).unwrap();
+    super::age_encrypt_file(&source, &encrypted, &[&recipient]).unwrap();
     let _named = crate::fsutil::named_temps_only();
     for point in [Point::Write, Point::BeforeFileSync, Point::BeforePublish] {
         let scope = Scope::new(
             root.path(),
             plan(point, Action::Fail(Failure::Kind(ErrorKind::StorageFull))),
         );
-        assert!(super::age_decrypt_file(&encrypted, &target, &identity_file).is_err());
+        // DE/EN: Kein Exit 3 (falscher Schlüssel/Manipulation) bei vollem Speicher / no exit 3 on full storage.
+        assert_eq!(
+            super::age_decrypt_file(&encrypted, &target, &key),
+            Err(crate::Error::Io(ErrorKind::StorageFull))
+        );
         scope.finish();
         assert!(!target.exists());
         assert_no_temps(root.path());
     }
-    super::age_decrypt_file(&encrypted, &target, &identity_file).unwrap();
+    super::age_decrypt_file(&encrypted, &target, &key).unwrap();
     assert_eq!(fs::read(&target).unwrap(), fs::read(&source).unwrap());
     assert_no_temps(root.path());
 }
@@ -94,18 +133,16 @@ fn age_decrypt_racing_target_is_never_overwritten() {
     let source = root.path().join("source");
     let encrypted = root.path().join("encrypted");
     let target = root.path().join("target");
-    let identity_file = root.path().join("identity");
-    let identity = age::pq::Identity::generate();
+    let (pass, recipient) = age_key_file(&root.path().join("age.key.json"));
+    let key = unlock(&root.path().join("age.key.json"), &pass);
     fs::write(&source, b"plain").unwrap();
-    fs::write(&identity_file, identity.to_string().expose_secret()).unwrap();
-    fs::set_permissions(&identity_file, fs::Permissions::from_mode(0o600)).unwrap();
-    super::age_encrypt_file(&source, &encrypted, &[&identity.to_public().to_string()]).unwrap();
+    super::age_encrypt_file(&source, &encrypted, &[&recipient]).unwrap();
     let _named = crate::fsutil::named_temps_only();
     let scope = Scope::new(
         root.path(),
         plan(Point::BeforePublish, Action::Run(create_foreign_target)),
     );
-    let result = super::age_decrypt_file(&encrypted, &target, &identity_file);
+    let result = super::age_decrypt_file(&encrypted, &target, &key);
     scope.finish();
     assert_eq!(result, Err(crate::Error::Io(ErrorKind::AlreadyExists)));
     assert_eq!(fs::read(&target).unwrap(), FOREIGN);
@@ -132,22 +169,19 @@ fn crash_child(root: &Path) {
         )
     } else {
         assert_eq!(mode, "decrypt", "unknown crash probe mode");
-        super::age_decrypt_file(
-            &root.join("encrypted"),
-            &root.join("restored"),
-            &root.join("identity"),
-        )
+        let pass = fs::read_to_string(root.join("pass")).unwrap();
+        let key = unlock(&root.join("age.key.json"), pass.trim());
+        super::age_decrypt_file(&root.join("encrypted"), &root.join("restored"), &key)
     };
     scope.finish();
     assert!(result.is_err(), "before-publish exit hook did not fire");
 }
 
 fn write_crash_fixture(root: &Path) -> String {
-    let identity = age::pq::Identity::generate();
-    let recipient = identity.to_public().to_string();
+    let (pass, recipient) = age_key_file(&root.join("age.key.json"));
     fs::write(root.join("source"), vec![0x5a; 65_537]).unwrap();
-    fs::write(root.join("identity"), identity.to_string().expose_secret()).unwrap();
-    fs::set_permissions(root.join("identity"), fs::Permissions::from_mode(0o600)).unwrap();
+    // DE/EN: Testpassphrase für den Kindprozess, zur Laufzeit erzeugt / runtime test passphrase.
+    fs::write(root.join("pass"), &pass).unwrap();
     fs::write(root.join("recipient"), &recipient).unwrap();
     recipient
 }

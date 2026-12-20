@@ -6,11 +6,9 @@
 mod common;
 
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::process::Command;
 
-use age::secrecy::ExposeSecret;
 use common::residue::{StackProbe, inverted, scan};
 
 fn byte(index: usize) -> u8 {
@@ -43,7 +41,7 @@ fn reject_tampered_tail(root: &Path, encrypted: &Path) {
     let tampered = root.join("tampered");
     let rejected = root.join("rejected");
     fs::write(&tampered, damaged).unwrap();
-    assert!(pqkeep::files::age_decrypt_file(&tampered, &rejected, &root.join("identity")).is_err());
+    assert!(pqkeep::files::age_decrypt_file(&tampered, &rejected, &unlocked_key(root)).is_err());
     assert!(
         !rejected.exists(),
         "failed authentication published plaintext"
@@ -62,7 +60,9 @@ fn child(root: &Path) {
     let restored = root.join("restored");
     pqkeep::files::age_encrypt_file(&source, &encrypted, &[recipient.trim()]).unwrap();
     assert_no_residue("encrypt", &[&needle, &boundary], &mut stack);
-    pqkeep::files::age_decrypt_file(&encrypted, &restored, &root.join("identity")).unwrap();
+    let key = unlocked_key(root);
+    pqkeep::files::age_decrypt_file(&encrypted, &restored, &key).unwrap();
+    drop(key);
     assert_no_residue(
         "decrypt",
         &[&needle, &boundary, &identity_needle],
@@ -77,20 +77,67 @@ fn child(root: &Path) {
 }
 
 fn write_identity_fixture(root: &Path) {
-    let identity = age::pq::Identity::generate();
-    let serialized = identity.to_string();
-    let key_bytes = serialized.expose_secret().as_bytes();
-    assert!(key_bytes.len() >= 64);
-    let middle = key_bytes.len() / 2;
-    let identity_needle = inverted(&key_bytes[middle..middle + 32]);
+    // DE: age-Seed nur im PQKeep-Container (Passphrase zur Laufzeit erzeugt); kein Klartext-Schlüssel.
+    // EN: age seed only in the PQKeep container (runtime passphrase); no plaintext key file.
+    // DE/EN: Seed auf dem Heap, damit die Positivkontrolle ihn findet / heap seed for the control.
+    let mut seed = vec![0u8; 32];
+    getrandom_seed(&mut seed);
+    // DE: Positivkontrolle vor jeder Kryptoarbeit, die Seiten sperrt. EN: Control before page-locking work.
+    let identity_needle = inverted(&seed[..16]);
     assert!(
         scan(&[&identity_needle])[0].open > 0,
         "identity scanner positive control"
     );
-    fs::write(root.join("identity"), serialized.expose_secret()).unwrap();
+    let public = pqkeep::crypto::age_key::public_from_seed(&seed).unwrap();
+    let pass =
+        pqkeep::security::generator::generate(&pqkeep::security::generator::Options::default())
+            .unwrap();
+    let params = pqkeep::crypto::kdf::KdfParams {
+        memory_kib: pqkeep::crypto::kdf::MIN_MEMORY_KIB,
+        iterations: pqkeep::crypto::kdf::MIN_ITERATIONS,
+        parallelism: 1,
+    };
+    let meta = pqkeep::envelope::Metadata {
+        name: "age residue".into(),
+        organization: None,
+        company: None,
+        department: None,
+        account_type: None,
+    };
+    let key = pqkeep::envelope::KeyFile::create(
+        &pass,
+        pqkeep::crypto::KeyAlgorithm::AgeHybrid,
+        &seed,
+        &public,
+        &meta,
+        &params,
+    )
+    .unwrap();
+    pqkeep::envelope::save(
+        &key,
+        &root.join("age.key.json"),
+        pqkeep::envelope::Overwrite::No,
+    )
+    .unwrap();
+    seed.fill(0);
+    fs::write(root.join("pass"), pass.as_ref().expose_str()).unwrap();
     fs::write(root.join("identity-needle-inverted"), &identity_needle).unwrap();
-    fs::set_permissions(root.join("identity"), fs::Permissions::from_mode(0o600)).unwrap();
-    fs::write(root.join("recipient"), identity.to_public().to_string()).unwrap();
+    fs::write(
+        root.join("recipient"),
+        pqkeep::crypto::age_key::recipient(&public).unwrap(),
+    )
+    .unwrap();
+}
+
+fn getrandom_seed(seed: &mut [u8]) {
+    pqkeep::crypto::rng::fill(seed).unwrap();
+}
+
+fn unlocked_key(root: &Path) -> pqkeep::envelope::UnlockedKey {
+    let pass = fs::read_to_string(root.join("pass")).unwrap();
+    let (key, _) = pqkeep::envelope::load(&root.join("age.key.json")).unwrap();
+    key.unlock(&pqkeep::security::Passphrase::new(pass.trim()).unwrap())
+        .unwrap()
 }
 
 #[test]

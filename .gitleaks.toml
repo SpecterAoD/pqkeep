@@ -1,7 +1,10 @@
-# DE: Standardregeln bleiben aktiv. Ausnahme nur für den Namen des age-/HPKE-Profils
-#     `MLKEM768X25519`, den die Regel generic-api-key in der Doku fälschlich als Schlüssel meldet.
-# EN: Default rules stay active. Only the age/HPKE profile name `MLKEM768X25519` is excluded,
-#     which the generic-api-key rule falsely reports as a key in the documentation.
+# DE: Standardregeln bleiben aktiv. Ausnahmen:
+#     1. Der Name des age-/HPKE-Profils `MLKEM768X25519`, den generic-api-key fälschlich meldet (#56).
+#     2. Der vendorte SSH-Parser von age 0.13.0 (Modul abgeschaltet), der PEM-Kopfzeilen wie
+#        `BEGIN RSA PRIVATE KEY` als Suchmuster enthält; per scripts/check_vendor.py geprüft (#478).
+# EN: Default rules stay active. Exceptions: 1. the age/HPKE profile name `MLKEM768X25519`, falsely
+#     reported by generic-api-key (#56). 2. The vendored age 0.13.0 SSH parser (module disabled), which
+#     contains PEM header lines such as `BEGIN RSA PRIVATE KEY` as patterns; checksum-verified (#478).
 [extend]
 useDefault = true
 
@@ -9,3 +12,9 @@ useDefault = true
 description = "Algorithm name MLKEM768X25519 is not a secret (#56)"
 regexTarget = "secret"
 regexes = ['''^MLKEM768X25519$''']
+
+[[allowlists]]
+description = "PEM header patterns in the checksum-verified vendored age 0.13.0 SSH parser (#478)"
+paths = [
+  '''^vendor/age-0\.13\.0/src/ssh/identity\.rs$''',
+]

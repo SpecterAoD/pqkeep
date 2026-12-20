@@ -17,6 +17,7 @@ Installation, Alltag, Server, Oberflächen.
 - [Sandbox (Linux)](user/SANDBOX.md)
 - [Passphrase-Regeln](user/SECURITY_PASSPHRASE.md)
 - [PQKeep auf Servern](user/SERVER.md)
+- [age-Interoperabilität (hybrid)](user/AGE.md)
 
 ## Referenz
 

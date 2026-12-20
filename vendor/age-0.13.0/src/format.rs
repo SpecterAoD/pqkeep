@@ -7,8 +7,8 @@ use age_core::format::{Stanza, grease_the_joint};
 use crate::{
     EncryptError,
     error::DecryptError,
+    native::scrypt,
     primitives::{HmacKey, HmacWriter},
-    scrypt,
 };
 
 #[cfg(feature = "async")]
@@ -222,9 +222,13 @@ impl Header {
     }
 
     pub(crate) fn write<W: Write>(&self, mut output: W) -> io::Result<()> {
+        // PQKeep patch (#478): keep the I/O error kind (e.g. StorageFull) of the writer.
         cookie_factory::r#gen(write::header(self), &mut output)
             .map(|_| ())
-            .map_err(|e| io::Error::other(format!("failed to write header: {e}")))
+            .map_err(|e| match e {
+                cookie_factory::GenError::IoError(e) => e,
+                e => io::Error::other(format!("failed to write header: {e}")),
+            })
     }
 
     #[cfg(feature = "async")]
@@ -353,85 +357,5 @@ mod write {
             Header::V1(v1) => header_v1(v1)(w),
             Header::Unknown(version) => tuple((slice(AGE_MAGIC), slice(version), string("\n")))(w),
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::Header;
-
-    #[test]
-    fn parse_header() {
-        let test_header = "age-encryption.org/v1
--> X25519 CJM36AHmTbdHSuOQL+NESqyVQE75f2e610iRdLPEN20
-C3ZAeY64NXS4QFrksLm3EGz+uPRyI0eQsWw7LWbbYig
--> X25519 ytazqsbmUnPwVWMVx0c1X9iUtGdY4yAB08UQTY2hNCI
-N3pgrXkbIn/RrVt0T0G3sQr1wGWuclqKxTSWHSqGdkc
--> scrypt bBjlhJVYZeE4aqUdmtRHfw 15
-ZV/AhotwSGqaPCU43cepl4WYUouAa17a3xpu4G2yi5k
--> ssh-rsa mhir0Q
-xD7o4VEOu1t7KZQ1gDgq2FPzBEeSRqbnqvQEXdLRYy143BxR6oFxsUUJCRB0ErXA
-mgmZq7tIm5ZyY89OmqZztOgG2tEB1TZvX3Q8oXESBuFjBBQkKaMLkaqh5GjcGRrZ
-e5MmTXRdEyNPRl8qpystNZR1q2rEDUHSEJInVLW8OtvQRG8P303VpjnOUU53FSBw
-yXxDtzxKxeloceFubn/HWGcR0mHU+1e9l39myQEUZjIoqFIELXvh9o6RUgYzaAI+
-m/uPLMQdlIkiOOdbsrE6tFesRLZNHAYspeRKI9MJ++Xg9i7rutU34ZM+1BL6KgZf
-J9FSm+GFHiVWpr1MfYCo/w
--> ssh-ed25519 BjH7FA RO+wV4kbbl4NtSmp56lQcfRdRp3dEFpdQmWkaoiw6lY
-51eEu5Oo2JYAG7OU4oamH03FDRP18/GnzeCrY7Z+sa8
--> some-empty-body-recipient BjH7FA 37 mhir0Q
-
--> some-full-body-recipient BjH7FA 37 mhir0Q
-xD7o4VEOu1t7KZQ1gDgq2FPzBEeSRqbnqvQEXdLRYy143BxR6oFxsUUJCRB0ErXA
-
--> some-other-recipient mhir0Q BjH7FA 37
-m/uPLMQdlIkiOOdbsrE6tFesRLZNHAYspeRKI9MJ++Xg9i7rutU34ZM+1BL6KgZf
-J9FSm+GFHiVWpr1MfYCo/w
---- fgMiVLJHMlg9fW7CVG/hPS5EAU4Zeg19LyCP7SoH5nA
-";
-        let h = Header::read(test_header.as_bytes()).unwrap();
-        let mut data = vec![];
-        h.write(&mut data).unwrap();
-        assert_eq!(std::str::from_utf8(&data), Ok(test_header));
-    }
-
-    #[test]
-    fn parse_legacy_header() {
-        let test_header = "age-encryption.org/v1
--> X25519 CJM36AHmTbdHSuOQL+NESqyVQE75f2e610iRdLPEN20
-C3ZAeY64NXS4QFrksLm3EGz+uPRyI0eQsWw7LWbbYig
--> some-empty-body-recipient BjH7FA 37 mhir0Q
-
--> some-full-body-recipient BjH7FA 37 mhir0Q
-xD7o4VEOu1t7KZQ1gDgq2FPzBEeSRqbnqvQEXdLRYy143BxR6oFxsUUJCRB0ErXA
-
--> some-other-recipient mhir0Q BjH7FA 37
-m/uPLMQdlIkiOOdbsrE6tFesRLZNHAYspeRKI9MJ++Xg9i7rutU34ZM+1BL6KgZf
-J9FSm+GFHiVWpr1MfYCo/w
---- fgMiVLJHMlg9fW7CVG/hPS5EAU4Zeg19LyCP7SoH5nA
-";
-        let test_legacy_header = "age-encryption.org/v1
--> X25519 CJM36AHmTbdHSuOQL+NESqyVQE75f2e610iRdLPEN20
-C3ZAeY64NXS4QFrksLm3EGz+uPRyI0eQsWw7LWbbYig
--> some-empty-body-recipient BjH7FA 37 mhir0Q
--> some-full-body-recipient BjH7FA 37 mhir0Q
-xD7o4VEOu1t7KZQ1gDgq2FPzBEeSRqbnqvQEXdLRYy143BxR6oFxsUUJCRB0ErXA
--> some-other-recipient mhir0Q BjH7FA 37
-m/uPLMQdlIkiOOdbsrE6tFesRLZNHAYspeRKI9MJ++Xg9i7rutU34ZM+1BL6KgZf
-J9FSm+GFHiVWpr1MfYCo/w
---- fgMiVLJHMlg9fW7CVG/hPS5EAU4Zeg19LyCP7SoH5nA
-";
-        let mut h = Header::read(test_header.as_bytes()).unwrap();
-        let mut h_legacy = Header::read(test_legacy_header.as_bytes()).unwrap();
-        // Remove the `encoded_bytes` field from both headers, which is intentionally
-        // different (to ensure their MACs would validate, if these were real headers).
-        match (&mut h, &mut h_legacy) {
-            (Header::V1(h), Header::V1(h_legacy)) => {
-                h.encoded_bytes = None;
-                h_legacy.encoded_bytes = None;
-            }
-            _ => unreachable!(),
-        }
-        // The remainder of the headers should be identical.
-        assert_eq!(h, h_legacy);
     }
 }

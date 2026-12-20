@@ -87,6 +87,9 @@ sammeln, später entschlüsseln“).
   keine eIDAS-Signatur).
 - **Backup-Prüfung** (seit beta.3): `pqkeep check` prüft verschlüsselte Dateien vollständig, ohne
   etwas zu schreiben; `--json` für Skripte und Monitoring ([`docs/de/user/JSON.md`](docs/de/user/JSON.md)).
+- **age-Interoperabilität** (#478): `pqkeep age` liest und schreibt age-Dateien für den hybriden
+  Post-Quanten-Empfänger `mlkem768x25519` (ML-KEM-768 + X25519); Identitäten bleiben in einem
+  geschützten PQKeep-Schlüsselcontainer, nie im Klartext ([`docs/de/user/AGE.md`](docs/de/user/AGE.md)).
 - **Archivliste** (#117): `pqkeep list` gibt begrenzte Namen und Größen erst nach vollständiger
   Prüfung aus, ohne Extraktion; das JSON-Schema heißt `pqkeep-list/1`. Integrität ist keine
   Absenderidentität ([`docs/de/user/LIST.md`](docs/de/user/LIST.md)).

@@ -335,10 +335,7 @@ fn rsa_pem_encryption_header(input: &str) -> IResult<&str, &str> {
 
 fn rsa_privkey(input: &str) -> IResult<&str, Identity> {
     preceded(
-        pair(
-            tag(concat!("-----BEGIN RSA ", "PRIVATE KEY-----")),
-            line_ending,
-        ),
+        pair(tag("-----BEGIN RSA PRIVATE KEY-----"), line_ending),
         terminated(
             map_opt(
                 pair(
@@ -363,10 +360,7 @@ fn rsa_privkey(input: &str) -> IResult<&str, Identity> {
                     }
                 },
             ),
-            pair(
-                line_ending,
-                tag(concat!("-----END RSA ", "PRIVATE KEY-----")),
-            ),
+            pair(line_ending, tag("-----END RSA PRIVATE KEY-----")),
         ),
     )
     .parse(input)
@@ -374,18 +368,12 @@ fn rsa_privkey(input: &str) -> IResult<&str, Identity> {
 
 fn openssh_privkey(input: &str) -> IResult<&str, Identity> {
     preceded(
-        pair(
-            tag(concat!("-----BEGIN OPENSSH ", "PRIVATE KEY-----")),
-            line_ending,
-        ),
+        pair(tag("-----BEGIN OPENSSH PRIVATE KEY-----"), line_ending),
         terminated(
             map_opt(wrapped_base64, |privkey| {
                 read_ssh::openssh_privkey(&privkey).ok().map(|(_, key)| key)
             }),
-            pair(
-                line_ending,
-                tag(concat!("-----END OPENSSH ", "PRIVATE KEY-----")),
-            ),
+            pair(line_ending, tag("-----END OPENSSH PRIVATE KEY-----")),
         ),
     )
     .parse(input)

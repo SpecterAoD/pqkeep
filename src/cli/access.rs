@@ -115,12 +115,17 @@ fn age_access(m: &ArgMatches, lang: Lang, access: &mut CliAccess) -> CliResult<O
     let (_, sub) = m
         .subcommand()
         .ok_or_else(|| Failure::new(super::io::code::USAGE, ""))?;
-    let source = path_arg(sub, "source").ok_or_else(|| Failure::new(super::io::code::USAGE, ""))?;
-    access.read.push(existing(source, lang)?);
-    if let Ok(Some(identity)) = sub.try_get_one::<PathBuf>("identity") {
-        access.read.push(existing(identity.clone(), lang)?);
+    // DE/EN: Faktordatei des Unterbefehls (keygen/import/decrypt) / factor file of the subcommand.
+    if let Some(factor) = super::factor_cmd::path(sub) {
+        access.read.push(existing(factor, lang)?);
     }
-    Ok(path_arg(sub, "out"))
+    // DE/EN: Gelesen werden nur Quelle, Klartext-Identität (import) und Schlüssel / reads only.
+    for id in ["source", "identity", "key"] {
+        if let Ok(Some(read)) = sub.try_get_one::<PathBuf>(id) {
+            access.read.push(existing(read.clone(), lang)?);
+        }
+    }
+    Ok(sub.try_get_one::<PathBuf>("out").ok().flatten().cloned())
 }
 
 /// DE: Freigaben für einen Befehl; `None` = Befehl richtet die Sandbox selbst ein

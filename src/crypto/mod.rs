@@ -5,6 +5,7 @@
 //! AES-256-GCM. Cryptographic logic lives only here; CLI and API use this interface.
 
 pub mod aead;
+pub mod age_key;
 pub mod dsa;
 pub mod factor;
 mod hkdf_locked;
@@ -64,6 +65,9 @@ pub enum KeyAlgorithm {
     Dsa(DsaAlgorithm),
     /// DE: Symmetrischer AES-256-Schlüssel. EN: Symmetric AES-256 key.
     Aes256,
+    /// DE: Hybride age-Identität `mlkem768x25519` (X-Wing-Seed), nur für `pqkeep age` (#478).
+    /// EN: Hybrid age identity `mlkem768x25519` (X-Wing seed), only for `pqkeep age` (#478).
+    AgeHybrid,
 }
 
 /// DE: Alle Algorithmen in fester Reihenfolge (für Tests und Hilfe).
@@ -91,6 +95,7 @@ impl KeyAlgorithm {
             Self::Dsa(DsaAlgorithm::MlDsa65) => "ML-DSA-65",
             Self::Dsa(DsaAlgorithm::MlDsa87) => "ML-DSA-87",
             Self::Aes256 => "AES-256",
+            Self::AgeHybrid => "AGE-MLKEM768X25519",
         }
     }
 
@@ -100,8 +105,10 @@ impl KeyAlgorithm {
     /// # Errors
     /// DE/EN: [`Error::Unsupported`] bei unbekanntem Bezeichner / for unknown identifiers.
     pub fn from_id(id: &str) -> Result<Self> {
+        // DE/EN: age-Identitäten sind kein allgemeiner Algorithmus / age identities are not general.
         ALL_ALGORITHMS
             .into_iter()
+            .chain([Self::AgeHybrid])
             .find(|a| a.id() == id)
             .ok_or(Error::Unsupported)
     }
@@ -118,6 +125,7 @@ impl KeyAlgorithm {
             Self::Dsa(DsaAlgorithm::MlDsa65) => 1952,
             Self::Dsa(DsaAlgorithm::MlDsa87) => 2592,
             Self::Aes256 => 0,
+            Self::AgeHybrid => age_key::PUBLIC_LEN,
         }
     }
 
@@ -129,6 +137,7 @@ impl KeyAlgorithm {
             Self::Kem(_) => kem::SEED_LEN,
             Self::Dsa(_) => dsa::SEED_LEN,
             Self::Aes256 => aead::KEY_LEN,
+            Self::AgeHybrid => age_key::SEED_LEN,
         }
     }
 }
