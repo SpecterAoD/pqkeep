@@ -100,7 +100,7 @@ pub(super) fn out_optional(lang: Lang) -> Arg {
         .value_parser(value_parser!(PathBuf))
 }
 
-fn out_args(lang: Lang, required: bool) -> [Arg; 3] {
+pub(super) fn out_args(lang: Lang, required: bool) -> [Arg; 3] {
     let t = texts(lang);
     [
         opt("out", t.arg_out)
@@ -187,6 +187,7 @@ pub fn build(lang: Lang) -> Command {
         )
         .args(global_args(lang))
         .subcommand(generate(lang))
+        .subcommand(super::age_cmd::command(lang))
         .subcommand(super::rekey_cmd::command(lang))
         .subcommand(super::list_cmd::command(lang))
         .subcommand(super::factor_cmd::command(lang))

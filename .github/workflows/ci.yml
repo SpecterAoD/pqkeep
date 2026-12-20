@@ -134,6 +134,16 @@ jobs:
         run: |
           if command -v python3 >/dev/null; then py=python3; else py=python; fi
           "$py" scripts/check_vendor.py
+      - name: age-Upstream-Tests gegen unsere Patches / age upstream tests against our patches
+        if: matrix.os == 'ubuntu-latest'
+        shell: bash
+        run: python3 scripts/vendor_age_tests.py
+      - name: Interop mit Go-age / interop with Go age
+        if: matrix.os == 'ubuntu-latest'
+        shell: bash
+        run: |
+          cargo build --locked
+          python3 scripts/ci_locked_exec.py age-interop
       - name: Region-Guard-Fehlerpfad / region guard failure path
         if: matrix.os == 'ubuntu-latest'
         shell: bash

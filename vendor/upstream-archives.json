@@ -1,0 +1,10 @@
+{
+  "age-0.13.0": {
+    "url": "https://static.crates.io/crates/age/age-0.13.0.crate",
+    "sha256": "95f35d5e320f07d2c0119da5394661991ec1044b79501ba52df3605b3da22b28"
+  },
+  "age-core-0.13.0": {
+    "url": "https://static.crates.io/crates/age-core/age-core-0.13.0.crate",
+    "sha256": "4fec8d9af92971545a2b51441bc3d88350efc5ef4b66ab09217fb6837f44c577"
+  }
+}

@@ -45,12 +45,23 @@ fn target(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult<(PathBuf, Overwrit
 
 /// DE: `pqkeep generate`. EN: `pqkeep generate`.
 pub fn generate(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult {
-    // DE: Ohne Terminal kein geführter Ablauf – dann sind --name und --out Pflicht.
-    // EN: Without a terminal there is no guided flow – then --name and --out are required.
+    let alg = algorithm(&s(m, "algorithm").unwrap_or_default());
+    protect_new(t, lang, m, alg, None).map(|_| ())
+}
+
+/// DE: Neuen bzw. übernommenen Schlüssel (`seed`) schützen und speichern; gibt den Schlüssel zurück.
+/// EN: Protect and save a new or imported key (`seed`); returns the key.
+pub(super) fn protect_new(
+    t: &Texts,
+    lang: Lang,
+    m: &ArgMatches,
+    alg: KeyAlgorithm,
+    seed: Option<pqkeep::crypto::SecretBytes>,
+) -> CliResult<KeyFile> {
+    // DE: --name und --out sind Pflicht. EN: --name and --out are required.
     if s(m, "name").is_none() || m.get_one::<PathBuf>("out").is_none() {
         return Err(Failure::new(code::USAGE, t.msg_need_name_out));
     }
-    let alg = algorithm(&s(m, "algorithm").unwrap_or_default());
     let meta = Metadata {
         name: s(m, "name").unwrap_or_default(),
         organization: s(m, "organization"),
@@ -76,12 +87,14 @@ pub fn generate(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult {
         }
     };
     // DE: Mit Faktordatei entsteht Version 2, sonst Version 1. EN: Version 2 with a factor file.
-    let key = match &factor {
-        Some(f) => KeyFile::generate_with_factor(&strong, f, alg, &meta, &profile.params()),
-        None => KeyFile::generate(&strong, alg, &meta, &profile.params()),
+    let params = profile.params();
+    let key = match (&factor, &seed) {
+        (Some(f), None) => KeyFile::generate_with_factor(&strong, f, alg, &meta, &params),
+        (None, None) => KeyFile::generate(&strong, alg, &meta, &params),
+        (f, Some(seed)) => imported(&strong, f.as_ref(), alg, seed.expose(), &meta, &params),
     }
     .map_err(fail)?;
-    drop((strong, factor));
+    drop((strong, factor, seed));
     envelope::save(&key, &out, overwrite).map_err(fail)?;
     println!("{}: {}", t.msg_created, out.display());
     println!("{}: {}", t.lbl_algorithm, alg.id());
@@ -90,7 +103,22 @@ pub fn generate(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult {
         println!("{}", super::factor_cmd::needed(lang));
     }
     eprintln!("{}", t.msg_metadata_plaintext);
-    Ok(())
+    Ok(key)
+}
+
+fn imported(
+    pass: &pqkeep::security::StrongPassphrase,
+    factor: Option<&pqkeep::crypto::factor::Factor>,
+    alg: KeyAlgorithm,
+    seed: &[u8],
+    meta: &Metadata,
+    params: &pqkeep::crypto::kdf::KdfParams,
+) -> pqkeep::Result<KeyFile> {
+    let public = pqkeep::crypto::age_key::public_from_seed(seed)?;
+    match factor {
+        Some(f) => KeyFile::create_with_factor(pass, f, alg, seed, &public, meta, params),
+        None => KeyFile::create(pass, alg, seed, &public, meta, params),
+    }
 }
 
 /// DE: `pqkeep export`. EN: `pqkeep export`.

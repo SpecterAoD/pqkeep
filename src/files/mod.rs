@@ -10,6 +10,9 @@
 //! Streams, PAD, ANON or hidden senders use v4. These operations are not available via the HTTP API.
 //! See `docs/en/reference/FILE_FORMAT.md`.
 
+mod age_io;
+#[cfg(test)]
+mod age_io_tests;
 mod anon_v4;
 mod archive;
 mod check;
@@ -76,6 +79,7 @@ use std::path::Path;
 
 pub use crate::fs_policy::allow_unprotected_target;
 pub use crate::fsutil::set_temp_tag;
+pub use age_io::{age_decrypt_file, age_encrypt_file, age_import_identity};
 pub use check::{check, check_with};
 pub use confidential_entries::ConfidentialEntries;
 pub use confidential_path::ConfidentialPath;

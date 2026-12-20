@@ -111,6 +111,23 @@ fn initial(name: &str, m: &ArgMatches, lang: Lang) -> CliResult<CliAccess> {
     Ok(access)
 }
 
+fn age_access(m: &ArgMatches, lang: Lang, access: &mut CliAccess) -> CliResult<Option<PathBuf>> {
+    let (_, sub) = m
+        .subcommand()
+        .ok_or_else(|| Failure::new(super::io::code::USAGE, ""))?;
+    // DE/EN: Faktordatei des Unterbefehls (keygen/import/decrypt) / factor file of the subcommand.
+    if let Some(factor) = super::factor_cmd::path(sub) {
+        access.read.push(existing(factor, lang)?);
+    }
+    // DE/EN: Gelesen werden nur Quelle, Klartext-Identität (import) und Schlüssel / reads only.
+    for id in ["source", "identity", "key"] {
+        if let Ok(Some(read)) = sub.try_get_one::<PathBuf>(id) {
+            access.read.push(existing(read.clone(), lang)?);
+        }
+    }
+    Ok(sub.try_get_one::<PathBuf>("out").ok().flatten().cloned())
+}
+
 /// DE: Freigaben für einen Befehl; `None` = Befehl richtet die Sandbox selbst ein
 /// (`serve` ohne `--init-token`).
 /// EN: Permissions for a command; `None` = the command sets up the sandbox itself
@@ -134,6 +151,7 @@ pub fn for_command(name: &str, m: &ArgMatches, lang: Lang) -> CliResult<Option<C
             path_arg(m, "out")
         }
         "encrypt" | "decrypt" => file_access(name, m, lang, &mut access)?,
+        "age" => age_access(m, lang, &mut access)?,
         // DE/EN: list öffnet nur Quelle/Zugang, niemals Ausgabepfade / source/access only, no output.
         "list" => {
             read(path_arg(m, "source"))?;

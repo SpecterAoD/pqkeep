@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "matrix_version": "2.1.0",
+  "matrix_version": "2.2.0",
   "reviewed_source_commit": "ab65cd0cf736366acf2d6fad8569fe76b291c2da",
   "cases": [
     {
@@ -6965,6 +6965,172 @@
         {
           "type": "issue",
           "ref": "#149"
+        }
+      ]
+    },
+    {
+      "id": "QA1-CLAIM-005",
+      "kind": "claim",
+      "category": "Interop",
+      "component_paths": [
+        "src/files/age_io.rs",
+        "src/crypto/age_key.rs",
+        "src/cli/age_cmd.rs"
+      ],
+      "scenario": {
+        "de": "Hybride age-Dateien (`mlkem768x25519`) werden mit `pqkeep age` ver- und entschlüsselt; Angreifer manipulieren oder kürzen Dateien, liefern falsche Schlüssel, erzwingen Schreibfehler, setzen ein Ziel dazwischen oder suchen Rückstände im Prozessspeicher.",
+        "en": "Hybrid age files (`mlkem768x25519`) are encrypted and decrypted with `pqkeep age`; attackers tamper with or truncate files, supply wrong keys, force write failures, race a target in or look for residue in process memory."
+      },
+      "expected_behavior": {
+        "de": "Identität nur im PQKeep-Container (kein Klartext); Ausgabe erst nach authentifiziertem Ende, ohne Überschreiben; falscher Schlüssel/Manipulation = Exit 3 ohne Ausgabe, volle Platte = E/A-Fehler; kein Klartext- oder Seed-Byte außerhalb gesperrten Speichers; Upstream-age-Tests samt C2SP-Testkit bestehen gegen die Patches.",
+        "en": "Identity only in the PQKeep container (no plaintext); output only after authenticated end, never overwriting; wrong key/tampering = exit 3 without output, full disk = I/O error; no plaintext or seed byte outside locked memory; upstream age tests incl. the C2SP test kit pass against the patches."
+      },
+      "boundary": {
+        "de": "Interop mit dem offiziellen Go-age v1.4.0 (feste Prüfsumme) in der CI auf ubuntu-latest; ARM64 nur über die CI-Matrix der Rust-Tests; nur das synchrone Profil, kein Armor/Ordner/stdin.",
+        "en": "Interop with the official Go age v1.4.0 (pinned checksum) in CI on ubuntu-latest; ARM64 only via the CI matrix of the Rust tests; synchronous profile only, no armor/directories/stdin."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Linux, memlock ≥ 1 GiB; Testschlüssel und -passphrasen zur Laufzeit erzeugt.",
+        "en": "Linux, memlock ≥ 1 GiB; test keys and passphrases generated at runtime."
+      },
+      "test_refs": [
+        {
+          "kind": "rust-unit",
+          "path": "src/files/age_io_tests.rs",
+          "symbol": "age_decrypt_io_failures_leave_no_plaintext_file",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "src/files/age_io_tests.rs",
+          "symbol": "age_encrypt_io_failures_leave_no_final_or_temporary_file",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "src/files/age_io_tests.rs",
+          "symbol": "age_decrypt_racing_target_is_never_overwritten",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "src/files/age_io_tests.rs",
+          "symbol": "age_process_exit_before_publish_leaves_no_output_on_tmpfile_filesystem",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "tests/age_interop.rs",
+          "symbol": "hybrid_roundtrip_with_key_container_and_rejects_bad_inputs",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "tests/age_interop.rs",
+          "symbol": "import_refuses_readable_or_invalid_identity_files",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "tests/age_interop.rs",
+          "symbol": "only_age_key_containers_decrypt_age_files",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "tests/age_memory_residue.rs",
+          "symbol": "product_age_file_path_leaves_no_plaintext_in_unlocked_memory",
+          "stage": "existing"
+        },
+        {
+          "kind": "python",
+          "path": "tests/test_vendor_age_tests.py",
+          "symbol": "test_any_vendored_difference_is_reported",
+          "stage": "existing"
+        },
+        {
+          "kind": "python",
+          "path": "tests/test_age_interop_go.py",
+          "symbol": "test_only_the_pinned_archive_is_accepted",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "tests/age_interop.rs",
+          "symbol": "sixty_four_recipients_round_trip_within_the_locked_heap",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "tests/age_interop.rs",
+          "symbol": "truncated_header_or_nonce_is_a_decryption_failure",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P1",
+      "issues": [
+        478
+      ],
+      "v2_ids": [],
+      "evidence_refs": [],
+      "gap": {
+        "de": "Mutationsbereich `main-files` enthält `age_io.rs`/`age_key.rs`, Ergebnis erst nach dem nächsten Wochenlauf (#425); kein unabhängiges Review.",
+        "en": "Mutation area `main-files` includes `age_io.rs`/`age_key.rs`; result only after the next weekly run (#425); no independent review."
+      },
+      "next_evidence": {
+        "de": "Wochenlauf `main-files` auswerten; überlebende Mutanten sind Funde.",
+        "en": "Review the weekly `main-files` run; surviving mutants are findings."
+      },
+      "retired": false,
+      "replacement": null,
+      "can_fail_evidence": [
+        {
+          "type": "negative-control",
+          "ref": "src/files/age_io_tests.rs::age_decrypt_io_failures_leave_no_plaintext_file",
+          "run": "#478: before the fix a full disk returned Err(Decrypt) (exit 3) on decrypt and Err(Crypto) on encrypt; Io(StorageFull) after"
+        },
+        {
+          "type": "negative-control",
+          "ref": "tests/age_memory_residue.rs::product_age_file_path_leaves_no_plaintext_in_unlocked_memory",
+          "run": "#478: scanner positive controls for plaintext, chunk boundary and seed bytes must hit before the child runs"
+        }
+      ],
+      "claim_sources": [
+        {
+          "type": "doc",
+          "ref": "docs/en/user/AGE.md#no-plaintext-identities"
+        },
+        {
+          "type": "doc",
+          "ref": "docs/en/user/AGE.md#authenticated-output-only"
+        },
+        {
+          "type": "doc",
+          "ref": "docs/en/user/AGE.md#locked-memory"
+        },
+        {
+          "type": "issue",
+          "ref": "#478"
         }
       ]
     }
