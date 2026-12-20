@@ -221,3 +221,31 @@ fn list_reads_only_named_access_files() {
     assert_eq!(allowed.read, [factor, source, key]);
     assert_eq!(allowed.write_dirs, [] as [PathBuf; 0]);
 }
+
+#[test]
+fn pgp_commands_read_only_their_named_files() {
+    let (dir, source, key, factor) = setup();
+    let cert = dir.path().join("a.txt");
+    let (s, k, f, c) = (text(&source), text(&key), text(&factor), text(&cert));
+    let target = dir.path().join("out");
+    let out = text(&target);
+    let enc = access(&["pqkeep", "pgp", "encrypt", s, "-r", c, "-r", k, "-o", out]).unwrap();
+    assert_eq!(enc.read, [source.clone(), cert.clone(), key.clone()]);
+    assert_eq!(enc.write_dirs, [dir.path().to_path_buf()]);
+    let dec = access(&[
+        "pqkeep",
+        "pgp",
+        "decrypt",
+        s,
+        "-k",
+        k,
+        "-o",
+        out,
+        "--factor-file",
+        f,
+    ])
+    .unwrap();
+    assert_eq!(dec.read, [factor, source.clone(), key.clone()]);
+    let ver = access(&["pqkeep", "pgp", "verify", s, "-s", k, "-c", c]).unwrap();
+    assert_eq!(ver.read, [source, key, cert]);
+}
