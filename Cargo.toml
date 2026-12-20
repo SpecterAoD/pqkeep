@@ -60,6 +60,8 @@ age = { version = "0.13.0", path = "vendor/age-0.13.0", default-features = false
 # DE: OpenPGP mit RFC 9980 (#479); nur nach der eigenen Vorprüfung (files::pgp_filter) benutzt.
 # EN: OpenPGP with RFC 9980 (#479); only used behind our pre-filter (files::pgp_filter).
 pgp = { version = "=0.23.0", default-features = false, features = ["pqc"] }
+# DE/EN: Systemzufall (SysRng) für rPGP-Signaturen; schon über rPGP im Lockfile / already locked via rPGP.
+rand = { version = "0.10.3", default-features = false, features = ["sys_rng"] }
 # DE: `hardened` = Geheimstack + gesperrter Heap-Bereich für AEAD (#386).
 # EN: `hardened` = secret stack + locked heap region for AEAD (#386).
 pqkeep-platform = { version = "0.1.0", path = "platform/pqkeep-platform", features = ["hardened"] }

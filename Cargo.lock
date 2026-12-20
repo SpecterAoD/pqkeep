@@ -1796,6 +1796,7 @@ dependencies = [
  "pgp",
  "pqkeep-platform",
  "proptest",
+ "rand",
  "region",
  "rustix",
  "seccompiler",

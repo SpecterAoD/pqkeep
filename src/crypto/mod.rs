@@ -12,6 +12,9 @@ mod hkdf_locked;
 pub mod kdf;
 pub mod kem;
 pub(crate) mod locked_hash;
+pub mod pgp_key;
+#[cfg(test)]
+mod pgp_key_tests;
 pub mod protect;
 pub mod protect_v2;
 pub mod rng;
