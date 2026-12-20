@@ -66,13 +66,32 @@ fn params(secret: &[u8]) -> Result<[(PlainSecretParams, PublicParams); 2]> {
 /// # Errors
 /// DE/EN: Falsche Länge oder ungültiges Material / wrong length or invalid material.
 pub fn public_from_secret(secret: &[u8]) -> Result<Vec<u8>> {
+    if secret.len() != SECRET_LEN {
+        return Err(invalid("length"));
+    }
+    // DE: Ableitung nur auf gesperrtem Stack/Heap (Kopien der Seeds entstehen dort).
+    // EN: Derivation only on the locked stack/heap (seed copies are made there).
+    let (ok, public) = super::age_key::locked(|| {
+        let mut out = [0u8; PUBLIC_LEN];
+        let ok = derive_public(secret, &mut out).is_ok();
+        (ok, out)
+    })?;
+    if ok {
+        Ok(public.to_vec())
+    } else {
+        Err(invalid("material"))
+    }
+}
+
+fn derive_public(secret: &[u8], out: &mut [u8; PUBLIC_LEN]) -> Result<()> {
     let [(_, sign), (_, encrypt)] = params(secret)?;
-    let mut out = sign.to_bytes().map_err(invalid)?;
-    out.extend(encrypt.to_bytes().map_err(invalid)?);
-    if out.len() != PUBLIC_LEN {
+    let mut bytes = sign.to_bytes().map_err(invalid)?;
+    bytes.extend(encrypt.to_bytes().map_err(invalid)?);
+    if bytes.len() != PUBLIC_LEN {
         return Err(invalid("public length"));
     }
-    Ok(out)
+    out.copy_from_slice(&bytes);
+    Ok(())
 }
 
 /// DE: v6-Fingerabdruck (Hex) aus öffentlichem Teil und Erstellzeit – ohne Entsperren.
