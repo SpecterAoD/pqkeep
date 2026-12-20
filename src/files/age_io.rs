@@ -138,11 +138,20 @@ fn decrypt_inner(decryptor: Decryptor<File>, target: &mut OutputFile, seed: &[u8
         Ok(reader) => reader,
         Err(error) => return age_error(error),
     };
-    // DE: InvalidData kommt nur aus dem age-Strom (Authentifizierung), Schreibfehler sind E/A.
-    // EN: InvalidData only comes from the age stream (authentication); write failures are I/O.
+    // DE: InvalidData (Authentifizierung) und UnexpectedEof (fehlender Chunk) kommen nur aus dem
+    //     age-Strom und bedeuten eine beschädigte Datei; Schreibfehler sind E/A (z. B. WriteZero).
+    // EN: InvalidData (authentication) and UnexpectedEof (missing chunk) only come from the age
+    //     stream and mean a damaged file; write failures are I/O (e.g. WriteZero).
     match copy_bounded(reader, &mut *target).and_then(|()| target.sync_all()) {
         Ok(()) => OK,
-        Err(error) if error.kind() == ErrorKind::InvalidData => CRYPTO,
+        Err(error)
+            if matches!(
+                error.kind(),
+                ErrorKind::InvalidData | ErrorKind::UnexpectedEof
+            ) =>
+        {
+            CRYPTO
+        }
         Err(error) => io(&error),
     }
 }

@@ -207,12 +207,22 @@ fn truncated_header_or_nonce_is_a_decryption_failure() {
     let (key, recipient) = imported(dir.path(), "own");
     let plain = dir.path().join("plain");
     let encrypted = dir.path().join("encrypted");
-    fs::write(&plain, b"data").unwrap();
+    // DE/EN: Zwei volle Chunks plus Rest / two full chunks plus a tail.
+    fs::write(&plain, vec![0x33; 2 * 65_536 + 10]).unwrap();
     pqkeep::files::age_encrypt_file(&plain, &encrypted, &[&recipient]).unwrap();
     let data = fs::read(&encrypted).unwrap();
     let mac_line = data.windows(4).position(|w| w == b"\n---").unwrap() + 1;
     let header_end = mac_line + data[mac_line..].iter().position(|b| *b == b'\n').unwrap() + 1;
-    for cut in [20, mac_line + 2, header_end + 8] {
+    let payload = header_end + 16;
+    // DE/EN: Kopf, MAC-Zeile, Nonce, ganze Nutzlast weg, Grenze nach erstem Chunk.
+    // EN: header, MAC line, nonce, whole payload missing, boundary after the first chunk.
+    for cut in [
+        20,
+        mac_line + 2,
+        header_end + 8,
+        payload,
+        payload + 65_536 + 16,
+    ] {
         let truncated = dir.path().join(format!("cut-{cut}"));
         let target = dir.path().join(format!("out-{cut}"));
         fs::write(&truncated, &data[..cut]).unwrap();
