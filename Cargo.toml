@@ -57,6 +57,9 @@ path = "src/main.rs"
 
 [dependencies]
 age = { version = "0.13.0", path = "vendor/age-0.13.0", default-features = false }
+# DE: OpenPGP mit RFC 9980 (#479); nur nach der eigenen Vorprüfung (files::pgp_filter) benutzt.
+# EN: OpenPGP with RFC 9980 (#479); only used behind our pre-filter (files::pgp_filter).
+pgp = { version = "=0.23.0", default-features = false, features = ["pqc"] }
 # DE: `hardened` = Geheimstack + gesperrter Heap-Bereich für AEAD (#386).
 # EN: `hardened` = secret stack + locked heap region for AEAD (#386).
 pqkeep-platform = { version = "0.1.0", path = "platform/pqkeep-platform", features = ["hardened"] }
@@ -97,6 +100,14 @@ hkdf = { path = "vendor/hkdf-0.13.0" }
 hmac = { path = "vendor/hmac-0.13.0" }
 age-core = { path = "vendor/age-core-0.13.0" }
 ml-kem = { path = "vendor/ml-kem-0.3.4" }
+ml-dsa = { path = "vendor/ml-dsa-0.1.2" }
+# DE/EN: rPGP nutzt dieselben gepatchten Provider (gesperrte Arbeitsbereiche) / same patched providers (#479).
+aes = { path = "vendor/aes-0.9.2" }
+aes-gcm = { path = "vendor/aes-gcm-0.11.1" }
+argon2 = { path = "vendor/argon2-0.6.0" }
+blake2 = { path = "vendor/blake2-0.11.0" }
+ghash = { path = "vendor/ghash-0.6.0" }
+polyval = { path = "vendor/polyval-0.7.3" }
 keccak = { path = "vendor/keccak-0.2.2" }
 module-lattice = { path = "vendor/module-lattice-0.2.4" }
 sha3 = { path = "vendor/sha3-0.12.0" }
