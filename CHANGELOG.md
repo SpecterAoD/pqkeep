@@ -8,6 +8,10 @@ German release notes: see `docs/releases/`.
 
 ### Changed
 - **MSRV 1.89** (was 1.88), needed by rPGP 0.23 for OpenPGP RFC 9980 (#479). DE: **MSRV 1.89** (vorher 1.88), nötig für rPGP 0.23 (OpenPGP RFC 9980, #479).
+- **Locked heap region reuses freed blocks** (#479): blocks up to 1 MiB are wiped on release and reused by
+  size class, only by the thread owning the region, so streaming providers (e.g. OpenPGP decryption) no
+  longer exhaust the region for large inputs. DE: **Gesperrter Heap-Bereich verwendet freigegebene Blöcke
+  wieder** (#479): genullt, nach Größenklassen, nur vom eigenen Thread; große Streams erschöpfen ihn nicht mehr.
 
 ### Added
 - **age interoperability** (#478): `pqkeep age keygen|import|recipient|encrypt|decrypt` for the hybrid

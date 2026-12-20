@@ -1,7 +1,7 @@
 //! DE: Der globale Allokator `SecretAlloc` und der Zustand des aktiven Bereichs je Thread.
 //! EN: The global allocator `SecretAlloc` and the per-thread state of the active region.
 
-use super::{imp, registry};
+use super::{imp, registry, reuse};
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
 use std::ptr;
@@ -14,6 +14,8 @@ pub(super) struct Active {
     pub(super) allocations: Cell<usize>,
     /// DE: Zuweisungen gehen ans System (siehe `outside`). EN: Allocations go to the system (see `outside`).
     pub(super) bypass: Cell<bool>,
+    /// DE/EN: Freilisten je Größenklasse / free lists per size class (`reuse`).
+    pub(super) free: [Cell<usize>; reuse::CLASSES],
 }
 
 std::thread_local! {
@@ -34,6 +36,23 @@ pub(super) fn set_active(region: *const Active) {
 /// `#[global_allocator] static A: SecretAlloc = SecretAlloc;` in a program or test.
 pub struct SecretAlloc;
 
+/// DE: Freigegebenen Klassenblock des eigenen Bereichs wiederverwendbar machen; sonst nur zählen.
+/// EN: Make a freed class block of the own region reusable; otherwise only count.
+fn reclaim(slot: usize, address: *mut u8, layout: Layout) {
+    let current = active();
+    if current.is_null() {
+        return;
+    }
+    // SAFETY: `ACTIVE` zeigt nur während `run` auf ein lebendes `Active` dieses Threads.
+    let region = unsafe { &*current };
+    if region.slot != slot || region.bypass.get() {
+        return;
+    }
+    if let Some((index, size)) = reuse::class(layout) {
+        reuse::give(region, index, size, address);
+    }
+}
+
 fn in_region(address: *mut u8) -> Option<usize> {
     if registry::any() {
         registry::lookup(address as usize)
@@ -42,8 +61,9 @@ fn in_region(address: *mut u8) -> Option<usize> {
     }
 }
 
-// SAFETY: Zuweisungen im Bereich sind ausgerichtet, überlappen nicht und bleiben bis zum Ende des Aufrufs gültig
-// (Freigabe im Bereich ist ein Zähler, Speicher wird erst nach `live == 0` überschrieben); alles andere geht an `System`.
+// SAFETY: Zuweisungen im Bereich sind ausgerichtet und überlappen nicht: ein Block wird erst nach seiner Freigabe durch den
+// Thread des eigenen Bereichs genullt und erneut vergeben (`reuse`), der Rest erst nach `live == 0` überschrieben;
+// alles andere geht an `System`.
 unsafe impl GlobalAlloc for SecretAlloc {
     unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
         let current = active();
@@ -57,15 +77,28 @@ unsafe impl GlobalAlloc for SecretAlloc {
             // SAFETY: Vorbedingungen von `GlobalAlloc::alloc` gelten unverändert.
             return unsafe { System.alloc(layout) };
         }
+        // DE: Klassenblöcke: zuerst Freiliste, sonst volle Klassengröße mit Ausrichtung 16 vom Stapel.
+        // EN: Class blocks: free list first, else the full class size with alignment 16 from the stack.
+        let (size, align) = match reuse::class(layout) {
+            Some((index, size)) => {
+                if let Some(block) = reuse::take(region, index) {
+                    region.allocations.set(region.allocations.get() + 1);
+                    registry::count_alloc(region.slot);
+                    return block;
+                }
+                (size, reuse::ALIGN)
+            }
+            None => (layout.size(), layout.align()),
+        };
         let start = region
             .used
             .get()
-            .checked_add(layout.align() - 1)
-            .map(|v| v & !(layout.align() - 1));
-        let end = start.and_then(|s| s.checked_add(layout.size()));
+            .checked_add(align - 1)
+            .map(|v| v & !(align - 1));
+        let end = start.and_then(|s| s.checked_add(size));
         match (start, end) {
             // DE: Der Bereich ist seitenausgerichtet; größere Ausrichtung wird abgelehnt. EN: Region is page aligned.
-            (Some(start), Some(end)) if end <= region.len && layout.align() <= imp::MIN_PAGE => {
+            (Some(start), Some(end)) if end <= region.len && align <= imp::MIN_PAGE => {
                 region.used.set(end);
                 region.allocations.set(region.allocations.get() + 1);
                 registry::count_alloc(region.slot);
@@ -78,6 +111,7 @@ unsafe impl GlobalAlloc for SecretAlloc {
     unsafe fn dealloc(&self, address: *mut u8, layout: Layout) {
         if let Some(slot) = in_region(address) {
             registry::count_free(slot);
+            reclaim(slot, address, layout);
             return;
         }
         // SAFETY: Zeiger und Layout stammen nach der Vorbedingung von `alloc`, und nicht aus dem Bereich.
