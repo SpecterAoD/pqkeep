@@ -29,6 +29,10 @@ fn check_key_works(unlocked: &envelope::UnlockedKey) {
             let opened = aead::open(secret, &sealed.nonce, &sealed.ciphertext, b"").unwrap();
             assert_eq!(opened.expose(), b"msg");
         }
+        KeyAlgorithm::PgpHybrid => {
+            let public = pqkeep::crypto::pgp_key::public_from_secret(secret).unwrap();
+            assert_eq!(public, unlocked.public_key);
+        }
         KeyAlgorithm::AgeHybrid => {
             let public = pqkeep::crypto::age_key::public_from_seed(secret).unwrap();
             assert_eq!(public, unlocked.public_key);

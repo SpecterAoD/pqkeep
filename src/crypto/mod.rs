@@ -71,6 +71,9 @@ pub enum KeyAlgorithm {
     /// DE: Hybride age-Identität `mlkem768x25519` (X-Wing-Seed), nur für `pqkeep age` (#478).
     /// EN: Hybrid age identity `mlkem768x25519` (X-Wing seed), only for `pqkeep age` (#478).
     AgeHybrid,
+    /// DE: `OpenPGP`-Schlüssel nach RFC 9980 (ML-DSA-65+Ed25519, ML-KEM-768+X25519), nur für `pqkeep pgp` (#479).
+    /// EN: RFC 9980 `OpenPGP` key (ML-DSA-65+Ed25519, ML-KEM-768+X25519), only for `pqkeep pgp` (#479).
+    PgpHybrid,
 }
 
 /// DE: Alle Algorithmen in fester Reihenfolge (für Tests und Hilfe).
@@ -99,6 +102,7 @@ impl KeyAlgorithm {
             Self::Dsa(DsaAlgorithm::MlDsa87) => "ML-DSA-87",
             Self::Aes256 => "AES-256",
             Self::AgeHybrid => "AGE-MLKEM768X25519",
+            Self::PgpHybrid => "PGP-MLDSA65ED25519-MLKEM768X25519",
         }
     }
 
@@ -111,7 +115,7 @@ impl KeyAlgorithm {
         // DE/EN: age-Identitäten sind kein allgemeiner Algorithmus / age identities are not general.
         ALL_ALGORITHMS
             .into_iter()
-            .chain([Self::AgeHybrid])
+            .chain([Self::AgeHybrid, Self::PgpHybrid])
             .find(|a| a.id() == id)
             .ok_or(Error::Unsupported)
     }
@@ -129,6 +133,7 @@ impl KeyAlgorithm {
             Self::Dsa(DsaAlgorithm::MlDsa87) => 2592,
             Self::Aes256 => 0,
             Self::AgeHybrid => age_key::PUBLIC_LEN,
+            Self::PgpHybrid => pgp_key::PUBLIC_LEN,
         }
     }
 
@@ -141,6 +146,7 @@ impl KeyAlgorithm {
             Self::Dsa(_) => dsa::SEED_LEN,
             Self::Aes256 => aead::KEY_LEN,
             Self::AgeHybrid => age_key::SEED_LEN,
+            Self::PgpHybrid => pgp_key::SECRET_LEN,
         }
     }
 }

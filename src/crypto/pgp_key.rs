@@ -7,11 +7,17 @@
 //!     material, creation time and user ID.
 
 use pgp::composed::{KeyDetails, SignedSecretKey, SignedSecretSubKey};
+use pgp::crypto::aead::AeadAlgorithm;
+use pgp::crypto::hash::HashAlgorithm;
 use pgp::crypto::public_key::PublicKeyAlgorithm;
+use pgp::crypto::sym::SymmetricKeyAlgorithm;
 use pgp::crypto::{ml_dsa65_ed25519, ml_kem768_x25519};
 use pgp::packet::{self, Features, KeyFlags, PubKeyInner, UserId};
 use pgp::ser::Serialize;
-use pgp::types::{KeyVersion, Password, PlainSecretParams, PublicParams, SecretParams, Timestamp};
+use pgp::types::{
+    CompressionAlgorithm, KeyVersion, PacketHeaderVersion, Password, PlainSecretParams,
+    PublicParams, SecretParams, Timestamp,
+};
 use rand::{CryptoRng, rngs::SysRng};
 
 use super::{SecretBytes, rng};
@@ -26,7 +32,10 @@ fn invalid(_: impl std::fmt::Debug) -> Error {
     Error::InvalidInput { field: "pgp_key" }
 }
 
-fn split(secret: &[u8]) -> Result<([u8; 32], [u8; 32], [u8; 32], [u8; 64])> {
+/// DE/EN: Ed25519, ML-DSA-65-Seed, X25519, ML-KEM-768-Seed.
+type Parts = ([u8; 32], [u8; 32], [u8; 32], [u8; 64]);
+
+fn split(secret: &[u8]) -> Result<Parts> {
     if secret.len() != SECRET_LEN {
         return Err(invalid("length"));
     }
@@ -123,17 +132,27 @@ fn signed(
     flags.set_sign(true);
     let mut features = Features::default();
     features.set_seipd_v2(true);
-    let id = UserId::from_str(Default::default(), user_id).map_err(invalid)?;
+    let id = UserId::from_str(PacketHeaderVersion::default(), user_id).map_err(invalid)?;
+    // DE/EN: Vorlieben = Zulassungsliste der Vorprüfung / preferences = pre-filter allow-list.
     let details = KeyDetails::new(
         Some(id),
         vec![],
         vec![],
         flags,
         features,
-        Default::default(),
-        Default::default(),
-        Default::default(),
-        Default::default(),
+        [SymmetricKeyAlgorithm::AES256].into_iter().collect(),
+        [
+            HashAlgorithm::Sha3_512,
+            HashAlgorithm::Sha3_256,
+            HashAlgorithm::Sha512,
+            HashAlgorithm::Sha256,
+        ]
+        .into_iter()
+        .collect(),
+        [CompressionAlgorithm::Uncompressed].into_iter().collect(),
+        [(SymmetricKeyAlgorithm::AES256, AeadAlgorithm::Ocb)]
+            .into_iter()
+            .collect(),
     )
     .sign(rng, &primary, primary.public_key(), &pw)
     .map_err(invalid)?;
