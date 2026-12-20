@@ -2,7 +2,7 @@
 name = "pqkeep-platform"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.88"
+rust-version = "1.89"
 license = "Apache-2.0"
 # DE: Veröffentlichung erst nach #98/#99 (#71). EN: Publication only after #98/#99 (#71).
 publish = false
