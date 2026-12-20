@@ -6,6 +6,9 @@ German release notes: see `docs/releases/`.
 
 ## [Unreleased]
 
+### Changed
+- **MSRV 1.89** (was 1.88), needed by rPGP 0.23 for OpenPGP RFC 9980 (#479). DE: **MSRV 1.89** (vorher 1.88), nötig für rPGP 0.23 (OpenPGP RFC 9980, #479).
+
 ### Added
 - **age interoperability** (#478): `pqkeep age keygen|import|recipient|encrypt|decrypt` for the hybrid
   age recipient `mlkem768x25519` (ML-KEM-768 + X25519). Identities live only in the PQKeep key container

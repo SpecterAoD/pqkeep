@@ -9,7 +9,7 @@ in [`CONTRIBUTING.md`](../../../CONTRIBUTING.de.md), der Wegweiser durch den Cod
 ### Einrichtung
 
 - Rust stable (das Repository legt in `rust-toolchain.toml` `stable` mit `rustfmt` und `clippy`
-  fest); Mindestversion 1.88.
+  fest); Mindestversion 1.89.
 - Python 3 (nur Standardbibliothek) für die Skripttests.
 - Einzige unterstützte Plattform ist Linux (x86_64, aarch64); Windows ist bis nach 1.0 eingefroren
   ([ADR Linux-Server first](ADR_LINUX_SERVER_FIRST.md)).

@@ -108,7 +108,7 @@ sammeln, später entschlüsseln“).
 Linux braucht Kernel ≥ 6.12 (volle Landlock-Sandbox; ältere Kernel verarbeiten keine Geheimnisse) und glibc ≥ 2.35,
 z. B. Debian 13+, oder Ubuntu 24.04 / Linux Mint 22 mit HWE-Kernel (`linux-generic-hwe-24.04`); Releases
 enthalten Linux-Archive für x86_64 und ARM64 sowie Debian-Pakete (amd64, arm64). Windows und die
-Desktop-Oberflächen sind bis nach 1.0 eingefroren ([ADR Linux-Server first](docs/de/development/ADR_LINUX_SERVER_FIRST.md)). Bau aus dem Quelltext (Rust ≥ 1.88): `cargo build --release --locked` (Programm:
+Desktop-Oberflächen sind bis nach 1.0 eingefroren ([ADR Linux-Server first](docs/de/development/ADR_LINUX_SERVER_FIRST.md)). Bau aus dem Quelltext (Rust ≥ 1.89): `cargo build --release --locked` (Programm:
 `target/release/pqkeep`).
 
 ```

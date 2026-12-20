@@ -13,7 +13,7 @@ beschriebene Fehlermeldungen. Mit einem Beitrag erklärst du, dass er unter der
    [help wanted](https://github.com/SpecterAoD/pqkeep/labels/help%20wanted) oder die
    [Meilensteine](https://github.com/SpecterAoD/pqkeep/milestones) für den Überblick. Vor dem
    Start kurz im Issue kommentieren, damit nichts doppelt gemacht wird.
-2. Bauen und testen (Rust ≥ 1.88; Einzelheiten, gezielte Tests, Sandbox-Fallen und alle CI-Prüfungen:
+2. Bauen und testen (Rust ≥ 1.89; Einzelheiten, gezielte Tests, Sandbox-Fallen und alle CI-Prüfungen:
    [`docs/de/development/DEVELOPMENT.md`](docs/de/development/DEVELOPMENT.md); Fragen: [Discussions](https://github.com/SpecterAoD/pqkeep/discussions)):
    ```
    cargo build --locked

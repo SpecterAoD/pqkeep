@@ -103,7 +103,7 @@ Linux needs kernel ≥ 6.12 (full Landlock sandbox; older kernels refuse to proc
 e.g. Debian 13+, or Ubuntu 24.04 / Linux Mint 22 with the HWE kernel (`linux-generic-hwe-24.04`); releases provide
 Linux x86_64 and ARM64 archives and Debian packages (amd64, arm64). Windows and the desktop front ends
 are frozen until after 1.0 ([ADR Linux server first](docs/en/development/ADR_LINUX_SERVER_FIRST.md)). Build from
-source (Rust ≥ 1.88): `cargo build --release --locked` (binary: `target/release/pqkeep`).
+source (Rust ≥ 1.89): `cargo build --release --locked` (binary: `target/release/pqkeep`).
 
 ```
 pqkeep passphrase                        # generate a secure passphrase

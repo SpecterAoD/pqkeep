@@ -33,7 +33,7 @@ crates.io and the RustSec database).
 - **`libcrux` not chosen:** formally verified, but version 0.0.x and four RustSec advisories on ML-DSA
   in 2026 (among them a faulty check during verification), all fixed since. A later switch stays
   possible because cryptographic logic lives only in `src/crypto/`.
-- **MSRV 1.88:** [`pqkeep-ml-kem`](https://crates.io/crates/pqkeep-ml-kem) 0.3.4 and [`pqkeep-ml-dsa`](https://crates.io/crates/pqkeep-ml-dsa) 0.1.2 need 1.87; 1.88 because of `proptest` (tests should run on the MSRV).
+- **MSRV 1.89:** [`pqkeep-ml-kem`](https://crates.io/crates/pqkeep-ml-kem) 0.3.4 and [`pqkeep-ml-dsa`](https://crates.io/crates/pqkeep-ml-dsa) 0.1.2 need 1.87; 1.88 because of `proptest` (tests should run on the MSRV); 1.89 since #479 because rPGP 0.23 (OpenPGP RFC 9980) requires it.
 
 ## Storing private keys
 

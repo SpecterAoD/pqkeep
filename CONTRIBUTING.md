@@ -13,7 +13,7 @@ bug reports alike. By contributing you agree that your work is licensed under th
    [help wanted](https://github.com/SpecterAoD/pqkeep/labels/help%20wanted) or the
    [milestones](https://github.com/SpecterAoD/pqkeep/milestones) for the bigger picture. Leave a
    short comment before you start so that work is not done twice.
-2. Build and test (Rust ≥ 1.88; details, selective tests, sandbox pitfalls and all CI checks:
+2. Build and test (Rust ≥ 1.89; details, selective tests, sandbox pitfalls and all CI checks:
    [`docs/en/development/DEVELOPMENT.md`](docs/en/development/DEVELOPMENT.md); questions: [Discussions](https://github.com/SpecterAoD/pqkeep/discussions)):
    ```
    cargo build --locked

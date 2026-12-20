@@ -22,7 +22,7 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
-  MSRV: "1.88"
+  MSRV: "1.89"
   # DE/EN: Begrenzte gleichzeitige KDF-Arbeitspuffer / bound concurrent locked KDF workspaces.
   RUST_TEST_THREADS: "2"
 
