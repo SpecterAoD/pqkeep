@@ -33,6 +33,8 @@ static ALLOC: secret_heap::SecretAlloc = secret_heap::SecretAlloc;
 const CHILD: &str = "PQKEEP_SECRET_HEAP_CHILD";
 /// DE: 0 = Start, 1 = Muster liegt im Bereich, 2 = Messung fertig. EN: 0 = start, 1 = pattern in region, 2 = measured.
 static PHASE: AtomicU8 = AtomicU8::new(0);
+/// DE/EN: Adresse der Kopie im Bereich / address of the copy in the region.
+static COPY: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 
 /// DE: Mit Zeitgrenze, damit ein gescheiterter Worker (etwa zu kleines Sperrlimit) den Test nicht hängen lässt.
 /// EN: With a time limit so that a failed worker (e.g. too small a lock limit) cannot hang the test.
@@ -67,6 +69,10 @@ fn copies_stay_in_the_locked_region_and_are_gone_afterwards() {
         seen.open >= 1,
         "the scanner does not see a normal heap copy"
     );
+    assert!(
+        !common::residue::sealed_contains(control.as_ptr().addr()),
+        "control: a normal heap address is not sealed"
+    );
     // DE: Vor dem Freigeben überschreiben, sonst bliebe die Kontrolle als Rest im Heap. EN: Overwrite before freeing.
     control.fill(0);
     drop(black_box(control));
@@ -76,6 +82,7 @@ fn copies_stay_in_the_locked_region_and_are_gone_afterwards() {
             secret_heap::scope(256, || {
                 let data: Vec<u8> = (0..16).map(pattern_byte).collect();
                 black_box(&data);
+                COPY.store(data.as_ptr().addr(), Ordering::Release);
                 PHASE.store(1, Ordering::Release);
                 wait_for(2);
                 black_box(&data);
@@ -87,13 +94,18 @@ fn copies_stay_in_the_locked_region_and_are_gone_afterwards() {
     });
     wait_for_start();
     let during = scan(&[&needle]).remove(0);
+    // DE/EN: Solange die Kopie lebt / while the copy is alive.
+    let inside = common::residue::sealed_contains(COPY.load(Ordering::Acquire));
     PHASE.store(2, Ordering::Release);
     assert_eq!(worker.join().unwrap(), 16);
     let after = scan(&[&needle]).remove(0);
+    // DE: Die Kopie liegt in einem versiegelten memfd_secret-Bereich (#480); der Sucher weist dessen Unlesbarkeit nach.
+    // EN: The copy lies in a sealed memfd_secret region (#480); the scanner proves that region unreadable.
     assert!(
-        during.locked >= 1,
-        "no live copy seen in the locked region: {during:?}"
+        inside,
+        "live copy not inside a sealed secret region: {during:?}"
     );
+    assert!(during.sealed >= 1, "no sealed region seen: {during:?}");
     assert_eq!(
         during.open, 0,
         "copy outside locked pages: {:?}",

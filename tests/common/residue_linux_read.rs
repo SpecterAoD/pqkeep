@@ -35,6 +35,15 @@ fn scan_once(needles: &[&[u8]]) -> (io::Result<Vec<Hits>>, bool) {
     let regions =
         guard::without_guard_pages(regions, page, |at, buf| pagemap.read_exact_at(buf, at))
             .expect("classify own guard pages");
+    // DE: `memfd_secret`-Bereiche: Lesen muss mit EIO scheitern (Beleg des Schutzes), dann nicht durchsuchen.
+    // EN: `memfd_secret` regions: reading must fail with EIO (proof of the protection), then skip them.
+    let (sealed, regions): (Vec<_>, Vec<_>) = regions
+        .into_iter()
+        .partition(|r| r.name == super::SECRETMEM);
+    // DE/EN: Rohes `read_at`, damit die Fehlernummer erhalten bleibt / raw `read_at` keeps the errno.
+    if let Err(error) = verify_sealed(&sealed, |at, buf| mem.read_at(buf, at).map(drop)) {
+        return (Err(error), false);
+    }
     let mut vanished = false;
     let result = scan_regions(&regions, needles, |at, buf| {
         let result = read_mem_exact(&mem, at, buf);
@@ -54,7 +63,33 @@ fn scan_once(needles: &[&[u8]]) -> (io::Result<Vec<Hits>>, bool) {
         )
     });
     std::hint::black_box(&snapshot);
+    let result = result.map(|mut all| {
+        for hits in &mut all {
+            hits.sealed = sealed.len();
+        }
+        all
+    });
     (result, vanished)
+}
+
+/// DE: Jeder `memfd_secret`-Bereich muss beim Lesen mit EIO scheitern; gelingt das Lesen oder kommt ein anderer
+/// Fehler, ist die Messung ungültig. EN: Every `memfd_secret` region must fail to read with EIO; a successful read
+/// or another error invalidates the measurement.
+pub(super) fn verify_sealed(
+    sealed: &[super::Region],
+    mut read: impl FnMut(u64, &mut [u8]) -> io::Result<()>,
+) -> io::Result<()> {
+    for region in sealed {
+        let mut byte = [0u8; 1];
+        match read(region.start, &mut byte) {
+            Err(error) if error.raw_os_error() == Some(libc::EIO) => {}
+            other => {
+                let message = format!("secretmem [{:#x}..) not sealed: {other:?}", region.start);
+                return Err(io::Error::other(message));
+            }
+        }
+    }
+    Ok(())
 }
 
 pub(super) fn address_unmapped(at: u64) -> io::Result<bool> {
