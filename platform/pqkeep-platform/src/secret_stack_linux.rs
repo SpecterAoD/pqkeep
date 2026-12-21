@@ -1,5 +1,5 @@
-//! DE: Linux: `mmap`-Stack mit Guard-Page, `mlock`, `MADV_DONTDUMP`, Wechsel per `psm::on_stack`, Pool je Thread.
-//! EN: Linux: `mmap` stack with guard page, `mlock`, `MADV_DONTDUMP`, switch via `psm::on_stack`, per-thread pool.
+//! DE: Linux: Stack aus `memfd_secret` (#480) hinter einer Guard-Page, Wechsel per `psm::on_stack`, Pool je Thread.
+//! EN: Linux: stack from `memfd_secret` (#480) behind a guard page, switch via `psm::on_stack`, per-thread pool.
 
 use super::{Probe, SecretStackError, size_bytes, wipe};
 use std::cell::RefCell;
@@ -18,24 +18,6 @@ fn page_size() -> Result<usize, SecretStackError> {
 
 const CANARY: u8 = 0xA5;
 
-#[cfg(test)]
-std::thread_local! {
-    static DENY_ADVICE: std::cell::Cell<Option<i32>> = const { std::cell::Cell::new(None) };
-    static ADVICE_ADDRESS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
-}
-
-fn advise(base: *mut u8, len: usize, advice: i32) -> i32 {
-    #[cfg(test)]
-    if DENY_ADVICE.with(|deny| deny.get() == Some(advice)) {
-        ADVICE_ADDRESS.with(|address| address.set(base.addr()));
-        // SAFETY: Test-only deterministic syscall denial on this thread.
-        unsafe { *libc::__errno_location() = libc::EINVAL };
-        return -1;
-    }
-    // SAFETY: The caller owns a page-aligned mapping of `len` bytes.
-    unsafe { libc::madvise(base.cast(), len, advice) }
-}
-
 struct Stack {
     map: *mut u8,
     usable: usize,
@@ -46,13 +28,13 @@ struct Stack {
 impl Stack {
     fn new(usable: usize, page: usize) -> Result<Self, SecretStackError> {
         let total = usable + page;
-        // SAFETY: Anonyme, private Abbildung ohne feste Adresse; das Ergebnis wird auf MAP_FAILED geprüft.
+        // SAFETY: Reservierung ohne Zugriffsrechte und ohne feste Adresse; das Ergebnis wird auf MAP_FAILED geprüft.
         let map = unsafe {
             libc::mmap(
                 core::ptr::null_mut(),
                 total,
-                libc::PROT_READ | libc::PROT_WRITE,
-                libc::MAP_PRIVATE | libc::MAP_ANONYMOUS,
+                libc::PROT_NONE,
+                libc::MAP_PRIVATE | libc::MAP_ANONYMOUS | libc::MAP_NORESERVE,
                 -1,
                 0,
             )
@@ -61,28 +43,13 @@ impl Stack {
             return Err(SecretStackError::Map(io::Error::last_os_error()));
         }
         let map = map.cast::<u8>();
-        // SAFETY: `map..map + total` ist die eben angelegte Abbildung; die Guard-Page ist ihre erste Seite.
-        let guard = unsafe { libc::mprotect(map.cast(), page, libc::PROT_NONE) };
-        if guard != 0 {
-            let err = io::Error::last_os_error();
-            release(map, total, page, false);
+        // DE: Erste Seite bleibt Guard-Page (PROT_NONE); dahinter der Nutzteil aus memfd_secret.
+        // EN: The first page stays the guard page (PROT_NONE); behind it the usable part from memfd_secret.
+        // SAFETY: Der Nutzteil liegt vollständig in der eben reservierten Abbildung hinter der Guard-Page.
+        let usable_base = unsafe { map.add(page) };
+        if let Err(err) = crate::secretmem_linux::map(usable, Some(usable_base)) {
+            release(map, total);
             return Err(SecretStackError::Map(err));
-        }
-        // SAFETY: Der benutzbare Teil liegt vollständig innerhalb der Abbildung hinter der Guard-Page.
-        let locked = unsafe { libc::mlock(map.add(page).cast(), usable) };
-        if locked != 0 {
-            let err = io::Error::last_os_error();
-            release(map, total, page, false);
-            return Err(SecretStackError::Lock(err));
-        }
-        // DE: Jeder Schutzhinweis muss vor dem Aufruf gelingen. EN: Both protections must succeed before execution.
-        for advice in [libc::MADV_DONTDUMP, libc::MADV_WIPEONFORK] {
-            // SAFETY: The usable interval begins one guard page into our mapping.
-            if advise(unsafe { map.add(page) }, usable, advice) != 0 {
-                let err = io::Error::last_os_error();
-                release(map, total, page, true);
-                return Err(SecretStackError::Map(err));
-            }
         }
         // SAFETY: getpid has no failure mode on Linux.
         let pid = unsafe { libc::getpid() };
@@ -128,21 +95,20 @@ impl Stack {
 
 impl Drop for Stack {
     fn drop(&mut self) {
-        self.wipe();
-        release(self.map, self.usable + self.page, self.page, true);
+        // DE: Nach `fork` fehlt der Nutzteil im Kind (MADV_DONTFORK); dort gibt es nichts zu überschreiben.
+        // EN: After `fork` the usable part is absent in the child (MADV_DONTFORK); nothing to wipe there.
+        // SAFETY: getpid has no failure mode on Linux.
+        if self.pid == unsafe { libc::getpid() } {
+            self.wipe();
+        }
+        release(self.map, self.usable + self.page);
     }
 }
 
-/// DE: Nach dem Wipe oder vor privater Nutzung freigeben; fehlgeschlagene Freigabe beendet den Prozess.
-/// EN: Release after wiping or before private use; abort if release cannot be verified.
-fn release(map: *mut u8, total: usize, page: usize, locked: bool) {
-    // SAFETY: The caller owns the entire mapping and no stack is executing on it.
-    let unlock = !locked || unsafe { libc::munlock(map.add(page).cast(), total - page) == 0 };
-    // SAFETY: The mapping belongs to the caller and is no longer in use.
-    let unmapped = unsafe { libc::munmap(map.cast(), total) == 0 };
-    if !unlock || !unmapped {
-        std::process::abort();
-    }
+/// DE: Nach dem Wipe oder vor privater Nutzung freigeben (Guard-Page und Nutzteil); Fehler beendet den Prozess.
+/// EN: Release after wiping or before private use (guard page and usable part); failure aborts the process.
+fn release(map: *mut u8, total: usize) {
+    crate::secretmem_linux::unmap(map, total);
 }
 
 std::thread_local! {
@@ -156,7 +122,7 @@ pub(super) fn run<R>(
 ) -> Result<(R, Option<Probe>), SecretStackError> {
     let page = page_size()?;
     let usable = size_bytes(size_kib, page)?;
-    // SAFETY: getpid has no failure mode on Linux. mlock state is not inherited across fork.
+    // SAFETY: getpid has no failure mode on Linux. The mapping is not inherited across fork (MADV_DONTFORK).
     let pid = unsafe { libc::getpid() };
     let pooled = POOL.with(|pool| pool.borrow_mut().take());
     let (mut stack, fresh) = match pooled {

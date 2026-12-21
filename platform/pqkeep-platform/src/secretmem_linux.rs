@@ -7,12 +7,35 @@
 
 use std::io;
 
-/// DE: Legt eine les- und schreibbare Abbildung von `len` Bytes (Vielfaches der Seitengröße) an.
-/// EN: Creates a readable and writable mapping of `len` bytes (multiple of the page size).
+#[cfg(test)]
+std::thread_local! {
+    /// DE/EN: Test: diesen `madvise`-Hinweis ablehnen / test: deny this `madvise` advice.
+    pub(crate) static DENY_ADVICE: std::cell::Cell<Option<i32>> = const { std::cell::Cell::new(None) };
+    /// DE/EN: Test: Adresse der abgelehnten Abbildung / test: address of the denied mapping.
+    pub(crate) static ADVICE_ADDRESS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+fn advise(base: *mut libc::c_void, len: usize, advice: i32) -> bool {
+    #[cfg(test)]
+    if DENY_ADVICE.with(|deny| deny.get() == Some(advice)) {
+        ADVICE_ADDRESS.with(|address| address.set(base.addr()));
+        // SAFETY: Test-only deterministic syscall denial on this thread.
+        unsafe { *libc::__errno_location() = libc::EINVAL };
+        return false;
+    }
+    // SAFETY: Der Aufrufer besitzt die seitenausgerichtete Abbildung von `len` Bytes.
+    unsafe { libc::madvise(base, len, advice) == 0 }
+}
+
+/// DE: Legt eine les- und schreibbare Abbildung von `len` Bytes (Vielfaches der Seitengröße) an; mit `at`
+///     ersetzt sie genau diesen eigenen, reservierten Bereich (`MAP_FIXED`).
+/// EN: Creates a readable and writable mapping of `len` bytes (multiple of the page size); with `at` it replaces
+///     exactly that own reserved range (`MAP_FIXED`).
 ///
 /// # Errors
-/// DE/EN: `memfd_secret` fehlt oder ein Schritt scheitert; nichts bleibt zurück / nothing is left behind.
-pub(crate) fn map(len: usize) -> io::Result<*mut u8> {
+/// DE/EN: `memfd_secret` fehlt oder ein Schritt scheitert; nichts bleibt zurück (bei `at` bleibt die Reservierung
+/// des Aufrufers) / nothing is left behind (with `at` the caller's reservation stays).
+pub(crate) fn map(len: usize, at: Option<*mut u8>) -> io::Result<*mut u8> {
     let size =
         libc::off_t::try_from(len).map_err(|_| io::Error::from(io::ErrorKind::InvalidInput))?;
     // SAFETY: Systemaufruf ohne Zeiger; das Ergebnis wird auf einen Fehler geprüft.
@@ -25,10 +48,10 @@ pub(crate) fn map(len: usize) -> io::Result<*mut u8> {
     let map = unsafe {
         if libc::ftruncate(fd, size) == 0 {
             libc::mmap(
-                core::ptr::null_mut(),
+                at.map_or(core::ptr::null_mut(), <*mut u8>::cast),
                 len,
                 libc::PROT_READ | libc::PROT_WRITE,
-                libc::MAP_SHARED,
+                libc::MAP_SHARED | if at.is_some() { libc::MAP_FIXED } else { 0 },
                 fd,
                 0,
             )
@@ -42,14 +65,12 @@ pub(crate) fn map(len: usize) -> io::Result<*mut u8> {
     if map == libc::MAP_FAILED {
         return Err(error);
     }
-    // SAFETY: Beide Hinweise betreffen die eben angelegte Abbildung; ein Fehler gilt als Scheitern.
-    let hints = unsafe {
-        libc::madvise(map, len, libc::MADV_DONTDUMP) == 0
-            && libc::madvise(map, len, libc::MADV_DONTFORK) == 0
-    };
-    if !hints {
+    // DE: Beide Hinweise müssen gelingen, sonst kein Lauf. EN: Both hints must succeed, else nothing runs.
+    if !(advise(map, len, libc::MADV_DONTDUMP) && advise(map, len, libc::MADV_DONTFORK)) {
         let error = io::Error::last_os_error();
-        unmap(map.cast(), len);
+        if at.is_none() {
+            unmap(map.cast(), len);
+        }
         return Err(error);
     }
     Ok(map.cast())

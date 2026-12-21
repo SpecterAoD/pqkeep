@@ -1,13 +1,13 @@
 //! DE: Deterministische Advice-Ablehnung und Ressourcenfreigabe. EN: Deterministic advice denial and resource release.
 #![allow(clippy::unwrap_used, clippy::panic)]
 
-use super::{ADVICE_ADDRESS, DENY_ADVICE};
 use crate::secret_stack::{SecretStackError, run, run_probed};
+use crate::secretmem_linux::{ADVICE_ADDRESS, DENY_ADVICE};
 use std::process::Command;
 
 #[test]
 fn each_rejected_advice_refuses_job_and_discards_mapping() {
-    for advice in [libc::MADV_DONTDUMP, libc::MADV_WIPEONFORK] {
+    for advice in [libc::MADV_DONTDUMP, libc::MADV_DONTFORK] {
         std::thread::spawn(move || {
             DENY_ADVICE.with(|deny| deny.set(Some(advice)));
             let mut ran = false;
@@ -73,5 +73,33 @@ fn a_forked_child_never_reuses_the_parents_unlocked_pool() {
     assert!(
         child.status.success(),
         "forked-child pool test failed: {child:?}"
+    );
+}
+
+/// DE: Der Geheimstack liegt außerhalb der Kernel-Direktabbildung (`memfd_secret`, #480): eine lokale Variable
+/// ist über `/proc/self/mem` nicht lesbar; außerhalb des Geheimstacks schon (Positivkontrolle).
+/// EN: The secret stack is outside the kernel direct map (`memfd_secret`, #480): a local is not readable through
+/// `/proc/self/mem`; outside the secret stack it is (positive control).
+#[test]
+fn the_secret_stack_cannot_be_read_through_proc_self_mem() {
+    fn read_local() -> std::io::Result<Vec<u8>> {
+        use std::io::{Read, Seek, SeekFrom};
+        let local = std::hint::black_box([0x5au8; 64]);
+        let mut file = std::fs::File::open("/proc/self/mem")?;
+        file.seek(SeekFrom::Start(local.as_ptr().addr() as u64))?;
+        let mut out = vec![0u8; 64];
+        file.read_exact(&mut out)?;
+        std::hint::black_box(&local);
+        Ok(out)
+    }
+    assert_eq!(
+        read_local().unwrap(),
+        [0x5au8; 64],
+        "positive control on the normal stack"
+    );
+    let inside = run(64, read_local).unwrap();
+    assert!(
+        inside.is_err(),
+        "secret stack readable through /proc/self/mem: {inside:?}"
     );
 }

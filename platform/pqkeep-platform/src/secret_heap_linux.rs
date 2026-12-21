@@ -44,7 +44,7 @@ pub(super) struct Arena {
 impl Arena {
     /// DE: `len` ist ein Vielfaches der Seitengröße. EN: `len` is a multiple of the page size.
     pub(super) fn new(len: usize) -> Result<Self, SecretHeapError> {
-        let base = crate::secretmem_linux::map(len).map_err(SecretHeapError::Map)?;
+        let base = crate::secretmem_linux::map(len, None).map_err(SecretHeapError::Map)?;
         Ok(Self { base, len })
     }
 
