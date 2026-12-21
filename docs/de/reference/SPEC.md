@@ -1,9 +1,11 @@
-# MASTER-PROJEKT-SPEZIFIKATION v2.27: PQKeep (Core, CLI & API)
+# MASTER-PROJEKT-SPEZIFIKATION v2.28: PQKeep (Core, CLI & API)
 
 > **English version (authoritative):** [`SPEC.md` (Englisch)](../../en/reference/SPEC.md) – maßgeblich ist die englische Fassung; diese deutsche Übersetzung kann nachhinken, offene Übersetzungen laufen als Issues (Label `needs translation`). / The English version is authoritative; this German translation may lag behind, outstanding updates are tracked as issues (label `needs translation`).
 
 > Änderung v2.19 (22.11.2026, Eigentümerauftrag zur autonomen Sicherheitsbehebung bis main): Secret-Speicher einschließlich KDF-/HKDF-Arbeitspuffern zwingend sperren; Fehler statt ungesperrtem Fallback, begrenzte Eingaben und sichere Freigabe. Keine Änderung von Format-/Ableitungsbytes. Details: [LOCKED_SECRETS.md](../../en/security/LOCKED_SECRETS.md).
 
+> Änderung v2.28 (21.12.2026, Entscheidung SpecterAoD, #480): Geheimstack und Heap-Bereich nutzen `memfd_secret`; ohne ihn oder sein Kontingent (`RLIMIT_MEMLOCK` je Benutzer) scheitert der Vorgang. Der einzige schwächere Modus, nur gesperrter Speicher, braucht die ausdrückliche Option `--allow-without-secretmem` und warnt jedes Mal (bewusste, nie automatische Ausnahme von „kein schwächerer Rückfall“ in Abschnitt 8a). PQKeep hebt das Limit nie an, liefert aber Vorlagen für limits.d und systemd.
+>
 > Änderung v2.27 (19.12.2026, Entscheidung SpecterAoD, #56): Abschnitt 5b – Hybridverfahren ersetzen den früheren Punkt „optional prüfen“ (Weg und Protokollgrenzen in CRYPTO.md); TLS für die API nur als TLS 1.3 mit hybridem Schlüsselaustausch gemäß Abschnitt 8a Regel 2, erfasst in #211 – bis dahin nur Loopback plus Reverse Proxy.
 >
 > Änderung v2.26 (17.12.2026, Entscheidung SpecterAoD, [ADR](../development/ADR_LINUX_SERVER_FIRST.md)): **Linux-Server zuerst** – unterstützt nur Linux x86_64/aarch64, Windows verweigert den Bau wie jedes andere Ziel; Windows und Desktop (Menü, Kontextmenü, Dialoge, `pqkeepw`) bis nach 1.0 eingefroren und archiviert (`archive/windows-desktop`, Tag `archive-windows-desktop-2026-12`); Hybridverfahren (#56) und TLS 1.3 mit hybridem Schlüsselaustausch sind für neue Arbeit Pflicht; bewährte Implementierungen (age, OpenSSL, OpenPGP, rustls) statt eigener Erfindungen; Abschnitt 8a Regeln 1, 2, 5 und 6 angepasst; übrige Windows-/Desktop-Stellen entfallen zusammen mit dem Code (#475–#477).

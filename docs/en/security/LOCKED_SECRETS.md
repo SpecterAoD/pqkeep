@@ -69,11 +69,15 @@ locking policy still applies.
 DE: Linux benötigt ausreichend bereits erlaubtes RLIMIT_MEMLOCK für alle gleichzeitig lebenden
 Secrets und den gesamten KDF-Arbeitspuffer. Das Programm erhöht weder Limits noch Rechte; das
 Debian-Paket gibt nur `/usr/bin/pqkeep` `CAP_IPC_LOCK` (#325, `docs/en/user/INSTALL.md`).
+Geheimstack und Heap-Bereich liegen in `memfd_secret` (#480); dafür gilt das Limit je Benutzer auch mit
+`CAP_IPC_LOCK`. Schwächer nur ausdrücklich mit `--allow-without-secretmem`.
 Mit zu kleinem Budget schlägt die Operation sicher fehl. KDF-Parameter werden niemals reduziert.
 Windows fordert beim eigenen Prozess Working-Set-Kapazität vor dem Sperren an; dies kann das OS
 verweigern und dann wird abgebrochen. Keine Privilegien-/Token-Manipulation, kein Admin-Zwang.
 EN: Linux requires an existing sufficient lock budget; no limit/privilege elevation or KDF downgrade
 by the program; the Debian package grants only `/usr/bin/pqkeep` `CAP_IPC_LOCK` (#325).
+Secret stack and heap scope use `memfd_secret` (#480); its per-user limit applies even with
+`CAP_IPC_LOCK`. Weaker only explicitly with `--allow-without-secretmem`.
 Windows requests current-process working-set capacity before locking and fails if denied.
 
 DE: Seitensperren verhindern keinen kompromittierten Administrator, Kernelzugriff, Ruhezustands-

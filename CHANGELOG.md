@@ -7,6 +7,13 @@ German release notes: see `docs/releases/`.
 ## [Unreleased]
 
 ### Changed
+- **Secret stack and heap in `memfd_secret`** (#480): removed from the kernel's direct map, unreadable through
+  `/proc/<pid>/mem` even for root. Its quota counts per user against `RLIMIT_MEMLOCK`, `CAP_IPC_LOCK` does not
+  lift it; if it is missing or exhausted PQKeep stops. New option `--allow-without-secretmem` (weaker, with a
+  warning) and memlock templates for limits.d and systemd; PQKeep never raises the limit itself. See
+  `docs/en/user/INSTALL.md`. DE: **Geheimstack und -Heap in `memfd_secret`** (#480): auch für root nicht über
+  `/proc/<pid>/mem` lesbar; bei fehlendem Kontingent Abbruch, schwächer nur mit `--allow-without-secretmem`;
+  Vorlagen für limits.d und systemd liegen bei.
 - **MSRV 1.89** (was 1.88), needed by rPGP 0.23 for OpenPGP RFC 9980 (#479). DE: **MSRV 1.89** (vorher 1.88), nötig für rPGP 0.23 (OpenPGP RFC 9980, #479).
 - **Locked heap region reuses freed blocks** (#479): blocks up to 1 MiB are wiped on release and reused by
   size class, only by the thread owning the region, so streaming providers (e.g. OpenPGP decryption) no

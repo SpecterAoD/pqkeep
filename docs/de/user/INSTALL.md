@@ -202,27 +202,51 @@ Wenn du mit `pqkeep --lang en man` die englische Seite am selben Pfad
 
 ### Gesperrter Speicher (memlock)
 
-PQKeep sperrt Geheimnisse und den Argon2id-Arbeitsspeicher im RAM, damit nichts in die
-Auslagerung (Swap) gelangt: 256 MiB im Profil `standard`, 1 GiB im Profil `hardened`. Das übliche
-Benutzerlimit (`ulimit -l`, oft nur 8 MiB) reicht dafür nicht. **Ohne Anhebung ist PQKeep nicht
-unsicher:** Es bricht dann ab („Geheimer Speicher konnte nicht gesperrt werden …“, mit Limit und
-Abhilfe), statt ungesperrt zu arbeiten.
+PQKeep hält Geheimnisse in zwei Arten geschütztem Speicher; beide zählen gegen das „memlock“-Limit
+(`ulimit -l`, oft nur 8 MiB):
+
+| Speicher | Wofür | Bedarf | Hebt `CAP_IPC_LOCK` das Limit auf? |
+|---|---|---|---|
+| gesperrte Seiten (`mlock`) | Geheimnis-Puffer und Argon2id-Arbeitsspeicher | 256 MiB (`standard`), 1 GiB (`hardened`) | ja |
+| `memfd_secret` (#480) | Stack und Heap, solange ein Kryptoaufruf läuft | 128 KiB je laufendem Aufruf, etwa 4,5 MiB bei age-Dateien; **alle Prozesse des Benutzers zusammen** | **nein** |
+
+`memfd_secret`-Speicher ist aus der eigenen Abbildung des Kernels entfernt; selbst root kann ihn nicht über
+`/proc/<pid>/mem` lesen. **Bei zu kleinem Limit ist PQKeep nicht unsicher:** Es bricht ab („Geheimer
+Speicher konnte nicht gesperrt werden …“, mit Limit und Abhilfe), statt mit weniger Schutz zu arbeiten.
+PQKeep hebt das Limit nie selbst an.
+
+**Beste Lösung: das Limit anheben.** Das deckt beide Arten und mehrere gleichzeitige Vorgänge ab
+(mit 8 MiB scheitert schon ein zweiter gleichzeitiger age-Vorgang desselben Benutzers). Vorlagen
+liegen im Archiv und unter `/usr/share/doc/pqkeep/`; aktiviert wird nichts automatisch:
+
+- **Benutzer:** [`memlock-limits.conf`](../../../packaging/linux/memlock-limits.conf) →
+  `/etc/security/limits.d/90-pqkeep.conf` (1200 MiB für die Gruppe `pqkeep`, nach neuer Anmeldung).
+- **systemd-Dienste:** [`memlock-systemd.conf`](../../../packaging/linux/memlock-systemd.conf) →
+  `/etc/systemd/system/DIENST.service.d/pqkeep-memlock.conf` (`LimitMEMLOCK=1200M`), danach
+  `systemctl daemon-reload`. `limits.d` gilt für Systemdienste nicht.
+- **Container:** `docker run --ulimit memlock=1258291200 …` (Bytes; Compose: `ulimits: memlock: 1258291200`).
+
+Nachteil: Wer das Limit hat, kann bis zu 1200 MiB RAM sperren, die nicht ausgelagert werden können.
+
+**Ohne Anhebung – nur für den Argon2id-Arbeitsspeicher:**
 
 - **Debian-Paket:** `postinst` gibt bei jeder Installation und Aktualisierung nur
   `/usr/bin/pqkeep` die Fähigkeit `CAP_IPC_LOCK` (`setcap cap_ipc_lock+p`, Paket `libcap2-bin`).
   Sie ist nur „erlaubt“ (permitted); pqkeep schaltet sie beim Start selbst ein. So startet das
   Programm auch dort, wo die Fähigkeit fehlt (z. B. Docker-Container); dort gilt dann das normale
-  Limit (`--ulimit memlock=…`).
-  Dauerhaft, für alle Benutzer, ohne Gruppe und ohne Neuanmeldung; andere Programme und Limits
+  Limit. Dauerhaft, für alle Benutzer, ohne Gruppe und ohne Neuanmeldung; andere Programme und Limits
   bleiben unverändert. Prüfen: `getcap /usr/bin/pqkeep` → `cap_ipc_lock=p`. Mit dem Paket
   verschwindet auch die Fähigkeit.
 - **tar.gz:** einmal `sudo setcap cap_ipc_lock+p /pfad/zu/pqkeep` (nach jedem Austausch des
   Programms erneut; nicht auf Dateisystemen mit `nosuid`).
-- **Alternativ** das Limit anheben, z. B. `/etc/security/limits.d/90-pqkeep.conf` mit
-  `@pqkeep - memlock 1200000` (KiB, gilt nach neuer Anmeldung für die Gruppe), für Dienste
-  `LimitMEMLOCK=1200M` in der systemd-Unit, für Container `--ulimit memlock=1258291200`.
 - Die Fähigkeit erlaubt nur das Sperren von Speicher; Linux behandelt das Programm dann strenger
   (z. B. wird `LD_PRELOAD` ignoriert).
+
+**Schwächer, nur nach ausdrücklicher Wahl:** Mit `--allow-without-secretmem` nutzt PQKeep nur gesperrten
+Speicher (`mlock`), wo `memfd_secret` fehlt (Kernel ohne `CONFIG_SECRETMEM` oder eine Container-Richtlinie, die den Aufruf sperrt)
+oder das Kontingent erschöpft ist, und warnt jedes Mal. Solcher Speicher wird nicht ausgelagert und steht
+nicht in Speicherabzügen des Prozesses, ist aber für root und über Lesefehler im Kernel erreichbar. Lässt
+auch er sich nicht sperren, bricht PQKeep weiterhin ab.
 
 ### Paket lokal bauen
 
