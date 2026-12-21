@@ -18,6 +18,19 @@ static FAILED: AtomicBool = AtomicBool::new(false);
 /// DE/EN: Vorheriger SIGBUS-Handler, nur unter `PROBE` geschrieben / previous handler, written under `PROBE` only.
 static mut PREVIOUS: core::mem::MaybeUninit<libc::sigaction> = core::mem::MaybeUninit::zeroed();
 
+/// DE/EN: Ausdrücklich erlaubter Rückfall auf `mlock` / explicitly permitted fallback to `mlock`.
+static FALLBACK: AtomicBool = AtomicBool::new(false);
+
+/// DE: Erlaubt prozessweit den schwächeren Speicher (`mmap` + `mlock`), falls `memfd_secret` fehlt oder sein
+///     Kontingent nicht reicht. Standard: aus (Abbruch). Der Speicher ist dann weiter gesperrt und nicht in Dumps,
+///     aber für root und Kernel-Lesefehler über die Direktabbildung erreichbar.
+/// EN: Permits, process-wide, the weaker memory (`mmap` + `mlock`) if `memfd_secret` is missing or its quota is
+///     insufficient. Default: off (refuse). That memory is still locked and excluded from dumps, but reachable
+///     through the direct map for root and kernel read bugs.
+pub fn allow_without_secretmem(allow: bool) {
+    FALLBACK.store(allow, Ordering::SeqCst);
+}
+
 fn quota_exhausted() -> io::Error {
     io::Error::new(
         io::ErrorKind::OutOfMemory,
@@ -54,6 +67,65 @@ fn advise(base: *mut libc::c_void, len: usize, advice: i32) -> bool {
 /// DE/EN: `memfd_secret` fehlt oder ein Schritt scheitert; nichts bleibt zurück (bei `at` bleibt die Reservierung
 /// des Aufrufers) / nothing is left behind (with `at` the caller's reservation stays).
 pub(crate) fn map(len: usize, at: Option<*mut u8>) -> io::Result<*mut u8> {
+    match map_secret(len, at) {
+        // DE/EN: Nur nach ausdrücklicher Erlaubnis / only after explicit permission.
+        Err(_) if FALLBACK.load(Ordering::SeqCst) => map_locked(len, at),
+        result => result,
+    }
+}
+
+/// DE: Schwächerer Ersatz: anonymer Speicher, gesperrt mit `mlock`; scheitert die Sperre, gibt es keinen Speicher.
+/// EN: Weaker replacement: anonymous memory locked with `mlock`; if locking fails there is no memory.
+fn map_locked(len: usize, at: Option<*mut u8>) -> io::Result<*mut u8> {
+    // SAFETY: Neue anonyme Abbildung oder genau der eigene Bereich `at`; Prüfung auf MAP_FAILED.
+    let map = unsafe {
+        libc::mmap(
+            at.map_or(core::ptr::null_mut(), <*mut u8>::cast),
+            len,
+            libc::PROT_READ | libc::PROT_WRITE,
+            libc::MAP_PRIVATE
+                | libc::MAP_ANONYMOUS
+                | if at.is_some() { libc::MAP_FIXED } else { 0 },
+            -1,
+            0,
+        )
+    };
+    if map == libc::MAP_FAILED {
+        return Err(io::Error::last_os_error());
+    }
+    // SAFETY: Die eben angelegte Abbildung von `len` Bytes gehört uns.
+    let result = if unsafe { libc::mlock(map, len) } == 0 {
+        seal_advice(map, len)
+    } else {
+        Err(quota_exhausted())
+    };
+    finish(map.cast(), len, at, result)
+}
+
+/// DE: Beide Hinweise müssen gelingen, sonst kein Lauf. EN: Both hints must succeed, else nothing runs.
+fn seal_advice(map: *mut libc::c_void, len: usize) -> io::Result<()> {
+    if advise(map, len, libc::MADV_DONTDUMP) && advise(map, len, libc::MADV_DONTFORK) {
+        Ok(())
+    } else {
+        Err(io::Error::last_os_error())
+    }
+}
+
+/// DE: Bei einem Fehler die eigene Abbildung verwerfen (mit `at` gibt sie der Aufrufer frei).
+/// EN: On failure discard the own mapping (with `at` the caller releases it).
+fn finish(
+    base: *mut u8,
+    len: usize,
+    at: Option<*mut u8>,
+    result: io::Result<()>,
+) -> io::Result<*mut u8> {
+    if result.is_err() && at.is_none() {
+        unmap(base, len);
+    }
+    result.map(|()| base)
+}
+
+fn map_secret(len: usize, at: Option<*mut u8>) -> io::Result<*mut u8> {
     within_limit(len)?;
     let size =
         libc::off_t::try_from(len).map_err(|_| io::Error::from(io::ErrorKind::InvalidInput))?;
@@ -84,21 +156,8 @@ pub(crate) fn map(len: usize, at: Option<*mut u8>) -> io::Result<*mut u8> {
     if map == libc::MAP_FAILED {
         return Err(error);
     }
-    // DE: Beide Hinweise müssen gelingen, sonst kein Lauf. EN: Both hints must succeed, else nothing runs.
-    if !(advise(map, len, libc::MADV_DONTDUMP) && advise(map, len, libc::MADV_DONTFORK)) {
-        let error = io::Error::last_os_error();
-        if at.is_none() {
-            unmap(map.cast(), len);
-        }
-        return Err(error);
-    }
-    if let Err(error) = probe(map.cast(), len) {
-        if at.is_none() {
-            unmap(map.cast(), len);
-        }
-        return Err(error);
-    }
-    Ok(map.cast())
+    let result = seal_advice(map, len).and_then(|()| probe(map.cast(), len));
+    finish(map.cast(), len, at, result)
 }
 
 /// DE: Bereich größer als das weiche memlock-Limit → Fehler (PQKeep hebt nie an).
