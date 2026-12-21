@@ -20,7 +20,11 @@ pub(super) fn regular_file(path: &Path) -> Result<(File, u64)> {
     if kind != Kind::File {
         return Err(source_open::changed());
     }
-    Ok((source_open::open_file(path, identity, size)?, size))
+    let file = source_open::open_file(path, identity, size)?;
+    // DE/EN: Race-Tests tauschen die Quelle nach dem Öffnen / race tests swap the source after opening.
+    #[cfg(test)]
+    crate::fault_io_tests::checkpoint(path, crate::fault_io_tests::Point::AfterSourceObserve)?;
+    Ok((file, size))
 }
 
 /// DE: Ergebnis aus dem gesperrten Bereich, zeigerfrei kodiert: 0 ok, 1 Krypto, ab 2 E/A-Art.

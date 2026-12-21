@@ -39,7 +39,8 @@ Import vorhandener OpenPGP-Geheimschlüssel ist nicht vorgesehen.
 Bevor rPGP fremde Daten parst, liest die eigene Vorprüfung von PQKeep nur die Paketköpfe und lässt
 nichts außer v6-Paketen mit RFC-9980-Verfahren, SHA-2/SHA-3 (256/512) und SEIPD v2 mit AES-256
 (OCB/GCM) durch. Altes Paketformat, v4, RSA, DSA, NIST-Kurven, passwortverschlüsselte Daten,
-Kompression und nachlaufende Daten werden abgelehnt (Exit-Code 1). Die Vorprüfung wird gefuzzt.
+Kompression, Padding außerhalb des verschlüsselten Teils und nachlaufende Daten werden abgelehnt
+(Exit-Code 1). Entschlüsselt wird genau das Datei-Handle, das die Vorprüfung gelesen hat. Die Vorprüfung wird gefuzzt.
 
 ### Nur authentifizierte Ausgabe
 
@@ -54,6 +55,7 @@ eine volle Platte sind Ein-/Ausgabefehler (Exit-Code 1).
 vom Primärschlüssel, wenn eine Selbstsignatur ihm das Signier-Flag gibt, oder von einem
 Signier-Unterschlüssel mit RFC-9980-Verfahren, Signier-Flag, gültiger Rückbindung und ohne Widerruf.
 Schlüssel nur für Zertifizierung oder Authentifizierung werden abgelehnt (Exit-Code 7).
+Verschlüsselt wird nur an einen Unterschlüssel mit Verschlüsselungs-Flag, der nicht widerrufen ist.
 
 ### Gesperrter Speicher
 

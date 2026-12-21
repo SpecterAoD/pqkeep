@@ -41,6 +41,8 @@ pub mod pgp_filter;
 #[cfg(test)]
 mod pgp_filter_tests;
 mod pgp_io;
+#[cfg(test)]
+mod pgp_io_tests;
 #[cfg(all(test, target_os = "linux"))]
 #[path = "probe_460_tests.rs"]
 mod probe_460_tests;

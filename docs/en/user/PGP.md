@@ -39,7 +39,8 @@ secret keys.
 Before rPGP parses foreign data, PQKeep's own pre-filter reads only the packet headers and admits
 nothing but v6 packets with RFC 9980 algorithms, SHA-2/SHA-3 (256/512) and SEIPD v2 with AES-256
 in OCB/GCM mode. Legacy packet format, v4, RSA, DSA, NIST curves, password-encrypted data,
-compression and trailing data are refused (exit code 1). The pre-filter is fuzzed.
+compression, padding outside the encrypted part and trailing data are refused (exit code 1).
+Decryption keeps reading the very file handle the pre-filter checked. The pre-filter is fuzzed.
 
 ### Authenticated output only
 
@@ -53,6 +54,7 @@ encrypted data was authenticated to its end. A wrong key, tampering or truncatio
 primary key if a self-signature gives it the sign flag, or a signing subkey with RFC 9980 algorithm,
 sign flag, valid back signature and no revocation. Certification-only and authentication keys are
 refused (exit code 7).
+Encryption uses only an encryption subkey with an encryption flag that is not revoked.
 
 ### Locked memory
 

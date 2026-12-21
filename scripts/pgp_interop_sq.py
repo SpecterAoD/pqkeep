@@ -48,13 +48,13 @@ class Tools:
         run([*self.sq, "key", "delete", "--cert-file", key, "--output", cert])
         return key, cert
 
-    def revoked_cert(self, key, cert):
-        """DE/EN: Zertifikat mit widerrufenem Signier-Unterschlüssel / cert with revoked signing subkey."""
+    def revoked_cert(self, key, cert, flags):
+        """DE/EN: Zertifikat mit widerrufenem Unterschlüssel (`flags` laut sq inspect) / cert with a revoked subkey."""
         info = run([*self.sq, "inspect", "--cert-file", key]).stdout.decode()
         blocks = info.split("Subkey: ")[1:]
-        signing = [b.split()[0] for b in blocks if "Key flags: signing" in b]
+        signing = [b.split()[0] for b in blocks if f"Key flags: {flags}" in b]
         assert len(signing) == 1, info
-        revocation, revoked = self.work / "sq-revocation.cert", self.work / "sq-revoked.cert"
+        revocation, revoked = self.work / f"sq-revocation-{flags[:4]}.cert", self.work / f"sq-revoked-{flags[:4]}.cert"
         run([*self.sq, "key", "subkey", "revoke", "--cert-file", cert, "--revoker-file", key, "--key", signing[0],
              "--reason", "retired", "--message", "test", "--output", revocation])
         # DE/EN: Widerruf mit dem vollen Zertifikat zusammenführen / merge the revocation with the full cert.
@@ -98,6 +98,14 @@ def check_encryption(t: Tools, sq_key, sq_cert, pq_key, pq_cert, passphrase):
             assert result.returncode == 3 and not refused.exists(), f"tampering accepted {size}"
 
 
+def check_revoked_recipient(t: Tools, sq_key, sq_cert):
+    """DE: Widerrufener Verschlüsselungs-Unterschlüssel wird nie Empfänger. EN: A revoked encryption subkey is never used."""
+    revoked = t.revoked_cert(sq_key, sq_cert, "transport encryption")
+    plain, out = t.work / "plain-1", t.work / "to-revoked.pgp"
+    result = run([t.pqkeep, "pgp", "encrypt", plain, "-r", revoked, "-o", out], check=False)
+    assert result.returncode == 1 and not out.exists(), f"revoked recipient: exit {result.returncode}"
+
+
 def check_large(t: Tools, pq_cert, pq_key, passphrase):
     plain, message, out = t.work / "plain-large", t.work / "from-sq-large.pgp", t.work / "pq-out-large"
     plain.write_bytes(os.urandom(LARGE))
@@ -121,7 +129,7 @@ def check_signatures(t: Tools, sq_key, sq_cert, pq_key, pq_cert, passphrase):
     run([*t.sq, "sign", "--signer-file", sq_key, "--signature-file", sq_sig, data])
     out = run([t.pqkeep, "pgp", "verify", data, "-s", sq_sig, "-c", sq_cert]).stdout
     assert b"[VERIFIED]" in out, "sq signature not verified"
-    revoked = t.revoked_cert(sq_key, sq_cert)
+    revoked = t.revoked_cert(sq_key, sq_cert, "signing")
     result = run([t.pqkeep, "pgp", "verify", data, "-s", sq_sig, "-c", revoked], check=False)
     assert result.returncode == 7, f"revoked signing subkey: exit {result.returncode} {result.stderr[-200:]}"
     data.write_bytes(b"changed\n")
@@ -148,6 +156,7 @@ def main(argv: list) -> int:
         pq_key, pq_cert, passphrase = t.pq_key()
         check_encryption(t, sq_key, sq_cert, pq_key, pq_cert, passphrase)
         check_signatures(t, sq_key, sq_cert, pq_key, pq_cert, passphrase)
+        check_revoked_recipient(t, sq_key, sq_cert)
         large = check_large(t, pq_cert, pq_key, passphrase)
     print(f"OK: Interop sq <-> PQKeep (RFC 9980), {len(SIZES)} Größen / sizes, Signaturen / signatures, groß / large: {large}")
     return 0

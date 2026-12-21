@@ -9,7 +9,7 @@ use std::path::Path;
 use base64ct::{Base64, Encoding};
 use pgp::composed::{Deserializable, DetachedSignature, SignedPublicKey, SignedPublicSubKey};
 use pgp::crypto::hash::HashAlgorithm;
-use pgp::packet::{Signature, SignatureType};
+use pgp::packet::{KeyFlags, Signature, SignatureType};
 use pgp::types::{KeyDetails, Password};
 
 use super::pgp_filter::{self, ENCRYPTION, Kind, Refusal, SIGNING};
@@ -85,7 +85,8 @@ pub fn load_certificate(path: &Path) -> Result<SignedPublicKey> {
     Ok(key)
 }
 
-/// DE: Verschlüsselungs-Unterschlüssel nach RFC 9980. EN: RFC 9980 encryption subkey.
+/// DE: Verschlüsselungs-Unterschlüssel nach RFC 9980 mit Verschlüsselungs-Flag und ohne Widerruf.
+/// EN: RFC 9980 encryption subkey with an encryption flag and no revocation.
 ///
 /// # Errors
 /// DE/EN: Kein passender Unterschlüssel / no suitable subkey.
@@ -93,10 +94,26 @@ pub fn encryption_subkey(key: &SignedPublicKey) -> Result<&SignedPublicSubKey> {
     key.public_subkeys
         .iter()
         .find(|sub| {
-            let algorithm = u8::from(sub.key.algorithm());
-            ENCRYPTION.contains(&algorithm)
+            ENCRYPTION.contains(&u8::from(sub.key.algorithm()))
+                && usable(sub, |flags| {
+                    flags.encrypt_comms() || flags.encrypt_storage()
+                })
         })
         .ok_or(Error::Unsupported)
+}
+
+/// DE: Bindung mit dem gewünschten Flag (Rückbindung prüft `verify_bindings` beim Laden) und kein Widerruf.
+/// EN: Binding with the wanted flag (back signature checked by `verify_bindings` on load) and no revocation.
+fn usable(sub: &SignedPublicSubKey, wanted: impl Fn(&KeyFlags) -> bool) -> bool {
+    let bound = sub
+        .signatures
+        .iter()
+        .any(|b| b.typ() == Some(SignatureType::SubkeyBinding) && wanted(&b.key_flags()));
+    let revoked = sub
+        .signatures
+        .iter()
+        .any(|b| b.typ() == Some(SignatureType::SubkeyRevocation));
+    bound && !revoked
 }
 
 /// DE: Abgetrennte Signatur (SHA3-512) über eine Quelle, ASCII-Armor.
@@ -172,19 +189,10 @@ fn signing_subkey<'a>(
 ) -> Option<&'a SignedPublicSubKey> {
     key.public_subkeys.iter().find(|sub| {
         let algorithm = u8::from(sub.key.algorithm());
-        let bound = sub
-            .signatures
-            .iter()
-            .any(|b| b.typ() == Some(SignatureType::SubkeyBinding) && b.key_flags().sign());
-        let revoked = sub
-            .signatures
-            .iter()
-            .any(|b| b.typ() == Some(SignatureType::SubkeyRevocation));
         SIGNING.contains(&algorithm)
             && signature.config().map(|c| u8::from(c.pub_alg)) == Some(algorithm)
             && names(sub.key.fingerprint())
-            && bound
-            && !revoked
+            && usable(sub, KeyFlags::sign)
     })
 }
 

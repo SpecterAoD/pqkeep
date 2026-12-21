@@ -7150,8 +7150,8 @@
         "en": "RFC 9980 OpenPGP files, certificates and signatures with `pqkeep pgp`; attackers supply classic or malformed packets, wrong keys, tampered data or look for residue in process memory."
       },
       "expected_behavior": {
-        "de": "Nur v6-Pakete mit RFC-9980-Verfahren erreichen rPGP; Schlüssel nur im PQKeep-Container; Ausgabe erst nach authentifiziertem Ende ohne Überschreiben; falscher Schlüssel/Manipulation = Exit 3; Signaturen nur mit dem passenden Zertifikat und einem zum Signieren zugelassenen Schlüssel gültig (Signier-Flag, Signier-Unterschlüssel nicht widerrufen); voller gesperrter Bereich = Abbruch „out of memory“ ohne Ausgabe; kein Klartext- oder Seed-Byte außerhalb gesperrten Speichers.",
-        "en": "Only v6 packets with RFC 9980 algorithms reach rPGP; keys only in the PQKeep container; output only after authenticated end without overwriting; wrong key/tampering = exit 3; signatures valid only with the matching certificate and a key allowed to sign (sign flag, signing subkey not revoked); a full locked region stops with out of memory and no output; no plaintext or seed byte outside locked memory."
+        "de": "Nur v6-Pakete mit RFC-9980-Verfahren erreichen rPGP; Schlüssel nur im PQKeep-Container; Ausgabe erst nach authentifiziertem Ende ohne Überschreiben; falscher Schlüssel/Manipulation = Exit 3; Signaturen nur mit dem passenden Zertifikat und einem zum Signieren zugelassenen Schlüssel gültig (Signier-Flag, Signier-Unterschlüssel nicht widerrufen); Verschlüsseln nur an nicht widerrufenen Verschlüsselungs-Unterschlüssel; entschlüsselt wird das vorgeprüfte Handle; voller gesperrter Bereich = Abbruch „out of memory“ ohne Ausgabe; kein Klartext- oder Seed-Byte außerhalb gesperrten Speichers.",
+        "en": "Only v6 packets with RFC 9980 algorithms reach rPGP; keys only in the PQKeep container; output only after authenticated end without overwriting; wrong key/tampering = exit 3; signatures valid only with the matching certificate and a key allowed to sign (sign flag, signing subkey not revoked); encryption only to a non-revoked encryption subkey; the pre-filtered handle is the one decrypted; a full locked region stops with out of memory and no output; no plaintext or seed byte outside locked memory."
       },
       "boundary": {
         "de": "rPGP kompiliert klassische Verfahren weiterhin (Weg B, Anfrage rPGP #981); nur ML-DSA-65+Ed25519/ML-KEM-768+X25519; Sequoia-Interop in der CI (Verschlüsseln bis 8 MiB beide Richtungen, Signaturen, widerrufener Unterschlüssel, große Nachricht); Ablaufdaten und Widerruf des Primärschlüssels noch nicht ausgewertet.",
@@ -7223,6 +7223,18 @@
           "kind": "rust-unit",
           "path": "src/files/age_io_tests.rs",
           "symbol": "an_exhausted_region_is_reported_as_out_of_memory",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "src/files/pgp_filter_tests.rs",
+          "symbol": "outer_padding_is_refused_and_messages_start_with_a_pkesk",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "src/files/pgp_io_tests.rs",
+          "symbol": "the_pre_filtered_handle_is_the_one_decrypted",
           "stage": "existing"
         },
         {

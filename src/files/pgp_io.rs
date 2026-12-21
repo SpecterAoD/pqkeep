@@ -6,7 +6,7 @@
 //!     after the pre-filter.
 
 use std::fs::File;
-use std::io::{BufReader, ErrorKind, Read, Write};
+use std::io::{BufReader, ErrorKind, Read, Seek, Write};
 use std::path::Path;
 
 use pgp::composed::{ArmorOptions, Message, MessageBuilder, SignedPublicKey};
@@ -181,7 +181,9 @@ pub fn pgp_decrypt_file(
     let mut prefix = Vec::new();
     (&mut file).take(PREFIX as u64).read_to_end(&mut prefix)?;
     pgp_filter::check_message_prefix(&prefix, size).map_err(refused)?;
-    let (file, _) = regular_file(source)?;
+    // DE: Dasselbe Handle, kein zweites Öffnen per Namen (sonst erreicht ungeprüfte Ersatzdatei rPGP).
+    // EN: Same handle, no second open by name (otherwise an unchecked replacement would reach rPGP).
+    file.rewind()?;
     let (output, mut target_file) = TempOutput::secret_file(target)?;
     protected(
         || decrypt_inner(file, &mut target_file, secret, created),

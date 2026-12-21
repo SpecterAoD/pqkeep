@@ -116,7 +116,7 @@ pub fn check_message_prefix(prefix: &[u8], total: u64) -> Result<(), Refusal> {
                 recipients += 1;
                 pkesk(body)?;
             }
-            21 => {}
+            // DE/EN: Padding nur im verschlüsselten Teil / padding only inside the encrypted part.
             _ => return Err(Refusal::Unsupported("message packet")),
         }
         offset += head + body.len();
@@ -211,7 +211,6 @@ pub fn check(mut data: &[u8], kind: Kind) -> Result<(), Refusal> {
                     recipients += 1;
                     pkesk(body)?;
                 }
-                21 => {}
                 18 if recipients > 0 => {
                     seipd(body)?;
                     sealed = rest.is_empty();

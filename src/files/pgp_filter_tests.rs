@@ -159,3 +159,25 @@ fn packet_framing_is_strict() {
     assert_eq!(check(&partial, Kind::Message), Ok(()));
     unsupported(&[0xc0 | 0x0d, 0xe9, b'x'], Kind::Certificate);
 }
+
+/// DE: Unverschlüsseltes Padding vor oder zwischen den Empfängern wird abgelehnt (Padding gehört in den
+/// verschlüsselten Teil); eine Nachricht beginnt immer mit einem PKESK. Fuzz-Fund aus PR #498.
+/// EN: Unencrypted padding before or between recipients is refused (padding belongs inside the encrypted
+/// part); a message always starts with a PKESK. Fuzz finding from PR #498.
+#[test]
+fn outer_padding_is_refused_and_messages_start_with_a_pkesk() {
+    let body = message(35, 1);
+    let (first, rest) = body.split_at(pkesk(35).len() + 2);
+    for data in [
+        [pkt(21, &[0; 4]), body.clone()].concat(),
+        [first.to_vec(), pkt(21, &[0; 4]), rest.to_vec()].concat(),
+    ] {
+        unsupported(&data, Kind::Message);
+        assert!(super::pgp_filter::check_message_prefix(&data, data.len() as u64).is_err());
+    }
+    let found = [
+        0xd5, 0x04, 0xff, 0xdf, 0x00, 0xfa, 0xc1, 0x06, 0x06, 0x00, 0x23,
+    ];
+    assert!(check(&[&found[..], &body[..]].concat(), Kind::Message).is_err());
+    assert!(check(&body, Kind::Message).is_ok(), "control");
+}
