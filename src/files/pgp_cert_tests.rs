@@ -28,6 +28,15 @@ fn armor_with_and_without_headers_decodes_every_body_line() {
     );
 }
 
+/// DE: Fehlt die Leerzeile nach der Kopfzeile, gehen keine Datenzeilen als vermeintliche Kopffelder verloren.
+/// EN: Without the blank line after the begin line, no body line is lost as a supposed header.
+#[test]
+fn armor_without_a_blank_line_keeps_every_body_line() {
+    let text =
+        format!("-----BEGIN PGP SIGNATURE-----\n{BODY}\n=AbCd\n-----END PGP SIGNATURE-----\n");
+    assert_eq!(dearmor(text.as_bytes()).unwrap(), expected());
+}
+
 #[test]
 fn a_broken_begin_line_is_refused() {
     for begin in [
