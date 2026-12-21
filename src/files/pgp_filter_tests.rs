@@ -181,3 +181,93 @@ fn outer_padding_is_refused_and_messages_start_with_a_pkesk() {
     assert!(check(&[&found[..], &body[..]].concat(), Kind::Message).is_err());
     assert!(check(&body, Kind::Message).is_ok(), "control");
 }
+
+/// DE: Grenzwerte der Vorprüfung (Mutationslauf PR #498): Kopfbits, Teil-Längen, Empfänger-, Paket-,
+/// Chunk- und Salt-Grenzen, anonymer Empfänger, Signatur-Art, Nachricht ohne SEIPD.
+/// EN: Pre-filter boundaries (mutation run PR #498).
+#[test]
+fn header_bits_and_partial_lengths_are_strict() {
+    use super::pgp_filter::check_message_prefix;
+    assert_eq!(
+        check(&[0x41, 0], Kind::Message),
+        Err(Refusal::Malformed("not a packet"))
+    );
+    assert_eq!(
+        check(&[0x81, 0], Kind::Message),
+        Err(Refusal::Unsupported("legacy packet format"))
+    );
+    let partial = [&[0xc1, 0xe0][..], &pkesk(35)[..]].concat();
+    assert_eq!(
+        check(&partial, Kind::Message),
+        Err(Refusal::Unsupported("partial length"))
+    );
+    let total = partial.len() as u64;
+    assert_eq!(
+        check_message_prefix(&partial, total),
+        Err(Refusal::Unsupported("partial length"))
+    );
+}
+
+#[test]
+fn recipient_and_packet_limits_are_exact() {
+    use super::pgp_filter::check_message_prefix;
+    for (count, ok) in [(64, true), (65, false)] {
+        let data = message(35, count);
+        assert_eq!(check(&data, Kind::Message).is_ok(), ok, "{count}");
+        assert_eq!(
+            check_message_prefix(&data, data.len() as u64).is_ok(),
+            ok,
+            "{count}"
+        );
+    }
+    let names = |n: usize| -> Vec<u8> {
+        let mut out = pkt(6, &key(6, 30));
+        (0..n).for_each(|_| out.extend(pkt(13, b"u")));
+        out
+    };
+    assert!(
+        check(&names(4095), Kind::Certificate).is_ok(),
+        "4096 packets"
+    );
+    assert_eq!(
+        check(&names(4096), Kind::Certificate),
+        Err(Refusal::Malformed("trailing data"))
+    );
+}
+
+#[test]
+fn anonymous_recipients_chunk_and_salt_bounds() {
+    let mut anonymous = vec![6, 0, 35];
+    anonymous.resize(140, 0x44);
+    let data = [pkt(1, &anonymous), pkt(18, &seipd(2, 9, 2))].concat();
+    assert!(
+        check(&data, Kind::Message).is_ok(),
+        "anonymous recipient (key version 0)"
+    );
+    let with = |chunk: u8, len: usize| {
+        let mut body = vec![2, 9, 2, chunk];
+        body.resize(len, 0x55);
+        [pkt(1, &pkesk(35)), pkt(18, &body)].concat()
+    };
+    assert!(
+        check(&with(16, 36), Kind::Message).is_ok(),
+        "chunk 16, salt 32"
+    );
+    assert!(check(&with(0, 36), Kind::Message).is_ok(), "chunk 0");
+    let bad = Err(Refusal::Malformed("SEIPD parameters"));
+    assert_eq!(check(&with(17, 36), Kind::Message), bad);
+    assert_eq!(check(&with(16, 35), Kind::Message), bad);
+}
+
+#[test]
+fn signature_files_hold_only_signatures_and_messages_need_encrypted_data() {
+    assert!(check(&pkt(2, &sig(30, 12)), Kind::Signature).is_ok());
+    assert_eq!(
+        check(&pkt(6, &key(6, 30)), Kind::Signature),
+        Err(Refusal::Unsupported("signature packet"))
+    );
+    assert_eq!(
+        check(&pkt(1, &pkesk(35)), Kind::Message),
+        Err(Refusal::Malformed("no encrypted data"))
+    );
+}

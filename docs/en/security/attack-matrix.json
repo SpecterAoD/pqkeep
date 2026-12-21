@@ -7239,6 +7239,36 @@
         },
         {
           "kind": "rust-integration",
+          "path": "tests/pgp_subkeys.rs",
+          "symbol": "each_usable_signing_subkey_is_found_by_its_fingerprint",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "tests/pgp_subkeys.rs",
+          "symbol": "revoked_or_authentication_only_subkeys_do_not_sign",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "tests/pgp_subkeys.rs",
+          "symbol": "encryption_skips_revoked_subkeys_and_accepts_either_encryption_flag",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "src/files/pgp_filter_tests.rs",
+          "symbol": "recipient_and_packet_limits_are_exact",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "src/files/pgp_io_tests.rs",
+          "symbol": "recipient_count_is_bounded_and_sixty_four_recipients_decrypt",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
           "path": "tests/pgp_memory_residue.rs",
           "symbol": "product_pgp_file_path_leaves_no_plaintext_in_unlocked_memory",
           "stage": "existing"

@@ -41,3 +41,11 @@ fn rebuilt_certificate_keeps_its_fingerprint_and_passes_the_pre_filter() {
     let certificate = first.to_public_key().to_bytes().unwrap();
     assert_eq!(check(&certificate, Kind::Certificate), Ok(()));
 }
+
+/// DE: Festes Containerlayout (160 Byte Geheimnis, 3200 Byte öffentlicher Teil) – Formatvertrag.
+/// EN: Fixed container layout (160-byte secret, 3200-byte public part) – format contract.
+#[test]
+fn key_material_layout_is_fixed() {
+    assert_eq!(SECRET_LEN, 160);
+    assert_eq!(PUBLIC_LEN, 3200);
+}

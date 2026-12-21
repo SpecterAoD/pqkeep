@@ -46,7 +46,7 @@ AREAS = {
                    ('--lib', '--test=files_output', '--test=files_recovery', '--test=integrity_kill',
                     '--test=envelope_io', '--test=rekey_io', '--test=files_roundtrip',
                     '--test=cli_leftovers', '--test=api_token',
-                    '--test=age_interop', '--test=pgp_interop')),
+                    '--test=age_interop', '--test=pgp_interop', '--test=pgp_subkeys')),
 }
 # DE: Plattform-Code wird vor allem von Tests des Haupt-Crates geprüft (Rückstandstests mit
 #     Positivkontrolle, Härtung). Diese Bereiche mutieren `pqkeep-platform` und führen dazu genau

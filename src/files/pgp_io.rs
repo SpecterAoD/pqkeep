@@ -114,6 +114,10 @@ pub fn pgp_encrypt_file(source: &Path, target: &Path, certificates: &[&Path]) ->
         .iter()
         .map(|path| load_certificate(path))
         .collect::<Result<Vec<_>>>()?;
+    // DE/EN: Jeder Empfänger braucht vorab einen nutzbaren Unterschlüssel / every recipient needs a usable subkey.
+    for recipient in &recipients {
+        encryption_subkey(recipient)?;
+    }
     let (source, _) = regular_file(source)?;
     let (output, mut file) = TempOutput::file(target)?;
     protected(
@@ -142,17 +146,20 @@ fn decrypt_inner(source: File, target: &mut OutputFile, secret: &[u8], created: 
         let count = match message.read(&mut buffer) {
             Ok(0) => break,
             Ok(count) => count,
-            // DE: rPGP meldet Authentifizierungs- und Rahmenfehler als Lesefehler (Other/InvalidInput/
-            //     InvalidData/UnexpectedEof, z. B. OCB-Tag): beschädigte Datei. Andere Lesefehler und alle Schreibfehler: E/A.
-            // EN: rPGP reports authentication and framing failures as read errors: damaged file.
-            Err(error) if is_damage(&error) => return CRYPTO,
-            Err(error) => return io(&error),
+            Err(error) => return read_failure(&error),
         };
         if let Err(error) = target.write_all(&buffer[..count]) {
             return io(&error);
         }
     }
     target.sync_all().map_or_else(|e| io(&e), |()| OK)
+}
+
+/// DE: rPGP meldet Authentifizierungs- und Rahmenfehler als Lesefehler (`Other`/`InvalidInput`/`InvalidData`/
+///     `UnexpectedEof`, z. B. OCB-Tag): beschädigte Datei. Andere Lesefehler (etwa voller Bereich): E/A.
+/// EN: rPGP reports authentication and framing failures as read errors: damaged file. Others: I/O.
+pub(super) fn read_failure(error: &std::io::Error) -> Outcome {
+    if is_damage(error) { CRYPTO } else { io(error) }
 }
 
 fn is_damage(error: &std::io::Error) -> bool {

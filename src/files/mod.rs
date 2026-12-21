@@ -37,6 +37,8 @@ mod output_entries;
 mod output_guard;
 pub mod paths;
 mod pgp_cert;
+#[cfg(test)]
+mod pgp_cert_tests;
 pub mod pgp_filter;
 #[cfg(test)]
 mod pgp_filter_tests;

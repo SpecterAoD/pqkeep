@@ -79,3 +79,72 @@ fn the_pre_filtered_handle_is_the_one_decrypted() {
     assert!(!dir.join("b.pgp").exists(), "the swap happened");
     assert_eq!(fs::read(&out).unwrap(), b"checked message");
 }
+
+/// DE: Empfängerzahl 1–64; 64 Empfänger (rund 80 KiB Kopf) passen in den Vorprüfungs-Präfix.
+/// EN: Recipient count 1–64; 64 recipients (about 80 KiB of header) fit the pre-filter prefix.
+#[test]
+fn recipient_count_is_bounded_and_sixty_four_recipients_decrypt() {
+    let root = tempfile::tempdir().unwrap();
+    let dir = root.path();
+    let (key, created) = pgp_key(dir);
+    let cert = dir.join("k.asc");
+    super::pgp_export(&key, created, "PGP <pgp@example.org>", &cert).unwrap();
+    let plain = dir.join("plain");
+    fs::write(&plain, b"for many recipients").unwrap();
+    let refused = Err(crate::Error::InvalidInput {
+        field: "recipients",
+    });
+    assert_eq!(
+        super::pgp_encrypt_file(&plain, &dir.join("none"), &[]),
+        refused
+    );
+    let many = vec![cert.as_path(); 65];
+    assert_eq!(
+        super::pgp_encrypt_file(&plain, &dir.join("65"), &many),
+        refused
+    );
+    let message = dir.join("64.pgp");
+    super::pgp_encrypt_file(&plain, &message, &many[..64]).unwrap();
+    assert!(
+        fs::metadata(&message).unwrap().len() > 64 * 1024,
+        "header beyond small prefixes"
+    );
+    let out = dir.join("out");
+    super::pgp_decrypt_file(&message, &out, &key, created).unwrap();
+    assert_eq!(fs::read(&out).unwrap(), b"for many recipients");
+}
+
+/// DE: Lesefehler: Rahmen-/Authentifizierungsfehler = beschädigt, andere (voller Bereich) = E/A.
+/// EN: Read failures: framing/authentication = damaged, others (full region) = I/O.
+#[test]
+fn read_failures_are_classified() {
+    use std::io::{Error, ErrorKind};
+    for kind in [
+        ErrorKind::Other,
+        ErrorKind::InvalidInput,
+        ErrorKind::InvalidData,
+        ErrorKind::UnexpectedEof,
+    ] {
+        assert_eq!(
+            super::pgp_io::read_failure(&Error::from(kind)),
+            super::age_io::CRYPTO,
+            "{kind:?}"
+        );
+    }
+    for kind in [ErrorKind::OutOfMemory, ErrorKind::PermissionDenied] {
+        assert_ne!(
+            super::pgp_io::read_failure(&Error::from(kind)),
+            super::age_io::CRYPTO,
+            "{kind:?}"
+        );
+    }
+}
+
+#[test]
+fn creation_time_is_taken_from_the_container() {
+    assert_eq!(
+        super::created_secs("2026-12-21T00:00:00Z").unwrap(),
+        1_797_811_200
+    );
+    assert_eq!(super::created_secs("1970-01-01T00:00:02Z").unwrap(), 2);
+}
