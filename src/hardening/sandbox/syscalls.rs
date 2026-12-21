@@ -72,6 +72,8 @@ const BASE: &[i64] = &[
     libc::SYS_brk,
     libc::SYS_mlock,
     libc::SYS_munlock,
+    // DE/EN: Größe eines memfd_secret-Bereichs (#480) / size of a memfd_secret region (#480).
+    libc::SYS_ftruncate,
     libc::SYS_futex,
     libc::SYS_sched_yield,
     libc::SYS_sched_getaffinity,
@@ -125,7 +127,6 @@ const CLI: &[i64] = &[
     libc::SYS_faccessat2,
     libc::SYS_fsync,
     libc::SYS_fdatasync,
-    libc::SYS_ftruncate,
     libc::SYS_fchmod,
     libc::SYS_fchmodat,
     libc::SYS_getcwd,
@@ -181,6 +182,11 @@ pub(super) fn allow_list(profile: &Profile) -> Vec<(i64, Vec<Rule>)> {
     list.push((libc::SYS_clone, CLONE_THREAD_ONLY.to_vec()));
     list.push((libc::SYS_ioctl, IOCTL_SAFE.to_vec()));
     list.push((libc::SYS_prlimit64, PRLIMIT_READ.to_vec()));
+    // DE: Geheimbereiche (#480) nur mit `O_CLOEXEC`. EN: Secret regions (#480) only with `O_CLOEXEC`.
+    list.push((
+        libc::SYS_memfd_secret,
+        vec![Rule::Eq(0, libc::O_CLOEXEC as u64)],
+    ));
     for option in PRCTL_OPTIONS {
         list.push((libc::SYS_prctl, vec![Rule::Eq(0, option)]));
     }
