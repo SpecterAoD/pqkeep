@@ -48,6 +48,13 @@ Beim Entschlüsseln entsteht zuerst eine private temporäre Datei; veröffentlic
 Schlüssel, Manipulation oder Kürzung hinterlassen keine Ausgabe (Exit-Code 3); Schreibfehler wie
 eine volle Platte sind Ein-/Ausgabefehler (Exit-Code 1).
 
+### Signaturprüfung
+
+`pqkeep pgp verify` akzeptiert eine Signatur nur von dem Schlüssel, den sie als Aussteller nennt:
+vom Primärschlüssel, wenn eine Selbstsignatur ihm das Signier-Flag gibt, oder von einem
+Signier-Unterschlüssel mit RFC-9980-Verfahren, Signier-Flag, gültiger Rückbindung und ohne Widerruf.
+Schlüssel nur für Zertifizierung oder Authentifizierung werden abgelehnt (Exit-Code 7).
+
 ### Gesperrter Speicher
 
 Schlüsselableitung, Signieren, Sitzungsschlüssel und Entschlüsseln laufen auf gesperrtem Stack und
@@ -62,6 +69,12 @@ Klartext- und Seed-Bytes außerhalb gesperrten Speichers.
 - rPGP kompiliert seine klassischen Verfahren weiterhin mit; PQKeep nutzt sie nie und lehnt solche
   Daten ab, bevor rPGP sie parst. Ob sie sich abschalten lassen, ist mit rPGP im Gespräch
   ([Diskussion #981](https://github.com/rpgp/rpgp/discussions/981)).
+- Entschlüsseln läuft in einem festen gesperrten Bereich von 4 MiB. Nachrichten, deren Pakete auf
+  einmal mehr brauchen, können scheitern – etwa manche großen Nachrichten anderer Implementierungen
+  (`sq`-Ausgabe ab etwa 32 MiB). PQKeep bricht dann mit `Ein-/Ausgabefehler (out of memory)` ab und
+  schreibt keine Ausgabe.
+- Ablaufdaten und der Widerruf des ganzen Zertifikats (Primärschlüssel) werden noch nicht
+  ausgewertet; vor dem Vertrauen in ein Zertifikat mit dem OpenPGP-Werkzeug prüfen.
 - Verschlüsselte Ausgabe ist binär; Zertifikate und Signaturen sind ASCII-Armor.
 - Interoperabilität mit Sequoia (`sq`) wird in der CI geprüft (`scripts/pgp_interop_sq.py`).
 - Kein unabhängiges Audit.

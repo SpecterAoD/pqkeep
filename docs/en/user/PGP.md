@@ -47,6 +47,13 @@ Decryption writes into a private temporary file and publishes it without overwri
 encrypted data was authenticated to its end. A wrong key, tampering or truncation leaves no output
 (exit code 3); write failures such as a full disk are I/O errors (exit code 1).
 
+### Signature check
+
+`pqkeep pgp verify` accepts a signature only from the key the signature names as issuer: the
+primary key if a self-signature gives it the sign flag, or a signing subkey with RFC 9980 algorithm,
+sign flag, valid back signature and no revocation. Certification-only and authentication keys are
+refused (exit code 7).
+
 ### Locked memory
 
 Key derivation, signing, session keys and decryption run on a locked stack and in a locked heap
@@ -60,6 +67,11 @@ outside locked memory after encryption, decryption and a late authentication fai
 - rPGP still compiles its classic algorithms; PQKeep never uses them and refuses such data before
   rPGP parses it. Whether they can be compiled out is being discussed with rPGP
   ([discussion #981](https://github.com/rpgp/rpgp/discussions/981)).
+- Decryption runs in a fixed 4 MiB locked region. Messages whose packets need more than that at
+  once can fail – for example some large messages from other implementations (`sq` output from
+  about 32 MiB). PQKeep then stops with `I/O error: out of memory` and writes no output.
+- Expiry dates and a revocation of the whole certificate (primary key) are not evaluated yet; check
+  them with your OpenPGP tool before trusting a certificate.
 - Encrypted output is binary; certificates and signatures are ASCII armor.
 - Interoperability with Sequoia (`sq`) is checked in CI (`scripts/pgp_interop_sq.py`).
 - No independent audit.

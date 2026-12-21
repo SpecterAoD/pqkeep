@@ -9,10 +9,10 @@ use std::path::Path;
 use base64ct::{Base64, Encoding};
 use pgp::composed::{Deserializable, DetachedSignature, SignedPublicKey, SignedPublicSubKey};
 use pgp::crypto::hash::HashAlgorithm;
-use pgp::crypto::public_key::PublicKeyAlgorithm;
+use pgp::packet::{Signature, SignatureType};
 use pgp::types::{KeyDetails, Password};
 
-use super::pgp_filter::{self, ENCRYPTION, Kind, Refusal};
+use super::pgp_filter::{self, ENCRYPTION, Kind, Refusal, SIGNING};
 use crate::{Error, Result};
 
 /// DE/EN: Höchstgröße eines Zertifikats bzw. einer Signatur / maximum certificate or signature size.
@@ -131,18 +131,61 @@ pub fn verify_file(source: &Path, signature: &Path, certificate: &Path) -> Resul
     let data = small_file(signature)?;
     pgp_filter::check(&data, Kind::Signature).map_err(refused)?;
     let sig = DetachedSignature::from_bytes(&data[..]).map_err(rpgp)?;
-    let signer = sig
-        .signature
-        .config()
-        .map_or(PublicKeyAlgorithm::RSA, |c| c.pub_alg);
-    if u8::from(signer) != u8::from(key.primary_key.algorithm()) {
-        return Err(Error::InvalidSignature);
-    }
     let (source, _) = super::age_io::regular_file(source)?;
-    sig.signature
-        .verify(&key.primary_key, std::io::BufReader::new(source))
-        .map_err(|_| Error::InvalidSignature)?;
+    let source = std::io::BufReader::new(source);
+    let names = |fingerprint: pgp::types::Fingerprint| {
+        sig.signature
+            .issuer_fingerprint()
+            .iter()
+            .any(|issuer| **issuer == fingerprint)
+    };
+    let verified = if names(key.primary_key.fingerprint()) && primary_can_sign(&key) {
+        sig.signature.verify(&key.primary_key, source)
+    } else if let Some(sub) = signing_subkey(&key, &sig.signature, names) {
+        sig.signature.verify(&sub.key, source)
+    } else {
+        return Err(Error::InvalidSignature);
+    };
+    verified.map_err(|_| Error::InvalidSignature)?;
     Ok(hex(key.fingerprint().as_bytes()))
+}
+
+/// DE: Primärschlüssel mit Signier-Flag in einer Selbstsignatur (RFC 9580; geprüft von `verify_bindings`).
+/// EN: Primary key with the sign flag in a self-signature (RFC 9580; checked by `verify_bindings`).
+fn primary_can_sign(key: &SignedPublicKey) -> bool {
+    let details = &key.details;
+    details
+        .direct_signatures
+        .iter()
+        .chain(details.users.iter().flat_map(|user| user.signatures.iter()))
+        .any(|signature| signature.key_flags().sign())
+}
+
+/// DE: Signier-Unterschlüssel, den die Signatur als Aussteller nennt: RFC-9980-Verfahren, Bindung mit Signier-Flag
+/// (Rückbindung prüft `verify_bindings` beim Laden), nicht widerrufen.
+/// EN: Signing subkey named as issuer: RFC 9980 algorithm, binding with the sign flag (back signature checked by
+/// `verify_bindings` on load), not revoked.
+fn signing_subkey<'a>(
+    key: &'a SignedPublicKey,
+    signature: &Signature,
+    names: impl Fn(pgp::types::Fingerprint) -> bool,
+) -> Option<&'a SignedPublicSubKey> {
+    key.public_subkeys.iter().find(|sub| {
+        let algorithm = u8::from(sub.key.algorithm());
+        let bound = sub
+            .signatures
+            .iter()
+            .any(|b| b.typ() == Some(SignatureType::SubkeyBinding) && b.key_flags().sign());
+        let revoked = sub
+            .signatures
+            .iter()
+            .any(|b| b.typ() == Some(SignatureType::SubkeyRevocation));
+        SIGNING.contains(&algorithm)
+            && signature.config().map(|c| u8::from(c.pub_alg)) == Some(algorithm)
+            && names(sub.key.fingerprint())
+            && bound
+            && !revoked
+    })
 }
 
 /// DE/EN: Kleinbuchstaben-Hex / lowercase hex.

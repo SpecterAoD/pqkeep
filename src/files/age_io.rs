@@ -28,8 +28,10 @@ pub(super) fn regular_file(path: &Path) -> Result<(File, u64)> {
 pub(super) type Outcome = u8;
 pub(super) const OK: Outcome = 0;
 pub(super) const CRYPTO: Outcome = 1;
-const KINDS: [ErrorKind; 9] = [
+const KINDS: [ErrorKind; 10] = [
     ErrorKind::Other,
+    // DE: Gesperrter Bereich voll (Anbieter mit `try_reserve`). EN: Locked region full (provider using `try_reserve`).
+    ErrorKind::OutOfMemory,
     ErrorKind::StorageFull,
     ErrorKind::QuotaExceeded,
     ErrorKind::PermissionDenied,

@@ -135,3 +135,66 @@ fn classic_certificates_are_refused_before_use() {
     );
     assert!(!target.exists());
 }
+
+/// DE: Zertifikat + abgetrennte Signatur eines rPGP-Schlüssels, dessen Primärschlüssel signiert.
+/// EN: Certificate + detached signature of an rPGP key whose primary key signs.
+fn primary_signature(dir: &Path, can_sign: bool) -> (PathBuf, PathBuf, PathBuf) {
+    use pgp::composed::{
+        ArmorOptions, DetachedSignature, EncryptionCaps, KeyType, SecretKeyParamsBuilder,
+        SubkeyParamsBuilder,
+    };
+    use pgp::crypto::hash::HashAlgorithm;
+    use pgp::types::{KeyVersion, Password};
+    let mut rng = rand::rand_core::UnwrapErr(rand::rngs::SysRng);
+    let subkey = SubkeyParamsBuilder::default()
+        .version(KeyVersion::V6)
+        .key_type(KeyType::MlKem768X25519)
+        .can_encrypt(EncryptionCaps::All)
+        .build()
+        .unwrap();
+    let key = SecretKeyParamsBuilder::default()
+        .version(KeyVersion::V6)
+        .key_type(KeyType::MlDsa65Ed25519)
+        .can_certify(true)
+        .can_sign(can_sign)
+        .primary_user_id("T <t@example.org>".into())
+        .subkey(subkey)
+        .build()
+        .unwrap()
+        .generate(&mut rng)
+        .unwrap();
+    let (data, cert, sig) = (dir.join("data"), dir.join("t.asc"), dir.join("data.asc"));
+    fs::write(&data, b"signed by the primary key\n").unwrap();
+    let public = key
+        .to_public_key()
+        .to_armored_string(ArmorOptions::default());
+    fs::write(&cert, public.unwrap()).unwrap();
+    let signature = DetachedSignature::sign_binary_data(
+        &mut rng,
+        &key.primary_key,
+        &Password::empty(),
+        HashAlgorithm::Sha3_512,
+        &b"signed by the primary key\n"[..],
+    )
+    .unwrap();
+    let armored = signature.to_armored_string(ArmorOptions::default());
+    fs::write(&sig, armored.unwrap()).unwrap();
+    (data, sig, cert)
+}
+
+/// DE: Ein Primärschlüssel ohne Signier-Flag (nur Zertifizierung) gilt nicht für Datensignaturen (RFC 9580).
+/// EN: A primary key without the sign flag (certification only) is not valid for data signatures (RFC 9580).
+#[test]
+fn a_certification_only_primary_key_is_not_accepted_for_data_signatures() {
+    let dir = tempdir().unwrap();
+    let (data, sig, cert) = primary_signature(dir.path(), true);
+    assert!(
+        files::pgp_verify_file(&data, &sig, &cert).is_ok(),
+        "control"
+    );
+    let (data, sig, cert) = primary_signature(dir.path(), false);
+    assert_eq!(
+        files::pgp_verify_file(&data, &sig, &cert),
+        Err(Error::InvalidSignature)
+    );
+}

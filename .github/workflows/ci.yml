@@ -144,6 +144,17 @@ jobs:
         run: |
           cargo build --locked
           python3 scripts/ci_locked_exec.py age-interop
+      # DE: Sequoia `sq` nur als externes Testwerkzeug (nicht gelinkt), gepinnte Version, reines RustCrypto-Backend.
+      # EN: Sequoia `sq` only as an external test tool (not linked), pinned version, pure RustCrypto backend.
+      - name: Interop mit Sequoia sq (OpenPGP RFC 9980) / interop with Sequoia sq
+        if: matrix.os == 'ubuntu-latest'
+        shell: bash
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q capnproto libsqlite3-dev
+          cargo install --locked sequoia-sq --version =1.5.1 --no-default-features \
+            --features crypto-rust,allow-experimental-crypto,allow-variable-time-crypto
+          python3 scripts/ci_locked_exec.py pgp-interop
       - name: Region-Guard-Fehlerpfad / region guard failure path
         if: matrix.os == 'ubuntu-latest'
         shell: bash
