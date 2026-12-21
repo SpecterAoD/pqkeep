@@ -49,7 +49,11 @@ impl Stack {
         let usable_base = unsafe { map.add(page) };
         if let Err(err) = crate::secretmem_linux::map(usable, Some(usable_base)) {
             release(map, total);
-            return Err(SecretStackError::Map(err));
+            return Err(if err.kind() == io::ErrorKind::OutOfMemory {
+                SecretStackError::Lock(err)
+            } else {
+                SecretStackError::Map(err)
+            });
         }
         // SAFETY: getpid has no failure mode on Linux.
         let pid = unsafe { libc::getpid() };
