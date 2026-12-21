@@ -193,3 +193,190 @@ fn concurrent_scopes_hold_their_locked_regions_at_the_same_time() {
         crate::overlap_tests::THREADS
     );
 }
+
+/// DE: Streaming-Muster (anfordern → nutzen → freigeben) bleibt im Bereich begrenzt (#479).
+/// EN: Streaming pattern (allocate → use → free) stays bounded within the region (#479).
+#[test]
+fn freed_blocks_are_reused_so_streaming_stays_bounded() {
+    let ok = scope(MIN_KIB, || {
+        let layout = std::alloc::Layout::from_size_align(16_416, 8).unwrap();
+        (0..1000).all(|_| {
+            // SAFETY: Layout ist gültig und nicht null; der Block wird sofort wieder freigegeben.
+            let block = unsafe { std::alloc::alloc(layout) };
+            if block.is_null() {
+                return false;
+            }
+            // SAFETY: `block` ist für `layout` zugewiesen.
+            unsafe {
+                block.write_bytes(0x5a, layout.size());
+                std::alloc::dealloc(block, layout);
+            }
+            true
+        })
+    })
+    .unwrap();
+    assert!(
+        ok,
+        "1000 × 16 KiB must fit a small region when freed blocks are reused"
+    );
+}
+
+/// DE: Ein wiederverwendeter Block ist genullt (Positivkontrolle: vor der Freigabe enthält er das Muster).
+/// EN: A reused block is wiped (positive control: before the release it holds the pattern).
+#[test]
+fn a_reused_block_is_wiped_before_it_is_handed_out() {
+    let (same, before, after) = scope(MIN_KIB, || {
+        let layout = std::alloc::Layout::from_size_align(64, 8).unwrap();
+        // SAFETY: gültiges Layout; Blöcke werden nur innerhalb ihrer Größe beschrieben/gelesen.
+        unsafe {
+            let first = std::alloc::alloc(layout);
+            first.write_bytes(0xa5, 64);
+            let before = *first.add(17);
+            std::alloc::dealloc(first, layout);
+            let second = std::alloc::alloc(layout);
+            let after = (0..64).all(|i| *second.add(i) == 0);
+            std::alloc::dealloc(second, layout);
+            (first == second, before, after)
+        }
+    })
+    .unwrap();
+    assert_eq!(before, 0xa5, "positive control");
+    assert!(same, "the freed block of the same class is reused");
+    assert!(after, "a reused block is handed out wiped");
+}
+
+/// DE: Verschiedene Größenklassen werden nicht vermischt. EN: Different size classes are not mixed.
+#[test]
+fn different_size_classes_are_kept_apart() {
+    let distinct = scope(MIN_KIB, || {
+        let small = std::alloc::Layout::from_size_align(100, 8).unwrap();
+        let large = std::alloc::Layout::from_size_align(4000, 8).unwrap();
+        // SAFETY: gültige Layouts; jeder Block wird mit seinem Layout freigegeben.
+        unsafe {
+            let a = std::alloc::alloc(small);
+            std::alloc::dealloc(a, small);
+            let b = std::alloc::alloc(large);
+            let distinct = a != b;
+            std::alloc::dealloc(b, large);
+            distinct
+        }
+    })
+    .unwrap();
+    assert!(
+        distinct,
+        "a 4000-byte request must not reuse a 100-byte block"
+    );
+}
+
+/// DE: `alloc`/`dealloc` mit festem Layout im Bereich. EN: `alloc`/`dealloc` with a fixed layout in the region.
+fn raw(size: usize, align: usize) -> (std::alloc::Layout, *mut u8) {
+    let layout = std::alloc::Layout::from_size_align(size, align).unwrap();
+    // SAFETY: gültiges Layout mit Größe > 0.
+    let block = unsafe { std::alloc::alloc(layout) };
+    assert!(!block.is_null());
+    (layout, block)
+}
+
+fn free((layout, block): (std::alloc::Layout, *mut u8)) {
+    // SAFETY: `block` stammt aus `raw` mit genau diesem Layout.
+    unsafe { std::alloc::dealloc(block, layout) };
+}
+
+/// DE: Stärker als 16 ausgerichtete Blöcke behalten ihre Ausrichtung (nicht in Klassen). EN: Over-aligned keep alignment.
+#[test]
+fn over_aligned_blocks_keep_their_alignment() {
+    let aligned = scope(MIN_KIB, || {
+        let small = raw(16, 8);
+        let wide = raw(48, 64);
+        let ok = (wide.1 as usize).is_multiple_of(64);
+        free(wide);
+        let again = raw(48, 64);
+        let ok = ok && (again.1 as usize).is_multiple_of(64);
+        free(again);
+        free(small);
+        ok
+    })
+    .unwrap();
+    assert!(aligned);
+}
+
+/// DE: Kleine (unter 16 Byte) und 16-ausgerichtete Blöcke werden wiederverwendet. EN: Small and 16-aligned are reused.
+#[test]
+fn small_and_sixteen_aligned_blocks_are_reused() {
+    let reused = scope(MIN_KIB, || {
+        [(8, 1), (32, 16)].iter().all(|&(size, align)| {
+            let first = raw(size, align);
+            let address = first.1;
+            free(first);
+            let second = raw(size, align);
+            let same = second.1 == address;
+            free(second);
+            same
+        })
+    })
+    .unwrap();
+    assert!(reused);
+}
+
+/// DE: Die größte Klasse ist 1 MiB; darüber wird nicht auf 2 MiB aufgerundet. EN: Largest class is 1 MiB.
+#[test]
+fn requests_above_one_mib_are_not_rounded_up() {
+    let ((), probe) = scope_probed(4096, || free(raw((1 << 20) + 16, 8))).unwrap();
+    assert!(probe.high_water >= (1 << 20) + 16, "positive control");
+    assert!(probe.high_water < (1 << 20) + 4096, "{}", probe.high_water);
+}
+
+/// DE: Auch ein Block hinter dem ersten wird an seiner Adresse wiederverwendet. EN: Reuse at a later offset.
+#[test]
+fn a_block_at_a_later_offset_is_reused_at_its_address() {
+    let same = scope(MIN_KIB, || {
+        let first = raw(64, 8);
+        let second = raw(64, 8);
+        let address = second.1;
+        free(second);
+        let third = raw(64, 8);
+        let same = third.1 == address && third.1 != first.1;
+        free(third);
+        free(first);
+        same
+    })
+    .unwrap();
+    assert!(same);
+}
+
+/// DE: Ein Block eines fremden Bereichs, freigegeben auf einem Thread mit eigenem Bereich, wird dort nie
+/// herausgegeben. EN: A block of another region freed on a thread with its own region is never handed out there.
+#[test]
+fn a_block_of_another_region_is_never_reused_by_the_freeing_thread() {
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::SeqCst};
+    static ADDRESS: AtomicUsize = AtomicUsize::new(0);
+    static DONE: AtomicBool = AtomicBool::new(false);
+    let layout = std::alloc::Layout::from_size_align(64, 8).unwrap();
+    let owner = std::thread::spawn(move || {
+        scope(MIN_KIB, || {
+            ADDRESS.store(raw(64, 8).1 as usize, SeqCst);
+            while !DONE.load(SeqCst) {
+                std::hint::spin_loop();
+            }
+        })
+        .unwrap();
+    });
+    let foreign = scope(MIN_KIB, || {
+        while ADDRESS.load(SeqCst) == 0 {
+            std::hint::spin_loop();
+        }
+        let address = ADDRESS.load(SeqCst) as *mut u8;
+        free((layout, address));
+        let own = raw(64, 8);
+        let foreign = own.1 == address;
+        free(own);
+        foreign
+    })
+    .unwrap();
+    DONE.store(true, SeqCst);
+    owner.join().unwrap();
+    assert!(
+        !foreign,
+        "the freed foreign block was handed out by another region"
+    );
+}

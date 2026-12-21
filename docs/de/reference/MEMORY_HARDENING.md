@@ -179,7 +179,9 @@ eigenen Gerät.
 
 `secret_heap::scope(size_kib, f)` (Feature `secret-heap`) bedient alle Zuweisungen des aufrufenden Threads aus einem eigenen
 Bereich, solange `f` läuft: `mmap`/`VirtualAlloc`, gegen Auslagerung gesperrt, aus Speicherabzügen ausgenommen (Linux), im
-Kindprozess nach `fork` leer (Linux), je Aufruf angelegt und danach vollständig überschrieben. Das Programm setzt den
+Kindprozess nach `fork` leer (Linux), je Aufruf angelegt und danach vollständig überschrieben. Freigegebene Blöcke bis 1 MiB
+werden sofort genullt und nach Zweierpotenz-Größenklassen wiederverwendet, nur vom Thread des Bereichs; so bleiben
+Streaming-Leser (anfordern, nutzen, freigeben) begrenzt (#479). Das Programm setzt den
 Allokator selbst (`#[global_allocator] static A: SecretAlloc = SecretAlloc;`); `pqkeep-platform` tut das nie. Das Crate `pqkeep`
 tut es mit seinem Standard-Feature `secret-alloc`, siehe [Pflicht zum Allokator](#pflicht-zum-allokator). Der Rückgabewert
 muss zeigerfrei sein (`Plain`: Zahlen, Felder, Tupel; `Vec`, `Box`, Referenzen und Rohzeiger werden zur Übersetzungszeit

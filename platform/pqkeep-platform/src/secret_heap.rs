@@ -13,7 +13,8 @@
 //! Vergrößert ein anderer Thread eine Zuweisung aus dem Bereich, schlägt das fehl (null, nichts wird in den normalen Heap
 //! kopiert; infallible Zuweisungen brechen ab). Windows: Speicherabzüge sind extern geregelt, der Bereich ist davon nicht ausgenommen (`harden_process()` setzt
 //! WER `NOHEAP`); ein Abbruch überschreibt ihn nicht. Der Arbeitssatz wird je Aufruf angehoben und nicht zurückgesetzt; verschachtelte Geheimstack-/Heap-Bereiche
-//! großer Summe können am Sperrlimit scheitern (Fehler, kein Lauf ohne Sperre).
+//! großer Summe können am Sperrlimit scheitern (Fehler, kein Lauf ohne Sperre). Freigegebene Blöcke bis 1 MiB werden
+//! genullt und nach Größenklassen wiederverwendet (nur vom Thread des Bereichs), so bleiben Streaming-Leser begrenzt.
 //! EN: Locked heap scope for sensitive calls (#384). Inside [`scope`], [`SecretAlloc`] serves every allocation of the thread
 //! from its own region locked against swapping (Linux: excluded from dumps, empty in a forked child) and overwrites
 //! everything used completely afterwards. The region is created per call and released again.
@@ -27,7 +28,8 @@
 //! themselves (registry with its own nodes, unlock on release) and do not belong in a region; it is meant for provider
 //! calls whose temporaries would otherwise stay in the normal heap.
 //! If another thread grows an allocation from the region, that fails (null, nothing is copied into the normal heap;
-//! infallible allocations abort). Windows: dump policies are managed externally, the region is not excluded from them (`harden_process()` sets WER `NOHEAP`); an abort does not wipe it.
+//! infallible allocations abort). Freed blocks up to 1 MiB are wiped and reused by size class (only by the region's
+//! thread), so streaming readers stay bounded. Windows: dump policies are managed externally, the region is not excluded from them (`harden_process()` sets WER `NOHEAP`); an abort does not wipe it.
 //! The working set is raised per call and not restored; nested secret stack/heap regions of large total size
 //! can fail at the lock limit (an error, never a run without lock).
 
@@ -45,6 +47,7 @@ mod alloc;
 mod imp;
 mod plain;
 mod registry;
+mod reuse;
 
 pub use alloc::SecretAlloc;
 use alloc::{Active, active, set_active};
@@ -189,6 +192,9 @@ fn installed(region: &Active) -> bool {
     let seen = region.allocations.get() > 0;
     region.used.set(0);
     region.allocations.set(0);
+    // DE: Auch der Probe-Block liegt in einer Freiliste; der Stapel beginnt neu, also Listen leeren.
+    // EN: The probe block sits on a free list too; the stack starts over, so empty the lists.
+    region.free.iter().for_each(|head| head.set(0));
     seen
 }
 
@@ -244,6 +250,7 @@ fn run<R: Plain>(size_kib: usize, f: impl FnOnce() -> R) -> Result<(R, Probe), S
         used: Cell::new(0),
         allocations: Cell::new(0),
         bypass: Cell::new(false),
+        free: reuse::empty(),
     };
     // DE: `ACTIVE` zeigt nur bis zum Zurücksetzen unten auf `region`. EN: `ACTIVE` points to `region` only until reset below.
     set_active(&raw const region);

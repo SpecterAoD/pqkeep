@@ -120,7 +120,8 @@ The test fills every register with its own pattern, reads them back as the posit
 
 `secret_heap::scope(size_kib, f)` (feature `secret-heap`) serves all allocations of the calling thread from its own region
 while `f` runs: `mmap`/`VirtualAlloc`, locked against swapping, excluded from dumps (Linux), empty in a forked child (Linux),
-created per call and overwritten completely afterwards. The program installs the allocator itself
+created per call and overwritten completely afterwards. Freed blocks up to 1 MiB are wiped at once and reused by power-of-two
+size class, only by the thread owning the region, so streaming readers (allocate, use, free) stay bounded (#479). The program installs the allocator itself
 (`#[global_allocator] static A: SecretAlloc = SecretAlloc;`); `pqkeep-platform` never does. The `pqkeep` crate does it with its
 default feature `secret-alloc`, see [Allocator requirement](#allocator-requirement). The return value must be pointer-free
 (`Plain`: numbers, arrays, tuples; `Vec`, `Box`, references and raw pointers are rejected at compile time, checked by
