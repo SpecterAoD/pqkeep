@@ -184,24 +184,49 @@ Generating the German page with `pqkeep --lang de man` at the same
 
 ### Locked memory (memlock)
 
-PQKeep locks secrets and the Argon2id workspace in RAM so nothing is swapped out: 256 MiB for the
-`standard` profile, 1 GiB for `hardened`. The usual user limit (`ulimit -l`, often only 8 MiB) is too
-small. **Without raising it PQKeep is not insecure:** it stops ("secret memory could not be locked …",
-naming limit and remedy) instead of running unlocked.
+PQKeep keeps secrets in two kinds of protected memory, and both count against the "memlock" limit
+(`ulimit -l`, often only 8 MiB):
+
+| Memory | Used for | Demand | Does `CAP_IPC_LOCK` lift the limit? |
+|---|---|---|---|
+| locked pages (`mlock`) | secret buffers and the Argon2id workspace | 256 MiB (`standard`), 1 GiB (`hardened`) | yes |
+| `memfd_secret` (#480) | stack and heap while a cryptographic call runs | 128 KiB per running call, about 4.5 MiB for age and OpenPGP files; **all processes of the user together** | **no** |
+
+`memfd_secret` memory is removed from the kernel's own mapping, so not even root can read it through
+`/proc/<pid>/mem`. **If the limit is too small PQKeep is not insecure:** it stops ("secret memory could
+not be locked …", naming limit and remedy) instead of running with less protection. PQKeep never raises
+the limit itself.
+
+**Best option: raise the limit.** It covers both kinds and several operations at once
+(with 8 MiB a second age or OpenPGP operation of the same user already fails). Templates ship in the
+archive and under `/usr/share/doc/pqkeep/`; nothing is activated automatically:
+
+- **Users:** [`memlock-limits.conf`](../../../packaging/linux/memlock-limits.conf) →
+  `/etc/security/limits.d/90-pqkeep.conf` (1200 MiB for the group `pqkeep`, after a new login).
+- **systemd services:** [`memlock-systemd.conf`](../../../packaging/linux/memlock-systemd.conf) →
+  `/etc/systemd/system/SERVICE.service.d/pqkeep-memlock.conf` (`LimitMEMLOCK=1200M`), then
+  `systemctl daemon-reload`. `limits.d` does not apply to system services.
+- **Containers:** `docker run --ulimit memlock=1258291200 …` (bytes; Compose: `ulimits: memlock: 1258291200`).
+
+Trade-off: whoever has the limit can lock up to 1200 MiB of RAM that cannot be swapped out.
+
+**Without raising it – only for the Argon2id workspace:**
 
 - **Debian package:** `postinst` gives only `/usr/bin/pqkeep` `CAP_IPC_LOCK` on every install and
   upgrade (`setcap cap_ipc_lock+p`, package `libcap2-bin`). It is only "permitted"; pqkeep enables it
   itself at startup, so the program also starts where the capability is unavailable (e.g. Docker
-  containers), where the normal limit then applies (`--ulimit memlock=…`) – permanent, for all users, no group and no
-  re-login; other programs and limits stay unchanged. Check: `getcap /usr/bin/pqkeep` →
-  `cap_ipc_lock=p`. Removing the package removes it as well.
+  containers); the normal limit then applies. Permanent, for all users, no group and no re-login; other
+  programs and limits stay unchanged. Check: `getcap /usr/bin/pqkeep` → `cap_ipc_lock=p`. Removing the
+  package removes it as well.
 - **tar.gz:** once `sudo setcap cap_ipc_lock+p /path/to/pqkeep` (again after replacing the binary;
   not on `nosuid` file systems).
-- **Alternatively** raise the limit, e.g. `/etc/security/limits.d/90-pqkeep.conf` with
-  `@pqkeep - memlock 1200000` (KiB, for the group after a new login), `LimitMEMLOCK=1200M` in a systemd
-  unit, `--ulimit memlock=1258291200` for containers.
 - The capability only allows locking memory; Linux then treats the program more strictly (e.g.
   `LD_PRELOAD` is ignored).
+
+**Weaker, only by explicit choice:** `--allow-without-secretmem` lets PQKeep use merely locked memory
+(`mlock`) where `memfd_secret` is missing (kernel without `CONFIG_SECRETMEM`, or a container policy that blocks the call) or its
+quota is exhausted, and prints a warning every time. Such memory is not swapped and not in dumps of the
+process, but root and kernel read bugs can reach it. If it cannot be locked either, PQKeep still stops.
 
 A release package version looks like `0.1.0~beta.2-1` (the tilde sorts pre-releases before
 `0.1.0-1`); the file name follows the scheme of the other release files. CI versions such as

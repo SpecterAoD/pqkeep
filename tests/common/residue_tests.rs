@@ -169,3 +169,29 @@ fn open_hits_record_one_location_per_region_and_keep_the_count() {
         hits[0].places
     );
 }
+
+/// DE: Versiegelte secretmem-Bereiche (#480): nur EIO gilt als versiegelt; ein lesbarer Bereich oder ein anderer
+/// Fehler macht die Messung ungültig. EN: Only EIO counts as sealed; a readable region or another error invalidates.
+#[cfg(target_os = "linux")]
+#[test]
+fn sealed_regions_must_fail_with_eio() {
+    use super::linux_read::verify_sealed;
+    let region = super::Region {
+        name: super::SECRETMEM.to_string(),
+        start: 0x1000,
+        end: 0x2000,
+        locked_kb: 0,
+    };
+    let regions = [region];
+    let eio = |_: u64, _: &mut [u8]| Err(std::io::Error::from_raw_os_error(libc::EIO));
+    assert!(verify_sealed(&regions, eio).is_ok());
+    assert!(
+        verify_sealed(&regions, |_, _| Ok(())).is_err(),
+        "readable secretmem accepted"
+    );
+    let other = |_: u64, _: &mut [u8]| Err(std::io::Error::from_raw_os_error(libc::EFAULT));
+    assert!(
+        verify_sealed(&regions, other).is_err(),
+        "other error accepted"
+    );
+}

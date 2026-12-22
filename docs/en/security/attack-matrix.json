@@ -7285,19 +7285,21 @@
         "src/files/pgp_io.rs",
         "src/files/pgp_cert.rs",
         "src/crypto/pgp_key.rs",
-        "src/cli/pgp_cmd.rs"
+        "src/cli/pgp_cmd.rs",
+        "src/files/pgp_verify.rs",
+        "src/files/pgp_validity.rs"
       ],
       "scenario": {
         "de": "OpenPGP-Dateien, Zertifikate und Signaturen nach RFC 9980 mit `pqkeep pgp`; Angreifer liefern klassische oder manipulierte Pakete, falsche Schlüssel, manipulierte Daten oder suchen Rückstände im Prozessspeicher.",
         "en": "RFC 9980 OpenPGP files, certificates and signatures with `pqkeep pgp`; attackers supply classic or malformed packets, wrong keys, tampered data or look for residue in process memory."
       },
       "expected_behavior": {
-        "de": "Nur v6-Pakete mit RFC-9980-Verfahren erreichen rPGP; Schlüssel nur im PQKeep-Container; Ausgabe erst nach authentifiziertem Ende ohne Überschreiben; falscher Schlüssel/Manipulation = Exit 3; Signaturen nur mit dem passenden Zertifikat und einem zum Signieren zugelassenen Schlüssel gültig (Signier-Flag, Signier-Unterschlüssel nicht widerrufen); Verschlüsseln nur an nicht widerrufenen Verschlüsselungs-Unterschlüssel; entschlüsselt wird das vorgeprüfte Handle; voller gesperrter Bereich = Abbruch „out of memory“ ohne Ausgabe; kein Klartext- oder Seed-Byte außerhalb gesperrten Speichers.",
-        "en": "Only v6 packets with RFC 9980 algorithms reach rPGP; keys only in the PQKeep container; output only after authenticated end without overwriting; wrong key/tampering = exit 3; signatures valid only with the matching certificate and a key allowed to sign (sign flag, signing subkey not revoked); encryption only to a non-revoked encryption subkey; the pre-filtered handle is the one decrypted; a full locked region stops with out of memory and no output; no plaintext or seed byte outside locked memory."
+        "de": "Nur v6-Pakete mit RFC-9980-Verfahren erreichen rPGP; Schlüssel nur im PQKeep-Container; Ausgabe erst nach authentifiziertem Ende ohne Überschreiben; falscher Schlüssel/Manipulation = Exit 3; Signaturen nur mit dem passenden Zertifikat und einem zum Signieren zugelassenen Schlüssel gültig (Signier-Flag), der bei der Signatur gültig war (`--strict`: auch jetzt), als kompromittiert widerrufene nie; Verschlüsseln nur an jetzt gültige Zertifikate und Verschlüsselungs-Unterschlüssel; entschlüsselt wird das vorgeprüfte Handle; voller gesperrter Bereich = Abbruch „out of memory“ ohne Ausgabe; kein Klartext- oder Seed-Byte außerhalb gesperrten Speichers.",
+        "en": "Only v6 packets with RFC 9980 algorithms reach rPGP; keys only in the PQKeep container; output only after authenticated end without overwriting; wrong key/tampering = exit 3; signatures valid only with the matching certificate and a key allowed to sign (sign flag) that was valid when signing (`--strict`: also now), never one revoked as compromised; encryption only to certificates and encryption subkeys valid now; the pre-filtered handle is the one decrypted; a full locked region stops with out of memory and no output; no plaintext or seed byte outside locked memory."
       },
       "boundary": {
-        "de": "rPGP kompiliert klassische Verfahren weiterhin (Weg B, Anfrage rPGP #981); nur ML-DSA-65+Ed25519/ML-KEM-768+X25519; Sequoia-Interop in der CI (Verschlüsseln bis 8 MiB beide Richtungen, Signaturen, widerrufener Unterschlüssel, große Nachricht); Ablaufdaten und Widerruf des Primärschlüssels noch nicht ausgewertet.",
-        "en": "rPGP still compiles classic algorithms (option B, rPGP inquiry #981); only ML-DSA-65+Ed25519/ML-KEM-768+X25519; Sequoia interop in CI (encryption up to 8 MiB both ways, signatures, revoked subkey, large message); expiry and primary-key revocation not evaluated yet."
+        "de": "rPGP kompiliert klassische Verfahren weiterhin (Weg B, Anfrage rPGP #981); nur ML-DSA-65+Ed25519/ML-KEM-768+X25519; Sequoia-Interop in der CI (Verschlüsseln bis 8 MiB beide Richtungen, Signaturen, Ablauf und Widerruf, große Nachricht); Rückdatieren mit gestohlenem abgelaufenem Schlüssel erkennt nur `--strict` oder ein Widerruf als kompromittiert; Widerruf von Benutzerkennungen nicht ausgewertet.",
+        "en": "rPGP still compiles classic algorithms (option B, rPGP inquiry #981); only ML-DSA-65+Ed25519/ML-KEM-768+X25519; Sequoia interop in CI (encryption up to 8 MiB both ways, signatures, expiry and revocation, large message); backdating with a stolen expired key is caught only by `--strict` or a revocation as compromised; user-ID revocations not evaluated."
       },
       "implementation_state": "implemented",
       "coverage_status": "partial",
@@ -7414,6 +7416,84 @@
           "path": "tests/pgp_memory_residue.rs",
           "symbol": "product_pgp_file_path_leaves_no_plaintext_in_unlocked_memory",
           "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "tests/pgp_validity.rs",
+          "symbol": "a_valid_certificate_encrypts_and_verifies_under_both_rules",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "tests/pgp_validity.rs",
+          "symbol": "an_expired_certificate_only_keeps_signatures_from_its_lifetime",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "tests/pgp_validity.rs",
+          "symbol": "a_superseded_or_retired_certificate_keeps_older_signatures",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "tests/pgp_validity.rs",
+          "symbol": "a_compromised_or_unexplained_revocation_ends_every_signature",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "tests/pgp_validity.rs",
+          "symbol": "expired_future_or_too_old_signatures_are_refused",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "tests/pgp_validity.rs",
+          "symbol": "the_newest_self_signature_decides_in_any_order",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "tests/pgp_validity.rs",
+          "symbol": "a_future_self_signature_does_not_hide_a_valid_older_one",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "tests/pgp_validity.rs",
+          "symbol": "a_lapsed_self_signature_does_not_hide_a_valid_older_one",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "tests/pgp_validity.rs",
+          "symbol": "subkeys_follow_the_same_rules",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "src/files/pgp_validity_tests.rs",
+          "symbol": "a_key_ends_exactly_at_its_expiry",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "src/files/pgp_validity_tests.rs",
+          "symbol": "clock_skew_is_accepted_only_up_to_the_limit",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "src/files/pgp_validity_tests.rs",
+          "symbol": "a_revocation_counts_from_its_own_time",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "src/files/pgp_validity_tests.rs",
+          "symbol": "the_strictest_revocation_wins_in_any_order",
+          "stage": "existing"
         }
       ],
       "ci_refs": [
@@ -7429,7 +7509,8 @@
       ],
       "priority": "P1",
       "issues": [
-        479
+        479,
+        499
       ],
       "v2_ids": [],
       "evidence_refs": [],
@@ -7453,6 +7534,11 @@
           "type": "negative-control",
           "ref": "tests/pgp_interop.rs::round_trip_through_the_key_container_and_failures_are_exit_3",
           "run": "#479: tampered OCB tag returned Io(Other) before the read-error classification (red), Decrypt after"
+        },
+        {
+          "type": "negative-control",
+          "ref": "tests/pgp_validity.rs::an_expired_certificate_only_keeps_signatures_from_its_lifetime",
+          "run": "#499: 6 of 7 tests failed before expiry and revocation were evaluated (red), green after"
         }
       ],
       "claim_sources": [
@@ -7475,6 +7561,148 @@
         {
           "type": "issue",
           "ref": "#479"
+        },
+        {
+          "type": "doc",
+          "ref": "docs/en/user/PGP.md#expiry-and-revocation"
+        },
+        {
+          "type": "issue",
+          "ref": "#499"
+        }
+      ]
+    },
+    {
+      "id": "QA1-CLAIM-007",
+      "kind": "claim",
+      "category": "Memory",
+      "component_paths": [
+        "platform/pqkeep-platform/src/secretmem_linux.rs",
+        "src/cli/secretmem.rs",
+        "src/hardening/memlock.rs"
+      ],
+      "scenario": {
+        "de": "Ein Angreifer liest Geheimstack oder Geheimheap über die Kernel-Direktabbildung (`/proc/<pid>/mem`), oder `memfd_secret` ist nicht verfügbar bzw. das Kontingent erschöpft und PQKeep soll unbemerkt schwächer arbeiten.",
+        "en": "An attacker reads the secret stack or secret heap through the kernel direct map (`/proc/<pid>/mem`), or `memfd_secret` is unavailable or its quota exhausted and PQKeep is meant to run weaker unnoticed."
+      },
+      "expected_behavior": {
+        "de": "Lesen scheitert mit EIO; ohne `memfd_secret` läuft nichts und PQKeep endet mit klarem Hinweis statt SIGBUS; nur `--allow-without-secretmem` erlaubt gesperrten normalen Speicher, mit Warnung und nie ungesperrt.",
+        "en": "Reading fails with EIO; without `memfd_secret` nothing runs and PQKeep exits with a clear hint instead of SIGBUS; only `--allow-without-secretmem` permits locked ordinary memory, with a warning and never unlocked."
+      },
+      "boundary": {
+        "de": "Nur Stack und Heap-Bereich; der Argon2-Arbeitsspeicher bleibt `mlock`. Kein Schutz gegen Code im Prozess selbst oder einen kompromittierten Kernel. Das Kontingent gilt pro Benutzer.",
+        "en": "Stack and heap scope only; the Argon2 workspace stays `mlock`. No protection against code in the process itself or a compromised kernel. The quota is per user."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Linux mit `memfd_secret` und ausreichendem memlock-Limit.",
+        "en": "Linux with `memfd_secret` and a sufficient memlock limit."
+      },
+      "test_refs": [
+        {
+          "kind": "rust-unit",
+          "path": "platform/pqkeep-platform/src/secret_stack_linux_tests.rs",
+          "symbol": "the_secret_stack_cannot_be_read_through_proc_self_mem",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "platform/pqkeep-platform/src/secret_heap_linux_tests.rs",
+          "symbol": "the_region_cannot_be_read_through_proc_self_mem",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "platform/pqkeep-platform/src/secretmem_linux_tests.rs",
+          "symbol": "a_region_larger_than_the_limit_is_refused_without_a_crash",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "platform/pqkeep-platform/src/secretmem_linux_tests.rs",
+          "symbol": "a_quota_taken_by_other_regions_is_refused_without_a_crash",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "platform/pqkeep-platform/src/secretmem_linux_tests.rs",
+          "symbol": "a_taken_quota_is_refused_while_the_caller_blocks_sigbus",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "platform/pqkeep-platform/src/secretmem_linux_tests.rs",
+          "symbol": "the_locked_fallback_needs_explicit_permission",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "platform/pqkeep-platform/src/secretmem_linux_tests.rs",
+          "symbol": "the_fallback_never_returns_unlocked_memory",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "tests/cli_secretmem_fallback.rs",
+          "symbol": "the_fallback_is_refused_by_default_and_warns_when_allowed",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P1",
+      "issues": [
+        480
+      ],
+      "v2_ids": [],
+      "evidence_refs": [],
+      "gap": {
+        "de": "Mutationslauf für die Änderungen aus #480 steht aus; Debian 13 und Ubuntu 24.04 nicht eigens geprüft; kein unabhängiges Review.",
+        "en": "Mutation run for the #480 changes is pending; Debian 13 and Ubuntu 24.04 not separately verified; no independent review."
+      },
+      "next_evidence": {
+        "de": "Mutationslauf auswerten; Prüfung auf Debian 13 und Ubuntu 24.04.",
+        "en": "Review the mutation run; verify on Debian 13 and Ubuntu 24.04."
+      },
+      "retired": false,
+      "replacement": null,
+      "can_fail_evidence": [
+        {
+          "type": "negative-control",
+          "ref": "platform/pqkeep-platform/src/secret_heap_linux_tests.rs::the_region_cannot_be_read_through_proc_self_mem",
+          "run": "#480: before the change the region was readable through /proc/self/mem (64 bytes of 0x5a returned)"
+        },
+        {
+          "type": "negative-control",
+          "ref": "tests/cli_secretmem_fallback.rs::the_fallback_is_refused_by_default_and_warns_when_allowed",
+          "run": "#480: before the option existed the test failed on the missing hint and option (exit 1)"
+        }
+      ],
+      "claim_sources": [
+        {
+          "type": "doc",
+          "ref": "docs/en/reference/MEMORY_HARDENING.md#memfd_secret-for-stack-and-heap-scope-480"
+        },
+        {
+          "type": "issue",
+          "ref": "#480"
         }
       ]
     }

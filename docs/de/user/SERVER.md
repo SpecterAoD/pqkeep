@@ -78,6 +78,8 @@ ProtectSystem=strict
 ProtectHome=yes
 ReadWritePaths=/var/backups/pqkeep
 CapabilityBoundingSet=
+# Gesperrter Speicher (memfd_secret und Argon2id), siehe INSTALL.md „Gesperrter Speicher“:
+LimitMEMLOCK=1200M
 # Nur falls eine Passphrase nötig ist (z. B. Passphrase-Modus):
 # LoadCredential=pqkeep-pass:/etc/pqkeep/pass
 # im Skript: pqkeep --batch --passphrase-file "$CREDENTIALS_DIRECTORY/pqkeep-pass" …
@@ -100,6 +102,7 @@ PQKeep selbst läuft unter Linux zusätzlich in seiner Sandbox (Landlock, seccom
 | `--batch` | fragt **nie** nach; fehlt eine Eingabe, Abbruch mit Exit-Code 2 |
 | `--allow-unprotected-target` | erlaubt ein geheimes Ziel ohne wirksame private Dateirechte ausdrücklich auch im Batch-Modus; sonst Exit-Code 8. Andere lokale Konten und jeder mit dem Datenträger können die Ausgabe lesen; eigenen Ordner oder `umask=077` bevorzugen. |
 | `--passphrase-file <pfad>` | Passphrase aus Datei: reguläre Datei, keine Verknüpfung, ≤ 4 KiB, eine Zeile; Linux: nur für den Eigentümer lesbar (`chmod 600`/`400`), Eigentümer = aufrufender Benutzer oder root (systemd-Credentials) |
+| `--allow-without-secretmem` | schwächerer Speicherschutz, falls `memfd_secret` fehlt oder sein Kontingent nicht reicht (Warnung auf stderr); besser `LimitMEMLOCK=` anheben, siehe [INSTALL](INSTALL.md#gesperrter-speicher-memlock) |
 | `--passphrase-stdin` | eine Zeile von stdin (nicht zusammen mit `--passphrase-file`) |
 | `--sign-passphrase-file <pfad>` | nur mit `encrypt --sign-with`: Passphrase des Signaturschlüssels (Absender-Signatur, #44/#286), gleiche Regeln wie `--passphrase-file`; nötig, wenn die Datei selbst eine Passphrase bekommt |
 

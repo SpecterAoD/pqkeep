@@ -12,12 +12,18 @@ pub fn message() -> String {
     }
     let allowed = pqkeep::hardening::memlock::lock_limit().map(|bytes| bytes / (1024 * 1024));
     let (de, en) = match allowed {
-        Some(mib) => (format!("erlaubt: {mib} MiB"), format!("allowed: {mib} MiB")),
-        None => ("Limit unbekannt".to_owned(), "limit unknown".to_owned()),
+        Some(mib) => (
+            format!("erlaubt: {mib} MiB je Benutzer"),
+            format!("allowed: {mib} MiB per user"),
+        ),
+        None => (
+            "kein Limit gesetzt oder unbekannt".to_owned(),
+            "no limit set or unknown".to_owned(),
+        ),
     };
     format!(
-        "Geheimer Speicher konnte nicht gesperrt werden ({de}; Passphrasen brauchen 256 MiB, Profil hardened 1 GiB). Abhilfe: sudo setcap cap_ipc_lock+p \"$(command -v pqkeep)\" (das Debian-Paket macht das selbst) oder 'ulimit -l' anheben – siehe docs/en/user/INSTALL.md \
-         / secret memory could not be locked ({en}; passphrases need 256 MiB, profile hardened 1 GiB). Fix: sudo setcap cap_ipc_lock+p \"$(command -v pqkeep)\" (the Debian package does this itself) or raise 'ulimit -l' – see docs/en/user/INSTALL.md"
+        "Geheimer Speicher konnte nicht gesperrt werden ({de}; Passphrasen brauchen 256 MiB, Profil hardened 1 GiB, dazu bis zu 4,5 MiB memfd_secret je Vorgang). Abhilfe: memlock-Limit anheben – limits.d-Datei und neu anmelden, systemd LimitMEMLOCK=, Docker --ulimit memlock=. Reicht das Limit nur für Passphrasen nicht: sudo setcap cap_ipc_lock+p \"$(command -v pqkeep)\" (das Debian-Paket macht das selbst). Nur schwächer und ausdrücklich: --allow-without-secretmem. Siehe docs/en/user/INSTALL.md \
+         / secret memory could not be locked ({en}; passphrases need 256 MiB, profile hardened 1 GiB, plus up to 4.5 MiB of memfd_secret per operation). Fix: raise the memlock limit – limits.d file and log in again, systemd LimitMEMLOCK=, Docker --ulimit memlock=. If the limit is too small for passphrases only: sudo setcap cap_ipc_lock+p \"$(command -v pqkeep)\" (the Debian package does this itself). Weaker and only explicitly: --allow-without-secretmem. See docs/en/user/INSTALL.md"
     )
 }
 

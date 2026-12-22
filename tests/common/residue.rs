@@ -25,7 +25,29 @@ pub struct Hits {
     pub stack: usize,
     /// DE: Fundorte außerhalb gesperrter Seiten. EN: Where hits outside locked pages were found.
     pub places: Vec<String>,
+    /// DE: `memfd_secret`-Bereiche, die nachweislich nicht lesbar sind (#480; nicht durchsucht, versiegelt).
+    /// EN: `memfd_secret` regions proven unreadable (#480; not scanned, sealed).
+    pub sealed: usize,
 }
+
+/// DE: Liegt `address` in einem `memfd_secret`-Bereich (/proc/self/maps)? EN: Is `address` in a `memfd_secret` region?
+#[cfg(target_os = "linux")]
+pub fn sealed_contains(address: usize) -> bool {
+    let maps = std::fs::read_to_string("/proc/self/maps").expect("read own maps");
+    let address = address as u64;
+    maps.lines()
+        .filter(|l| l.split_whitespace().nth(5) == Some(SECRETMEM))
+        .any(|l| {
+            let range = l.split_whitespace().next().unwrap();
+            let (s, e) = range.split_once('-').unwrap();
+            (u64::from_str_radix(s, 16).unwrap()..u64::from_str_radix(e, 16).unwrap())
+                .contains(&address)
+        })
+}
+
+/// DE/EN: Name von `memfd_secret`-Abbildungen in maps/smaps / name of `memfd_secret` mappings.
+#[cfg(target_os = "linux")]
+const SECRETMEM: &str = "/secretmem";
 
 /// DE: Invertiert die Bytes (so liegt das echte Muster nie im Speicher). EN: Inverts the bytes.
 pub fn inverted(bytes: &[u8]) -> Vec<u8> {

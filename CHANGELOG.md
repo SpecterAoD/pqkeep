@@ -22,6 +22,13 @@ German release notes: see `docs/releases/`.
   echte Fehlerursachen beim Veröffentlichen und Aufräumen.
 
 ### Changed
+- **Secret stack and heap in `memfd_secret`** (#480): removed from the kernel's direct map, unreadable through
+  `/proc/<pid>/mem` even for root. Its quota counts per user against `RLIMIT_MEMLOCK`, `CAP_IPC_LOCK` does not
+  lift it; if it is missing or exhausted PQKeep stops. New option `--allow-without-secretmem` (weaker, with a
+  warning) and memlock templates for limits.d and systemd; PQKeep never raises the limit itself. See
+  `docs/en/user/INSTALL.md`. DE: **Geheimstack und -Heap in `memfd_secret`** (#480): auch für root nicht über
+  `/proc/<pid>/mem` lesbar; bei fehlendem Kontingent Abbruch, schwächer nur mit `--allow-without-secretmem`;
+  Vorlagen für limits.d und systemd liegen bei.
 - **MSRV 1.89** (was 1.88), needed by rPGP 0.23 for OpenPGP RFC 9980 (#479). DE: **MSRV 1.89** (vorher 1.88), nötig für rPGP 0.23 (OpenPGP RFC 9980, #479).
 - **Locked heap region reuses freed blocks** (#479): blocks up to 1 MiB are wiped on release and reused by
   size class, only by the thread owning the region, so streaming providers (e.g. OpenPGP decryption) no
@@ -29,6 +36,11 @@ German release notes: see `docs/releases/`.
   wieder** (#479): genullt, nach Größenklassen, nur vom eigenen Thread; große Streams erschöpfen ihn nicht mehr.
 
 ### Added
+- **OpenPGP expiry and revocation** (#499): encryption refuses expired or revoked certificates and subkeys;
+  `pgp verify` accepts a signature only if the key was valid when it was made, and never from a key revoked
+  as compromised; `--strict` also requires the key to be valid now. DE: **Ablauf und Widerruf bei OpenPGP**
+  (#499): kein Verschlüsseln an abgelaufene oder widerrufene Zertifikate; `pgp verify` prüft die Gültigkeit
+  zum Signaturzeitpunkt, `--strict` zusätzlich die jetzige.
 - **OpenPGP with post-quantum hybrid** (#479): `pqkeep pgp keygen|export|encrypt|decrypt|sign|verify`
   with RFC 9980 (ML-DSA-65+Ed25519, ML-KEM-768+X25519) via rPGP 0.23 on PQKeep's patched providers.
   Keys live only in the PQKeep container (`PGP-MLDSA65ED25519-MLKEM768X25519`); an own fuzzed pre-filter

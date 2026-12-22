@@ -88,6 +88,9 @@ impl Failure {
             Error::InvalidInput {
                 field: "factor_required" | "factor_unused",
             } => code::USAGE,
+            Error::InvalidInput { field } if super::pgp_messages::invalid_signature(field) => {
+                code::INVALID
+            }
             _ => code::ERROR,
         };
         let text = match err {
@@ -110,6 +113,7 @@ impl Failure {
                 .or_else(|| super::privacy::message(field))
                 .or_else(|| super::hidden_sender::message(field))
                 .or_else(|| super::case_cmd::message(field))
+                .or_else(|| super::pgp_messages::message(field))
                 .or_else(|| source_message(field))
                 .map_or_else(|| err.to_string(), str::to_owned),
             other => other.to_string(),

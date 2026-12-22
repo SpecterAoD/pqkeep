@@ -30,6 +30,7 @@ mod many_text;
 mod memlock_hint;
 mod notices;
 mod pgp_cmd;
+mod pgp_messages;
 mod preview;
 mod privacy;
 mod recipients;
@@ -38,6 +39,7 @@ mod rekey_input;
 mod rekey_text;
 mod sandbox;
 mod secret_input;
+mod secretmem;
 #[cfg(feature = "api")]
 mod serve;
 #[cfg(feature = "api")]
@@ -176,6 +178,7 @@ fn execute(argv: &[String], lang: Lang, report: HardeningReport) -> CliResult {
         }
     };
     unattended::configure(&matches);
+    secretmem::configure(matches.get_flag("allow-without-secretmem"), lang);
     let sandboxed = !matches.get_flag("no-sandbox");
     if !sandboxed {
         sandbox::confirm_disabled(lang)?;

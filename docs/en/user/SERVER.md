@@ -12,6 +12,7 @@ pair once on a trusted machine (ML-KEM-1024 = NIST category 5; default ML-KEM-76
 
 **Database backup example and systemd timer:** see the script and units above (dump with `umask 077`,
 ideally on tmpfs; encrypt with `--batch --to`; delete the plaintext dump; upload with rclone/rsync/S3 CLI;
+`LimitMEMLOCK=1200M` for locked memory, see [INSTALL](INSTALL.md#locked-memory-memlock);
 systemd hardening with `NoNewPrivileges`, `ProtectSystem=strict`, `ReadWritePaths`; optional
 `LoadCredential=` plus `--passphrase-file "$CREDENTIALS_DIRECTORY/…"`). restic/Borg encrypt themselves (not
 post-quantum); put PQKeep in front for quantum-resistant backup files. **From a pipe without plaintext on

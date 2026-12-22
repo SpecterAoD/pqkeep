@@ -155,12 +155,31 @@ Open-Source-Projekt erschwert das Reverse Engineering kaum, da der Quelltext öf
 
 `pqkeep-platform` hat ein Feature `secret-stack` mit `secret_stack::run(size_kib, f)`: Es führt `f` auf einem eigenen Stack
 aus (Guard-Page darunter, gegen Auslagerung gesperrt, aus Speicherabzügen ausgenommen), überschreibt danach den ganzen
-Stack. Linux hält je Thread einen wiederverwendeten Stack und nutzt `mmap` mit `psm::on_stack`; Windows legt je Aufruf
+Stack. Linux hält je Thread einen wiederverwendeten Stack und nutzt `memfd_secret`-Speicher (#480) mit `psm::on_stack`; Windows legt je Aufruf
 einen Fiber mit eingeblendetem, gesperrtem Stack an. Ein Panic in `f` wird auf dem fremden Stack abgefangen und nach dem Zurückwechseln
 weitergereicht; ein Überlauf endet abrupt an der Guard-Page. Gemessene Tiefen und empfohlene Größen stehen in
 `secret_stack::sizes`. Danach löscht er die Vektorregister (#384, siehe unten). Heap-Speicher des Aufrufs deckt der Heap-Bereich ab (unten); nicht abgedeckt: Kopien im Kernel. Der Einbau erfolgt
 schrittweise über `hardened::run` unter #382/#386 (AEAD seit Schritt 3) und nur dort, wo `tests/memory_residue.rs` und
 `tests/secret_stack.rs` grün bleiben.
+
+### `memfd_secret` für Geheimstack und Heap-Bereich (#480)
+
+Unter Linux sind beide Bereiche `memfd_secret`-Speicher: Ihre Seiten sind aus der Direktabbildung des Kernels
+entfernt, daher erreichen `/proc/<pid>/mem` (auch für root), `ptrace` und Kernel-Lesefehler über die
+Direktabbildung sie nicht (Tests `the_secret_stack_cannot_be_read_through_proc_self_mem`,
+`the_region_cannot_be_read_through_proc_self_mem`; der Rückstandsscanner verlangt für diese Bereiche `EIO`).
+Sie werden nie ausgelagert, fehlen in Speicherabzügen und werden nach `fork` nicht vererbt. **Nicht**
+abgedeckt sind Register und die `SecretBytes`-Puffer samt Argon2id-Arbeitsspeicher; diese bleiben per
+`mlock` gesperrt.
+
+Der Kernel rechnet den Speicher je Benutzer auf `RLIMIT_MEMLOCK` an; `CAP_IPC_LOCK` hebt das nicht auf. Ein
+überschrittenes Kontingent meldet er erst beim ersten Zugriff (`SIGBUS`); PQKeep prüft deshalb jede Seite
+vorher im Kernel und liefert stattdessen `Error::MemoryLock`, ohne Signalhandler und unabhängig von der
+Signalmaske des Aufrufers (Test `a_taken_quota_is_refused_while_the_caller_blocks_sigbus`). **Fail-closed:** Ohne `memfd_secret` oder
+Kontingent läuft nichts. Nur `--allow-without-secretmem` (Bibliothek:
+`hardening::memlock::allow_without_secretmem`) erlaubt diesem Prozess nur gesperrten Speicher, mit Warnung;
+scheitert auch das Sperren, bricht er weiterhin ab (Tests `tests/cli_secretmem_fallback.rs`,
+`the_locked_fallback_needs_explicit_permission`, `the_fallback_never_returns_unlocked_memory`).
 
 ### Vektorregister (#384)
 
@@ -178,8 +197,8 @@ eigenen Gerät.
 ### Gesperrter Heap-Bereich (#384)
 
 `secret_heap::scope(size_kib, f)` (Feature `secret-heap`) bedient alle Zuweisungen des aufrufenden Threads aus einem eigenen
-Bereich, solange `f` läuft: `mmap`/`VirtualAlloc`, gegen Auslagerung gesperrt, aus Speicherabzügen ausgenommen (Linux), im
-Kindprozess nach `fork` leer (Linux), je Aufruf angelegt und danach vollständig überschrieben. Freigegebene Blöcke bis 1 MiB
+Bereich, solange `f` läuft: `memfd_secret` (#480)/`VirtualAlloc`, nie ausgelagert, aus Speicherabzügen ausgenommen (Linux), im
+Kindprozess nach `fork` nicht vorhanden (Linux), je Aufruf angelegt und danach vollständig überschrieben. Freigegebene Blöcke bis 1 MiB
 werden sofort genullt und nach Zweierpotenz-Größenklassen wiederverwendet, nur vom Thread des Bereichs; so bleiben
 Streaming-Leser (anfordern, nutzen, freigeben) begrenzt (#479). Das Programm setzt den
 Allokator selbst (`#[global_allocator] static A: SecretAlloc = SecretAlloc;`); `pqkeep-platform` tut das nie. Das Crate `pqkeep`
