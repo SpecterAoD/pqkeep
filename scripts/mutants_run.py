@@ -24,7 +24,8 @@ PLATFORM_SHARED = (P + 'secret_stack.rs', P + 'secret_heap.rs', P + 'secret_heap
 AREAS = {
     'platform-linux': ('linux', 'pqkeep-platform', ('--all-features',),
                        PLATFORM_SHARED + (P + 'secret_stack_linux.rs', P + 'secret_heap_linux.rs',
-                                          P + 'core_limits_linux.rs'), ()),
+                                          P + 'core_limits_linux.rs',
+                                          P + 'secretmem_linux.rs'), ()),
     'main-crypto': ('linux', 'pqkeep', (),
                     ('src/crypto/secret*.rs', 'src/crypto/aead.rs', 'src/crypto/locked_hash.rs',
                      'src/crypto/hkdf_locked.rs', 'src/crypto/factor.rs'),
