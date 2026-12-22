@@ -7514,6 +7514,140 @@
           "ref": "#499"
         }
       ]
+    },
+    {
+      "id": "QA1-CLAIM-007",
+      "kind": "claim",
+      "category": "Memory",
+      "component_paths": [
+        "platform/pqkeep-platform/src/secretmem_linux.rs",
+        "src/cli/secretmem.rs",
+        "src/hardening/memlock.rs"
+      ],
+      "scenario": {
+        "de": "Ein Angreifer liest Geheimstack oder Geheimheap über die Kernel-Direktabbildung (`/proc/<pid>/mem`), oder `memfd_secret` ist nicht verfügbar bzw. das Kontingent erschöpft und PQKeep soll unbemerkt schwächer arbeiten.",
+        "en": "An attacker reads the secret stack or secret heap through the kernel direct map (`/proc/<pid>/mem`), or `memfd_secret` is unavailable or its quota exhausted and PQKeep is meant to run weaker unnoticed."
+      },
+      "expected_behavior": {
+        "de": "Lesen scheitert mit EIO; ohne `memfd_secret` läuft nichts und PQKeep endet mit klarem Hinweis statt SIGBUS; nur `--allow-without-secretmem` erlaubt gesperrten normalen Speicher, mit Warnung und nie ungesperrt.",
+        "en": "Reading fails with EIO; without `memfd_secret` nothing runs and PQKeep exits with a clear hint instead of SIGBUS; only `--allow-without-secretmem` permits locked ordinary memory, with a warning and never unlocked."
+      },
+      "boundary": {
+        "de": "Nur Stack und Heap-Bereich; der Argon2-Arbeitsspeicher bleibt `mlock`. Kein Schutz gegen Code im Prozess selbst oder einen kompromittierten Kernel. Das Kontingent gilt pro Benutzer.",
+        "en": "Stack and heap scope only; the Argon2 workspace stays `mlock`. No protection against code in the process itself or a compromised kernel. The quota is per user."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Linux mit `memfd_secret` und ausreichendem memlock-Limit.",
+        "en": "Linux with `memfd_secret` and a sufficient memlock limit."
+      },
+      "test_refs": [
+        {
+          "kind": "rust-unit",
+          "path": "platform/pqkeep-platform/src/secret_stack_linux_tests.rs",
+          "symbol": "the_secret_stack_cannot_be_read_through_proc_self_mem",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "platform/pqkeep-platform/src/secret_heap_linux_tests.rs",
+          "symbol": "the_region_cannot_be_read_through_proc_self_mem",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "platform/pqkeep-platform/src/secretmem_linux_tests.rs",
+          "symbol": "a_region_larger_than_the_limit_is_refused_without_a_crash",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "platform/pqkeep-platform/src/secretmem_linux_tests.rs",
+          "symbol": "a_quota_taken_by_other_regions_is_refused_without_a_crash",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "platform/pqkeep-platform/src/secretmem_linux_tests.rs",
+          "symbol": "a_taken_quota_is_refused_while_the_caller_blocks_sigbus",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "platform/pqkeep-platform/src/secretmem_linux_tests.rs",
+          "symbol": "the_locked_fallback_needs_explicit_permission",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "platform/pqkeep-platform/src/secretmem_linux_tests.rs",
+          "symbol": "the_fallback_never_returns_unlocked_memory",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "tests/cli_secretmem_fallback.rs",
+          "symbol": "the_fallback_is_refused_by_default_and_warns_when_allowed",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P1",
+      "issues": [
+        480
+      ],
+      "v2_ids": [],
+      "evidence_refs": [],
+      "gap": {
+        "de": "Mutationslauf für die Änderungen aus #480 steht aus; Debian 13 und Ubuntu 24.04 nicht eigens geprüft; kein unabhängiges Review.",
+        "en": "Mutation run for the #480 changes is pending; Debian 13 and Ubuntu 24.04 not separately verified; no independent review."
+      },
+      "next_evidence": {
+        "de": "Mutationslauf auswerten; Prüfung auf Debian 13 und Ubuntu 24.04.",
+        "en": "Review the mutation run; verify on Debian 13 and Ubuntu 24.04."
+      },
+      "retired": false,
+      "replacement": null,
+      "can_fail_evidence": [
+        {
+          "type": "negative-control",
+          "ref": "platform/pqkeep-platform/src/secret_heap_linux_tests.rs::the_region_cannot_be_read_through_proc_self_mem",
+          "run": "#480: before the change the region was readable through /proc/self/mem (64 bytes of 0x5a returned)"
+        },
+        {
+          "type": "negative-control",
+          "ref": "tests/cli_secretmem_fallback.rs::the_fallback_is_refused_by_default_and_warns_when_allowed",
+          "run": "#480: before the option existed the test failed on the missing hint and option (exit 1)"
+        }
+      ],
+      "claim_sources": [
+        {
+          "type": "doc",
+          "ref": "docs/en/reference/MEMORY_HARDENING.md#memfd_secret-for-stack-and-heap-scope-480"
+        },
+        {
+          "type": "issue",
+          "ref": "#480"
+        }
+      ]
     }
   ]
 }

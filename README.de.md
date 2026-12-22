@@ -104,7 +104,8 @@ sammeln, später entschlüsseln“).
 - **Härtung:** `unsafe` im Anwendungscode verboten, Secret-Speichersperren einschließlich
   KDF-Arbeitspuffer zwingend (sonst Abbruch), Löschen vor Freigabe und Linux-Landlock/Seccomp.
   Begrenzte Provider-FFI und OS-Grenzen: [Secret-Speicher](docs/en/security/LOCKED_SECRETS.md).
-  Das Sperren braucht bis zu 1 GiB; das Debian-Paket gibt `/usr/bin/pqkeep` dafür `CAP_IPC_LOCK`
+  Das Sperren braucht bis zu 1 GiB; das Debian-Paket gibt `/usr/bin/pqkeep` dafür `CAP_IPC_LOCK`;
+  Geheimstack und -Heap nutzen `memfd_secret` (#480), Limits und Vorlagen:
   ([`docs/de/user/INSTALL.md`](docs/de/user/INSTALL.md#gesperrter-speicher-memlock)).
 
 ### Befehlsübersicht

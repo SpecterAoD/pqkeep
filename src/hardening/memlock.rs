@@ -208,9 +208,9 @@ pub fn is_locked(addr: usize) -> bool {
 }
 
 /// DE: Erlaubtes Sperrbudget (weiches `RLIMIT_MEMLOCK`) in Byte, nur zur Diagnose (#325);
-/// `None` = unbegrenzt, unbekannt oder nicht Linux. Mit `CAP_IPC_LOCK` gilt das Limit nicht.
+/// `None` = unbegrenzt, unbekannt oder nicht Linux. `CAP_IPC_LOCK` hebt es nur für `mlock` auf, nicht für `memfd_secret` (#480).
 /// EN: Allowed lock budget (soft `RLIMIT_MEMLOCK`) in bytes, for diagnosis only (#325); `None` =
-/// unlimited, unknown or not Linux. With `CAP_IPC_LOCK` the limit does not apply.
+/// unlimited, unknown or not Linux. `CAP_IPC_LOCK` lifts it for `mlock` only, not for `memfd_secret` (#480).
 #[must_use]
 pub fn lock_limit() -> Option<u64> {
     #[cfg(target_os = "linux")]
@@ -221,4 +221,12 @@ pub fn lock_limit() -> Option<u64> {
     {
         None
     }
+}
+
+/// DE: Erlaubt prozessweit ausdrücklich den Rückfall auf nur gesperrten Speicher (`mlock`), falls `memfd_secret`
+/// fehlt oder sein Kontingent nicht reicht (#480). Standard: aus, dann [`crate::Error::MemoryLock`].
+/// EN: Explicitly permits, process-wide, the fallback to merely locked memory (`mlock`) if `memfd_secret` is
+/// missing or its quota is insufficient (#480). Default: off, then [`crate::Error::MemoryLock`].
+pub fn allow_without_secretmem(allow: bool) {
+    pqkeep_platform::allow_without_secretmem(allow);
 }

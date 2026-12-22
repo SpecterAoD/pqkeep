@@ -98,7 +98,8 @@ today's common public-key encryption ("harvest now, decrypt later").
 - **Hardening:** `unsafe` forbidden in the application crate, mandatory secret memory locking
   (including KDF workspace; operation fails if unavailable), wiping before release and Linux
   Landlock/seccomp. Narrow provider FFI and OS limits: [locked secrets](docs/en/security/LOCKED_SECRETS.md).
-  Locking needs up to 1 GiB; the Debian package grants `/usr/bin/pqkeep` `CAP_IPC_LOCK` for this
+  Locking needs up to 1 GiB; the Debian package grants `/usr/bin/pqkeep` `CAP_IPC_LOCK` for this;
+  secret stack and heap use `memfd_secret` (#480), limits and templates:
   ([`docs/en/user/INSTALL.md`](docs/en/user/INSTALL.md#locked-memory-memlock)).
 
 ### Command overview

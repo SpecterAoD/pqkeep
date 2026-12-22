@@ -24,6 +24,7 @@ REQUIRED = {
     "usr/share/bash-completion/completions/pqkeep", "usr/share/zsh/vendor-completions/_pqkeep",
     "usr/share/fish/vendor_completions.d/pqkeep.fish",
     *(DOC + name for name in ("LICENSE", "NOTICE", "README.md.gz", "LICENSES-wordlists.md",
+                              "memlock-limits.conf", "memlock-systemd.conf",
                               "CC-BY-4.0", "copyright", "changelog.gz", "changelog.Debian.gz",
                               "license-inventory.json", "licenses.tar.gz", "rust-licenses/COPYRIGHT-library.html")),
 }

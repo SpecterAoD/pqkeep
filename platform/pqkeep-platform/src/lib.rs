@@ -40,6 +40,16 @@ mod overlap_tests;
 pub mod secret_heap;
 #[cfg(all(target_os = "linux", feature = "secret-stack"))]
 pub mod secret_stack;
+#[cfg(all(
+    target_os = "linux",
+    any(feature = "secret-heap", feature = "secret-stack")
+))]
+mod secretmem_linux;
+#[cfg(all(
+    target_os = "linux",
+    any(feature = "secret-heap", feature = "secret-stack")
+))]
+pub use secretmem_linux::allow_without_secretmem;
 
 mod encoded_path;
 pub use encoded_path::EncodedPath;

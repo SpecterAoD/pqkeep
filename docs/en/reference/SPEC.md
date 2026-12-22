@@ -1,4 +1,4 @@
-# MASTER PROJECT SPECIFICATION v2.27: PQKeep (Core, CLI & API)
+# MASTER PROJECT SPECIFICATION v2.28: PQKeep (Core, CLI & API)
 
 > **Language note:** This English version is the authoritative one (version 2.25). The German
 > version [`SPEC.md`](../../de/reference/SPEC.md) is a translation and may lag behind; if they contradict each other,
@@ -11,6 +11,8 @@
 
 > Change v2.19 (2026-11-22, owner-authorized autonomous security fix through main): mandatory secret locking including KDF/HKDF workspaces; fail on unavailable locks, bounded input, wipe before release. Format/derivation bytes unchanged. See [LOCKED_SECRETS.md](../security/LOCKED_SECRETS.md).
 
+> Change v2.28 (2026-12-21, decision SpecterAoD, #480): secret stack and heap scope use `memfd_secret`; without it or its quota (`RLIMIT_MEMLOCK` per user) the operation fails. The only weaker mode, merely locked memory, needs the explicit option `--allow-without-secretmem` and warns every time (a deliberate, never automatic exception to "no weaker fallback" in section 8a). PQKeep never raises the limit; it ships templates for limits.d and systemd.
+>
 > Change v2.27 (2026-12-19, decision SpecterAoD, #56): section 5b – hybrid schemes replace the former "optionally evaluate" item (route and protocol boundaries in CRYPTO.md); TLS for the API is TLS 1.3 with hybrid key exchange per section 8a rule 2, tracked in #211 – until then only loopback plus a reverse proxy.
 >
 > Change v2.26 (2026-12-17, decision SpecterAoD, [ADR](../development/ADR_LINUX_SERVER_FIRST.md)): **Linux server first** – supported platforms Linux x86_64/aarch64 only, Windows refuses to build like every other target; Windows and desktop (menu, context menu, dialogs, `pqkeepw`) frozen until after 1.0 and archived (`archive/windows-desktop`, tag `archive-windows-desktop-2026-12`); hybrid schemes (#56) and TLS 1.3 with hybrid key exchange are mandatory for new work; proven implementations (age, OpenSSL, OpenPGP, rustls) instead of own inventions; section 8a rules 1, 2, 5 and 6 adjusted; remaining Windows/desktop passages are removed together with the code (#475–#477).

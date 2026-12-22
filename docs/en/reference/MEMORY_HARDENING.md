@@ -98,11 +98,29 @@ System/compiler limits are distinct from the enforced lock policy. See [LOCKED_S
 
 `pqkeep-platform` has a feature `secret-stack` with `secret_stack::run(size_kib, f)`: it runs `f` on its own stack
 (guard page below, locked against swapping, excluded from dumps), overwrites the whole stack afterwards. Linux keeps
-one pooled stack per thread and uses `mmap` with `psm::on_stack`; Windows creates a fiber with a committed, locked stack per call. A
+one pooled stack per thread and uses `memfd_secret` memory (#480) with `psm::on_stack`; Windows creates a fiber with a committed, locked stack per call. A
 panic in `f` is caught on the foreign stack and re-raised after switching back; an overflow ends abruptly at the guard
 page. Measured depths and the recommended sizes are in `secret_stack::sizes`. Afterwards it clears the vector registers (#384, see below). Heap memory
 used by the call is covered by the heap scope (below); not covered: kernel copies. It is wired in through `hardened::run` step by step under #382/#386 (AEAD since step 3) and only
 where `tests/memory_residue.rs` and `tests/secret_stack.rs` stay green.
+
+### `memfd_secret` for stack and heap scope (#480)
+
+On Linux both regions are `memfd_secret` memory: their pages are removed from the kernel's direct map, so
+`/proc/<pid>/mem` (also for root), `ptrace` and kernel read bugs through the direct map do not reach them
+(tests `the_secret_stack_cannot_be_read_through_proc_self_mem`,
+`the_region_cannot_be_read_through_proc_self_mem`; the residue scanner requires `EIO` for these regions).
+They are never swapped, excluded from dumps and not inherited by a forked child. Registers and the
+`SecretBytes` buffers including the Argon2id workspace are **not** covered; those stay `mlock`ed.
+
+The kernel charges the memory per user against `RLIMIT_MEMLOCK`; `CAP_IPC_LOCK` does not lift this. The kernel
+reports an exceeded quota only on first access (`SIGBUS`), so PQKeep probes every page inside the kernel
+before use and returns `Error::MemoryLock` instead, without a signal handler and regardless of the caller's
+signal mask (test `a_taken_quota_is_refused_while_the_caller_blocks_sigbus`). **Fail-closed:** without `memfd_secret` or quota nothing
+runs. Only `--allow-without-secretmem` (library: `hardening::memlock::allow_without_secretmem`) permits
+merely locked memory for that process, with a warning; if locking fails too, it still stops
+(tests `tests/cli_secretmem_fallback.rs`, `the_locked_fallback_needs_explicit_permission`,
+`the_fallback_never_returns_unlocked_memory`).
 
 ### Vector registers (#384)
 
@@ -119,7 +137,7 @@ The test fills every register with its own pattern, reads them back as the posit
 ### Locked heap scope (#384)
 
 `secret_heap::scope(size_kib, f)` (feature `secret-heap`) serves all allocations of the calling thread from its own region
-while `f` runs: `mmap`/`VirtualAlloc`, locked against swapping, excluded from dumps (Linux), empty in a forked child (Linux),
+while `f` runs: `memfd_secret` (#480)/`VirtualAlloc`, never swapped, excluded from dumps (Linux), absent in a forked child (Linux),
 created per call and overwritten completely afterwards. Freed blocks up to 1 MiB are wiped at once and reused by power-of-two
 size class, only by the thread owning the region, so streaming readers (allocate, use, free) stay bounded (#479). The program installs the allocator itself
 (`#[global_allocator] static A: SecretAlloc = SecretAlloc;`); `pqkeep-platform` never does. The `pqkeep` crate does it with its

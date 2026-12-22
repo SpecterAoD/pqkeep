@@ -1,5 +1,5 @@
-//! DE: Linux: `mmap`-Bereich mit `mlock`, `MADV_DONTDUMP` und `MADV_WIPEONFORK`.
-//! EN: Linux: `mmap` region with `mlock`, `MADV_DONTDUMP` and `MADV_WIPEONFORK`.
+//! DE: Linux: Bereich aus `memfd_secret` (#480, siehe `secretmem_linux`).
+//! EN: Linux: region from `memfd_secret` (#480, see `secretmem_linux`).
 
 use super::SecretHeapError;
 use std::io;
@@ -35,7 +35,7 @@ pub(super) fn page_size() -> Result<usize, SecretHeapError> {
         })
 }
 
-/// DE: Der gesperrte Bereich; wird beim Freigeben entsperrt und freigegeben (`munmap`). EN: The locked region; unlocked and unmapped (`munmap`) on drop.
+/// DE: Der Geheimbereich; wird beim Freigeben gelöst (`munmap`). EN: The secret region; unmapped (`munmap`) on drop.
 pub(super) struct Arena {
     base: *mut u8,
     len: usize,
@@ -44,40 +44,14 @@ pub(super) struct Arena {
 impl Arena {
     /// DE: `len` ist ein Vielfaches der Seitengröße. EN: `len` is a multiple of the page size.
     pub(super) fn new(len: usize) -> Result<Self, SecretHeapError> {
-        // SAFETY: Anonyme, private Abbildung ohne feste Adresse; das Ergebnis wird auf MAP_FAILED geprüft.
-        let map = unsafe {
-            libc::mmap(
-                core::ptr::null_mut(),
-                len,
-                libc::PROT_READ | libc::PROT_WRITE,
-                libc::MAP_PRIVATE | libc::MAP_ANONYMOUS,
-                -1,
-                0,
-            )
-        };
-        if map == libc::MAP_FAILED {
-            return Err(SecretHeapError::Map(io::Error::last_os_error()));
-        }
-        // SAFETY: `map..map + len` ist die eben angelegte Abbildung.
-        if unsafe { libc::mlock(map, len) } != 0 {
-            let err = io::Error::last_os_error();
-            release(map, len, false);
-            return Err(SecretHeapError::Lock(err));
-        }
-        // SAFETY: Beide Aufrufe betreffen die eben angelegte Abbildung; ein Fehler gilt als Scheitern (kein Lauf ohne Schutz).
-        let hints = unsafe {
-            libc::madvise(map, len, libc::MADV_DONTDUMP) == 0
-                && libc::madvise(map, len, libc::MADV_WIPEONFORK) == 0
-        };
-        if !hints {
-            let err = io::Error::last_os_error();
-            release(map, len, true);
-            return Err(SecretHeapError::Map(err));
-        }
-        Ok(Self {
-            base: map.cast(),
-            len,
-        })
+        let base = crate::secretmem_linux::map(len, None).map_err(|e| {
+            if e.kind() == io::ErrorKind::OutOfMemory {
+                SecretHeapError::Lock(e)
+            } else {
+                SecretHeapError::Map(e)
+            }
+        })?;
+        Ok(Self { base, len })
     }
 
     pub(super) fn base(&self) -> *mut u8 {
@@ -95,17 +69,7 @@ impl Arena {
 
 impl Drop for Arena {
     fn drop(&mut self) {
-        release(self.base.cast(), self.len, true);
-    }
-}
-
-fn release(base: *mut libc::c_void, len: usize, locked: bool) {
-    // SAFETY: The caller owns this mapping; no private operation is still using it.
-    let unlocked = !locked || unsafe { libc::munlock(base, len) == 0 };
-    // SAFETY: The caller owns this mapping and no operation is still using it.
-    let unmapped = unsafe { libc::munmap(base, len) == 0 };
-    if !unlocked || !unmapped {
-        std::process::abort();
+        crate::secretmem_linux::unmap(self.base, self.len);
     }
 }
 

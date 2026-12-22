@@ -83,6 +83,8 @@ server, so obtain current certificates.
 Key derivation, signing, session keys and decryption run on a locked stack and in a locked heap
 scope; if locking fails, nothing runs. A test scans a fresh process for plaintext and seed bytes
 outside locked memory after encryption, decryption and a late authentication failure.
+One operation needs about 4.5 MiB of `memfd_secret`, counted against the memlock limit together with all
+other processes of the user; see [INSTALL.md](INSTALL.md#locked-memory-memlock).
 
 ## Limits
 

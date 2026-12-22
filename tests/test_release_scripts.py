@@ -57,7 +57,8 @@ def test_reproducible_and_content() -> None:
                 names = t.getnames()
                 assert all(m.uid == 0 and m.mtime == 1700000000 for m in t.getmembers())
                 assert t.extractfile(prefix + exe).read() == open(binary, "rb").read()
-            expected = [exe, "LICENSE", "NOTICE", "README.md", "LICENSES-wordlists.md"]
+            expected = [exe, "LICENSE", "NOTICE", "README.md", "LICENSES-wordlists.md",
+                        "memlock-limits.conf", "memlock-systemd.conf"]
             assert sorted(names) == sorted(prefix + n for n in expected), names
 
 

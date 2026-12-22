@@ -87,6 +87,8 @@ Schlüsselableitung, Signieren, Sitzungsschlüssel und Entschlüsseln laufen auf
 in einem gesperrten Heap-Bereich; scheitert die Sperre, läuft nichts. Ein Test durchsucht einen
 frischen Prozess nach Verschlüsselung, Entschlüsselung und spätem Authentifizierungsfehler nach
 Klartext- und Seed-Bytes außerhalb gesperrten Speichers.
+Ein Vorgang braucht etwa 4,5 MiB `memfd_secret`; das zählt zusammen mit allen anderen Prozessen des
+Benutzers gegen das memlock-Limit, siehe [INSTALL.md](INSTALL.md#gesperrter-speicher-memlock).
 
 ## Grenzen
 
