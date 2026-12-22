@@ -114,13 +114,17 @@ impl Stack {
 
 impl Drop for Stack {
     fn drop(&mut self) {
-        // DE: Nach `fork` fehlt der Nutzteil im Kind (MADV_DONTFORK); dort gibt es nichts zu überschreiben.
-        // EN: After `fork` the usable part is absent in the child (MADV_DONTFORK); nothing to wipe there.
+        // DE: Nach `fork` fehlt der Nutzteil im Kind (MADV_DONTFORK). Dort kann inzwischen fremder Speicher liegen:
+        //     nichts überschreiben und nur die geerbte Guard-Page freigeben.
+        // EN: After `fork` the usable part is absent in the child (MADV_DONTFORK). Unrelated memory may live there
+        //     by now: wipe nothing and release only the inherited guard page.
         // SAFETY: getpid has no failure mode on Linux.
         if self.pid == unsafe { libc::getpid() } {
             self.wipe();
+            release(self.map, self.usable + self.page);
+        } else {
+            release(self.map, self.page);
         }
-        release(self.map, self.usable + self.page);
     }
 }
 
