@@ -15,6 +15,10 @@ APACHE = re.compile(r"Apache License\s+Version 2\.0, January 2004\s+"
                     r".*?END OF TERMS AND CONDITIONS", re.S)
 
 
+# DE: Texte für Crates, die ihre Lizenz nur nennen. EN: Texts for crates that only declare their license.
+SUPPLIED = Path(__file__).resolve().parents[1] / "packaging/licenses"
+
+
 def apache_reference(text: str) -> str:
     """Nur den geprüften Standardtext ersetzen; Hinweise und Ausnahmen bleiben erhalten."""
     canonical = APACHE.search((Path(__file__).resolve().parents[1] / "LICENSE").read_text())[0]
@@ -43,11 +47,16 @@ def cargo(root: Path, *args: str) -> str:
                                    cwd=root, text=True)
 
 
+def find_licenses(directory: Path) -> list[Path]:
+    """Lizenz-/Hinweisdateien suchen, auch in `LICENSES/` (REUSE). / Find license and notice files."""
+    names = ("LICENSE", "LICENCE", "COPYING", "COPYRIGHT", "NOTICE")
+    return sorted(p for p in directory.rglob("*") if not p.is_dir()
+                  and (p.name.upper().startswith(names) or p.parent.name.upper() == "LICENSES"))
+
+
 def license_files(directory: Path) -> list[Path]:
     """Alle mitgelieferten Lizenz-/Hinweisdateien einschließen, Symlinks ablehnen."""
-    names = ("LICENSE", "LICENCE", "COPYING", "COPYRIGHT", "NOTICE")
-    files = sorted(p for p in directory.rglob("*") if p.name.upper().startswith(names)
-                   and not p.is_dir())
+    files = find_licenses(directory)
     if not files:
         raise ValueError(f"Lizenzdateien fehlen: {directory.name}")
     for path in files:
@@ -56,9 +65,17 @@ def license_files(directory: Path) -> list[Path]:
     return files
 
 
+def license_directory(package: dict) -> Path:
+    """Das Crate selbst; nur ohne eigene Lizenzdateien der Ersatztext genau dieser Version.
+    / The crate itself; only without own license files the supplied text for exactly this version."""
+    directory = Path(package["manifest_path"]).parent
+    supplied = SUPPLIED / f"{package['name']}-{package['version']}"
+    return supplied if not find_licenses(directory) and supplied.is_dir() else directory
+
+
 def crate_notice(package: dict) -> tuple[str, dict]:
     """Originaltexte und Copyright-Hinweise ohne erfundene Rechteinhaber übernehmen."""
-    directory = Path(package["manifest_path"]).parent
+    directory = license_directory(package)
     expression = package["license"]
     if not expression or "\n" in expression:
         raise ValueError(f"Lizenzangabe fehlt: {package['name']}")
@@ -103,7 +120,7 @@ def select_packages(packages: list[dict], selected: set[tuple[str, str]]) -> lis
 
 def license_fingerprint(package: dict) -> tuple[str, list[tuple[str, str]]]:
     """Lizenzausdruck und SHA-256 aller Lizenzdateien. / License expression and file hashes."""
-    directory = Path(package["manifest_path"]).parent
+    directory = license_directory(package)
     files = [(p.relative_to(directory).as_posix(), hashlib.sha256(p.read_bytes()).hexdigest())
              for p in license_files(directory)]
     return package["license"], files
@@ -129,7 +146,7 @@ def write_licenses(root: Path, target: str, doc: Path) -> None:
         text += stanza
         records.append(record)
         originals += [(f"{package['name']}-{package['version']}/{name}",
-                       str(Path(package["manifest_path"]).parent / name), 0o644)
+                       str(license_directory(package) / name), 0o644)
                       for name in record["license_files"]]
     write_tar_gz(str(doc / "licenses.tar.gz"), "cargo-licenses", sorted(originals), 0)
     sysroot = Path(subprocess.check_output(["rustc", "--print", "sysroot"], text=True).strip())
