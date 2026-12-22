@@ -14,6 +14,13 @@ German release notes: see `docs/releases/`.
   wieder** (#479): genullt, nach Größenklassen, nur vom eigenen Thread; große Streams erschöpfen ihn nicht mehr.
 
 ### Added
+- **OpenPGP with post-quantum hybrid** (#479): `pqkeep pgp keygen|export|encrypt|decrypt|sign|verify`
+  with RFC 9980 (ML-DSA-65+Ed25519, ML-KEM-768+X25519) via rPGP 0.23 on PQKeep's patched providers.
+  Keys live only in the PQKeep container (`PGP-MLDSA65ED25519-MLKEM768X25519`); an own fuzzed pre-filter
+  refuses everything but RFC 9980 v6 packets before rPGP parses them. See `docs/en/user/PGP.md`.
+  DE: **OpenPGP mit Post-Quanten-Hybrid** (#479): RFC-9980-Schlüssel nur im PQKeep-Container,
+  Vorprüfung lässt nur RFC-9980-v6-Pakete zu rPGP.
+- License policy: `deny.toml` also allows Zlib (zlib-rs via rPGP's flate2).
 - **age interoperability** (#478): `pqkeep age keygen|import|recipient|encrypt|decrypt` for the hybrid
   age recipient `mlkem768x25519` (ML-KEM-768 + X25519). Identities live only in the PQKeep key container
   (algorithm `AGE-MLKEM768X25519`), never as plaintext files; output only after the authenticated end.

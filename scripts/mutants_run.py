@@ -41,11 +41,12 @@ AREAS = {
                    ('src/fs_identity.rs', 'src/fsutil.rs', 'src/files/output_guard.rs',
                     'src/files/output.rs', 'src/files/source_open.rs', 'src/envelope/io.rs',
                     'src/api/token_file.rs', 'src/files/leftover.rs', 'src/files/age_io.rs',
-                    'src/crypto/age_key.rs'),
+                    'src/crypto/age_key.rs', 'src/crypto/pgp_key.rs', 'src/files/pgp_io.rs',
+                    'src/files/pgp_cert.rs', 'src/files/pgp_filter.rs'),
                    ('--lib', '--test=files_output', '--test=files_recovery', '--test=integrity_kill',
                     '--test=envelope_io', '--test=rekey_io', '--test=files_roundtrip',
                     '--test=cli_leftovers', '--test=api_token',
-                    '--test=age_interop')),
+                    '--test=age_interop', '--test=pgp_interop', '--test=pgp_subkeys')),
 }
 # DE: Plattform-Code wird vor allem von Tests des Haupt-Crates geprüft (Rückstandstests mit
 #     Positivkontrolle, Härtung). Diese Bereiche mutieren `pqkeep-platform` und führen dazu genau

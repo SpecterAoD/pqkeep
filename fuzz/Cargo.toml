@@ -81,3 +81,10 @@ path = "fuzz_targets/api_requests.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "pgp_filter"
+path = "fuzz_targets/pgp_filter.rs"
+test = false
+doc = false
+bench = false

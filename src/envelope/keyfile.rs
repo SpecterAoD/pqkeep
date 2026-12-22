@@ -60,6 +60,7 @@ fn derive_public(algorithm: KeyAlgorithm, secret: &[u8]) -> Result<Vec<u8>> {
         KeyAlgorithm::Dsa(a) => dsa::from_seed(a, secret)?.public_key,
         KeyAlgorithm::Aes256 => Vec::new(),
         KeyAlgorithm::AgeHybrid => crate::crypto::age_key::public_from_seed(secret)?,
+        KeyAlgorithm::PgpHybrid => crate::crypto::pgp_key::public_from_secret(secret)?,
     })
 }
 
@@ -82,6 +83,7 @@ pub(super) fn new_secret(algorithm: KeyAlgorithm) -> Result<(SecretBytes, Vec<u8
         }
         KeyAlgorithm::Aes256 => (aead::generate_key()?, Vec::new()),
         KeyAlgorithm::AgeHybrid => crate::crypto::age_key::generate()?,
+        KeyAlgorithm::PgpHybrid => crate::crypto::pgp_key::generate()?,
     })
 }
 

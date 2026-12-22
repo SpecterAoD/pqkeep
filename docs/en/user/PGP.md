@@ -1,0 +1,79 @@
+# OpenPGP with post-quantum hybrid algorithms (RFC 9980)
+
+**English** | [Deutsch](../../de/user/PGP.md)
+
+`pqkeep pgp` creates OpenPGP v6 keys and reads and writes OpenPGP files with the
+post-quantum hybrid algorithms of [RFC 9980](https://www.rfc-editor.org/rfc/rfc9980.html):
+ML-DSA-65+Ed25519 for signatures and ML-KEM-768+X25519 for encryption (#479). Existing `.pqkf`
+files and keys are unchanged. The OpenPGP implementation is [rPGP](https://github.com/rpgp/rpgp)
+0.23 (MIT/Apache-2.0) on PQKeep's patched cryptographic providers.
+
+## Commands
+
+```sh
+pqkeep pgp keygen -n "Backup server <backup@example.org>" -o pgp.key.json
+pqkeep pgp export -k pgp.key.json -o backup.asc           # public certificate (ASCII armor)
+pqkeep pgp encrypt backup.tar -r backup.asc -o backup.tar.pgp
+pqkeep pgp decrypt backup.tar.pgp -k pgp.key.json -o backup.tar
+pqkeep pgp sign report.pdf -k pgp.key.json -o report.pdf.asc
+pqkeep pgp verify report.pdf -s report.pdf.asc -c backup.asc   # [VERIFIED] <fingerprint>
+```
+
+`keygen`, `export`, `decrypt` and `sign` accept `--passphrase-stdin`, the global `--passphrase-file`
+and `--factor-file`. Up to 64 recipients per file (`-r` repeatable). `keygen` and `export` print the
+OpenPGP v6 fingerprint; `verify` prints the signer's fingerprint.
+
+## Protection
+
+### Keys only in the PQKeep container
+
+The secret key material (Ed25519 and ML-DSA-65 seeds, X25519 and the ML-KEM-768 seed, 160 bytes)
+lives only in a PQKeep key container: passphrase with Argon2id, AES-256-GCM, optional factor file,
+algorithm ID `PGP-MLDSA65ED25519-MLKEM768X25519`. The container's creation time is the OpenPGP key
+creation time, so the fingerprint is stable. `export` rebuilds the certificate with fresh
+self-signatures; only public data leaves the container. There is no import of existing OpenPGP
+secret keys.
+
+### Only RFC 9980 algorithms
+
+Before rPGP parses foreign data, PQKeep's own pre-filter reads only the packet headers and admits
+nothing but v6 packets with RFC 9980 algorithms, SHA-2/SHA-3 (256/512) and SEIPD v2 with AES-256
+in OCB/GCM mode. Legacy packet format, v4, RSA, DSA, NIST curves, password-encrypted data,
+compression, padding outside the encrypted part and trailing data are refused (exit code 1).
+Decryption keeps reading the very file handle the pre-filter checked. The pre-filter is fuzzed.
+
+### Authenticated output only
+
+Decryption writes into a private temporary file and publishes it without overwriting only after the
+encrypted data was authenticated to its end. A wrong key, tampering or truncation leaves no output
+(exit code 3); write failures such as a full disk are I/O errors (exit code 1).
+
+### Signature check
+
+`pqkeep pgp verify` accepts a signature only from the key the signature names as issuer: the
+primary key if a self-signature gives it the sign flag, or a signing subkey with RFC 9980 algorithm,
+sign flag, valid back signature and no revocation. Certification-only and authentication keys are
+refused (exit code 7).
+Encryption uses only an encryption subkey with an encryption flag that is not revoked.
+
+### Locked memory
+
+Key derivation, signing, session keys and decryption run on a locked stack and in a locked heap
+scope; if locking fails, nothing runs. A test scans a fresh process for plaintext and seed bytes
+outside locked memory after encryption, decryption and a late authentication failure.
+
+## Limits
+
+- Only ML-DSA-65+Ed25519 and ML-KEM-768+X25519. ML-DSA-87+Ed448 / ML-KEM-1024+X448 and SLH-DSA may
+  follow (#495). Classic OpenPGP keys and messages (RSA, ECC) are refused.
+- rPGP still compiles its classic algorithms; PQKeep never uses them and refuses such data before
+  rPGP parses it. Whether they can be compiled out is being discussed with rPGP
+  ([discussion #981](https://github.com/rpgp/rpgp/discussions/981)).
+- Decryption runs in a fixed 4 MiB locked region. Messages whose packets need more than that at
+  once can fail – for example some large messages from other implementations (`sq` output from
+  about 32 MiB). PQKeep then stops with `I/O error: out of memory` and writes no output.
+- Expiry dates and a revocation of the whole certificate (primary key) are not evaluated yet; check
+  them with your OpenPGP tool before trusting a certificate.
+- Encrypted output is binary; certificates and signatures are ASCII armor.
+- Interoperability with Sequoia (`sq`) is checked in CI (`scripts/pgp_interop_sq.py`).
+- No independent audit.

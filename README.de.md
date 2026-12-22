@@ -90,6 +90,10 @@ sammeln, später entschlüsseln“).
 - **age-Interoperabilität** (#478): `pqkeep age` liest und schreibt age-Dateien für den hybriden
   Post-Quanten-Empfänger `mlkem768x25519` (ML-KEM-768 + X25519); Identitäten bleiben in einem
   geschützten PQKeep-Schlüsselcontainer, nie im Klartext ([`docs/de/user/AGE.md`](docs/de/user/AGE.md)).
+- **OpenPGP mit Post-Quanten-Hybrid** (#479): `pqkeep pgp` erzeugt OpenPGP-v6-Schlüssel und
+  verschlüsselt, entschlüsselt, signiert und prüft mit den RFC-9980-Verfahren ML-DSA-65+Ed25519 und
+  ML-KEM-768+X25519; Schlüssel bleiben im geschützten PQKeep-Container, klassische OpenPGP-Daten werden
+  abgelehnt ([`docs/de/user/PGP.md`](docs/de/user/PGP.md)).
 - **Archivliste** (#117): `pqkeep list` gibt begrenzte Namen und Größen erst nach vollständiger
   Prüfung aus, ohne Extraktion; das JSON-Schema heißt `pqkeep-list/1`. Integrität ist keine
   Absenderidentität ([`docs/de/user/LIST.md`](docs/de/user/LIST.md)).

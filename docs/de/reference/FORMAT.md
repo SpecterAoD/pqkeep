@@ -48,7 +48,7 @@
 |---|---|---|
 | `magic` | `PQKEEP-KEY` | exakt |
 | `format_version` | `1` | nur `1` (Downgrade-Schutz, neuere Versionen: „nicht unterstützt“) |
-| `algorithm` | `ML-KEM-512/768/1024`, `ML-DSA-44/65/87`, `AES-256`, `AGE-MLKEM768X25519` (32-Byte-X-Wing-Seed für `pqkeep age`, #478) | bekannte ID |
+| `algorithm` | `ML-KEM-512/768/1024`, `ML-DSA-44/65/87`, `AES-256`, `AGE-MLKEM768X25519` (32-Byte-X-Wing-Seed für `pqkeep age`, #478), `PGP-MLDSA65ED25519-MLKEM768X25519` (160 Byte RFC-9980-Schlüsselmaterial für `pqkeep pgp`, #479) | bekannte ID |
 | `key_id` | ML-KEM/ML-DSA: SHA3-256 des öffentlichen Schlüssels; AES: 32 Zufallsbytes | 64 Hex-Zeichen, nur Kleinbuchstaben; bei ML-KEM/ML-DSA muss sie zum öffentlichen Schlüssel passen |
 | `created_utc` | RFC 3339, nur UTC: `JJJJ-MM-TTThh:mm:ssZ` | streng (kein Offset, keine Bruchteile, gültiges Datum, 1970–9999) |
 | `metadata.name` | Pflicht | 1–128 Zeichen, NFC, keine Steuerzeichen, nicht nur Leerzeichen |

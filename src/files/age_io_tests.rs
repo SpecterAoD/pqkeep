@@ -234,3 +234,17 @@ fn age_process_exit_before_publish_leaves_no_output_on_tmpfile_filesystem() {
         run_crash_mode(root.path(), mode, &recipient);
     }
 }
+
+/// DE: Ein voller gesperrter Bereich (Anbieter meldet `OutOfMemory`) wird als solcher gemeldet, nicht als „other“.
+/// EN: A full locked region (provider reports `OutOfMemory`) is reported as such, not as "other".
+#[test]
+fn an_exhausted_region_is_reported_as_out_of_memory() {
+    let error = std::io::Error::from(ErrorKind::OutOfMemory);
+    let reported =
+        crate::files::age_io::outcome(crate::files::age_io::io(&error), crate::Error::Decrypt);
+    assert_eq!(reported, Err(crate::Error::Io(ErrorKind::OutOfMemory)));
+    let other = std::io::Error::from(ErrorKind::Other);
+    let reported =
+        crate::files::age_io::outcome(crate::files::age_io::io(&other), crate::Error::Decrypt);
+    assert_eq!(reported, Err(crate::Error::Io(ErrorKind::Other)), "control");
+}

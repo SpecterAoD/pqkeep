@@ -85,6 +85,10 @@ today's common public-key encryption ("harvest now, decrypt later").
 - **age interoperability** (#478): `pqkeep age` reads and writes age files for the hybrid
   post-quantum recipient `mlkem768x25519` (ML-KEM-768 + X25519); identities stay in a protected
   PQKeep key container, never in plaintext ([`docs/en/user/AGE.md`](docs/en/user/AGE.md)).
+- **OpenPGP with post-quantum hybrid** (#479): `pqkeep pgp` creates OpenPGP v6 keys and encrypts,
+  decrypts, signs and verifies with the RFC 9980 algorithms ML-DSA-65+Ed25519 and ML-KEM-768+X25519;
+  keys stay in the protected PQKeep container, classic OpenPGP data is refused
+  ([`docs/en/user/PGP.md`](docs/en/user/PGP.md)).
 - **Archive listing** (#117): `pqkeep list` shows bounded names and sizes only after full
   verification, without extraction; the JSON schema is `pqkeep-list/1`. Integrity is not sender
   identity ([`docs/en/user/LIST.md`](docs/en/user/LIST.md)).

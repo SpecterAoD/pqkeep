@@ -120,9 +120,15 @@ fn age_access(m: &ArgMatches, lang: Lang, access: &mut CliAccess) -> CliResult<O
         access.read.push(existing(factor, lang)?);
     }
     // DE/EN: Gelesen werden nur Quelle, Klartext-Identität (import) und Schlüssel / reads only.
-    for id in ["source", "identity", "key"] {
+    for id in ["source", "identity", "key", "signature", "cert"] {
         if let Ok(Some(read)) = sub.try_get_one::<PathBuf>(id) {
             access.read.push(existing(read.clone(), lang)?);
+        }
+    }
+    // DE/EN: Empfänger-Zertifikate (pgp encrypt) / recipient certificates.
+    if let Ok(Some(certs)) = sub.try_get_many::<PathBuf>("recipient") {
+        for cert in certs {
+            access.read.push(existing(cert.clone(), lang)?);
         }
     }
     Ok(sub.try_get_one::<PathBuf>("out").ok().flatten().cloned())
@@ -151,7 +157,7 @@ pub fn for_command(name: &str, m: &ArgMatches, lang: Lang) -> CliResult<Option<C
             path_arg(m, "out")
         }
         "encrypt" | "decrypt" => file_access(name, m, lang, &mut access)?,
-        "age" => age_access(m, lang, &mut access)?,
+        "age" | "pgp" => age_access(m, lang, &mut access)?,
         // DE/EN: list öffnet nur Quelle/Zugang, niemals Ausgabepfade / source/access only, no output.
         "list" => {
             read(path_arg(m, "source"))?;

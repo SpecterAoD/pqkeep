@@ -51,6 +51,7 @@ fn material(algorithm: KeyAlgorithm) -> (SecretBytes, Vec<u8>) {
         }
         KeyAlgorithm::Aes256 => (aead::generate_key().unwrap(), Vec::new()),
         KeyAlgorithm::AgeHybrid => pqkeep::crypto::age_key::generate().unwrap(),
+        KeyAlgorithm::PgpHybrid => pqkeep::crypto::pgp_key::generate().unwrap(),
     }
 }
 
