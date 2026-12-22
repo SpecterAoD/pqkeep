@@ -130,7 +130,15 @@ fn certificate_commands(lang: Lang) -> [Command; 2] {
         base("verify", verify, about(lang), lang)
             .arg(source(lang))
             .arg(file_arg("signature", lang, "Signaturdatei", "Signature file").short('s'))
-            .arg(cert.short('c')),
+            .arg(cert.short('c'))
+            .arg(flag(
+                "strict",
+                de(
+                    lang,
+                    "Auch ältere Signaturen ablehnen, wenn der Schlüssel inzwischen abgelaufen oder widerrufen ist",
+                    "Also refuse older signatures if the key has since expired or been revoked",
+                ),
+            )),
     ]
 }
 
@@ -235,7 +243,12 @@ pub(super) fn run(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult {
             .map_err(fail)
         }
         Some(("verify", args)) => {
-            let fingerprint = pqkeep::files::pgp_verify_file(
+            let verify = if args.get_flag("strict") {
+                pqkeep::files::pgp_verify_file_strict
+            } else {
+                pqkeep::files::pgp_verify_file
+            };
+            let fingerprint = verify(
                 path_of(args, "source")?,
                 path_of(args, "signature")?,
                 path_of(args, "cert")?,

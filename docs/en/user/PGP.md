@@ -17,6 +17,7 @@ pqkeep pgp encrypt backup.tar -r backup.asc -o backup.tar.pgp
 pqkeep pgp decrypt backup.tar.pgp -k pgp.key.json -o backup.tar
 pqkeep pgp sign report.pdf -k pgp.key.json -o report.pdf.asc
 pqkeep pgp verify report.pdf -s report.pdf.asc -c backup.asc   # [VERIFIED] <fingerprint>
+pqkeep pgp verify report.pdf -s report.pdf.asc -c backup.asc --strict   # key must still be valid now
 ```
 
 `keygen`, `export`, `decrypt` and `sign` accept `--passphrase-stdin`, the global `--passphrase-file`
@@ -52,9 +53,30 @@ encrypted data was authenticated to its end. A wrong key, tampering or truncatio
 
 `pqkeep pgp verify` accepts a signature only from the key the signature names as issuer: the
 primary key if a self-signature gives it the sign flag, or a signing subkey with RFC 9980 algorithm,
-sign flag, valid back signature and no revocation. Certification-only and authentication keys are
-refused (exit code 7).
-Encryption uses only an encryption subkey with an encryption flag that is not revoked.
+sign flag and valid back signature. Certification-only and authentication keys are refused
+(exit code 7).
+
+### Expiry and revocation
+
+The newest valid self-signature decides on expiry and flags, whatever its position in the file (#499).
+Self-signatures from the future, or whose own lifetime is over, do not count as long as there is a
+valid one. An expired *key* does not fall back to older self-signatures.
+
+- **Encryption:** the certificate and an encryption subkey with an encryption flag must be valid now.
+  Otherwise PQKeep names the reason and writes nothing (exit code 1). Your own old files can still
+  be decrypted.
+- **`verify` (default):** the key must have been valid when the signature was made. Signatures from
+  before the expiry stay valid. A revocation as *superseded* or *retired* keeps older signatures
+  valid; one as *compromised*, without a reason or with any other reason invalidates all of them.
+- **`verify --strict`:** the key must also be valid now; an expired or revoked key always means
+  "invalid".
+- An expired signature, or one whose time does not fit the key or lies in the future, is invalid.
+  Times may be up to 300 seconds ahead of the system clock.
+
+The signature time is set by the signer. Whoever steals an expired or retired key can backdate
+signatures; the default check cannot detect that. Revoke a stolen key as *compromised*, or use
+`--strict`. PQKeep only knows revocations contained in the certificate file: it never contacts a key
+server, so obtain current certificates.
 
 ### Locked memory
 
@@ -72,8 +94,7 @@ outside locked memory after encryption, decryption and a late authentication fai
 - Decryption runs in a fixed 4 MiB locked region. Messages whose packets need more than that at
   once can fail – for example some large messages from other implementations (`sq` output from
   about 32 MiB). PQKeep then stops with `I/O error: out of memory` and writes no output.
-- Expiry dates and a revocation of the whole certificate (primary key) are not evaluated yet; check
-  them with your OpenPGP tool before trusting a certificate.
+- Revocations of single user IDs are not evaluated; PQKeep identifies keys by fingerprint only.
 - Encrypted output is binary; certificates and signatures are ASCII armor.
 - Interoperability with Sequoia (`sq`) is checked in CI (`scripts/pgp_interop_sq.py`).
 - No independent audit.

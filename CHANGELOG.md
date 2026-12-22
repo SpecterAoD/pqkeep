@@ -23,6 +23,11 @@ German release notes: see `docs/releases/`.
   wieder** (#479): genullt, nach Größenklassen, nur vom eigenen Thread; große Streams erschöpfen ihn nicht mehr.
 
 ### Added
+- **OpenPGP expiry and revocation** (#499): encryption refuses expired or revoked certificates and subkeys;
+  `pgp verify` accepts a signature only if the key was valid when it was made, and never from a key revoked
+  as compromised; `--strict` also requires the key to be valid now. DE: **Ablauf und Widerruf bei OpenPGP**
+  (#499): kein Verschlüsseln an abgelaufene oder widerrufene Zertifikate; `pgp verify` prüft die Gültigkeit
+  zum Signaturzeitpunkt, `--strict` zusätzlich die jetzige.
 - **OpenPGP with post-quantum hybrid** (#479): `pqkeep pgp keygen|export|encrypt|decrypt|sign|verify`
   with RFC 9980 (ML-DSA-65+Ed25519, ML-KEM-768+X25519) via rPGP 0.23 on PQKeep's patched providers.
   Keys live only in the PQKeep container (`PGP-MLDSA65ED25519-MLKEM768X25519`); an own fuzzed pre-filter
