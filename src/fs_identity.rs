@@ -91,17 +91,30 @@ pub(crate) fn handle_path(file: &File) -> Option<PathBuf> {
 
 /// DE: Verlinkt das offene Objekt als `target` (scheitert, wenn `target` existiert). `Ok(false)`:
 /// über den Deskriptor nicht möglich (kein `/proc`, Sandbox) – der Aufrufer nimmt den Namen und
-/// prüft danach. EN: Links the open object as `target` (fails if it exists). `Ok(false)`: not
-/// possible via the descriptor (no `/proc`, sandbox) – the caller uses the name and verifies.
+/// prüft danach. Ursachen, an denen auch der Name nichts ändert (voll, Kontingent, E/A-Fehler, nur
+/// lesbar, zu viele Links, Name zu lang), werden gemeldet statt verdeckt (#397).
+/// EN: Links the open object as `target` (fails if it exists). `Ok(false)`: not possible via the
+/// descriptor (no `/proc`, sandbox) – the caller uses the name and verifies. Causes that the name
+/// cannot change either (full, quota, I/O error, read-only, too many links, name too long) are
+/// reported instead of hidden (#397).
 #[cfg(target_os = "linux")]
 pub(crate) fn link_handle(file: &File, target: &Path) -> io::Result<bool> {
     use rustix::fs::{AtFlags, CWD, linkat};
+    use rustix::io::Errno;
     let Some(source) = handle_path(file) else {
         return Ok(false);
     };
     match linkat(CWD, &source, CWD, target, AtFlags::SYMLINK_FOLLOW) {
         Ok(()) => Ok(true),
-        Err(rustix::io::Errno::EXIST) => Err(ErrorKind::AlreadyExists.into()),
+        Err(Errno::EXIST) => Err(ErrorKind::AlreadyExists.into()),
+        Err(
+            cause @ (Errno::NOSPC
+            | Errno::DQUOT
+            | Errno::IO
+            | Errno::ROFS
+            | Errno::MLINK
+            | Errno::NAMETOOLONG),
+        ) => Err(cause.into()),
         Err(_) => Ok(false),
     }
 }
@@ -178,18 +191,19 @@ pub(crate) fn rename_noreplace(from: &Path, to: &Path) -> io::Result<()> {
 }
 
 /// DE: Leert einen Ordner über einen Pfad (z. B. den Handle-Pfad), ohne Symlinks zu folgen.
-/// EN: Empties a directory via a path (e.g. the handle path) without following symlinks.
-pub(crate) fn clear_dir(path: &Path) {
-    let Ok(entries) = fs::read_dir(path) else {
-        return;
-    };
-    for entry in entries.flatten() {
-        let child = entry.path();
-        let is_dir = entry.file_type().is_ok_and(|t| t.is_dir());
-        let _ = if is_dir {
-            fs::remove_dir_all(&child)
-        } else {
-            fs::remove_file(&child)
-        };
+/// Entfernt alles Löschbare und meldet danach den ersten Fehler (#397).
+/// EN: Empties a directory via a path (e.g. the handle path) without following symlinks. Removes
+/// everything removable and then reports the first error (#397).
+pub(crate) fn clear_dir(path: &Path) -> io::Result<()> {
+    let mut result = Ok(());
+    for entry in fs::read_dir(path)? {
+        result = result.and(entry.and_then(|entry| {
+            if entry.file_type()?.is_dir() {
+                fs::remove_dir_all(entry.path())
+            } else {
+                fs::remove_file(entry.path())
+            }
+        }));
     }
+    result
 }

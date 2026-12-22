@@ -137,6 +137,7 @@ pub(crate) fn collect_many(sources: &[&Path]) -> Result<(Vec<SourceEntry>, Vec<S
             Kind::File => entries.push(file_entry(src, id, len)?),
             Kind::Other => return Err(Error::InvalidInput { field: "source" }),
         }
+        check_count(entries.len())?;
     }
     entries.sort_by(|a, b| a.rel.cmp(&b.rel));
     Ok((entries, skipped))
@@ -154,6 +155,8 @@ pub(crate) fn collect_under(
         return Err(Error::InvalidInput { field: "path" });
     }
     let (inner, skipped) = collect_many(sources)?;
+    // DE: Der Containerordner zählt mit (#397). EN: The container directory counts too (#397).
+    check_count(inner.len() + 1)?;
     let mut entries = Vec::with_capacity(inner.len() + 1);
     entries.push(SourceEntry {
         rel: root.to_owned(),
@@ -167,6 +170,15 @@ pub(crate) fn collect_under(
         entries.push(entry);
     }
     Ok((entries, skipped))
+}
+
+/// DE: Mehr Einträge, als `decrypt` annimmt, schon vor der ersten Ausgabe abweisen (#397).
+/// EN: Refuse more entries than `decrypt` accepts before the first output (#397).
+pub(super) fn check_count(count: usize) -> Result<()> {
+    if count as u64 > MAX_ENTRIES {
+        return Err(Error::InvalidInput { field: "entries" });
+    }
+    Ok(())
 }
 
 /// DE: Inhalt von `root` mit Präfix `base` anhängen. EN: Append the content of `root` with prefix `base`.
@@ -193,9 +205,7 @@ fn collect_tree(
         let mut subdirs = Vec::new();
         for child in children {
             visit(&child, (&dir, &prefix), entries, skipped, &mut subdirs)?;
-            if entries.len() as u64 > MAX_ENTRIES {
-                return Err(Error::InvalidInput { field: "entries" });
-            }
+            check_count(entries.len())?;
         }
         stack.extend(subdirs.into_iter().rev());
     }

@@ -176,11 +176,13 @@ pub(super) fn cleanup(temp: &Path, target: &Path, is_dir: bool, guard: Option<Gu
         // EN: Empty the directory only via our own handle; by name only remove a then empty
         //     directory – a substituted directory with content stays untouched (#338).
         (Some(g), true) => {
-            match &g.via {
+            // DE: Aufräumen nach einem Fehler: der ursprüngliche Fehler zählt, ein Rest bleibt sichtbar.
+            // EN: Cleanup after an error: the original error counts, a leftover stays visible.
+            let _ = match &g.via {
                 Some(via) => clear_dir(via),
                 None if is_own(temp, g.id) => clear_dir(temp),
-                None => {}
-            }
+                None => Ok(()),
+            };
             if is_own(temp, g.id) {
                 let _ = std::fs::remove_dir(temp);
             }
