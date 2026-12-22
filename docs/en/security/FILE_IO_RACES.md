@@ -76,6 +76,16 @@ selected directory is the one its listing is checked against. Files are opened w
 links and must be regular files with the recorded identity and size. Any mismatch aborts with
 `source_changed` and no output. Factor and passphrase files refuse a link on Linux and Windows.
 
+After an archive entry has been read, size, `mtime` and `ctime` of the open file must be the same as
+before reading (#397); otherwise a concurrent change of equal length would yield a valid archive
+with mixed content. Limits: a change within one timestamp tick of the kernel or via `mmap` before
+write-back is not noticed; a mere permission or link change during reading also aborts. The age and
+OpenPGP commands do not have this check. A consistent backup of files in active use needs a snapshot.
+
+Encrypted input (`decrypt`, `check`, `list`, `inspect`) may be reached through a link but must be a
+regular file; a named pipe or device is refused instead of waiting for a writer (#397). Key files,
+public keys and the data for `sign`/`verify` may still be pipes; there the user waits for the writer.
+
 ## Leftovers and CLI helpers
 
 After a successful operation the command line looks for leftovers of earlier runs next to the target
@@ -128,7 +138,7 @@ Deterministic checkpoints (`cfg(test)` only, no production hook): `src/files/rac
 `src/files/race_source_tests.rs`, `src/files/race_338_tests.rs`,
 `src/files/race_338_fallback_tests.rs`, `src/files/race_338_fat_mask_tests.rs`,
 `src/files/output_412_tests.rs`, `platform/pqkeep-platform/src/windows_private_file_tests.rs`,
-`src/files/race_338_sources_tests.rs`, `src/envelope/io_race_338_tests.rs`,
+`src/files/race_338_sources_tests.rs`, `src/files/files_397_tests.rs`, `tests/files_fifo.rs`, `src/envelope/io_race_338_tests.rs`,
 `src/envelope/io_windows_338_tests.rs`, `src/cli/temps_tests.rs`, `src/cli/unattended_tests.rs`,
 `src/cli/integrate/thunar_tests.rs`, `src/cli/integrate/linux_tests.rs`,
 `src/cli/integrate/windows_tests.rs`, `tests/integrity_kill.rs`. Red-before/green-after evidence and

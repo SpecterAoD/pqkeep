@@ -2392,6 +2392,60 @@
           "stage": "existing"
         },
         {
+          "path": "src/files/files_397_tests.rs",
+          "symbol": "link_by_handle_reports_the_real_cause",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "src/files/files_397_tests.rs",
+          "symbol": "leftover_directory_reports_why_its_content_stays",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "src/files/files_397_tests.rs",
+          "symbol": "a_same_length_change_while_reading_aborts",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "src/files/files_397_tests.rs",
+          "symbol": "entry_count_ends_at_the_reader_limit",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "src/files/archive_locked_tests.rs",
+          "symbol": "writer_refuses_more_entries_than_the_reader_accepts",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "tests/files_fifo.rs",
+          "symbol": "inspect_refuses_a_fifo",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "tests/files_fifo.rs",
+          "symbol": "decrypt_and_check_refuse_a_fifo",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "tests/files_fifo.rs",
+          "symbol": "a_link_to_a_regular_file_still_works",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "tests/files_fifo.rs",
+          "symbol": "cli_inspect_refuses_a_fifo_with_a_clear_message",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
           "path": "src/files/race_338_sources_tests.rs",
           "symbol": "race_338_single_file_is_observed_once",
           "kind": "rust-unit",
@@ -2471,11 +2525,42 @@
         152,
         153,
         338,
+        397,
         412
       ],
       "v2_ids": [],
       "evidence_refs": [],
       "can_fail_evidence": [
+        {
+          "type": "negative-control",
+          "ref": "src/files/files_397_tests.rs::link_by_handle_reports_the_real_cause",
+          "run": "#397: fails on the code before the fix (252b51b, Linux laptop) and passes after it"
+        },
+        {
+          "type": "negative-control",
+          "ref": "src/files/files_397_tests.rs::leftover_directory_reports_why_its_content_stays",
+          "run": "#397: fails on the code before the fix (252b51b, Linux laptop) and passes after it"
+        },
+        {
+          "type": "negative-control",
+          "ref": "src/files/files_397_tests.rs::a_same_length_change_while_reading_aborts",
+          "run": "#397: fails on the code before the fix (252b51b, Linux laptop) and passes after it"
+        },
+        {
+          "type": "negative-control",
+          "ref": "src/files/archive_locked_tests.rs::writer_refuses_more_entries_than_the_reader_accepts",
+          "run": "#397: fails on the code before the fix (252b51b, Linux laptop) and passes after it"
+        },
+        {
+          "type": "negative-control",
+          "ref": "tests/files_fifo.rs::inspect_refuses_a_fifo",
+          "run": "#397: fails on the code before the fix (252b51b, Linux laptop) and passes after it"
+        },
+        {
+          "type": "negative-control",
+          "ref": "tests/files_fifo.rs::decrypt_and_check_refuse_a_fifo",
+          "run": "#397: fails on the code before the fix (252b51b, Linux laptop) and passes after it"
+        },
         {
           "type": "negative-control",
           "ref": "src/files/race_338_sources_tests.rs::race_338_directory_identity_from_collect_many_is_used_for_listing",
@@ -2553,8 +2638,8 @@
         }
       ],
       "gap": {
-        "de": "Die Rennen aus #338 sind behoben und per Test belegt. #412 legt geheime Windows-Dateien mit eigener privater ACL an; ein zweites Standardkonto konnte auf NTFS die normale Kontroll-Datei, aber nicht die geheime Datei lesen oder zum Schreiben öffnen. Langpfade sowie Ablehnung und Opt-in auf echter FAT32-SD-Karte wurden nativ rot-grün geprüft. Die Freigabe gilt nur für Datenträger ohne ACLs; eine abweichende NTFS-ACL wird immer abgelehnt. exFAT, CIFS/SMB, ntfs3 und ntfs-3g wurden in #459 nativ geprüft (manuelle Läufe, siehe FILE_IO_RACES); Windows liest Faktordateien weiterhin ohne Rechteprüfung (#129). Automatische Wiederholung für Mehrfachausgaben/Rekey ist aus Sicherheitsgründen nicht vorgesehen. Prozesse unter dem eigenen Konto und root/Administrator liegen außerhalb des Bedrohungsmodells.",
-        "en": "The races from #338 are fixed and backed by tests. #412 creates Windows secret files with their own private ACL; on NTFS a second standard account could read or write-open an ordinary control file but not the secret file. Long paths, refusal and opt-in on a real FAT32 SD card passed native red-green checks. The opt-in applies only to volumes without ACLs; a mismatching NTFS ACL is always refused. exFAT, CIFS/SMB, ntfs3 and ntfs-3g were checked natively in #459 (manual runs, see FILE_IO_RACES); Windows still reads factor files without a permission check (#129). Automatic retry for multi-output and rekey invocations is intentionally excluded for safety. Processes under the own account and root/administrator are outside the threat model."
+        "de": "Die Rennen aus #338 sind behoben und per Test belegt. #412 legt geheime Windows-Dateien mit eigener privater ACL an; ein zweites Standardkonto konnte auf NTFS die normale Kontroll-Datei, aber nicht die geheime Datei lesen oder zum Schreiben öffnen. Langpfade sowie Ablehnung und Opt-in auf echter FAT32-SD-Karte wurden nativ rot-grün geprüft. Die Freigabe gilt nur für Datenträger ohne ACLs; eine abweichende NTFS-ACL wird immer abgelehnt. exFAT, CIFS/SMB, ntfs3 und ntfs-3g wurden in #459 nativ geprüft (manuelle Läufe, siehe FILE_IO_RACES); Windows liest Faktordateien weiterhin ohne Rechteprüfung (#129). Automatische Wiederholung für Mehrfachausgaben/Rekey ist aus Sicherheitsgründen nicht vorgesehen. #397 erkennt gleich lange Änderungen während des Lesens nur über die Zeitstempel (Kernel-Takt, mmap vor Rückschreiben bleiben unbemerkt) und nur für Archive, nicht für age/OpenPGP. Prozesse unter dem eigenen Konto und root/Administrator liegen außerhalb des Bedrohungsmodells.",
+        "en": "The races from #338 are fixed and backed by tests. #412 creates Windows secret files with their own private ACL; on NTFS a second standard account could read or write-open an ordinary control file but not the secret file. Long paths, refusal and opt-in on a real FAT32 SD card passed native red-green checks. The opt-in applies only to volumes without ACLs; a mismatching NTFS ACL is always refused. exFAT, CIFS/SMB, ntfs3 and ntfs-3g were checked natively in #459 (manual runs, see FILE_IO_RACES); Windows still reads factor files without a permission check (#129). Automatic retry for multi-output and rekey invocations is intentionally excluded for safety. #397 detects equal-length changes during reading only via timestamps (kernel tick, mmap before write-back go unnoticed) and only for archives, not for age/OpenPGP. Processes under the own account and root/administrator are outside the threat model."
       },
       "next_evidence": {
         "de": "Rechteprüfung für Faktordateien unter Windows (#129) mit Test; physische Wechseldatenträger optional.",
@@ -6853,7 +6938,7 @@
       "claim_sources": [
         {
           "type": "doc",
-          "ref": "docs/en/security/FILE_IO_RACES.md:108"
+          "ref": "docs/en/security/FILE_IO_RACES.md:118"
         },
         {
           "type": "doc",

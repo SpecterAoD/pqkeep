@@ -6,6 +6,15 @@ German release notes: see `docs/releases/`.
 
 ## [Unreleased]
 
+### Fixed
+- **File handling** (#397): encrypting aborts with `source_changed` if a file in an archive changes while
+  it is read, even at equal length; the writer stops at the same 1,000,000 entries the reader accepts;
+  `decrypt`, `check`, `list` and `inspect` refuse a named pipe instead of waiting forever; a full disk,
+  quota or I/O error when publishing and a leftover that cannot be emptied report their real cause.
+  DE: **Dateibehandlung** (#397): Abbruch bei gleich langer Änderung während des Lesens, gleiche
+  Eintragsgrenze beim Schreiben wie beim Lesen, benannte Pipes werden abgewiesen statt zu blockieren,
+  echte Fehlerursachen beim Veröffentlichen und Aufräumen.
+
 ### Changed
 - **MSRV 1.89** (was 1.88), needed by rPGP 0.23 for OpenPGP RFC 9980 (#479). DE: **MSRV 1.89** (vorher 1.88), nötig für rPGP 0.23 (OpenPGP RFC 9980, #479).
 - **Locked heap region reuses freed blocks** (#479): blocks up to 1 MiB are wiped on release and reused by

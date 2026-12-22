@@ -85,6 +85,18 @@ geöffnet und müssen reguläre Dateien mit erfasster Identität und Größe sei
 mit `source_changed` ohne Ausgabe ab. Faktor- und Passphrase-Dateien lehnen unter Linux und Windows
 einen Link ab.
 
+Nach dem Lesen eines Archiveintrags müssen Größe, `mtime` und `ctime` der offenen Datei noch dieselben
+sein wie davor (#397); sonst ergäbe eine gleichzeitige, gleich lange Änderung ein gültiges Archiv mit
+gemischtem Inhalt. Grenzen: Eine Änderung innerhalb eines Zeitstempel-Takts des Kernels oder über
+`mmap` vor dem Rückschreiben bleibt unbemerkt; auch eine reine Rechte- oder Linkänderung während des
+Lesens bricht ab. Die Befehle für age und OpenPGP haben diese Prüfung nicht. Eine stimmige Sicherung
+gerade benutzter Dateien braucht einen Snapshot.
+
+Verschlüsselte Eingaben (`decrypt`, `check`, `list`, `inspect`) dürfen über einen Link erreicht
+werden, müssen aber reguläre Dateien sein; eine benannte Pipe oder ein Gerät wird abgewiesen, statt
+auf einen Schreiber zu warten (#397). Schlüsseldateien, öffentliche Schlüssel und die Daten für
+`sign`/`verify` dürfen weiterhin Pipes sein; dort wartet der Benutzer auf den Schreiber.
+
 ## Reste und Hilfswege der CLI
 
 Nach einem erfolgreichen Vorgang sucht die Kommandozeile neben dem Ziel nach Resten früherer Läufe

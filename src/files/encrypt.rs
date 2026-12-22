@@ -279,7 +279,14 @@ fn write_entry<W: Write>(
             // EN: Open without following, identity and size as during the walk (#338).
             let id = entry.id.ok_or_else(super::source_open::changed)?;
             let mut reader = super::source_open::open_file(&entry.abs, id, size)?;
+            let before = super::source_open::Stamp::of(&reader)?;
+            #[cfg(test)]
+            crate::fault_io_tests::checkpoint(
+                &entry.abs,
+                crate::fault_io_tests::Point::AfterSourceOpen,
+            )?;
             archive.file(&entry.rel, &mut reader, size)?;
+            before.ensure_unchanged(&reader)?;
             report.files += 1;
             report.bytes += size;
         }

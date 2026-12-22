@@ -55,7 +55,9 @@ impl<W: Write> ArchiveWriter<W> {
         self.framing.write(&mut self.enc, u64::from(tag), 1)?;
         self.framing.write(&mut self.enc, u64::from(len), 2)?;
         self.enc.push(path.as_bytes())?;
-        self.framing.advance(u64::MAX)?;
+        // DE: Gleiche Grenze wie beim Lesen, sonst entstünde ein unlesbares Archiv (#397).
+        // EN: Same limit as when reading, otherwise an unreadable archive would result (#397).
+        self.framing.advance(MAX_ENTRIES)?;
         Ok(())
     }
 

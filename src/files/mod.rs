@@ -24,6 +24,9 @@ mod decrypt_v2;
 mod encrypt;
 mod encrypt_header;
 mod encrypt_v2;
+#[cfg(all(test, target_os = "linux"))]
+#[path = "files_397_tests.rs"]
+mod files_397_tests;
 pub mod format;
 pub mod format_v2;
 pub mod format_v4;
@@ -86,7 +89,6 @@ mod stream_v4;
 mod tail_v4;
 mod walk;
 
-use std::fs::File;
 use std::io::BufReader;
 use std::path::Path;
 
@@ -255,7 +257,7 @@ pub struct Report {
 /// DE/EN: [`crate::Error::Io`], [`crate::Error::InvalidInput`], [`crate::Error::Unsupported`],
 /// [`crate::Error::KdfParams`].
 pub fn inspect(source: &Path) -> Result<FileHeader> {
-    let mut reader = BufReader::new(File::open(source)?);
+    let mut reader = BufReader::new(source_open::open_regular(source)?);
     FileHeader::read(&mut reader)
 }
 
@@ -265,6 +267,21 @@ pub fn inspect(source: &Path) -> Result<FileHeader> {
 /// # Errors
 /// DE/EN: wie [`inspect`]; [`crate::Error::Unsupported`] auch für v1-Dateien / also for v1 files.
 pub fn inspect_v2(source: &Path) -> Result<HeaderV2> {
-    let mut reader = BufReader::new(File::open(source)?);
+    let mut reader = BufReader::new(source_open::open_regular(source)?);
     HeaderV2::read(&mut reader)
+}
+
+/// DE: Beginnt `source` mit der Kennung einer PQKeep-Datei? Kürzere Dateien: nein.
+/// EN: Does `source` start with the magic of a `PQKeep` file? Shorter files: no.
+///
+/// # Errors
+/// DE/EN: [`crate::Error::Io`]; [`crate::Error::InvalidInput`] `source` (keine reguläre Datei /
+/// not a regular file).
+pub fn is_encrypted(source: &Path) -> Result<bool> {
+    use std::io::Read;
+    let mut start = Vec::with_capacity(format::MAGIC.len());
+    source_open::open_regular(source)?
+        .take(format::MAGIC.len() as u64)
+        .read_to_end(&mut start)?;
+    Ok(start == format::MAGIC)
 }
