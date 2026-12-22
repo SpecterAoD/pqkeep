@@ -67,11 +67,24 @@ fn advise(base: *mut libc::c_void, len: usize, advice: i32) -> bool {
 /// DE/EN: `memfd_secret` fehlt oder ein Schritt scheitert; nichts bleibt zurück (bei `at` bleibt die Reservierung
 /// des Aufrufers) / nothing is left behind (with `at` the caller's reservation stays).
 pub(crate) fn map(len: usize, at: Option<*mut u8>) -> io::Result<*mut u8> {
+    map_graded(len, at).map(|(base, _)| base)
+}
+
+/// DE: Wie [`map`]; `true` heißt: schwächerer Speicher aus dem Rückfall. Wer die Abbildung aufbewahrt, prüft vor
+///     jeder weiteren Nutzung [`fallback_allowed`].
+/// EN: Like [`map`]; `true` means: weaker memory from the fallback. Whoever keeps the mapping checks
+///     [`fallback_allowed`] before every further use.
+pub(crate) fn map_graded(len: usize, at: Option<*mut u8>) -> io::Result<(*mut u8, bool)> {
     match map_secret(len, at) {
         // DE/EN: Nur nach ausdrücklicher Erlaubnis / only after explicit permission.
-        Err(_) if FALLBACK.load(Ordering::SeqCst) => map_locked(len, at),
-        result => result,
+        Err(_) if fallback_allowed() => map_locked(len, at).map(|base| (base, true)),
+        result => result.map(|base| (base, false)),
     }
+}
+
+/// DE/EN: Ist der schwächere Speicher derzeit erlaubt? / Is the weaker memory currently permitted?
+pub(crate) fn fallback_allowed() -> bool {
+    FALLBACK.load(Ordering::SeqCst)
 }
 
 /// DE: Schwächerer Ersatz: anonymer Speicher, gesperrt mit `mlock`; scheitert die Sperre, gibt es keinen Speicher.

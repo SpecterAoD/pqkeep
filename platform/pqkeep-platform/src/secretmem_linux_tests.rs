@@ -50,7 +50,7 @@ fn in_child(name: &str, case: fn() -> bool) -> Option<i32> {
     let _turn = ONE_AT_A_TIME
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
-    let deadline = Instant::now() + Duration::from_mins(2);
+    let deadline = Instant::now() + Duration::from_secs(120);
     loop {
         let child = Command::new(std::env::current_exe().unwrap())
             .args([
@@ -203,5 +203,31 @@ fn the_fallback_keeps_the_reserved_address() {
         super::unmap(held, 6 * MIB);
         result
     });
+    assert_eq!(code, Some(0));
+}
+
+/// DE: Ein im Rückfall angelegter Geheimstack wird nach dem Entzug der Erlaubnis nicht aus dem Pool weiterbenutzt;
+/// solange sie gilt, schon (Positivkontrolle).
+/// EN: A secret stack created in fallback mode is not reused from the pool once the permission is withdrawn; while
+/// it holds, it is (positive control).
+#[test]
+fn a_pooled_fallback_stack_is_not_reused_without_permission() {
+    let code = in_child(
+        "a_pooled_fallback_stack_is_not_reused_without_permission",
+        || {
+            use crate::secret_stack::{SecretStackError, run, run_probed};
+            lower_limits(8 * MIB);
+            let held = take(6 * MIB);
+            super::allow_without_secretmem(true);
+            let on_ordinary_memory = || readable(std::ptr::from_mut(&mut 0u8));
+            assert!(run(4096, on_ordinary_memory).unwrap(), "not the fallback");
+            let ((), probe) = run_probed(4096, || ()).unwrap();
+            assert!(!probe.fresh, "positive control: pooled while permitted");
+            super::allow_without_secretmem(false);
+            let refused = matches!(run(4096, || ()), Err(SecretStackError::Lock(_)));
+            super::unmap(held, 6 * MIB);
+            refused
+        },
+    );
     assert_eq!(code, Some(0));
 }

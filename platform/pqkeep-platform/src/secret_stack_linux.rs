@@ -23,6 +23,8 @@ struct Stack {
     usable: usize,
     page: usize,
     pid: libc::pid_t,
+    /// DE/EN: Schwächerer Speicher aus dem erlaubten Rückfall / weaker memory from the permitted fallback.
+    weaker: bool,
 }
 
 impl Stack {
@@ -47,14 +49,17 @@ impl Stack {
         // EN: The first page stays the guard page (PROT_NONE); behind it the usable part from memfd_secret.
         // SAFETY: Der Nutzteil liegt vollständig in der eben reservierten Abbildung hinter der Guard-Page.
         let usable_base = unsafe { map.add(page) };
-        if let Err(err) = crate::secretmem_linux::map(usable, Some(usable_base)) {
-            release(map, total);
-            return Err(if err.kind() == io::ErrorKind::OutOfMemory {
-                SecretStackError::Lock(err)
-            } else {
-                SecretStackError::Map(err)
-            });
-        }
+        let weaker = match crate::secretmem_linux::map_graded(usable, Some(usable_base)) {
+            Ok((_, weaker)) => weaker,
+            Err(err) => {
+                release(map, total);
+                return Err(if err.kind() == io::ErrorKind::OutOfMemory {
+                    SecretStackError::Lock(err)
+                } else {
+                    SecretStackError::Map(err)
+                });
+            }
+        };
         // SAFETY: getpid has no failure mode on Linux.
         let pid = unsafe { libc::getpid() };
         Ok(Self {
@@ -62,7 +67,17 @@ impl Stack {
             usable,
             page,
             pid,
+            weaker,
         })
+    }
+
+    /// DE: Passt der Stack aus dem Pool? Schwächerer Speicher nur, solange der Rückfall erlaubt ist.
+    /// EN: Does the pooled stack fit? Weaker memory only while the fallback is permitted.
+    fn reusable(&self, usable: usize, page: usize, pid: libc::pid_t) -> bool {
+        self.usable >= usable
+            && self.page == page
+            && self.pid == pid
+            && (!self.weaker || crate::secretmem_linux::fallback_allowed())
     }
 
     fn base(&self) -> *mut u8 {
@@ -130,7 +145,7 @@ pub(super) fn run<R>(
     let pid = unsafe { libc::getpid() };
     let pooled = POOL.with(|pool| pool.borrow_mut().take());
     let (mut stack, fresh) = match pooled {
-        Some(s) if s.usable >= usable && s.page == page && s.pid == pid => (s, false),
+        Some(s) if s.reusable(usable, page, pid) => (s, false),
         other => {
             drop(other);
             (Stack::new(usable, page)?, true)
