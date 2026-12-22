@@ -2392,6 +2392,60 @@
           "stage": "existing"
         },
         {
+          "path": "src/files/files_397_tests.rs",
+          "symbol": "link_by_handle_reports_the_real_cause",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "src/files/files_397_tests.rs",
+          "symbol": "leftover_directory_reports_why_its_content_stays",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "src/files/files_397_tests.rs",
+          "symbol": "a_same_length_change_while_reading_aborts",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "src/files/files_397_tests.rs",
+          "symbol": "entry_count_ends_at_the_reader_limit",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "src/files/archive_locked_tests.rs",
+          "symbol": "writer_refuses_more_entries_than_the_reader_accepts",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "tests/files_fifo.rs",
+          "symbol": "inspect_refuses_a_fifo",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "tests/files_fifo.rs",
+          "symbol": "decrypt_and_check_refuse_a_fifo",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "tests/files_fifo.rs",
+          "symbol": "a_link_to_a_regular_file_still_works",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "tests/files_fifo.rs",
+          "symbol": "cli_inspect_refuses_a_fifo_with_a_clear_message",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
           "path": "src/files/race_338_sources_tests.rs",
           "symbol": "race_338_single_file_is_observed_once",
           "kind": "rust-unit",
@@ -2471,11 +2525,42 @@
         152,
         153,
         338,
+        397,
         412
       ],
       "v2_ids": [],
       "evidence_refs": [],
       "can_fail_evidence": [
+        {
+          "type": "negative-control",
+          "ref": "src/files/files_397_tests.rs::link_by_handle_reports_the_real_cause",
+          "run": "#397: fails on the code before the fix (252b51b, Linux laptop) and passes after it"
+        },
+        {
+          "type": "negative-control",
+          "ref": "src/files/files_397_tests.rs::leftover_directory_reports_why_its_content_stays",
+          "run": "#397: fails on the code before the fix (252b51b, Linux laptop) and passes after it"
+        },
+        {
+          "type": "negative-control",
+          "ref": "src/files/files_397_tests.rs::a_same_length_change_while_reading_aborts",
+          "run": "#397: fails on the code before the fix (252b51b, Linux laptop) and passes after it"
+        },
+        {
+          "type": "negative-control",
+          "ref": "src/files/archive_locked_tests.rs::writer_refuses_more_entries_than_the_reader_accepts",
+          "run": "#397: fails on the code before the fix (252b51b, Linux laptop) and passes after it"
+        },
+        {
+          "type": "negative-control",
+          "ref": "tests/files_fifo.rs::inspect_refuses_a_fifo",
+          "run": "#397: fails on the code before the fix (252b51b, Linux laptop) and passes after it"
+        },
+        {
+          "type": "negative-control",
+          "ref": "tests/files_fifo.rs::decrypt_and_check_refuse_a_fifo",
+          "run": "#397: fails on the code before the fix (252b51b, Linux laptop) and passes after it"
+        },
         {
           "type": "negative-control",
           "ref": "src/files/race_338_sources_tests.rs::race_338_directory_identity_from_collect_many_is_used_for_listing",
@@ -2553,8 +2638,8 @@
         }
       ],
       "gap": {
-        "de": "Die Rennen aus #338 sind behoben und per Test belegt. #412 legt geheime Windows-Dateien mit eigener privater ACL an; ein zweites Standardkonto konnte auf NTFS die normale Kontroll-Datei, aber nicht die geheime Datei lesen oder zum Schreiben öffnen. Langpfade sowie Ablehnung und Opt-in auf echter FAT32-SD-Karte wurden nativ rot-grün geprüft. Die Freigabe gilt nur für Datenträger ohne ACLs; eine abweichende NTFS-ACL wird immer abgelehnt. exFAT, CIFS/SMB, ntfs3 und ntfs-3g wurden in #459 nativ geprüft (manuelle Läufe, siehe FILE_IO_RACES); Windows liest Faktordateien weiterhin ohne Rechteprüfung (#129). Automatische Wiederholung für Mehrfachausgaben/Rekey ist aus Sicherheitsgründen nicht vorgesehen. Prozesse unter dem eigenen Konto und root/Administrator liegen außerhalb des Bedrohungsmodells.",
-        "en": "The races from #338 are fixed and backed by tests. #412 creates Windows secret files with their own private ACL; on NTFS a second standard account could read or write-open an ordinary control file but not the secret file. Long paths, refusal and opt-in on a real FAT32 SD card passed native red-green checks. The opt-in applies only to volumes without ACLs; a mismatching NTFS ACL is always refused. exFAT, CIFS/SMB, ntfs3 and ntfs-3g were checked natively in #459 (manual runs, see FILE_IO_RACES); Windows still reads factor files without a permission check (#129). Automatic retry for multi-output and rekey invocations is intentionally excluded for safety. Processes under the own account and root/administrator are outside the threat model."
+        "de": "Die Rennen aus #338 sind behoben und per Test belegt. #412 legt geheime Windows-Dateien mit eigener privater ACL an; ein zweites Standardkonto konnte auf NTFS die normale Kontroll-Datei, aber nicht die geheime Datei lesen oder zum Schreiben öffnen. Langpfade sowie Ablehnung und Opt-in auf echter FAT32-SD-Karte wurden nativ rot-grün geprüft. Die Freigabe gilt nur für Datenträger ohne ACLs; eine abweichende NTFS-ACL wird immer abgelehnt. exFAT, CIFS/SMB, ntfs3 und ntfs-3g wurden in #459 nativ geprüft (manuelle Läufe, siehe FILE_IO_RACES); Windows liest Faktordateien weiterhin ohne Rechteprüfung (#129). Automatische Wiederholung für Mehrfachausgaben/Rekey ist aus Sicherheitsgründen nicht vorgesehen. #397 erkennt gleich lange Änderungen während des Lesens nur über die Zeitstempel (Kernel-Takt, mmap vor Rückschreiben bleiben unbemerkt) und nur für Archive, nicht für age/OpenPGP. Prozesse unter dem eigenen Konto und root/Administrator liegen außerhalb des Bedrohungsmodells.",
+        "en": "The races from #338 are fixed and backed by tests. #412 creates Windows secret files with their own private ACL; on NTFS a second standard account could read or write-open an ordinary control file but not the secret file. Long paths, refusal and opt-in on a real FAT32 SD card passed native red-green checks. The opt-in applies only to volumes without ACLs; a mismatching NTFS ACL is always refused. exFAT, CIFS/SMB, ntfs3 and ntfs-3g were checked natively in #459 (manual runs, see FILE_IO_RACES); Windows still reads factor files without a permission check (#129). Automatic retry for multi-output and rekey invocations is intentionally excluded for safety. #397 detects equal-length changes during reading only via timestamps (kernel tick, mmap before write-back go unnoticed) and only for archives, not for age/OpenPGP. Processes under the own account and root/administrator are outside the threat model."
       },
       "next_evidence": {
         "de": "Rechteprüfung für Faktordateien unter Windows (#129) mit Test; physische Wechseldatenträger optional.",
@@ -6853,7 +6938,7 @@
       "claim_sources": [
         {
           "type": "doc",
-          "ref": "docs/en/security/FILE_IO_RACES.md:108"
+          "ref": "docs/en/security/FILE_IO_RACES.md:118"
         },
         {
           "type": "doc",
@@ -7143,19 +7228,21 @@
         "src/files/pgp_io.rs",
         "src/files/pgp_cert.rs",
         "src/crypto/pgp_key.rs",
-        "src/cli/pgp_cmd.rs"
+        "src/cli/pgp_cmd.rs",
+        "src/files/pgp_verify.rs",
+        "src/files/pgp_validity.rs"
       ],
       "scenario": {
         "de": "OpenPGP-Dateien, Zertifikate und Signaturen nach RFC 9980 mit `pqkeep pgp`; Angreifer liefern klassische oder manipulierte Pakete, falsche Schlüssel, manipulierte Daten oder suchen Rückstände im Prozessspeicher.",
         "en": "RFC 9980 OpenPGP files, certificates and signatures with `pqkeep pgp`; attackers supply classic or malformed packets, wrong keys, tampered data or look for residue in process memory."
       },
       "expected_behavior": {
-        "de": "Nur v6-Pakete mit RFC-9980-Verfahren erreichen rPGP; Schlüssel nur im PQKeep-Container; Ausgabe erst nach authentifiziertem Ende ohne Überschreiben; falscher Schlüssel/Manipulation = Exit 3; Signaturen nur mit dem passenden Zertifikat und einem zum Signieren zugelassenen Schlüssel gültig (Signier-Flag, Signier-Unterschlüssel nicht widerrufen); Verschlüsseln nur an nicht widerrufenen Verschlüsselungs-Unterschlüssel; entschlüsselt wird das vorgeprüfte Handle; voller gesperrter Bereich = Abbruch „out of memory“ ohne Ausgabe; kein Klartext- oder Seed-Byte außerhalb gesperrten Speichers.",
-        "en": "Only v6 packets with RFC 9980 algorithms reach rPGP; keys only in the PQKeep container; output only after authenticated end without overwriting; wrong key/tampering = exit 3; signatures valid only with the matching certificate and a key allowed to sign (sign flag, signing subkey not revoked); encryption only to a non-revoked encryption subkey; the pre-filtered handle is the one decrypted; a full locked region stops with out of memory and no output; no plaintext or seed byte outside locked memory."
+        "de": "Nur v6-Pakete mit RFC-9980-Verfahren erreichen rPGP; Schlüssel nur im PQKeep-Container; Ausgabe erst nach authentifiziertem Ende ohne Überschreiben; falscher Schlüssel/Manipulation = Exit 3; Signaturen nur mit dem passenden Zertifikat und einem zum Signieren zugelassenen Schlüssel gültig (Signier-Flag), der bei der Signatur gültig war (`--strict`: auch jetzt), als kompromittiert widerrufene nie; Verschlüsseln nur an jetzt gültige Zertifikate und Verschlüsselungs-Unterschlüssel; entschlüsselt wird das vorgeprüfte Handle; voller gesperrter Bereich = Abbruch „out of memory“ ohne Ausgabe; kein Klartext- oder Seed-Byte außerhalb gesperrten Speichers.",
+        "en": "Only v6 packets with RFC 9980 algorithms reach rPGP; keys only in the PQKeep container; output only after authenticated end without overwriting; wrong key/tampering = exit 3; signatures valid only with the matching certificate and a key allowed to sign (sign flag) that was valid when signing (`--strict`: also now), never one revoked as compromised; encryption only to certificates and encryption subkeys valid now; the pre-filtered handle is the one decrypted; a full locked region stops with out of memory and no output; no plaintext or seed byte outside locked memory."
       },
       "boundary": {
-        "de": "rPGP kompiliert klassische Verfahren weiterhin (Weg B, Anfrage rPGP #981); nur ML-DSA-65+Ed25519/ML-KEM-768+X25519; Sequoia-Interop in der CI (Verschlüsseln bis 8 MiB beide Richtungen, Signaturen, widerrufener Unterschlüssel, große Nachricht); Ablaufdaten und Widerruf des Primärschlüssels noch nicht ausgewertet.",
-        "en": "rPGP still compiles classic algorithms (option B, rPGP inquiry #981); only ML-DSA-65+Ed25519/ML-KEM-768+X25519; Sequoia interop in CI (encryption up to 8 MiB both ways, signatures, revoked subkey, large message); expiry and primary-key revocation not evaluated yet."
+        "de": "rPGP kompiliert klassische Verfahren weiterhin (Weg B, Anfrage rPGP #981); nur ML-DSA-65+Ed25519/ML-KEM-768+X25519; Sequoia-Interop in der CI (Verschlüsseln bis 8 MiB beide Richtungen, Signaturen, Ablauf und Widerruf, große Nachricht); Rückdatieren mit gestohlenem abgelaufenem Schlüssel erkennt nur `--strict` oder ein Widerruf als kompromittiert; Widerruf von Benutzerkennungen nicht ausgewertet.",
+        "en": "rPGP still compiles classic algorithms (option B, rPGP inquiry #981); only ML-DSA-65+Ed25519/ML-KEM-768+X25519; Sequoia interop in CI (encryption up to 8 MiB both ways, signatures, expiry and revocation, large message); backdating with a stolen expired key is caught only by `--strict` or a revocation as compromised; user-ID revocations not evaluated."
       },
       "implementation_state": "implemented",
       "coverage_status": "partial",
@@ -7272,6 +7359,84 @@
           "path": "tests/pgp_memory_residue.rs",
           "symbol": "product_pgp_file_path_leaves_no_plaintext_in_unlocked_memory",
           "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "tests/pgp_validity.rs",
+          "symbol": "a_valid_certificate_encrypts_and_verifies_under_both_rules",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "tests/pgp_validity.rs",
+          "symbol": "an_expired_certificate_only_keeps_signatures_from_its_lifetime",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "tests/pgp_validity.rs",
+          "symbol": "a_superseded_or_retired_certificate_keeps_older_signatures",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "tests/pgp_validity.rs",
+          "symbol": "a_compromised_or_unexplained_revocation_ends_every_signature",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "tests/pgp_validity.rs",
+          "symbol": "expired_future_or_too_old_signatures_are_refused",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "tests/pgp_validity.rs",
+          "symbol": "the_newest_self_signature_decides_in_any_order",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "tests/pgp_validity.rs",
+          "symbol": "a_future_self_signature_does_not_hide_a_valid_older_one",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "tests/pgp_validity.rs",
+          "symbol": "a_lapsed_self_signature_does_not_hide_a_valid_older_one",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "tests/pgp_validity.rs",
+          "symbol": "subkeys_follow_the_same_rules",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "src/files/pgp_validity_tests.rs",
+          "symbol": "a_key_ends_exactly_at_its_expiry",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "src/files/pgp_validity_tests.rs",
+          "symbol": "clock_skew_is_accepted_only_up_to_the_limit",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "src/files/pgp_validity_tests.rs",
+          "symbol": "a_revocation_counts_from_its_own_time",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "src/files/pgp_validity_tests.rs",
+          "symbol": "the_strictest_revocation_wins_in_any_order",
+          "stage": "existing"
         }
       ],
       "ci_refs": [
@@ -7287,7 +7452,8 @@
       ],
       "priority": "P1",
       "issues": [
-        479
+        479,
+        499
       ],
       "v2_ids": [],
       "evidence_refs": [],
@@ -7311,6 +7477,11 @@
           "type": "negative-control",
           "ref": "tests/pgp_interop.rs::round_trip_through_the_key_container_and_failures_are_exit_3",
           "run": "#479: tampered OCB tag returned Io(Other) before the read-error classification (red), Decrypt after"
+        },
+        {
+          "type": "negative-control",
+          "ref": "tests/pgp_validity.rs::an_expired_certificate_only_keeps_signatures_from_its_lifetime",
+          "run": "#499: 6 of 7 tests failed before expiry and revocation were evaluated (red), green after"
         }
       ],
       "claim_sources": [
@@ -7333,6 +7504,14 @@
         {
           "type": "issue",
           "ref": "#479"
+        },
+        {
+          "type": "doc",
+          "ref": "docs/en/user/PGP.md#expiry-and-revocation"
+        },
+        {
+          "type": "issue",
+          "ref": "#499"
         }
       ]
     },

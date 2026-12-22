@@ -43,3 +43,22 @@ fn actual_archive_reader_retains_locked_names_and_checks_payload_hash() {
     assert!(reader.next_entry().unwrap().is_none());
     reader.finish().unwrap();
 }
+
+/// DE: Der Schreiber hört an derselben Grenze auf wie der Leser (#397).
+/// EN: The writer stops at the same limit as the reader (#397).
+#[test]
+fn writer_refuses_more_entries_than_the_reader_accepts() {
+    let key = crate::crypto::aead::generate_key().unwrap();
+    let mut writer = ArchiveWriter::new(
+        EncryptWriter::new(key.expose(), [0; 7], b"fixture", Vec::new()).unwrap(),
+    )
+    .unwrap();
+    for _ in 1..MAX_ENTRIES {
+        writer.framing.advance(u64::MAX).unwrap();
+    }
+    writer.dir("letzter").unwrap();
+    assert_eq!(
+        writer.dir("zu-viel"),
+        Err(Error::InvalidInput { field: "archive" })
+    );
+}

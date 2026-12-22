@@ -85,7 +85,7 @@ impl Leftover {
         {
             let via = crate::fs_identity::handle_path(&handle);
             if self.dir {
-                clear_dir(via.as_deref().unwrap_or(&self.path));
+                clear_dir(via.as_deref().unwrap_or(&self.path))?;
             }
             // DE: Elternordner nicht fremd beschreibbar: der Name gehört nur dem eigenen Konto.
             // EN: Parent not foreign-writable: the name belongs to our own account only.

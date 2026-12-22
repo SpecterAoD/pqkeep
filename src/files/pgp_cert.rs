@@ -1,7 +1,7 @@
 //! DE: `OpenPGP`-Zertifikate und Signaturen (#479): Armor lesen, Zertifikat erst nach der
-//!     Vorprüfung an rPGP geben, Export aus dem PQKeep-Container, Signieren und Prüfen.
+//!     Vorprüfung an rPGP geben, Empfänger-Unterschlüssel wählen, Signieren.
 //! EN: `OpenPGP` certificates and signatures (#479): read armor, hand certificates to rPGP only after
-//!     the pre-filter, export from the PQKeep container, sign and verify.
+//!     the pre-filter, choose the recipient subkey, sign.
 
 use std::io::{Read, Write};
 use std::path::Path;
@@ -9,10 +9,10 @@ use std::path::Path;
 use base64ct::{Base64, Encoding};
 use pgp::composed::{Deserializable, DetachedSignature, SignedPublicKey, SignedPublicSubKey};
 use pgp::crypto::hash::HashAlgorithm;
-use pgp::packet::{KeyFlags, Signature, SignatureType};
-use pgp::types::{KeyDetails, Password};
+use pgp::types::{KeyDetails, Password, Timestamp};
 
-use super::pgp_filter::{self, ENCRYPTION, Kind, Refusal, SIGNING};
+use super::pgp_filter::{self, ENCRYPTION, Kind, Refusal};
+use super::pgp_validity::{self as validity, Problem};
 use crate::{Error, Result};
 
 /// DE/EN: Höchstgröße eines Zertifikats bzw. einer Signatur / maximum certificate or signature size.
@@ -85,35 +85,45 @@ pub fn load_certificate(path: &Path) -> Result<SignedPublicKey> {
     Ok(key)
 }
 
-/// DE: Verschlüsselungs-Unterschlüssel nach RFC 9980 mit Verschlüsselungs-Flag und ohne Widerruf.
-/// EN: RFC 9980 encryption subkey with an encryption flag and no revocation.
-///
-/// # Errors
-/// DE/EN: Kein passender Unterschlüssel / no suitable subkey.
-pub fn encryption_subkey(key: &SignedPublicKey) -> Result<&SignedPublicSubKey> {
-    key.public_subkeys
-        .iter()
-        .find(|sub| {
-            ENCRYPTION.contains(&u8::from(sub.key.algorithm()))
-                && usable(sub, |flags| {
-                    flags.encrypt_comms() || flags.encrypt_storage()
-                })
-        })
-        .ok_or(Error::Unsupported)
+fn unusable(problem: Problem) -> Error {
+    Error::InvalidInput {
+        field: match problem {
+            Problem::Revoked => "certificate_revoked",
+            Problem::Expired => "certificate_expired",
+            Problem::Early => "certificate_time",
+        },
+    }
 }
 
-/// DE: Bindung mit dem gewünschten Flag (Rückbindung prüft `verify_bindings` beim Laden) und kein Widerruf.
-/// EN: Binding with the wanted flag (back signature checked by `verify_bindings` on load) and no revocation.
-fn usable(sub: &SignedPublicSubKey, wanted: impl Fn(&KeyFlags) -> bool) -> bool {
-    let bound = sub
-        .signatures
-        .iter()
-        .any(|b| b.typ() == Some(SignatureType::SubkeyBinding) && wanted(&b.key_flags()));
-    let revoked = sub
-        .signatures
-        .iter()
-        .any(|b| b.typ() == Some(SignatureType::SubkeyRevocation));
-    bound && !revoked
+/// DE: Erster jetzt gültiger Verschlüsselungs-Unterschlüssel nach RFC 9980; auch der Primärschlüssel muss gelten.
+/// EN: First RFC 9980 encryption subkey valid now; the primary key must be valid too.
+///
+/// # Errors
+/// DE/EN: Abgelaufen, widerrufen oder noch nicht gültig (`certificate_*`); ohne passenden Unterschlüssel
+/// [`Error::Unsupported`] / expired, revoked or not valid yet; no suitable subkey.
+pub fn encryption_subkey(key: &SignedPublicKey) -> Result<&SignedPublicSubKey> {
+    let now = Timestamp::now().as_secs().into();
+    let primary = validity::primary(key, now).ok_or(Error::Unsupported)?;
+    primary.now(now).map_err(unusable)?;
+    let mut failure = Error::Unsupported;
+    for sub in &key.public_subkeys {
+        if !ENCRYPTION.contains(&u8::from(sub.key.algorithm())) {
+            continue;
+        }
+        let Some(state) = validity::subkey(sub, now) else {
+            continue;
+        };
+        if !(state.flags.encrypt_comms() || state.flags.encrypt_storage()) {
+            continue;
+        }
+        match state.now(now) {
+            Ok(()) => return Ok(sub),
+            // DE/EN: Den ersten Grund melden / report the first reason.
+            Err(problem) if failure == Error::Unsupported => failure = unusable(problem),
+            Err(_) => {}
+        }
+    }
+    Err(failure)
 }
 
 /// DE: Abgetrennte Signatur (SHA3-512) über eine Quelle, ASCII-Armor.
@@ -136,64 +146,6 @@ pub(super) fn sign_into(
         .to_armored_string(pgp::composed::ArmorOptions::default())
         .map_err(std::io::Error::other)?;
     out.write_all(armored.as_bytes())
-}
-
-/// DE: Prüft eine abgetrennte Signatur über `source` mit dem Zertifikat.
-/// EN: Verifies a detached signature over `source` with the certificate.
-///
-/// # Errors
-/// DE/EN: Nicht zugelassen, kaputt oder ungültig ([`Error::InvalidSignature`]).
-pub fn verify_file(source: &Path, signature: &Path, certificate: &Path) -> Result<String> {
-    let key = load_certificate(certificate)?;
-    let data = small_file(signature)?;
-    pgp_filter::check(&data, Kind::Signature).map_err(refused)?;
-    let sig = DetachedSignature::from_bytes(&data[..]).map_err(rpgp)?;
-    let (source, _) = super::age_io::regular_file(source)?;
-    let source = std::io::BufReader::new(source);
-    let names = |fingerprint: pgp::types::Fingerprint| {
-        sig.signature
-            .issuer_fingerprint()
-            .iter()
-            .any(|issuer| **issuer == fingerprint)
-    };
-    let verified = if names(key.primary_key.fingerprint()) && primary_can_sign(&key) {
-        sig.signature.verify(&key.primary_key, source)
-    } else if let Some(sub) = signing_subkey(&key, &sig.signature, names) {
-        sig.signature.verify(&sub.key, source)
-    } else {
-        return Err(Error::InvalidSignature);
-    };
-    verified.map_err(|_| Error::InvalidSignature)?;
-    Ok(hex(key.fingerprint().as_bytes()))
-}
-
-/// DE: Primärschlüssel mit Signier-Flag in einer Selbstsignatur (RFC 9580; geprüft von `verify_bindings`).
-/// EN: Primary key with the sign flag in a self-signature (RFC 9580; checked by `verify_bindings`).
-fn primary_can_sign(key: &SignedPublicKey) -> bool {
-    let details = &key.details;
-    details
-        .direct_signatures
-        .iter()
-        .chain(details.users.iter().flat_map(|user| user.signatures.iter()))
-        .any(|signature| signature.key_flags().sign())
-}
-
-/// DE: Signier-Unterschlüssel, den die Signatur als Aussteller nennt: RFC-9980-Verfahren, Bindung mit Signier-Flag
-/// (Rückbindung prüft `verify_bindings` beim Laden), nicht widerrufen.
-/// EN: Signing subkey named as issuer: RFC 9980 algorithm, binding with the sign flag (back signature checked by
-/// `verify_bindings` on load), not revoked.
-fn signing_subkey<'a>(
-    key: &'a SignedPublicKey,
-    signature: &Signature,
-    names: impl Fn(pgp::types::Fingerprint) -> bool,
-) -> Option<&'a SignedPublicSubKey> {
-    key.public_subkeys.iter().find(|sub| {
-        let algorithm = u8::from(sub.key.algorithm());
-        SIGNING.contains(&algorithm)
-            && signature.config().map(|c| u8::from(c.pub_alg)) == Some(algorithm)
-            && names(sub.key.fingerprint())
-            && usable(sub, KeyFlags::sign)
-    })
 }
 
 /// DE/EN: Kleinbuchstaben-Hex / lowercase hex.

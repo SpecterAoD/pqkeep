@@ -26,6 +26,8 @@ pub(crate) enum Point {
     AfterFirstOperation,
     /// DE: Nach der Erfassung einer Quelle beim Durchlauf (#338 Teil 3). EN: After observing a source.
     AfterSourceObserve,
+    /// DE: Quelldatei geöffnet, noch nichts gelesen (#397). EN: Source file open, nothing read yet.
+    AfterSourceOpen,
 }
 
 #[derive(Clone, Copy)]

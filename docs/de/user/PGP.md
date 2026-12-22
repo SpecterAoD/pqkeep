@@ -17,6 +17,7 @@ pqkeep pgp encrypt backup.tar -r backup.asc -o backup.tar.pgp
 pqkeep pgp decrypt backup.tar.pgp -k pgp.key.json -o backup.tar
 pqkeep pgp sign bericht.pdf -k pgp.key.json -o bericht.pdf.asc
 pqkeep pgp verify bericht.pdf -s bericht.pdf.asc -c backup.asc   # [VERIFIED] <Fingerabdruck>
+pqkeep pgp verify bericht.pdf -s bericht.pdf.asc -c backup.asc --strict   # Schlüssel muss jetzt noch gelten
 ```
 
 `keygen`, `export`, `decrypt` und `sign` kennen `--passphrase-stdin`, das globale `--passphrase-file`
@@ -53,9 +54,32 @@ eine volle Platte sind Ein-/Ausgabefehler (Exit-Code 1).
 
 `pqkeep pgp verify` akzeptiert eine Signatur nur von dem Schlüssel, den sie als Aussteller nennt:
 vom Primärschlüssel, wenn eine Selbstsignatur ihm das Signier-Flag gibt, oder von einem
-Signier-Unterschlüssel mit RFC-9980-Verfahren, Signier-Flag, gültiger Rückbindung und ohne Widerruf.
+Signier-Unterschlüssel mit RFC-9980-Verfahren, Signier-Flag und gültiger Rückbindung.
 Schlüssel nur für Zertifizierung oder Authentifizierung werden abgelehnt (Exit-Code 7).
-Verschlüsselt wird nur an einen Unterschlüssel mit Verschlüsselungs-Flag, der nicht widerrufen ist.
+
+### Ablauf und Widerruf
+
+Über Ablauf und Flags entscheidet die neueste gültige Selbstsignatur, egal an welcher Stelle der Datei
+sie steht (#499). Selbstsignaturen aus der Zukunft oder mit abgelaufener eigener Laufzeit zählen nicht,
+solange es eine gültige gibt. Ein abgelaufener *Schlüssel* fällt nicht auf ältere Selbstsignaturen
+zurück.
+
+- **Verschlüsseln:** Zertifikat und ein Unterschlüssel mit Verschlüsselungs-Flag müssen jetzt gültig
+  sein. Sonst nennt PQKeep den Grund und schreibt nichts (Exit-Code 1). Eigene alte Dateien lassen
+  sich weiterhin entschlüsseln.
+- **`verify` (Standard):** Der Schlüssel muss gültig gewesen sein, als die Signatur entstand.
+  Signaturen aus der Zeit vor dem Ablauf bleiben gültig. Ein Widerruf als *ersetzt* (superseded) oder
+  *stillgelegt* (retired) lässt ältere Signaturen gültig; einer als *kompromittiert*, ohne oder mit
+  einem anderen Grund entwertet alle.
+- **`verify --strict`:** Der Schlüssel muss auch jetzt noch gelten; abgelaufen oder widerrufen heißt
+  immer „ungültig“.
+- Eine abgelaufene Signatur ist ungültig, ebenso eine, deren Zeitpunkt nicht zum Schlüssel passt oder
+  in der Zukunft liegt. Zeiten dürfen der Systemuhr bis zu 300 Sekunden voraus sein.
+
+Den Zeitpunkt der Signatur setzt der Unterzeichner. Wer einen abgelaufenen oder stillgelegten Schlüssel
+stiehlt, kann Signaturen zurückdatieren; die Standardprüfung kann das nicht erkennen. Einen gestohlenen
+Schlüssel als *kompromittiert* widerrufen oder `--strict` verwenden. PQKeep kennt nur Widerrufe, die in
+der Zertifikatsdatei stehen, und fragt nie einen Schlüsselserver; aktuelle Zertifikate besorgen.
 
 ### Gesperrter Speicher
 
@@ -77,8 +101,8 @@ Benutzers gegen das memlock-Limit, siehe [INSTALL.md](INSTALL.md#gesperrter-spei
   einmal mehr brauchen, können scheitern – etwa manche großen Nachrichten anderer Implementierungen
   (`sq`-Ausgabe ab etwa 32 MiB). PQKeep bricht dann mit `Ein-/Ausgabefehler (out of memory)` ab und
   schreibt keine Ausgabe.
-- Ablaufdaten und der Widerruf des ganzen Zertifikats (Primärschlüssel) werden noch nicht
-  ausgewertet; vor dem Vertrauen in ein Zertifikat mit dem OpenPGP-Werkzeug prüfen.
+- Der Widerruf einzelner Benutzerkennungen wird nicht ausgewertet; PQKeep erkennt Schlüssel nur am
+  Fingerabdruck.
 - Verschlüsselte Ausgabe ist binär; Zertifikate und Signaturen sind ASCII-Armor.
 - Interoperabilität mit Sequoia (`sq`) wird in der CI geprüft (`scripts/pgp_interop_sq.py`).
 - Kein unabhängiges Audit.

@@ -123,11 +123,13 @@ fn key(path: &Path, lang: Lang) -> pqkeep::Result<Map<String, Value>> {
 /// DE: `pqkeep inspect --json`. EN: `pqkeep inspect --json`.
 pub fn run(lang: Lang, m: &ArgMatches) -> CliResult<(Map<String, Value>, u8)> {
     let path = m.get_one::<PathBuf>("file").cloned().unwrap_or_default();
-    let body = if super::keys::is_encrypted_file(&path) {
-        encrypted(&path)
-    } else {
-        key(&path, lang)
-    };
+    let body = files::is_encrypted(&path).and_then(|encrypted_file| {
+        if encrypted_file {
+            encrypted(&path)
+        } else {
+            key(&path, lang)
+        }
+    });
     let mut body = body.map_err(|e| Failure::from_error(&e, lang))?;
     body.insert("file".into(), path.to_string_lossy().into());
     Ok((body, code::OK))

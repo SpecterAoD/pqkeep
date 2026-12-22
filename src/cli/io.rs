@@ -88,6 +88,9 @@ impl Failure {
             Error::InvalidInput {
                 field: "factor_required" | "factor_unused",
             } => code::USAGE,
+            Error::InvalidInput { field } if super::pgp_messages::invalid_signature(field) => {
+                code::INVALID
+            }
             _ => code::ERROR,
         };
         let text = match err {
@@ -109,6 +112,7 @@ impl Failure {
                 .or_else(|| super::list_cmd::message(field))
                 .or_else(|| super::privacy::message(field))
                 .or_else(|| super::hidden_sender::message(field))
+                .or_else(|| super::pgp_messages::message(field))
                 .or_else(|| source_message(field))
                 .map_or_else(|| err.to_string(), str::to_owned),
             other => other.to_string(),
@@ -123,6 +127,9 @@ fn source_message(field: &str) -> Option<&'static str> {
     match field {
         "source_changed" => Some(
             "Eine Quelle hat sich während des Verschlüsselns geändert (z. B. gegen einen Symlink getauscht) – abgebrochen, nichts geschrieben / a source changed while encrypting (e.g. swapped for a symlink) – aborted, nothing written",
+        ),
+        "source" => Some(
+            "Quelle ist keine reguläre Datei (bei encrypt: Datei oder Ordner), sondern z. B. eine benannte Pipe oder ein Gerät / the source is not a regular file (for encrypt: file or directory) but e.g. a named pipe or a device",
         ),
         "shared_directory" => Some(
             "Der Zielordner ist für andere Konten beschreibbar; dort kann PQKeep diese Datei nicht sicher schreiben oder ersetzen – nichts geschrieben, bitte einen eigenen Ordner wählen; Wechseldatenträger mit umask=077 einhängen, bei ntfs3 einen privaten Unterordner (mkdir -m 700) nutzen (#338) / the target directory is writable by other accounts; PQKeep cannot safely write or replace this file there – nothing written, please choose a directory of your own; mount removable media with umask=077, on ntfs3 use a private subdirectory (mkdir -m 700) (#338)",

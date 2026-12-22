@@ -120,7 +120,9 @@ fn revoked_or_authentication_only_subkeys_do_not_sign() {
     revoke(&signer, &mut public, 0);
     assert_eq!(
         verify(&signer, &public, 0),
-        Err(Error::InvalidSignature),
+        Err(Error::InvalidInput {
+            field: "signer_revoked"
+        }),
         "revoked"
     );
     let auth = key(vec![
@@ -167,7 +169,9 @@ fn encryption_skips_revoked_subkeys_and_accepts_either_encryption_flag() {
     let none = dir.path().join("none.pgp");
     assert_eq!(
         files::pgp_encrypt_file(&plain, &none, &[&cert]),
-        Err(Error::Unsupported)
+        Err(Error::InvalidInput {
+            field: "certificate_revoked"
+        })
     );
     assert!(!none.exists());
 }

@@ -158,7 +158,7 @@ fn print_meta(t: &Texts, meta: &Metadata) {
 pub fn inspect(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult {
     let fail = |e: pqkeep::Error| Failure::from_error(&e, lang);
     let file = m.get_one::<PathBuf>("file").cloned().unwrap_or_default();
-    if is_encrypted_file(&file) {
+    if files::is_encrypted(&file).map_err(fail)? {
         return inspect_encrypted(t, lang, &file);
     }
     let text = envelope::read_limited(&file).map_err(fail)?;
@@ -189,14 +189,6 @@ pub fn inspect(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult {
         eprintln!("{}: {}", t.msg_warning, w.message(lang));
     }
     Ok(())
-}
-
-pub(super) fn is_encrypted_file(path: &Path) -> bool {
-    let mut magic = [0u8; 8];
-    std::fs::File::open(path)
-        .and_then(|mut f| std::io::Read::read_exact(&mut f, &mut magic))
-        .is_ok()
-        && &magic == files::format::MAGIC
 }
 
 fn inspect_encrypted(t: &Texts, lang: Lang, path: &Path) -> CliResult {
