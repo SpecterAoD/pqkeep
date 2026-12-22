@@ -20,6 +20,9 @@ db.pqkf` or `--stdout | rclone rcat …`; with `--stdin` the passphrase only com
 recipients only), `--sign-with` needs `--sign-passphrase-file`; `--stdout` writes without a temporary file and
 sends messages to stderr; a broken pipe ends with exit 1. Restore into a file only (`pqkeep decrypt db.pqkf -o
 db.dump`), never from a pipe; versions up to beta.4 cannot open streams. Several admins with their own keys: repeated `--to` (up to 64 recipients, format v2).
+A directory backup **aborts with exit 1** if two names in it differ only in case, because the archive could
+not be restored otherwise (#397, [FILE_FORMAT.md](../reference/FILE_FORMAT.md)); check once with
+`find DIRECTORY | sort -f | uniq -Di`. Older archives of this kind: `decrypt --case-sensitive`.
 
 **Checking backups (`pqkeep check`):** checks encrypted files **completely** – all chunks, checksums and
 archive paths as when decrypting – but writes **nothing** (no target or temporary files; the sandbox only

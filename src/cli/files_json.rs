@@ -12,7 +12,7 @@
 use std::path::{Path, PathBuf};
 
 use clap::ArgMatches;
-use pqkeep::files::{self, Report};
+use pqkeep::files::Report;
 use pqkeep::security::Lang;
 use serde_json::{Map, Value, json};
 
@@ -180,8 +180,8 @@ pub fn decrypt(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult<(Map<String, 
         let use_key = access.use_key(m.get_one::<PathBuf>("key").is_some());
         let expected = super::signing::load_expected(lang, m)?;
         let opened = super::unlock::for_decrypt(t, lang, m, use_key, access.passphrase)?;
-        let report =
-            files::decrypt_with(&src, &out, &opened.get(), expected.as_ref()).map_err(fail)?;
+        let report = super::case_cmd::decrypt(m, &src, &out, &opened.get(), expected.as_ref())
+            .map_err(fail)?;
         return Ok(body(&[(path_value(&src), Some(out), Ok(report))]));
     }
     let (opened, expected) = super::files_many::open_many_signed(t, lang, m, &all)?;
@@ -196,7 +196,7 @@ pub fn decrypt(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult<(Map<String, 
             let out = default_for(m, default_decrypted(src));
             let r = match &out {
                 Some(out) => {
-                    files::decrypt_with(src, out, &unlock, expected.as_ref()).map_err(fail)
+                    super::case_cmd::decrypt(m, src, out, &unlock, expected.as_ref()).map_err(fail)
                 }
                 None => Err(Failure::new(code::EXISTS, "")),
             };

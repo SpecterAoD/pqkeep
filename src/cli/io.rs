@@ -109,6 +109,7 @@ impl Failure {
                 .or_else(|| super::list_cmd::message(field))
                 .or_else(|| super::privacy::message(field))
                 .or_else(|| super::hidden_sender::message(field))
+                .or_else(|| super::case_cmd::message(field))
                 .or_else(|| source_message(field))
                 .map_or_else(|| err.to_string(), str::to_owned),
             other => other.to_string(),

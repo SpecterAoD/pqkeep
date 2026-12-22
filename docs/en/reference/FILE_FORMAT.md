@@ -38,9 +38,17 @@ characters, trailing space/dot, length/depth/entry limits, case-insensitive dupl
 below a file). No symlinks/devices are ever created; Linux modes 0600/0700. This strictness is
 needed because in recipient mode anyone with the public key can craft a correctly encrypted file.
 
+**Names differing only in case:** `decrypt --case-sensitive` (`files::decrypt_with_options`) accepts them
+for archives of your own that older versions wrote from Linux directories (#397). True duplicates and
+entries below a file stay an error, and a target that does not distinguish case (e.g. FAT) is refused
+before anything is written, because it would merge directories silently. `check` and `list` have no
+such option and keep refusing.
+
 **Encryption:** recursive, sorted, symlinks never followed; symlinks, special files, non-UTF-8 and
 non-portable names are skipped and reported; a file changing while being read aborts the operation;
-output is written atomically.
+output is written atomically. If two paths of the source differ only in case (`A.txt` and `a.txt`),
+encryption aborts **before any output**: such an archive would be refused when decrypting (#397). Find
+them with `find DIRECTORY | sort -f | uniq -Di` and rename them.
 
 **Several sources:** one container (`encrypt a b folder -o selection.pqkf`, `files::encrypt_many`) uses
 no new format – content "directory" whose top-level entries are the selected files and folders;

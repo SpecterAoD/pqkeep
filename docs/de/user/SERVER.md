@@ -59,6 +59,10 @@ rclone copy "$dir/db-$stamp.dump.pqkf" remote:backups/   # oder rsync, aws s3 cp
 - **restic/Borg** verschlüsseln selbst (nicht post-quanten-sicher); PQKeep davor schalten, wenn die
   Backup-Dateien zusätzlich quantenfest geschützt sein sollen.
 - Mehrere Admins mit eigenem Schlüssel: `--to` mehrfach (bis 64 Empfänger, Format v2).
+- Ein Ordner-Backup **bricht mit Exit 1 ab**, wenn sich zwei Namen darin nur in der Groß-/Kleinschreibung
+  unterscheiden, weil sich das Archiv sonst nicht wiederherstellen ließe (#397,
+  [FILE_FORMAT.md](../reference/FILE_FORMAT.md)); einmal prüfen mit `find ORDNER | sort -f | uniq -Di`.
+  Ältere Archive dieser Art: `decrypt --case-sensitive`.
 
 ## systemd-Timer (empfohlen)
 

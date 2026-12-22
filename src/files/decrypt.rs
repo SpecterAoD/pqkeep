@@ -15,11 +15,12 @@ use std::path::Path;
 use sha3::{Digest, Sha3_256};
 
 use super::archive::{ArchiveReader, Entry};
+use super::decrypt_options::{DecryptOptions, decrypt_with_options};
 use super::decrypt_v2::{self, Opened};
 use super::format::{Content, FileHeader, HeaderMode, MAGIC};
 use super::format_v2::{self, HeaderV2};
 use super::output::{self, TempOutput};
-use super::paths::{self, PathSet};
+use super::paths;
 use super::signed_io::{self, Body, SignatureCheck, SignedBody};
 use super::{Report, Unlock};
 use crate::crypto::stream::{DecryptReader, read_full};
@@ -58,12 +59,7 @@ pub fn decrypt_with(
     unlock: &Unlock<'_>,
     signer: Option<&PublicKeyFile>,
 ) -> Result<Report> {
-    let (archive, content, check) = open(source, unlock, signer)?;
-    match content {
-        Content::File => extract_file(archive, target, check),
-        Content::Directory => extract_dir(archive, target, check),
-        Content::Stream => super::stream_v4::extract(archive.into_stream(), target, check),
-    }
+    decrypt_with_options(source, target, unlock, signer, DecryptOptions::default())
 }
 
 /// DE: Quelle nach dem Vorlesen von Magic und Version. EN: Source after pre-reading magic/version.
@@ -189,7 +185,7 @@ fn unwrap_key(header: &FileHeader, unlock: &Unlock<'_>) -> Result<SecretBytes> {
     }
 }
 
-fn extract_file<R: Read>(
+pub(super) fn extract_file<R: Read>(
     mut archive: ArchiveReader<R>,
     target: &Path,
     check: Option<SignatureCheck>,
@@ -235,13 +231,14 @@ pub(super) fn write_file<R: Read>(
     Ok(report)
 }
 
-fn extract_dir<R: Read>(
+pub(super) fn extract_dir<R: Read>(
     archive: ArchiveReader<R>,
     target: &Path,
     check: Option<SignatureCheck>,
+    options: DecryptOptions,
 ) -> Result<Report> {
     let temp = TempOutput::dir(target)?;
-    let report = fill_dir(archive, temp.path(), check, |_, _| Ok(()))?;
+    let report = fill_dir(archive, temp.path(), check, options, |_, _| Ok(()))?;
     temp.publish()?;
     Ok(report)
 }
@@ -254,9 +251,10 @@ pub(super) fn fill_dir<R: Read>(
     mut archive: ArchiveReader<R>,
     root: &Path,
     check: Option<SignatureCheck>,
+    options: DecryptOptions,
     mut each: impl FnMut(&str, bool) -> Result<()>,
 ) -> Result<Report> {
-    let mut seen = PathSet::default();
+    let mut seen = options.path_set(root)?;
     let mut report = Report::default();
     while let Some(entry) = archive.next_entry()? {
         let path = entry.path()?.expose()?;

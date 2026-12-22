@@ -209,6 +209,7 @@ fn write_archive(
     content: Content,
     job: &Job<'_>,
 ) -> Result<Report> {
+    walk::check_names(entries)?;
     let hidden = super::stream_v4::hidden_signer(job.signer, job.options)?;
     let file_key = aead::generate_key()?;
     let prefix = rng::array::<PREFIX_LEN>()?;

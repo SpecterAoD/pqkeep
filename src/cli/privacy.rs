@@ -188,7 +188,14 @@ pub fn decrypt_original(
             Some(p.to_path_buf())
         }
     };
-    let result = files::decrypt_original(src, &dir_of(src), unlock, expected, &choose);
+    let result = files::decrypt_original_with_options(
+        src,
+        &dir_of(src),
+        unlock,
+        expected,
+        &choose,
+        super::case_cmd::options(m),
+    );
     super::temps::also(src);
     match result {
         Ok((out, report)) => (Some(out), Ok(report)),

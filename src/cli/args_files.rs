@@ -20,6 +20,28 @@ fn encrypt_sources(help: &'static str) -> clap::Arg {
         .required_unless_present(super::stream_cmd::STDIN)
 }
 
+fn decrypt_command(lang: Lang) -> Command {
+    let t = texts(lang);
+    let m = super::many_text::many_texts(lang);
+    base("decrypt", t.dec_about, t.dec_after, lang)
+        .arg(path("source", m.arg_encrypted).num_args(1..=MAX_SOURCES))
+        .arg(flag("rename", m.arg_rename))
+        .arg(opt("temp-tag", "").hide(true))
+        .arg(flag("progress", "").hide(true))
+        .arg(
+            opt("key", t.arg_key)
+                .short('k')
+                .value_parser(value_parser!(PathBuf)),
+        )
+        .arg(out_optional(lang))
+        .arg(flag("passphrase-stdin", t.arg_passphrase_stdin))
+        .arg(super::factor_cmd::arg(lang))
+        .arg(super::signing::signer_arg(lang))
+        .arg(super::privacy::decrypt_arg(lang))
+        .arg(super::case_cmd::arg(lang))
+        .arg(super::json_out::arg(lang))
+}
+
 pub(super) fn file_commands(lang: Lang) -> [Command; 3] {
     let t = texts(lang);
     let m = super::many_text::many_texts(lang);
@@ -62,22 +84,7 @@ pub(super) fn file_commands(lang: Lang) -> [Command; 3] {
             .args(super::privacy::encrypt_args(lang))
             .args(super::stream_cmd::args(lang))
             .arg(super::json_out::arg(lang)),
-        base("decrypt", t.dec_about, t.dec_after, lang)
-            .arg(path("source", m.arg_encrypted).num_args(1..=MAX_SOURCES))
-            .arg(flag("rename", m.arg_rename))
-            .arg(opt("temp-tag", "").hide(true))
-            .arg(flag("progress", "").hide(true))
-            .arg(
-                opt("key", t.arg_key)
-                    .short('k')
-                    .value_parser(value_parser!(PathBuf)),
-            )
-            .arg(out_optional(lang))
-            .arg(flag("passphrase-stdin", t.arg_passphrase_stdin))
-            .arg(super::factor_cmd::arg(lang))
-            .arg(super::signing::signer_arg(lang))
-            .arg(super::privacy::decrypt_arg(lang))
-            .arg(super::json_out::arg(lang)),
+        decrypt_command(lang),
         super::check_cmd::command(lang),
     ]
 }

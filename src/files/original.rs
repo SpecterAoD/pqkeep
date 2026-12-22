@@ -12,6 +12,7 @@
 use std::path::{Path, PathBuf};
 
 use super::decrypt::{fill_dir, first_file, open, write_file};
+use super::decrypt_options::DecryptOptions;
 use super::format::Content;
 use super::output::TempOutput;
 use super::{Report, Unlock, paths};
@@ -46,6 +47,24 @@ pub fn decrypt_original(
     signer: Option<&PublicKeyFile>,
     choose: ChooseTarget<'_>,
 ) -> Result<(PathBuf, Report)> {
+    let options = DecryptOptions::default();
+    decrypt_original_with_options(source, dir, unlock, signer, choose, options)
+}
+
+/// DE: Wie [`decrypt_original`], zusätzlich mit Optionen.
+/// EN: Like [`decrypt_original`], additionally with options.
+///
+/// # Errors
+/// DE/EN: wie [`decrypt_original`] und [`super::decrypt_with_options`] / as [`decrypt_original`]
+/// and [`super::decrypt_with_options`].
+pub fn decrypt_original_with_options(
+    source: &Path,
+    dir: &Path,
+    unlock: &Unlock<'_>,
+    signer: Option<&PublicKeyFile>,
+    choose: ChooseTarget<'_>,
+    options: DecryptOptions,
+) -> Result<(PathBuf, Report)> {
     let (mut archive, content, check) = open(source, unlock, signer)?;
     // DE: Temporärausgaben heißen nach der Quelle. EN: Temporary output is named after the source.
     let base = dir.join(
@@ -72,7 +91,7 @@ pub fn decrypt_original(
         Content::Directory => {
             let temp = TempOutput::scratch_dir(&base)?;
             let mut root: Option<String> = None;
-            let report = fill_dir(archive, temp.path(), check, |path, is_file| {
+            let report = fill_dir(archive, temp.path(), check, options, |path, is_file| {
                 single_root(&mut root, path, is_file)
             })?;
             let root = root.ok_or_else(not_restorable)?;

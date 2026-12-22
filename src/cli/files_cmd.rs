@@ -281,7 +281,7 @@ pub fn decrypt(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult {
     let expected = super::signing::load_expected(lang, m)?;
     let opened = super::unlock::for_decrypt(t, lang, m, use_key, access.passphrase)?;
     let (out, report) = if let Some(out) = out {
-        let r = files::decrypt_with(&src, &out, &opened.get(), expected.as_ref());
+        let r = super::case_cmd::decrypt(m, &src, &out, &opened.get(), expected.as_ref());
         (out, r.map_err(fail)?)
     } else {
         let (out, r) = super::privacy::decrypt_original(m, &src, &opened.get(), expected.as_ref());

@@ -181,6 +181,19 @@ pub(super) fn check_count(count: usize) -> Result<()> {
     Ok(())
 }
 
+/// DE: Ein Archiv mit nur in der Schreibweise verschiedenen Namen ließe sich nicht überall
+/// entpacken; vor der ersten Ausgabe abweisen (#397).
+/// EN: An archive with names differing only in case could not be extracted everywhere; refuse it
+/// before the first output (#397).
+pub(super) fn check_names(entries: &[SourceEntry]) -> Result<()> {
+    if paths::case_collision(entries.iter().map(|entry| entry.rel.as_str())) {
+        return Err(Error::InvalidInput {
+            field: "case_collision",
+        });
+    }
+    Ok(())
+}
+
 /// DE: Inhalt von `root` mit Präfix `base` anhängen. EN: Append the content of `root` with prefix `base`.
 /// DE: `root` mit der beim Durchlauf erfassten Identität `id`. EN: `root` with the identity `id`
 /// recorded during the walk.
