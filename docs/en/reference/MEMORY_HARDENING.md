@@ -115,7 +115,8 @@ They are never swapped, excluded from dumps and not inherited by a forked child.
 
 The kernel charges the memory per user against `RLIMIT_MEMLOCK`; `CAP_IPC_LOCK` does not lift this. The kernel
 reports an exceeded quota only on first access (`SIGBUS`), so PQKeep probes every page inside the kernel
-before use and returns `Error::MemoryLock` instead. **Fail-closed:** without `memfd_secret` or quota nothing
+before use and returns `Error::MemoryLock` instead, without a signal handler and regardless of the caller's
+signal mask (test `a_taken_quota_is_refused_while_the_caller_blocks_sigbus`). **Fail-closed:** without `memfd_secret` or quota nothing
 runs. Only `--allow-without-secretmem` (library: `hardening::memlock::allow_without_secretmem`) permits
 merely locked memory for that process, with a warning; if locking fails too, it still stops
 (tests `tests/cli_secretmem_fallback.rs`, `the_locked_fallback_needs_explicit_permission`,

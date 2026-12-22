@@ -174,7 +174,8 @@ abgedeckt sind Register und die `SecretBytes`-Puffer samt Argon2id-Arbeitsspeich
 
 Der Kernel rechnet den Speicher je Benutzer auf `RLIMIT_MEMLOCK` an; `CAP_IPC_LOCK` hebt das nicht auf. Ein
 überschrittenes Kontingent meldet er erst beim ersten Zugriff (`SIGBUS`); PQKeep prüft deshalb jede Seite
-vorher im Kernel und liefert stattdessen `Error::MemoryLock`. **Fail-closed:** Ohne `memfd_secret` oder
+vorher im Kernel und liefert stattdessen `Error::MemoryLock`, ohne Signalhandler und unabhängig von der
+Signalmaske des Aufrufers (Test `a_taken_quota_is_refused_while_the_caller_blocks_sigbus`). **Fail-closed:** Ohne `memfd_secret` oder
 Kontingent läuft nichts. Nur `--allow-without-secretmem` (Bibliothek:
 `hardening::memlock::allow_without_secretmem`) erlaubt diesem Prozess nur gesperrten Speicher, mit Warnung;
 scheitert auch das Sperren, bricht er weiterhin ab (Tests `tests/cli_secretmem_fallback.rs`,

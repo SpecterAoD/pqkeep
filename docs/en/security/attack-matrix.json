@@ -7398,6 +7398,12 @@
         {
           "kind": "rust-unit",
           "path": "platform/pqkeep-platform/src/secretmem_linux_tests.rs",
+          "symbol": "a_taken_quota_is_refused_while_the_caller_blocks_sigbus",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "platform/pqkeep-platform/src/secretmem_linux_tests.rs",
           "symbol": "the_locked_fallback_needs_explicit_permission",
           "stage": "existing"
         },

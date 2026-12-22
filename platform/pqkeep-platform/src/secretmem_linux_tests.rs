@@ -116,6 +116,65 @@ fn a_quota_taken_by_other_regions_is_refused_without_a_crash() {
     assert_eq!(code, Some(0), "crash (None) or region accepted (1)");
 }
 
+/// DE: Blockiert der Aufrufer SIGBUS, ergibt ein belegtes Kontingent trotzdem einen Fehler; seine Signalmaske und
+/// sein SIGBUS-Handler bleiben unverändert (Codex #502).
+/// EN: If the caller blocks SIGBUS, a taken quota still gives an error; its signal mask and SIGBUS handler stay
+/// unchanged (Codex #502).
+#[test]
+fn a_taken_quota_is_refused_while_the_caller_blocks_sigbus() {
+    fn sigbus_state() -> (bool, usize) {
+        // SAFETY: Nur Abfragen in eigene, gültige Strukturen.
+        unsafe {
+            let mut mask = std::mem::zeroed::<libc::sigset_t>();
+            let mut action = std::mem::zeroed::<libc::sigaction>();
+            let how = libc::SIG_BLOCK;
+            assert_eq!(
+                libc::pthread_sigmask(how, std::ptr::null(), &raw mut mask),
+                0
+            );
+            assert_eq!(
+                libc::sigaction(libc::SIGBUS, std::ptr::null(), &raw mut action),
+                0
+            );
+            (
+                libc::sigismember(&raw const mask, libc::SIGBUS) == 1,
+                action.sa_sigaction,
+            )
+        }
+    }
+    let code = in_child(
+        "a_taken_quota_is_refused_while_the_caller_blocks_sigbus",
+        || {
+            lower_limits(8 * MIB);
+            let held = take(6 * MIB);
+            // SAFETY: Eigene, gültige Signalmenge; betrifft nur diesen Thread des Kindprozesses.
+            unsafe {
+                let mut set = std::mem::zeroed::<libc::sigset_t>();
+                libc::sigemptyset(&raw mut set);
+                libc::sigaddset(&raw mut set, libc::SIGBUS);
+                let how = libc::SIG_BLOCK;
+                assert_eq!(
+                    libc::pthread_sigmask(how, &raw const set, std::ptr::null_mut()),
+                    0
+                );
+            }
+            let before = sigbus_state();
+            assert!(before.0, "positive control: SIGBUS is blocked");
+            let result = refused(4 * MIB) && sigbus_state() == before;
+            super::unmap(held, 6 * MIB);
+            // DE/EN: Die Probe hinterlässt keine Maske im Speicher / the probe leaves no mask in the memory.
+            let base = take(4 * MIB);
+            // SAFETY: Eigene Abbildung von 4 MiB, bis `unmap` gültig.
+            let zero = unsafe { std::slice::from_raw_parts(base, 4 * MIB) }
+                .iter()
+                .all(|b| *b == 0);
+            super::unmap(base, 4 * MIB);
+            result && zero
+        },
+    );
+    assert_eq!(code, Some(0), "crash (None) or wrong result (1)");
+}
+
 /// DE/EN: Liest das erste Byte über `/proc/self/mem` / reads the first byte through `/proc/self/mem`.
 fn readable(base: *mut u8) -> bool {
     use std::os::unix::fs::FileExt;

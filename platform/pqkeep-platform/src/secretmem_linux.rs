@@ -6,17 +6,7 @@
 //!     anyway); the kernel accounts the quota per user against `RLIMIT_MEMLOCK`.
 
 use std::io;
-use std::sync::Mutex;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
-
-/// DE/EN: Probe-Fenster für den SIGBUS-Handler / probe window for the SIGBUS handler.
-static PROBE: Mutex<()> = Mutex::new(());
-static START: AtomicUsize = AtomicUsize::new(0);
-static END: AtomicUsize = AtomicUsize::new(0);
-static PAGE: AtomicUsize = AtomicUsize::new(4096);
-static FAILED: AtomicBool = AtomicBool::new(false);
-/// DE/EN: Vorheriger SIGBUS-Handler, nur unter `PROBE` geschrieben / previous handler, written under `PROBE` only.
-static mut PREVIOUS: core::mem::MaybeUninit<libc::sigaction> = core::mem::MaybeUninit::zeroed();
+use std::sync::atomic::{AtomicBool, Ordering};
 
 /// DE/EN: Ausdrücklich erlaubter Rückfall auf `mlock` / explicitly permitted fallback to `mlock`.
 static FALLBACK: AtomicBool = AtomicBool::new(false);
@@ -189,85 +179,41 @@ fn within_limit(len: usize) -> io::Result<()> {
     if fits { Ok(()) } else { Err(quota_exhausted()) }
 }
 
-/// DE: SIGBUS im Probe-Fenster: Ersatzseite (nur Nullen) einblenden und Fehler merken; sonst vorherigen
-///     Handler wiederherstellen (der erneute Zugriff löst ihn aus). Nur signal-sichere Aufrufe.
-/// EN: SIGBUS inside the probe window: map a zero page in place and record the failure; otherwise restore the
-///     previous handler (the retried access triggers it). Async-signal-safe calls only.
-extern "C" fn on_sigbus(_: libc::c_int, info: *mut libc::siginfo_t, _: *mut libc::c_void) {
-    // SAFETY: Der Kernel übergibt gültige siginfo-Daten für SIGBUS.
-    let address = unsafe { (*info).si_addr() }.addr();
-    let (start, end) = (START.load(Ordering::SeqCst), END.load(Ordering::SeqCst));
-    if (start..end).contains(&address) {
-        let page = PAGE.load(Ordering::SeqCst);
-        // SAFETY: Die Seite liegt im eigenen Probe-Bereich, der danach vollständig verworfen wird.
-        unsafe {
-            libc::mmap(
-                core::ptr::without_provenance_mut(address & !(page - 1)),
-                page,
-                libc::PROT_READ | libc::PROT_WRITE,
-                libc::MAP_PRIVATE | libc::MAP_ANONYMOUS | libc::MAP_FIXED,
-                -1,
-                0,
-            )
-        };
-        FAILED.store(true, Ordering::SeqCst);
-    } else {
-        // SAFETY: `PREVIOUS` wurde vor dem Öffnen des Fensters gesichert.
-        unsafe {
-            libc::sigaction(
-                libc::SIGBUS,
-                (&raw const PREVIOUS).cast(),
-                core::ptr::null_mut(),
-            )
-        };
-    }
-}
-
-/// DE: Berührt jede Seite einmal; ein erschöpftes Kontingent wird zum Fehler statt zum Absturz.
-/// EN: Touches every page once; an exhausted quota becomes an error instead of a crash.
+/// DE: Belegt jede Seite durch einen Schreibzugriff des Kernels (alte Signalmaske, 8 Bytes, danach genullt): Ein
+///     erschöpftes Kontingent ergibt dort `EFAULT`; ein eigener Zugriff bekäme SIGBUS. So bleiben Signalmaske und
+///     Handler des Aufrufers unberührt.
+/// EN: Populates every page through a write by the kernel (old signal mask, 8 bytes, zeroed afterwards): an
+///     exhausted quota yields `EFAULT` there; an own access would get SIGBUS. The caller's signal mask and handlers
+///     thus stay untouched.
 fn probe(base: *mut u8, len: usize) -> io::Result<()> {
-    let _window = PROBE
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    const MASK_BYTES: usize = 8;
     // SAFETY: `sysconf` mit gültigem Namen.
     let page = usize::try_from(unsafe { libc::sysconf(libc::_SC_PAGESIZE) }).unwrap_or(4096);
-    PAGE.store(page, Ordering::SeqCst);
-    FAILED.store(false, Ordering::SeqCst);
-    START.store(base.addr(), Ordering::SeqCst);
-    END.store(base.addr() + len, Ordering::SeqCst);
-    // SAFETY: Zeroed sigaction ist gültig; Handler mit SA_SIGINFO-Signatur; `PREVIOUS` nur unter `PROBE`.
-    let installed = unsafe {
-        let mut action: libc::sigaction = core::mem::zeroed();
-        let handler: extern "C" fn(libc::c_int, *mut libc::siginfo_t, *mut libc::c_void) =
-            on_sigbus;
-        action.sa_sigaction = handler as usize;
-        action.sa_flags = libc::SA_SIGINFO;
-        libc::sigaction(libc::SIGBUS, &raw const action, (&raw mut PREVIOUS).cast()) == 0
-    };
-    if installed {
-        for offset in (0..len).step_by(page) {
-            // SAFETY: `offset < len` liegt im eigenen Bereich; geschrieben wird eine Null.
-            unsafe { core::ptr::write_volatile(base.add(offset), 0) };
-        }
-        // SAFETY: Stellt den gesicherten Handler wieder her.
+    for offset in (0..len).step_by(page) {
+        // SAFETY: `offset + 8 <= len` (Vielfaches der Seitengröße) im eigenen Bereich; ohne neue Maske nur Abfrage.
+        //     Genullt wird erst, wenn der Kernel die Seite belegt hat.
         unsafe {
-            libc::sigaction(
-                libc::SIGBUS,
-                (&raw const PREVIOUS).cast(),
-                core::ptr::null_mut(),
-            )
-        };
+            let target = base.add(offset);
+            let query = core::ptr::null::<libc::c_void>();
+            if libc::syscall(
+                libc::SYS_rt_sigprocmask,
+                libc::SIG_BLOCK,
+                query,
+                target,
+                MASK_BYTES,
+            ) != 0
+            {
+                let error = io::Error::last_os_error();
+                return Err(if error.raw_os_error() == Some(libc::EFAULT) {
+                    quota_exhausted()
+                } else {
+                    error
+                });
+            }
+            core::ptr::write_bytes(target, 0, MASK_BYTES);
+        }
     }
-    START.store(0, Ordering::SeqCst);
-    END.store(0, Ordering::SeqCst);
-    if !installed {
-        return Err(io::Error::last_os_error());
-    }
-    if FAILED.load(Ordering::SeqCst) {
-        Err(quota_exhausted())
-    } else {
-        Ok(())
-    }
+    Ok(())
 }
 
 /// DE: Gibt eine Abbildung frei; scheitert das, endet der Prozess. EN: Unmaps; aborts if that fails.
