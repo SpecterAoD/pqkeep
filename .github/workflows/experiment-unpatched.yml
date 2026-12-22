@@ -1,0 +1,49 @@
+# DE: Nur für den Versuchsbranch, nie auf main. EN: Experiment branch only, never on main.
+name: Experiment unpatched providers
+
+on:
+  push:
+    branches: [experiment/unpatched-providers]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: experiment-unpatched
+  cancel-in-progress: true
+
+jobs:
+  measure:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: experiments/unpatched-providers
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Machine
+        run: |
+          uname -a
+          lscpu
+          sudo apt-get update -q
+          sudo apt-get install -y -q python3-cryptography
+      - name: Build
+        run: |
+          rustc --version
+          (cd original && cargo build --release --locked && cargo tree --locked -e normal)
+          (cd patched && cargo build --release --locked && cargo tree --locked -e normal)
+      - name: Measure
+        run: |
+          sudo prlimit --pid $$ --memlock=2147483648:2147483648
+          /usr/bin/python3 measure.py original/target/release/probe patched/target/release/probe "$RUNNER_TEMP/aes-gcm-$(uname -m).json" 100
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: results-${{ matrix.os }}
+          path: ${{ runner.temp }}/*.json
+          if-no-files-found: error
