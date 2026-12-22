@@ -2259,7 +2259,8 @@
         "src/fs_identity.rs",
         "src/fs_policy.rs",
         "src/fsutil.rs",
-        "src/files/output_entries.rs"
+        "src/files/output_entries.rs",
+        "src/files/decrypt_options.rs"
       ],
       "scenario": {
         "de": "Source-Austausch/gleichzeitige Zielanlage/FAT-Fallback",
@@ -2504,6 +2505,42 @@
           "symbol": "factor_with_open_permissions_is_readable_only_with_explicit_opt_in",
           "kind": "rust-unit",
           "stage": "existing"
+        },
+        {
+          "path": "tests/cli_case_collision.rs",
+          "symbol": "encrypt_refuses_names_differing_only_in_case",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "tests/cli_case_collision.rs",
+          "symbol": "an_existing_archive_is_read_only_with_the_option",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "tests/cli_case_collision.rs",
+          "symbol": "every_decrypt_path_takes_the_option",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "tests/cli_case_collision.rs",
+          "symbol": "true_conflicts_stay_refused_with_the_option",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "src/files/case_397_tests.rs",
+          "symbol": "a_target_ignoring_case_is_refused_only_with_the_option",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "src/files/case_397_tests.rs",
+          "symbol": "the_source_check_and_the_reader_agree",
+          "kind": "rust-unit",
+          "stage": "existing"
         }
       ],
       "ci_refs": [
@@ -2635,6 +2672,26 @@
           "type": "negative-control",
           "ref": "src/crypto/factor_412_tests.rs::factor_with_open_permissions_is_readable_only_with_explicit_opt_in",
           "run": "#412 Linux x86_64: failed on 81b4c45 (consented factor on open medium unusable, Codex finding on PR #458), passes after the fix; hand mutation without the opt-in check detected"
+        },
+        {
+          "type": "negative-control",
+          "ref": "tests/cli_case_collision.rs::encrypt_refuses_names_differing_only_in_case",
+          "run": "#397: fails on the code before the fix (f9e52c1, Linux laptop) and passes after it"
+        },
+        {
+          "type": "negative-control",
+          "ref": "tests/cli_case_collision.rs::an_existing_archive_is_read_only_with_the_option",
+          "run": "#397: fails on the code before the fix (f9e52c1, Linux laptop) and passes after it"
+        },
+        {
+          "type": "negative-control",
+          "ref": "tests/cli_case_collision.rs::every_decrypt_path_takes_the_option",
+          "run": "#397: fails on the code before the fix (f9e52c1, Linux laptop) and passes after it"
+        },
+        {
+          "type": "negative-control",
+          "ref": "tests/cli_case_collision.rs::true_conflicts_stay_refused_with_the_option",
+          "run": "#397: fails on the code before the fix (f9e52c1, Linux laptop) and passes after it"
         }
       ],
       "gap": {

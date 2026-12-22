@@ -113,6 +113,26 @@ pub(super) fn validate_only(path: &str) -> Result<()> {
 pub struct PathSet {
     entries: BTreeSet<ConfidentialText>,
     files: BTreeSet<ConfidentialText>,
+    /// DE: Schreibweise unterscheiden (#397). EN: Distinguish case (#397).
+    exact: bool,
+}
+
+fn conflict() -> Error {
+    Error::InvalidInput {
+        field: "path_conflict",
+    }
+}
+
+/// DE: Unterscheiden sich zwei Quellpfade nur in der Groß-/Kleinschreibung? Gleiche Regel wie beim
+/// Lesen, ohne Kopien der Namen (#397).
+/// EN: Do two source paths differ only in case? Same rule as when reading, without copies of the
+/// names (#397).
+pub(super) fn case_collision<'a>(paths: impl Iterator<Item = &'a str>) -> bool {
+    let mut sorted: Vec<&str> = paths.collect();
+    sorted.sort_unstable_by(|a, b| lower_chars(a).cmp(lower_chars(b)));
+    sorted
+        .windows(2)
+        .any(|pair| lower_chars(pair[0]).eq(lower_chars(pair[1])))
 }
 
 fn lower_chars(part: &str) -> impl Iterator<Item = char> + '_ {
@@ -123,7 +143,15 @@ fn lower_chars(part: &str) -> impl Iterator<Item = char> + '_ {
         .map(|c| if c == 'ς' { 'σ' } else { c })
 }
 
-fn folded_size<'a>(parts: impl Iterator<Item = &'a str>) -> Result<usize> {
+/// DE: Zeichen des Vergleichsschlüssels: unverändert (`exact`) oder klein.
+/// EN: Characters of the comparison key: unchanged (`exact`) or lower case.
+fn key_chars(part: &str, exact: bool) -> impl Iterator<Item = char> + '_ {
+    let raw = exact.then(|| part.chars()).into_iter().flatten();
+    let lower = (!exact).then(|| lower_chars(part)).into_iter().flatten();
+    raw.chain(lower)
+}
+
+fn folded_size<'a>(parts: impl Iterator<Item = &'a str>, exact: bool) -> Result<usize> {
     let (mut count, mut raw_len, mut len) = (0, 0, 0);
     for part in parts {
         if count == MAX_DEPTH || !component_ok(part) {
@@ -134,7 +162,7 @@ fn folded_size<'a>(parts: impl Iterator<Item = &'a str>) -> Result<usize> {
         if raw_len > MAX_PATH_BYTES {
             return Err(invalid());
         }
-        len += lower_chars(part).map(char::len_utf8).sum::<usize>() + separator;
+        len += key_chars(part, exact).map(char::len_utf8).sum::<usize>() + separator;
         count += 1;
     }
     if count == 0 {
@@ -143,15 +171,18 @@ fn folded_size<'a>(parts: impl Iterator<Item = &'a str>) -> Result<usize> {
     Ok(len)
 }
 
-fn folded_key<'a>(parts: impl Iterator<Item = &'a str> + Clone) -> Result<ConfidentialText> {
-    let mut out = SecretBytes::zeroed(folded_size(parts.clone())?)?;
+fn folded_key<'a>(
+    parts: impl Iterator<Item = &'a str> + Clone,
+    exact: bool,
+) -> Result<ConfidentialText> {
+    let mut out = SecretBytes::zeroed(folded_size(parts.clone(), exact)?)?;
     let mut offset = 0;
     for (index, part) in parts.enumerate() {
         if index > 0 {
             out.expose_mut()[offset] = b'/';
             offset += 1;
         }
-        for c in lower_chars(part) {
+        for c in key_chars(part, exact) {
             let len = c.len_utf8();
             c.encode_utf8(&mut out.expose_mut()[offset..offset + len]);
             offset += len;
@@ -161,10 +192,20 @@ fn folded_key<'a>(parts: impl Iterator<Item = &'a str> + Clone) -> Result<Confid
 }
 
 impl PathSet {
+    /// DE: Unterscheidet die Schreibweise; nur echte Doppelte und Konflikte scheitern (#397).
+    /// EN: Distinguishes case; only true duplicates and conflicts fail (#397).
+    #[must_use]
+    pub fn case_sensitive() -> Self {
+        Self {
+            exact: true,
+            ..Self::default()
+        }
+    }
+
     /// DE: Fügt einen Pfad hinzu; keine ungesperrte normalisierte Kopie.
     /// EN: Insert a path without an unlocked normalized copy.
     /// # Errors
-    /// DE/EN: [`Error::InvalidInput`] (path), [`Error::MemoryLock`].
+    /// DE/EN: [`Error::InvalidInput`] (`path`, `path_conflict`), [`Error::MemoryLock`].
     pub fn insert(&mut self, parts: &[&str], is_file: bool) -> Result<()> {
         self.insert_components(parts.iter().copied(), is_file)
     }
@@ -174,14 +215,14 @@ impl PathSet {
         parts: impl Iterator<Item = &'a str> + Clone,
         is_file: bool,
     ) -> Result<()> {
-        let key = folded_key(parts)?;
+        let key = folded_key(parts, self.exact)?;
         for (index, byte) in key.bytes().iter().enumerate() {
             if *byte == b'/' && self.files.contains(&key.bytes()[..index]) {
-                return Err(invalid());
+                return Err(conflict());
             }
         }
         if self.entries.contains(key.bytes()) {
-            return Err(invalid());
+            return Err(conflict());
         }
         if is_file {
             let mut prefix = SecretBytes::zeroed(key.bytes().len() + 1)?;
@@ -193,7 +234,7 @@ impl PathSet {
                 .next()
                 .is_some_and(|p| p.bytes().starts_with(prefix.expose()))
             {
-                return Err(invalid());
+                return Err(conflict());
             }
         }
         let file_key = if is_file {

@@ -66,6 +66,12 @@ Alle Zahlen Little Endian; Pfade UTF-8, Trenner „/“.
 - **Warum so streng:** Im Empfänger-Modus kann jeder mit dem öffentlichen Schlüssel eine korrekt
   verschlüsselte Datei bauen. Der Parser muss bösartige Archive deshalb auch nach erfolgreicher
   Entschlüsselung abweisen (Tests: `tests/files_malicious.rs`).
+- **Namen, die sich nur in der Groß-/Kleinschreibung unterscheiden:** `decrypt --case-sensitive`
+  (`files::decrypt_with_options`) nimmt sie für eigene Archive an, die ältere Versionen aus
+  Linux-Ordnern geschrieben haben (#397). Echte Doppelte und Einträge unterhalb einer Datei bleiben
+  ein Fehler. Ein Ziel, das die Schreibweise nicht unterscheidet (z. B. FAT), wird abgewiesen, bevor
+  etwas geschrieben wird, weil dort Ordner still zusammengelegt würden. `check` und `list` haben die
+  Option nicht und lehnen weiter ab.
 
 ## Beim Verschlüsseln
 
@@ -73,6 +79,9 @@ Alle Zahlen Little Endian; Pfade UTF-8, Trenner „/“.
 - Übersprungen und im Bericht gemeldet: Symlinks, Geräte/Pipes/Sockets, Namen ohne gültiges UTF-8,
   nicht portable Namen (gleiche Regeln wie oben).
 - Ändert sich eine Datei während des Lesens (Größe stimmt nicht), wird abgebrochen.
+- Unterscheiden sich zwei Pfade der Quelle nur in der Groß-/Kleinschreibung (`A.txt` und `a.txt`),
+  bricht das Verschlüsseln **vor jeder Ausgabe** ab: Ein solches Archiv würde beim Entschlüsseln
+  abgelehnt (#397). Suche: `find ORDNER | sort -f | uniq -Di`, dann umbenennen.
 - Die Ausgabe wird atomar geschrieben (Temporärdatei, `fsync`, Veröffentlichen ohne Überschreiben).
 
 ## Mehrere Quellen (Mehrfachauswahl)

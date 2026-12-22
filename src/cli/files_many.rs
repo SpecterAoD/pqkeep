@@ -10,7 +10,7 @@
 use std::path::{Path, PathBuf};
 
 use clap::ArgMatches;
-use pqkeep::files::{self, Report};
+use pqkeep::files::Report;
 use pqkeep::security::Lang;
 
 use super::files_cmd::{
@@ -187,7 +187,7 @@ pub fn decrypt(t: &Texts, lang: Lang, m: &ArgMatches, sources: &[PathBuf]) -> Cl
             tally.missing_target(src);
             continue;
         };
-        let r = files::decrypt_with(src, &out, &unlock, expected.as_ref())
+        let r = super::case_cmd::decrypt(m, src, &out, &unlock, expected.as_ref())
             .map(|r| (t.msg_decrypted, r));
         tally.record(t, lang, src, &out, r);
     }

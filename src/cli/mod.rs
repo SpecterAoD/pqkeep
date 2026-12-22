@@ -10,6 +10,7 @@ mod age_cmd;
 mod anonymous;
 mod args;
 mod args_files;
+mod case_cmd;
 mod check_cmd;
 mod factor_cmd;
 mod files_cmd;

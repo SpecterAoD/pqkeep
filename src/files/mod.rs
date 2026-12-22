@@ -15,11 +15,15 @@ mod age_io;
 mod age_io_tests;
 mod anon_v4;
 mod archive;
+#[cfg(all(test, target_os = "linux"))]
+#[path = "case_397_tests.rs"]
+mod case_397_tests;
 mod check;
 mod confidential_entries;
 mod confidential_path;
 mod confidential_text;
 mod decrypt;
+mod decrypt_options;
 mod decrypt_v2;
 mod encrypt;
 mod encrypt_header;
@@ -100,6 +104,7 @@ pub use confidential_entries::ConfidentialEntries;
 pub use confidential_path::ConfidentialPath;
 pub use confidential_text::ConfidentialText;
 pub use decrypt::{decrypt, decrypt_with};
+pub use decrypt_options::{DecryptOptions, decrypt_with_options};
 pub use encrypt::{
     encrypt, encrypt_many, encrypt_many_signed, encrypt_many_under, encrypt_many_with_options,
     encrypt_signed, encrypt_with_options,
@@ -108,7 +113,7 @@ pub use format::{Content, FileHeader, HeaderMode};
 pub use format_v2::{HeaderV2, Slot};
 pub use leftover::Leftover;
 pub use list::{EntryKind, ListEntry, Listing, MAX_LIST_ENTRIES, MAX_LIST_PATH_BYTES, list};
-pub use original::{ChooseTarget, decrypt_original};
+pub use original::{ChooseTarget, decrypt_original, decrypt_original_with_options};
 pub use pgp_cert::{dearmor, hex, load_certificate};
 pub use pgp_io::{created_secs, pgp_decrypt_file, pgp_encrypt_file, pgp_export, pgp_sign_file};
 pub use pgp_verify::{pgp_verify_file, pgp_verify_file_strict};

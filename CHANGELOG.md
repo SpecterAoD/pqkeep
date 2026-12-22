@@ -7,6 +7,12 @@ German release notes: see `docs/releases/`.
 ## [Unreleased]
 
 ### Fixed
+- **Names differing only in case** (#397): encrypting a directory with e.g. `A.txt` and `a.txt` succeeded,
+  but the archive could not be decrypted. Encrypting now aborts before any output; the new option
+  `decrypt --case-sensitive` reads such existing archives on targets that distinguish case.
+  DE: **Namen, die sich nur in der Groß-/Kleinschreibung unterscheiden** (#397): Verschlüsseln bricht jetzt
+  vorab ab (bisher entstand ein nicht entschlüsselbares Archiv); `decrypt --case-sensitive` liest
+  vorhandene Archive dieser Art auf Zielen, die die Schreibweise unterscheiden.
 - **File handling** (#397): encrypting aborts with `source_changed` if a file in an archive changes while
   it is read, even at equal length; the writer stops at the same 1,000,000 entries the reader accepts;
   `decrypt`, `check`, `list` and `inspect` refuse a named pipe instead of waiting forever; a full disk,
