@@ -148,3 +148,53 @@ pub(crate) fn open_file(path: &Path, expected: Identity, size: u64) -> Result<Fi
     }
     Ok(file)
 }
+
+/// DE: Größe und Zeitstempel einer offenen Quelle vor dem Lesen. Eine gleich lange Änderung während
+/// des Lesens ergäbe sonst ein gültiges Archiv mit gemischtem Inhalt (#397). Grenzen: Änderungen
+/// innerhalb eines Zeitstempel-Takts und über `mmap` vor dem Rückschreiben bleiben unbemerkt; `ctime`
+/// reagiert auch auf Rechte- und Linkänderungen (dann Abbruch, nie stilles Weiterlaufen).
+/// EN: Size and timestamps of an open source before reading. Otherwise a change of equal length
+/// while reading would yield a valid archive with mixed content (#397). Limits: changes within one
+/// timestamp tick and via `mmap` before write-back stay unnoticed; `ctime` also reacts to
+/// permission and link changes (then abort, never silent continuation).
+#[derive(PartialEq, Eq)]
+pub(crate) struct Stamp([i64; 4], u64);
+
+impl Stamp {
+    pub(crate) fn of(file: &File) -> Result<Self> {
+        use std::os::unix::fs::MetadataExt;
+        let meta = file.metadata()?;
+        let times = [
+            meta.mtime(),
+            meta.mtime_nsec(),
+            meta.ctime(),
+            meta.ctime_nsec(),
+        ];
+        Ok(Self(times, meta.len()))
+    }
+
+    /// DE: Nach dem Lesen aufrufen. EN: Call after reading.
+    pub(crate) fn ensure_unchanged(&self, file: &File) -> Result<()> {
+        if Self::of(file)? == *self {
+            Ok(())
+        } else {
+            Err(changed())
+        }
+    }
+}
+
+/// DE: Verschlüsselte Datei zum Lesen öffnen: Links sind erlaubt, aber nur reguläre Dateien. Durch
+/// `O_NONBLOCK` wartet das Öffnen einer benannten Pipe nicht auf einen Schreiber (#397).
+/// EN: Open an encrypted file for reading: links are allowed, but only regular files. With
+/// `O_NONBLOCK` opening a named pipe does not wait for a writer (#397).
+pub(crate) fn open_regular(path: &Path) -> Result<File> {
+    use std::os::unix::fs::OpenOptionsExt;
+    let file = OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_NONBLOCK | libc::O_CLOEXEC)
+        .open(path)?;
+    if !file.metadata()?.is_file() {
+        return Err(Error::InvalidInput { field: "source" });
+    }
+    Ok(file)
+}
