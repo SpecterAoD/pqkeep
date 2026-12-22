@@ -290,3 +290,51 @@ fn a_pooled_fallback_stack_is_not_reused_without_permission() {
     );
     assert_eq!(code, Some(0));
 }
+
+/// DE: Die Limitprüfung selbst greift, bevor die Probe Kontingent belegt; genau am Limit passt es noch.
+/// EN: The limit check itself applies before the probe takes quota; exactly at the limit it still fits.
+#[test]
+fn the_limit_check_refuses_before_any_quota_is_taken() {
+    let code = in_child("the_limit_check_refuses_before_any_quota_is_taken", || {
+        lower_limits(8 * MIB);
+        super::within_limit(8 * MIB).is_ok()
+            && super::within_limit(8 * MIB + 1)
+                .is_err_and(|error| error.kind() == std::io::ErrorKind::OutOfMemory)
+    });
+    assert_eq!(code, Some(0));
+}
+
+/// DE: Scheitert `memfd_secret`, wird dessen Ursache gemeldet (hier: keine freien Deskriptoren); Deskriptor 0
+/// (geschlossene Standardeingabe) ist gültig.
+/// EN: If `memfd_secret` fails, its cause is reported (here: no free descriptors); descriptor 0 (closed standard
+/// input) is valid.
+#[test]
+fn a_failed_descriptor_is_reported_and_descriptor_zero_works() {
+    let code = in_child(
+        "a_failed_descriptor_is_reported_and_descriptor_zero_works",
+        || {
+            lower_limits(8 * MIB);
+            // SAFETY: Schließt nur die Standardeingabe dieses Kindprozesses.
+            assert_eq!(unsafe { libc::close(0) }, 0);
+            match super::map_secret(MIB, None) {
+                Ok(base) => super::unmap(base, MIB),
+                Err(error) if error.kind() == std::io::ErrorKind::OutOfMemory => {
+                    std::process::exit(BUSY)
+                }
+                Err(_) => return false,
+            }
+            // SAFETY: Fragt nur ab, ob Deskriptor 0 wieder frei ist.
+            assert_eq!(unsafe { libc::fcntl(0, libc::F_GETFD) }, -1, "leaked");
+            let none = libc::rlimit {
+                rlim_cur: 0,
+                rlim_max: 0,
+            };
+            // SAFETY: Gültige Struktur; senkt nur die Grenze dieses Kindprozesses.
+            let lowered = unsafe { libc::setrlimit(libc::RLIMIT_NOFILE, &raw const none) };
+            assert_eq!(lowered, 0);
+            super::map_secret(MIB, None)
+                .is_err_and(|error| error.raw_os_error() == Some(libc::EMFILE))
+        },
+    );
+    assert_eq!(code, Some(0));
+}
