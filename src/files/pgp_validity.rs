@@ -1,9 +1,9 @@
 //! DE: Ablauf und Widerruf von `OpenPGP`-Schlüsseln (#499). rPGP prüft die Selbstsignaturen nur kryptografisch;
-//!     hier zählt die neueste Selbstsignatur, unabhängig von der Reihenfolge in der Datei. Reine Funktionen mit
-//!     übergebener Zeit. Der Widerruf einzelner Benutzerkennungen wird nicht ausgewertet.
+//!     hier zählt die neueste Selbstsignatur, die nicht aus der Zukunft stammt, unabhängig von der Reihenfolge in
+//!     der Datei. Reine Funktionen mit übergebener Zeit. Der Widerruf einzelner Benutzerkennungen wird nicht ausgewertet.
 //! EN: Expiry and revocation of `OpenPGP` keys (#499). rPGP checks self-signatures only cryptographically; here
-//!     the newest self-signature counts, whatever the order in the file. Pure functions taking the time as an
-//!     argument. Revocations of single user IDs are not evaluated.
+//!     the newest self-signature not from the future counts, whatever the order in the file. Pure functions taking
+//!     the time as an argument. Revocations of single user IDs are not evaluated.
 
 use std::cmp::Reverse;
 
@@ -82,9 +82,13 @@ fn of<'a>(
     signatures: &(impl Iterator<Item = &'a Signature> + Clone),
     binding: SignatureType,
     revoking: SignatureType,
+    now: u64,
 ) -> Option<Validity> {
     let of_type = |typ| signatures.clone().filter(move |s| s.typ() == Some(typ));
-    // DE/EN: Bei gleicher Zeit zählt das frühere Ende / on equal times the earlier end counts.
+    // DE: Selbstsignaturen aus der Zukunft zählen nur, wenn es keine andere gibt (dann lehnt `known` ab);
+    //     bei gleicher Zeit zählt das frühere Ende.
+    // EN: Self-signatures from the future count only if there is no other one (`known` then refuses);
+    //     on equal times the earlier end counts.
     let (newest, bound, end) = of_type(binding)
         .filter_map(|s| {
             let bound = secs(s)?;
@@ -92,7 +96,10 @@ fn of<'a>(
             let end = earliest(key_end, end(bound, s.signature_expiration_time()));
             Some((s, bound, end))
         })
-        .max_by_key(|(_, bound, end)| (*bound, Reverse(end.unwrap_or(u64::MAX))))?;
+        .max_by_key(|(_, bound, end)| {
+            let live = *bound <= now + SKEW;
+            (live, *bound, Reverse(end.unwrap_or(u64::MAX)))
+        })?;
     Some(Validity {
         created,
         bound,
@@ -106,7 +113,7 @@ fn of<'a>(
 
 /// DE: Primärschlüssel; bei v6 stehen Ablauf und Flags in der direkten Schlüsselsignatur (RFC 9580, 5.2.3.10).
 /// EN: Primary key; for v6 expiry and flags are on the direct key signature (RFC 9580, 5.2.3.10).
-pub(super) fn primary(key: &SignedPublicKey) -> Option<Validity> {
+pub(super) fn primary(key: &SignedPublicKey, now: u64) -> Option<Validity> {
     of(
         key.primary_key.created_at().as_secs().into(),
         &key.details
@@ -115,15 +122,17 @@ pub(super) fn primary(key: &SignedPublicKey) -> Option<Validity> {
             .chain(&key.details.revocation_signatures),
         SignatureType::Key,
         SignatureType::KeyRevocation,
+        now,
     )
 }
 
-pub(super) fn subkey(sub: &SignedPublicSubKey) -> Option<Validity> {
+pub(super) fn subkey(sub: &SignedPublicSubKey, now: u64) -> Option<Validity> {
     of(
         sub.key.created_at().as_secs().into(),
         &sub.signatures.iter(),
         SignatureType::SubkeyBinding,
         SignatureType::SubkeyRevocation,
+        now,
     )
 }
 

@@ -57,16 +57,16 @@ fn verify(source: &Path, signature: &Path, certificate: &Path, strict: bool) -> 
         .signature;
     let (source, _) = super::age_io::regular_file(source)?;
     let source = std::io::BufReader::new(source);
-    let primary = validity::primary(&key).ok_or(Error::InvalidSignature)?;
+    let now = Timestamp::now().as_secs().into();
+    let primary = validity::primary(&key, now).ok_or(Error::InvalidSignature)?;
     // DE/EN: Erst die Signatur selbst, dann die Zeiten / the signature itself first, then the times.
     let (verified, sub) = if names(&sig, &key.primary_key.fingerprint()) && primary.flags.sign() {
         (sig.verify(&key.primary_key, source), None)
     } else {
-        let (sub, state) = signing_subkey(&key, &sig).ok_or(Error::InvalidSignature)?;
+        let (sub, state) = signing_subkey(&key, &sig, now).ok_or(Error::InvalidSignature)?;
         (sig.verify(&sub.key, source), Some(state))
     };
     verified.map_err(|_| Error::InvalidSignature)?;
-    let now = Timestamp::now().as_secs().into();
     let made = match validity::made(&sig, now) {
         Made::At(made) => made,
         Made::Expired => {
@@ -96,6 +96,7 @@ fn names(signature: &Signature, fingerprint: &Fingerprint) -> bool {
 fn signing_subkey<'a>(
     key: &'a SignedPublicKey,
     signature: &Signature,
+    now: u64,
 ) -> Option<(&'a SignedPublicSubKey, Validity)> {
     key.public_subkeys
         .iter()
@@ -106,7 +107,7 @@ fn signing_subkey<'a>(
                 && names(signature, &sub.key.fingerprint())
         })
         .find_map(|sub| {
-            let state = validity::subkey(sub)?;
+            let state = validity::subkey(sub, now)?;
             state.flags.sign().then_some((sub, state))
         })
 }

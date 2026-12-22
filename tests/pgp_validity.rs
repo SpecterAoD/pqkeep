@@ -8,18 +8,17 @@ use std::fs;
 use std::num::NonZero;
 use std::path::PathBuf;
 
-use pgp::composed::{
-    ArmorOptions, DetachedSignature, EncryptionCaps, KeyType, SecretKeyParamsBuilder,
-    SignedPublicKey, SignedSecretKey, SubkeyParamsBuilder,
-};
-use pgp::packet::{
-    KeyFlags, RevocationCode, Signature, SignatureConfig, SignatureType, Subpacket, SubpacketData,
-};
-use pgp::types::{ExpirationDuration, KeyVersion, Password, Timestamp};
+use pgp::composed::{ArmorOptions, DetachedSignature, SignedPublicKey, SignedSecretKey};
+use pgp::packet::{RevocationCode, SignatureType, SubpacketData};
+use pgp::types::{ExpirationDuration, Password, Timestamp};
 use pqkeep::{Error, files};
 
+mod pgp_fixture;
+use pgp_fixture::{
+    DAY, ago, config, direct, key, lasting, on_subkey, reason, revoked, with_direct,
+};
+
 const DATA: &[u8] = b"signed or encrypted\n";
-const DAY: u32 = 86_400;
 const EXPIRED: Error = Error::InvalidInput {
     field: "certificate_expired",
 };
@@ -32,143 +31,6 @@ const SIGNER_EXPIRED: Error = Error::InvalidInput {
 const SIGNER_REVOKED: Error = Error::InvalidInput {
     field: "signer_revoked",
 };
-
-fn rng() -> rand::rand_core::UnwrapErr<rand::rngs::SysRng> {
-    rand::rand_core::UnwrapErr(rand::rngs::SysRng)
-}
-
-/// DE/EN: Zeitpunkt vor `days` Tagen / the time `days` days ago.
-fn ago(days: u32) -> u32 {
-    Timestamp::now().as_secs() - days * DAY
-}
-
-/// DE: 100 Tage alter Schlüssel: Primärschlüssel und Unterschlüssel 0 signieren, Unterschlüssel 1 verschlüsselt.
-/// EN: 100-day-old key: primary and subkey 0 sign, subkey 1 encrypts.
-fn key() -> SignedSecretKey {
-    let created = Timestamp::from_secs(ago(100));
-    let sub = |key_type, sign, encrypt| {
-        SubkeyParamsBuilder::default()
-            .version(KeyVersion::V6)
-            .key_type(key_type)
-            .created_at(created)
-            .can_sign(sign)
-            .can_encrypt(encrypt)
-            .build()
-            .unwrap()
-    };
-    SecretKeyParamsBuilder::default()
-        .version(KeyVersion::V6)
-        .key_type(KeyType::MlDsa65Ed25519)
-        .created_at(created)
-        .can_certify(true)
-        .can_sign(true)
-        .primary_user_id("V <v@example.org>".into())
-        .subkeys(vec![
-            sub(KeyType::MlDsa65Ed25519, true, EncryptionCaps::None),
-            sub(KeyType::MlKem768X25519, false, EncryptionCaps::All),
-        ])
-        .build()
-        .unwrap()
-        .generate(&mut rng())
-        .unwrap()
-}
-
-fn lasting(days: u32) -> SubpacketData {
-    SubpacketData::KeyExpirationTime(ExpirationDuration::from_secs(
-        NonZero::new(days * DAY).unwrap(),
-    ))
-}
-
-fn config(
-    signer: &impl pgp::types::SigningKey,
-    typ: SignatureType,
-    at: u32,
-    extra: Vec<SubpacketData>,
-) -> SignatureConfig {
-    let mut config = SignatureConfig::from_key(&mut rng(), signer, typ).unwrap();
-    let base = [
-        SubpacketData::SignatureCreationTime(Timestamp::from_secs(at)),
-        SubpacketData::IssuerFingerprint(signer.fingerprint()),
-    ];
-    config.hashed_subpackets = base
-        .into_iter()
-        .chain(extra)
-        .map(|data| Subpacket::regular(data).unwrap())
-        .collect();
-    config
-}
-
-/// DE/EN: Selbstsignatur des Primärschlüssels / self-signature of the primary key.
-fn direct(key: &SignedSecretKey, at: u32, mut extra: Vec<SubpacketData>) -> Signature {
-    let mut flags = KeyFlags::default();
-    flags.set_certify(true);
-    flags.set_sign(true);
-    extra.push(SubpacketData::KeyFlags(flags));
-    let primary = &key.primary_key;
-    config(primary, SignatureType::Key, at, extra)
-        .sign_key(primary, &Password::empty(), primary.public_key())
-        .unwrap()
-}
-
-fn reason(code: Option<RevocationCode>) -> Vec<SubpacketData> {
-    code.map(|code| SubpacketData::RevocationReason(code, Vec::new().into()))
-        .into_iter()
-        .collect()
-}
-
-fn revoked(key: &SignedSecretKey, at: u32, code: Option<RevocationCode>) -> SignedPublicKey {
-    let primary = &key.primary_key;
-    let revocation = config(primary, SignatureType::KeyRevocation, at, reason(code))
-        .sign_key(primary, &Password::empty(), primary.public_key())
-        .unwrap();
-    let mut public = key.to_public_key();
-    public.details.direct_signatures = vec![direct(key, ago(100), vec![])];
-    public.details.revocation_signatures.push(revocation);
-    public
-}
-
-/// DE/EN: Bindung bzw. Widerruf eines Unterschlüssels / binding or revocation of a subkey.
-fn on_subkey(
-    key: &SignedSecretKey,
-    index: usize,
-    typ: SignatureType,
-    at: u32,
-    mut extra: Vec<SubpacketData>,
-) -> Signature {
-    let (primary, subkey) = (&key.primary_key, &key.secret_subkeys[index].key);
-    if typ == SignatureType::SubkeyBinding {
-        let mut flags = KeyFlags::default();
-        flags.set_sign(index == 0);
-        flags.set_encrypt_storage(index == 1);
-        extra.push(SubpacketData::KeyFlags(flags));
-        if index == 0 {
-            let back = config(subkey, SignatureType::KeyBinding, at, vec![])
-                .sign_primary_key_binding(
-                    subkey,
-                    subkey.public_key(),
-                    &Password::empty(),
-                    primary.public_key(),
-                )
-                .unwrap();
-            extra.push(SubpacketData::EmbeddedSignature(Box::new(back)));
-        }
-    }
-    config(primary, typ, at, extra)
-        .sign_subkey_binding(
-            primary,
-            primary.public_key(),
-            &Password::empty(),
-            subkey.public_key(),
-        )
-        .unwrap()
-}
-
-/// DE/EN: Zertifikat mit genau diesen Selbstsignaturen / certificate with exactly these self-signatures.
-fn with_direct(key: &SignedSecretKey, signatures: Vec<Signature>) -> SignedPublicKey {
-    let mut public = key.to_public_key();
-    public.details.direct_signatures = signatures;
-    public
-}
 
 struct Files {
     dir: tempfile::TempDir,
@@ -272,6 +134,44 @@ fn the_newest_self_signature_decides_in_any_order() {
         assert_eq!(encrypt(&with_direct(&key, shortened)), Err(EXPIRED));
         assert_eq!(encrypt(&with_direct(&key, extended)), Ok(()));
     }
+}
+
+/// DE: Eine Selbstsignatur aus der Zukunft (Uhr des Ausstellers geht vor) verdeckt die gültige ältere nicht.
+/// EN: A self-signature from the future (issuer's clock ahead) does not hide the valid older one.
+#[test]
+fn a_future_self_signature_does_not_hide_a_valid_older_one() {
+    let key = key();
+    let tomorrow = Timestamp::now().as_secs() + DAY;
+    let early = |extra| direct(&key, tomorrow, extra);
+    let old = |days| direct(&key, ago(100), vec![lasting(days)]);
+    for flip in [false, true] {
+        let mut usable = vec![old(200), early(vec![lasting(1)])];
+        let mut expired = vec![old(60), early(vec![])];
+        if flip {
+            usable.reverse();
+            expired.reverse();
+        }
+        let public = with_direct(&key, usable);
+        assert_eq!(encrypt(&public), Ok(()));
+        assert_eq!(verify(&key, &public, None, ago(50), vec![]), (None, None));
+        assert_eq!(encrypt(&with_direct(&key, expired)), Err(EXPIRED));
+    }
+    // DE/EN: Unterschlüssel ebenso / subkeys likewise.
+    let mut public = with_direct(&key, vec![old(200)]);
+    for index in [0, 1] {
+        public.public_subkeys[index].signatures = [ago(100), tomorrow]
+            .map(|at| on_subkey(&key, index, SignatureType::SubkeyBinding, at, vec![]))
+            .to_vec();
+    }
+    assert_eq!(encrypt(&public), Ok(()));
+    assert_eq!(
+        verify(&key, &public, Some(0), ago(50), vec![]),
+        (None, None)
+    );
+    // DE/EN: Nur aus der Zukunft: weiter abgelehnt / only from the future: still refused.
+    let public = with_direct(&key, vec![early(vec![])]);
+    assert!(encrypt(&public).is_err());
+    assert!(verify(&key, &public, None, ago(50), vec![]).0.is_some());
 }
 
 #[test]

@@ -103,14 +103,14 @@ fn unusable(problem: Problem) -> Error {
 /// [`Error::Unsupported`] / expired, revoked or not valid yet; no suitable subkey.
 pub fn encryption_subkey(key: &SignedPublicKey) -> Result<&SignedPublicSubKey> {
     let now = Timestamp::now().as_secs().into();
-    let primary = validity::primary(key).ok_or(Error::Unsupported)?;
+    let primary = validity::primary(key, now).ok_or(Error::Unsupported)?;
     primary.now(now).map_err(unusable)?;
     let mut failure = Error::Unsupported;
     for sub in &key.public_subkeys {
         if !ENCRYPTION.contains(&u8::from(sub.key.algorithm())) {
             continue;
         }
-        let Some(state) = validity::subkey(sub) else {
+        let Some(state) = validity::subkey(sub, now) else {
             continue;
         };
         if !(state.flags.encrypt_comms() || state.flags.encrypt_storage()) {
