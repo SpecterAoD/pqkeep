@@ -1,0 +1,40 @@
+# Patched crates from vendor/ (comparison D), patched as in the root Cargo.toml.
+[workspace]
+
+[package]
+name = "unpatched-patched"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.89"
+publish = false
+
+[[bin]]
+name = "probe"
+path = "../src/main.rs"
+
+[dependencies]
+pqkeep-platform = { path = "../../../platform/pqkeep-platform", features = ["hardened", "residue-scan"] }
+aes-gcm = { version = "=0.11.1", default-features = false, features = ["aes", "alloc", "zeroize", "protected-workspace"] }
+aes = { version = "=0.9.2", features = ["zeroize"] }
+ghash = "=0.6.0"
+polyval = "=0.7.3"
+libc = "=0.2.191"
+zeroize = "1.9.1"
+
+[features]
+default = ["patched"]
+patched = []
+
+# Same as PQKeep.
+[profile.release]
+overflow-checks = true
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
+
+[patch.crates-io]
+aes = { path = "../../../vendor/aes-0.9.2" }
+aes-gcm = { path = "../../../vendor/aes-gcm-0.11.1" }
+ghash = { path = "../../../vendor/ghash-0.6.0" }
+polyval = { path = "../../../vendor/polyval-0.7.3" }

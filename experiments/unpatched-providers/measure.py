@@ -1,0 +1,117 @@
+#!/usr/bin/env python3
+"""Run the experiment: one fresh process per run, variants interleaved. Usage: measure.py <original> <patched> <out> [runs]
+
+Fixed before measuring:
+  A passes if every pattern is found on the stack and in the heap in every run (of B, C and D alike).
+  B counts as reproducible if at least one pattern is found in every run.
+  C passes if no pattern is found anywhere outside the sealed memory in any run.
+Any failed process aborts the whole measurement.
+"""
+
+import collections
+import json
+import pathlib
+import platform
+import statistics
+import subprocess
+import sys
+
+HERE = pathlib.Path(__file__).resolve().parent
+CASES = ["success", "wrong-tag"]
+
+
+def call(*args):
+    done = subprocess.run([str(a) for a in args], capture_output=True, text=True, check=False)
+    if done.returncode:
+        sys.exit(f"{args}: exit {done.returncode}\n{done.stderr}")
+    return [line.split("\t") for line in done.stdout.splitlines()]
+
+
+def one_run(probe, guard, case, needles, sealed):
+    rows = call(probe, "residue", guard, case, needles, sealed)
+    if rows[-1] != ["done", "ok=true"]:
+        sys.exit(f"{probe} {guard} {case}: {rows[-1]}")
+    found = {r[1] for r in rows if r[0] == "result" and any(int(n) for n in r[2:5])}
+    control = [r for r in rows if r[0] == "control"]
+    expected = len(needles.read_text().splitlines())
+    if len(control) != expected or sum(r[0] == "result" for r in rows) != expected:
+        sys.exit("incomplete output")
+    return found, all(int(r[2]) and int(r[3]) for r in control)
+
+
+def cpu_flags():
+    text = pathlib.Path("/proc/cpuinfo").read_text()
+    line = next(l for l in text.splitlines() if l.lower().startswith(("flags", "features")))
+    wanted = ["aes", "pclmulqdq", "pmull", "avx", "avx2", "avx512f", "vaes", "vpclmulqdq", "sve"]
+    return [f for f in wanted if f in line.split(":")[1].split()]
+
+
+def summarise(tally, runs):
+    out = {}
+    for (variant, case), (found, controls) in tally.items():
+        per_needle = collections.Counter(n for f in found for n in f)
+        out[f"{variant}/{case}"] = {
+            "runs": runs,
+            "runs_with_residue": sum(bool(f) for f in found),
+            "patterns_in_every_run": sorted(n for n, c in per_needle.items() if c == runs),
+            "patterns_in_some_runs": {n: c for n, c in sorted(per_needle.items()) if c < runs},
+            "control_a_complete": sum(controls),
+        }
+    return out
+
+
+def verdict(result, case, runs):
+    rows = {v: result[f"{v}/{case}"] for v in ("null", "B", "C", "D")}
+    if any(r["control_a_complete"] != runs for r in rows.values()) or rows["null"]["runs_with_residue"]:
+        return "undecidable"
+    if rows["C"]["runs_with_residue"]:
+        return "failed"
+    return "passed" if rows["B"]["patterns_in_every_run"] else "undecidable"
+
+
+def timing(variants):
+    out = {}
+    for name, (probe, guard) in variants.items():
+        values = collections.defaultdict(list)
+        for _ in range(5):
+            for _, _, size, micros, rss in call(probe, "time", guard):
+                values[size].append((float(micros), rss))
+        out[name] = {
+            size: {"median_us": statistics.median(v[0] for v in vs), "peak_rss": vs[-1][1]}
+            for size, vs in values.items()
+        }
+    return out
+
+
+def main():
+    original, patched, out = (pathlib.Path(a).resolve() for a in sys.argv[1:4])
+    runs = int(sys.argv[4]) if len(sys.argv) > 4 else 100
+    work = out.with_suffix(".work")
+    call(sys.executable, HERE / "needles.py", work)
+    needles, sealed = work / "aes-gcm.needles", work / "aes-gcm.sealed"
+    variants = {"B": (original, "direct"), "C": (original, "run"), "D": (patched, "run")}
+    tally = collections.defaultdict(lambda: ([], []))
+    for _ in range(runs):
+        for case in CASES:
+            for name, (probe, guard) in [*variants.items(), ("null", (original, "direct"))]:
+                found, control = one_run(probe, guard, "null" if name == "null" else case, needles, sealed)
+                tally[name, case][0].append(found)
+                tally[name, case][1].append(control)
+    result = summarise(tally, runs)
+    report = {
+        "machine": platform.machine(),
+        "kernel": platform.release(),
+        "cpu_features": cpu_flags(),
+        "commit": subprocess.check_output(["git", "-C", HERE, "rev-parse", "HEAD"], text=True).strip(),
+        "patterns": len(needles.read_text().splitlines()),
+        "verdict": {case: verdict(result, case, runs) for case in CASES},
+        "residue": result,
+        "demand": {n: call(p, "demand", sealed) for n, p in [("original", original), ("patched", patched)]},
+        "time": timing(variants),
+    }
+    out.write_text(json.dumps(report, indent=1) + "\n")
+    print(json.dumps({k: report[k] for k in ("verdict", "time")}, indent=1))
+
+
+if __name__ == "__main__":
+    main()

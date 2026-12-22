@@ -1,0 +1,41 @@
+unpatched-patched v0.0.0 (<repo>/experiments/unpatched-providers/patched)
+├── aes v0.9.2 (<repo>/vendor/aes-0.9.2)
+│   ├── cipher v0.5.2
+│   │   ├── block-buffer v0.12.1
+│   │   │   └── hybrid-array v0.4.15
+│   │   │       └── typenum v1.20.1
+│   │   ├── crypto-common v0.2.2
+│   │   │   └── hybrid-array v0.4.15 (*)
+│   │   └── inout v0.2.5
+│   │       └── hybrid-array v0.4.15 (*)
+│   ├── cpubits v0.1.1
+│   ├── cpufeatures v0.3.1
+│   └── zeroize v1.9.2
+├── aes-gcm v0.11.1 (<repo>/vendor/aes-gcm-0.11.1)
+│   ├── aead v0.6.1
+│   │   ├── crypto-common v0.2.2 (*)
+│   │   └── inout v0.2.5 (*)
+│   ├── aes v0.9.2 (<repo>/vendor/aes-0.9.2) (*)
+│   ├── cipher v0.5.2 (*)
+│   ├── ctr v0.10.1
+│   │   └── cipher v0.5.2 (*)
+│   ├── ctutils v0.4.8
+│   │   └── cmov v0.5.4
+│   ├── ghash v0.6.0 (<repo>/vendor/ghash-0.6.0)
+│   │   ├── polyval v0.7.3 (<repo>/vendor/polyval-0.7.3)
+│   │   │   ├── cpubits v0.1.1
+│   │   │   ├── cpufeatures v0.3.1
+│   │   │   ├── universal-hash v0.6.1
+│   │   │   │   ├── crypto-common v0.2.2 (*)
+│   │   │   │   └── ctutils v0.4.8 (*)
+│   │   │   └── zeroize v1.9.2
+│   │   └── zeroize v1.9.2
+│   └── zeroize v1.9.2
+├── ghash v0.6.0 (<repo>/vendor/ghash-0.6.0) (*)
+├── libc v0.2.191
+├── polyval v0.7.3 (<repo>/vendor/polyval-0.7.3) (*)
+├── pqkeep-platform v0.1.0 (<repo>/platform/pqkeep-platform)
+│   ├── libc v0.2.191
+│   ├── psm v0.1.32
+│   └── zeroize v1.9.2
+└── zeroize v1.9.2
