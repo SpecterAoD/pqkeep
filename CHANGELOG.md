@@ -29,6 +29,14 @@ German release notes: see `docs/releases/`.
   DE: **age-Interoperabilität** (#478): hybride age-Dateien `mlkem768x25519`; Identitäten nur im
   PQKeep-Schlüsselcontainer, nie im Klartext.
 
+### Fixed
+- **Debian packages build again**: the license collection stopped at three dependencies of age and rPGP
+  (`cookie-factory`, `io_tee`, `crc-catalog`) whose texts are missing from the crate or lie in `LICENSES/`.
+  `LICENSES/` is read now, missing texts are supplied per exact version in `packaging/licenses/`, and the
+  release workflow also runs on pull requests that change `Cargo.lock`. DE: **Debian-Pakete bauen wieder**:
+  `LICENSES/` wird gelesen, fehlende Lizenztexte liegen je Version in `packaging/licenses/`; der
+  Release-Lauf startet auch bei Änderungen an `Cargo.lock`.
+
 ## [0.2.0-beta.1] – 2026-12-18
 
 First beta of the 0.2 line: **PQKeep is now a Linux tool** (server first, ADR
