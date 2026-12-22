@@ -9,7 +9,7 @@ use std::fs::File;
 use std::io::{BufReader, ErrorKind, Read, Seek, Write};
 use std::path::Path;
 
-use pgp::composed::{ArmorOptions, Message, MessageBuilder, SignedPublicKey};
+use pgp::composed::{ArmorOptions, Message, MessageBuilder, SignedPublicSubKey};
 use pgp::crypto::aead::{AeadAlgorithm, ChunkSize};
 use pgp::crypto::sym::SymmetricKeyAlgorithm;
 use pgp::types::Password;
@@ -76,7 +76,11 @@ pub fn pgp_export(key: &UnlockedKey, created: u32, user_id: &str, target: &Path)
     output.publish()
 }
 
-fn encrypt_inner(source: File, target: &mut OutputFile, recipients: &[SignedPublicKey]) -> Outcome {
+fn encrypt_inner(
+    source: File,
+    target: &mut OutputFile,
+    recipients: &[&SignedPublicSubKey],
+) -> Outcome {
     let mut rng = rand::rand_core::UnwrapErr(rand::rngs::SysRng);
     let mut builder = MessageBuilder::from_reader("", BufReader::new(source)).seipd_v2(
         &mut rng,
@@ -84,10 +88,7 @@ fn encrypt_inner(source: File, target: &mut OutputFile, recipients: &[SignedPubl
         AeadAlgorithm::Ocb,
         ChunkSize::default(),
     );
-    for recipient in recipients {
-        let Ok(sub) = encryption_subkey(recipient) else {
-            return CRYPTO;
-        };
+    for sub in recipients {
         if builder.encrypt_to_key(&mut rng, sub).is_err() {
             return CRYPTO;
         }
@@ -110,14 +111,15 @@ pub fn pgp_encrypt_file(source: &Path, target: &Path, certificates: &[&Path]) ->
             field: "recipients",
         });
     }
-    let recipients = certificates
+    let certificates = certificates
         .iter()
         .map(|path| load_certificate(path))
         .collect::<Result<Vec<_>>>()?;
     // DE/EN: Jeder Empfänger braucht vorab einen nutzbaren Unterschlüssel / every recipient needs a usable subkey.
-    for recipient in &recipients {
-        encryption_subkey(recipient)?;
-    }
+    let recipients = certificates
+        .iter()
+        .map(encryption_subkey)
+        .collect::<Result<Vec<_>>>()?;
     let (source, _) = regular_file(source)?;
     let (output, mut file) = TempOutput::file(target)?;
     protected(

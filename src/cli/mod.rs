@@ -29,6 +29,7 @@ mod many_text;
 mod memlock_hint;
 mod notices;
 mod pgp_cmd;
+mod pgp_messages;
 mod preview;
 mod privacy;
 mod recipients;
