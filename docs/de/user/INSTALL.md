@@ -208,7 +208,7 @@ PQKeep hält Geheimnisse in zwei Arten geschütztem Speicher; beide zählen gege
 | Speicher | Wofür | Bedarf | Hebt `CAP_IPC_LOCK` das Limit auf? |
 |---|---|---|---|
 | gesperrte Seiten (`mlock`) | Geheimnis-Puffer und Argon2id-Arbeitsspeicher | 256 MiB (`standard`), 1 GiB (`hardened`) | ja |
-| `memfd_secret` (#480) | Stack und Heap, solange ein Kryptoaufruf läuft | 128 KiB je laufendem Aufruf, etwa 4,5 MiB bei age-Dateien; **alle Prozesse des Benutzers zusammen** | **nein** |
+| `memfd_secret` (#480) | Stack und Heap, solange ein Kryptoaufruf läuft | 128 KiB je laufendem Aufruf, etwa 4,5 MiB bei age- und OpenPGP-Dateien; **alle Prozesse des Benutzers zusammen** | **nein** |
 
 `memfd_secret`-Speicher ist aus der eigenen Abbildung des Kernels entfernt; selbst root kann ihn nicht über
 `/proc/<pid>/mem` lesen. **Bei zu kleinem Limit ist PQKeep nicht unsicher:** Es bricht ab („Geheimer
@@ -216,7 +216,7 @@ Speicher konnte nicht gesperrt werden …“, mit Limit und Abhilfe), statt mit 
 PQKeep hebt das Limit nie selbst an.
 
 **Beste Lösung: das Limit anheben.** Das deckt beide Arten und mehrere gleichzeitige Vorgänge ab
-(mit 8 MiB scheitert schon ein zweiter gleichzeitiger age-Vorgang desselben Benutzers). Vorlagen
+(mit 8 MiB scheitert schon ein zweiter gleichzeitiger age- oder OpenPGP-Vorgang desselben Benutzers). Vorlagen
 liegen im Archiv und unter `/usr/share/doc/pqkeep/`; aktiviert wird nichts automatisch:
 
 - **Benutzer:** [`memlock-limits.conf`](../../../packaging/linux/memlock-limits.conf) →

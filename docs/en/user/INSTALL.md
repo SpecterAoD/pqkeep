@@ -190,7 +190,7 @@ PQKeep keeps secrets in two kinds of protected memory, and both count against th
 | Memory | Used for | Demand | Does `CAP_IPC_LOCK` lift the limit? |
 |---|---|---|---|
 | locked pages (`mlock`) | secret buffers and the Argon2id workspace | 256 MiB (`standard`), 1 GiB (`hardened`) | yes |
-| `memfd_secret` (#480) | stack and heap while a cryptographic call runs | 128 KiB per running call, about 4.5 MiB for age files; **all processes of the user together** | **no** |
+| `memfd_secret` (#480) | stack and heap while a cryptographic call runs | 128 KiB per running call, about 4.5 MiB for age and OpenPGP files; **all processes of the user together** | **no** |
 
 `memfd_secret` memory is removed from the kernel's own mapping, so not even root can read it through
 `/proc/<pid>/mem`. **If the limit is too small PQKeep is not insecure:** it stops ("secret memory could
@@ -198,7 +198,7 @@ not be locked …", naming limit and remedy) instead of running with less protec
 the limit itself.
 
 **Best option: raise the limit.** It covers both kinds and several operations at once
-(with 8 MiB a second age operation of the same user already fails). Templates ship in the
+(with 8 MiB a second age or OpenPGP operation of the same user already fails). Templates ship in the
 archive and under `/usr/share/doc/pqkeep/`; nothing is activated automatically:
 
 - **Users:** [`memlock-limits.conf`](../../../packaging/linux/memlock-limits.conf) →
