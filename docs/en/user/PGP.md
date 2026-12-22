@@ -59,7 +59,8 @@ sign flag and valid back signature. Certification-only and authentication keys a
 ### Expiry and revocation
 
 The newest valid self-signature decides on expiry and flags, whatever its position in the file (#499).
-Self-signatures from the future do not count as long as there is an older one.
+Self-signatures from the future, or whose own lifetime is over, do not count as long as there is a
+valid one. An expired *key* does not fall back to older self-signatures.
 
 - **Encryption:** the certificate and an encryption subkey with an encryption flag must be valid now.
   Otherwise PQKeep names the reason and writes nothing (exit code 1). Your own old files can still

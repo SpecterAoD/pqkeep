@@ -7320,6 +7320,12 @@
         {
           "kind": "rust-integration",
           "path": "tests/pgp_validity.rs",
+          "symbol": "a_lapsed_self_signature_does_not_hide_a_valid_older_one",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "tests/pgp_validity.rs",
           "symbol": "subkeys_follow_the_same_rules",
           "stage": "existing"
         },

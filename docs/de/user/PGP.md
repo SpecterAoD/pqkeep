@@ -60,7 +60,9 @@ Schlüssel nur für Zertifizierung oder Authentifizierung werden abgelehnt (Exit
 ### Ablauf und Widerruf
 
 Über Ablauf und Flags entscheidet die neueste gültige Selbstsignatur, egal an welcher Stelle der Datei
-sie steht (#499). Selbstsignaturen aus der Zukunft zählen nicht, solange es eine ältere gibt.
+sie steht (#499). Selbstsignaturen aus der Zukunft oder mit abgelaufener eigener Laufzeit zählen nicht,
+solange es eine gültige gibt. Ein abgelaufener *Schlüssel* fällt nicht auf ältere Selbstsignaturen
+zurück.
 
 - **Verschlüsseln:** Zertifikat und ein Unterschlüssel mit Verschlüsselungs-Flag müssen jetzt gültig
   sein. Sonst nennt PQKeep den Grund und schreibt nichts (Exit-Code 1). Eigene alte Dateien lassen

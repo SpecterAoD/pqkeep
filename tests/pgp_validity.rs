@@ -174,6 +174,54 @@ fn a_future_self_signature_does_not_hide_a_valid_older_one() {
     assert!(verify(&key, &public, None, ago(50), vec![]).0.is_some());
 }
 
+/// DE: Eine Selbstsignatur mit abgelaufener eigener Laufzeit verdeckt die gültige ältere nicht; ein abgelaufener
+/// Schlüssel fällt dagegen nicht auf ältere Angaben zurück (RFC 9580, 5.2.3.10).
+/// EN: A self-signature whose own lifetime has elapsed does not hide the valid older one; an expired key, however,
+/// does not fall back to older settings (RFC 9580, 5.2.3.10).
+#[test]
+fn a_lapsed_self_signature_does_not_hide_a_valid_older_one() {
+    let key = key();
+    let lapsed = |days: u32| {
+        let life = ExpirationDuration::from_secs(NonZero::new(days * DAY).unwrap());
+        vec![SubpacketData::SignatureExpirationTime(life)]
+    };
+    let old = |extra| direct(&key, ago(100), extra);
+    for flip in [false, true] {
+        let mut usable = vec![old(vec![]), direct(&key, ago(80), lapsed(20))];
+        let mut expired = vec![old(vec![lasting(60)]), direct(&key, ago(80), lapsed(20))];
+        if flip {
+            usable.reverse();
+            expired.reverse();
+        }
+        let public = with_direct(&key, usable);
+        assert_eq!(encrypt(&public), Ok(()));
+        assert_eq!(verify(&key, &public, None, ago(50), vec![]), (None, None));
+        assert_eq!(encrypt(&with_direct(&key, expired)), Err(EXPIRED));
+    }
+    // DE/EN: Unterschlüssel ebenso / subkeys likewise.
+    let mut public = with_direct(&key, vec![old(vec![])]);
+    for index in [0, 1] {
+        public.public_subkeys[index].signatures = [(ago(100), vec![]), (ago(80), lapsed(20))]
+            .map(|(at, extra)| on_subkey(&key, index, SignatureType::SubkeyBinding, at, extra))
+            .to_vec();
+    }
+    assert_eq!(encrypt(&public), Ok(()));
+    assert_eq!(
+        verify(&key, &public, Some(0), ago(50), vec![]),
+        (None, None)
+    );
+    // DE/EN: Nur abgelaufene, auch neben einer aus der Zukunft / only lapsed ones, also beside a future one.
+    let tomorrow = Timestamp::now().as_secs() + DAY;
+    for extra in [vec![], vec![direct(&key, tomorrow, vec![])]] {
+        let public = with_direct(&key, [vec![old(lapsed(60))], extra].concat());
+        assert_eq!(encrypt(&public), Err(EXPIRED));
+        assert_eq!(
+            verify(&key, &public, None, ago(50), vec![]),
+            (None, Some(SIGNER_EXPIRED))
+        );
+    }
+}
+
 #[test]
 fn a_compromised_or_unexplained_revocation_ends_every_signature() {
     let key = key();
