@@ -16,7 +16,8 @@ include = ["src/**/*.rs", "Cargo.toml", "README.md", "LICENSE", "NOTICE"]
 [dev-dependencies]
 trybuild.workspace = true
 
-[dependencies]
+# Linux only, so that other targets reach our `compile_error!` instead of failing in the C part of `psm`.
+[target.'cfg(target_os = "linux")'.dependencies]
 libc = "=0.2.191"
 # DE/EN: Nur für das Feature `secret-stack` / only for the `secret-stack` feature.
 psm = { version = "=0.1.32", optional = true }
