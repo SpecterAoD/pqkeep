@@ -1,5 +1,7 @@
 # MASTER-PROJEKT-SPEZIFIKATION v2.28: PQKeep (Core, CLI & API)
 
+> **Outdated, no longer maintained (2026-12-23).** The English [specification](../../en/reference/SPEC.md) v3.0 applies; reasons: [ADR](../../en/development/ADR_FOCUSED_CORE.md).
+
 > **English version (authoritative):** [`SPEC.md` (Englisch)](../../en/reference/SPEC.md) – maßgeblich ist die englische Fassung; diese deutsche Übersetzung kann nachhinken, offene Übersetzungen laufen als Issues (Label `needs translation`). / The English version is authoritative; this German translation may lag behind, outstanding updates are tracked as issues (label `needs translation`).
 
 > Änderung v2.19 (22.11.2026, Eigentümerauftrag zur autonomen Sicherheitsbehebung bis main): Secret-Speicher einschließlich KDF-/HKDF-Arbeitspuffern zwingend sperren; Fehler statt ungesperrtem Fallback, begrenzte Eingaben und sichere Freigabe. Keine Änderung von Format-/Ableitungsbytes. Details: [LOCKED_SECRETS.md](../../en/security/LOCKED_SECRETS.md).
