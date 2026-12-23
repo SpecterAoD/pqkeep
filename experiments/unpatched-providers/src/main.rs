@@ -6,15 +6,20 @@
 mod residue;
 
 mod aes_gcm;
+mod age_file;
 mod algorithms;
 mod argon;
+mod io;
 mod ml_kem;
+mod pgp_file;
+mod random;
 
-use algorithms::Algorithm;
+use algorithms::{Algorithm, Guard};
 use pqkeep_platform::hardened::{self, Kind};
 use pqkeep_platform::{secret_heap, secret_stack};
 use residue::{StackProbe, scan};
 use std::hint::black_box;
+use std::io::Write;
 use std::time::Instant;
 
 #[global_allocator]
@@ -93,7 +98,7 @@ fn measure(phase: &str, needles: &[Needle], probe: &mut StackProbe) {
 /// Control A, stack half: a dead frame that held every pattern.
 #[inline(never)]
 fn plant_on_stack(needles: &[Needle]) {
-    let mut slot = [0u8; 4096];
+    let mut slot = [0u8; 16384];
     let mut at = 0;
     for needle in needles {
         for b in &needle.inverted {
@@ -126,9 +131,19 @@ fn status(field: &str) -> String {
         .unwrap()
 }
 
+/// Runs in the locked stack and heap that PQKeep would use.
+fn guarded(guard: Guard, f: impl FnOnce() -> bool) -> bool {
+    match guard {
+        Guard::Hardened(kind) => hardened::run(kind, f).unwrap(),
+        Guard::Sized(stack, heap) => secret_stack::run(stack, || secret_heap::scope(heap, f))
+            .unwrap()
+            .unwrap(),
+    }
+}
+
 fn residue(alg: &Algorithm, args: &[String]) {
     let [guard, case, needle_file, external] = args else {
-        panic!("residue <algorithm> <direct|run> <null|case> <needles> <external>")
+        panic!("residue <algorithm> <direct|run|run-cold> <null|case> <needles> <external>")
     };
     let needles = needles(needle_file);
     let external = std::fs::read(external).unwrap();
@@ -137,9 +152,12 @@ fn residue(alg: &Algorithm, args: &[String]) {
         "null" => alg.null,
         name => alg.cases.iter().find(|c| c.0 == name).expect("case").1,
     };
+    if guard != "run-cold" {
+        (alg.prepare)();
+    }
     let ok = match guard.as_str() {
         "direct" => deep(6, || call(&external)),
-        "run" => deep(6, || hardened::run(alg.kind, || call(&external)).unwrap()),
+        "run" | "run-cold" => deep(6, || guarded(alg.guard, || call(&external))),
         _ => panic!("guard"),
     };
     measure("result", &needles, &mut probe);
@@ -149,30 +167,42 @@ fn residue(alg: &Algorithm, args: &[String]) {
     println!("done\tok={}", ok && planted);
 }
 
-/// Stack and heap demand of one call.
-fn demand(alg: &Algorithm, external: &str) {
+/// Stack and heap demand of one call (one process per case: the test random source counts its draws).
+fn demand(alg: &Algorithm, name: &str, external: &str) {
     let external = std::fs::read(external).unwrap();
-    for (name, call) in [("null", alg.null)].iter().chain(&alg.cases) {
-        let (heap, stack) = secret_stack::run_probed(2048, || {
-            secret_heap::scope_probed(4096, || call(&external)).map_err(|e| e.to_string())
-        })
-        .unwrap();
-        let (ok, heap) = heap.unwrap();
-        println!(
-            "demand\t{name}\tok={ok}\tstack={}\tstack_clean={}\theap={}\tallocations={}\theap_clean={}",
-            stack.high_water, stack.clean, heap.high_water, heap.allocations, heap.clean
-        );
-    }
+    let call = match name {
+        "null" => alg.null,
+        name => alg.cases.iter().find(|c| c.0 == name).expect("case").1,
+    };
+    (alg.prepare)();
+    let (heap, stack) = secret_stack::run_probed(2048, || {
+        secret_heap::scope_probed(4096, || call(&external)).map_err(|e| e.to_string())
+    })
+    .unwrap();
+    let (ok, heap) = heap.unwrap();
+    println!(
+        "demand\t{name}\tok={ok}\tstack={}\tstack_clean={}\theap={}\tallocations={}\theap_clean={}",
+        stack.high_water, stack.clean, heap.high_water, heap.allocations, heap.clean
+    );
 }
 
-fn time(name: &str, guard: &str, external: &str) {
+/// The input files for the measurement, made on the measured way itself.
+fn emit(alg: &Algorithm, what: &str, external: &str) {
     let external = std::fs::read(external).unwrap();
-    for mut bench in algorithms::benches(name) {
+    (alg.prepare)();
+    let out = (alg.emit)(what, &external);
+    std::io::stdout().write_all(&out).unwrap();
+}
+
+fn time(alg: &Algorithm, name: &str, guard: &str, external: &str) {
+    let external = std::fs::read(external).unwrap();
+    (alg.prepare)();
+    for mut bench in algorithms::benches(name, &external) {
         let start = Instant::now();
         for _ in 0..bench.rounds {
             let ok = match guard {
                 "direct" => (bench.call)(&external),
-                _ => hardened::run(bench.kind, || (bench.call)(&external)).unwrap(),
+                _ => guarded(bench.guard, || (bench.call)(&external)),
             };
             assert!(ok);
         }
@@ -196,8 +226,9 @@ fn main() {
         .unwrap();
     match args[0].as_str() {
         "residue" => residue(&alg, &args[2..]),
-        "demand" => demand(&alg, &args[2]),
-        "time" => time(&args[1], &args[2], &args[3]),
-        _ => panic!("residue|demand|time"),
+        "demand" => demand(&alg, &args[2], &args[3]),
+        "emit" => emit(&alg, &args[2], &args[3]),
+        "time" => time(&alg, &args[1], &args[2], &args[3]),
+        _ => panic!("residue|demand|emit|time"),
     }
 }

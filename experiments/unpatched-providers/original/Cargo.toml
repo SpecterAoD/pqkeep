@@ -27,6 +27,11 @@ sponge-cursor = "=0.1.0"
 argon2 = { version = "=0.6.0", default-features = false, features = ["alloc", "zeroize"] }
 blake2 = { version = "=0.11.0", default-features = false }
 rayon = { version = "1", optional = true }
+age = { version = "=0.13.0", default-features = false }
+age-core = "=0.13.0"
+pgp = { version = "=0.23.0", default-features = false, features = ["pqc"] }
+rand = { version = "=0.10.3", default-features = false, features = ["sys_rng"] }
+getrandom = "=0.4.4"
 libc = "=0.2.191"
 zeroize = "1.9.1"
 

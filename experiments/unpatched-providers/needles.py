@@ -3,13 +3,17 @@
 
 Writes the forms of the (artificial) secrets as inverted hex, usually 8 bytes per pattern, so that parts are found too.
 Independent of the measured crates and checked against published vectors; the probe in turn compares its results with
-the values computed here. Usage: needles.py <algorithm> <output directory>
+the values computed here. Usage: needles.py <algorithm> <output directory> <probe>
+The files for age and OpenPGP come from the probe itself (`emit`) and are decrypted and verified here.
 """
 
 import pathlib
+import subprocess
 import sys
+import tempfile
 
 import argon_forms
+import hybrid_forms
 import kem_forms
 
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
@@ -182,11 +186,46 @@ def argon2id(lanes):
     return parts, invert(tag)
 
 
+def emit(algorithm):
+    """Output of `probe emit`, for the external parts known so far."""
+
+    def run(what, external):
+        with tempfile.NamedTemporaryFile() as file:
+            file.write(external)
+            file.flush()
+            return subprocess.run(
+                [sys.argv[3], "emit", algorithm, what, file.name], stdout=subprocess.PIPE, check=True
+            ).stdout
+
+    return run
+
+
+FILE_LEN = 131073
+
+
+def age_pq():
+    import age_forms
+
+    hybrid_forms.self_check()
+    return age_forms.forms(pattern(0x1D, 27, 32), pattern(0x2E, 9, FILE_LEN), emit("age-pq"))
+
+
+def openpgp():
+    import pgp_forms  # uses this module
+
+    self_check()
+    hybrid_forms.self_check()
+    seeds = [pattern(*p, 32) for p in ((0x63, 15), (0x1D, 27), (0x95, 21), (0x51, 13), (0xA7, 7))]
+    return pgp_forms.forms(*seeds, pattern(0x2E, 9, FILE_LEN), emit("openpgp-pqc"))
+
+
 ALGORITHMS = {
     "aes-gcm": aes_gcm,
     "ml-kem-768": ml_kem,
     "argon2id-p1": lambda: argon2id(1),
     "argon2id-p4": lambda: argon2id(4),
+    "age-pq": age_pq,
+    "openpgp-pqc": openpgp,
 }
 
 

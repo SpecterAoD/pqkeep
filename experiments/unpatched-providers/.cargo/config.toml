@@ -1,0 +1,4 @@
+# getrandom is served by src/random.rs: known values, so that every secret can be recomputed outside the process.
+# The crates stay unmodified, only the operating system's random source is replaced.
+[build]
+rustflags = ["--cfg", 'getrandom_backend="custom"']

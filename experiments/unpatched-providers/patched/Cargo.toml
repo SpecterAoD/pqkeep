@@ -27,6 +27,13 @@ sponge-cursor = "=0.1.0"
 argon2 = { version = "=0.6.0", default-features = false, features = ["alloc", "zeroize", "protected-workspace"] }
 blake2 = { version = "=0.11.0", default-features = false, features = ["zeroize", "protected-workspace"] }
 rayon = { version = "1", optional = true }
+age = { path = "../../../vendor/age-0.13.0", default-features = false }
+age-core = "=0.13.0"
+pgp = { version = "=0.23.0", default-features = false, features = ["pqc"] }
+rand = { version = "=0.10.3", default-features = false, features = ["sys_rng"] }
+getrandom = "=0.4.4"
+hmac = { version = "=0.13.0", features = ["zeroize"] }
+ml-dsa = { version = "=0.1.2", default-features = false, features = ["zeroize", "rand_core", "alloc", "protected-workspace"] }
 libc = "=0.2.191"
 zeroize = "1.9.1"
 
@@ -56,3 +63,8 @@ keccak = { path = "../../../vendor/keccak-0.2.2" }
 sponge-cursor = { path = "../../../vendor/sponge-cursor-0.1.0" }
 argon2 = { path = "../../../vendor/argon2-0.6.0" }
 blake2 = { path = "../../../vendor/blake2-0.11.0" }
+base64ct = { path = "../../../vendor/base64ct-1.8.3" }
+hkdf = { path = "../../../vendor/hkdf-0.13.0" }
+hmac = { path = "../../../vendor/hmac-0.13.0" }
+age-core = { path = "../../../vendor/age-core-0.13.0" }
+ml-dsa = { path = "../../../vendor/ml-dsa-0.1.2" }

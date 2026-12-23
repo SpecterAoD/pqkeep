@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
-"""Run the experiment: one fresh process per run, variants interleaved. 
+"""Run the experiment: one fresh process per run, variants interleaved.
 Usage: measure.py <algorithm> <original> <patched> <out> [runs]
 
 Fixed before measuring:
   A passes if every pattern is found on the stack and in the heap in every run (of B, C and D alike).
   B counts as reproducible if at least one pattern is found in every run.
   C passes if no pattern is found anywhere outside the sealed memory in any run.
-Any failed process aborts the whole measurement.
+Any failed process aborts the whole measurement, except in the separate "cold" runs of whole files: these call the
+original crate in locked memory without the preparation outside it, and only record how the process ended.
 """
 
 import collections
+import concurrent.futures
 import json
+import os
 import pathlib
 import platform
 import statistics
@@ -24,7 +27,10 @@ CASES = {
     "argon2id-p1": ["success"],
     "argon2id-p4": ["success"],
     "argon2id-p4-threads": ["success"],
+    "age-pq": ["encrypt", "decrypt", "damaged", "empty-chunk"],
+    "openpgp-pqc": ["encrypt", "decrypt", "damaged", "sign"],
 }
+COLD = ["age-pq"]
 
 
 def call(*args):
@@ -44,6 +50,18 @@ def one_run(probe, algorithm, guard, case, needles, external):
     if len(control) != expected or sum(r[0] == "result" for r in rows) != expected:
         sys.exit("incomplete output")
     return found, all(int(r[2]) and int(r[3]) for r in control)
+
+
+def cold_runs(probe, algorithm, cases, needles, external, runs=10):
+    out = {}
+    for case in cases:
+        args = [str(a) for a in (probe, "residue", algorithm, "run-cold", case, needles, external)]
+        ends = collections.Counter()
+        for _ in range(runs):
+            done = subprocess.run(args, capture_output=True, text=True, check=False)
+            ends[f"exit {done.returncode}: {done.stderr.strip()[:300]}"] += 1
+        out[case] = dict(ends)
+    return out
 
 
 def cpu_flags():
@@ -76,9 +94,9 @@ def verdict(result, case, runs):
     return "passed" if rows["B"]["patterns_in_every_run"] else "undecidable"
 
 
-def timing(variants, algorithm, external):
+def timing(variants, algorithm):
     out = {}
-    for name, (probe, guard) in variants.items():
+    for name, (probe, guard, _, external) in variants.items():
         values = collections.defaultdict(list)
         for _ in range(5):
             for _, _, size, micros, rss in call(probe, "time", algorithm, guard, external):
@@ -96,18 +114,37 @@ def main():
     runs = int(sys.argv[5]) if len(sys.argv) > 5 else 100
     cases = CASES[algorithm]
     work = out.with_suffix(".work")
-    call(sys.executable, HERE / "needles.py", algorithm.removesuffix("-threads"), work)
-    needles, external = work / "needles", work / "external"
-    variants = {"B": (original, "direct"), "C": (original, "run"), "D": (patched, "run")}
+    # Each binary has its own files: the original age also draws random "grease", so the bytes differ.
+    inputs = {}
+    for name, probe in (("original", original), ("patched", patched)):
+        call(sys.executable, HERE / "needles.py", algorithm.removesuffix("-threads"), work / name, probe)
+        inputs[name] = (work / name / "needles", work / name / "external")
+    variants = {
+        "B": (original, "direct", *inputs["original"]),
+        "C": (original, "run", *inputs["original"]),
+        "D": (patched, "run", *inputs["patched"]),
+    }
     tally = collections.defaultdict(lambda: ([], []))
-    for _ in range(runs):
-        for case in cases:
-            for name, (probe, guard) in [*variants.items(), ("null", (original, "direct"))]:
-                found, control = one_run(
-                    probe, algorithm, guard, "null" if name == "null" else case, needles, external
-                )
+    jobs = [
+        (name, case, probe, guard, needles, external)
+        for _ in range(runs)
+        for case in cases
+        for name, (probe, guard, needles, external) in [*variants.items(), ("null", variants["B"])]
+    ]
+    # One process per core: every run is its own process, they share nothing. Timing below runs alone.
+    with concurrent.futures.ThreadPoolExecutor(os.cpu_count()) as pool:
+        futures = [
+            pool.submit(one_run, probe, algorithm, guard, "null" if name == "null" else case, needles, external)
+            for name, case, probe, guard, needles, external in jobs
+        ]
+        try:
+            for (name, case, *_), future in zip(jobs, futures):
+                found, control = future.result()
                 tally[name, case][0].append(found)
                 tally[name, case][1].append(control)
+        except SystemExit:
+            pool.shutdown(wait=False, cancel_futures=True)
+            raise
     result = summarise(tally, runs)
     report = {
         "algorithm": algorithm,
@@ -116,12 +153,17 @@ def main():
         "kernel": platform.release(),
         "cpu_features": cpu_flags(),
         "commit": subprocess.check_output(["git", "-C", HERE, "rev-parse", "HEAD"], text=True).strip(),
-        "patterns": len(needles.read_text().splitlines()),
+        "patterns": len(inputs["original"][0].read_text().splitlines()),
         "verdict": {case: verdict(result, case, runs) for case in cases},
         "residue": result,
-        "demand": {n: call(p, "demand", algorithm, external) for n, p in [("original", original), ("patched", patched)]},
-        "time": timing(variants, algorithm, external),
+        "demand": {
+            n: [row for case in ["null", *cases] for row in call(p, "demand", algorithm, case, inputs[n][1])]
+            for n, p in [("original", original), ("patched", patched)]
+        },
+        "time": timing(variants, algorithm),
     }
+    if algorithm in COLD:
+        report["cold"] = cold_runs(original, algorithm, cases, *inputs["original"])
     out.write_text(json.dumps(report, indent=1) + "\n")
     print(json.dumps({k: report[k] for k in ("verdict", "time")}, indent=1))
 
