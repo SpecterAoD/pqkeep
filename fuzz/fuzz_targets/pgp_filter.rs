@@ -5,7 +5,7 @@
 #![no_main]
 
 use libfuzzer_sys::fuzz_target;
-use pqkeep::files::pgp_filter::{Kind, check};
+use pqkeep::openpgp::pgp_filter::{Kind, check};
 
 fuzz_target!(|data: &[u8]| {
     for kind in [Kind::Certificate, Kind::Message, Kind::Signature] {

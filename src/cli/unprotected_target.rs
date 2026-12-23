@@ -52,12 +52,12 @@ struct Restore(bool);
 
 impl Drop for Restore {
     fn drop(&mut self) {
-        let _ = files::allow_unprotected_target(self.0);
+        let _ = pqkeep::io::allow_unprotected_target(self.0);
     }
 }
 
 fn call(action: &mut impl FnMut() -> CliResult, allow: bool) -> CliResult {
-    let _restore = Restore(files::allow_unprotected_target(allow));
+    let _restore = Restore(pqkeep::io::allow_unprotected_target(allow));
     action()
 }
 
@@ -130,12 +130,12 @@ fn preflight(matches: &ArgMatches, lang: Lang) -> Option<CliResult> {
     };
     let probe = if name == "decrypt" {
         if content(&super::files_cmd::source(m))? == files::Content::Directory {
-            files::probe_secret_dir(&target)
+            pqkeep::io::probe_secret_dir(&target)
         } else {
-            files::probe_secret_file(&target)
+            pqkeep::io::probe_secret_file(&target)
         }
     } else {
-        files::probe_secret_file(&target)
+        pqkeep::io::probe_secret_file(&target)
     };
     Some(probe.map_err(|e| super::io::Failure::from_error(&e, lang)))
 }

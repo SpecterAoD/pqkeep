@@ -18,6 +18,7 @@ compile_error!(
     "pqkeep: unsupported target OS (supported: Linux; Windows is frozen, see ADR_LINUX_SERVER_FIRST.md)"
 );
 
+pub mod age;
 pub mod build_info;
 pub mod crypto;
 pub mod envelope;
@@ -29,6 +30,8 @@ pub(crate) mod fs_policy;
 pub(crate) mod fs_test_switches;
 mod fsutil;
 pub mod hardening;
+pub mod io;
+pub mod openpgp;
 pub mod security;
 pub mod sign;
 

@@ -41,7 +41,7 @@ fn reject_tampered_tail(root: &Path, encrypted: &Path) {
     let tampered = root.join("tampered");
     let rejected = root.join("rejected");
     fs::write(&tampered, damaged).unwrap();
-    assert!(pqkeep::files::age_decrypt_file(&tampered, &rejected, &unlocked_key(root)).is_err());
+    assert!(pqkeep::age::age_decrypt_file(&tampered, &rejected, &unlocked_key(root)).is_err());
     assert!(
         !rejected.exists(),
         "failed authentication published plaintext"
@@ -58,10 +58,10 @@ fn child(root: &Path) {
     let source = root.join("source");
     let encrypted = root.join("encrypted");
     let restored = root.join("restored");
-    pqkeep::files::age_encrypt_file(&source, &encrypted, &[recipient.trim()]).unwrap();
+    pqkeep::age::age_encrypt_file(&source, &encrypted, &[recipient.trim()]).unwrap();
     assert_no_residue("encrypt", &[&needle, &boundary], &mut stack);
     let key = unlocked_key(root);
-    pqkeep::files::age_decrypt_file(&encrypted, &restored, &key).unwrap();
+    pqkeep::age::age_decrypt_file(&encrypted, &restored, &key).unwrap();
     drop(key);
     assert_no_residue(
         "decrypt",

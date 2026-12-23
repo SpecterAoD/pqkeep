@@ -41,7 +41,7 @@ fn leftover_directory_reports_why_its_content_stays() {
     fs::write(rest.join("c"), b"weg / gone").unwrap();
     fs::write(locked.join("bleibt"), b"rest").unwrap();
     fs::set_permissions(&locked, fs::Permissions::from_mode(0o500)).unwrap();
-    let result = super::Leftover::bind(&rest).unwrap().remove();
+    let result = crate::io::Leftover::bind(&rest).unwrap().remove();
     fs::set_permissions(&locked, fs::Permissions::from_mode(0o700)).unwrap();
     assert_eq!(result, Err(Error::Io(ErrorKind::PermissionDenied)));
     // DE: Alles Löschbare ist trotzdem weg. EN: Everything removable is gone nevertheless.

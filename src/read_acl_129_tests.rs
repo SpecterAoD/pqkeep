@@ -49,9 +49,9 @@ fn factor_readable_by_everyone_is_refused_without_opt_in() {
             field: "factor_permissions"
         })
     );
-    assert!(!files::allow_unprotected_target(true));
+    assert!(!crate::io::allow_unprotected_target(true));
     let consented = Factor::read(&path);
-    assert!(files::allow_unprotected_target(false));
+    assert!(crate::io::allow_unprotected_target(false));
     assert!(consented.is_ok(), "opt-in keeps the factor usable");
 }
 
@@ -67,9 +67,9 @@ fn factor_with_foreign_owner_is_refused_even_with_opt_in() {
     Factor::read(&path).unwrap();
     // DE: Braucht SeRestorePrivilege (Admin, CI-Runner). EN: Needs SeRestorePrivilege (admin, CI runner).
     icacls(&path, &["/setowner", USERS]);
-    assert!(!files::allow_unprotected_target(true));
+    assert!(!crate::io::allow_unprotected_target(true));
     let refused = Factor::read(&path).err();
-    assert!(files::allow_unprotected_target(false));
+    assert!(crate::io::allow_unprotected_target(false));
     assert_eq!(
         refused,
         Some(Error::InvalidInput {

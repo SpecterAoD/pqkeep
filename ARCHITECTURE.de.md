@@ -88,7 +88,7 @@ Bedrohungsmodell: [`docs/de/reference/THREAT_MODEL.md`](docs/de/reference/THREAT
   Wie die Listen entstehen, steht in `docs/de/user/SANDBOX.md`.
 - **Formate** sind versioniert: Leser haben Obergrenzen und lehnen unbekannte Versionen ab;
   vorhandene Dateien bleiben lesbar (v1 wird weiter geschrieben, wenn es genügt).
-- **Ausgabe** atomar, nie überschreiben (`fsutil.rs`, `files/output.rs`).
+- **Ausgabe** atomar, nie überschreiben (`fsutil.rs`, `io/output.rs`).
 - **Grenzen:** Produktionsdateien ≤ 300 Zeilen, Funktionen ≤ 50, Testdateien ≤ 400
   (`scripts/check_limits.sh`); Kommentare und Texte DE/EN (externe Beiträge: Englisch genügt).
 

@@ -10,9 +10,6 @@
 //! Streams, PAD, ANON or hidden senders use v4. These operations are not available via the HTTP API.
 //! See `docs/en/reference/FILE_FORMAT.md`.
 
-mod age_io;
-#[cfg(test)]
-mod age_io_tests;
 mod anon_v4;
 mod archive;
 #[cfg(all(test, target_os = "linux"))]
@@ -34,31 +31,11 @@ mod files_397_tests;
 pub mod format;
 pub mod format_v2;
 pub mod format_v4;
-mod leftover;
 mod list;
 #[cfg(test)]
 mod locked_owner_tests;
 mod original;
-mod output;
-mod output_entries;
-mod output_guard;
 pub mod paths;
-mod pgp_cert;
-#[cfg(test)]
-mod pgp_cert_tests;
-pub mod pgp_filter;
-#[cfg(test)]
-mod pgp_filter_tests;
-mod pgp_io;
-#[cfg(test)]
-mod pgp_io_tests;
-mod pgp_validity;
-#[cfg(test)]
-mod pgp_validity_tests;
-mod pgp_verify;
-#[cfg(all(test, target_os = "linux"))]
-#[path = "probe_460_tests.rs"]
-mod probe_460_tests;
 #[cfg(all(test, target_os = "linux"))]
 #[path = "race_338_fallback_tests.rs"]
 mod race_338_fallback_tests;
@@ -88,7 +65,6 @@ mod scan;
 mod signed_io;
 mod signer_v3;
 mod slot_v2;
-pub(crate) mod source_open;
 mod stream_v4;
 mod tail_v4;
 mod walk;
@@ -96,9 +72,6 @@ mod walk;
 use std::io::BufReader;
 use std::path::Path;
 
-pub use crate::fs_policy::allow_unprotected_target;
-pub use crate::fsutil::set_temp_tag;
-pub use age_io::{age_decrypt_file, age_encrypt_file, age_import_identity};
 pub use check::{check, check_with};
 pub use confidential_entries::ConfidentialEntries;
 pub use confidential_path::ConfidentialPath;
@@ -111,12 +84,8 @@ pub use encrypt::{
 };
 pub use format::{Content, FileHeader, HeaderMode};
 pub use format_v2::{HeaderV2, Slot};
-pub use leftover::Leftover;
 pub use list::{EntryKind, ListEntry, Listing, MAX_LIST_ENTRIES, MAX_LIST_PATH_BYTES, list};
 pub use original::{ChooseTarget, decrypt_original, decrypt_original_with_options};
-pub use pgp_cert::{dearmor, hex, load_certificate};
-pub use pgp_io::{created_secs, pgp_decrypt_file, pgp_encrypt_file, pgp_export, pgp_sign_file};
-pub use pgp_verify::{pgp_verify_file, pgp_verify_file_strict};
 pub use random_name::{is_random_name, random_name, random_target};
 pub use signed_io::SignedBy;
 pub use signer_v3::Signer;
@@ -132,38 +101,6 @@ use crate::security::{Passphrase, StrongPassphrase};
 
 /// DE: Empfohlene Dateiendung. EN: Recommended file extension.
 pub const EXTENSION: &str = "pqkf";
-
-/// DE: Prüft ein geheimes Dateiziel vor der Eingabe, ohne Daten zu schreiben oder zu veröffentlichen.
-/// Die echte Ausgabe prüft den Schutz später erneut; ein Wechsel dazwischen bleibt ein Fehler.
-/// EN: Probes a secret file target before input without writing or publishing data. The real
-/// output checks protection again, so a change between both checks remains an error.
-///
-/// # Errors
-/// DE/EN: Fehler beim Anlegen oder Prüfen des leeren Probeobjekts / probe creation or check error.
-pub fn probe_secret_file(target: &Path) -> Result<()> {
-    // DE: Kurzer Basisname hält auch lange Windows-Zielnamen unter der Komponentengrenze.
-    // EN: A short base keeps long Windows target names below the component limit.
-    let probe = crate::fsutil::temp_path(&target.with_file_name(".pqkeep-probe"))?;
-    let (output, file) = output::TempOutput::secret_file(&probe)?;
-    drop(file);
-    drop(output);
-    Ok(())
-}
-
-/// DE: Entsprechende Vorprüfung für ein geheimes Ordnerziel.
-/// EN: Equivalent preflight for a secret directory target.
-///
-/// # Errors
-/// DE/EN: Fehler beim Anlegen oder Prüfen des leeren Probeordners / probe creation or check error.
-pub fn probe_secret_dir(target: &Path) -> Result<()> {
-    let probe = crate::fsutil::temp_path(&target.with_file_name(".pqkeep-probe"))?;
-    let output = output::TempOutput::dir(&probe)?;
-    // DE: Auch Dateien im Ordner müssen private Rechte bekommen (FAT: fmask und dmask getrennt).
-    // EN: Child files must be private too (FAT has independent fmask and dmask).
-    probe_secret_file(&output.path().join("child"))?;
-    drop(output);
-    Ok(())
-}
 
 /// DE: Zusätzliche Optionen beim Verschlüsseln (Format v4, `docs/en/reference/V4_DRAFT.md`); Standard = keine,
 /// dann bleiben v1–v3 Byte für Byte gleich. Vorläufig bis #98.
@@ -262,7 +199,7 @@ pub struct Report {
 /// DE/EN: [`crate::Error::Io`], [`crate::Error::InvalidInput`], [`crate::Error::Unsupported`],
 /// [`crate::Error::KdfParams`].
 pub fn inspect(source: &Path) -> Result<FileHeader> {
-    let mut reader = BufReader::new(source_open::open_regular(source)?);
+    let mut reader = BufReader::new(crate::io::source_open::open_regular(source)?);
     FileHeader::read(&mut reader)
 }
 
@@ -272,7 +209,7 @@ pub fn inspect(source: &Path) -> Result<FileHeader> {
 /// # Errors
 /// DE/EN: wie [`inspect`]; [`crate::Error::Unsupported`] auch für v1-Dateien / also for v1 files.
 pub fn inspect_v2(source: &Path) -> Result<HeaderV2> {
-    let mut reader = BufReader::new(source_open::open_regular(source)?);
+    let mut reader = BufReader::new(crate::io::source_open::open_regular(source)?);
     HeaderV2::read(&mut reader)
 }
 
@@ -285,7 +222,7 @@ pub fn inspect_v2(source: &Path) -> Result<HeaderV2> {
 pub fn is_encrypted(source: &Path) -> Result<bool> {
     use std::io::Read;
     let mut start = Vec::with_capacity(format::MAGIC.len());
-    source_open::open_regular(source)?
+    crate::io::source_open::open_regular(source)?
         .take(format::MAGIC.len() as u64)
         .read_to_end(&mut start)?;
     Ok(start == format::MAGIC)

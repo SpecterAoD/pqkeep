@@ -15,13 +15,13 @@ use std::path::Path;
 use super::decrypt::{finish_file, verify};
 use super::encrypt_header;
 use super::format::Content;
-use super::output::TempOutput;
 use super::signed_io::{HashingWriter, SignatureCheck, check_signing_key};
 use super::tail_v4::{TailRead, TailWrite, copy_payload, push_tail};
 use super::{EncryptOptions, Protection, Report};
 use crate::crypto::stream::{CHUNK_SIZE, DecryptReader, EncryptWriter, PREFIX_LEN};
 use crate::crypto::{SecretBytes, aead, rng};
 use crate::envelope::UnlockedKey;
+use crate::io::output::TempOutput;
 use crate::{Error, Result};
 
 /// DE: Verschlüsselt `source` bis EOF als v4-Strom mit konstantem Speicher. Mit `signer` wird

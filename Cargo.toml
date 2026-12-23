@@ -56,8 +56,8 @@ path = "src/main.rs"
 
 [dependencies]
 age = { version = "0.13.0", path = "vendor/age-0.13.0", default-features = false }
-# DE: OpenPGP mit RFC 9980 (#479); nur nach der eigenen Vorprüfung (files::pgp_filter) benutzt.
-# EN: OpenPGP with RFC 9980 (#479); only used behind our pre-filter (files::pgp_filter).
+# DE: OpenPGP mit RFC 9980 (#479); nur nach der eigenen Vorprüfung (openpgp::pgp_filter) benutzt.
+# EN: OpenPGP with RFC 9980 (#479); only used behind our pre-filter (openpgp::pgp_filter).
 pgp = { version = "=0.23.0", default-features = false, features = ["pqc"] }
 # DE/EN: Systemzufall (SysRng) für rPGP-Signaturen; schon über rPGP im Lockfile / already locked via rPGP.
 rand = { version = "0.10.3", default-features = false, features = ["sys_rng"] }

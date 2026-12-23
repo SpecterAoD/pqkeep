@@ -182,7 +182,7 @@ fn unlocked(
     if key.algorithm() != KeyAlgorithm::PgpHybrid {
         return Err(fail(pqkeep::Error::InvalidInput { field: "key" }));
     }
-    let created = pqkeep::files::created_secs(key.created_utc()).map_err(fail)?;
+    let created = pqkeep::openpgp::created_secs(key.created_utc()).map_err(fail)?;
     let name = key.metadata().name.clone();
     let unlocked = super::unlock::open_key(t, lang, m, &key)?;
     Ok((unlocked, created, name))
@@ -194,7 +194,7 @@ fn run_keyed(t: &Texts, lang: Lang, name: &str, args: &ArgMatches) -> CliResult 
     let (key, created, user) = unlocked(t, lang, args)?;
     let out = path_of(args, "out")?;
     match name {
-        "export" => pqkeep::files::pgp_export(&key, created, &user, out).and_then(|()| {
+        "export" => pqkeep::openpgp::pgp_export(&key, created, &user, out).and_then(|()| {
             let fingerprint = pqkeep::crypto::pgp_key::fingerprint(&key.public_key, created)?;
             println!(
                 "{}: {fingerprint}",
@@ -202,8 +202,10 @@ fn run_keyed(t: &Texts, lang: Lang, name: &str, args: &ArgMatches) -> CliResult 
             );
             Ok(())
         }),
-        "decrypt" => pqkeep::files::pgp_decrypt_file(path_of(args, "source")?, out, &key, created),
-        _ => pqkeep::files::pgp_sign_file(path_of(args, "source")?, out, &key, created),
+        "decrypt" => {
+            pqkeep::openpgp::pgp_decrypt_file(path_of(args, "source")?, out, &key, created)
+        }
+        _ => pqkeep::openpgp::pgp_sign_file(path_of(args, "source")?, out, &key, created),
     }
     .map_err(fail)
 }
@@ -211,7 +213,7 @@ fn run_keyed(t: &Texts, lang: Lang, name: &str, args: &ArgMatches) -> CliResult 
 /// DE/EN: OpenPGP-v6-Fingerabdruck ausgeben (ohne Entsperren) / print the v6 fingerprint.
 fn print_fingerprint(lang: Lang, key: &pqkeep::envelope::KeyFile) -> CliResult {
     let fail = |e: pqkeep::Error| Failure::from_error(&e, lang);
-    let created = pqkeep::files::created_secs(key.created_utc()).map_err(fail)?;
+    let created = pqkeep::openpgp::created_secs(key.created_utc()).map_err(fail)?;
     let fingerprint =
         pqkeep::crypto::pgp_key::fingerprint(key.public_key(), created).map_err(fail)?;
     println!(
@@ -235,7 +237,7 @@ pub(super) fn run(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult {
                 .ok_or_else(|| Failure::new(code::USAGE, ""))?
                 .map(PathBuf::as_path)
                 .collect();
-            pqkeep::files::pgp_encrypt_file(
+            pqkeep::openpgp::pgp_encrypt_file(
                 path_of(args, "source")?,
                 path_of(args, "out")?,
                 &recipients,
@@ -244,9 +246,9 @@ pub(super) fn run(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult {
         }
         Some(("verify", args)) => {
             let verify = if args.get_flag("strict") {
-                pqkeep::files::pgp_verify_file_strict
+                pqkeep::openpgp::pgp_verify_file_strict
             } else {
-                pqkeep::files::pgp_verify_file
+                pqkeep::openpgp::pgp_verify_file
             };
             let fingerprint = verify(
                 path_of(args, "source")?,

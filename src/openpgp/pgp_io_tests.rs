@@ -127,14 +127,14 @@ fn read_failures_are_classified() {
     ] {
         assert_eq!(
             super::pgp_io::read_failure(&Error::from(kind)),
-            super::age_io::CRYPTO,
+            crate::age::age_io::CRYPTO,
             "{kind:?}"
         );
     }
     for kind in [ErrorKind::OutOfMemory, ErrorKind::PermissionDenied] {
         assert_ne!(
             super::pgp_io::read_failure(&Error::from(kind)),
-            super::age_io::CRYPTO,
+            crate::age::age_io::CRYPTO,
             "{kind:?}"
         );
     }

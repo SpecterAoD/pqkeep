@@ -10,7 +10,6 @@ use std::path::Path;
 use super::archive::ArchiveWriter;
 use super::encrypt_header;
 use super::format::Content;
-use super::output::TempOutput;
 use super::signed_io::{HashingWriter, check_signing_key};
 use super::tail_v4::TailWrite;
 use super::walk::{self, SourceEntry, SourceKind};
@@ -18,6 +17,7 @@ use super::{EncryptOptions, Protection, Report};
 use crate::crypto::stream::{EncryptWriter, PREFIX_LEN};
 use crate::crypto::{aead, rng};
 use crate::envelope::UnlockedKey;
+use crate::io::output::TempOutput;
 use crate::{Error, Result};
 
 /// DE: Verschlüsselt `source` (Datei oder Ordner) nach `target`.
@@ -278,9 +278,9 @@ fn write_entry<W: Write>(
         SourceKind::File(size) => {
             // DE: Ohne Folgen öffnen, Identität und Größe wie beim Durchlauf (#338).
             // EN: Open without following, identity and size as during the walk (#338).
-            let id = entry.id.ok_or_else(super::source_open::changed)?;
-            let mut reader = super::source_open::open_file(&entry.abs, id, size)?;
-            let before = super::source_open::Stamp::of(&reader)?;
+            let id = entry.id.ok_or_else(crate::io::source_open::changed)?;
+            let mut reader = crate::io::source_open::open_file(&entry.abs, id, size)?;
+            let before = crate::io::source_open::Stamp::of(&reader)?;
             #[cfg(test)]
             crate::fault_io_tests::checkpoint(
                 &entry.abs,

@@ -68,7 +68,7 @@ fn race_338_without_proc_directory_output_needs_an_unshared_parent() {
     let _no_proc = crate::fs_test_switches::without_proc();
     let root = tempfile::tempdir().unwrap();
     fs::set_permissions(root.path(), fs::Permissions::from_mode(0o777)).unwrap();
-    let refused = super::output::TempOutput::dir(&root.path().join("out"));
+    let refused = crate::io::output::TempOutput::dir(&root.path().join("out"));
     assert!(matches!(
         refused,
         Err(crate::Error::InvalidInput {
@@ -77,7 +77,7 @@ fn race_338_without_proc_directory_output_needs_an_unshared_parent() {
     ));
     assert_eq!(fs::read_dir(root.path()).unwrap().count(), 0);
     fs::set_permissions(root.path(), fs::Permissions::from_mode(0o700)).unwrap();
-    super::output::TempOutput::dir(&root.path().join("out"))
+    crate::io::output::TempOutput::dir(&root.path().join("out"))
         .unwrap()
         .publish()
         .unwrap();
@@ -93,11 +93,11 @@ fn race_338_emptiness_is_read_from_the_opened_directory() {
     // DE: Name gegen einen leeren Ordner tauschen. EN: Swap the name for an empty directory.
     fs::rename(&name, root.path().join("moved")).unwrap();
     fs::create_dir(&name).unwrap();
-    assert!(!super::output_guard::is_empty(&opened).unwrap());
+    assert!(!crate::io::output_guard::is_empty(&opened).unwrap());
     let empty = fs::File::open(&name).unwrap();
     fs::rename(&name, root.path().join("moved-empty")).unwrap();
     fs::rename(root.path().join("moved"), &name).unwrap();
-    assert!(super::output_guard::is_empty(&empty).unwrap());
+    assert!(crate::io::output_guard::is_empty(&empty).unwrap());
 }
 
 #[test]
@@ -108,8 +108,8 @@ fn race_338_directory_output_into_write_only_parent_still_works() {
     let parent = root.path().join("dropbox");
     fs::create_dir(&parent).unwrap();
     fs::set_permissions(&parent, fs::Permissions::from_mode(0o300)).unwrap();
-    let result = super::output::TempOutput::dir(&parent.join("out"))
-        .and_then(super::output::TempOutput::publish);
+    let result = crate::io::output::TempOutput::dir(&parent.join("out"))
+        .and_then(crate::io::output::TempOutput::publish);
     fs::set_permissions(&parent, fs::Permissions::from_mode(0o700)).unwrap();
     result.unwrap();
     assert!(parent.join("out").is_dir());

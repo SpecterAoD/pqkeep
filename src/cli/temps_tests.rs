@@ -18,7 +18,7 @@ fn age(path: &Path, secs: u64) {
 }
 
 /// DE: Pfade der gefundenen Reste. EN: Paths of the found leftovers.
-fn paths(found: &[pqkeep::files::Leftover]) -> Vec<std::path::PathBuf> {
+fn paths(found: &[pqkeep::io::Leftover]) -> Vec<std::path::PathBuf> {
     found.iter().map(|l| l.path().to_path_buf()).collect()
 }
 
@@ -140,7 +140,7 @@ fn also_adds_the_source_based_name_once() {
 }
 
 /// DE: Test-Helfer: einen gefundenen Rest entfernen. EN: Test helper: remove a found leftover.
-fn remove_found(found: &pqkeep::files::Leftover) {
+fn remove_found(found: &pqkeep::io::Leftover) {
     let _ = remove(found);
 }
 

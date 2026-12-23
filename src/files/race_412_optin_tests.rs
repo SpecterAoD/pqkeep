@@ -2,9 +2,8 @@
 //! EN: #412: An explicit opt-in permits targets without effective file permissions.
 #![allow(clippy::unwrap_used)]
 
-use super::output::TempOutput;
-use crate::files;
 use crate::fs_test_switches::fat_masks;
+use crate::io::output::TempOutput;
 use std::io::Write;
 
 #[test]
@@ -14,7 +13,7 @@ fn unprotected_file_requires_explicit_opt_in_and_does_not_leak_between_threads()
     let _fat = fat_masks(0o022, 0o077);
     assert!(TempOutput::secret_file(&target).is_err());
     assert!(!target.exists());
-    assert!(!files::allow_unprotected_target(true));
+    assert!(!crate::io::allow_unprotected_target(true));
     let (output, mut file) = TempOutput::secret_file(&target).unwrap();
     file.write_all(b"synthetic output").unwrap();
     file.sync_all().unwrap();
@@ -28,7 +27,7 @@ fn unprotected_file_requires_explicit_opt_in_and_does_not_leak_between_threads()
     })
     .join()
     .unwrap();
-    assert!(files::allow_unprotected_target(false));
+    assert!(crate::io::allow_unprotected_target(false));
     assert!(TempOutput::secret_file(&root.path().join("again")).is_err());
 }
 
@@ -39,9 +38,9 @@ fn unprotected_directory_requires_explicit_opt_in() {
     let _fat = fat_masks(0o077, 0o022);
     assert!(TempOutput::dir(&target).is_err());
     assert!(!target.exists());
-    assert!(!files::allow_unprotected_target(true));
+    assert!(!crate::io::allow_unprotected_target(true));
     let output = TempOutput::dir(&target).unwrap();
     assert!(output.path().exists());
     drop(output);
-    assert!(files::allow_unprotected_target(false));
+    assert!(crate::io::allow_unprotected_target(false));
 }

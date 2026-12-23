@@ -40,7 +40,9 @@ flowchart TD
 |---|---|---|
 | `src/crypto/` | ML-KEM, ML-DSA (RustCrypto crates), AES-256-GCM, Argon2id, STREAM construction, key wrapping, factor file, v2 key derivation, secret containers, OS randomness | `mod.rs`, `secret.rs`, `stream.rs` |
 | `src/envelope/` | Key files (`*.key.json`, v1 and v2) and public key files: strict JSON parsing, metadata, timestamps, size limits, permission checks | `mod.rs`, `keyfile.rs`, `parse.rs` |
-| `src/files/` | Encrypted files and folders (`.pqkf`): binary header v1/v2, access slots, archive format, path rules, walking the source, safe output, `check` | `mod.rs`, `encrypt.rs`, `decrypt.rs`, `format.rs` |
+| `src/io/` | File access shared by all formats: race-free opening, safe output, leftovers | `mod.rs`, `output.rs` |
+| `src/age/`, `src/openpgp/` | age and OpenPGP files with hybrid keys | `age_io.rs`, `pgp_io.rs` |
+| `src/files/` | Encrypted files and folders (`.pqkf`), frozen | `mod.rs` |
 | `src/sign/` | Detached ML-DSA-87 signatures (`.pqsig`) over SHA3-512 | `mod.rs`, `format.rs` |
 | `src/security/` | Passphrase strength (NFKC, patterns, word lists, entropy), generator | `mod.rs`, `policy.rs` |
 | `src/hardening/` | Memory locking, core dump block, Linux sandbox (Landlock + seccomp profiles and system call lists) | `mod.rs`, `sandbox/mod.rs` |
@@ -124,7 +126,7 @@ Full threat model: [`docs/en/reference/THREAT_MODEL.md`](docs/en/reference/THREA
   `docs/en/user/SANDBOX.md` explains how the lists are derived.
 - **Formats** are versioned: readers have upper limits and reject unknown versions; existing
   files must stay readable (v1 is still written when it is enough).
-- **Output** is atomic and never overwrites (`fsutil.rs`, `files/output.rs`).
+- **Output** is atomic and never overwrites (`fsutil.rs`, `io/output.rs`).
 - **Limits:** production files ≤ 300 lines, functions ≤ 50, test files ≤ 400
   (`scripts/check_limits.sh`); comments and texts DE/EN (external contributions: English is enough).
 

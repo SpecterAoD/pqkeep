@@ -48,7 +48,7 @@ pub(super) fn apply_temp_tag(m: &ArgMatches, lang: Lang) -> CliResult {
     match m.get_one::<String>("temp-tag") {
         Some(tag) => {
             DIALOG_CHILD.store(true, Ordering::Relaxed);
-            files::set_temp_tag(tag).map_err(|e| Failure::from_error(&e, lang))
+            pqkeep::io::set_temp_tag(tag).map_err(|e| Failure::from_error(&e, lang))
         }
         None => Ok(()),
     }
@@ -112,7 +112,7 @@ fn old_enough(path: &Path, meta: &std::fs::Metadata) -> bool {
 
 /// DE: Reste neben `target`, je an das geprüfte Objekt gebunden (#338 Teil 4).
 /// EN: Leftovers next to `target`, each bound to the inspected object (#338 part 4).
-pub(super) fn find(target: &Path) -> Vec<files::Leftover> {
+pub(super) fn find(target: &Path) -> Vec<pqkeep::io::Leftover> {
     let (Some(base), dir) = (
         target.file_name().and_then(|n| n.to_str()),
         target.parent().filter(|p| !p.as_os_str().is_empty()),
@@ -123,7 +123,7 @@ pub(super) fn find(target: &Path) -> Vec<files::Leftover> {
     let Ok(list) = std::fs::read_dir(dir) else {
         return Vec::new();
     };
-    let mut found: Vec<files::Leftover> = list
+    let mut found: Vec<pqkeep::io::Leftover> = list
         .flatten()
         .filter(|e| {
             e.file_name()
@@ -134,11 +134,11 @@ pub(super) fn find(target: &Path) -> Vec<files::Leftover> {
             let path = dir.join(e.file_name());
             // DE: Erst binden, dann prüfen – geprüft wird das gebundene Objekt.
             // EN: Bind first, then inspect – the bound object is what gets inspected.
-            let bound = files::Leftover::bind(&path)?;
+            let bound = pqkeep::io::Leftover::bind(&path)?;
             let meta = std::fs::symlink_metadata(&path).ok()?;
             // DE: Eigentümer am gebundenen Handle (#465). EN: Owner on the bound handle (#465).
             let fits = !meta.file_type().is_symlink() && bound.is_own() && old_enough(&path, &meta);
-            (fits && files::Leftover::bind(&path).as_ref() == Some(&bound)).then_some(bound)
+            (fits && pqkeep::io::Leftover::bind(&path).as_ref() == Some(&bound)).then_some(bound)
         })
         .collect();
     found.sort_by(|a, b| a.path().cmp(b.path()));
@@ -147,7 +147,7 @@ pub(super) fn find(target: &Path) -> Vec<files::Leftover> {
 
 /// DE: Entfernt einen Rest nur, wenn unter dem Namen noch das geprüfte Objekt liegt.
 /// EN: Removes a leftover only if the inspected object is still under the name.
-pub(super) fn remove(leftover: &files::Leftover) -> pqkeep::Result<()> {
+pub(super) fn remove(leftover: &pqkeep::io::Leftover) -> pqkeep::Result<()> {
     leftover.remove()
 }
 

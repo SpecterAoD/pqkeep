@@ -25,7 +25,7 @@ fn refusal_does_not_retry_or_prompt_in_batch_mode() {
     assert!(result.is_err());
     assert_eq!(runs.get(), 1);
     assert!(!prompted.get());
-    assert!(!files::allow_unprotected_target(false));
+    assert!(!pqkeep::io::allow_unprotected_target(false));
 }
 
 #[test]
@@ -36,8 +36,8 @@ fn confirmation_retries_once_with_scoped_opt_in() {
         true,
         || {
             runs.set(runs.get() + 1);
-            let allowed = files::allow_unprotected_target(false);
-            let _ = files::allow_unprotected_target(allowed);
+            let allowed = pqkeep::io::allow_unprotected_target(false);
+            let _ = pqkeep::io::allow_unprotected_target(allowed);
             if allowed {
                 Ok(())
             } else {
@@ -48,7 +48,7 @@ fn confirmation_retries_once_with_scoped_opt_in() {
     );
     assert!(result.is_ok());
     assert_eq!(runs.get(), 2);
-    assert!(!files::allow_unprotected_target(false));
+    assert!(!pqkeep::io::allow_unprotected_target(false));
 }
 
 #[test]
@@ -76,8 +76,8 @@ fn explicit_flag_runs_once_with_scoped_opt_in() {
         true,
         || {
             runs.set(runs.get() + 1);
-            let allowed = files::allow_unprotected_target(false);
-            let _ = files::allow_unprotected_target(allowed);
+            let allowed = pqkeep::io::allow_unprotected_target(false);
+            let _ = pqkeep::io::allow_unprotected_target(allowed);
             assert!(allowed);
             Ok(())
         },
@@ -89,7 +89,7 @@ fn explicit_flag_runs_once_with_scoped_opt_in() {
     assert!(result.is_ok());
     assert_eq!(runs.get(), 1);
     assert!(!prompted.get());
-    assert!(!files::allow_unprotected_target(false));
+    assert!(!pqkeep::io::allow_unprotected_target(false));
 }
 
 #[test]
@@ -121,8 +121,8 @@ fn preflight_consent_runs_expensive_action_only_once() {
         || Some(Err(Failure::new(code::UNPROTECTED_TARGET, "probe"))),
         || {
             runs.set(runs.get() + 1);
-            if files::allow_unprotected_target(false) {
-                let _ = files::allow_unprotected_target(true);
+            if pqkeep::io::allow_unprotected_target(false) {
+                let _ = pqkeep::io::allow_unprotected_target(true);
                 Ok(())
             } else {
                 Err(Failure::new(code::UNPROTECTED_TARGET, "action"))
@@ -136,7 +136,7 @@ fn preflight_consent_runs_expensive_action_only_once() {
     assert!(result.is_ok());
     assert_eq!(runs.get(), 1);
     assert_eq!(prompts.get(), 1);
-    assert!(!files::allow_unprotected_target(false));
+    assert!(!pqkeep::io::allow_unprotected_target(false));
 }
 
 #[test]
@@ -154,7 +154,7 @@ fn preflight_refusal_never_runs_action() {
     );
     assert_eq!(result.err().map(|e| e.code), Some(code::UNPROTECTED_TARGET));
     assert_eq!(runs.get(), 0);
-    assert!(!files::allow_unprotected_target(false));
+    assert!(!pqkeep::io::allow_unprotected_target(false));
 }
 
 #[test]

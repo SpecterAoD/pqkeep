@@ -275,7 +275,7 @@ fn crash_child_entry() {
     #[cfg(not(target_os = "linux"))]
     let _ = report;
     let (request, pass, factor) = read_request();
-    crate::files::set_temp_tag(&request.tag).unwrap();
+    crate::io::set_temp_tag(&request.tag).unwrap();
     let scope_root = match request.operation {
         Operation::Rekey => request.root.join("keys"),
         Operation::RekeyBackup => request.root.join("backups"),

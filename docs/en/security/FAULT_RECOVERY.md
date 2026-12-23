@@ -32,7 +32,7 @@ integration manifests and registry writes are outside this bounded data-file tes
 | `envelope/io.rs` | Key/public writes: exclusive adjacent temp, write, file sync, close, hardlink without overwrite or rename with consent; error cleanup | `envelope_io`, `envelope_v2` |
 | `crypto/factor.rs` | Generate 32 bytes; exclusive temp, file sync and no-overwrite publication | `crypto_factor` |
 | `files/encrypt.rs` | Archive and STREAM into buffered temporary output, finish/flush, file sync, close, publish | `files_roundtrip`, `files_output`, `files_v2_roundtrip` |
-| `files/decrypt.rs`, `files/output.rs` | Extract only into a private temp file/tree; verify archive/authentication before final publication; normal Drop cleanup | `files_malicious`, `files_tamper_keys`, `files_v2_tamper` |
+| `files/decrypt.rs`, `io/output.rs` | Extract only into a private temp file/tree; verify archive/authentication before final publication; normal Drop cleanup | `files_malicious`, `files_tamper_keys`, `files_v2_tamper` |
 | `fsutil.rs` | create_new; Unix file mode 0600; hardlink publication; Unsupported fallback checks existence before rename; parent sync best effort on Unix, empty on non-Unix | `envelope_io`, `files_output` |
 | `cli/context_child.rs` | Cancellation kills/waits for the child and removes matching own tagged temps; completed targets remain | `context_child_tests`, timed Linux `cli_context_dialog_many` |
 
@@ -128,7 +128,7 @@ A: document this design and roadmap. B: scoped adapter, envelope/STREAM controls
 archive/decrypt/cleanup and Windows locks. D: acknowledged crash/restart/multi-stage cases.
 E: final evidence, native CI, documentation and practical rollback. Renew approval between steps.
 Production-source edits are limited to test binding/checkpoints in lib.rs, fsutil.rs,
-envelope/io.rs, crypto/factor.rs and files/output.rs, encrypt.rs, decrypt.rs. B changes only
+envelope/io.rs, crypto/factor.rs and io/output.rs, encrypt.rs, decrypt.rs. B changes only
 lib.rs/fsutil/envelope plus mechanical output/decrypt type bindings. C adds only factor/output/
 fsutil hooks and lib wiring; existing shared output paths avoid additional encrypt/decrypt edits.
 D changes only lib test wiring, existing test helpers and CLI tests; no further production I/O edits.

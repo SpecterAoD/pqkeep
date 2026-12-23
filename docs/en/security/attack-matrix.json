@@ -1679,7 +1679,7 @@
       "category": "Filesystem",
       "component_paths": [
         "src/fsutil.rs",
-        "src/files/output.rs",
+        "src/io/output.rs",
         "src/files/paths.rs"
       ],
       "scenario": {
@@ -1781,7 +1781,7 @@
       "category": "Filesystem",
       "component_paths": [
         "src/fsutil.rs",
-        "src/files/output.rs",
+        "src/io/output.rs",
         "src/files/paths.rs"
       ],
       "scenario": {
@@ -1871,7 +1871,7 @@
       "category": "Filesystem",
       "component_paths": [
         "src/fsutil.rs",
-        "src/files/output.rs",
+        "src/io/output.rs",
         "src/files/paths.rs"
       ],
       "scenario": {
@@ -1927,7 +1927,7 @@
       "category": "Filesystem",
       "component_paths": [
         "src/fsutil.rs",
-        "src/files/output.rs",
+        "src/io/output.rs",
         "src/files/paths.rs"
       ],
       "scenario": {
@@ -2017,7 +2017,7 @@
       "category": "Filesystem",
       "component_paths": [
         "src/fsutil.rs",
-        "src/files/output.rs",
+        "src/io/output.rs",
         "src/files/paths.rs"
       ],
       "scenario": {
@@ -2107,7 +2107,7 @@
       "category": "Filesystem",
       "component_paths": [
         "src/fsutil.rs",
-        "src/files/output.rs",
+        "src/io/output.rs",
         "src/files/paths.rs"
       ],
       "scenario": {
@@ -2163,7 +2163,7 @@
       "category": "Filesystem",
       "component_paths": [
         "src/fsutil.rs",
-        "src/files/output.rs",
+        "src/io/output.rs",
         "src/files/paths.rs"
       ],
       "scenario": {
@@ -2235,19 +2235,19 @@
         "src/cli/temps.rs",
         "src/cli/unattended.rs",
         "src/crypto/factor.rs",
-        "src/files/leftover.rs",
-        "src/files/output.rs",
+        "src/io/leftover.rs",
+        "src/io/output.rs",
         "src/files/output_412_tests.rs",
-        "src/files/output_guard.rs",
+        "src/io/output_guard.rs",
         "src/files/race_412_optin_tests.rs",
         "src/files/paths.rs",
         "src/files/race_tests.rs",
-        "src/files/source_open.rs",
+        "src/io/source_open.rs",
         "src/files/walk.rs",
         "src/fs_identity.rs",
         "src/fs_policy.rs",
         "src/fsutil.rs",
-        "src/files/output_entries.rs",
+        "src/io/output_entries.rs",
         "src/files/decrypt_options.rs"
       ],
       "scenario": {
@@ -3510,7 +3510,7 @@
       "kind": "attack",
       "category": "Recovery",
       "component_paths": [
-        "src/files/output.rs"
+        "src/io/output.rs"
       ],
       "scenario": {
         "de": "Beschädigtes authentifiziertes Archiv, Prüfsumme/Ende falsch",
@@ -3592,7 +3592,7 @@
       "kind": "attack",
       "category": "Recovery",
       "component_paths": [
-        "src/files/output.rs"
+        "src/io/output.rs"
       ],
       "scenario": {
         "de": "Benutzer bricht eine Mehrfachaktion ab (Strg+C in der CLI)",
@@ -3648,7 +3648,7 @@
       "category": "Recovery",
       "component_paths": [
         "src/cli/temps.rs",
-        "src/files/output.rs",
+        "src/io/output.rs",
         "src/fsutil.rs"
       ],
       "scenario": {
@@ -3736,7 +3736,7 @@
       "kind": "attack",
       "category": "Recovery",
       "component_paths": [
-        "src/files/output.rs"
+        "src/io/output.rs"
       ],
       "scenario": {
         "de": "Manipuliertes Backup beim Prüfen",
@@ -4836,7 +4836,7 @@
       "category": "Recovery",
       "component_paths": [
         "src/files/encrypt.rs",
-        "src/files/output.rs",
+        "src/io/output.rs",
         "src/fsutil.rs"
       ],
       "scenario": {
@@ -4934,7 +4934,7 @@
       "category": "Recovery",
       "component_paths": [
         "src/files/decrypt.rs",
-        "src/files/output.rs"
+        "src/io/output.rs"
       ],
       "scenario": {
         "de": "Entschlüsselung: I/O-Abbrüche und späte Authentifizierungsfehler bei Datei/Baum",
@@ -5031,7 +5031,7 @@
       "category": "Recovery",
       "component_paths": [
         "src/crypto/factor.rs",
-        "src/files/output.rs"
+        "src/io/output.rs"
       ],
       "scenario": {
         "de": "Primärer Write/Sync/Auth-Fehler plus sekundärer remove-Fehler",
@@ -5263,7 +5263,7 @@
         "src/fsutil.rs",
         "src/envelope/io.rs",
         "src/crypto/factor.rs",
-        "src/files/output.rs"
+        "src/io/output.rs"
       ],
       "scenario": {
         "de": "Bestätigter Prozessabbruch vor Commit: Schlüssel/Faktor/Archiv/Klartext",
@@ -5368,7 +5368,7 @@
         "src/fsutil.rs",
         "src/envelope/io.rs",
         "src/crypto/factor.rs",
-        "src/files/output.rs"
+        "src/io/output.rs"
       ],
       "scenario": {
         "de": "Bestätigter Prozessabbruch direkt nach Hardlink oder Rename",
@@ -5467,7 +5467,7 @@
         "src/fsutil.rs",
         "src/envelope/io.rs",
         "src/crypto/factor.rs",
-        "src/files/output.rs"
+        "src/io/output.rs"
       ],
       "scenario": {
         "de": "Frischer Prozess mit eigenen/fremden vollständigen/gekürzten Temps und defekten Metadaten",
@@ -5578,7 +5578,7 @@
         "src/fsutil.rs",
         "src/envelope/io.rs",
         "src/crypto/factor.rs",
-        "src/files/output.rs"
+        "src/io/output.rs"
       ],
       "scenario": {
         "de": "Drei Core-Speicheroperationen und vorhandenes CLI-Cleanup nach Kindabbruch",
@@ -6221,7 +6221,7 @@
         "src/crypto/stream.rs",
         "src/crypto/stream_io.rs",
         "src/files/decrypt.rs",
-        "src/files/output.rs",
+        "src/io/output.rs",
         "src/files/tail_v4.rs",
         "docs/en/security/CONTAINER_INTEGRITY_AUDIT.md"
       ],
@@ -6417,14 +6417,14 @@
         "src/fs_policy.rs",
         "src/envelope/io.rs",
         "src/crypto/factor.rs",
-        "src/files/output.rs",
-        "src/files/output_guard.rs",
+        "src/io/output.rs",
+        "src/io/output_guard.rs",
         "platform/pqkeep-platform/src/own_group_linux.rs",
         "src/hardening/sandbox/syscalls.rs",
         "src/fsutil.rs",
         "src/fs_identity.rs",
         "src/error.rs",
-        "src/files/leftover.rs",
+        "src/io/leftover.rs",
         "src/cli/temps.rs"
       ],
       "scenario": {
@@ -6641,19 +6641,19 @@
         },
         {
           "kind": "rust-unit",
-          "path": "src/files/leftover_465_tests.rs",
+          "path": "src/io/leftover_465_tests.rs",
           "symbol": "own_leftover_is_own",
           "stage": "existing"
         },
         {
           "kind": "rust-unit",
-          "path": "src/files/leftover_465_tests.rs",
+          "path": "src/io/leftover_465_tests.rs",
           "symbol": "swapped_object_is_not_the_bound_leftover",
           "stage": "existing"
         },
         {
           "kind": "rust-unit",
-          "path": "src/files/leftover_465_tests.rs",
+          "path": "src/io/leftover_465_tests.rs",
           "symbol": "root_owned_file_is_not_own",
           "stage": "existing"
         }
@@ -6699,7 +6699,7 @@
         },
         {
           "type": "mutation",
-          "ref": "src/files/output.rs ensure_bindable_parent; src/fs_policy.rs O_DIRECTORY/is_dir",
+          "ref": "src/io/output.rs ensure_bindable_parent; src/fs_policy.rs O_DIRECTORY/is_dir",
           "run": "#434 review: removing either guard makes race_338_without_proc_directory_output_needs_an_unshared_parent / a_fifo_as_parent_does_not_block fail"
         },
         {
@@ -6709,12 +6709,12 @@
         },
         {
           "type": "negative-control",
-          "ref": "src/files/leftover_465_tests.rs, src/cli/temps_tests.rs::foreign_owned_leftovers_are_not_offered",
+          "ref": "src/io/leftover_465_tests.rs, src/cli/temps_tests.rs::foreign_owned_leftovers_are_not_offered",
           "run": "#465: on main 958542b the Windows tests foreign_owned_file_is_not_removed, system_owned_file_is_not_own and foreign_owned_leftovers_are_not_offered fail; they pass with the change; hand test with a real second account (pqtest-fremd) in a shared folder: its leftover is not offered, the own one is"
         },
         {
           "type": "mutation",
-          "ref": "src/files/leftover.rs, src/cli/temps.rs, platform/pqkeep-platform/src/windows_acl_read.rs owned_by_me, platform/pqkeep-platform/src/acl_bytes.rs",
+          "ref": "src/io/leftover.rs, src/cli/temps.rs, platform/pqkeep-platform/src/windows_acl_read.rs owned_by_me, platform/pqkeep-platform/src/acl_bytes.rs",
           "run": "#465: 7 Windows hand mutations caught (owner check, removal check, identity in is_own after adding swapped_object_is_not_the_bound_leftover, CLI use, token user / default owner / any owner); cargo-mutants acl_bytes.rs 56/56 viable caught"
         }
       ],
@@ -6953,7 +6953,7 @@
       "kind": "claim",
       "category": "Interop",
       "component_paths": [
-        "src/files/age_io.rs",
+        "src/age/age_io.rs",
         "src/crypto/age_key.rs",
         "src/cli/age_cmd.rs"
       ],
@@ -6985,25 +6985,25 @@
       "test_refs": [
         {
           "kind": "rust-unit",
-          "path": "src/files/age_io_tests.rs",
+          "path": "src/age/age_io_tests.rs",
           "symbol": "age_decrypt_io_failures_leave_no_plaintext_file",
           "stage": "existing"
         },
         {
           "kind": "rust-unit",
-          "path": "src/files/age_io_tests.rs",
+          "path": "src/age/age_io_tests.rs",
           "symbol": "age_encrypt_io_failures_leave_no_final_or_temporary_file",
           "stage": "existing"
         },
         {
           "kind": "rust-unit",
-          "path": "src/files/age_io_tests.rs",
+          "path": "src/age/age_io_tests.rs",
           "symbol": "age_decrypt_racing_target_is_never_overwritten",
           "stage": "existing"
         },
         {
           "kind": "rust-unit",
-          "path": "src/files/age_io_tests.rs",
+          "path": "src/age/age_io_tests.rs",
           "symbol": "age_process_exit_before_publish_leaves_no_output_on_tmpfile_filesystem",
           "stage": "existing"
         },
@@ -7086,7 +7086,7 @@
       "can_fail_evidence": [
         {
           "type": "negative-control",
-          "ref": "src/files/age_io_tests.rs::age_decrypt_io_failures_leave_no_plaintext_file",
+          "ref": "src/age/age_io_tests.rs::age_decrypt_io_failures_leave_no_plaintext_file",
           "run": "#478: before the fix a full disk returned Err(Decrypt) (exit 3) on decrypt and Err(Crypto) on encrypt; Io(StorageFull) after"
         },
         {
@@ -7119,13 +7119,13 @@
       "kind": "claim",
       "category": "Interop",
       "component_paths": [
-        "src/files/pgp_filter.rs",
-        "src/files/pgp_io.rs",
-        "src/files/pgp_cert.rs",
+        "src/openpgp/pgp_filter.rs",
+        "src/openpgp/pgp_io.rs",
+        "src/openpgp/pgp_cert.rs",
         "src/crypto/pgp_key.rs",
         "src/cli/pgp_cmd.rs",
-        "src/files/pgp_verify.rs",
-        "src/files/pgp_validity.rs"
+        "src/openpgp/pgp_verify.rs",
+        "src/openpgp/pgp_validity.rs"
       ],
       "scenario": {
         "de": "OpenPGP-Dateien, Zertifikate und Signaturen nach RFC 9980 mit `pqkeep pgp`; Angreifer liefern klassische oder manipulierte Pakete, falsche Schlüssel, manipulierte Daten oder suchen Rückstände im Prozessspeicher.",
@@ -7155,19 +7155,19 @@
       "test_refs": [
         {
           "kind": "rust-unit",
-          "path": "src/files/pgp_filter_tests.rs",
+          "path": "src/openpgp/pgp_filter_tests.rs",
           "symbol": "rfc9980_certificates_pass_and_classic_algorithms_are_refused",
           "stage": "existing"
         },
         {
           "kind": "rust-unit",
-          "path": "src/files/pgp_filter_tests.rs",
+          "path": "src/openpgp/pgp_filter_tests.rs",
           "symbol": "rfc9980_messages_pass_and_everything_else_is_refused",
           "stage": "existing"
         },
         {
           "kind": "rust-unit",
-          "path": "src/files/pgp_filter_tests.rs",
+          "path": "src/openpgp/pgp_filter_tests.rs",
           "symbol": "packet_framing_is_strict",
           "stage": "existing"
         },
@@ -7203,19 +7203,19 @@
         },
         {
           "kind": "rust-unit",
-          "path": "src/files/age_io_tests.rs",
+          "path": "src/age/age_io_tests.rs",
           "symbol": "an_exhausted_region_is_reported_as_out_of_memory",
           "stage": "existing"
         },
         {
           "kind": "rust-unit",
-          "path": "src/files/pgp_filter_tests.rs",
+          "path": "src/openpgp/pgp_filter_tests.rs",
           "symbol": "outer_padding_is_refused_and_messages_start_with_a_pkesk",
           "stage": "existing"
         },
         {
           "kind": "rust-unit",
-          "path": "src/files/pgp_io_tests.rs",
+          "path": "src/openpgp/pgp_io_tests.rs",
           "symbol": "the_pre_filtered_handle_is_the_one_decrypted",
           "stage": "existing"
         },
@@ -7239,13 +7239,13 @@
         },
         {
           "kind": "rust-unit",
-          "path": "src/files/pgp_filter_tests.rs",
+          "path": "src/openpgp/pgp_filter_tests.rs",
           "symbol": "recipient_and_packet_limits_are_exact",
           "stage": "existing"
         },
         {
           "kind": "rust-unit",
-          "path": "src/files/pgp_io_tests.rs",
+          "path": "src/openpgp/pgp_io_tests.rs",
           "symbol": "recipient_count_is_bounded_and_sixty_four_recipients_decrypt",
           "stage": "existing"
         },
@@ -7311,25 +7311,25 @@
         },
         {
           "kind": "rust-unit",
-          "path": "src/files/pgp_validity_tests.rs",
+          "path": "src/openpgp/pgp_validity_tests.rs",
           "symbol": "a_key_ends_exactly_at_its_expiry",
           "stage": "existing"
         },
         {
           "kind": "rust-unit",
-          "path": "src/files/pgp_validity_tests.rs",
+          "path": "src/openpgp/pgp_validity_tests.rs",
           "symbol": "clock_skew_is_accepted_only_up_to_the_limit",
           "stage": "existing"
         },
         {
           "kind": "rust-unit",
-          "path": "src/files/pgp_validity_tests.rs",
+          "path": "src/openpgp/pgp_validity_tests.rs",
           "symbol": "a_revocation_counts_from_its_own_time",
           "stage": "existing"
         },
         {
           "kind": "rust-unit",
-          "path": "src/files/pgp_validity_tests.rs",
+          "path": "src/openpgp/pgp_validity_tests.rs",
           "symbol": "the_strictest_revocation_wins_in_any_order",
           "stage": "existing"
         }
