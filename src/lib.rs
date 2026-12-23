@@ -21,6 +21,7 @@ mod fsutil;
 pub mod hardening;
 pub mod io;
 pub mod openpgp;
+mod own_group;
 pub mod security;
 
 pub use error::{Error, Result};

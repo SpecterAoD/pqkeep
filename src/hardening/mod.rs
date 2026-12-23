@@ -65,7 +65,11 @@ mod platform {
 
     pub(super) fn observe() -> HardeningReport {
         HardeningReport {
-            core_dumps_disabled: secretrun::core_limits_disabled().unwrap_or(false),
+            // Not `rustix::process::getrlimit`: it assumes the query cannot fail (seccomp can refuse it).
+            core_dumps_disabled: matches!(
+                nix::sys::resource::getrlimit(nix::sys::resource::Resource::RLIMIT_CORE),
+                Ok((0, 0))
+            ),
             not_dumpable: matches!(dumpable_behavior(), Ok(DumpableBehavior::NotDumpable)),
         }
     }

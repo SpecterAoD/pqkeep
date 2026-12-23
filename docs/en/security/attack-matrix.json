@@ -3430,7 +3430,7 @@
         "src/envelope/io.rs",
         "src/io/output.rs",
         "src/io/output_guard.rs",
-        "crates/secretrun/src/own_group_linux.rs",
+        "src/own_group.rs",
         "src/hardening/sandbox/syscalls.rs",
         "src/fsutil.rs",
         "src/fs_identity.rs",
