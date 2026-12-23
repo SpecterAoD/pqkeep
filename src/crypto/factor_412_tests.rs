@@ -4,7 +4,7 @@
 //! with the same opt-in and is refused without it (Codex finding on PR #458).
 #![allow(clippy::unwrap_used)]
 
-use crate::{Error, crypto::factor::Factor, files};
+use crate::{Error, crypto::factor::Factor};
 use std::os::unix::fs::PermissionsExt;
 
 #[test]
@@ -22,9 +22,9 @@ fn factor_with_open_permissions_is_readable_only_with_explicit_opt_in() {
             field: "factor_permissions"
         })
     );
-    assert!(!files::allow_unprotected_target(true));
+    assert!(!crate::io::allow_unprotected_target(true));
     let consented = Factor::read(&path);
-    assert!(files::allow_unprotected_target(false));
+    assert!(crate::io::allow_unprotected_target(false));
     assert!(
         consented.is_ok(),
         "a consented factor file must stay usable"

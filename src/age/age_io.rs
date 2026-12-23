@@ -8,14 +8,14 @@ use std::path::Path;
 use age::{Decryptor, Encryptor};
 use pqkeep_platform::{secret_heap, secret_stack};
 
-use super::output::TempOutput;
-use super::source_open::{self, Kind};
 use crate::crypto::{KeyAlgorithm, SecretBytes};
 use crate::envelope::UnlockedKey;
 use crate::fsutil::OutputFile;
+use crate::io::output::TempOutput;
+use crate::io::source_open::{self, Kind};
 use crate::{Error, Result};
 
-pub(super) fn regular_file(path: &Path) -> Result<(File, u64)> {
+pub(crate) fn regular_file(path: &Path) -> Result<(File, u64)> {
     let (kind, identity, size) = source_open::observe(path)?;
     if kind != Kind::File {
         return Err(source_open::changed());
@@ -29,9 +29,9 @@ pub(super) fn regular_file(path: &Path) -> Result<(File, u64)> {
 
 /// DE: Ergebnis aus dem gesperrten Bereich, zeigerfrei kodiert: 0 ok, 1 Krypto, ab 2 E/A-Art.
 /// EN: Result leaving the locked scope, pointer-free: 0 ok, 1 crypto, 2+ I/O kind.
-pub(super) type Outcome = u8;
-pub(super) const OK: Outcome = 0;
-pub(super) const CRYPTO: Outcome = 1;
+pub(crate) type Outcome = u8;
+pub(crate) const OK: Outcome = 0;
+pub(crate) const CRYPTO: Outcome = 1;
 const KINDS: [ErrorKind; 10] = [
     ErrorKind::Other,
     // DE: Gesperrter Bereich voll (Anbieter mit `try_reserve`). EN: Locked region full (provider using `try_reserve`).
@@ -46,7 +46,7 @@ const KINDS: [ErrorKind; 10] = [
     ErrorKind::WriteZero,
 ];
 
-pub(super) fn io(error: &std::io::Error) -> Outcome {
+pub(crate) fn io(error: &std::io::Error) -> Outcome {
     let index = KINDS
         .iter()
         .position(|kind| *kind == error.kind())
@@ -54,7 +54,7 @@ pub(super) fn io(error: &std::io::Error) -> Outcome {
     u8::try_from(index).map_or(2, |index| index + 2)
 }
 
-pub(super) fn protected(f: impl FnOnce() -> Outcome, crypto: Error) -> Result<()> {
+pub(crate) fn protected(f: impl FnOnce() -> Outcome, crypto: Error) -> Result<()> {
     let result =
         secret_stack::run(512, || secret_heap::scope(4096, f)).map_err(|_| Error::MemoryLock)?;
     match result {
@@ -64,7 +64,7 @@ pub(super) fn protected(f: impl FnOnce() -> Outcome, crypto: Error) -> Result<()
     }
 }
 
-pub(super) fn outcome(code: Outcome, crypto: Error) -> Result<()> {
+pub(crate) fn outcome(code: Outcome, crypto: Error) -> Result<()> {
     match code {
         OK => Ok(()),
         CRYPTO => Err(crypto),
@@ -72,7 +72,7 @@ pub(super) fn outcome(code: Outcome, crypto: Error) -> Result<()> {
     }
 }
 
-pub(super) fn copy_bounded(mut source: impl Read, mut target: impl Write) -> std::io::Result<()> {
+pub(crate) fn copy_bounded(mut source: impl Read, mut target: impl Write) -> std::io::Result<()> {
     let mut buffer = [0u8; 16384];
     loop {
         let count = source.read(&mut buffer)?;

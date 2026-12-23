@@ -3,8 +3,8 @@
 //! EN: #338 part 2: without `renameat2(RENAME_NOREPLACE)` (e.g. FAT) publishing would only be "check,
 //! then rename" – refused in foreign-writable directories, still possible in own ones.
 #![allow(clippy::unwrap_used)]
-use super::output::TempOutput;
 use crate::fs_test_switches::without_rename_noreplace;
+use crate::io::output::TempOutput;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 

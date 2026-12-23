@@ -183,7 +183,7 @@ pub(super) fn run(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult {
         }
         Some(("import", args)) => {
             let seed =
-                pqkeep::files::age_import_identity(path_of(args, "identity")?).map_err(fail)?;
+                pqkeep::age::age_import_identity(path_of(args, "identity")?).map_err(fail)?;
             let key = super::keys::protect_new(t, lang, args, KeyAlgorithm::AgeHybrid, Some(seed))?;
             print_recipient(lang, key.public_key())?;
             eprintln!(
@@ -209,7 +209,7 @@ pub(super) fn run(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult {
                 .ok_or_else(|| Failure::new(code::USAGE, ""))?
                 .map(String::as_str)
                 .collect();
-            pqkeep::files::age_encrypt_file(
+            pqkeep::age::age_encrypt_file(
                 path_of(args, "source")?,
                 path_of(args, "out")?,
                 &recipients,
@@ -218,7 +218,7 @@ pub(super) fn run(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult {
         }
         Some(("decrypt", args)) => {
             let key = super::unlock::load_key(t, lang, args, path_of(args, "key")?)?;
-            pqkeep::files::age_decrypt_file(path_of(args, "source")?, path_of(args, "out")?, &key)
+            pqkeep::age::age_decrypt_file(path_of(args, "source")?, path_of(args, "out")?, &key)
                 .map_err(fail)
         }
         _ => Err(Failure::new(code::USAGE, "")),

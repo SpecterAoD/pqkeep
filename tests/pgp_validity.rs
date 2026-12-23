@@ -11,7 +11,7 @@ use std::path::PathBuf;
 use pgp::composed::{ArmorOptions, DetachedSignature, SignedPublicKey, SignedSecretKey};
 use pgp::packet::{RevocationCode, SignatureType, SubpacketData};
 use pgp::types::{ExpirationDuration, Password, Timestamp};
-use pqkeep::{Error, files};
+use pqkeep::Error;
 
 mod pgp_fixture;
 use pgp_fixture::{
@@ -50,7 +50,7 @@ fn files_for(public: &SignedPublicKey) -> Files {
 fn encrypt(public: &SignedPublicKey) -> pqkeep::Result<()> {
     let f = files_for(public);
     let out = f.dir.path().join("out.pgp");
-    let result = files::pgp_encrypt_file(&f.dir.path().join("data"), &out, &[&f.cert]);
+    let result = pqkeep::openpgp::pgp_encrypt_file(&f.dir.path().join("data"), &out, &[&f.cert]);
     assert_eq!(out.exists(), result.is_ok());
     result
 }
@@ -81,8 +81,8 @@ fn verify(
     let (data, sig) = (f.dir.path().join("data"), f.dir.path().join("data.asc"));
     fs::write(&sig, armored).unwrap();
     (
-        files::pgp_verify_file(&data, &sig, &f.cert).err(),
-        files::pgp_verify_file_strict(&data, &sig, &f.cert).err(),
+        pqkeep::openpgp::pgp_verify_file(&data, &sig, &f.cert).err(),
+        pqkeep::openpgp::pgp_verify_file_strict(&data, &sig, &f.cert).err(),
     )
 }
 

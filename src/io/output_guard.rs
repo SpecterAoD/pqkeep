@@ -33,7 +33,7 @@ pub(super) fn new_file(temp: &Path, secret: bool) -> Result<OutputFile> {
 }
 
 /// DE: Offenes eigenes Objekt. EN: Open own object.
-pub(super) struct Guard {
+pub(crate) struct Guard {
     pub handle: File,
     pub id: Identity,
     /// DE: Pfad über das Handle (Linux, Ordner). EN: Path via the handle (Linux, directories).
@@ -109,7 +109,7 @@ pub(super) fn publish_child_dir(source: &Path, target: &Path) -> Result<()> {
 /// EN: Linux: is the opened directory empty? Read via the descriptor (`openat(fd, ".")`), not by
 /// name – bound to the opened object even without `/proc` (#338).
 #[cfg(target_os = "linux")]
-pub(super) fn is_empty(handle: &File) -> std::io::Result<bool> {
+pub(crate) fn is_empty(handle: &File) -> std::io::Result<bool> {
     for entry in rustix::fs::Dir::read_from(handle)? {
         let name = entry?.file_name().to_bytes().to_vec();
         if name != b"." && name != b".." {

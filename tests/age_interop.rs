@@ -42,7 +42,7 @@ fn imported(dir: &Path, name: &str) -> (UnlockedKey, String) {
     );
     fs::write(&plain, text).unwrap();
     fs::set_permissions(&plain, fs::Permissions::from_mode(0o600)).unwrap();
-    let seed = pqkeep::files::age_import_identity(&plain).unwrap();
+    let seed = pqkeep::age::age_import_identity(&plain).unwrap();
     let public = age_key::public_from_seed(seed.expose()).unwrap();
     let recipient = age_key::recipient(&public).unwrap();
     assert_eq!(
@@ -81,7 +81,7 @@ fn hybrid_roundtrip_with_key_container_and_rejects_bad_inputs() {
     let refused = dir.path().join("refused");
     let linked = dir.path().join("linked");
     std::os::unix::fs::symlink(&encrypted, &linked).unwrap();
-    assert!(pqkeep::files::age_decrypt_file(&linked, &refused, &key).is_err());
+    assert!(pqkeep::age::age_decrypt_file(&linked, &refused, &key).is_err());
     assert!(!refused.exists());
 }
 
@@ -92,13 +92,13 @@ fn import_refuses_readable_or_invalid_identity_files() {
     let open = dir.path().join("open.txt");
     fs::write(&open, identity.to_string().expose_secret()).unwrap();
     fs::set_permissions(&open, fs::Permissions::from_mode(0o644)).unwrap();
-    assert!(pqkeep::files::age_import_identity(&open).is_err());
+    assert!(pqkeep::age::age_import_identity(&open).is_err());
     let two = dir.path().join("two.txt");
     let text = format!("{0}\n{0}\n", identity.to_string().expose_secret());
     fs::write(&two, text).unwrap();
     fs::set_permissions(&two, fs::Permissions::from_mode(0o600)).unwrap();
     assert_eq!(
-        pqkeep::files::age_import_identity(&two).err(),
+        pqkeep::age::age_import_identity(&two).err(),
         Some(Error::InvalidInput {
             field: "identity_file"
         })
@@ -112,7 +112,7 @@ fn only_age_key_containers_decrypt_age_files() {
     let encrypted = dir.path().join("encrypted");
     let (_, recipient) = imported(dir.path(), "own");
     fs::write(&plain, b"data").unwrap();
-    pqkeep::files::age_encrypt_file(&plain, &encrypted, &[&recipient]).unwrap();
+    pqkeep::age::age_encrypt_file(&plain, &encrypted, &[&recipient]).unwrap();
     let pass = generator::generate(&generator::Options::default()).unwrap();
     let kem = KeyFile::generate(
         &pass,
@@ -125,7 +125,7 @@ fn only_age_key_containers_decrypt_age_files() {
     .unwrap();
     let target = dir.path().join("restored");
     assert_eq!(
-        pqkeep::files::age_decrypt_file(&encrypted, &target, &kem),
+        pqkeep::age::age_decrypt_file(&encrypted, &target, &kem),
         Err(Error::InvalidInput { field: "key" })
     );
     assert!(!target.exists());
@@ -143,24 +143,24 @@ fn roundtrip_case(
     let restored = dir.join(format!("restored-{len}"));
     let failed = dir.join(format!("failed-{len}"));
     fs::write(&plain, vec![0x5a; len]).unwrap();
-    pqkeep::files::age_encrypt_file(&plain, &encrypted, &[recipient]).unwrap();
-    pqkeep::files::age_decrypt_file(&encrypted, &restored, key).unwrap();
+    pqkeep::age::age_encrypt_file(&plain, &encrypted, &[recipient]).unwrap();
+    pqkeep::age::age_decrypt_file(&encrypted, &restored, key).unwrap();
     assert_eq!(fs::read(&restored).unwrap(), fs::read(&plain).unwrap());
-    assert!(pqkeep::files::age_decrypt_file(&encrypted, &restored, key).is_err());
+    assert!(pqkeep::age::age_decrypt_file(&encrypted, &restored, key).is_err());
     // DE/EN: Falscher Schlüssel = Exit 3 (Decrypt), kein E/A-Fehler / wrong key is Decrypt.
     assert_eq!(
-        pqkeep::files::age_decrypt_file(&encrypted, &failed, wrong_key),
+        pqkeep::age::age_decrypt_file(&encrypted, &failed, wrong_key),
         Err(Error::Decrypt)
     );
     assert!(!failed.exists());
-    assert!(pqkeep::files::age_encrypt_file(&plain, &encrypted, &[recipient]).is_err());
+    assert!(pqkeep::age::age_encrypt_file(&plain, &encrypted, &[recipient]).is_err());
     if len > 0 {
         let mut damaged = fs::read(&encrypted).unwrap();
         damaged.pop();
         let damaged_path = dir.join(format!("damaged-{len}"));
         fs::write(&damaged_path, damaged).unwrap();
         assert_eq!(
-            pqkeep::files::age_decrypt_file(&damaged_path, &failed, key),
+            pqkeep::age::age_decrypt_file(&damaged_path, &failed, key),
             Err(Error::Decrypt)
         );
         assert!(!failed.exists());
@@ -172,7 +172,7 @@ fn roundtrip_case(
         let damaged_path = dir.join("tag-damaged");
         fs::write(&damaged_path, damaged).unwrap();
         assert_eq!(
-            pqkeep::files::age_decrypt_file(&damaged_path, &failed, key),
+            pqkeep::age::age_decrypt_file(&damaged_path, &failed, key),
             Err(Error::Decrypt)
         );
         assert!(!failed.exists());
@@ -194,8 +194,8 @@ fn sixty_four_recipients_round_trip_within_the_locked_heap() {
     let encrypted = dir.path().join("encrypted");
     let restored = dir.path().join("restored");
     fs::write(&plain, vec![0x42; 70_000]).unwrap();
-    pqkeep::files::age_encrypt_file(&plain, &encrypted, &recipients).unwrap();
-    pqkeep::files::age_decrypt_file(&encrypted, &restored, &key).unwrap();
+    pqkeep::age::age_encrypt_file(&plain, &encrypted, &recipients).unwrap();
+    pqkeep::age::age_decrypt_file(&encrypted, &restored, &key).unwrap();
     assert_eq!(fs::read(&restored).unwrap(), fs::read(&plain).unwrap());
 }
 
@@ -209,7 +209,7 @@ fn truncated_header_or_nonce_is_a_decryption_failure() {
     let encrypted = dir.path().join("encrypted");
     // DE/EN: Zwei volle Chunks plus Rest / two full chunks plus a tail.
     fs::write(&plain, vec![0x33; 2 * 65_536 + 10]).unwrap();
-    pqkeep::files::age_encrypt_file(&plain, &encrypted, &[&recipient]).unwrap();
+    pqkeep::age::age_encrypt_file(&plain, &encrypted, &[&recipient]).unwrap();
     let data = fs::read(&encrypted).unwrap();
     let mac_line = data.windows(4).position(|w| w == b"\n---").unwrap() + 1;
     let header_end = mac_line + data[mac_line..].iter().position(|b| *b == b'\n').unwrap() + 1;
@@ -227,7 +227,7 @@ fn truncated_header_or_nonce_is_a_decryption_failure() {
         let target = dir.path().join(format!("out-{cut}"));
         fs::write(&truncated, &data[..cut]).unwrap();
         assert_eq!(
-            pqkeep::files::age_decrypt_file(&truncated, &target, &key),
+            pqkeep::age::age_decrypt_file(&truncated, &target, &key),
             Err(Error::Decrypt),
             "cut at {cut}"
         );

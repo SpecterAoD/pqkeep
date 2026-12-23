@@ -42,7 +42,7 @@ fn reject_tampered_tail(root: &Path, encrypted: &Path) {
     let rejected = root.join("rejected");
     fs::write(&tampered, damaged).unwrap();
     assert!(
-        pqkeep::files::pgp_decrypt_file(&tampered, &rejected, &unlocked_key(root), created(root))
+        pqkeep::openpgp::pgp_decrypt_file(&tampered, &rejected, &unlocked_key(root), created(root))
             .is_err()
     );
     assert!(
@@ -60,11 +60,11 @@ fn child(root: &Path) {
     let source = root.join("source");
     let encrypted = root.join("encrypted");
     let restored = root.join("restored");
-    pqkeep::files::pgp_encrypt_file(&source, &encrypted, &[root.join("cert.asc").as_path()])
+    pqkeep::openpgp::pgp_encrypt_file(&source, &encrypted, &[root.join("cert.asc").as_path()])
         .unwrap();
     assert_no_residue("encrypt", &[&needle, &boundary], &mut stack);
     let key = unlocked_key(root);
-    pqkeep::files::pgp_decrypt_file(&encrypted, &restored, &key, created(root)).unwrap();
+    pqkeep::openpgp::pgp_decrypt_file(&encrypted, &restored, &key, created(root)).unwrap();
     drop(key);
     assert_no_residue(
         "decrypt",
@@ -127,12 +127,13 @@ fn write_identity_fixture(root: &Path) {
     fs::write(root.join("pass"), pass.as_ref().expose_str()).unwrap();
     fs::write(root.join("identity-needle-inverted"), &identity_needle).unwrap();
     let key = unlocked_key(root);
-    pqkeep::files::pgp_export(&key, created(root), "pgp residue", &root.join("cert.asc")).unwrap();
+    pqkeep::openpgp::pgp_export(&key, created(root), "pgp residue", &root.join("cert.asc"))
+        .unwrap();
 }
 
 fn created(root: &Path) -> u32 {
     let (key, _) = pqkeep::envelope::load(&root.join("pgp.key.json")).unwrap();
-    pqkeep::files::created_secs(key.created_utc()).unwrap()
+    pqkeep::openpgp::created_secs(key.created_utc()).unwrap()
 }
 
 fn getrandom_seed(seed: &mut [u8]) {

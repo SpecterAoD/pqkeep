@@ -191,7 +191,8 @@ fn run_crash_mode(root: &Path, mode: &str, recipient: &str) {
         super::age_encrypt_file(&root.join("source"), &root.join("encrypted"), &[recipient])
             .unwrap();
     }
-    let test_name = "files::age_io_tests::age_process_exit_before_publish_leaves_no_output_on_tmpfile_filesystem";
+    let test_name =
+        "age::age_io_tests::age_process_exit_before_publish_leaves_no_output_on_tmpfile_filesystem";
     let result = Command::new(std::env::current_exe().unwrap())
         .args(["--exact", test_name])
         .env("PQKEEP_AGE_CRASH_CHILD", root)
@@ -241,10 +242,10 @@ fn age_process_exit_before_publish_leaves_no_output_on_tmpfile_filesystem() {
 fn an_exhausted_region_is_reported_as_out_of_memory() {
     let error = std::io::Error::from(ErrorKind::OutOfMemory);
     let reported =
-        crate::files::age_io::outcome(crate::files::age_io::io(&error), crate::Error::Decrypt);
+        crate::age::age_io::outcome(crate::age::age_io::io(&error), crate::Error::Decrypt);
     assert_eq!(reported, Err(crate::Error::Io(ErrorKind::OutOfMemory)));
     let other = std::io::Error::from(ErrorKind::Other);
     let reported =
-        crate::files::age_io::outcome(crate::files::age_io::io(&other), crate::Error::Decrypt);
+        crate::age::age_io::outcome(crate::age::age_io::io(&other), crate::Error::Decrypt);
     assert_eq!(reported, Err(crate::Error::Io(ErrorKind::Other)), "control");
 }

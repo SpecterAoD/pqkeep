@@ -19,7 +19,6 @@ use super::decrypt_options::{DecryptOptions, decrypt_with_options};
 use super::decrypt_v2::{self, Opened};
 use super::format::{Content, FileHeader, HeaderMode, MAGIC};
 use super::format_v2::{self, HeaderV2};
-use super::output::{self, TempOutput};
 use super::paths;
 use super::signed_io::{self, Body, SignatureCheck, SignedBody};
 use super::{Report, Unlock};
@@ -27,6 +26,7 @@ use crate::crypto::stream::{DecryptReader, read_full};
 use crate::crypto::wrap;
 use crate::crypto::{KeyAlgorithm, SecretBytes};
 use crate::envelope::PublicKeyFile;
+use crate::io::output::{self, TempOutput};
 use crate::{Error, Result};
 
 /// DE: Entschlüsselt `source` nach `target` (Datei bzw. Ordner laut Header).
@@ -83,7 +83,7 @@ pub(super) fn open(
     unlock: &Unlock<'_>,
     signer: Option<&PublicKeyFile>,
 ) -> Result<(ArchiveReader<Source>, Content, Option<SignatureCheck>)> {
-    let mut file = BufReader::new(super::source_open::open_regular(source)?);
+    let mut file = BufReader::new(crate::io::source_open::open_regular(source)?);
     let file_len = file.get_ref().metadata()?.len();
     // DE: Magic und Version vorab lesen und dem passenden Parser wieder voranstellen.
     // EN: Read magic and version up front and put them back in front of the matching parser.

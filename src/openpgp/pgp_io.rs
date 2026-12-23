@@ -14,13 +14,13 @@ use pgp::crypto::aead::{AeadAlgorithm, ChunkSize};
 use pgp::crypto::sym::SymmetricKeyAlgorithm;
 use pgp::types::Password;
 
-use super::age_io::{CRYPTO, OK, Outcome, io, outcome, protected, regular_file};
-use super::output::TempOutput;
 use super::pgp_cert::{encryption_subkey, load_certificate, refused, sign_into};
 use super::pgp_filter;
+use crate::age::age_io::{CRYPTO, OK, Outcome, io, outcome, protected, regular_file};
 use crate::crypto::KeyAlgorithm;
 use crate::envelope::UnlockedKey;
 use crate::fsutil::OutputFile;
+use crate::io::output::TempOutput;
 use crate::{Error, Result};
 
 /// DE/EN: Vorprüfung liest höchstens so viel vom Dateianfang / pre-filter reads at most this prefix.

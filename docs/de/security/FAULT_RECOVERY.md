@@ -94,7 +94,7 @@ widersprechen dem Scope. Keine automatische Recoveryfunktion hinzufügen.
 
 A dokumentiert; B Adapter/Envelope/STREAM; C Faktor/Archive/Decrypt/Cleanup/Windows-Locks;
 D bestätigte Crashes/Neustart/Mehrstufen; E Nachweise/CI/Doku/Rollback. Jeweils erneut freigeben.
-Produktionsdateien nur lib.rs, fsutil.rs, envelope/io.rs, crypto/factor.rs und files/output.rs,
+Produktionsdateien nur lib.rs, fsutil.rs, envelope/io.rs, crypto/factor.rs und io/output.rs,
 encrypt.rs, decrypt.rs für Testbindung/Punkte. B ändert lib.rs/fsutil/envelope sowie mechanische
 output/decrypt-Typbindungen. C ergänzt nur Faktor-/Output-/fsutil-Punkte und Lib-Verdrahtung;
 gemeinsame Ausgabepfade vermeiden weitere encrypt/decrypt-Edits. D ändert nur Lib-Testverdrahtung,

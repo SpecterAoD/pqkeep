@@ -10,8 +10,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use super::paths::{self, MAX_ENTRIES};
-use super::source_open::{Kind, list_dir, observe, observe_entry};
 use crate::fs_identity::Identity;
+use crate::io::source_open::{Kind, list_dir, observe, observe_entry};
 use crate::{Error, Result};
 
 /// DE: Grund für das Überspringen. EN: Reason for skipping.

@@ -14,9 +14,9 @@ use std::path::{Path, PathBuf};
 use super::decrypt::{fill_dir, first_file, open, write_file};
 use super::decrypt_options::DecryptOptions;
 use super::format::Content;
-use super::output::TempOutput;
 use super::{Report, Unlock, paths};
 use crate::envelope::PublicKeyFile;
+use crate::io::output::TempOutput;
 use crate::{Error, Result};
 
 /// DE: Wählt aus dem vorgeschlagenen Ziel das tatsächliche (z. B. freien Namen); `None` = keins.

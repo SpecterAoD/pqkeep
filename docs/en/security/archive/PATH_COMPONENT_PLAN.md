@@ -14,7 +14,7 @@ fully validated borrowed iterators, keeping public caller-owned contracts intact
   Share bounded folded-key/conflict logic for public slices and private iterators.
 - src/files/scan.rs, decrypt.rs and walk.rs: switch all seven internal calls,
   preserving validation order, listing budgets and failures before filesystem use.
-- src/files/output.rs: accept borrowed components directly, with no new joined
+- src/io/output.rs: accept borrowed components directly, with no new joined
   String or component Vec. Existing ordinary output PathBuf lifetime remains OPEN.
 - Separate path-component tests plus existing path/list/archive/recovery/Unicode
   tests; SPEC DE/EN, MEMORY_HARDENING, ROADMAP and CHANGELOG scope updates.

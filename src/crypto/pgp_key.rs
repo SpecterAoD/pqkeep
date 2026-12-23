@@ -116,7 +116,7 @@ pub fn fingerprint(public: &[u8], created: u32) -> Result<String> {
     )
     .map_err(invalid)?;
     let key = packet::PublicKey::from_inner(inner).map_err(invalid)?;
-    Ok(crate::files::hex(
+    Ok(crate::openpgp::hex(
         pgp::types::KeyDetails::fingerprint(&key).as_bytes(),
     ))
 }

@@ -16,12 +16,12 @@ use std::path::Path;
 
 use super::keyfile::{KeyFile, MAX_FILE_BYTES};
 use super::public::PublicKeyFile;
-use crate::files::source_open::open_regular;
 use crate::fs_identity::{Identity, is_own, release_name, rename_handle, replaced, verify};
 use crate::fsutil::{
     OutputFile, handle_of, open_new, open_new_secret, publish_no_overwrite,
     publish_no_overwrite_strict, sync_dir, temp_path,
 };
+use crate::io::source_open::open_regular;
 use crate::security::Lang;
 use crate::{Error, Result};
 
