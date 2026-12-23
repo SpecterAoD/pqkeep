@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Run the experiment: one fresh process per run, variants interleaved. Usage: measure.py <original> <patched> <out> [runs]
+"""Run the experiment: one fresh process per run, variants interleaved. 
+Usage: measure.py <algorithm> <original> <patched> <out> [runs]
 
 Fixed before measuring:
   A passes if every pattern is found on the stack and in the heap in every run (of B, C and D alike).
@@ -17,7 +18,13 @@ import subprocess
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
-CASES = ["success", "wrong-tag"]
+CASES = {
+    "aes-gcm": ["success", "wrong-tag"],
+    "ml-kem-768": ["success", "rejected"],
+    "argon2id-p1": ["success"],
+    "argon2id-p4": ["success"],
+    "argon2id-p4-threads": ["success"],
+}
 
 
 def call(*args):
@@ -27,8 +34,8 @@ def call(*args):
     return [line.split("\t") for line in done.stdout.splitlines()]
 
 
-def one_run(probe, guard, case, needles, sealed):
-    rows = call(probe, "residue", guard, case, needles, sealed)
+def one_run(probe, algorithm, guard, case, needles, external):
+    rows = call(probe, "residue", algorithm, guard, case, needles, external)
     if rows[-1] != ["done", "ok=true"]:
         sys.exit(f"{probe} {guard} {case}: {rows[-1]}")
     found = {r[1] for r in rows if r[0] == "result" and any(int(n) for n in r[2:5])}
@@ -69,12 +76,12 @@ def verdict(result, case, runs):
     return "passed" if rows["B"]["patterns_in_every_run"] else "undecidable"
 
 
-def timing(variants):
+def timing(variants, algorithm, external):
     out = {}
     for name, (probe, guard) in variants.items():
         values = collections.defaultdict(list)
         for _ in range(5):
-            for _, _, size, micros, rss in call(probe, "time", guard):
+            for _, _, size, micros, rss in call(probe, "time", algorithm, guard, external):
                 values[size].append((float(micros), rss))
         out[name] = {
             size: {"median_us": statistics.median(v[0] for v in vs), "peak_rss": vs[-1][1]}
@@ -84,30 +91,36 @@ def timing(variants):
 
 
 def main():
-    original, patched, out = (pathlib.Path(a).resolve() for a in sys.argv[1:4])
-    runs = int(sys.argv[4]) if len(sys.argv) > 4 else 100
+    algorithm = sys.argv[1]
+    original, patched, out = (pathlib.Path(a).resolve() for a in sys.argv[2:5])
+    runs = int(sys.argv[5]) if len(sys.argv) > 5 else 100
+    cases = CASES[algorithm]
     work = out.with_suffix(".work")
-    call(sys.executable, HERE / "needles.py", work)
-    needles, sealed = work / "aes-gcm.needles", work / "aes-gcm.sealed"
+    call(sys.executable, HERE / "needles.py", algorithm.removesuffix("-threads"), work)
+    needles, external = work / "needles", work / "external"
     variants = {"B": (original, "direct"), "C": (original, "run"), "D": (patched, "run")}
     tally = collections.defaultdict(lambda: ([], []))
     for _ in range(runs):
-        for case in CASES:
+        for case in cases:
             for name, (probe, guard) in [*variants.items(), ("null", (original, "direct"))]:
-                found, control = one_run(probe, guard, "null" if name == "null" else case, needles, sealed)
+                found, control = one_run(
+                    probe, algorithm, guard, "null" if name == "null" else case, needles, external
+                )
                 tally[name, case][0].append(found)
                 tally[name, case][1].append(control)
     result = summarise(tally, runs)
     report = {
+        "algorithm": algorithm,
+        "runs": runs,
         "machine": platform.machine(),
         "kernel": platform.release(),
         "cpu_features": cpu_flags(),
         "commit": subprocess.check_output(["git", "-C", HERE, "rev-parse", "HEAD"], text=True).strip(),
         "patterns": len(needles.read_text().splitlines()),
-        "verdict": {case: verdict(result, case, runs) for case in CASES},
+        "verdict": {case: verdict(result, case, runs) for case in cases},
         "residue": result,
-        "demand": {n: call(p, "demand", sealed) for n, p in [("original", original), ("patched", patched)]},
-        "time": timing(variants),
+        "demand": {n: call(p, "demand", algorithm, external) for n, p in [("original", original), ("patched", patched)]},
+        "time": timing(variants, algorithm, external),
     }
     out.write_text(json.dumps(report, indent=1) + "\n")
     print(json.dumps({k: report[k] for k in ("verdict", "time")}, indent=1))

@@ -19,7 +19,7 @@ jobs:
       matrix:
         os: [ubuntu-24.04, ubuntu-24.04-arm]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 90
+    timeout-minutes: 180
     defaults:
       run:
         working-directory: experiments/unpatched-providers
@@ -36,12 +36,19 @@ jobs:
       - name: Build
         run: |
           rustc --version
-          (cd original && cargo build --release --locked && cargo tree --locked -e normal)
-          (cd patched && cargo build --release --locked && cargo tree --locked -e normal)
+          for v in original patched; do
+            (cd $v && cargo tree --locked -e normal)
+            (cd $v && cargo build --release --locked)
+            (cd $v && cargo build --release --locked --features parallel --target-dir target-parallel)
+          done
       - name: Measure
         run: |
           sudo prlimit --pid $$ --memlock=2147483648:2147483648
-          /usr/bin/python3 measure.py original/target/release/probe patched/target/release/probe "$RUNNER_TEMP/aes-gcm-$(uname -m).json" 100
+          for a in ml-kem-768 argon2id-p1 argon2id-p4 argon2id-p4-threads; do
+            t=target; [ $a != argon2id-p4-threads ] || t=target-parallel
+            /usr/bin/python3 measure.py $a original/$t/release/probe patched/$t/release/probe \
+              "$RUNNER_TEMP/$a-$(uname -m).json" 100
+          done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: results-${{ matrix.os }}

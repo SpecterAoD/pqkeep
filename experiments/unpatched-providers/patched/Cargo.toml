@@ -18,12 +18,22 @@ aes-gcm = { version = "=0.11.1", default-features = false, features = ["aes", "a
 aes = { version = "=0.9.2", features = ["zeroize"] }
 ghash = "=0.6.0"
 polyval = "=0.7.3"
+ml-kem = { version = "=0.3.4", default-features = false, features = ["alloc", "zeroize", "protected-workspace"] }
+module-lattice = "=0.2.4"
+sha3 = { version = "=0.12.0", features = ["zeroize", "protected-workspace"] }
+shake = { version = "=0.1.0", features = ["protected-workspace"] }
+keccak = "=0.2.2"
+sponge-cursor = "=0.1.0"
+argon2 = { version = "=0.6.0", default-features = false, features = ["alloc", "zeroize", "protected-workspace"] }
+blake2 = { version = "=0.11.0", default-features = false, features = ["zeroize", "protected-workspace"] }
+rayon = { version = "1", optional = true }
 libc = "=0.2.191"
 zeroize = "1.9.1"
 
 [features]
 default = ["patched"]
 patched = []
+parallel = ["argon2/parallel", "dep:rayon"]
 
 # Same as PQKeep.
 [profile.release]
@@ -38,3 +48,11 @@ aes = { path = "../../../vendor/aes-0.9.2" }
 aes-gcm = { path = "../../../vendor/aes-gcm-0.11.1" }
 ghash = { path = "../../../vendor/ghash-0.6.0" }
 polyval = { path = "../../../vendor/polyval-0.7.3" }
+ml-kem = { path = "../../../vendor/ml-kem-0.3.4" }
+module-lattice = { path = "../../../vendor/module-lattice-0.2.4" }
+sha3 = { path = "../../../vendor/sha3-0.12.0" }
+shake = { path = "../../../vendor/shake-0.1.0" }
+keccak = { path = "../../../vendor/keccak-0.2.2" }
+sponge-cursor = { path = "../../../vendor/sponge-cursor-0.1.0" }
+argon2 = { path = "../../../vendor/argon2-0.6.0" }
+blake2 = { path = "../../../vendor/blake2-0.11.0" }

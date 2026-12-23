@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
-"""Search patterns for AES-256-GCM, computed outside the measured process.
+"""Search patterns, computed outside the measured process.
 
-Writes every form of the (artificial) secret as inverted hex, 8 bytes per pattern, so that half a copy is found too.
-Independent of the measured crates: own AES key schedule and POLYVAL arithmetic, checked against `cryptography` and
-the RFC 8452 vectors. Usage: needles.py <output directory>
+Writes the forms of the (artificial) secrets as inverted hex, usually 8 bytes per pattern, so that parts are found too.
+Independent of the measured crates and checked against published vectors; the probe in turn compares its results with
+the values computed here. Usage: needles.py <algorithm> <output directory>
 """
 
 import pathlib
 import sys
+
+import argon_forms
+import kem_forms
 
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -157,20 +160,44 @@ def forms():
     yield "plain-240", PLAIN[240:256]
 
 
-def main():
+def invert(data):
+    return bytes(b ^ 255 for b in data)
+
+
+def aes_gcm():
     self_check()
-    out = pathlib.Path(sys.argv[1])
+    parts = [(f"{name}/{h}", value[8 * h : 8 * h + 8]) for name, value in forms() for h in (0, 1)]
+    return parts, AESGCM(KEY).encrypt(NONCE, PLAIN, b"aad")
+
+
+def ml_kem():
+    parts, c, shared, rejected = kem_forms.forms(
+        pattern(0x51, 13, 32), pattern(0xA7, 7, 32), pattern(0x39, 23, 32)
+    )
+    return parts, c + invert(shared) + invert(rejected)
+
+
+def argon2id(lanes):
+    parts, tag = argon_forms.forms(pattern(0x6B, 29, 32), pattern(0x10, 3, 16), 3, 1024, lanes)
+    return parts, invert(tag)
+
+
+ALGORITHMS = {
+    "aes-gcm": aes_gcm,
+    "ml-kem-768": ml_kem,
+    "argon2id-p1": lambda: argon2id(1),
+    "argon2id-p4": lambda: argon2id(4),
+}
+
+
+def main():
+    parts, external = ALGORITHMS[sys.argv[1]]()
+    values = [value for _, value in parts]
+    assert len(set(values)) == len(values) and all(len(v) >= 8 for v in values)
+    out = pathlib.Path(sys.argv[2])
     out.mkdir(parents=True, exist_ok=True)
-    lines, seen = [], set()
-    for name, value in forms():
-        assert len(value) == 16, name
-        for half in (0, 1):
-            part = value[8 * half : 8 * half + 8]
-            assert part not in seen, name
-            seen.add(part)
-            lines.append(f"{name}/{half}\t{bytes(b ^ 255 for b in part).hex()}\n")
-    (out / "aes-gcm.needles").write_text("".join(lines))
-    (out / "aes-gcm.sealed").write_bytes(AESGCM(KEY).encrypt(NONCE, PLAIN, b"aad"))
+    (out / "needles").write_text("".join(f"{name}\t{invert(value).hex()}\n" for name, value in parts))
+    (out / "external").write_bytes(external)
 
 
 if __name__ == "__main__":

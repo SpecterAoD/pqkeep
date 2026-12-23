@@ -1,7 +1,7 @@
 //! AES-256-GCM. Key and plaintext are generated inside the call and wiped by us, so whatever is found afterwards was
 //! left by the provider (the `null` variant checks that assumption).
 
-use crate::byte;
+use crate::{byte, fill};
 use aes_gcm::aead::AeadInOut;
 use std::hint::black_box;
 use zeroize::Zeroize;
@@ -27,14 +27,6 @@ fn key() -> [u8; 32] {
     let mut key = [0u8; 32];
     fill(&mut key, KEY);
     key
-}
-
-pub fn fill(out: &mut [u8], (base, step): (u8, u8)) {
-    let (base, step) = black_box((base, step));
-    for (i, b) in out.iter_mut().enumerate() {
-        // Volatile: no vectorised copy of the pattern in between.
-        unsafe { core::ptr::write_volatile(b, byte(base, step, i)) };
-    }
 }
 
 fn is_plain(buf: &[u8]) -> bool {

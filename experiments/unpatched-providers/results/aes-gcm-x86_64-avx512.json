@@ -1,0 +1,267 @@
+{
+ "machine": "x86_64",
+ "kernel": "7.0.0-1018-aws",
+ "cpu_features": [
+  "aes",
+  "pclmulqdq",
+  "avx",
+  "avx2",
+  "avx512f",
+  "vaes",
+  "vpclmulqdq"
+ ],
+ "commit": "d36effdee72b0b8907dfacc62c2b03250c9a129b",
+ "patterns": 90,
+ "verdict": {
+  "success": "passed",
+  "wrong-tag": "passed"
+ },
+ "residue": {
+  "B/success": {
+   "runs": 100,
+   "runs_with_residue": 100,
+   "patterns_in_every_run": [
+    "enc-rk10/0",
+    "enc-rk10/1",
+    "enc-rk11/0",
+    "enc-rk11/1",
+    "enc-rk12/0",
+    "enc-rk12/1",
+    "enc-rk13/0",
+    "enc-rk13/1",
+    "enc-rk14/0",
+    "enc-rk14/1",
+    "enc-rk2/0",
+    "enc-rk2/1",
+    "enc-rk3/0",
+    "enc-rk3/1",
+    "enc-rk4/0",
+    "enc-rk4/1",
+    "enc-rk5/0",
+    "enc-rk5/1",
+    "enc-rk6/0",
+    "enc-rk6/1",
+    "enc-rk7/0",
+    "enc-rk7/1",
+    "enc-rk8/0",
+    "enc-rk8/1",
+    "enc-rk9/0",
+    "enc-rk9/1",
+    "key-0/0",
+    "key-0/1",
+    "key-1/0",
+    "key-1/1",
+    "keystream-last/0",
+    "keystream-last/1",
+    "plain-128/0",
+    "plain-128/1",
+    "plain-240/0",
+    "plain-240/1",
+    "polyval-d1/0",
+    "polyval-d1/1",
+    "polyval-d2/0",
+    "polyval-d2/1",
+    "polyval-d3/0",
+    "polyval-d3/1",
+    "polyval-d4/0",
+    "polyval-d4/1",
+    "polyval-h1/0",
+    "polyval-h1/1",
+    "polyval-h2/0",
+    "polyval-h2/1",
+    "polyval-h3/0",
+    "polyval-h3/1",
+    "polyval-h4/0",
+    "polyval-h4/1"
+   ],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "C/success": {
+   "runs": 100,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "D/success": {
+   "runs": 100,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "null/success": {
+   "runs": 100,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "B/wrong-tag": {
+   "runs": 100,
+   "runs_with_residue": 100,
+   "patterns_in_every_run": [
+    "dec-rk12/0",
+    "dec-rk13/0",
+    "dec-rk13/1",
+    "enc-rk10/0",
+    "enc-rk14/0",
+    "enc-rk2/0",
+    "enc-rk2/1",
+    "enc-rk3/0",
+    "enc-rk4/0",
+    "enc-rk4/1",
+    "enc-rk5/0",
+    "enc-rk5/1",
+    "enc-rk7/0",
+    "enc-rk7/1",
+    "enc-rk8/0",
+    "enc-rk8/1",
+    "enc-rk9/0",
+    "enc-rk9/1",
+    "key-0/0",
+    "key-0/1",
+    "key-1/0",
+    "key-1/1",
+    "polyval-d1/0",
+    "polyval-d1/1",
+    "polyval-d2/0",
+    "polyval-d2/1",
+    "polyval-d3/0",
+    "polyval-d3/1",
+    "polyval-d4/0",
+    "polyval-d4/1",
+    "polyval-h1/0",
+    "polyval-h1/1",
+    "polyval-h2/0",
+    "polyval-h2/1",
+    "polyval-h3/0",
+    "polyval-h3/1",
+    "polyval-h4/0",
+    "polyval-h4/1"
+   ],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "C/wrong-tag": {
+   "runs": 100,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "D/wrong-tag": {
+   "runs": 100,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "null/wrong-tag": {
+   "runs": 100,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  }
+ },
+ "demand": {
+  "original": [
+   [
+    "demand",
+    "null",
+    "ok=true",
+    "stack=584",
+    "stack_clean=true",
+    "heap=4096",
+    "allocations=1",
+    "heap_clean=true"
+   ],
+   [
+    "demand",
+    "success",
+    "ok=true",
+    "stack=3784",
+    "stack_clean=true",
+    "heap=4096",
+    "allocations=1",
+    "heap_clean=true"
+   ],
+   [
+    "demand",
+    "wrong-tag",
+    "ok=true",
+    "stack=3752",
+    "stack_clean=true",
+    "heap=4096",
+    "allocations=1",
+    "heap_clean=true"
+   ]
+  ],
+  "patched": [
+   [
+    "demand",
+    "null",
+    "ok=true",
+    "stack=584",
+    "stack_clean=true",
+    "heap=4096",
+    "allocations=1",
+    "heap_clean=true"
+   ],
+   [
+    "demand",
+    "success",
+    "ok=true",
+    "stack=4144",
+    "stack_clean=true",
+    "heap=4096",
+    "allocations=1",
+    "heap_clean=true"
+   ],
+   [
+    "demand",
+    "wrong-tag",
+    "ok=true",
+    "stack=4080",
+    "stack_clean=true",
+    "heap=4096",
+    "allocations=1",
+    "heap_clean=true"
+   ]
+  ]
+ },
+ "time": {
+  "B": {
+   "4096": {
+    "median_us": 1.3,
+    "peak_rss": "2196 kB"
+   },
+   "1048576": {
+    "median_us": 301.4,
+    "peak_rss": "3228 kB"
+   }
+  },
+  "C": {
+   "4096": {
+    "median_us": 148.1,
+    "peak_rss": "2324 kB"
+   },
+   "1048576": {
+    "median_us": 415.4,
+    "peak_rss": "3352 kB"
+   }
+  },
+  "D": {
+   "4096": {
+    "median_us": 181.1,
+    "peak_rss": "2428 kB"
+   },
+   "1048576": {
+    "median_us": 8984.3,
+    "peak_rss": "3452 kB"
+   }
+  }
+ }
+}

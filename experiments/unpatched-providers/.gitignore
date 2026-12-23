@@ -1,1 +1,4 @@
 target
+target-parallel
+*.work
+__pycache__

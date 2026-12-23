@@ -22,11 +22,26 @@ outside the protected memory? Experiment only, never merged into `main`.
 Needs Linux with `memfd_secret`, Python with `cryptography`, and enough `RLIMIT_MEMLOCK`.
 
 ```sh
-(cd original && cargo build --release --locked)
-(cd patched && cargo build --release --locked)
 sudo prlimit --pid $$ --memlock=2147483648:2147483648
-python3 measure.py original/target/release/probe patched/target/release/probe results/aes-gcm-x86_64.json 100
+for v in original patched; do
+  (cd $v && cargo build --release --locked)
+  (cd $v && cargo build --release --locked --features parallel --target-dir target-parallel)
+done
+for a in aes-gcm ml-kem-768 argon2id-p1 argon2id-p4; do
+  python3 measure.py $a original/target/release/probe patched/target/release/probe results/$a-$(uname -m).json 100
+done
+a=argon2id-p4-threads
+python3 measure.py $a original/target-parallel/release/probe patched/target-parallel/release/probe results/$a-$(uname -m).json 100
 ```
+
+| Algorithm | Notes |
+|---|---|
+| `aes-gcm` | AES-256-GCM, 4 KiB; failure case: one flipped tag bit |
+| `ml-kem-768` | key from seed, encapsulation, decapsulation through the general API; failure case: implicit rejection |
+| `argon2id-p1`, `argon2id-p4` | 1 MiB, t=3, crate built without `parallel`: all lanes run one after the other in the calling thread |
+| `argon2id-p4-threads` | same parameters, crate built with `parallel`: lanes run on `rayon` threads |
+
+Argon2 has no failure case with a secret in flight: parameter errors are refused before the password is touched.
 
 ## What "not found" does not cover
 

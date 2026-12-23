@@ -6,7 +6,11 @@
 mod residue;
 
 mod aes_gcm;
+mod algorithms;
+mod argon;
+mod ml_kem;
 
+use algorithms::Algorithm;
 use pqkeep_platform::hardened::{self, Kind};
 use pqkeep_platform::{secret_heap, secret_stack};
 use residue::{StackProbe, scan};
@@ -18,6 +22,19 @@ static ALLOC: secret_heap::SecretAlloc = secret_heap::SecretAlloc;
 
 pub fn byte(base: u8, step: u8, i: usize) -> u8 {
     base ^ (i as u8).wrapping_mul(step)
+}
+
+pub fn fill(out: &mut [u8], (base, step): (u8, u8)) {
+    let (base, step) = black_box((base, step));
+    for (i, b) in out.iter_mut().enumerate() {
+        // Volatile: no vectorised copy of the pattern in between.
+        unsafe { core::ptr::write_volatile(b, byte(base, step, i)) };
+    }
+}
+
+/// Expected values are passed in inverted, so that the measured process holds no extra copy.
+pub fn inverted_eq(value: &[u8], inverted: &[u8]) -> bool {
+    value.len() == inverted.len() && value.iter().zip(inverted).all(|(a, b)| *a == !*b)
 }
 
 /// Run `f` some frames deeper so that the scanner does not overwrite its dead frames.
@@ -109,22 +126,20 @@ fn status(field: &str) -> String {
         .unwrap()
 }
 
-fn residue(args: &[String]) {
-    let [guard, case, needle_file, sealed_file] = args else {
-        panic!("residue <direct|run> <null|success|wrong-tag> <needles> <sealed>")
+fn residue(alg: &Algorithm, args: &[String]) {
+    let [guard, case, needle_file, external] = args else {
+        panic!("residue <algorithm> <direct|run> <null|case> <needles> <external>")
     };
     let needles = needles(needle_file);
-    let sealed = std::fs::read(sealed_file).unwrap();
+    let external = std::fs::read(external).unwrap();
     let mut probe = StackProbe::new();
-    let call = || match case.as_str() {
-        "null" => aes_gcm::null(4096),
-        "success" => aes_gcm::success(4096),
-        "wrong-tag" => aes_gcm::wrong_tag(&sealed),
-        _ => panic!("case"),
+    let call = match case.as_str() {
+        "null" => alg.null,
+        name => alg.cases.iter().find(|c| c.0 == name).expect("case").1,
     };
     let ok = match guard.as_str() {
-        "direct" => deep(6, call),
-        "run" => deep(6, || hardened::run(Kind::Aead, call).unwrap()),
+        "direct" => deep(6, || call(&external)),
+        "run" => deep(6, || hardened::run(alg.kind, || call(&external)).unwrap()),
         _ => panic!("guard"),
     };
     measure("result", &needles, &mut probe);
@@ -135,11 +150,11 @@ fn residue(args: &[String]) {
 }
 
 /// Stack and heap demand of one call.
-fn demand(sealed_file: &str) {
-    let sealed = std::fs::read(sealed_file).unwrap();
-    let report = |name: &str, call: &dyn Fn() -> bool| {
-        let (heap, stack) = secret_stack::run_probed(512, || {
-            secret_heap::scope_probed(1024, call).map_err(|e| e.to_string())
+fn demand(alg: &Algorithm, external: &str) {
+    let external = std::fs::read(external).unwrap();
+    for (name, call) in [("null", alg.null)].iter().chain(&alg.cases) {
+        let (heap, stack) = secret_stack::run_probed(2048, || {
+            secret_heap::scope_probed(4096, || call(&external)).map_err(|e| e.to_string())
         })
         .unwrap();
         let (ok, heap) = heap.unwrap();
@@ -147,34 +162,42 @@ fn demand(sealed_file: &str) {
             "demand\t{name}\tok={ok}\tstack={}\tstack_clean={}\theap={}\tallocations={}\theap_clean={}",
             stack.high_water, stack.clean, heap.high_water, heap.allocations, heap.clean
         );
-    };
-    report("null", &|| aes_gcm::null(4096));
-    report("success", &|| aes_gcm::success(4096));
-    report("wrong-tag", &|| aes_gcm::wrong_tag(&sealed));
+    }
 }
 
-fn time(guard: &str) {
-    for (len, rounds) in [(4096usize, 2000u32), (1 << 20, 100)] {
-        let mut buf = vec![0u8; len];
+fn time(name: &str, guard: &str, external: &str) {
+    let external = std::fs::read(external).unwrap();
+    for mut bench in algorithms::benches(name) {
         let start = Instant::now();
-        for _ in 0..rounds {
+        for _ in 0..bench.rounds {
             let ok = match guard {
-                "direct" => aes_gcm::seal_in(&mut buf),
-                _ => hardened::run(Kind::Aead, || aes_gcm::seal_in(&mut buf)).unwrap(),
+                "direct" => (bench.call)(&external),
+                _ => hardened::run(bench.kind, || (bench.call)(&external)).unwrap(),
             };
             assert!(ok);
         }
-        let us = start.elapsed().as_secs_f64() * 1e6 / f64::from(rounds);
-        println!("time\t{guard}\t{len}\t{us:.1}\t{}", status("VmHWM:"));
+        let us = start.elapsed().as_secs_f64() * 1e6 / f64::from(bench.rounds);
+        println!(
+            "time\t{guard}\t{}\t{us:.1}\t{}",
+            bench.label,
+            status("VmHWM:")
+        );
     }
 }
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    match args.first().map(String::as_str) {
-        Some("residue") => residue(&args[1..]),
-        Some("demand") => demand(&args[1]),
-        Some("time") => time(&args[1]),
+    let alg = algorithms::find(&args[1]);
+    // The pool must exist before the first hardened call.
+    #[cfg(feature = "parallel")]
+    rayon::ThreadPoolBuilder::new()
+        .num_threads(4)
+        .build_global()
+        .unwrap();
+    match args[0].as_str() {
+        "residue" => residue(&alg, &args[2..]),
+        "demand" => demand(&alg, &args[2]),
+        "time" => time(&args[1], &args[2], &args[3]),
         _ => panic!("residue|demand|time"),
     }
 }
