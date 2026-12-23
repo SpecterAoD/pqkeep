@@ -12,7 +12,7 @@ use std::sync::mpsc;
 use std::time::Duration;
 
 use pqkeep::files::{self, Protection, Unlock};
-use pqkeep::{Error, Result};
+use pqkeep::{Error, Result, envelope};
 
 /// DE: Ergebnis innerhalb von 10 s, sonst blockiert der Aufruf. EN: Result within 10 s, else it blocks.
 fn soon<T: Send + 'static>(f: impl FnOnce() -> Result<T> + Send + 'static) -> Option<Error> {
@@ -36,6 +36,27 @@ fn inspect_refuses_a_fifo() {
     let (a, b) = (fifo(dir.path()), dir.path().join("pipe"));
     assert_eq!(soon(move || files::inspect(&a)), REFUSED);
     assert_eq!(soon(move || files::inspect_v2(&b)), REFUSED);
+}
+
+/// Key files, public key files and signature files (all read through `load` or `read_limited`).
+#[test]
+fn key_file_loaders_refuse_a_fifo() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = fifo(dir.path());
+    let (a, b, c) = (path.clone(), path.clone(), path);
+    assert_eq!(soon(move || envelope::load(&a)), REFUSED);
+    assert_eq!(soon(move || envelope::load_public(&b)), REFUSED);
+    assert_eq!(soon(move || envelope::read_limited(&c)), REFUSED);
+}
+
+/// Positive control: a key file behind a link stays readable.
+#[test]
+fn a_link_to_a_key_file_still_works() {
+    let dir = tempfile::tempdir().unwrap();
+    let (key, link) = (dir.path().join("key"), dir.path().join("link"));
+    std::fs::write(&key, b"text").unwrap();
+    std::os::unix::fs::symlink(&key, &link).unwrap();
+    assert_eq!(envelope::read_limited(&link).unwrap(), "text");
 }
 
 #[test]
@@ -85,6 +106,7 @@ fn cli_inspect_refuses_a_fifo_with_a_clear_message() {
     for args in [
         vec!["inspect", "pipe", "--lang", "en"],
         vec!["inspect", "pipe", "--json", "--lang", "en"],
+        vec!["export", "pipe", "--out", "public", "--lang", "en"],
     ] {
         let cwd = dir.path().to_path_buf();
         let (tx, rx) = mpsc::channel();
