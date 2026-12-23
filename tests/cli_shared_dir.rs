@@ -55,7 +55,7 @@ fn generate_in_sticky_directory_works() {
 fn generate_in_own_group_writable_directory_follows_the_private_group() {
     let dir = dir_with(0o775);
     let (code, err) = generate(dir.path());
-    if pqkeep_platform::own_group_is_private().unwrap() {
+    if secretrun::own_group_is_private().unwrap() {
         assert_eq!(code, 0, "{err}");
     } else {
         assert!(err.contains("writable by other accounts"), "{err}");

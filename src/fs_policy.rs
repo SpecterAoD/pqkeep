@@ -52,7 +52,7 @@ fn me() -> Me {
         uid: rustix::process::geteuid().as_raw(),
         gid: rustix::process::getegid().as_raw(),
         // DE: Nicht ermittelbar → nicht privat (lehnt eher ab). EN: Unknown → not private (fail closed).
-        group_private: pqkeep_platform::own_group_is_private().unwrap_or(false),
+        group_private: secretrun::own_group_is_private().unwrap_or(false),
     })
 }
 

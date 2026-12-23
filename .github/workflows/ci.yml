@@ -57,9 +57,9 @@ jobs:
       - run: cargo fmt --check
       # DE/EN: Isolierte Plattform-FFI nativ mit denselben strengen Regeln prüfen.
       # EN: Check isolated platform FFI natively under the same strict rules.
-      - run: cargo fmt --check -p pqkeep-platform
-      - run: cargo clippy --all-targets --all-features --locked -p pqkeep-platform -- -D warnings
-      - run: cargo test --all-features --locked -p pqkeep-platform
+      - run: cargo fmt --check -p secretrun
+      - run: cargo clippy --all-targets --all-features --locked -p secretrun -- -D warnings
+      - run: cargo test --all-features --locked -p secretrun
       - run: cargo clippy --all-targets --locked -- -D warnings
       # DE/EN: Stackregression früh und ohne konkurrierende Mess-Threads prüfen.
       - name: Geheimstack-Regression / secret stack regression
@@ -92,7 +92,7 @@ jobs:
         shell: bash
         run: |
           cargo +stable test --locked --test compile_fail_tests -- --ignored
-          cargo +stable test --locked -p pqkeep-platform --all-features --test compile_fail_tests -- --ignored
+          cargo +stable test --locked -p secretrun --all-features --test compile_fail_tests -- --ignored
       # DE/EN: Ohne SecretAlloc verweigert AEAD die Arbeit (#386) / without SecretAlloc AEAD refuses to run (#386).
       - name: AEAD ohne Allokator / AEAD without allocator
         if: matrix.os == 'ubuntu-latest'
@@ -165,7 +165,7 @@ jobs:
           persist-credentials: false
       - run: rustup toolchain install "$MSRV" --profile minimal
       - run: cargo "+$MSRV" check --all-targets --locked
-      - run: cargo "+$MSRV" check --locked -p pqkeep-platform --all-targets --all-features
+      - run: cargo "+$MSRV" check --locked -p secretrun --all-targets --all-features
 
   limits:
     name: Zeilenlimits / line limits

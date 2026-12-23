@@ -93,7 +93,7 @@ pub fn clear_vector_registers() -> bool {
 //     build instead of running without register clearing.
 #[cfg(not(any(target_arch = "x86_64", target_arch = "aarch64")))]
 compile_error!(
-    "pqkeep-platform: unsupported target architecture (supported: x86_64, aarch64; SPEC section 8a rule 1, #404)"
+    "secretrun: unsupported target architecture (supported: x86_64, aarch64; SPEC section 8a rule 1, #404)"
 );
 
 #[cfg(all(test, any(target_arch = "x86_64", target_arch = "aarch64")))]

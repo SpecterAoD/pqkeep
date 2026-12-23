@@ -14,7 +14,7 @@
 mod common;
 
 use common::residue::{StackProbe, inverted};
-use pqkeep_platform::secret_stack::{self, sizes};
+use secretrun::secret_stack::{self, sizes};
 use std::hint::black_box;
 use std::os::unix::process::ExitStatusExt;
 

@@ -65,7 +65,7 @@ mod platform {
 
     pub(super) fn observe() -> HardeningReport {
         HardeningReport {
-            core_dumps_disabled: pqkeep_platform::core_limits_disabled().unwrap_or(false),
+            core_dumps_disabled: secretrun::core_limits_disabled().unwrap_or(false),
             not_dumpable: matches!(dumpable_behavior(), Ok(DumpableBehavior::NotDumpable)),
         }
     }

@@ -37,7 +37,7 @@ check_file() { # file, max
 
 # DE/EN: Eigene Plattformcrate denselben Regeln unterwerfen / apply identical rules.
 source_roots=(src)
-if [[ -d platform ]]; then source_roots+=(platform); fi
+if [[ -d crates ]]; then source_roots+=(crates); fi
 while IFS= read -r -d '' f; do
   case "$f" in
     *_tests.rs)

@@ -7,7 +7,7 @@ in the [specification](docs/en/reference/SPEC.md).
 ### Big picture
 
 PQKeep is **one Rust crate** with a library (`src/lib.rs`) and a command line program (`src/main.rs`), plus the
-small platform crate `platform/pqkeep-platform` and patched copies of dependencies in `vendor/`. The split into
+hardening crate `crates/secretrun` and patched copies of dependencies in `vendor/`. The split into
 five crates is planned ([ADR: Focused core](docs/en/development/ADR_FOCUSED_CORE.md)).
 
 ```mermaid
@@ -19,7 +19,7 @@ flowchart TD
     age --> envelope
     pgp --> envelope
     envelope --> crypto["crypto/ – key derivation, AEAD, secret types"]
-    crypto --> hardening["hardening/ and platform/ – locked memory, sandbox"]
+    crypto --> hardening["hardening/ and crates/secretrun – locked memory, sandbox"]
 ```
 
 ### Where is what
@@ -35,7 +35,7 @@ flowchart TD
 | `src/security/` | Passphrase strength (NFKC, patterns, word lists, entropy), generator | `mod.rs`, `policy.rs` |
 | `src/hardening/` | Memory locking, process hardening, sandbox profiles (Landlock, seccomp) | `mod.rs`, `sandbox/mod.rs` |
 | `src/cli/` | Commands, prompts, help texts, `--json` | `mod.rs`, `args.rs` |
-| `platform/pqkeep-platform/` | The only place with `unsafe` of our own: secret stack and heap, register clearing. Every block has a `SAFETY` comment | `src/lib.rs` |
+| `crates/secretrun/` | The only place with `unsafe` of our own: secret stack and heap, register clearing. Every block has a `SAFETY` comment | `src/lib.rs` |
 | `vendor/` | 20 narrowly patched copies of upstream crates; algorithms unchanged | `vendor/README.md` |
 | `tests/` | Integration tests, grouped by prefix; known-answer vectors in `tests/kat/` | `tests/common/mod.rs` |
 | `fuzz/` | `cargo-fuzz` targets: key files, passphrases, OpenPGP filter | |
@@ -92,7 +92,7 @@ Full threat model: [`docs/en/reference/THREAT_MODEL.md`](docs/en/reference/THREA
 
 ### Rules that must hold when you change code
 
-- **No `unsafe`** outside the platform crate, no `unwrap`/`expect` in production code.
+- **No `unsafe`** outside `secretrun`, no `unwrap`/`expect` in production code.
 - **Secrets** only in the secret types (`crypto/secret.rs`); never in `Debug`, errors, logs,
   arguments or environment variables.
 - **New file access or system call?** Update `cli/access.rs` or the lists in

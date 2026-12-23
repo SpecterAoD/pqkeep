@@ -5,7 +5,7 @@
 //!     X-Wing seed is stored (encrypted like every key); derivations run on a locked stack and
 //!     heap. There are no plaintext identity files.
 
-use pqkeep_platform::{secret_heap, secret_stack};
+use secretrun::{secret_heap, secret_stack};
 
 use super::{SecretBytes, rng};
 use crate::{Error, Result};

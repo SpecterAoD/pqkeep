@@ -1604,12 +1604,12 @@ dependencies = [
  "ml-kem",
  "module-lattice",
  "pgp",
- "pqkeep-platform",
  "proptest",
  "rand",
  "region",
  "rustix",
  "seccompiler",
+ "secretrun",
  "serde",
  "serde_json 1.0.157",
  "sha3",
@@ -1621,15 +1621,6 @@ dependencies = [
  "trybuild",
  "unicode-normalization",
  "zeroize",
-]
-
-[[package]]
-name = "pqkeep-platform"
-version = "0.1.0"
-dependencies = [
- "libc",
- "psm",
- "trybuild",
 ]
 
 [[package]]
@@ -1907,6 +1898,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e891af845473308773346dc847b2c23ee78fe442e0472ac50e22a18a93d3ae5a"
 dependencies = [
  "zeroize",
+]
+
+[[package]]
+name = "secretrun"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "psm",
+ "trybuild",
 ]
 
 [[package]]

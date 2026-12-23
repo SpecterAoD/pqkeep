@@ -6,7 +6,7 @@ use std::io::{ErrorKind, Read, Write};
 use std::path::Path;
 
 use age::{Decryptor, Encryptor};
-use pqkeep_platform::{secret_heap, secret_stack};
+use secretrun::{secret_heap, secret_stack};
 
 use crate::crypto::{KeyAlgorithm, SecretBytes};
 use crate::envelope::UnlockedKey;

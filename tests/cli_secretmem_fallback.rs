@@ -48,9 +48,9 @@ fn the_fallback_is_refused_by_default_and_warns_when_allowed() {
     let (ready, wait_ready) = mpsc::sync_channel::<()>(1);
     let (done, wait_done) = mpsc::sync_channel::<()>(1);
     let holder = std::thread::spawn(move || {
-        pqkeep_platform::secret_heap::scope(HELD_KIB, move || {
+        secretrun::secret_heap::scope(HELD_KIB, move || {
             // DE/EN: Kanalspeicher darf nicht im Bereich liegen / channel memory must not live in the region.
-            pqkeep_platform::secret_heap::outside(move || {
+            secretrun::secret_heap::outside(move || {
                 ready.send(()).unwrap();
                 let _ = wait_done.recv();
             });

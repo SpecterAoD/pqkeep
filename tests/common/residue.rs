@@ -284,8 +284,8 @@ impl StackProbe {
     }
 
     pub fn new() -> Self {
-        let (start, bytes) = pqkeep_platform::stack_fixture::current_stack_range()
-            .expect("query own thread stack bounds");
+        let (start, bytes) =
+            secretrun::stack_fixture::current_stack_range().expect("query own thread stack bounds");
         Self {
             start: start as u64,
             end: (start + bytes) as u64,

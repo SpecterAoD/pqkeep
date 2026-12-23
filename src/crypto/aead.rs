@@ -6,14 +6,14 @@
 //! Nonce: 96 bits, freshly drawn from the OS CSPRNG for every encryption.
 //! The tag comparison is constant-time inside the crate.
 //!
-//! DE: Schlüsselaufbau, Ver- und Entschlüsseln laufen in `pqkeep_platform::hardened::run` (Geheimstack, gesperrter
+//! DE: Schlüsselaufbau, Ver- und Entschlüsseln laufen in `secretrun::hardened::run` (Geheimstack, gesperrter
 //! Heap-Bereich, Registerlöschung; #386). Puffer und Zustand sind vorher gesperrt angelegt, innen läuft nur die Rechnung.
-//! EN: Key schedule, encryption and decryption run in `pqkeep_platform::hardened::run` (secret stack, locked heap
+//! EN: Key schedule, encryption and decryption run in `secretrun::hardened::run` (secret stack, locked heap
 //! region, register clearing; #386). Buffers and state are locked beforehand, only the computation runs inside.
 
 use aes_gcm::aead::{AeadInOut, Nonce, consts};
-use pqkeep_platform::hardened::{self, HardenedError, Kind};
-use pqkeep_platform::secret_heap::{Plain, SecretHeapError};
+use secretrun::hardened::{self, HardenedError, Kind};
+use secretrun::secret_heap::{Plain, SecretHeapError};
 
 use super::secret_state::SecretState;
 use aes_gcm::ProtectedAes256Gcm as Aes256Gcm;

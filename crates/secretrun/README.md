@@ -1,4 +1,4 @@
-# pqkeep-platform
+# secretrun
 
 Narrow synchronous Linux adapters for [PQKeep](https://github.com/SpecterAoD/pqkeep): locked secret
 memory, secret stack and heap region. This is the only place with `unsafe`; every `unsafe` block is

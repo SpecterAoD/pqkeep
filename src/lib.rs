@@ -31,8 +31,7 @@ pub use error::{Error, Result};
 //     Whoever disables the feature must install `SecretAlloc` themselves, otherwise `Error::AllocatorMissing`.
 #[cfg(feature = "secret-alloc")]
 #[global_allocator]
-static ALLOCATOR: pqkeep_platform::secret_heap::SecretAlloc =
-    pqkeep_platform::secret_heap::SecretAlloc;
+static ALLOCATOR: secretrun::secret_heap::SecretAlloc = secretrun::secret_heap::SecretAlloc;
 
 /// DE: Version der Bibliothek (aus `Cargo.toml`).
 /// EN: Library version (from `Cargo.toml`).

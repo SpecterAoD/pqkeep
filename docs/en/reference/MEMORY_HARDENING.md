@@ -3,7 +3,7 @@
 Locking secret memory is **mandatory**; there is no unlocked fallback. The managed secret types enforce
 it. That is not proof that every copy made by a library or the compiler is covered; the limits are named
 below. Rules and data flow: [LOCKED_SECRETS.md](../security/LOCKED_SECRETS.md). Application code keeps
-`forbid(unsafe_code)`; all `unsafe` of our own is in `platform/pqkeep-platform`.
+`forbid(unsafe_code)`; all `unsafe` of our own is in `crates/secretrun`.
 
 ## Locked buffers
 
@@ -84,7 +84,7 @@ region. The region is created per call and overwritten completely afterwards. Fr
 wiped at once and reused by size class, so streaming readers stay bounded (#479).
 
 - The return value must be free of pointers (`Plain`); `Vec`, `Box`, references and raw pointers are rejected
-  at compile time ([test](../../../platform/pqkeep-platform/tests/compile_fail_tests.rs)).
+  at compile time ([test](../../../crates/secretrun/tests/compile_fail_tests.rs)).
 - A full region returns null: infallible allocations abort the process, `try_reserve` reports the error.
 - An allocation still alive after the call aborts the process before the region is touched.
 - Scopes cannot be nested; an inner one is refused.

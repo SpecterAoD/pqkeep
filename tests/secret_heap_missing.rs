@@ -4,7 +4,7 @@
 // DE: Tests dürfen unwrap/expect nutzen. EN: Tests may use unwrap/expect.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
-use pqkeep_platform::secret_heap::{self, SecretHeapError};
+use secretrun::secret_heap::{self, SecretHeapError};
 
 #[test]
 fn a_missing_global_allocator_is_reported_and_nothing_runs() {
