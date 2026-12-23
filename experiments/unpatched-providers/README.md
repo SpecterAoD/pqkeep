@@ -43,6 +43,15 @@ python3 measure.py $a original/target-parallel/release/probe patched/target-para
 
 Argon2 has no failure case with a secret in flight: parameter errors are refused before the password is touched.
 
+## Result
+
+Tables: [`results/RESULTS.md`](results/RESULTS.md). AES-256-GCM, ML-KEM-768 and Argon2id without `parallel` passed on
+x86_64 and aarch64. Argon2id with `parallel` failed in every run: `rayon` threads are not covered by `hardened::run`,
+and each lane's last working block stays on their stacks. Building the crate without `parallel` avoids this.
+
+D uses PQKeep's current path for AES-GCM and Argon2 (caller-owned workspaces); for ML-KEM the general API of the
+patched crate, because age and OpenPGP use that one.
+
 ## What "not found" does not cover
 
 Only this test found nothing. The scanner reads writable memory of its own process after the call. It does not see

@@ -1,0 +1,150 @@
+{
+ "algorithm": "argon2id-p4-threads",
+ "runs": 100,
+ "machine": "aarch64",
+ "kernel": "7.0.0-1020-azure",
+ "cpu_features": [
+  "aes",
+  "pmull",
+  "sve"
+ ],
+ "commit": "d48b9e7202b0dd2c2800d8549e942d7f35df34f8",
+ "patterns": 79,
+ "verdict": {
+  "success": "failed"
+ },
+ "residue": {
+  "B/success": {
+   "runs": 100,
+   "runs_with_residue": 100,
+   "patterns_in_every_run": [
+    "final@0",
+    "final@512",
+    "h0@0",
+    "h0@16",
+    "h0@24",
+    "h0@32",
+    "h0@40",
+    "h0@48",
+    "h0@56",
+    "h0@8",
+    "last-r1@0",
+    "last-r1@512",
+    "last-r2@0",
+    "last-r2@512",
+    "last-r3@0",
+    "last-r3@512",
+    "password@0",
+    "password@16",
+    "password@24",
+    "password@8",
+    "tag@0",
+    "tag@16",
+    "tag@24",
+    "tag@8"
+   ],
+   "patterns_in_some_runs": {
+    "last-r0@0": 99,
+    "last-r0@512": 99
+   },
+   "control_a_complete": 100
+  },
+  "C/success": {
+   "runs": 100,
+   "runs_with_residue": 100,
+   "patterns_in_every_run": [
+    "last-r1@0",
+    "last-r1@512",
+    "last-r2@0",
+    "last-r2@512",
+    "last-r3@0",
+    "last-r3@512"
+   ],
+   "patterns_in_some_runs": {
+    "last-r0@0": 99,
+    "last-r0@512": 99
+   },
+   "control_a_complete": 100
+  },
+  "D/success": {
+   "runs": 100,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "null/success": {
+   "runs": 100,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  }
+ },
+ "demand": {
+  "original": [
+   [
+    "demand",
+    "null",
+    "ok=true",
+    "stack=600",
+    "stack_clean=true",
+    "heap=0",
+    "allocations=0",
+    "heap_clean=true"
+   ],
+   [
+    "demand",
+    "success",
+    "ok=true",
+    "stack=9024",
+    "stack_clean=true",
+    "heap=1048576",
+    "allocations=1",
+    "heap_clean=true"
+   ]
+  ],
+  "patched": [
+   [
+    "demand",
+    "null",
+    "ok=true",
+    "stack=600",
+    "stack_clean=true",
+    "heap=0",
+    "allocations=0",
+    "heap_clean=true"
+   ],
+   [
+    "demand",
+    "success",
+    "ok=true",
+    "stack=2456",
+    "stack_clean=true",
+    "heap=1072320",
+    "allocations=3",
+    "heap_clean=true"
+   ]
+  ]
+ },
+ "time": {
+  "B": {
+   "64 MiB, t=3": {
+    "median_us": 32846.7,
+    "peak_rss": "67464 kB"
+   }
+  },
+  "C": {
+   "64 MiB, t=3": {
+    "median_us": 109206.3,
+    "peak_rss": "67684 kB"
+   }
+  },
+  "D": {
+   "64 MiB, t=3": {
+    "median_us": 110516.9,
+    "peak_rss": "67676 kB"
+   }
+  }
+ }
+}

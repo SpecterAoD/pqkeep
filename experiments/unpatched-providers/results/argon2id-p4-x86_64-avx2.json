@@ -1,0 +1,132 @@
+{
+ "algorithm": "argon2id-p4",
+ "runs": 100,
+ "machine": "x86_64",
+ "kernel": "7.0.0-1020-azure",
+ "cpu_features": [
+  "aes",
+  "pclmulqdq",
+  "avx",
+  "avx2",
+  "vaes",
+  "vpclmulqdq"
+ ],
+ "commit": "d48b9e7202b0dd2c2800d8549e942d7f35df34f8",
+ "patterns": 79,
+ "verdict": {
+  "success": "passed"
+ },
+ "residue": {
+  "B/success": {
+   "runs": 100,
+   "runs_with_residue": 100,
+   "patterns_in_every_run": [
+    "final@0",
+    "h0@0",
+    "h0@16",
+    "h0@24",
+    "h0@32",
+    "h0@40",
+    "h0@48",
+    "h0@56",
+    "h0@8",
+    "last-r3@0",
+    "last-r3@1016",
+    "last-r3@512",
+    "tag@0",
+    "tag@16",
+    "tag@24",
+    "tag@8"
+   ],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "C/success": {
+   "runs": 100,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "D/success": {
+   "runs": 100,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "null/success": {
+   "runs": 100,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  }
+ },
+ "demand": {
+  "original": [
+   [
+    "demand",
+    "null",
+    "ok=true",
+    "stack=584",
+    "stack_clean=true",
+    "heap=0",
+    "allocations=0",
+    "heap_clean=true"
+   ],
+   [
+    "demand",
+    "success",
+    "ok=true",
+    "stack=9736",
+    "stack_clean=true",
+    "heap=1048576",
+    "allocations=1",
+    "heap_clean=true"
+   ]
+  ],
+  "patched": [
+   [
+    "demand",
+    "null",
+    "ok=true",
+    "stack=584",
+    "stack_clean=true",
+    "heap=0",
+    "allocations=0",
+    "heap_clean=true"
+   ],
+   [
+    "demand",
+    "success",
+    "ok=true",
+    "stack=1360",
+    "stack_clean=true",
+    "heap=1072320",
+    "allocations=3",
+    "heap_clean=true"
+   ]
+  ]
+ },
+ "time": {
+  "B": {
+   "64 MiB, t=3": {
+    "median_us": 134806.3,
+    "peak_rss": "67720 kB"
+   }
+  },
+  "C": {
+   "64 MiB, t=3": {
+    "median_us": 360482.6,
+    "peak_rss": "67812 kB"
+   }
+  },
+  "D": {
+   "64 MiB, t=3": {
+    "median_us": 360582.1,
+    "peak_rss": "67820 kB"
+   }
+  }
+ }
+}
