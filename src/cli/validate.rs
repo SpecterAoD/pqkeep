@@ -1,6 +1,8 @@
 //! DE: Befehle zu Passphrasen: validate (prüfen) und passphrase (erzeugen).
 //! EN: Passphrase commands: validate (check) and passphrase (generate).
 
+use std::io::Write;
+
 use clap::ArgMatches;
 use pqkeep::security::generator::{self, Options};
 use pqkeep::security::{Lang, MIN_BITS, MIN_ENTROPY_BITS, Passphrase, Rejection, StrongPassphrase};
@@ -87,11 +89,19 @@ pub fn passphrase(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult {
     }
     let generated =
         generator::generate_with(&options, bits).map_err(|e| Failure::from_error(&e, lang))?;
-    println!("{}", generated.as_ref().expose_str());
+    write_generated(generated.as_ref()).map_err(|e| Failure::from_error(&e.into(), lang))?;
     // DE: Anzeige wie bei `validate` (vorsichtige Schätzung der Prüfung, nicht der Formelwert).
     // EN: Shown as `validate` does (the check's conservative estimate, not the formula value).
     let bits = generated.entropy_bits();
     eprintln!("{}: {} – {}", t.msg_entropy, bits.floor(), rating(t, bits));
     eprintln!("{}", t.msg_generated_hint);
     Ok(())
+}
+
+/// Writes the passphrase straight to the kernel: no copy in the unlocked stdout buffer of std, and
+/// no `writeln!`, which would stage it together with the line break.
+fn write_generated(pass: &Passphrase) -> std::io::Result<()> {
+    let mut out = super::secret_input::stdout_file()?;
+    out.write_all(pass.expose_str().as_bytes())?;
+    out.write_all(b"\n")
 }

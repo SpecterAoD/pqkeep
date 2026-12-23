@@ -7,6 +7,10 @@ German release notes: see `docs/releases/`.
 ## [Unreleased]
 
 ### Fixed
+- **Generated passphrase and key files** (#397): `pqkeep passphrase` writes directly to stdout instead of
+  leaving a copy in an unlocked buffer, and reports a write error instead of panicking. Key files must be
+  regular files (links are fine): a named pipe is refused instead of blocking forever, and so are process
+  substitution and a piped `/dev/stdin`.
 - **Names differing only in case** (#397): encrypting a directory with e.g. `A.txt` and `a.txt` succeeded,
   but the archive could not be decrypted. Encrypting now aborts before any output; the new option
   `decrypt --case-sensitive` reads such existing archives on targets that distinguish case.

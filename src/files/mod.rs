@@ -88,7 +88,7 @@ mod scan;
 mod signed_io;
 mod signer_v3;
 mod slot_v2;
-mod source_open;
+pub(crate) mod source_open;
 mod stream_v4;
 mod tail_v4;
 mod walk;

@@ -16,6 +16,7 @@ use std::path::Path;
 
 use super::keyfile::{KeyFile, MAX_FILE_BYTES};
 use super::public::PublicKeyFile;
+use crate::files::source_open::open_regular;
 use crate::fs_identity::{Identity, is_own, release_name, rename_handle, replaced, verify};
 use crate::fsutil::{
     OutputFile, handle_of, open_new, open_new_secret, publish_no_overwrite,
@@ -90,7 +91,7 @@ pub fn save(key: &KeyFile, path: &Path, overwrite: Overwrite) -> Result<()> {
 /// # Errors
 /// DE/EN: [`Error::Io`], [`Error::InvalidInput`], [`Error::Unsupported`], [`Error::KdfParams`].
 pub fn load(path: &Path) -> Result<(KeyFile, Vec<FileWarning>)> {
-    let file = File::open(path)?;
+    let file = open_regular(path)?;
     let warnings = permission_warnings(&file)?;
     let mut text = String::new();
     // DE: Höchstens Grenze + 1 lesen (kein TOCTOU über die Dateigröße).
@@ -123,7 +124,7 @@ pub fn load_public(path: &Path) -> Result<PublicKeyFile> {
 /// # Errors
 /// DE/EN: [`Error::Io`], [`Error::InvalidInput`] (`file`).
 pub fn read_limited(path: &Path) -> Result<String> {
-    read_limited_from(File::open(path)?)
+    read_limited_from(open_regular(path)?)
 }
 
 /// DE: Wie [`read_limited`], aber aus einer bereits geprüften Datei. EN: Like [`read_limited`], from a checked file.
