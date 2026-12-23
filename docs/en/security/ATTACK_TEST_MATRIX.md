@@ -38,8 +38,8 @@ historical execution records; they do not upgrade a case to covered under schema
 2.1.0 (#404, #428): first claim QA1-CLAIM-001 – register clearing refuses to build on unsupported
 architectures when the module is compiled (riscv64 test `tests/test_unsupported_arch.py`, negative control recorded); status `partial`, **unverified** until a
 mutation result exists (SPEC 8a rule 7).
-3.0.0: REST API removed. QA1-API-001, -002 and -004 are retired, QA1-API-003 now checks that the removed
-command names its last version, API parts leave the remaining cases and their execution records.
+3.0.0: REST API removed. QA1-API-001, -002 and -004 are retired, API parts leave the remaining cases and
+their execution records.
 [Execution evidence](FAULT_RECOVERY_EVIDENCE.md) pins signed source/CI; broad original gaps stay open.
 
 ### Files, status and execution

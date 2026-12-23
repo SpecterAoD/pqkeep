@@ -37,7 +37,6 @@ mod recipients;
 mod rekey_cmd;
 mod rekey_input;
 mod rekey_text;
-mod removed;
 mod sandbox;
 mod secret_input;
 mod secretmem;
@@ -161,9 +160,6 @@ fn execute(argv: &[String], lang: Lang, report: HardeningReport) -> CliResult {
     let matches = match args::build(lang).try_get_matches_from(argv) {
         Ok(m) => m,
         Err(e) => {
-            if let Some(message) = removed::message(&e) {
-                return Err(Failure::new(code::USAGE, message));
-            }
             if e.use_stderr() {
                 eprintln!("{}", t.msg_usage_error);
                 let _ = e.print();

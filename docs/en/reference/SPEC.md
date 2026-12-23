@@ -3,7 +3,7 @@
 > **Language note:** This English version is the only maintained one. The German translation
 > [`SPEC.md`](../../de/reference/SPEC.md) is outdated and will be removed.
 
-> Change v3.1 (2026-12-23, [ADR](../development/ADR_FOCUSED_CORE.md)): REST API removed from the code; step 5 and the API requirements in sections 1, 2, 5b and 5a are dropped with it. Last version with it: `v0.2.0-beta.1`.
+> Change v3.1 (2026-12-23, [ADR](../development/ADR_FOCUSED_CORE.md)): REST API removed from the code; step 5 and the API requirements in sections 1, 2, 5b and 5a are dropped with it.
 >
 > Change v3.0 (2026-12-23, decision SpecterAoD, [ADR](../development/ADR_FOCUSED_CORE.md)): **focused core** – new scope in section 1 (five parts: hardening library, key container, age, OpenPGP, CLI); `.pqkf`, `.pqsig`, own key kinds, REST API and server frozen; one container format version, no factor file (section 4); licence of the hardening library (section 5c); target structure (section 6); English only except for the README. Sections marked **Frozen** describe code that is still in `main` until its removal; they are removed together with it. The rules in sections 3.1, 8 and 8a are not weakened.
 
@@ -70,7 +70,7 @@ Memory hardening for secrets on Linux servers, in pure Rust, and tools built on 
 4. **OpenPGP:** hybrid encryption and signatures (RFC 9580, RFC 9980).
 5. **CLI:** a small command line for the parts above.
 
-**Frozen** (tag `archive-full-scope-2026-12`, [ADR](../development/ADR_FOCUSED_CORE.md)): `.pqkf`, `.pqsig`, plain ML-KEM/ML-DSA/AES-256 key kinds. Until their removal they receive security fixes only. The REST API and server are already removed. No compatibility or migration code is written for them. Where a section below still mentions them, this scope applies.
+**Frozen** (tag `archive-full-scope-2026-12`, [ADR](../development/ADR_FOCUSED_CORE.md)): `.pqkf`, `.pqsig`, plain ML-KEM/ML-DSA/AES-256 key kinds. Until their removal they receive security fixes only. No compatibility or migration code is written for them. Where a section below still mentions them, this scope applies.
 
 - **No backdoors, minimal attack surface:** Strict input validation (length, character set, format). No telemetry, **no network connections**.
 - **Modular file limits:**

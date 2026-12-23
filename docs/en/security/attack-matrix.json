@@ -3859,8 +3859,8 @@
         "en": "401/lockout, generic 400/413 responses, no echoed secrets."
       },
       "boundary": {
-        "de": "The REST API was removed from the program; the last version with it is v0.2.0-beta.1 (tag archive-full-scope-2026-12).",
-        "en": "The REST API was removed from the program; the last version with it is v0.2.0-beta.1 (tag archive-full-scope-2026-12)."
+        "de": "Not applicable: the REST API is no longer part of the program.",
+        "en": "Not applicable: the REST API is no longer part of the program."
       },
       "implementation_state": "not-applicable",
       "coverage_status": "not-applicable",
@@ -3886,8 +3886,8 @@
       "evidence_refs": [],
       "can_fail_evidence": [],
       "gap": {
-        "de": "The REST API was removed from the program; the last version with it is v0.2.0-beta.1 (tag archive-full-scope-2026-12).",
-        "en": "The REST API was removed from the program; the last version with it is v0.2.0-beta.1 (tag archive-full-scope-2026-12)."
+        "de": "Not applicable: the REST API is no longer part of the program.",
+        "en": "Not applicable: the REST API is no longer part of the program."
       },
       "next_evidence": {
         "de": "None; the case is kept for its history.",
@@ -3912,8 +3912,8 @@
         "en": "503/Retry-After, bounded connections/rate/timeouts."
       },
       "boundary": {
-        "de": "The REST API was removed from the program; the last version with it is v0.2.0-beta.1 (tag archive-full-scope-2026-12).",
-        "en": "The REST API was removed from the program; the last version with it is v0.2.0-beta.1 (tag archive-full-scope-2026-12)."
+        "de": "Not applicable: the REST API is no longer part of the program.",
+        "en": "Not applicable: the REST API is no longer part of the program."
       },
       "implementation_state": "not-applicable",
       "coverage_status": "not-applicable",
@@ -3939,8 +3939,8 @@
       "evidence_refs": [],
       "can_fail_evidence": [],
       "gap": {
-        "de": "The REST API was removed from the program; the last version with it is v0.2.0-beta.1 (tag archive-full-scope-2026-12).",
-        "en": "The REST API was removed from the program; the last version with it is v0.2.0-beta.1 (tag archive-full-scope-2026-12)."
+        "de": "Not applicable: the REST API is no longer part of the program.",
+        "en": "Not applicable: the REST API is no longer part of the program."
       },
       "next_evidence": {
         "de": "None; the case is kept for its history.",
@@ -3954,8 +3954,7 @@
       "kind": "attack",
       "category": "CLI/API",
       "component_paths": [
-        "src/cli/mod.rs",
-        "src/cli/removed.rs"
+        "src/cli/mod.rs"
       ],
       "scenario": {
         "de": "Ungültige CLI-Eingaben, falscher Schlüssel, Secret in Ausgabe",
@@ -4134,12 +4133,6 @@
           "symbol": "io_conversion_keeps_kind",
           "kind": "rust-integration",
           "stage": "existing"
-        },
-        {
-          "path": "tests/cli_help.rs",
-          "symbol": "removed_command_names_the_last_version_with_it",
-          "kind": "rust-integration",
-          "stage": "existing"
         }
       ],
       "ci_refs": [
@@ -4193,8 +4186,8 @@
         "en": "runtime regression without API"
       },
       "boundary": {
-        "de": "The REST API was removed from the program; the last version with it is v0.2.0-beta.1 (tag archive-full-scope-2026-12).",
-        "en": "The REST API was removed from the program; the last version with it is v0.2.0-beta.1 (tag archive-full-scope-2026-12)."
+        "de": "Not applicable: the REST API is no longer part of the program.",
+        "en": "Not applicable: the REST API is no longer part of the program."
       },
       "implementation_state": "not-applicable",
       "coverage_status": "not-applicable",
@@ -4220,15 +4213,15 @@
       "evidence_refs": [],
       "can_fail_evidence": [],
       "gap": {
-        "de": "The REST API was removed from the program; the last version with it is v0.2.0-beta.1 (tag archive-full-scope-2026-12).",
-        "en": "The REST API was removed from the program; the last version with it is v0.2.0-beta.1 (tag archive-full-scope-2026-12)."
+        "de": "Not applicable: the REST API is no longer part of the program.",
+        "en": "Not applicable: the REST API is no longer part of the program."
       },
       "next_evidence": {
         "de": "None; the case is kept for its history.",
         "en": "None; the case is kept for its history."
       },
       "retired": true,
-      "replacement": "QA1-API-003"
+      "replacement": null
     },
     {
       "id": "QA1-PLT-001",

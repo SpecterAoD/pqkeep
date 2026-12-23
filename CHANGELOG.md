@@ -7,10 +7,7 @@ German release notes: see `docs/releases/`.
 ## [Unreleased]
 
 ### Removed
-- **REST API** (`pqkeep serve`, feature `api`) with its token files and all network code. The command now says
-  that it is gone and names the last version with it, `v0.2.0-beta.1`; the code stays available in tag
-  `archive-full-scope-2026-12`. Building with `--features api` fails, `--no-default-features --features secret-alloc`
-  is now the same build as the default. The sandbox no longer has a profile that allows `accept`.
+- **REST API** (`pqkeep serve`, feature `api`) with all network code.
 
 ### Fixed
 - **Generated passphrase and key files** (#397): `pqkeep passphrase` writes directly to stdout instead of

@@ -122,29 +122,6 @@ fn command_list_matches_root_help() {
 }
 
 #[test]
-fn removed_command_names_the_last_version_with_it() {
-    let needle = "`pqkeep serve` has been removed";
-    for args in [
-        &["serve"][..],
-        &["serve", "--help"],
-        &["serve", "--token-file", "x"],
-        &["--lang", "de", "serve"],
-    ] {
-        let (code, out, err) = run(args);
-        assert_eq!(code, 2, "{args:?}: {err}");
-        assert!(out.is_empty(), "{args:?}: {out}");
-        assert!(
-            err.contains(needle) && err.contains("v0.2.0-beta.1"),
-            "{args:?}: {err}"
-        );
-    }
-    // Negative control: a command that never existed gets the normal usage error.
-    let (code, _, err) = run(&["serv"]);
-    assert_eq!(code, 2);
-    assert!(!err.contains("has been removed"), "{err}");
-}
-
-#[test]
 fn container_topic_warns_about_plaintext_metadata() {
     assert!(
         run(&["--lang", "de", "help", "container"])
