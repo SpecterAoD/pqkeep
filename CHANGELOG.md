@@ -10,6 +10,8 @@ German release notes: see `docs/releases/`.
 - **REST API** (`pqkeep serve`, feature `api`) with all network code.
 
 ### Fixed
+- **age and OpenPGP sources** (#397): encrypting and signing abort with `source_changed` if the source
+  file changes while it is read, even at equal length.
 - **Generated passphrase and key files** (#397): `pqkeep passphrase` writes directly to stdout instead of
   leaving a copy in an unlocked buffer, and reports a write error instead of panicking. Key files must be
   regular files (links are fine): a named pipe is refused instead of blocking forever, and so are process

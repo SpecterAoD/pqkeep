@@ -6,11 +6,10 @@
 
 use std::fs;
 use std::io::ErrorKind;
-use std::path::Path;
 
 use super::race_tests::{encrypt, pass};
 use crate::Error;
-use crate::fault_fixture_tests::{assert_no_temps, plan};
+use crate::fault_fixture_tests::{assert_no_temps, plan, rewrite_same_length};
 use crate::fault_io_tests::{Action, Point, Scope};
 use crate::fs_identity::link_handle;
 
@@ -47,17 +46,6 @@ fn leftover_directory_reports_why_its_content_stays() {
     // DE: Alles Löschbare ist trotzdem weg. EN: Everything removable is gone nevertheless.
     assert!(!rest.join("a").exists() && !rest.join("c").exists());
     assert!(locked.join("bleibt").exists());
-}
-
-/// DE: Konkurrierender Prozess: gleich langer, anderer Inhalt in derselben Datei.
-/// EN: Concurrent process: different content of equal length in the same file.
-fn rewrite_same_length(path: &Path) {
-    use std::io::Write;
-    // DE: Älteres Linux stempelt in Takten von einigen Millisekunden.
-    // EN: Older Linux stamps in ticks of a few milliseconds.
-    std::thread::sleep(std::time::Duration::from_millis(50));
-    let mut file = fs::OpenOptions::new().write(true).open(path).unwrap();
-    file.write_all(&vec![b'B'; 300_000]).unwrap();
 }
 
 #[test]

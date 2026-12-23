@@ -2680,11 +2680,21 @@
           "type": "negative-control",
           "ref": "tests/cli_case_collision.rs::true_conflicts_stay_refused_with_the_option",
           "run": "#397: fails on the code before the fix (f9e52c1, Linux laptop) and passes after it"
+        },
+        {
+          "type": "negative-control",
+          "ref": "src/age/age_io_tests.rs::age_encrypt_aborts_on_a_same_length_source_change",
+          "run": "#397: Linux x86_64: failed on 8730eb5 plus the checkpoint only, passes with the check"
+        },
+        {
+          "type": "negative-control",
+          "ref": "src/openpgp/pgp_io_tests.rs::encrypt_and_sign_abort_on_a_same_length_source_change",
+          "run": "#397: Linux x86_64: failed on 8730eb5 plus the checkpoint only, passes with the check"
         }
       ],
       "gap": {
-        "de": "Die Rennen aus #338 sind behoben und per Test belegt. #412 legt geheime Windows-Dateien mit eigener privater ACL an; ein zweites Standardkonto konnte auf NTFS die normale Kontroll-Datei, aber nicht die geheime Datei lesen oder zum Schreiben öffnen. Langpfade sowie Ablehnung und Opt-in auf echter FAT32-SD-Karte wurden nativ rot-grün geprüft. Die Freigabe gilt nur für Datenträger ohne ACLs; eine abweichende NTFS-ACL wird immer abgelehnt. exFAT, CIFS/SMB, ntfs3 und ntfs-3g wurden in #459 nativ geprüft (manuelle Läufe, siehe FILE_IO_RACES); Windows liest Faktordateien weiterhin ohne Rechteprüfung (#129). Automatische Wiederholung für Mehrfachausgaben/Rekey ist aus Sicherheitsgründen nicht vorgesehen. #397 erkennt gleich lange Änderungen während des Lesens nur über die Zeitstempel (Kernel-Takt, mmap vor Rückschreiben bleiben unbemerkt) und nur für Archive, nicht für age/OpenPGP. Prozesse unter dem eigenen Konto und root/Administrator liegen außerhalb des Bedrohungsmodells.",
-        "en": "The races from #338 are fixed and backed by tests. #412 creates Windows secret files with their own private ACL; on NTFS a second standard account could read or write-open an ordinary control file but not the secret file. Long paths, refusal and opt-in on a real FAT32 SD card passed native red-green checks. The opt-in applies only to volumes without ACLs; a mismatching NTFS ACL is always refused. exFAT, CIFS/SMB, ntfs3 and ntfs-3g were checked natively in #459 (manual runs, see FILE_IO_RACES); Windows still reads factor files without a permission check (#129). Automatic retry for multi-output and rekey invocations is intentionally excluded for safety. #397 detects equal-length changes during reading only via timestamps (kernel tick, mmap before write-back go unnoticed) and only for archives, not for age/OpenPGP. Processes under the own account and root/administrator are outside the threat model."
+        "de": "Die Rennen aus #338 sind behoben und per Test belegt. #412 legt geheime Windows-Dateien mit eigener privater ACL an; ein zweites Standardkonto konnte auf NTFS die normale Kontroll-Datei, aber nicht die geheime Datei lesen oder zum Schreiben öffnen. Langpfade sowie Ablehnung und Opt-in auf echter FAT32-SD-Karte wurden nativ rot-grün geprüft. Die Freigabe gilt nur für Datenträger ohne ACLs; eine abweichende NTFS-ACL wird immer abgelehnt. exFAT, CIFS/SMB, ntfs3 und ntfs-3g wurden in #459 nativ geprüft (manuelle Läufe, siehe FILE_IO_RACES); Windows liest Faktordateien weiterhin ohne Rechteprüfung (#129). Automatische Wiederholung für Mehrfachausgaben/Rekey ist aus Sicherheitsgründen nicht vorgesehen. #397 erkennt gleich lange Änderungen während des Lesens nur über die Zeitstempel (Kernel-Takt, mmap vor Rückschreiben bleiben unbemerkt). Prozesse unter dem eigenen Konto und root/Administrator liegen außerhalb des Bedrohungsmodells.",
+        "en": "The races from #338 are fixed and backed by tests. #412 creates Windows secret files with their own private ACL; on NTFS a second standard account could read or write-open an ordinary control file but not the secret file. Long paths, refusal and opt-in on a real FAT32 SD card passed native red-green checks. The opt-in applies only to volumes without ACLs; a mismatching NTFS ACL is always refused. exFAT, CIFS/SMB, ntfs3 and ntfs-3g were checked natively in #459 (manual runs, see FILE_IO_RACES); Windows still reads factor files without a permission check (#129). Automatic retry for multi-output and rekey invocations is intentionally excluded for safety. #397 detects equal-length changes during reading only via timestamps (kernel tick, mmap before write-back go unnoticed). Processes under the own account and root/administrator are outside the threat model."
       },
       "next_evidence": {
         "de": "Rechteprüfung für Faktordateien unter Windows (#129) mit Test; physische Wechseldatenträger optional.",

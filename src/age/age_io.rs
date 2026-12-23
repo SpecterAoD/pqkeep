@@ -12,7 +12,7 @@ use crate::crypto::{KeyAlgorithm, SecretBytes};
 use crate::envelope::UnlockedKey;
 use crate::fsutil::OutputFile;
 use crate::io::output::TempOutput;
-use crate::io::source_open::{self, Kind};
+use crate::io::source_open::{self, Kind, Stamp};
 use crate::{Error, Result};
 
 pub(crate) fn regular_file(path: &Path) -> Result<(File, u64)> {
@@ -25,6 +25,17 @@ pub(crate) fn regular_file(path: &Path) -> Result<(File, u64)> {
     #[cfg(test)]
     crate::fault_io_tests::checkpoint(path, crate::fault_io_tests::Point::AfterSourceObserve)?;
     Ok((file, size))
+}
+
+/// Source of an encryption or signature: open handle and its state before reading. Callers check the
+/// stamp before publishing; a change of equal length would otherwise yield a valid file with mixed
+/// content (#397).
+pub(crate) fn stamped_file(path: &Path) -> Result<(File, Stamp)> {
+    let (file, _) = regular_file(path)?;
+    let stamp = Stamp::of(&file)?;
+    #[cfg(test)]
+    crate::fault_io_tests::checkpoint(path, crate::fault_io_tests::Point::AfterSourceOpen)?;
+    Ok((file, stamp))
 }
 
 /// DE: Ergebnis aus dem gesperrten Bereich, zeigerfrei kodiert: 0 ok, 1 Krypto, ab 2 E/A-Art.
@@ -84,7 +95,7 @@ pub(crate) fn copy_bounded(mut source: impl Read, mut target: impl Write) -> std
 }
 
 fn encrypt_inner(
-    source: File,
+    source: &File,
     target: &mut OutputFile,
     recipients: &[age::pq::Recipient],
 ) -> Outcome {
@@ -117,12 +128,13 @@ pub fn age_encrypt_file(source: &Path, target: &Path, recipients: &[&str]) -> Re
         .map(|recipient| recipient.parse::<age::pq::Recipient>())
         .collect::<std::result::Result<Vec<_>, _>>()
         .map_err(|_| Error::InvalidInput { field: "recipient" })?;
-    let (source, _) = regular_file(source)?;
+    let (source, stamp) = stamped_file(source)?;
     let (output, mut target_file) = TempOutput::file(target)?;
     protected(
-        || encrypt_inner(source, &mut target_file, &recipients),
+        || encrypt_inner(&source, &mut target_file, &recipients),
         Error::Crypto,
     )?;
+    stamp.ensure_unchanged(&source)?;
     output.publish()
 }
 

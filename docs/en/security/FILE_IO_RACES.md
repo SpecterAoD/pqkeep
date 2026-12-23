@@ -76,11 +76,11 @@ selected directory is the one its listing is checked against. Files are opened w
 links and must be regular files with the recorded identity and size. Any mismatch aborts with
 `source_changed` and no output. Factor and passphrase files refuse a link on Linux and Windows.
 
-After an archive entry has been read, size, `mtime` and `ctime` of the open file must be the same as
+After an archive entry or a source file has been read, size, `mtime` and `ctime` of the open file must be the same as
 before reading (#397); otherwise a concurrent change of equal length would yield a valid archive
 with mixed content. Limits: a change within one timestamp tick of the kernel or via `mmap` before
-write-back is not noticed; a mere permission or link change during reading also aborts. The age and
-OpenPGP commands do not have this check. A consistent backup of files in active use needs a snapshot.
+write-back is not noticed; a mere permission or link change during reading also aborts. Encrypting
+with age or OpenPGP and OpenPGP signing have the same check. A consistent backup of files in active use needs a snapshot.
 
 Encrypted input (`decrypt`, `check`, `list`, `inspect`) may be reached through a link but must be a
 regular file; a named pipe or device is refused instead of waiting for a writer (#397). Key files,
