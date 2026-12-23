@@ -3335,7 +3335,7 @@
       "kind": "claim",
       "category": "Platforms",
       "component_paths": [
-        "platform/pqkeep-platform/src/clear_regs.rs",
+        "crates/secretrun/src/clear_regs.rs",
         ".github/workflows/ci.yml",
         "tests/test_unsupported_arch.py"
       ],
@@ -3406,7 +3406,7 @@
         },
         {
           "type": "mutation",
-          "ref": "platform/pqkeep-platform/src/clear_regs.rs: compile_error! block (hand mutations; cargo-mutants generates no mutant for it)",
+          "ref": "crates/secretrun/src/clear_regs.rs: compile_error! block (hand mutations; cargo-mutants generates no mutant for it)",
           "run": "PR #428 on bedfdd5: removing the compile_error! block, adding riscv64 to its cfg and changing its message each fail tests/test_unsupported_arch.py (3/3 caught)"
         }
       ],
@@ -3430,7 +3430,7 @@
         "src/envelope/io.rs",
         "src/io/output.rs",
         "src/io/output_guard.rs",
-        "platform/pqkeep-platform/src/own_group_linux.rs",
+        "crates/secretrun/src/own_group_linux.rs",
         "src/hardening/sandbox/syscalls.rs",
         "src/fsutil.rs",
         "src/fs_identity.rs",
@@ -4239,7 +4239,7 @@
       "kind": "claim",
       "category": "Memory",
       "component_paths": [
-        "platform/pqkeep-platform/src/secretmem_linux.rs",
+        "crates/secretrun/src/secretmem_linux.rs",
         "src/cli/secretmem.rs",
         "src/hardening/memlock.rs"
       ],
@@ -4271,43 +4271,43 @@
       "test_refs": [
         {
           "kind": "rust-unit",
-          "path": "platform/pqkeep-platform/src/secret_stack_linux_tests.rs",
+          "path": "crates/secretrun/src/secret_stack_linux_tests.rs",
           "symbol": "the_secret_stack_cannot_be_read_through_proc_self_mem",
           "stage": "existing"
         },
         {
           "kind": "rust-unit",
-          "path": "platform/pqkeep-platform/src/secret_heap_linux_tests.rs",
+          "path": "crates/secretrun/src/secret_heap_linux_tests.rs",
           "symbol": "the_region_cannot_be_read_through_proc_self_mem",
           "stage": "existing"
         },
         {
           "kind": "rust-unit",
-          "path": "platform/pqkeep-platform/src/secretmem_linux_tests.rs",
+          "path": "crates/secretrun/src/secretmem_linux_tests.rs",
           "symbol": "a_region_larger_than_the_limit_is_refused_without_a_crash",
           "stage": "existing"
         },
         {
           "kind": "rust-unit",
-          "path": "platform/pqkeep-platform/src/secretmem_linux_tests.rs",
+          "path": "crates/secretrun/src/secretmem_linux_tests.rs",
           "symbol": "a_quota_taken_by_other_regions_is_refused_without_a_crash",
           "stage": "existing"
         },
         {
           "kind": "rust-unit",
-          "path": "platform/pqkeep-platform/src/secretmem_linux_tests.rs",
+          "path": "crates/secretrun/src/secretmem_linux_tests.rs",
           "symbol": "a_taken_quota_is_refused_while_the_caller_blocks_sigbus",
           "stage": "existing"
         },
         {
           "kind": "rust-unit",
-          "path": "platform/pqkeep-platform/src/secretmem_linux_tests.rs",
+          "path": "crates/secretrun/src/secretmem_linux_tests.rs",
           "symbol": "the_locked_fallback_needs_explicit_permission",
           "stage": "existing"
         },
         {
           "kind": "rust-unit",
-          "path": "platform/pqkeep-platform/src/secretmem_linux_tests.rs",
+          "path": "crates/secretrun/src/secretmem_linux_tests.rs",
           "symbol": "the_fallback_never_returns_unlocked_memory",
           "stage": "existing"
         },
@@ -4346,7 +4346,7 @@
       "can_fail_evidence": [
         {
           "type": "negative-control",
-          "ref": "platform/pqkeep-platform/src/secret_heap_linux_tests.rs::the_region_cannot_be_read_through_proc_self_mem",
+          "ref": "crates/secretrun/src/secret_heap_linux_tests.rs::the_region_cannot_be_read_through_proc_self_mem",
           "run": "#480: before the change the region was readable through /proc/self/mem (64 bytes of 0x5a returned)"
         },
         {

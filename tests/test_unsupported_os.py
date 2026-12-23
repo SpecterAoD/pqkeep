@@ -41,14 +41,14 @@ class UnsupportedTargetTests(unittest.TestCase):
 
     def test_platform_crate_refuses_a_foreign_os(self):
         for target in (FOREIGN_OS, WINDOWS):
-            for args in (['-p', 'pqkeep-platform'], ['-p', 'pqkeep-platform', '--all-features']):
+            for args in (['-p', 'secretrun'], ['-p', 'secretrun', '--all-features']):
                 with self.subTest(target=target, args=args):
                     self.assert_refused(check(target, *args), OS_MESSAGE, f'{target} {" ".join(args)}')
 
     def test_platform_crate_refuses_a_foreign_architecture(self):
         # DE: Ohne Features, damit kein C-Teil (psm) vor der Sperre scheitert.
         # EN: Without features so that no C part (psm) fails before the refusal.
-        self.assert_refused(check(FOREIGN_ARCH, '-p', 'pqkeep-platform'), ARCH_MESSAGE, FOREIGN_ARCH)
+        self.assert_refused(check(FOREIGN_ARCH, '-p', 'secretrun'), ARCH_MESSAGE, FOREIGN_ARCH)
 
 
 if __name__ == '__main__':

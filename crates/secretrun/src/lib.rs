@@ -5,13 +5,13 @@
 // Only Linux on x86_64/aarch64 is supported (SPEC 8a rule 1); the platform crate refuses to build like
 // the library and binary, also without features.
 #[cfg(not(target_os = "linux"))]
-compile_error!("pqkeep-platform: unsupported target OS (supported: Linux)");
+compile_error!("secretrun: unsupported target OS (supported: Linux)");
 #[cfg(all(
     target_os = "linux",
     not(any(target_arch = "x86_64", target_arch = "aarch64"))
 ))]
 compile_error!(
-    "pqkeep-platform: unsupported target architecture (supported: Linux x86_64/aarch64; SPEC section 8a rule 1)"
+    "secretrun: unsupported target architecture (supported: Linux x86_64/aarch64; SPEC section 8a rule 1)"
 );
 
 #[cfg(all(target_os = "linux", feature = "residue-scan"))]

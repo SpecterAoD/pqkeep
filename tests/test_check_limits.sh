@@ -24,6 +24,7 @@ printf '#[test]\nfn x() {}\n' > src/inline.rs
 printf 'mod tests {\n}\n' > src/inline_mod.rs
 seq 1 301 | sed 's|^|// |' > src/long.rs
 seq 1 401 | sed 's|^|// |' > tests/long.rs
+mkdir -p crates/x/src && cp src/long.rs crates/x/src/long.rs
 seq 1 350 | sed 's|^|// |' > src/fine_tests.rs
 printf 'a\0b' > blob.bin
 printf 'a\0b' > docs/images/fake.png
@@ -44,6 +45,7 @@ expect "src/inline.rs: Tests"
 expect "src/inline_mod.rs: Tests"
 expect "src/long.rs: 301"
 expect "tests/long.rs: 401"
+expect "crates/x/src/long.rs: 301"
 expect "blob.bin: Binär"
 expect "docs/images/fake.png: Bild nicht zulässig"
 expect "docs/images/big.jpg: Bild nicht zulässig"

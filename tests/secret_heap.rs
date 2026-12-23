@@ -16,8 +16,8 @@
 mod common;
 
 use common::residue::scan;
-use pqkeep_platform::secret_heap;
-use pqkeep_platform::secret_stack;
+use secretrun::secret_heap;
+use secretrun::secret_stack;
 use std::hint::black_box;
 use std::os::unix::process::ExitStatusExt;
 use std::sync::atomic::{AtomicU8, Ordering};
@@ -187,7 +187,7 @@ fn a_panic_with_the_default_hook_is_reported() {
 
 #[test]
 fn measured_demand_fits_the_recommended_sizes() {
-    use pqkeep_platform::secret_heap::sizes;
+    use secretrun::secret_heap::sizes;
     let fits = |kib: usize, high_water: usize| high_water * 2 <= kib * 1024;
     let seed = [9u8; 32];
     let (_, dsa) = secret_heap::scope_probed(sizes::DSA_KIB, || {

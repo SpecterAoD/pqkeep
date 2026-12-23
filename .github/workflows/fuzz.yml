@@ -11,7 +11,7 @@ on:
     paths:
       - "fuzz/**"
       - "src/**"
-      - "platform/**"
+      - "crates/**"
       - "vendor/**"
       - "Cargo.toml"
       - "Cargo.lock"

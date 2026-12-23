@@ -17,12 +17,12 @@ import sys
 
 import ci_locked_exec
 
-P = 'platform/pqkeep-platform/src/'
+P = 'crates/secretrun/src/'
 PLATFORM_SHARED = (P + 'secret_stack.rs', P + 'secret_heap.rs', P + 'secret_heap/*.rs',
                    P + 'hardened.rs', P + 'clear_regs.rs')
 # DE/EN: Bereich: (Plattform, Paket, Feature-Argumente, Dateien, zusätzliche Cargo-Argumente).
 AREAS = {
-    'platform-linux': ('linux', 'pqkeep-platform', ('--all-features',),
+    'platform-linux': ('linux', 'secretrun', ('--all-features',),
                        PLATFORM_SHARED + (P + 'secret_stack_linux.rs', P + 'secret_heap_linux.rs',
                                           P + 'core_limits_linux.rs',
                                           P + 'secretmem_linux.rs'), ()),
@@ -50,11 +50,11 @@ AREAS = {
                     '--test=pgp_validity')),
 }
 # DE: Plattform-Code wird vor allem von Tests des Haupt-Crates geprüft (Rückstandstests mit
-#     Positivkontrolle, Härtung). Diese Bereiche mutieren `pqkeep-platform` und führen dazu genau
+#     Positivkontrolle, Härtung). Diese Bereiche mutieren `secretrun` und führen dazu genau
 #     diese Tests von `pqkeep` aus (#425). cargo-mutants baut den Basislauf nur mit dem mutierten
 #     Paket; er wird daher übersprungen und durch `baseline_for` ersetzt.
 # EN: Platform code is exercised mainly by root-crate tests (residue tests with positive controls,
-#     hardening). These areas mutate `pqkeep-platform` and run exactly those `pqkeep` tests (#425).
+#     hardening). These areas mutate `secretrun` and run exactly those `pqkeep` tests (#425).
 #     cargo-mutants builds its baseline with the mutated package only; it is skipped and replaced by
 #     `baseline_for`.
 ROOT_SHARED = ('secret_heap', 'secret_heap_missing', 'secret_stack', 'memory_residue',
@@ -65,7 +65,7 @@ ROOT_TESTS = {
 }
 for _name, (_os, _base, _tests) in ROOT_TESTS.items():
     _files = AREAS[_base][3]
-    AREAS[_name] = (_os, 'pqkeep-platform', (), _files, tuple(f'--test={x}' for x in _tests))
+    AREAS[_name] = (_os, 'secretrun', (), _files, tuple(f'--test={x}' for x in _tests))
 ROOT_TIMEOUT = '600'
 SHARD = re.compile(r'^(0|[1-9][0-9]?)/([1-9][0-9]?)$')
 # DE: cargo-mutants: 0 alles erkannt, 2 überlebte Mutanten, 3 Zeitüberschreitungen – der Lauf ist

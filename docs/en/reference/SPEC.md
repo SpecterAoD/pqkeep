@@ -155,7 +155,7 @@ All published artefacts (release, beta, release candidate) must be signed and ve
 | `pqkeep-openpgp` | OpenPGP with hybrid keys | `secretrun`, `pqkeep-container` |
 | `pqkeep-cli` | commands, files, sandbox, process hardening, passphrase check and generator | all |
 
-Until the split, the code stays in the crates `pqkeep` and `pqkeep-platform`. The names are not reserved and nothing is published before the external review ([roadmap](../development/ROADMAP.md)).
+Until the split, the code stays in the crates `pqkeep` and `secretrun`. The names are not reserved and nothing is published before the external review ([roadmap](../development/ROADMAP.md)).
 
 ## 8. Definition of Done (per step)
 

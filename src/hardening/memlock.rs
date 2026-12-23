@@ -212,5 +212,5 @@ pub fn lock_limit() -> Option<u64> {
 /// EN: Explicitly permits, process-wide, the fallback to merely locked memory (`mlock`) if `memfd_secret` is
 /// missing or its quota is insufficient (#480). Default: off, then [`crate::Error::MemoryLock`].
 pub fn allow_without_secretmem(allow: bool) {
-    pqkeep_platform::allow_without_secretmem(allow);
+    secretrun::allow_without_secretmem(allow);
 }

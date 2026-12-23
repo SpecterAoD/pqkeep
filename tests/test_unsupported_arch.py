@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-CLEAR_REGS = ROOT / 'platform/pqkeep-platform/src/clear_regs.rs'
+CLEAR_REGS = ROOT / 'crates/secretrun/src/clear_regs.rs'
 TARGET = 'riscv64gc-unknown-linux-gnu'
 MESSAGE = 'unsupported target architecture'
 

@@ -64,7 +64,7 @@ harnesses ignored.
 
 ```bash
 cargo +stable test --locked --test compile_fail_tests -- --ignored
-cargo +stable test --locked -p pqkeep-platform --all-features --test compile_fail_tests -- --ignored
+cargo +stable test --locked -p secretrun --all-features --test compile_fail_tests -- --ignored
 ```
 
 After a stable Rust upgrade, prefix both commands with `TRYBUILD=overwrite`
@@ -119,7 +119,7 @@ result is commented on tracking issue #425.
 
 Platform code is exercised mainly by root-crate tests (residue tests with positive controls,
 hardening). The area `platform-linux-root` therefore
-mutates `pqkeep-platform` and runs the listed `pqkeep` tests (`--test-package=pqkeep`, one test thread).
+mutates `secretrun` and runs the listed `pqkeep` tests (`--test-package=pqkeep`, one test thread).
 `cargo-mutants` would build its baseline with the mutated package only, so the baseline is skipped and
 `mutants_run.py` first runs the same tests without a mutant; a red baseline fails the shard (#425).
 
