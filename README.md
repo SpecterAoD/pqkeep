@@ -38,7 +38,7 @@ today's common public-key encryption ("harvest now, decrypt later").
   systemd credentials), backup checks with exit codes and JSON output – see
   [`docs/en/user/SERVER.md`](docs/en/user/SERVER.md).
 - **Developers and security reviewers** looking for a transparent post-quantum tool: documented
-  file formats, test vectors, a local REST API and a written specification.
+  file formats, test vectors and a written specification.
 
 ### Try it safely
 
@@ -93,8 +93,7 @@ today's common public-key encryption ("harvest now, decrypt later").
   verification, without extraction; the JSON schema is `pqkeep-list/1`. Integrity is not sender
   identity ([`docs/en/user/LIST.md`](docs/en/user/LIST.md)).
 - **Passphrases:** strength check with reasons (Unicode NFKC, patterns, word lists), generator.
-- **Interfaces:** CLI with bilingual help (English/German), unattended mode and JSON output; local REST API (`/v1/generate`,
-  `/v1/validate`, `/v1/health`) bound to 127.0.0.1 by default.
+- **Interfaces:** CLI with bilingual help (English/German), unattended mode and JSON output.
 - **Hardening:** `unsafe` forbidden in the application crate, mandatory secret memory locking
   (including KDF workspace; operation fails if unavailable), wiping before release and Linux
   Landlock/seccomp. Narrow provider FFI and OS limits: [locked secrets](docs/en/security/LOCKED_SECRETS.md).
@@ -126,8 +125,6 @@ pqkeep list backup.pqkf --key anna.key.json --json  # deliberately show authenti
 pqkeep sign --key anna.key.json contract.pdf      # → contract.pdf.pqsig (ML-DSA-87 key)
 pqkeep verify --pub anna.pub.json contract.pdf    # [VERIFIED] / [INVALID]
 pqkeep help security                     # topics: passphrase, algorithms, container, files, security, verify
-pqkeep serve --init-token --token-file api.token   # show API token once, store hash only
-pqkeep serve --token-file api.token      # REST API on 127.0.0.1:8787 (bearer token)
 ```
 
 Language: `--lang en|de` (default: system language). Passphrases are never command-line

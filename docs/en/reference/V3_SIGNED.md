@@ -102,4 +102,3 @@ usage error; for recipients (`--to`) the usual passphrase source suffices.
   terminal and completion window name the verified sender. With passphrase protection both password
   windows write into the same pipe to the child process one after the other – the context menu process
   never sees a passphrase.
-- The REST API does not offer the signature (it deliberately offers no file encryption).

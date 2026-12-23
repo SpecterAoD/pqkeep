@@ -12,7 +12,7 @@ erste Bewertung innerhalb von 30 Tagen, Behebung und abgestimmte Veröffentlichu
 Tagen, bei kritischen Lücken früher. Meldende werden auf Wunsch genannt.
 
 Im Rahmen: Krypto-Fehlanwendung, Schwächen im Container- oder `.pqkf`-Format, Parser-Fehler,
-Passphrase-Verarbeitung, Anmeldung und Grenzen der REST-API, Ausbruch aus der Sandbox,
+Passphrase-Verarbeitung, Ausbruch aus der Sandbox,
 Lieferkette dieses Repositorys. Außerhalb: kompromittierter Rechner, Hardware-Seitenkanäle,
 Lücken in fremden Crates ohne PQKeep-spezifische Auswirkung, Befunde nur mit abgeschaltetem Schutz
 (z. B. `--no-sandbox`).

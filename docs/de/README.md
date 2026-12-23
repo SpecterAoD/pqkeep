@@ -8,7 +8,6 @@ Beginne mit der [README](../../README.de.md). Englisch ist die führende Sprache
 
 Installation, Alltag, Server, Oberflächen.
 
-- [REST-API](user/API.md)
 - [Installation](user/INSTALL.md)
 - [Maschinenlesbare Ausgabe (`--json`) und Exit-Codes](user/JSON.md)
 - [Schlüsselverwaltung](user/KEY_MANAGEMENT.md)

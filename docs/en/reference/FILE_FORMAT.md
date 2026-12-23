@@ -5,7 +5,6 @@
 **English** | [Deutsch](../../de/reference/FILE_FORMAT.md)
 
 A `.pqkf` file always contains a small archive (single file = one entry, directory = all entries).
-Not available via the REST API.
 
 ### Versions at a glance
 

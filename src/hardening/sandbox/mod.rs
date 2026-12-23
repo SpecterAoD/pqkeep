@@ -1,7 +1,7 @@
 //! DE: Sandbox (SPEC Schritt 5a, nur Linux): Nach dem Start schränkt sich der Prozess
 //! unumkehrbar ein. **Landlock** begrenzt Dateizugriffe (und TCP), **Seccomp-BPF**
 //! begrenzt Systemaufrufe. Beides wirkt auf alle Threads, die *danach* entstehen;
-//! deshalb muss [`apply`] vor dem Start weiterer Threads (z. B. tokio) laufen.
+//! deshalb muss [`apply`] vor dem Start weiterer Threads (z. B. rayon) laufen.
 //!
 //! - Landlock nicht vollständig verfügbar: Abbruch vor sensibler Verarbeitung.
 //! - Seccomp auf nicht unterstützter Architektur: Abbruch.
@@ -11,7 +11,7 @@
 //! EN: Sandbox (SPEC step 5a, Linux only): after start the process restricts itself
 //! irreversibly. **Landlock** limits file access (and TCP), **seccomp-BPF** limits
 //! system calls. Both apply to all threads created *afterwards*; hence [`apply`]
-//! must run before further threads (e.g. tokio) are started.
+//! must run before further threads (e.g. rayon) are started.
 //!
 //! - Landlock unavailable or partial: abort before private processing.
 //! - Seccomp on an unsupported architecture: abort.
@@ -35,11 +35,6 @@ use crate::Result;
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum Profile {
-    /// DE: REST-API nach dem Binden des Sockets: kein Dateizugriff, keine neuen
-    /// Sockets, nur `accept` auf dem vorhandenen.
-    /// EN: REST API after binding the socket: no file access, no new sockets,
-    /// only `accept` on the existing one.
-    Api,
     /// DE: Ein CLI-Befehl: nur die genannten Pfade, Terminal, kein Netzwerk.
     /// EN: One CLI command: only the named paths, terminal, no network.
     Cli(CliAccess),
@@ -121,7 +116,7 @@ impl SandboxReport {
 pub fn apply(profile: &Profile) -> Result<SandboxReport> {
     // DE: Gruppen sind danach nicht mehr lesbar (#338). EN: Groups are unreadable afterwards (#338).
     crate::fs_policy::prime();
-    apply_with(profile, landlock::restrict, seccomp::install)
+    apply_with(profile, landlock::restrict, |_| seccomp::install())
 }
 
 #[cfg(target_os = "linux")]

@@ -50,8 +50,8 @@ derselben Gliederung wie `docs/en/` und `X.<Sprache>.md` neben den Dateien im Wu
   werden per Squash übernommen, `main` bleibt dadurch immer signiert.
 - Dateilimits: Produktion ≤ 300 Zeilen, Funktionen ≤ 50, Tests ≤ 400; Tests in eigenen Dateien
   (`tests/` oder `*_tests.rs`).
-- `cargo fmt --check`, `cargo clippy --all-targets --locked -- -D warnings` (mit und ohne
-  `--no-default-features --features secret-alloc`), `cargo test --locked`, `scripts/check_limits.sh` und
+- `cargo fmt --check`, `cargo clippy --all-targets --locked -- -D warnings`,
+  `cargo test --locked`, `scripts/check_limits.sh` und
   `cargo deny check` müssen grün sein; die CI prüft alles.
 - Kein `unsafe`, kein `unwrap()`/`expect()` im Produktionscode.
 - **Testpflicht:** Neue oder geänderte Funktionen kommen mit Tests im selben Pull Request –

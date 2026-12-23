@@ -1,18 +1,18 @@
-//! DE: Sandbox-Profil `Cli` (nur Linux), Proben im Kindprozess wie in `sandbox_api.rs`:
-//! Freigegebenes (Quelle lesen, im Zielordner anlegen/umbenennen/löschen) funktioniert,
-//! alles andere (fremde Dateien, Netzwerk, Programme starten) scheitert oder beendet
-//! den Prozess.
-//! EN: Sandbox profile `Cli` (Linux only), probes in a child process as in
-//! `sandbox_api.rs`: permitted things (read the source, create/rename/delete in the
-//! target directory) work; everything else (other files, network, starting programs)
-//! fails or kills the process.
+//! Sandbox profile `Cli` (Linux only). Every probe runs in its own child process (this test program
+//! restarts itself with `PQK_SANDBOX_CLI_PROBE=<name>`) because the sandbox is irreversible.
+//! Permitted things (read the source, create/rename/delete in the target directory, threads,
+//! Argon2, randomness) work; everything else (other files, network, starting programs) fails or
+//! kills the process.
 #![cfg(target_os = "linux")]
 #![allow(clippy::unwrap_used, clippy::expect_used)]
+
+mod common;
 
 use std::os::unix::process::{CommandExt, ExitStatusExt};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
+use pqkeep::crypto::{kdf, rng};
 use pqkeep::hardening::sandbox::{self, CliAccess, Profile};
 
 const ENV: &str = "PQK_SANDBOX_CLI_PROBE";
@@ -31,6 +31,7 @@ fn zz_probe_entry() {
     };
     let report = sandbox::apply(&Profile::Cli(access)).unwrap();
     println!("LANDLOCK={}", report.landlock.as_str());
+    println!("SECCOMP={}", report.seccomp.as_str());
     println!("RESULT={}", run_probe(&probe, &root));
     std::process::exit(0);
 }
@@ -56,6 +57,7 @@ fn run_probe(probe: &str, root: &Path) -> &'static str {
             ok_or_err(&steps)
         }
         "write_outside" => ok_or_err(&std::fs::write(root.join("aussen.txt"), b"x")),
+        "mkdir_outside" => ok_or_err(&std::fs::create_dir(root.join("ordner"))),
         "symlink_target" => ok_or_err(&std::os::unix::fs::symlink("/etc", ziel.join("s"))),
         "xattr_target" => ok_or_err(
             &std::fs::File::open(&ziel)
@@ -70,6 +72,16 @@ fn run_probe(probe: &str, root: &Path) -> &'static str {
                 .and_then(|f| Ok(rustix::fs::fgetxattr_query(&f, "user.pqkeep")?)),
         ),
         "tcp_connect" => ok_or_err(&std::net::TcpStream::connect("127.0.0.1:9")),
+        "tcp_listen" => ok_or_err(&std::net::TcpListener::bind("127.0.0.1:0")),
+        "socketpair" => ok_or_err(&std::os::unix::net::UnixStream::pair()),
+        "spawn" => ok_or_err(&Command::new("/bin/true").status()),
+        "threads_kdf_rng" => {
+            let worker = std::thread::spawn(|| {
+                let salt = rng::array::<16>().unwrap();
+                kdf::derive(b"probe", &salt, &common::min_params()).is_ok()
+            });
+            if worker.join().unwrap() { "ok" } else { "err" }
+        }
         "exec" => {
             let _err = Command::new("/bin/true").exec();
             "err"
@@ -126,8 +138,21 @@ fn permitted_paths_work() {
 }
 
 #[test]
+fn allowed_work_runs_inside_the_sandbox() {
+    let (out, _, _dir) = probe("threads_kdf_rng");
+    let text = result(&out);
+    assert!(text.contains("SECCOMP=full"), "{text}");
+    assert!(text.contains("RESULT=ok"), "{text}");
+}
+
+#[test]
 fn other_paths_are_denied() {
-    for name in ["read_other", "write_outside", "symlink_target"] {
+    for name in [
+        "read_other",
+        "write_outside",
+        "mkdir_outside",
+        "symlink_target",
+    ] {
         let (out, root, _dir) = probe(name);
         if !landlock_active(&out) && name != "symlink_target" {
             eprintln!("Landlock nicht verfügbar – {name} übersprungen / skipped");
@@ -139,13 +164,14 @@ fn other_paths_are_denied() {
             result(&out)
         );
         assert!(!root.join("aussen.txt").exists());
+        assert!(!root.join("ordner").exists());
         assert!(!root.join("ziel/s").exists());
     }
 }
 
 #[test]
 fn network_and_exec_kill_the_process() {
-    for name in ["tcp_connect", "exec"] {
+    for name in ["tcp_connect", "tcp_listen", "socketpair", "exec"] {
         let (out, _, _dir) = probe(name);
         assert_eq!(
             out.status.signal(),
@@ -154,6 +180,14 @@ fn network_and_exec_kill_the_process() {
             result(&out)
         );
     }
+}
+
+#[test]
+fn starting_a_child_process_is_refused() {
+    let (out, _, _dir) = probe("spawn");
+    let killed = out.status.signal() == Some(SIGSYS);
+    let failed = result(&out).contains("RESULT=err");
+    assert!(killed || failed, "{:?} {}", out.status, result(&out));
 }
 
 #[test]

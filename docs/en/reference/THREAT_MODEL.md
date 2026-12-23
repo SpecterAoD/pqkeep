@@ -26,12 +26,9 @@ the key file, and of encrypted files/directories (`.pqkf`), also against future 
 (full-header AAD, strict parser, downgrade protection, public key re-derivation); tampered `.pqkf`
 files (STREAM, header hash as AAD, checksums); **malicious but correctly encrypted archives** in
 recipient mode (strict path rules, no symlinks/devices, limits, temporary output, no partial output,
-no overwriting); malformed CLI/API input (validation, limits, property tests); API resource
-exhaustion (body ≤ 64 KiB, header/overall timeouts, no keep-alive, connection cap, per-client rate
-limit, Argon2 memory budget → 503; no file encryption via API); unauthorised API access (loopback by
-default, 256-bit token stored as hash, constant-time comparison, lockout after 5 failures; browser requests and foreign `Host` values rejected so a web page cannot use the local API or lock the user out, #253; TLS via reverse
-proxy); timing of `/v1/validate` (padded to a fixed minimum duration); exploitation of a bug in pqkeep or a library (Linux sandbox: Landlock limits paths – none for the
-API – and seccomp forbids `execve`/`fork`/`ptrace`, network in the CLI and new sockets in the API, see `SANDBOX.md`); secrets in swap/core dumps (page locking, core dump suppression, same-account process/debugger access blocked (#149), immediate zeroing –
+no overwriting); malformed input (validation, limits,
+property tests); exploitation of a bug in pqkeep or a library (Linux sandbox: Landlock limits paths,
+seccomp forbids `execve`/`fork`/`ptrace` and network, see `SANDBOX.md`); secrets in swap/core dumps (page locking, core dump suppression, same-account process/debugger access blocked (#149), immediate zeroing –
 best effort); supply chain (locked dependencies, cargo-deny, weekly audit, signed commits/releases).
 A forged sender of a `.pqkf` is addressed by the optional sender signature (format v3, #44): ML-DSA-87 over
 the header including recipients and the ciphertext, a key commitment against different plaintexts per

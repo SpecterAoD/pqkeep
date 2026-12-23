@@ -1,14 +1,6 @@
-//! DE: Systemaufruf-Listen je Profil, ermittelt mit `strace -f` aus den tatsächlichen
-//! Abläufen (Start der Laufzeit, Anfragen, Argon2-/rayon-Threads, Speichersperre,
-//! Strg+C). Varianten anderer glibc-Versionen und Architekturen sind ergänzt
-//! (z. B. `epoll_pwait`, `newfstatat`). Bei Änderungen: Tests unter Linux laufen lassen.
-//!
-//! EN: System call lists per profile, derived with `strace -f` from the actual flows
-//! (runtime start, requests, Argon2/rayon threads, memory locking, Ctrl+C). Variants
-//! of other glibc versions and architectures are added (e.g. `epoll_pwait`,
-//! `newfstatat`). When changing: run the tests on Linux.
-
-use super::Profile;
+//! System call lists, derived with `strace -f` from the actual flows (start, Argon2/rayon threads,
+//! memory locking, file work, Ctrl+C). Variants of other glibc versions and architectures are added
+//! (e.g. `newfstatat`). When changing: run the tests on Linux.
 
 /// DE: Bedingung für einen erlaubten Aufruf. EN: Condition for an allowed call.
 #[derive(Debug, Clone, Copy)]
@@ -40,8 +32,8 @@ const IOCTL_SAFE: &[Rule] = &[
 /// DE: `prlimit64` nur lesend (neues Limit = NULL). EN: `prlimit64` read-only (new limit = NULL).
 const PRLIMIT_READ: &[Rule] = &[Rule::IsNull(2)];
 
-/// DE: `prctl` nur für Namen von Threads und Speicherbereichen (tokio, rayon, glibc).
-/// EN: `prctl` only for names of threads and memory areas (tokio, rayon, glibc).
+/// DE: `prctl` nur für Namen von Threads und Speicherbereichen (rayon, glibc).
+/// EN: `prctl` only for names of threads and memory areas (rayon, glibc).
 #[allow(clippy::cast_sign_loss)]
 const PRCTL_OPTIONS: [u64; 3] = [
     libc::PR_SET_NAME as u64,
@@ -95,24 +87,6 @@ const BASE: &[i64] = &[
     libc::SYS_clone3,
 ];
 
-/// DE: Zusätzlich für die API (Laufzeit und Verbindungen). EN: Additional for the API.
-const API: &[i64] = &[
-    libc::SYS_epoll_create1,
-    libc::SYS_epoll_ctl,
-    libc::SYS_epoll_pwait,
-    libc::SYS_eventfd2,
-    libc::SYS_socketpair,
-    libc::SYS_accept4,
-    libc::SYS_recvfrom,
-    libc::SYS_sendto,
-    libc::SYS_shutdown,
-    libc::SYS_getsockname,
-    libc::SYS_getpeername,
-    libc::SYS_setsockopt,
-    libc::SYS_getsockopt,
-    libc::SYS_ppoll,
-];
-
 /// DE: Zusätzlich für die CLI (Dateien und Ordner anlegen, umbenennen, entfernen, syncen).
 /// EN: Additional for the CLI (create, rename, remove, sync files and directories).
 const CLI: &[i64] = &[
@@ -141,12 +115,7 @@ const CLI: &[i64] = &[
 
 /// DE: Nur `x86_64` (`aarch64` kennt diese Aufrufe nicht). EN: `x86_64` only (absent on `aarch64`).
 #[cfg(target_arch = "x86_64")]
-const LEGACY: &[i64] = &[
-    libc::SYS_epoll_wait,
-    libc::SYS_poll,
-    libc::SYS_access,
-    libc::SYS_arch_prctl,
-];
+const LEGACY: &[i64] = &[libc::SYS_poll, libc::SYS_access, libc::SYS_arch_prctl];
 #[cfg(not(target_arch = "x86_64"))]
 const LEGACY: &[i64] = &[];
 
@@ -167,16 +136,12 @@ const CLI_LEGACY: &[i64] = &[];
 /// Bedingungen innerhalb eines Eintrags als UND.
 /// EN: Allowed calls. Several entries of the same call act as OR, the conditions
 /// within one entry as AND.
-pub(super) fn allow_list(profile: &Profile) -> Vec<(i64, Vec<Rule>)> {
-    let (extra, extra_legacy): (&[i64], &[i64]) = match profile {
-        Profile::Api => (API, &[]),
-        Profile::Cli(_) => (CLI, CLI_LEGACY),
-    };
+pub(super) fn allow_list() -> Vec<(i64, Vec<Rule>)> {
     let mut list: Vec<(i64, Vec<Rule>)> = BASE
         .iter()
-        .chain(extra)
+        .chain(CLI)
         .chain(LEGACY)
-        .chain(extra_legacy)
+        .chain(CLI_LEGACY)
         .map(|&nr| (nr, vec![Rule::Always]))
         .collect();
     list.push((libc::SYS_clone, CLONE_THREAD_ONLY.to_vec()));
@@ -194,7 +159,7 @@ pub(super) fn allow_list(profile: &Profile) -> Vec<(i64, Vec<Rule>)> {
 }
 
 /// DE: Aufrufe, die den Prozess sofort beenden. EN: Calls that kill the process at once.
-pub(super) fn deny_list(profile: &Profile) -> Vec<i64> {
+pub(super) fn deny_list() -> Vec<i64> {
     let mut list = vec![
         libc::SYS_execve,
         libc::SYS_execveat,
@@ -204,16 +169,15 @@ pub(super) fn deny_list(profile: &Profile) -> Vec<i64> {
     ];
     #[cfg(target_arch = "x86_64")]
     list.extend([libc::SYS_fork, libc::SYS_vfork]);
-    // DE: Keine neuen Sockets (API: der vorhandene genügt; CLI: kein Netzwerk).
-    // EN: No new sockets (API: the existing one suffices; CLI: no network).
+    // No network, not even on inherited sockets.
     list.extend([
         libc::SYS_socket,
         libc::SYS_connect,
         libc::SYS_bind,
         libc::SYS_listen,
+        libc::SYS_accept,
+        libc::SYS_accept4,
+        libc::SYS_socketpair,
     ]);
-    if let Profile::Cli(_) = profile {
-        list.extend([libc::SYS_accept, libc::SYS_accept4, libc::SYS_socketpair]);
-    }
     list
 }

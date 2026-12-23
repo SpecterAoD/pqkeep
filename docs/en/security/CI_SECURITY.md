@@ -88,9 +88,7 @@ needs a long-lived secret (e.g. a SignPath integration, #88).
 The [versioned matrix and baseline](ATTACK_TEST_MATRIX.md) separate coverage from execution.
 `ci.yml:test` checks the data contract, local test/workflow references and validator rejection tests
 offline on Linux x86_64/ARM64 and Windows x86_64. Two replay tests run in the existing Rust suite:
-they characterize accepted old valid files, not freshness. The no-default Rust suite additionally
-runs once on Ubuntu latest and Windows latest; Ubuntu 22.04/ARM64 retain no-default clippy without
-another runtime run. No new jobs, required checks or privileges. Fuzzing remains path-filtered and
+they characterize accepted old valid files, not freshness. No new jobs, required checks or privileges. Fuzzing remains path-filtered and
 historically referenced; cfg/Landlock/root skips are not passing assertions. Recorded source SHAs
 and actual platform limitations remain explicit in the catalogue.
 

@@ -38,6 +38,8 @@ historical execution records; they do not upgrade a case to covered under schema
 2.1.0 (#404, #428): first claim QA1-CLAIM-001 – register clearing refuses to build on unsupported
 architectures when the module is compiled (riscv64 test `tests/test_unsupported_arch.py`, negative control recorded); status `partial`, **unverified** until a
 mutation result exists (SPEC 8a rule 7).
+3.0.0: REST API removed. QA1-API-001, -002 and -004 are retired, QA1-API-003 now checks that the removed
+command names its last version, API parts leave the remaining cases and their execution records.
 [Execution evidence](FAULT_RECOVERY_EVIDENCE.md) pins signed source/CI; broad original gaps stay open.
 
 ### Files, status and execution
@@ -79,7 +81,7 @@ Baseline: `baseline_version` (SemVer), matching `matrix_version`, `evidence`.
 | `can_fail_evidence` | `{type: mutation\|negative-control, ref, run}` list; `covered` requires at least one recorded proof |
 | `scenario`, `expected_behavior`, `boundary`, `preconditions` | Objects with nonempty, equally maintained `de` and `en` text |
 | `implementation_state`, `coverage_status`, `automation` | Independent implementation, scoped test coverage and automation states |
-| `platforms`, `features` | OS/architecture profiles and relevant default/no-default/api feature conditions; individual test cfg conditions still apply |
+| `platforms`, `features` | OS/architecture profiles and relevant default/no-default feature conditions; individual test cfg conditions still apply |
 | `test_refs` | Path, exact function/symbol, kind and `stage: existing|planned`; empty requires a gap |
 | `ci_refs` | Workflow path, job key, runner filter, gate mapping, existing/planned stage |
 | `priority`, `issues`, `v2_ids`, `evidence_refs` | Evidence priority P1–P3, issue numbers, existing V/C/U IDs, execution-record IDs |
@@ -93,9 +95,8 @@ expected-failure test and are skipped by the runner. Findings cannot target unsu
 The runner invokes each active reproduction separately with `cargo test --locked --test
 <target> <symbol> -- --ignored --exact`; success, no selected test, or a failure without the expected
 message in the first line of that test's panic payload or its returned-error line fails CI.
-Each declared feature profile runs separately: `default`, `no-default`
-(`--no-default-features --features secret-alloc`) and `api` (`--no-default-features --features
-api,secret-alloc`). Reproduction tests for vulnerabilities are published only with the fix (#405).
+Each declared feature profile runs separately: `default` and `no-default`
+(`--no-default-features --features secret-alloc`; the same build as `default` since the REST API is gone). Reproduction tests for vulnerabilities are published only with the fix (#405).
 The generated bilingual evidence view lists only `claim` and `finding` cases, with lifecycle
 and replacement separate from coverage status. A1 adds neither kind.
 `covered` is the schema-2 meaning of *verified* under SPEC 8a rule 9; other states are unverified.
@@ -163,8 +164,7 @@ make an experiment describable, not bit-identical across environments.
 The existing `ci.yml:test` validates the catalogue, checks the generated view, runs the Python
 tests and runs expected failures on all four native runners. The expected-failure list is empty
 in A1. Default Rust tests run on Ubuntu latest, Ubuntu 22.04, Ubuntu 22.04 ARM64 and
-Windows latest. No-default runtime tests additionally run once on Ubuntu latest and Windows latest;
-Ubuntu 22.04 and ARM64 retain no-default clippy compilation only. No new workflow is introduced;
+Windows latest. No new workflow is introduced;
 expected failures are a new required step in the existing test job. Fuzz triggers/budgets remain
 unchanged; a catalogue edit alone does not run fuzzing.
 

@@ -1,6 +1,6 @@
-//! DE: #129: Windows prüft beim Lesen von Faktor-, Schlüssel- und Token-Dateien die Zugriffsliste wie
+//! DE: #129: Windows prüft beim Lesen von Faktor- und Schlüsseldateien die Zugriffsliste wie
 //! Linux die Rechtebits. Hilfsweg: `icacls` ändert die ACL, ohne PQKeep-Code zu benutzen.
-//! EN: #129: Windows checks the access list when reading factor, key and token files, as Linux checks
+//! EN: #129: Windows checks the access list when reading factor and key files, as Linux checks
 //! the permission bits. Helper: `icacls` changes the ACL without using PQKeep code.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
@@ -91,46 +91,5 @@ fn key_file_readable_by_users_warns() {
     assert!(
         !load(&path).unwrap().1.is_empty(),
         "open key file must warn"
-    );
-}
-
-#[cfg(feature = "api")]
-#[test]
-fn token_file_writable_by_everyone_is_refused() {
-    let root = tempfile::tempdir().unwrap();
-    let path = root.path().join("api.token");
-    crate::api::token::create(&path, Overwrite::No).unwrap();
-    crate::api::token::TokenHash::load(&path).unwrap();
-    icacls(&path, &["/grant", &format!("{EVERYONE}:(M)")]);
-    assert!(crate::api::token::TokenHash::load(&path).is_err());
-}
-
-#[cfg(feature = "api")]
-#[test]
-fn token_file_readable_by_everyone_stays_usable() {
-    let root = tempfile::tempdir().unwrap();
-    let path = root.path().join("api.token");
-    crate::api::token::create(&path, Overwrite::No).unwrap();
-    // DE: Der Hash ist nicht geheim; nur Schreiben durch andere ist gefährlich.
-    // EN: The hash is not secret; only writing by others is dangerous.
-    icacls(&path, &["/grant", &format!("{EVERYONE}:(R)")]);
-    crate::api::token::TokenHash::load(&path).unwrap();
-}
-
-#[cfg(feature = "api")]
-#[test]
-fn token_file_with_foreign_owner_is_refused() {
-    let root = tempfile::tempdir().unwrap();
-    let path = root.path().join("api.token");
-    // DE: Token-Datei erbt die Profil-ACL (eigenes Konto ausdrücklich) und bleibt nach dem Wechsel lesbar.
-    // EN: The token file inherits the profile ACL (own account explicitly) and stays readable after the change.
-    crate::api::token::create(&path, Overwrite::No).unwrap();
-    crate::api::token::TokenHash::load(&path).unwrap();
-    icacls(&path, &["/setowner", USERS]);
-    assert_eq!(
-        crate::api::token::TokenHash::load(&path).err(),
-        Some(Error::InvalidInput {
-            field: "token_permissions"
-        })
     );
 }

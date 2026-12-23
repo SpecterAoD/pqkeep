@@ -124,11 +124,7 @@ pub fn load_public(path: &Path) -> Result<PublicKeyFile> {
 /// # Errors
 /// DE/EN: [`Error::Io`], [`Error::InvalidInput`] (`file`).
 pub fn read_limited(path: &Path) -> Result<String> {
-    read_limited_from(open_regular(path)?)
-}
-
-/// DE: Wie [`read_limited`], aber aus einer bereits geprüften Datei. EN: Like [`read_limited`], from a checked file.
-pub(crate) fn read_limited_from(file: File) -> Result<String> {
+    let file = open_regular(path)?;
     let mut text = String::new();
     let limit = u64::try_from(MAX_FILE_BYTES + 1).unwrap_or(u64::MAX);
     file.take(limit)

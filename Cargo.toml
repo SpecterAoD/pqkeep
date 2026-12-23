@@ -34,7 +34,6 @@ default-members = ["."]
 exclude = [
     "vendor/base64ct-1.8.3",
     "vendor/argon2-0.6.0", "vendor/blake2-0.11.0",
-    "vendor/axum-0.8.9", "vendor/hyper-1.12.0", "vendor/hyper-util-0.1.21",
     "vendor/serde_json-1.0.157", "vendor/hkdf-0.13.0", "vendor/hmac-0.13.0",
     "vendor/region-4.0.2", "vendor/ml-kem-0.3.4", "vendor/ml-dsa-0.1.2",
     "vendor/module-lattice-0.2.4", "vendor/shake-0.1.0", "vendor/sha3-0.12.0",
@@ -67,7 +66,6 @@ rand = { version = "0.10.3", default-features = false, features = ["sys_rng"] }
 pqkeep-platform = { version = "0.1.0", path = "platform/pqkeep-platform", features = ["hardened"] }
 aes-gcm = { version = "0.11.1", path = "vendor/aes-gcm-0.11.1", default-features = false, features = ["aes", "alloc", "zeroize", "protected-workspace"] }
 argon2 = { version = "0.6.0", path = "vendor/argon2-0.6.0", default-features = false, features = ["alloc", "zeroize", "parallel", "protected-workspace"] }
-axum = { version = "0.8.9", path = "vendor/axum-0.8.9", default-features = false, features = ["http1", "json", "tokio"], optional = true }
 base64ct = { version = "1.8.3", path = "vendor/base64ct-1.8.3", features = ["alloc"] }
 # DE: Derselbe versionierte geschützte Blake2-Pfad auch für externe Consumer.
 # EN: The same versioned protected Blake2 path also applies to external consumers.
@@ -79,20 +77,14 @@ dialoguer = { version = "0.12.0", default-features = false, features = ["passwor
 getrandom = { version = "0.4.3", features = ["sys_rng"] }
 hkdf = { version = "0.13.0", path = "vendor/hkdf-0.13.0" }
 hmac = { version = "0.13.0", path = "vendor/hmac-0.13.0", features = ["zeroize"] }
-hyper = { version = "1.12.0", path = "vendor/hyper-1.12.0", default-features = false, features = ["http1", "server"], optional = true }
-hyper-util = { version = "0.1.21", path = "vendor/hyper-util-0.1.21", default-features = false, features = ["tokio"], optional = true }
-mime = { version = "0.3.18", optional = true }
 ml-dsa = { version = "0.1.2", path = "vendor/ml-dsa-0.1.2", default-features = false, features = ["zeroize", "rand_core", "alloc", "protected-workspace"] }
 ml-kem = { version = "0.3.4", path = "vendor/ml-kem-0.3.4", default-features = false, features = ["zeroize", "getrandom", "protected-workspace"] }
 region = { version = "4.0.2", path = "vendor/region-4.0.2" }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = { version = "1.0.157", path = "vendor/serde_json-1.0.157" }
 sha3 = { version = "0.12.0", path = "vendor/sha3-0.12.0", features = ["zeroize", "protected-workspace"] }
-subtle = { version = "2.6.1", optional = true }
 sys-locale = "0.3.2"
 thiserror = "2.0.21"
-tokio = { version = "1.54.1", default-features = false, features = ["rt-multi-thread", "net", "time", "signal", "sync"], optional = true }
-tower = { version = "0.5.3", default-features = false, features = ["util"], optional = true }
 unicode-normalization = "0.1.26"
 zeroize = "1.9.1"
 
@@ -153,7 +145,6 @@ module-lattice = { version = "0.2.4", path = "vendor/module-lattice-0.2.4", feat
 hex = "0.4"
 proptest = "1.12.0"
 tempfile = "3.27.0"
-tokio = { version = "1.54.1", default-features = false, features = ["macros", "rt-multi-thread", "net", "time", "io-util", "sync"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 landlock = "0.4.7"
@@ -164,18 +155,11 @@ seccompiler = { version = "0.5.0", default-features = false }
 [target.'cfg(target_os = "linux")'.dev-dependencies]
 pqkeep-platform = { version = "0.1.0", path = "platform/pqkeep-platform", features = ["secret-stack", "secret-heap", "residue-scan"] }
 
-# DE: `api` (Standard) baut den REST-Server `pqkeep serve` ein. Ohne das Feature
-#     (`--no-default-features --features secret-alloc`) entsteht eine reine CLI ohne Netzwerkcode.
-#     `secret-alloc` (Standard) setzt `SecretAlloc` als globalen Allokator; ohne ihn verweigert AEAD
-#     die Arbeit (`Error::AllocatorMissing`), die Binärdateien bauen dann nicht.
-# EN: `api` (default) builds in the REST server `pqkeep serve`. Without the feature
-#     (`--no-default-features --features secret-alloc`) a pure CLI without network code is built.
-#     `secret-alloc` (default) installs `SecretAlloc` as the global allocator; without it AEAD
-#     refuses to run (`Error::AllocatorMissing`) and the binaries do not build.
+# `secret-alloc` (default) installs `SecretAlloc` as the global allocator; without it AEAD refuses to
+# run (`Error::AllocatorMissing`) and the binaries do not build.
 [features]
-default = ["api", "secret-alloc"]
+default = ["secret-alloc"]
 secret-alloc = []
-api = ["dep:axum", "dep:hyper", "dep:hyper-util", "dep:tokio", "dep:tower", "dep:subtle", "dep:mime"]
 
 # DE: Abhängigkeiten auch im Debug/Test-Build optimieren (Argon2 sonst extrem langsam).
 #     Betrifft nur die Laufzeit, nicht die Semantik; eigener Code bleibt unoptimiert.

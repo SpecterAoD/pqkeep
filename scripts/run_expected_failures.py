@@ -12,7 +12,6 @@ from check_attack_matrix import ROOT, load, validate
 FEATURE_FLAGS = {
     'default': [],
     'no-default': ['--no-default-features', '--features', 'secret-alloc'],
-    'api': ['--no-default-features', '--features', 'api,secret-alloc'],
 }
 
 

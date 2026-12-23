@@ -93,8 +93,8 @@ registration while live; public digests/signatures are not private key material.
 
 ### A5 — HTTP ingress and cancellation / HTTP-Eingang und Abbruch — P1, open / offen
 
-DE: `ValidateRequest`/`GenerateRequest` in [handlers.rs](../../../src/api/handlers.rs) und
-[generate.rs](../../../src/api/generate.rs) enthalten `passphrase: String`. HTTP-Body-, Header-
+DE: `ValidateRequest`/`GenerateRequest` in [handlers.rs](https://github.com/SpecterAoD/pqkeep/blob/archive-full-scope-2026-12/src/api/handlers.rs) und
+[generate.rs](https://github.com/SpecterAoD/pqkeep/blob/archive-full-scope-2026-12/src/api/generate.rs) enthalten `passphrase: String`. HTTP-Body-, Header-
 und JSON-Parserpuffer sowie Warteschlangen liegen vor `Passphrase::from_string`. Bei Generate
 werden Algorithmus und Metadaten davor geprüft: frühe Fehler können den normalen String
 ohne Secret-Guard verwerfen. Teilweise Deserialisierung/Abbruch muss gesondert geprüft werden.
@@ -105,7 +105,7 @@ authentication and sanitized responses do not establish secret-memory coverage.
 
 ### A6 — API token lifetime / API-Token-Lebensdauer — P1, open / offen
 
-DE: [token.rs](../../../src/api/token.rs) verwendet einen `Zeroizing`-Zufallswert und endgültigen
+DE: [token.rs](https://github.com/SpecterAoD/pqkeep/blob/archive-full-scope-2026-12/src/api/token.rs) verwendet einen `Zeroizing`-Zufallswert und endgültigen
 String, aber keine Seitensperren. `encode_string` erzeugt zudem einen normalen temporären
 Base64-String für `format!`. Eingehende Bearer-Header werden vom HTTP-Stack gehalten. Hashdatei
 und Token sind zu unterscheiden: gespeichert wird nur der Hash; der Token-Text ist ein Secret.

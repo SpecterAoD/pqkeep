@@ -50,17 +50,17 @@ irgendwo in der SPEC.
 
 **API-Authentifizierung ist Transportzugang, keine Benutzer-Authentifizierung.** `pqkeep serve`
 bindet standardmäßig `127.0.0.1:8787`; andere Adressen erfordern `--allow-remote`
-([serve.rs](../../../src/cli/serve.rs) Zeilen 1–4, 20, 78–83). Der Zugang nutzt ein gemeinsames
+([serve.rs](https://github.com/SpecterAoD/pqkeep/blob/archive-full-scope-2026-12/src/cli/serve.rs) Zeilen 1–4, 20, 78–83). Der Zugang nutzt ein gemeinsames
 256-Bit-Bearer-Token (`pqk1_`-Präfix), gespeichert nur als SHA3-256-Hash, verglichen in
 konstanter Zeit; Tokens aus Umgebungsvariablen sind bewusst nicht unterstützt
-([token.rs](../../../src/api/token.rs) Zeilen 1–9). Es gibt keine Benutzer, Rollen, Sitzungen
-oder anfragebezogenen Identitäten ([mod.rs](../../../src/api/mod.rs) Zeilen 1–14, 109–127). Der
+([token.rs](https://github.com/SpecterAoD/pqkeep/blob/archive-full-scope-2026-12/src/api/token.rs) Zeilen 1–9). Es gibt keine Benutzer, Rollen, Sitzungen
+oder anfragebezogenen Identitäten ([mod.rs](https://github.com/SpecterAoD/pqkeep/blob/archive-full-scope-2026-12/src/api/mod.rs) Zeilen 1–14, 109–127). Der
 laufende Server hält den geladenen Token-Hash im Speicher; ein Austausch der Token-Datei wirkt
-erst nach einem Neustart ([serve.rs](../../../src/cli/serve.rs) Zeile 84,
-[mod.rs](../../../src/api/mod.rs) Zeilen 111–127); es gibt keine Live-Sperrung. Sperre und
+erst nach einem Neustart ([serve.rs](https://github.com/SpecterAoD/pqkeep/blob/archive-full-scope-2026-12/src/cli/serve.rs) Zeile 84,
+[mod.rs](https://github.com/SpecterAoD/pqkeep/blob/archive-full-scope-2026-12/src/api/mod.rs) Zeilen 111–127); es gibt keine Live-Sperrung. Sperre und
 Rate-Limit gelten je Client-Adresse, begrenzt und im Speicher
-([guard.rs](../../../src/api/guard.rs) Zeilen 1–19, 46–50); hinter einem Reverse Proxy sehen alle
-Anfragen wie eine Adresse aus ([middleware.rs](../../../src/api/middleware.rs) Zeilen 1–9).
+([guard.rs](https://github.com/SpecterAoD/pqkeep/blob/archive-full-scope-2026-12/src/api/guard.rs) Zeilen 1–19, 46–50); hinter einem Reverse Proxy sehen alle
+Anfragen wie eine Adresse aus ([middleware.rs](https://github.com/SpecterAoD/pqkeep/blob/archive-full-scope-2026-12/src/api/middleware.rs) Zeilen 1–9).
 
 **Die Faktordatei ist keine MFA.** Die v2-Faktordatei sind genau 32 Zufallsbytes als
 Argon2id-*Secret-Eingabe* neben der Passphrase ([factor.rs](../../../src/crypto/factor.rs)
@@ -78,11 +78,11 @@ hardwaregestütztem *Schlüsselzugriff* liegt bei #89.
 hat keinen Frischezustand ([files_replay.rs](../../../tests/files_replay.rs) Zeilen 1–2).
 Neuverschlüsselung kann alte Kopien nicht widerrufen (THREAT_MODEL, Zeilen 7–15). Es gibt kein
 dauerhaftes Anti-Rollback- und kein atomares Einmalnutzungs-Primitiv; der API-Guard ist eine
-begrenzte Tabelle im Speicher ([guard.rs](../../../src/api/guard.rs) Zeilen 46–50).
+begrenzte Tabelle im Speicher ([guard.rs](https://github.com/SpecterAoD/pqkeep/blob/archive-full-scope-2026-12/src/api/guard.rs) Zeilen 46–50).
 
 **Sandbox- und Plattform-Haltung.** Linux: Nach dem Binden entfernt Landlock den Dateizugriff und
 seccomp verbietet `execve`/`fork`/`ptrace`, Netzwerk in der CLI und neue Sockets in der API
-([API.md](../../../docs/en/user/API.md) Zeile 149, [serve.rs](../../../src/cli/serve.rs) Zeilen
+([API.md](https://github.com/SpecterAoD/pqkeep/blob/archive-full-scope-2026-12/docs/en/user/API.md) Zeile 149, [serve.rs](https://github.com/SpecterAoD/pqkeep/blob/archive-full-scope-2026-12/src/cli/serve.rs) Zeilen
 86–92). Windows hat keine gleichwertige Sandbox (THREAT_MODEL Zeile 13, SPEC §8a). Das
 Debian-Paket gewährt nur `/usr/bin/pqkeep` `CAP_IPC_LOCK` (SPEC-Änderungsvermerk v2.22, Zeile
 25). MSRV ist 1.88 ([Cargo.toml](../../../Cargo.toml) Zeile 5). Abhängigkeitslizenzen müssen die
@@ -94,7 +94,7 @@ Abweichungen werden als Hinweise erfasst; ihre Korrektur ist außerhalb dieses
 nur-Dokumentation-ADR:
 
 1. Der Code lehnt Tokens aus Umgebungsvariablen bewusst ab
-   ([token.rs](../../../src/api/token.rs) Zeilen 1–9), während ältere SPEC-/API-Texte
+   ([token.rs](https://github.com/SpecterAoD/pqkeep/blob/archive-full-scope-2026-12/src/api/token.rs) Zeilen 1–9), während ältere SPEC-/API-Texte
    Umgebungs-Tokens erwähnen; maßgeblich ist der aktuelle Code.
 2. Der deutsche SPEC-Link in [ARCHITECTURE.md](../../../ARCHITECTURE.md) Zeile 8 zeigt auf die
    englische Datei (`docs/en/reference/SPEC.md`).
@@ -102,9 +102,9 @@ nur-Dokumentation-ADR:
    verwendet „Passkey“ nur im WebAuthn-/FIDO2-Sinne (§6), um die Begriffsverwirrung nicht zu
    vertiefen.
 4. Der API-Leitfaden sagt, jede Anfrage außer `/v1/health` benötige das Bearer-Token
-   ([API.md](../../../docs/en/user/API.md) Zeile 28), aber der 404-Fallback hängt außerhalb der
+   ([API.md](https://github.com/SpecterAoD/pqkeep/blob/archive-full-scope-2026-12/docs/en/user/API.md) Zeile 28), aber der 404-Fallback hängt außerhalb der
    geschützten Router-Schicht, sodass unbekannte Routen nicht tokengeprüft sind
-   ([mod.rs](../../../src/api/mod.rs) Zeilen 140–154).
+   ([mod.rs](https://github.com/SpecterAoD/pqkeep/blob/archive-full-scope-2026-12/src/api/mod.rs) Zeilen 140–154).
 
 ## 3. Ownership- und Abhängigkeitsklassifikation
 
@@ -209,7 +209,7 @@ Plattform-Evidenzlücken für Folgepunkt 3, jeweils `Unverified/External`:
   Authenticator-Helfer darf dieses Berechtigungsmodell nicht erweitern.
 - Landlock-/seccomp-Profile können Geräte-, Broker- (z. B. `libfido2`-Daemons) oder
   Socket-Zugriff für sandboxede Prozesse blockieren
-  ([API.md](../../../docs/en/user/API.md) Zeile 149).
+  ([API.md](https://github.com/SpecterAoD/pqkeep/blob/archive-full-scope-2026-12/docs/en/user/API.md) Zeile 149).
 - MSRV 1.88 ([Cargo.toml](../../../Cargo.toml) Zeile 5) begrenzt Kandidaten-Crates.
 - Lizenzen müssen die [deny.toml](../../../deny.toml)-Allowlist passieren (kein GPL/AGPL).
 
@@ -294,7 +294,7 @@ Alle `Proposed`; der letzte Punkt ist eine verifizierte Lücke.
   Hochrisiko-Operationen oder beliebige Operationen freigeben (MFA-A05, Richtlinienmatrix §9).
 - **Offline-Verifizierer-Lücke (`Verified`):** lokaler Replay-Zustand braucht dauerhaften
   Anti-Rollback-Speicher, und ein solches Primitiv existiert heute nicht (§2, der Guard ist
-  speicherintern, [guard.rs](../../../src/api/guard.rs) Zeilen 46–50). Bis ein Folgepunkt diesen
+  speicherintern, [guard.rs](https://github.com/SpecterAoD/pqkeep/blob/archive-full-scope-2026-12/src/api/guard.rs) Zeilen 46–50). Bis ein Folgepunkt diesen
   Speicher liefert und nativ nachweist, gelten Einmalnutzungsgarantien nur für einen **laufenden
   Verifiziererprozess**, nicht über Neustarts oder Uhr-Rollback hinweg. Keine
   Offline-Einmalnutzung wird behauptet.
@@ -307,7 +307,7 @@ Alle `Proposed`; der letzte Punkt ist eine verifizierte Lücke.
   Faktortypen und Assurance-Stufen an. Peers verhandeln vor der Einschreibung und, wo der Modus
   es erlaubt, vor jedem Step-up.
 - **Feste Ablehnungsmenge** (generisch, eingabefrei, wie die bestehenden API-Fehlercodes
-  ([API.md](../../../docs/en/user/API.md) Zeilen 119–135)): `unsupported`,
+  ([API.md](https://github.com/SpecterAoD/pqkeep/blob/archive-full-scope-2026-12/docs/en/user/API.md) Zeilen 119–135)): `unsupported`,
   `insufficient_assurance`, `expired`, `replayed`, `revoked`, `cancelled`, `busy`, `malformed`.
 - **Kein Downgrade:** Verhandlung senkt nie die richtliniengeforderte Assurance. Eine unbekannte
   Version, Fähigkeit oder ein unbekannter Faktortyp führt zur Ablehnung (`unsupported`), nie zu
@@ -412,7 +412,7 @@ Eintrag angegeben.
 | MFA-T07 | Rollback des Verifizierer-Zustands (altes Snapshot wiederherstellen, um verbrauchte Noncen zu beleben) | Bedarf dauerhaftem Anti-Rollback-Speicher — **offene Lücke** (§7.4); bis ein Folgepunkt landet als unerfüllt dokumentiert | Replay über wiederhergestellten Zustand ist heute möglich | MFA-A03, A18 |
 | MFA-T08 | Replay / gleichzeitiges Replay einer gültigen Challenge | Atomare Einmalnutzung der Nonce; exakter Vergleich aller gebundenen Felder | Neustart-Fenster gemäß MFA-T07 | MFA-A03, A04 |
 | MFA-T09 | Downgrade auf schwächeren Faktor oder ältere Vertragsversion | Fähigkeitsverhandlung ohne Downgrade; unbekannt = `unsupported`-Ablehnung | keines innerhalb des Vertrags | MFA-A19 |
-| MFA-T10 | DoS / Sperr-Missbrauch (z. B. gemeinsame Adresssperre hinter einem Reverse Proxy) | Generische Ablehnungen; begrenzter Zustand; dokumentierter Proxy-Hinweis ([middleware.rs](../../../src/api/middleware.rs) Zeilen 1–9) | Angreifer kann eine gemeinsame Egress-Adresse sperren | MFA-A18 |
+| MFA-T10 | DoS / Sperr-Missbrauch (z. B. gemeinsame Adresssperre hinter einem Reverse Proxy) | Generische Ablehnungen; begrenzter Zustand; dokumentierter Proxy-Hinweis ([middleware.rs](https://github.com/SpecterAoD/pqkeep/blob/archive-full-scope-2026-12/src/api/middleware.rs) Zeilen 1–9) | Angreifer kann eine gemeinsame Egress-Adresse sperren | MFA-A18 |
 | MFA-T11 | Malformed Challenge-/Assurance-Eingabe | Striktes Parsen, Längengrenzen, `malformed`-Ablehnung, Fail-closed | keines | MFA-A18 |
 | MFA-T12 | Metadaten-Abfluss über MFA-Einträge | Secret-freies Audit; Faktormetadaten getrennt von Archivmetadaten (§11) | Einschreibungstopologie ist für Peers sichtbar (wie im Umfang von #105–#107) | MFA-A21 |
 
@@ -499,7 +499,7 @@ die optionalen Remote-Modi lassen sich abschalten, ohne den lokalen Betrieb zu b
 - Spezifikationen und Entwürfe: [SPEC.md](../../../docs/en/reference/SPEC.md),
   [THREAT_MODEL.md](../../../docs/en/reference/THREAT_MODEL.md),
   [V2_DRAFT.md](../../../docs/en/reference/V2_DRAFT.md),
-  [API.md](../../../docs/en/user/API.md),
+  [API.md](https://github.com/SpecterAoD/pqkeep/blob/archive-full-scope-2026-12/docs/en/user/API.md),
   [KEY_MANAGEMENT.md](../../../docs/en/user/KEY_MANAGEMENT.md).
 - Sicherheits-Vorbilder: [REKEY_DESIGN.md](../../../docs/en/security/REKEY_DESIGN.md),
   [SECRET_PROCESS_CAPABILITY_ADR.md](../../../docs/en/security/SECRET_PROCESS_CAPABILITY_ADR.md),
@@ -509,9 +509,9 @@ die optionalen Remote-Modi lassen sich abschalten, ohne den lokalen Betrieb zu b
   [FAULT_RECOVERY.md](../../../docs/en/security/FAULT_RECOVERY.md),
   [ATTACK_TEST_MATRIX.md](../../../docs/en/security/ATTACK_TEST_MATRIX.md),
   [LOCKED_SECRETS.md](../../../docs/en/security/LOCKED_SECRETS.md).
-- Quellnachweise: [token.rs](../../../src/api/token.rs),
-  [middleware.rs](../../../src/api/middleware.rs), [guard.rs](../../../src/api/guard.rs),
-  [mod.rs](../../../src/api/mod.rs) (api), [serve.rs](../../../src/cli/serve.rs),
+- Quellnachweise: [token.rs](https://github.com/SpecterAoD/pqkeep/blob/archive-full-scope-2026-12/src/api/token.rs),
+  [middleware.rs](https://github.com/SpecterAoD/pqkeep/blob/archive-full-scope-2026-12/src/api/middleware.rs), [guard.rs](https://github.com/SpecterAoD/pqkeep/blob/archive-full-scope-2026-12/src/api/guard.rs),
+  [mod.rs](https://github.com/SpecterAoD/pqkeep/blob/archive-full-scope-2026-12/src/api/mod.rs) (api), [serve.rs](https://github.com/SpecterAoD/pqkeep/blob/archive-full-scope-2026-12/src/cli/serve.rs),
   [factor.rs](../../../src/crypto/factor.rs), [slot_v2.rs](../../../src/files/slot_v2.rs),
   [format.rs](../../../src/sign/format.rs) (sign),
   [files_replay.rs](../../../tests/files_replay.rs), [Cargo.toml](../../../Cargo.toml),

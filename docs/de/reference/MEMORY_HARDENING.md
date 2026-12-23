@@ -90,7 +90,7 @@ Festplattenverschlüsselung nutzen.
 
 ## 2. Core-Dump-Sperre
 
-Die CLI ruft `hardening::harden_process()` früh auf, auch vor `serve`. Unter Linux prüft sie
+Die CLI ruft `hardening::harden_process()` früh auf. Unter Linux prüft sie
 anschließend die gesetzten Core-Limits und Dumpability durch erneute Abfragen. Scheitern
 Setzen oder Abfragen oder fehlt die Bestätigung, bricht sie vor der Verarbeitung von
 Argumenten, Dialogen und Passworteingaben ab. `observe_process()` liest die aktuelle Policy,
@@ -106,7 +106,7 @@ ohne sie zu ändern. Direkte Library-/Router-Aufrufer legen ihre Prozesspolicy s
   wird zurückgelesen, `not_dumpable` ist erst danach wahr (#149). Ein anderer Prozess desselben
   Kontos kann PQKeep damit weder lesen noch beschreiben, keine Handles kopieren, nicht debuggen oder
   dumpen – das Gegenstück zu `PR_SET_DUMPABLE`. Offen: Später entstehende Threads (Argon2-/rayon-
-  Lanes, tokio in `serve`) behalten die Standard-DACL; ihre Register bleiben für dasselbe Konto
+  Lanes) behalten die Standard-DACL; ihre Register bleiben für dasselbe Konto
   lesbar bis #149 PR 1b (ihr Speicher ist über die Prozess-DACL geschützt). Grenze: Ein Admin mit aktiviertem `SeDebugPrivilege` umgeht jede Zugriffsliste
   (wie root unter Linux; eine erhöhte OpenSSH-Sitzung hat es z. B. aktiv). Zusätzlich ergänzt
   `harden_process()` WER-NOHEAP und prüft die Flags erneut. Der Berichtswert

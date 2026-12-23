@@ -19,9 +19,7 @@ in [`CONTRIBUTING.md`](../../../CONTRIBUTING.de.md), der Wegweiser durch den Cod
 ```
 cargo fmt --all --check
 cargo clippy --all-targets --locked -- -D warnings
-cargo clippy --all-targets --no-default-features --features secret-alloc --locked -- -D warnings
 cargo test --locked
-cargo test --locked --no-default-features --features secret-alloc
 cargo test --locked --no-default-features --lib allocator_tests
 bash scripts/check_limits.sh
 python3 -m unittest discover -s tests -p 'test_*.py'
@@ -51,8 +49,7 @@ werden explizit von Parent-Tests gestartet, nicht als bestandene Skips gezählt.
 [Angriffskatalog und Baseline](../security/ATTACK_TEST_MATRIX.md) trennen Assertions und Ausführung.
 Fall-/Test-/CI-Verweise gemeinsam pflegen; Nachweise benötigen Quell-SHA, Plattform/Features und
 Run/Job/Attempt. Der Validator arbeitet offline und führt keine gespeicherten Kommandos aus.
-Die CI prüft ihn auf allen drei Linux-Runnern; No-default-Runtime läuft auf Ubuntu latest,
-Ubuntu 22.04/ARM64 kompilieren No-default zusätzlich mit Clippy.
+Die CI prüft ihn auf allen drei Linux-Runnern.
 
 ```
 cargo test --locked --test cli_files            # eine Integrationstest-Datei
@@ -63,7 +60,6 @@ cargo test --locked --lib files_recovery_tests  # Decrypt/Cleanup und spätes Ta
 cargo test --locked --lib crash_                # Parent-Tests starten isolierte Kinder
 cargo test --locked --test files_recovery       # normale CLI/Core mit alten Temps
 cargo test --locked --test crypto_stream_faults # normale STREAM-I/O-Fehler
-cargo test --locked --no-default-features --features secret-alloc # ohne REST-API
 ```
 
 - Integrationstests liegen in `tests/`, nach Präfix gruppiert (`crypto_*`, `files_*`, `cli_*`, …);
@@ -84,7 +80,6 @@ Snapshot-Tests.
 
 ```bash
 cargo +stable test --locked --test compile_fail_tests -- --ignored
-cargo +stable test --locked --no-default-features --features secret-alloc --test compile_fail_tests -- --ignored
 cargo +stable test --locked -p pqkeep-platform --all-features --test compile_fail_tests -- --ignored
 ```
 
@@ -107,7 +102,7 @@ Systemaufrufe; [`docs/de/user/SANDBOX.md`](../user/SANDBOX.md)). Typische Fallen
   `src/hardening/sandbox/syscalls.rs` ergänzen, mit Begründung als Kommentar.
 - `pqkeep --no-sandbox …` trennt Sandbox-Probleme von anderen Fehlern – nur zur Fehlersuche.
 - `pqkeep --verbose …` zeigt den Zustand (z. B. `landlock=full seccomp=full`; `partial` bei älteren Kerneln).
-- Die Tests `sandbox_cli`, `sandbox_api` und `cli_sandbox` laufen unter Linux mit aktiver Sandbox.
+- Die Tests `sandbox_cli` und `cli_sandbox` laufen unter Linux mit aktiver Sandbox.
 
 ### Grenzen und Konventionen
 

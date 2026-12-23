@@ -26,8 +26,6 @@ Netz senden. Umgesetzt mit zwei Kernel-Mechanismen (SPEC Schritt 5a):
 | `factor` | Zielordner von `--out` | wie oben |
 | `--factor-file` (bei `generate`, `encrypt`, `decrypt`, `check`, `sign`) | zusätzlich **nur diese eine Datei** lesen | wie oben |
 | `validate`, `passphrase`, `help`, `man`, `completions` | nichts | wie oben |
-| `serve --init-token` | Ordner der Token-Datei | wie oben |
-| `serve` (API) | **nichts** (Token-Datei und Socket werden vorher geöffnet) | nur `accept` auf dem vorhandenen Socket, keine neuen Sockets |
 | immer | `/dev/tty` (Passphrase-Abfrage), `/dev/urandom` (Rückfall für Zufall) | – |
 
 „Zielordner“ ist der Ordner, in dem das Ergebnis entsteht (bei `--out bericht.pqkf` also der
@@ -64,14 +62,12 @@ erscheint eine Warnung mit den Risiken; im Terminal muss zusätzlich bestätigt 
   öffnen. `getxattr` über Pfade bleibt verboten (Test
   `extended_attributes_only_inside_permitted_paths`).
 - Der Zielordner ist als Ganzes beschreibbar (siehe oben).
-- Hinter einem Reverse Proxy bleibt die API auf ihren Socket beschränkt; der Proxy selbst ist
-  nicht Teil der Sandbox.
 - Die Sandbox schützt nicht vor einem bereits kompromittierten Rechner (siehe
   [THREAT_MODEL.md](../reference/THREAT_MODEL.md)).
 
 ## Pflege der Listen
 
 Die Listen in `src/hardening/sandbox/syscalls.rs` wurden mit `strace -f` aus den echten Abläufen
-ermittelt (alle CLI-Befehle inkl. Terminal-Abfrage, API mit allen Endpunkten, `hardened`,
-Strg+C). Bei neuen Funktionen oder Abhängigkeiten erneut prüfen; die Tests `sandbox_api`,
+ermittelt (alle CLI-Befehle inkl. Terminal-Abfrage, `hardened`,
+Strg+C). Bei neuen Funktionen oder Abhängigkeiten erneut prüfen; die Tests
 `sandbox_cli` und `cli_sandbox` laufen unter Linux mit aktiver Sandbox.

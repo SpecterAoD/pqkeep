@@ -167,7 +167,7 @@ fn help_commands(lang: Lang) -> [Command; 3] {
 /// DE: Vollständige Kommandozeile in der Sprache `lang`. EN: Full command line in language `lang`.
 pub fn build(lang: Lang) -> Command {
     let t = texts(lang);
-    let cmd = base("pqkeep", t.app_about, t.app_after, lang)
+    base("pqkeep", t.app_about, t.app_after, lang)
         .version(pqkeep::build_info::version_line())
         .disable_version_flag(true)
         .disable_help_subcommand(true)
@@ -205,8 +205,7 @@ pub fn build(lang: Lang) -> Command {
         )
         .subcommands(super::args_files::file_commands(lang))
         .subcommands(super::sign_cmd::commands(lang))
-        .subcommands(help_commands(lang));
-    with_serve(cmd, lang)
+        .subcommands(help_commands(lang))
 }
 
 /// DE: Passphrase-Befehle `validate` und `passphrase`. EN: Passphrase commands.
@@ -250,21 +249,6 @@ fn global_args(lang: Lang) -> [Arg; 6] {
             .global(true)
             .value_parser(value_parser!(PathBuf)),
     ]
-}
-
-/// DE: Hängt `serve` an (nur mit Feature `api`). EN: Appends `serve` (feature `api` only).
-#[cfg(feature = "api")]
-fn with_serve(cmd: Command, lang: Lang) -> Command {
-    let s = super::serve_text::serve_texts(lang);
-    cmd.subcommand(super::serve::command(
-        base("serve", s.about, s.after, lang),
-        lang,
-    ))
-}
-
-#[cfg(not(feature = "api"))]
-fn with_serve(cmd: Command, _lang: Lang) -> Command {
-    cmd
 }
 
 /// DE: Sprache aus `--lang` (vor dem eigentlichen Parsen) oder dem System.

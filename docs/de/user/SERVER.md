@@ -3,8 +3,7 @@
 [English](../../en/user/SERVER.md) | **Deutsch**
 
 PQKeep braucht auf Servern **keine eigene Variante**: dasselbe Programm läuft ohne grafische
-Oberfläche, über SSH, in cron und systemd. Optional ohne REST-API und Netzwerkcode bauen:
-`cargo build --release --locked --no-default-features --features secret-alloc`.
+Oberfläche, über SSH, in cron und systemd.
 
 ## Grundidee: Der Server hat nur den öffentlichen Schlüssel
 

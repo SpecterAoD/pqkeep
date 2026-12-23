@@ -118,9 +118,6 @@ cases, including checks of implicit rejection according to FIPS 203.
   [Linux server first ADR](../development/ADR_LINUX_SERVER_FIRST.md) of 2026-12-17.
   The released `0.2.0-beta.1` still uses ML-KEM-only recipient encryption.
   Hybrid support is planned, not a protection already provided by this release.
-- **TLS is not built in yet:** built-in TLS must be TLS 1.3 with hybrid key exchange (SPEC 5b and 8a, #211). By default the API listens only on
-  127.0.0.1; for network access a reverse proxy with TLS is intended ([`API.md`](../user/API.md)). Until
-  #211, this keeps a TLS library and its own security advisories out of the program.
 - **Optional second factor** (SPEC 5b) came only after the beta as a factor file with its own format
   version 2 (issues #39–#41, [V2_DRAFT.md](V2_DRAFT.md)). For unsigned file/directory encryption without a v4 feature, a single factorless slot uses v1;
   a factor file or multiple slots selects v2.

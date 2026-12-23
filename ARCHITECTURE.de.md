@@ -24,15 +24,14 @@ lesen nur Eingaben, fragen Geheimnisse ab und rufen die Bibliothek auf (Diagramm
 | `src/sign/` | Abgesetzte ML-DSA-87-Signaturen (`.pqsig`) über SHA3-512 | `mod.rs`, `format.rs` |
 | `src/security/` | Passphrase-Stärke (NFKC, Muster, Wortlisten, Entropie), Generator | `mod.rs`, `policy.rs` |
 | `src/hardening/` | Speichersperre, Core-Dump-Sperre, Linux-Sandbox (Landlock + Seccomp, Profile und Systemaufruf-Listen) | `mod.rs`, `sandbox/mod.rs` |
-| `src/api/` | REST-API (`pqkeep serve`, Feature `api`): Token, Rate-Limit, Schutzschichten, Endpunkte | `mod.rs` |
 | `src/cli/` | Alles, was Nutzer sehen: Argumente, Befehle, Menü, geführte Abläufe (`guide/`), Kontextmenü und Fenster (`context*`, `dialog/`), `integrate` (Dateimanager-Einträge), Texte DE/EN, `--json` | `mod.rs`, `args.rs`, `files_cmd.rs` |
 | `src/fsutil.rs`, `src/fs_identity.rs`, `src/error.rs` | Schreiben und Veröffentlichen über Handles ohne Ersetzen (Linux `O_TMPFILE`/`linkat`, Windows Umbenennen per Handle), Identitätsprüfung für Quellen und Ausgaben; zentraler Fehlertyp ohne Geheimnisse | `fsutil.rs` |
 | `platform/pqkeep-platform/` | Einziger Ort mit Windows-FFI (Konsole, Dateiidentität, Umbenennen/Löschen per Handle, geschützte Ordner); jeder `unsafe`-Block hat einen `SAFETY`-Kommentar, die Hauptcrate bleibt `forbid(unsafe_code)` | `src/lib.rs` |
-| `vendor/` | 21 eng angepasste Kopien fremder Crates (RustCrypto, hyper, axum, serde_json, region) für Speicherhärtung; Algorithmen unverändert. Auf crates.io als `pqkeep-<Name>` veröffentlicht ([alle Forks](https://crates.io/users/SpecterAoD)) | `vendor/README.md` |
-| `tests/` | Integrationstests nach Präfix: `crypto_*`, `envelope_*`, `files_*`, `sign_*`, `security_*`, `hardening_*`, `sandbox_*`, `api_*`, `cli_*`; Testvektoren in `tests/kat/` | `tests/common/mod.rs` |
-| `fuzz/` | `cargo-fuzz`-Ziele für alle Parser (Schlüsseldateien, öffentliche Schlüssel, `.pqkf`-Header v1/v2, Archivpfade, Stream-Manipulation, Passphrasen, API-Anfragen) | |
+| `vendor/` | 20 eng angepasste Kopien fremder Crates (RustCrypto, age, serde_json, region) für Speicherhärtung; Algorithmen unverändert. Auf crates.io als `pqkeep-<Name>` veröffentlicht ([alle Forks](https://crates.io/users/SpecterAoD)) | `vendor/README.md` |
+| `tests/` | Integrationstests nach Präfix: `crypto_*`, `envelope_*`, `files_*`, `sign_*`, `security_*`, `hardening_*`, `sandbox_*`, `cli_*`; Testvektoren in `tests/kat/` | `tests/common/mod.rs` |
+| `fuzz/` | `cargo-fuzz`-Ziele für alle Parser (Schlüsseldateien, öffentliche Schlüssel, `.pqkf`-Header v1/v2, Archivpfade, Stream-Manipulation, Passphrasen) | |
 | `scripts/` | Zeilenlimit-Prüfung, Workflow-Regeln, Release-Pakete und -Prüfungen, v2-Referenz in Python | `check_limits.sh` |
-| `docs/` | Formate, Bedrohungsmodell, Sandbox, API, Release, CI-Sicherheit | siehe Tabelle in der README |
+| `docs/` | Formate, Bedrohungsmodell, Sandbox, Release, CI-Sicherheit | siehe Tabelle in der README |
 
 Unit-Tests interner Funktionen liegen neben dem Modul als `<modul>_tests.rs`; Produktionsdateien
 enthalten kein `#[test]`.
@@ -59,14 +58,10 @@ Das **Kontextmenü** (`integrate`) startet `pqkeep context …` (Linux) bzw. `pq
 das Passwortfenster (zenity/kdialog bzw. PowerShell) gibt die Passphrase per Pipe an einen
 Kindprozess mit voller Sandbox (`docs/de/user/INTEGRATION.md`).
 
-Die **API** (`pqkeep serve`) öffnet Token-Datei und Socket vor der Sandbox und darf danach nur noch
-auf diesem Socket `accept` aufrufen; sie bietet Schlüsselerzeugung und Passphrase-Prüfung, nie
-Dateiverschlüsselung (`docs/de/user/API.md`).
-
 ### Vertrauensgrenzen
 
 Nicht vertrauenswürdig sind alle Eingaben: `.pqkf`-Dateien (jeder mit einem öffentlichen Schlüssel
-kann sie erzeugen), Schlüssel- und Signaturdateien, API-Anfragen, Argumente und Pfade. Sie gehen
+kann sie erzeugen), Schlüssel- und Signaturdateien, Argumente und Pfade. Sie gehen
 nur durch strenge Parser mit Grenzen. Geheimnisse (Passphrase, Faktordatei, private Schlüssel,
 Dateischlüssel) kommen nur über Eingabeaufforderung, stdin, Datei oder Pipe herein und liegen in
 gesperrtem, nach Gebrauch genulltem Speicher. Ausgaben werden atomar geschrieben, nie
@@ -76,11 +71,11 @@ Bedrohungsmodell: [`docs/de/reference/THREAT_MODEL.md`](docs/de/reference/THREAT
 
 | STRIDE | Beispiel | Wichtigste Maßnahmen |
 |---|---|---|
-| Vortäuschen | fremder öffentlicher Schlüssel, gefälschter API-Client | Fingerabdruck auf zweitem Weg prüfen; API-Token (nur Hash, Vergleich in konstanter Zeit, Sperre) |
+| Vortäuschen | fremder öffentlicher Schlüssel | Fingerabdruck auf zweitem Weg prüfen |
 | Manipulation | veränderte `.pqkf`-, Schlüssel- oder Signaturdatei | AEAD mit ganzem Header als AAD, STREAM, strenge Parser, Downgrade-Prüfung |
 | Abstreiten | wer hat signiert? | ML-DSA-Signatur mit Schlüssel-ID; keine eIDAS-Signatur |
 | Preisgabe | Geheimnisse in Logs, Swap, Argumenten | keine Geheimnisse in Fehlern/Logs/argv/env, Speichersperre, Nullen (best effort) |
-| Überlastung | riesige Header, Argon2-Parameter, API-Flut | Obergrenzen beim Lesen, API-Grenzen und Speicherbudget |
+| Überlastung | riesige Header, Argon2-Parameter | Obergrenzen beim Lesen |
 | Rechteausweitung | Lücke in einem Parser | Linux-Sandbox je Befehl, kein `unsafe`, Fuzzing |
 
 ### Regeln bei Änderungen am Code
