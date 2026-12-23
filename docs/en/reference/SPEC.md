@@ -1,13 +1,9 @@
-# MASTER PROJECT SPECIFICATION v2.28: PQKeep (Core, CLI & API)
+# MASTER PROJECT SPECIFICATION v3.0: PQKeep
 
-> **Language note:** This English version is the authoritative one (version 2.25). The German
-> version [`SPEC.md`](../../de/reference/SPEC.md) is a translation and may lag behind; if they contradict each other,
-> the English version applies. Outstanding translation updates are tracked as issues (label
-> `needs translation`).
->
-> **Sprachhinweis:** Diese englische Fassung (Version 2.26) ist maßgeblich. [`SPEC.md`](../../de/reference/SPEC.md) ist
-> die Übersetzung und kann zeitlich nachhinken; bei Widersprüchen gilt die englische Fassung.
-> Offene Übersetzungen werden als Issues geführt (Label `needs translation`).
+> **Language note:** This English version is the only maintained one. The German translation
+> [`SPEC.md`](../../de/reference/SPEC.md) is outdated and will be removed.
+
+> Change v3.0 (2026-12-23, decision SpecterAoD, [ADR](../development/ADR_FOCUSED_CORE.md)): **focused core** – new scope in section 1 (five parts: hardening library, key container, age, OpenPGP, CLI); `.pqkf`, `.pqsig`, own key kinds, REST API and server frozen; one container format version, no factor file (section 4); licence of the hardening library (section 5c); target structure (section 6); English only except for the README. Sections marked **Frozen** describe code that is still in `main` until its removal; they are removed together with it. The rules in sections 3.1, 8 and 8a are not weakened.
 
 > Change v2.19 (2026-11-22, owner-authorized autonomous security fix through main): mandatory secret locking including KDF/HKDF workspaces; fail on unavailable locks, bounded input, wipe before release. Format/derivation bytes unchanged. See [LOCKED_SECRETS.md](../security/LOCKED_SECRETS.md).
 
@@ -64,24 +60,31 @@
 
 ## 1. Project goal & architecture principles
 
-Highly secure, memory-safe application for Linux servers in pure Rust for **generating, storing and managing** post-quantum keys (ML-KEM, ML-DSA) and symmetric keys (AES-256).
+Memory hardening for secrets on Linux servers, in pure Rust, and tools built on it. The scope is five parts, each its own crate (section 6):
 
-- **No backdoors, minimal attack surface:** Strict input validation (length, character set, format). No telemetry, **no outgoing network connections**. The API only accepts incoming connections.
-- **Modular file limits (adapted):** Bilingual comments use many lines, therefore:
+1. **Hardening library** (`secretrun`, the main part): run a call in locked memory that is wiped afterwards. It complements existing crypto crates and does not replace them.
+2. **Key container:** passphrase-protected key files (`*.key.json`), only for age and OpenPGP keys.
+3. **age:** encryption to hybrid recipients.
+4. **OpenPGP:** hybrid encryption and signatures (RFC 9580, RFC 9980).
+5. **CLI:** a small command line for the parts above.
+
+**Frozen** (tag `archive-full-scope-2026-12`, [ADR](../development/ADR_FOCUSED_CORE.md)): `.pqkf`, `.pqsig`, plain ML-KEM/ML-DSA/AES-256 key kinds, REST API and server. Until their removal they receive security fixes only. No compatibility or migration code is written for them. Where a section below still mentions them, this scope applies.
+
+- **No backdoors, minimal attack surface:** Strict input validation (length, character set, format). No telemetry, **no network connections**. (The frozen API only accepts incoming connections until it is removed.)
+- **Modular file limits:**
   - Production files: at most **300 lines** (physical lines incl. comments and blank lines).
   - Single functions: at most **50 lines**.
   - Test files: at most **400 lines**, one test topic per file.
   - If a file grows too large, split it into submodules (e.g. `crypto/kem.rs`, `crypto/dsa.rs`, `crypto/kdf.rs`, `crypto/aead.rs`). A CI script checks all limits automatically and fails the build on violations.
 - **Tests always in separate files:** No `#[cfg(test)] mod tests { ... }` with content in production files. Tests of the public API live in `tests/*.rs`. Tests of internal functions live in their own file next to the module (e.g. `src/crypto/kdf_tests.rs`), included only via `#[cfg(test)] mod kdf_tests;` (one line). The CI script checks that production files contain no test functions (`#[test]`).
-- **Languages:** documentation and READMEs are written in English first (`docs/en/`, `README.md`); German versions (`docs/de/`, `README.de.md`) follow in the same PR or as a translation issue. Doc comments and inline comments stay bilingual in German **and** English. Format: `// DE: ...` followed by `// EN: ...`. Error messages for end users (CLI) bilingual or selectable via `--lang de|en`. (External contributions may be English only; see `CONTRIBUTING.md`.)
-- **Architecture:** Library (`lib.rs`) as the core, on top of it a binary (`main.rs`) with CLI and API server. CLI and API use only the core API, no duplicated crypto logic.
-- **Focus:** First core, then CLI, then API. A GUI is explicitly **not** part of this project (non-goal).
+- **Language:** English only – documents, code comments, issues, pull requests and commits. Only the README is also kept in German (`README.de.md`, changed together with `README.md`). Existing German text and the CLI option `--lang` are removed step by step; until then a changed CLI help text is changed in both languages.
+- **Architecture:** Dependencies point downwards only: CLI → age/OpenPGP/container → hardening library. The hardening library knows no algorithms and no file formats. No duplicated crypto logic. A GUI is **not** part of this project.
 - **Term:** "Passkey" in this specification means a **passphrase** (the user's secret), not WebAuthn/FIDO2 passkeys. Use `passphrase` consistently in code and docs to avoid confusion.
 
 ## 2. Threat model (short, recorded in `docs/en/reference/THREAT_MODEL.md`)
 
 - **Protection goal:** Confidentiality and integrity of stored private keys if the container file is lost or stolen (offline attacker).
-- **In scope:** Brute force against the passphrase, manipulated container files, faulty/malicious input (CLI and API), resource exhaustion (DoS) via the API.
+- **In scope:** Brute force against the passphrase, manipulated container files, faulty/malicious input, resource exhaustion through manipulated files. (For the frozen API until its removal: malicious requests and resource exhaustion.)
 - **Out of scope:** Compromised host (malware with memory access, keyloggers), hardware-level side channels. This is stated explicitly in the docs.
 
 ## 3. Security & performance requirements
@@ -107,6 +110,7 @@ Preserve algorithms, parameters, worker counts and wire bytes; ordinary private
 provider APIs are never a resource fallback. Final exact signed-head native CI and
 verified rollback are required. Register/compiler/OS limits are explicit; R7/R8 stay separate.
 
+- **Scope since v3.0:** new keys are hybrid only, in the kinds defined by age and OpenPGP. ML-KEM, ML-DSA and AES are used where age, OpenPGP or the container need them; the plain key kinds and their defaults in the next four items are frozen.
 - **Key exchange:** ML-KEM (FIPS 203), default **ML-KEM-768**, selectable ML-KEM-512/1024.
 - **Signatures:** ML-DSA (FIPS 204), default **ML-DSA-65**, selectable ML-DSA-44/87.
 - **Private keys** preferably stored as a compact **seed** and re-derived on loading (if the crate supports it), otherwise as an expanded key.
@@ -121,12 +125,17 @@ verified rollback are required. Register/compiler/OS limits are explicit; R7/R8 
 - **Crypto crates:** Preferably maintained, pure Rust implementations (e.g. RustCrypto `ml-kem`, `ml-dsa`, `aes-gcm`, `argon2`, `zeroize`; alternatively `libcrux`). Justify the choice. Note in the docs: the crates are not FIPS 140 validated.
 
 ### 3.3 Passphrase security
+
+The check, the generator and the word lists belong to the CLI. The container crate takes a passphrase in locked memory and does not check its strength; the name of that call must say so. The CLI always checks when a key file is created or its passphrase is changed.
+
 - **Required:** at least 16 characters (Unicode characters count, not bytes), upper and lower case letters, digits, special characters.
 - **Additionally:** rejection of repetitions/sequences (`aaaa…`, `1234…`), a small built-in blocklist check of common patterns, estimated entropy with a minimum of **≥ 128 bits** (since v2.9; selectable up to 256 bits via `--min-bits`) and feedback on **why** it was rejected.
 - **Generator:** Cryptographically secure, **without modulo bias** (rejection sampling), guarantees all character classes, 32 characters by default (≈ 210 bits), at least 24 characters (≥ 128 bits even without confusable characters). Optional: word list variant (Diceware, ≥ 6 words). Entropy is computed and shown as `log2(alphabet size) * length`.
 - Input never via command-line arguments or environment variables, only via hidden prompts, stdin or (API) request body.
 
-## 4. Container format (basis for step 3)
+## 4. Container format
+
+**Since v3.0:** exactly one format version, version 1, unchanged. Version 2 (factor file) is frozen and removed. After the removal `algorithm` accepts only the two hybrid key kinds for age and OpenPGP. All header data stays bound as AAD. Any change to the format needs maintainer approval.
 
 - JSON with a **version field** (`format_version`) and a magic/type field. Binary data Base64 (standard alphabet, strictly validated).
 - Plaintext metadata (authenticated as AAD): name, organisation, company, department, account type, algorithm ID, creation time (UTC), key ID (fingerprint, e.g. SHA3-256 of the public key), KDF parameters, salt, nonce.
@@ -136,6 +145,8 @@ verified rollback are required. Register/compiler/OS limits are explicit; R7/R8 
 - No paths in the container. Files are written **atomically** (temporary file, then rename), Linux permissions `0600`, on Windows stored in the user profile.
 
 ## 4a. File and folder encryption (basis for step 3a)
+
+**Frozen** (section 1): applies only until the code is removed from `main`.
 
 - **Purpose:** Encrypt and decrypt arbitrary single files and complete folders (recursively) in a quantum-safe way. Part of the core library (`src/files/`, crypto building blocks in `src/crypto/`), used by the CLI. **Not** offered via the REST API (attack surface and DoS risk from large uploads).
 - **Key modes:**
@@ -157,7 +168,7 @@ verified rollback are required. Register/compiler/OS limits are explicit; R7/R8 
 
 - Opt-in `rekey FILE --out PATH`; hidden old/new/confirmation input or three bounded stdin lines.
   Existing commands retain their interfaces; the new command rejects ambiguous `--passphrase-file`.
-- Preserve material, ID, public key, creation time, metadata, format and factor. Fresh salt/nonce;
+- (The factor is frozen, see section 4.) Preserve material, ID, public key, creation time, metadata, format and factor. Fresh salt/nonce;
   default KDF exact, explicit core changes cannot reduce any m/t/p component. No format migration.
 - Existing unrelated outputs/backups never replaced; in-place only confirmed with `--force` and a
   new exact encrypted `--backup` first. Strict no-replace publication needs hard links.
@@ -167,6 +178,8 @@ verified rollback are required. Register/compiler/OS limits are explicit; R7/R8 
 
 
 ## 4c. Authenticated archive listing (#117)
+
+**Frozen** (section 1): applies only until the code is removed from `main`.
 
 - Opt-in `list FILE.pqkf`, one source, existing decrypt passphrase/key/factor access methods.
 - Private checked scan shared with check, existing v1/v2 parsers/path rules, no extraction.
@@ -180,7 +193,7 @@ verified rollback are required. Register/compiler/OS limits are explicit; R7/R8 
 
 ## 5. Automation & CI/CD (GitHub Actions)
 
-- Triggers: every push and pull request, matrix `ubuntu-latest` and `windows-latest`, Rust stable (+ MSRV job).
+- Triggers: every push and pull request, Linux only (`ubuntu-latest`, `ubuntu-22.04`), Rust stable (+ MSRV job).
 - Required jobs: `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test --locked`, line limit check (max. 300), `cargo audit` or `cargo deny` (advisories, licences, banned crates).
 - Workflow hardening: `permissions: contents: read`, actions pinned to commit SHAs, Dependabot for Cargo and Actions, no `pull_request_target`.
 - **No secrets** in the repository or in workflows. Tests generate all passphrases and keys dynamically at runtime (generator, temporary directories via `tempfile`). Negative tests may use deliberately weak sample values as test data, but never real or reused secrets. Published test vectors (KAT) and fuzz seeds are the only fixed keys allowed, marked as such (section 8a rule 10).
@@ -211,7 +224,7 @@ All published artefacts (release, beta, release candidate) must be signed and ve
 ## 5b. Further security measures
 
 - **Passphrase normalisation:** Unicode **NFKC** before derivation, otherwise the same passphrase could lead to different keys on Windows and Linux.
-- **Optional second factor:** Include a keyfile or "pepper" (separate file) in the derivation in addition to the passphrase.
+- **Optional second factor (frozen, section 4):** Include a keyfile or "pepper" (separate file) in the derivation in addition to the passphrase.
   - Factor file (32 random bytes) as Argon2id secret, see [V2_DRAFT.md](V2_DRAFT.md); implemented in the core, on the command line (`pqkeep factor`, `--factor-file`) and in menu, guided flow and context menu, v1 unchanged.
 - **Downgrade protection:** Containers with too old a `format_version` or too weak KDF parameters are rejected or opened only with an explicit warning/confirmation.
 - **Check file permissions on loading:** On Linux a warning for `group/world`-readable containers. On Windows storage in the user profile with a restricted ACL.
@@ -220,37 +233,34 @@ All published artefacts (release, beta, release candidate) must be signed and ve
 - **Compiler/linker hardening:** `overflow-checks = true` also in release, `lto`, `codegen-units = 1`, `strip`, `panic = "abort"` (release only; destructors do not run on panic). Linux: PIE, full RELRO (`-z relro -z now`), NX stack. Windows: ASLR (high entropy), DEP, Control Flow Guard. A CI job checks these properties on the built release binary (`scripts/check_binary.py`).
 - **Supply chain:** `cargo deny` with allowlists for licences and sources, plus a weekly scheduled advisory run (`.github/workflows/audit.yml`), as few dependencies as possible, optionally `cargo vet`, OpenSSF Scorecard workflow, Dependabot, 2FA for all maintainers.
 - **Fuzzing:** `cargo-fuzz` for container parsers and API input, regularly via a scheduled workflow.
-- **API additionally:** TLS only as TLS 1.3 with hybrid key exchange (section 8a rule 2, #211; until then loopback plus a reverse proxy), token stored only as a hash, lockout after repeated failed attempts, security headers, no CORS by default.
+- **API additionally (frozen):** TLS only as TLS 1.3 with hybrid key exchange (section 8a rule 2, #211; until then loopback plus a reverse proxy), token stored only as a hash, lockout after repeated failed attempts, security headers, no CORS by default.
 - **Backup and rotation:** Docs on backing up containers, key rotation and expiry. Note: secure deletion on SSDs is unreliable, therefore encryption instead of deletion as the protection principle.
 - **Hybrid direction:** Hybrid schemes are mandatory for new asymmetric encryption work (section 8a and the Linux server first ADR); implementation route and protocol boundaries: [CRYPTO.md](CRYPTO.md#hybrid-direction-for-the-02-line-56), #56.
 
 ## 5c. Licence & open-source purity
 
-- **Licence (fixed):** **Apache License 2.0** (OSI-approved, contains a patent clause, suitable for cryptography). File `LICENSE` (full text) and `NOTICE` in the repo root, `license = "Apache-2.0"` in `Cargo.toml`. All dependencies must be compatible with Apache-2.0 (allowlist in `deny.toml`, e.g. Apache-2.0, MIT, BSD-2/3-Clause, ISC, Unicode-3.0; GPL/AGPL dependencies are excluded).
+- **Licence (fixed):** **Apache License 2.0** for everything except the hardening library, which is **`MIT OR Apache-2.0`** once it is its own crate (its dependencies must be compatible with both). Apache-2.0 (OSI-approved, contains a patent clause, suitable for cryptography). File `LICENSE` (full text) and `NOTICE` in the repo root, `license = "Apache-2.0"` in `Cargo.toml`. All dependencies must be compatible with Apache-2.0 (allowlist in `deny.toml`, e.g. Apache-2.0, MIT, BSD-2/3-Clause, ISC, Unicode-3.0; GPL/AGPL dependencies are excluded).
 - **Exception (approved 2026-11-07):** The EFF word lists (data, not software) are licensed under **CC BY 4.0** (not an OSI licence). They are shipped as data files under `data/wordlists/` with attribution in `NOTICE`. All other word lists are under OSI licences (MIT, BSD-3-Clause). Lists with "non-commercial" clauses (e.g. CC BY-NC) remain excluded.
 - **No proprietary code:** Neither in own code nor in dependencies, vendor directories, binary blobs or embedded resources. No precompiled binaries in the repo. **Exception (v2.13):** own documentation images below `docs/images/` (PNG, JPEG, WebP, at most 500 KB per file), licensed like the project.
 - **Automatic check:** `cargo deny` with a licence allowlist (only OSI-approved, compatible licences), ban on unknown registries/Git sources and check for crates without a licence. Additionally a check that no binary files are committed (except the images below `docs/images/`, whose extension, size and file signature are checked).
-- **Contributions:** `CONTRIBUTING.md` (DE/EN) stating that submitted code is under the same licence and must not contain proprietary code.
+- **Contributions:** `CONTRIBUTING.md` stating that submitted code is under the same licence and must not contain proprietary code.
 - **Documentation:** Licence and code signing notice in the bilingual README.
 
-## 6. Directory structure (proposal)
+## 6. Target structure
 
-```
-pqkeep/
-├─ Cargo.toml / Cargo.lock / deny.toml / rust-toolchain.toml
-├─ src/  lib.rs  main.rs  error.rs  security.rs  envelope.rs  cli.rs  api.rs
-│        crypto/ (mod.rs, kem.rs, dsa.rs, kdf.rs, aead.rs, stream.rs, wrap.rs)
-│        files/  (mod.rs, format.rs, archive.rs, paths.rs)
-├─ tests/  integration_*.rs   (+ tests/kat/ for known-answer tests, tests/cli_help.rs)
-│        (internal tests: src/**/<module>_tests.rs, included only via #[cfg(test)] mod)
-├─ scripts/  check_limits.sh  (line limits, no #[test] in production files)
-├─ docs/  THREAT_MODEL.md  FORMAT.md  FILE_FORMAT.md  CRYPTO.md
-├─ README.md (DE/EN)  SECURITY.md  CONTRIBUTING.md  CODE_SIGNING_POLICY.md
-├─ LICENSE (Apache-2.0)  NOTICE  CLAUDE.md  docs/en/development/ROADMAP.md
-└─ .github/workflows/ci.yml  dependabot.yml
-```
+| Crate | Content | May depend on |
+|---|---|---|
+| `secretrun` | locked and wiped stack and heap, locked buffers, allocator; the only crate with own `unsafe` code | – |
+| `pqkeep-container` | key file format version 1, Argon2id, AES-256-GCM | `secretrun` |
+| `pqkeep-age` | age with hybrid recipients | `secretrun`, `pqkeep-container` |
+| `pqkeep-openpgp` | OpenPGP with hybrid keys | `secretrun`, `pqkeep-container` |
+| `pqkeep-cli` | commands, files, sandbox, process hardening, passphrase check and generator | all |
 
-## 7. Roadmap (step by step)
+Until the split, the code stays in the crates `pqkeep` and `pqkeep-platform`. The names are not reserved and nothing is published before the external review ([roadmap](../development/ROADMAP.md)).
+
+## 7. Completed steps
+
+The current plan is in [ROADMAP.md](../development/ROADMAP.md). The steps below are completed (`v0.1.0-beta.1`). They stay as a record of the requirements behind existing code and are cleaned up with the documents after the split.
 
 Each step is completed only after a green `cargo test` and approval. At most 300 lines per file.
 
@@ -299,6 +309,8 @@ Each step is completed only after a green `cargo test` and approval. At most 300
 - Tests (in separate files): simulated input (integration tests with `assert_cmd`), successful export of the container, re-reading and decrypting, clean error messages on invalid input, exit codes. Help tests: every subcommand and every help topic returns text in **both** languages, `--help` contains at least one example, no help text contains sample secrets that look like real credentials.
 
 ### Step 5: API (`api.rs`, Axum)
+
+**Frozen** (section 1): applies only until the code is removed from `main`.
 - Task: endpoints `POST /v1/generate`, `POST /v1/validate`, `GET /v1/health`. Strict JSON schemas. File/folder encryption (section 4a) is deliberately **not** available via the API.
 - Hardening: default bind **127.0.0.1**, binding to other interfaces only explicitly and with a warning (document TLS termination by a reverse proxy); authentication by token from file/environment (constant time); body size limit, timeouts, rate limiting; Argon2 work in `spawn_blocking` with a semaphore (limit on parallel KDF jobs against DoS); no secrets in logs; generic error responses without internal details. `/v1/validate` pads every response to a fixed minimum duration so that the response time allows no conclusions about the structure of the passphrase (the check itself is not constant-time). Token comparison in constant time (`subtle`).
 - Tests: HTTP integration tests for all endpoints (success, invalid input, missing auth, oversized bodies, manipulated containers, concurrency limit).
@@ -318,7 +330,7 @@ Each step is completed only after a green `cargo test` and approval. At most 300
 
 - [ ] Plan presented and approved
 - [ ] Production files ≤ 300 lines, functions ≤ 50, test files ≤ 400; tests only in separate files
-- [ ] Docs in English (German in the same PR or a translation issue); comments/help texts bilingual (DE/EN)
+- [ ] Docs and comments in English; `README.md` and `README.de.md` changed together
 - [ ] `fmt`, `clippy -D warnings`, `cargo test --locked` green on Linux (x86_64; aarch64 in CI)
 - [ ] No hard-coded secrets, no `unwrap()`/`expect()` in production code
 - [ ] Negative and boundary tests present, not only the success case
@@ -518,7 +530,7 @@ ciphertext. Native acceptance and DSA/AES/Argon2 proofs stay open; no full R6 cl
 Background: the full review #405 (2026-12) found protection gaps in paths considered solved, Linux/Windows differences, review findings left unanswered for weeks, findings rated by reading code instead of testing, and tests that pass on measurement errors. These rules apply to every change.
 
 1. **Supported platforms.** Linux x86_64 and aarch64 only (kernel ≥ 6.12 for the full Landlock ABI 6 – older kernels refuse private work – and glibc ≥ 2.35; e.g. Debian 13+, Ubuntu 24.04 or Linux Mint 22 with the HWE kernel). Every other target – Windows, macOS, BSD, 32-bit, Android, iOS, … – is not supported and refuses to build (`compile_error!` in the library, the binary and the platform crate). Enforced and tested by `tests/test_unsupported_os.py` and `tests/test_unsupported_arch.py` in CI. Windows and desktop support are frozen until after 1.0 ([ADR](../development/ADR_LINUX_SERVER_FIRST.md)).
-2. **Proven building blocks, maximum hardening.** New cryptography and transport use proven implementations (age, OpenSSL, OpenPGP, rustls) instead of own constructions; hybrid schemes (classical + ML-KEM) and TLS 1.3 with hybrid key exchange are mandatory. Hardening aims for the maximum Linux offers with proven mechanisms; a change that weakens existing protection is not merged.
+2. **Proven building blocks, maximum hardening.** New cryptography and transport use proven implementations (age, OpenSSL, OpenPGP, rustls) instead of own constructions; hybrid schemes (classical + ML-KEM) are mandatory, and so is TLS 1.3 with hybrid key exchange should transport ever be resumed. Hardening aims for the maximum Linux offers with proven mechanisms; a change that weakens existing protection is not merged.
 3. **Fail-closed.** The protection path has no "best effort". Every result of a protection call (memory locking, dump/fork advice, ACLs, sandbox, process hardening) is checked; if it fails, the sensitive operation does not run. A weaker fallback is not allowed.
 4. **Handles instead of paths.** After a check (identity, owner, type), reading, writing, publishing and deleting go through the checked handle or descriptor. Cleanup never removes an object it has not proven to be its own.
 5. **Findings are confirmed by tests, not by reading.** A review finding counts as *confirmed* only when a test reproduces it and fails on Linux (x86_64, and aarch64 where relevant); otherwise it is *unconfirmed*, never "real" or "false" by assertion. *False* needs evidence as well (a test or a precise code proof). Where no test is possible (pure documentation), this is stated with reason.
@@ -528,7 +540,9 @@ Background: the full review #405 (2026-12) found protection gaps in paths consid
 9. **Evidence matrix.** The authoritative evidence matrix consists of `claim` and `finding` cases in `docs/en/security/attack-matrix.json`; `docs/en/security/EVIDENCE_MATRIX.md` is its generated view (#405). Each protection claim in documentation, closed issues and advisories needs a test that fails if the claim is false and recorded can-fail evidence. Only `covered` is *verified*; all other claims are *unverified* and are not presented as fact. A contradiction between documentation and code is a bug (#414).
 10. **Terms.** "Functions ≤ 50" means 50 code lines without comments and blank lines (Clippy `too_many_lines`). "Test keys at runtime" applies to every test; exceptions are published test vectors (KAT) and fuzz seeds, marked as such.
 
-## 9. Planned updates (after `v0.1.0-beta.1`)
+## 9. Former updates
+
+**Frozen** as a whole (section 1). U1, U2 and U5 describe `.pqkf` and `.pqsig` code that applies only until it is removed; U3 and U4 were already removed with the desktop parts. New work is planned in [ROADMAP.md](../development/ROADMAP.md).
 
 Each update is its own step with plan, approval, tests and Definition of Done. Order by dependencies.
 

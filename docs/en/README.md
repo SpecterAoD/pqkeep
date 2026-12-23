@@ -2,7 +2,7 @@
 
 **English** | [Deutsch](../de/README.md)
 
-Start with the [README](../../README.md). English is the leading language; German translations may lag behind (see the translation issues). Planning lives in the [milestones](https://github.com/SpecterAoD/pqkeep/milestones) and the [project board](https://github.com/users/SpecterAoD/projects/1).
+Start with the [README](../../README.md). Documents are maintained in English only; the German ones are outdated and will be removed. Planning lives in the [milestones](https://github.com/SpecterAoD/pqkeep/milestones) and the [project board](https://github.com/users/SpecterAoD/projects/1).
 
 ## Using PQKeep
 
@@ -29,7 +29,7 @@ Formats, cryptography, threat model, specification.
 - [Container format (key file)](reference/FORMAT.md)
 - [Memory and process hardening](reference/MEMORY_HARDENING.md)
 - [Signature file format (`.pqsig`)](reference/SIGNATURE_FORMAT.md)
-- [MASTER PROJECT SPECIFICATION v2.25: PQKeep (Core, CLI & API)](reference/SPEC.md)
+- [Specification](reference/SPEC.md)
 - [Threat model](reference/THREAT_MODEL.md)
 - [Format v2: factor file and several recipients](reference/V2_DRAFT.md)
 - [Test catalogue v2](reference/V2_TESTS.md)
@@ -43,7 +43,9 @@ Building, testing, releasing, roadmap.
 - [Development guide](development/DEVELOPMENT.md)
 - [Debian package tests](development/PACKAGE_TESTS.md)
 - [Release process](development/RELEASE.md)
-- [Fahrplan / Roadmap](development/ROADMAP.md)
+- [Roadmap](development/ROADMAP.md)
+- [ADR: Focused core](development/ADR_FOCUSED_CORE.md)
+- [ADR: Linux server first](development/ADR_LINUX_SERVER_FIRST.md)
 
 ## Security
 
