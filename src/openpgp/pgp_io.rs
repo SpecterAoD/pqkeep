@@ -16,7 +16,7 @@ use pgp::types::Password;
 
 use super::pgp_cert::{encryption_subkey, load_certificate, refused, sign_into};
 use super::pgp_filter;
-use crate::age::age_io::{CRYPTO, OK, Outcome, io, outcome, protected, regular_file};
+use crate::age::age_io::{CRYPTO, OK, Outcome, io, protected, regular_file, stamped_file};
 use crate::crypto::KeyAlgorithm;
 use crate::envelope::UnlockedKey;
 use crate::fsutil::OutputFile;
@@ -77,7 +77,7 @@ pub fn pgp_export(key: &UnlockedKey, created: u32, user_id: &str, target: &Path)
 }
 
 fn encrypt_inner(
-    source: File,
+    source: &File,
     target: &mut OutputFile,
     recipients: &[&SignedPublicSubKey],
 ) -> Outcome {
@@ -120,12 +120,13 @@ pub fn pgp_encrypt_file(source: &Path, target: &Path, certificates: &[&Path]) ->
         .iter()
         .map(encryption_subkey)
         .collect::<Result<Vec<_>>>()?;
-    let (source, _) = regular_file(source)?;
+    let (source, stamp) = stamped_file(source)?;
     let (output, mut file) = TempOutput::file(target)?;
     protected(
-        || encrypt_inner(source, &mut file, &recipients),
+        || encrypt_inner(&source, &mut file, &recipients),
         Error::Crypto,
     )?;
+    stamp.ensure_unchanged(&source)?;
     output.publish()
 }
 
@@ -207,14 +208,14 @@ pub fn pgp_decrypt_file(
 /// DE/EN: Falscher Schlüsseltyp, Quell-/Zielfehler, Speichersperre.
 pub fn pgp_sign_file(source: &Path, target: &Path, key: &UnlockedKey, created: u32) -> Result<()> {
     let secret = pgp_key(key)?;
-    let (source, _) = regular_file(source)?;
+    let (source, stamp) = stamped_file(source)?;
     let (output, mut file) = TempOutput::file(target)?;
     protected(
         || {
             let Ok(signed) = crate::crypto::pgp_key::signed_key(secret, created, "pqkeep") else {
                 return CRYPTO;
             };
-            match sign_into(&signed, BufReader::new(source), &mut file)
+            match sign_into(&signed, BufReader::new(&source), &mut file)
                 .and_then(|()| file.sync_all())
             {
                 Ok(()) => OK,
@@ -223,6 +224,6 @@ pub fn pgp_sign_file(source: &Path, target: &Path, key: &UnlockedKey, created: u
         },
         Error::Crypto,
     )?;
-    outcome(OK, Error::Crypto)?;
+    stamp.ensure_unchanged(&source)?;
     output.publish()
 }

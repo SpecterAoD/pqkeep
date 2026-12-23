@@ -5,7 +5,7 @@
 use std::fs;
 use std::path::Path;
 
-use crate::fault_fixture_tests::plan;
+use crate::fault_fixture_tests::{assert_no_temps, plan, rewrite_same_length};
 use crate::fault_io_tests::{Action, Point, Scope};
 
 /// DE: `OpenPGP`-Schlüssel im PQKeep-Container, entsperrt (Testpassphrase zur Laufzeit, kleinste KDF-Parameter).
@@ -147,4 +147,36 @@ fn creation_time_is_taken_from_the_container() {
         1_797_811_200
     );
     assert_eq!(super::created_secs("1970-01-01T00:00:02Z").unwrap(), 2);
+}
+
+/// Encrypting and signing abort if the source is rewritten at equal length while it is read (#397).
+#[test]
+fn encrypt_and_sign_abort_on_a_same_length_source_change() {
+    let root = tempfile::tempdir().unwrap();
+    let dir = root.path();
+    let (key, created) = pgp_key(dir);
+    let cert = dir.join("k.asc");
+    super::pgp_export(&key, created, "PGP <pgp@example.org>", &cert).unwrap();
+    let (source, target) = (dir.join("source"), dir.join("target"));
+    let encrypt = || super::pgp_encrypt_file(&source, &target, &[&cert]);
+    let sign = || super::pgp_sign_file(&source, &target, &key, created);
+    let operations: [&dyn Fn() -> crate::Result<()>; 2] = [&encrypt, &sign];
+    for run in operations {
+        fs::write(&source, vec![b'A'; 300_000]).unwrap();
+        let scope = Scope::new(
+            dir,
+            plan(Point::AfterSourceOpen, Action::Run(rewrite_same_length)),
+        );
+        let result = run();
+        scope.finish();
+        let changed = crate::Error::InvalidInput {
+            field: "source_changed",
+        };
+        assert_eq!(result, Err(changed));
+        assert!(!target.exists());
+        assert_no_temps(dir);
+        // Positive control: works when unchanged.
+        run().unwrap();
+        fs::remove_file(&target).unwrap();
+    }
 }

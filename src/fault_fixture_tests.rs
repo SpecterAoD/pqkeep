@@ -120,6 +120,16 @@ fn assert_absent(message: &str, secret: &[u8]) {
     );
 }
 
+/// Concurrent process: different content of equal length in the same file.
+pub(crate) fn rewrite_same_length(path: &Path) {
+    use std::io::Write;
+    // Older Linux stamps in ticks of a few milliseconds.
+    std::thread::sleep(std::time::Duration::from_millis(50));
+    let mut file = std::fs::OpenOptions::new().write(true).open(path).unwrap();
+    let len = usize::try_from(file.metadata().unwrap().len()).unwrap();
+    file.write_all(&vec![b'B'; len]).unwrap();
+}
+
 pub(crate) fn assert_no_temps(root: &Path) {
     assert!(
         std::fs::read_dir(root).unwrap().all(|e| !e

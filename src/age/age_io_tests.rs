@@ -6,7 +6,7 @@ use std::io::ErrorKind;
 use std::path::Path;
 use std::process::Command;
 
-use crate::fault_fixture_tests::{assert_no_temps, plan};
+use crate::fault_fixture_tests::{assert_no_temps, plan, rewrite_same_length};
 use crate::fault_io_tests::{Action, Failure, Point, Scope};
 
 const FOREIGN: &[u8] = b"foreign output / fremde Ausgabe";
@@ -248,4 +248,27 @@ fn an_exhausted_region_is_reported_as_out_of_memory() {
     let reported =
         crate::age::age_io::outcome(crate::age::age_io::io(&other), crate::Error::Decrypt);
     assert_eq!(reported, Err(crate::Error::Io(ErrorKind::Other)), "control");
+}
+
+/// A source rewritten at equal length while it is read never becomes a valid file with mixed content (#397).
+#[test]
+fn age_encrypt_aborts_on_a_same_length_source_change() {
+    let root = tempfile::tempdir().unwrap();
+    let (source, target) = (root.path().join("source"), root.path().join("encrypted"));
+    fs::write(&source, vec![b'A'; 300_000]).unwrap();
+    let recipient = age::pq::Identity::generate().to_public().to_string();
+    let scope = Scope::new(
+        root.path(),
+        plan(Point::AfterSourceOpen, Action::Run(rewrite_same_length)),
+    );
+    let result = super::age_encrypt_file(&source, &target, &[&recipient]);
+    scope.finish();
+    let changed = crate::Error::InvalidInput {
+        field: "source_changed",
+    };
+    assert_eq!(result, Err(changed));
+    assert!(!target.exists());
+    assert_no_temps(root.path());
+    // Positive control: works when unchanged.
+    super::age_encrypt_file(&source, &target, &[&recipient]).unwrap();
 }
