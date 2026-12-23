@@ -1,28 +1,16 @@
-//! DE: #149: Ein laufender, gehärteter `pqkeep` darf von einem anderen Prozess desselben Kontos weder
-//! gelesen noch debuggt werden (Linux `PR_SET_DUMPABLE=0`, Windows Prozess-/Thread-Zugriffsliste). Der
-//! Kindprozess wartet auf seine Passphrase; Positivkontrolle ist ein ungehärteter Prozess.
-//! EN: #149: a running, hardened `pqkeep` must not be readable or debuggable by another process of the
-//! same account (Linux `PR_SET_DUMPABLE=0`, Windows process/thread access list). The child waits for its
-//! passphrase; the positive control is an unhardened process.
+//! #149: a running, hardened `pqkeep` must not be readable or debuggable by another process of the same
+//! account (`PR_SET_DUMPABLE=0`). The child waits for its passphrase; the positive control is an
+//! unhardened process.
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
-/// DE: Startet `pqkeep generate`, das auf die Passphrase auf stdin wartet (Härtung läuft beim Start).
-/// EN: Starts `pqkeep generate` waiting for the passphrase on stdin (hardening runs at startup).
+/// Starts `pqkeep age keygen` waiting for the passphrase on stdin (hardening runs at startup).
 fn waiting_pqkeep(dir: &std::path::Path) -> Child {
     Command::new(env!("CARGO_BIN_EXE_pqkeep"))
-        .args([
-            "--lang",
-            "en",
-            "generate",
-            "-a",
-            "ml-kem-768",
-            "-n",
-            "Probe",
-        ])
+        .args(["--lang", "en", "age", "keygen", "-n", "Probe"])
         .args(["-o", "probe.key.json", "--passphrase-stdin"])
         .current_dir(dir)
         .stdin(Stdio::piped())

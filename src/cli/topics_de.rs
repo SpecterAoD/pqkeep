@@ -18,14 +18,13 @@ Beispiel:\n  pqkeep passphrase --length 32 --no-ambiguous",
     (
         "algorithms",
         "ALGORITHMEN\n\n\
-  ML-KEM-512/768/1024  Schlüsselaustausch (FIPS 203), Standard ML-KEM-768\n\
-  ML-DSA-44/65/87      Signaturen (FIPS 204), Standard ML-DSA-65\n\
-  AES-256              symmetrischer Schlüssel; Dateien: AES-256-GCM\n\
-  Argon2id             Schlüsselableitung aus der Passphrase (256 MiB bzw. 1 GiB)\n\n\
+  age        mlkem768x25519 (ML-KEM-768 mit X25519)\n\
+  OpenPGP    ML-KEM-768+X25519 und ML-DSA-65+Ed25519 (RFC 9980)\n\
+  Container  AES-256-GCM; Argon2id leitet den Schlüssel aus der Passphrase ab (256 MiB\n\
+             bzw. 1 GiB)\n\n\
 Private Schlüssel werden als kompakter Seed gespeichert. Die Bibliotheken sind nicht\n\
 FIPS-140-validiert und nicht extern auditiert.\n\n\
-Beispiel:\n  pqkeep generate --algorithm ml-kem-1024 --name \"Max Muster\" --out max.key.json\n\
-Geführt (Terminal): pqkeep generate – fragt Zweck, Stärke (NIST-Kategorie) und Angaben ab.",
+Beispiel:\n  pqkeep age keygen --name \"Max Muster\" --out max.key.json",
     ),
     (
         "container",
@@ -33,30 +32,29 @@ Geführt (Terminal): pqkeep generate – fragt Zweck, Stärke (NIST-Kategorie) u
 JSON-Datei mit Algorithmus, Fingerabdruck, Erstellungszeit, Metadaten, öffentlichem\n\
 Schlüssel und dem mit Passphrase verschlüsselten privaten Teil.\n\
 ACHTUNG: Metadaten (Name, Organisation …) sind NICHT verschlüsselt, nur gegen\n\
-Änderung geschützt. Linux: Rechte 0600.\n\
-*.pub.json enthält nur den öffentlichen Teil und darf weitergegeben werden.\n\n\
+Änderung geschützt. Rechte 0600.\n\
+\n\
 Beispiel:\n  pqkeep inspect max.key.json",
     ),
     (
         "files",
-        "DATEIEN UND ORDNER\n\n\
-pqkeep encrypt verschlüsselt eine Datei oder einen ganzen Ordner (rekursiv) in eine\n\
-.pqkf-Datei: mit Passphrase oder mit --to für einen Empfänger (ML-KEM).\n\
-Symlinks, Geräte und nicht portable Namen werden übersprungen und gemeldet.\n\
-Beim Entschlüsseln wird nichts überschrieben und bei Fehlern nichts hinterlassen.\n\
-Sichtbar bleibt die ungefähre Größe. Zeitstempel und Rechte werden nicht übernommen.\n\
-Originale werden nicht gelöscht.\n\n\
-Beispiel:\n  pqkeep encrypt Ordner --to anna.pub.json\n  pqkeep decrypt Ordner.pqkf --key anna.key.json",
+        "DATEIEN\n\n\
+pqkeep age und pqkeep pgp verschlüsseln eine Datei für einen oder mehrere Empfänger;\n\
+pqkeep pgp signiert und prüft auch (abgetrennte Signatur).\n\
+Beim Verschlüsseln und Entschlüsseln wird nichts überschrieben und bei Fehlern nichts\n\
+veröffentlicht. Sichtbar bleibt die ungefähre Größe. Zeitstempel und Rechte werden nicht\n\
+übernommen. Originale werden nicht gelöscht.\n\n\
+Beispiel:\n  pqkeep age encrypt bericht.pdf --recipient age1pq1… -o bericht.age\n  pqkeep age decrypt bericht.age --key max.key.json -o bericht.pdf",
     ),
     (
         "security",
         "SICHERHEIT UND GRENZEN\n\n\
-  - Speicherseiten mit Geheimnissen werden gesperrt (kein Swap), Core Dumps unter Linux\n\
+  - Speicherseiten mit Geheimnissen werden gesperrt (kein Swap), Core Dumps\n\
     abgeschaltet. Unvollständige Sperre führt zum Fehler; Nullen hat Compiler-/OS-Grenzen.\n\
   - Schutz gilt gegen Diebstahl von Dateien, nicht gegen Schadsoftware auf dem Rechner.\n\
   - Empfohlen: Festplattenverschlüsselung, verschlüsselter Swap, kein Ruhezustand.\n\
   - Fingerabdruck öffentlicher Schlüssel immer auf einem zweiten Weg abgleichen.\n\
-  - Nicht als root/Administrator ausführen.\n\n\
+  - Nicht als root ausführen.\n\n\
 Beispiel:\n  pqkeep --verbose inspect max.key.json",
     ),
     (
@@ -66,7 +64,7 @@ Jedes Release (auch Betas) wird signiert und mit Prüfsummen veröffentlicht.\n\
   sha256sum -c SHA256SUMS\n\
   gh attestation verify <datei> --repo SpecterAoD/pqkeep\n\
   cosign verify-blob … (siehe README)\n\
-Windows: Authenticode-Signatur in den Dateieigenschaften prüfen (sobald verfügbar).\n\n\
+\n\
 Beispiel:\n  sha256sum -c SHA256SUMS",
     ),
 ];

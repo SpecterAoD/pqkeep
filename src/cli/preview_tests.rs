@@ -2,17 +2,12 @@ use super::wanted;
 use crate::cli::text::texts;
 use pqkeep::security::Lang;
 
-/// DE: Der Hinweis erscheint nur bei Vorschau, auf einem Terminal und beim ersten Prozess.
-/// EN: The notice appears only on a preview, on a terminal and in the first process.
+/// The notice appears only on a preview and on a terminal.
 #[test]
-fn banner_only_for_preview_on_a_terminal_once() {
-    assert!(wanted(true, true, false));
-    assert!(!wanted(false, true, false), "never on betas and releases");
-    assert!(!wanted(true, false, false), "not in scripts or pipes");
-    assert!(
-        !wanted(true, true, true),
-        "not again in menu child processes"
-    );
+fn banner_only_for_preview_on_a_terminal() {
+    assert!(wanted(true, true));
+    assert!(!wanted(false, true), "never on betas and releases");
+    assert!(!wanted(true, false), "not in scripts or pipes");
 }
 
 /// DE: Beide Sprachen haben einen Text, der Vorschau und Release-Abgrenzung nennt.

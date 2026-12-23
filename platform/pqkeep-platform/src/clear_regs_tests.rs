@@ -78,12 +78,8 @@ pub(crate) fn dump(out: &mut Dump) {
     };
 }
 
-/// DE: Welche Bytes von Register `r` nach dem Rücksprung aus `fill` beobachtbar sind: Die ABI verlangt, dass der Aufgerufene
-/// Windows-xmm6–15 und aarch64-d8–15 wiederherstellt. Unter aarch64 lädt die Wiederherstellung ein D-Register und setzt
-/// damit auch die obere Hälfte auf null; dort ist nichts mehr prüfbar. Für einen Aufrufer ändert sich dadurch nichts,
-/// denn auch nach dem sensiblen Aufruf stellt die ABI genau diese Teile wieder her.
-/// EN: Which bytes of register `r` are observable after `fill` returns: the ABI makes the callee restore Windows xmm6–15
-/// and aarch64 d8–15. On aarch64 the restore loads a D register, which also zeroes the upper half, so nothing is
+/// Which bytes of register `r` are observable after `fill` returns: the ABI makes the callee restore
+/// aarch64 d8–15. On aarch64 the restore loads a D register, which also zeroes the upper half, so nothing is
 /// checkable there. For a caller nothing changes, as the ABI restores exactly these parts after the sensitive call too.
 fn observable(r: usize) -> core::ops::Range<usize> {
     let callee_saved = cfg!(target_arch = "aarch64") && (8..16).contains(&r);

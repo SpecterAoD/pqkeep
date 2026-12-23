@@ -10,7 +10,6 @@ thread_local! {
     static NO_PROC: Cell<bool> = const { Cell::new(false) };
     static NO_RENAME_NOREPLACE: Cell<bool> = const { Cell::new(false) };
     static NO_HARD_LINKS: Cell<bool> = const { Cell::new(false) };
-    static CASE_INSENSITIVE: Cell<bool> = const { Cell::new(false) };
     static MOUNT_MASKS: Cell<Option<(u32, u32)>> = const { Cell::new(None) };
 }
 
@@ -37,15 +36,6 @@ pub(crate) fn no_rename_noreplace() -> bool {
 
 pub(crate) fn no_hard_links() -> bool {
     NO_HARD_LINKS.with(Cell::get)
-}
-
-pub(crate) fn case_insensitive() -> bool {
-    CASE_INSENSITIVE.with(Cell::get)
-}
-
-/// DE: Dateisystem ohne Unterscheidung der Schreibweise. EN: File system that ignores case.
-pub(crate) fn ignoring_case() -> impl Drop {
-    set(&CASE_INSENSITIVE)
 }
 
 /// DE: `/proc/self/fd` als nicht verfügbar behandeln. EN: Treat `/proc/self/fd` as unavailable.

@@ -1,13 +1,10 @@
-//! DE: Fremd beschreibbare Zielordner (#338). Benannte Zwischendateien und das Ersetzen eines Ziels
-//! arbeiten unter Linux über Namen; in einem Ordner, in dem fremde Konten Einträge umbenennen oder
-//! ersetzen können, wäre das angreifbar. Dort wird abgelehnt, bevor etwas angelegt wird. Namenlose
-//! Ausgaben (`O_TMPFILE`) und Windows (Handles ohne „Löschen teilen“) sind nicht betroffen.
-//! EN: Foreign-writable target directories (#338). Named staging files and replacing a target work
-//! by name on Linux; in a directory where other accounts can rename or replace entries this would
-//! be attackable. There the operation is refused before anything is created. Unnamed outputs
-//! (`O_TMPFILE`) remain protected by their handle. Windows secret outputs require a private ACL.
+//! Foreign-writable target directories (#338). Named staging files and replacing a target work by name;
+//! in a directory where other accounts can rename or replace entries this would be attackable. There
+//! the operation is refused before anything is created. Unnamed outputs (`O_TMPFILE`) remain
+//! protected by their handle.
 
 use std::cell::Cell;
+use std::os::unix::fs::MetadataExt;
 use std::path::Path;
 
 use crate::Result;
@@ -45,12 +42,10 @@ fn require_protection(protected: bool) -> Result<()> {
 /// NSS; `getegid` verbietet der Seccomp-Filter).
 /// EN: Determines facts that are unavailable once the sandbox runs (groups via NSS; the seccomp
 /// filter forbids `getegid`).
-#[cfg(target_os = "linux")]
 pub(crate) fn prime() {
     let _ = me();
 }
 
-#[cfg(target_os = "linux")]
 fn me() -> Me {
     static ME: std::sync::OnceLock<Me> = std::sync::OnceLock::new();
     *ME.get_or_init(|| Me {
@@ -61,7 +56,6 @@ fn me() -> Me {
     })
 }
 
-#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 /// DE: Rechte und Besitz eines Ordners. EN: Permissions and ownership of a directory.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct DirFacts {
@@ -73,7 +67,6 @@ pub(crate) struct DirFacts {
     pub acl: bool,
 }
 
-#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 /// DE: Das eigene Konto. EN: Our own account.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Me {
@@ -82,7 +75,6 @@ pub(crate) struct Me {
     pub group_private: bool,
 }
 
-#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 /// DE: Können fremde Konten im Ordner Einträge anlegen, umbenennen oder ersetzen? Eigentümer muss
 /// das eigene Konto oder root sein; ohne Sticky-Bit darf weder „andere“ noch eine nicht private
 /// Gruppe schreiben. Mit Sticky-Bit können Fremde eigene Einträge weder umbenennen noch ersetzen.
@@ -100,7 +92,6 @@ pub(crate) fn foreign_writable(dir: DirFacts, me: Me) -> bool {
     !trusted_owner || (!sticky && (others || group))
 }
 
-#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 /// DE: Können fremde Konten im Ordner neue Einträge anlegen? Wie [`foreign_writable`], aber ohne
 /// Ausnahme für das Sticky-Bit: Es schützt vorhandene Einträge, nicht freie Namen. Nötig für
 /// „prüfen, dann umbenennen“ – im eigenen Sticky-Ordner würde ein fremd angelegtes Ziel ersetzt
@@ -135,7 +126,6 @@ impl std::error::Error for SharedDirectory {}
 /// EN: Linux: other accounts must not be able to create entries in the directory of `path` (not
 /// even with the sticky bit), else `PermissionDenied` with [`SharedDirectory`]. For `io::Result`
 /// helpers.
-#[cfg(target_os = "linux")]
 pub(crate) fn ensure_no_foreign_names_io(path: &Path) -> std::io::Result<()> {
     if foreign_creatable(facts_of(parent_of(path))?, me()) {
         return Err(std::io::Error::new(
@@ -146,61 +136,36 @@ pub(crate) fn ensure_no_foreign_names_io(path: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
-#[cfg(target_os = "linux")]
 fn parent_of(path: &Path) -> &Path {
     path.parent()
         .filter(|p| !p.as_os_str().is_empty())
         .unwrap_or(Path::new("."))
 }
 
-/// DE: Linux: Eine geheime Ausgabe (Klartext, Schlüssel, Faktor) darf für niemand anderen lesbar oder
-/// betretbar sein. `0600`/`0700` wirken nicht überall: Auf FAT bestimmen die Mount-Optionen
-/// (`fmask`/`dmask`) die Rechte. Geprüft wird das angelegte Objekt, bevor Geheimes hineinkommt,
-/// sonst [`crate::Error::InvalidInput`] (`readable_by_others`) (Review #440). Andere Systeme: erlaubt.
-/// EN: Linux: a secret output (plaintext, key, factor) must not be readable or enterable by anyone
-/// else. `0600`/`0700` do not apply everywhere: on FAT the mount options (`fmask`/`dmask`) decide.
-/// The created object is checked before anything secret goes in, else
-/// [`crate::Error::InvalidInput`] (`readable_by_others`) (review #440). Other systems: allowed.
-#[cfg_attr(not(target_os = "linux"), allow(clippy::unnecessary_wraps))] // DE/EN: gleiche Signatur / same signature
+/// A secret output (plaintext, key) must not be readable by anyone else. `0600` does not apply
+/// everywhere: on FAT the mount options (`fmask`/`dmask`) decide. The created object is checked
+/// before anything secret goes in, else [`crate::Error::InvalidInput`] (`readable_by_others`) (#440).
 pub(crate) fn ensure_private(meta: &std::fs::Metadata) -> Result<()> {
-    #[cfg(target_os = "linux")]
-    {
-        use std::os::unix::fs::MetadataExt;
-        #[cfg(test)]
-        let mode = crate::fs_test_switches::masked(meta.mode(), meta.is_dir());
-        #[cfg(not(test))]
-        let mode = meta.mode();
-        let other_access = mode & 0o077;
-        require_protection(other_access == 0)?;
-    }
-    #[cfg(not(target_os = "linux"))]
-    let _ = meta;
-    Ok(())
+    #[cfg(test)]
+    let mode = crate::fs_test_switches::masked(meta.mode(), meta.is_dir());
+    #[cfg(not(test))]
+    let mode = meta.mode();
+    require_protection(mode.trailing_zeros() >= 6)
 }
 
-/// DE: Linux: Ordner von `path` darf nicht fremd beschreibbar sein, sonst
-/// [`crate::Error::InvalidInput`] (`shared_directory`). Andere Systeme: immer erlaubt.
-/// EN: Linux: the directory of `path` must not be foreign-writable, else
-/// [`crate::Error::InvalidInput`] (`shared_directory`). Other systems: always allowed.
-#[cfg_attr(not(target_os = "linux"), allow(clippy::unnecessary_wraps))] // DE/EN: gleiche Signatur / same signature
+/// The directory of `path` must not be foreign-writable, else [`crate::Error::InvalidInput`]
+/// (`shared_directory`).
 pub(crate) fn ensure_unshared_parent(path: &Path) -> Result<()> {
-    #[cfg(target_os = "linux")]
-    {
-        if foreign_writable(facts_of(parent_of(path))?, me()) {
-            return Err(crate::Error::InvalidInput {
-                field: "shared_directory",
-            });
-        }
+    if foreign_writable(facts_of(parent_of(path))?, me()) {
+        return Err(crate::Error::InvalidInput {
+            field: "shared_directory",
+        });
     }
-    #[cfg(not(target_os = "linux"))]
-    let _ = path;
     Ok(())
 }
 
 /// DE: Linux: Rechte, Besitz und ACL eines Ordners. EN: Linux: mode, ownership and ACL of a directory.
-#[cfg(target_os = "linux")]
 pub(crate) fn facts_of(dir: &Path) -> std::io::Result<DirFacts> {
-    use std::os::unix::fs::MetadataExt;
     let meta = std::fs::metadata(dir)?;
     if !meta.is_dir() {
         return Err(std::io::ErrorKind::NotADirectory.into());
@@ -218,7 +183,6 @@ pub(crate) fn facts_of(dir: &Path) -> std::io::Result<DirFacts> {
 /// DE: Über einen geöffneten Deskriptor (`fgetxattr`): Die Sandbox erlaubt nur das und damit nur
 /// Ordner, die Landlock öffnen lässt. EN: Via an opened descriptor (`fgetxattr`): the sandbox only
 /// allows that, and thus only directories that Landlock lets us open.
-#[cfg(target_os = "linux")]
 fn has_access_acl(dir: &Path) -> bool {
     use std::os::unix::fs::OpenOptionsExt;
     // DE: O_DIRECTORY: eine FIFO an dieser Stelle blockiert das Öffnen nicht (#434).
@@ -233,7 +197,6 @@ fn has_access_acl(dir: &Path) -> bool {
     handle_has_access_acl(&handle)
 }
 
-#[cfg(target_os = "linux")]
 fn handle_has_access_acl(handle: &std::fs::File) -> bool {
     match rustix::fs::fgetxattr_query(handle, "system.posix_acl_access") {
         Ok(len) => len > 0,

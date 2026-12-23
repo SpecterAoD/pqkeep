@@ -27,12 +27,9 @@ AREAS = {
                                           P + 'core_limits_linux.rs',
                                           P + 'secretmem_linux.rs'), ()),
     'main-crypto': ('linux', 'pqkeep', (),
-                    ('src/crypto/secret*.rs', 'src/crypto/aead.rs', 'src/crypto/locked_hash.rs',
-                     'src/crypto/hkdf_locked.rs', 'src/crypto/factor.rs'),
-                    ('--lib', '--test=crypto_aead', '--test=crypto_factor', '--test=crypto_zeroize',
-                     '--test=crypto_stream', '--test=crypto_tamper', '--test=crypto_wrap',
-                     '--test=crypto_protect', '--test=secret_lifetime_audit',
-                     '--test=secret_runtime_hash')),
+                    ('src/crypto/secret*.rs', 'src/crypto/aead.rs'),
+                    ('--lib', '--test=crypto_aead', '--test=crypto_zeroize', '--test=crypto_tamper',
+                     '--test=crypto_protect', '--test=secret_lifetime_audit')),
     'main-hardening': ('linux', 'pqkeep', (),
                        ('src/hardening/*.rs', 'src/hardening/sandbox/*.rs'),
                        ('--lib', '--test=hardening_memlock', '--test=hardening_memlock_limit',
@@ -45,8 +42,9 @@ AREAS = {
                     'src/crypto/age_key.rs', 'src/crypto/pgp_key.rs', 'src/openpgp/pgp_io.rs',
                     'src/openpgp/pgp_cert.rs', 'src/openpgp/pgp_filter.rs',
                     'src/openpgp/pgp_verify.rs', 'src/openpgp/pgp_validity.rs'),
-                   ('--lib', '--test=files_output', '--test=files_recovery', '--test=integrity_kill',
-                    '--test=envelope_io', '--test=rekey_io', '--test=files_roundtrip',
+                   ('--lib', '--test=age_output', '--test=source_fifo', '--test=integrity_kill',
+                    '--test=integrity_headers',
+                    '--test=envelope_io', '--test=rekey_io',
                     '--test=cli_leftovers',
                     '--test=age_interop', '--test=pgp_interop', '--test=pgp_subkeys',
                     '--test=pgp_validity')),
@@ -63,8 +61,7 @@ ROOT_SHARED = ('secret_heap', 'secret_heap_missing', 'secret_stack', 'memory_res
                'memory_residue_aead_stack')
 ROOT_TESTS = {
     'platform-linux-root': ('linux', 'platform-linux', ROOT_SHARED + (
-        'hardening_process', 'hardening_memlock', 'hardening_memlock_limit', 'process_capability',
-        'secret_runtime_hash')),
+        'hardening_process', 'hardening_memlock', 'hardening_memlock_limit', 'process_capability')),
 }
 for _name, (_os, _base, _tests) in ROOT_TESTS.items():
     _files = AREAS[_base][3]
@@ -112,8 +109,7 @@ def baseline_for(area):
 
 
 def platform_label():
-    """DE: Betriebssystem und Architektur, z. B. `linux-x86_64`, `linux-aarch64`, `win32-amd64`.
-    EN: Operating system and architecture, e.g. `linux-x86_64`, `linux-aarch64`, `win32-amd64`."""
+    """Operating system and architecture, e.g. `linux-x86_64`, `linux-aarch64`."""
     return f'{sys.platform}-{platform.machine().lower()}'
 
 

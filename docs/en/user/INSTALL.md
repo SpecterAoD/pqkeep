@@ -1,10 +1,8 @@
 # Installation
 
-**English** | [Deutsch](../../de/user/INSTALL.md)
-
 ### Debian package
 
-Since v0.1.0-beta.2, releases include Debian packages for AMD64 and ARM64:
+Releases include Debian packages for AMD64 and ARM64:
 `pqkeep-<version>-amd64.deb` and `pqkeep-<version>-arm64.deb` on the
 [releases page](https://github.com/SpecterAoD/pqkeep/releases). Verify the file before
 installing it – checksum, attestation and Sigstore signature as described in the
@@ -50,9 +48,6 @@ Licenses, copyright, dependency license inventory and change logs are in
 Remove the package with `sudo apt remove pqkeep`. Even `sudo apt purge pqkeep` leaves
 user-created keys and files untouched: there are no conffiles, and the only maintainer script is
 `postinst` for memory locking (see "Locked memory").
-Context menus created with `pqkeep integrate` (versions before 0.2.0) remain user data. From 0.2.0
-on, PQKeep no longer contains this command; remove such entries with the older version before
-upgrading, or delete them manually. Packaging never touches them.
 
 ### Archives (Linux)
 
@@ -74,7 +69,7 @@ the `CAP_IPC_LOCK` capability; see [Locked memory](#locked-memory-memlock) for d
 
 Before running these commands, make sure `pqkeep` is on your `PATH` in the shell
 you want to set up. All steps below are for your user account. After setup,
-open a new shell and press Tab after typing `pqkeep en` to try the completion.
+open a new shell and press Tab after typing `pqkeep ins` to try the completion.
 
 #### Bash
 
@@ -124,38 +119,6 @@ if set -q XDG_CONFIG_HOME; and test -n "$XDG_CONFIG_HOME"
 end
 mkdir -p "$pqkeep_fish_config/completions"
 pqkeep completions fish > "$pqkeep_fish_config/completions/pqkeep.fish"
-```
-
-#### PowerShell
-
-Run this in the PowerShell edition and host you use. It adds the completion
-command to your current user profile once (only an active top-level line counts,
-not one in a comment or function; a profile with `dynamicparam`, `begin`,
-`process` or `end` blocks is left unchanged with a warning), leaving its existing contents intact.
-Open a new session in the same host that loads profiles.
-
-Profiles are scripts: with the execution policy `Restricted` – the default of
-Windows PowerShell 5.1 on Windows client systems – the profile is not loaded and
-completion stays unavailable. Check with `Get-ExecutionPolicy`; to allow local
-scripts for your account only (no administrator rights), run
-`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`. PowerShell 7 uses
-`RemoteSigned` by default on Windows. See `Get-Help about_Execution_Policies`.
-
-```powershell
-New-Item -ItemType Directory -Force -Path (Split-Path -Parent $PROFILE) | Out-Null
-$line = 'pqkeep completions powershell | Out-String | Invoke-Expression'
-$ast = $null
-if (Test-Path -LiteralPath $PROFILE) {
-    $ast = [System.Management.Automation.Language.Parser]::ParseFile($PROFILE, [ref]$null, [ref]$null)
-}
-if ($null -eq $ast) { Add-Content -LiteralPath $PROFILE -Value $line }
-elseif ($ast.DynamicParamBlock -or $ast.BeginBlock -or $ast.ProcessBlock -or
-        ($ast.EndBlock -and -not $ast.EndBlock.Unnamed)) {
-    Write-Warning "Profile uses dynamicparam/begin/process/end blocks - add this line yourself: $line"
-}
-elseif (@($ast.EndBlock.Statements | ForEach-Object { $_.Extent.Text }) -notcontains $line) {
-    Add-Content -LiteralPath $PROFILE -Value ([Environment]::NewLine + $line)
-}
 ```
 
 #### Man page (Linux)
@@ -230,10 +193,8 @@ A release package version looks like `0.1.0~beta.2-1` (the tilde sorts pre-relea
 `0.1.0-1`); the file name follows the scheme of the other release files. CI versions such as
 `0.1.0~beta.2-1~ci.<UTC-time>.<commit>` sort before the corresponding release version.
 `pqkeep --version` reports Cargo's upstream version. To build locally, use the commands above
-(they give the CI version scheme; `--release` is reserved for the Release workflow on signed
-tags; on ARM64 with
-`aarch64-unknown-linux-gnu`; packaging is native only, cross-packaging for the other
-architecture is rejected) on a matching native GNU system with
+(on ARM64 with `aarch64-unknown-linux-gnu`; packaging is native only; `--release` is reserved for the
+Release workflow on signed tags) on a matching native GNU system with
 glibc requirements at most 2.35, Python 3.10+, Rust/Cargo, cached locked dependencies,
 `binutils`, `dpkg-dev` and `dpkg`. Packaging is unprivileged and installs nothing. Newer
 build distributions can produce binaries that the ABI check correctly rejects.

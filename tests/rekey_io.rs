@@ -14,41 +14,37 @@ use std::fs;
 
 #[test]
 fn rkey004_005_new_output_and_in_place_keep_exact_old_backup() {
-    for v2 in [false, true] {
-        for in_place in [false, true] {
-            let f = Fixture::new(v2, KeyAlgorithm::Aes256);
-            let before = fs::read(&f.source).unwrap();
-            let loaded = RekeyFile::open(&f.source).unwrap();
-            let options = f.options(in_place);
-            loaded
-                .write(&options, f.old.as_ref(), &f.new, f.factor.as_ref())
-                .unwrap();
-            assert!(fs::read(&f.backup).unwrap() == before);
-            if !in_place {
-                assert!(fs::read(&f.source).unwrap() == before);
-            }
-            f.assert_identity(&envelope::load(options.output).unwrap().0);
-            let backup = envelope::load(&f.backup).unwrap().0;
-            assert!(f.unlock(&backup, f.old.as_ref()).is_ok());
-            assert!(matches!(
-                f.unlock(&backup, f.new.as_ref()),
-                Err(Error::Decrypt)
-            ));
-            // DE: Exakte Wiederherstellung in eigenem Temp-Verzeichnis. EN: Exact private restore.
-            let restore = f.root.path().join("restored.json");
-            fs::copy(&f.backup, &restore).unwrap();
-            assert!(fs::read(&restore).unwrap() == before);
-            assert!(
-                f.unlock(&envelope::load(&restore).unwrap().0, f.old.as_ref())
-                    .is_ok()
-            );
+    for in_place in [false, true] {
+        let f = Fixture::new(KeyAlgorithm::AgeHybrid);
+        let before = fs::read(&f.source).unwrap();
+        let loaded = RekeyFile::open(&f.source).unwrap();
+        let options = f.options(in_place);
+        loaded.write(&options, f.old.as_ref(), &f.new).unwrap();
+        assert!(fs::read(&f.backup).unwrap() == before);
+        if !in_place {
+            assert!(fs::read(&f.source).unwrap() == before);
         }
+        f.assert_identity(&envelope::load(options.output).unwrap().0);
+        let backup = envelope::load(&f.backup).unwrap().0;
+        assert!(backup.unlock(f.old.as_ref()).is_ok());
+        assert!(matches!(backup.unlock(f.new.as_ref()), Err(Error::Decrypt)));
+        // DE: Exakte Wiederherstellung in eigenem Temp-Verzeichnis. EN: Exact private restore.
+        let restore = f.root.path().join("restored.json");
+        fs::copy(&f.backup, &restore).unwrap();
+        assert!(fs::read(&restore).unwrap() == before);
+        assert!(
+            envelope::load(&restore)
+                .unwrap()
+                .0
+                .unlock(f.old.as_ref())
+                .is_ok()
+        );
     }
 }
 
 #[test]
 fn rkey004_005_existing_outputs_backups_and_unconfirmed_replace_fail() {
-    let f = Fixture::new(false, KeyAlgorithm::Aes256);
+    let f = Fixture::new(KeyAlgorithm::AgeHybrid);
     let loaded = RekeyFile::open(&f.source).unwrap();
     let before = fs::read(&f.source).unwrap();
     let mut options = RekeyOptions::new(&f.source);
@@ -76,28 +72,26 @@ fn rkey004_005_existing_outputs_backups_and_unconfirmed_replace_fail() {
 
 #[test]
 fn rkey006_bad_credentials_write_nothing_and_stale_snapshot_is_rejected() {
-    for v2 in [false, true] {
-        let f = Fixture::new(v2, KeyAlgorithm::Aes256);
-        let loaded = RekeyFile::open(&f.source).unwrap();
-        let before = fs::read(&f.source).unwrap();
-        let options = f.options(true);
-        assert!(matches!(
-            loaded.write(&options, f.new.as_ref(), &f.new, f.factor.as_ref()),
-            Err(Error::Decrypt)
-        ));
-        assert!(!f.backup.exists());
-        assert!(fs::read(&f.source).unwrap() == before);
-        let changed = format!("{}\n", f.key.to_json().unwrap());
-        fs::write(&f.source, changed.as_bytes()).unwrap();
-        assert!(matches!(
-            loaded.write(&options, f.old.as_ref(), &f.new, f.factor.as_ref()),
-            Err(Error::InvalidInput {
-                field: "rekey_changed"
-            })
-        ));
-        assert!(!f.backup.exists());
-        assert!(fs::read(&f.source).unwrap() == changed.as_bytes());
-    }
+    let f = Fixture::new(KeyAlgorithm::AgeHybrid);
+    let loaded = RekeyFile::open(&f.source).unwrap();
+    let before = fs::read(&f.source).unwrap();
+    let options = f.options(true);
+    assert!(matches!(
+        loaded.write(&options, f.new.as_ref(), &f.new),
+        Err(Error::Decrypt)
+    ));
+    assert!(!f.backup.exists());
+    assert!(fs::read(&f.source).unwrap() == before);
+    let changed = format!("{}\n", f.key.to_json().unwrap());
+    fs::write(&f.source, changed.as_bytes()).unwrap();
+    assert!(matches!(
+        loaded.write(&options, f.old.as_ref(), &f.new),
+        Err(Error::InvalidInput {
+            field: "rekey_changed"
+        })
+    ));
+    assert!(!f.backup.exists());
+    assert!(fs::read(&f.source).unwrap() == changed.as_bytes());
 }
 
 #[test]
@@ -116,11 +110,10 @@ fn rkey007_size_type_and_truncation_limits() {
     }
 }
 
-#[cfg(unix)]
 #[test]
 fn rkey007_unix_links_rejected_and_published_files_are_private() {
     use std::os::unix::{fs::PermissionsExt, fs::symlink};
-    let f = Fixture::new(false, KeyAlgorithm::Aes256);
+    let f = Fixture::new(KeyAlgorithm::AgeHybrid);
     let alias = f.root.path().join("alias");
     symlink(&f.source, &alias).unwrap();
     assert!(RekeyFile::open(&alias).is_err());
@@ -133,9 +126,7 @@ fn rkey007_unix_links_rejected_and_published_files_are_private() {
     assert!(loaded.check(&options).is_err());
     // DE: Neuausgabe erhält vorhandene Links; kein In-place-Austausch. EN: New output retains links.
     options = f.options(false);
-    loaded
-        .write(&options, f.old.as_ref(), &f.new, None)
-        .unwrap();
+    loaded.write(&options, f.old.as_ref(), &f.new).unwrap();
     for path in [&f.output, &f.backup] {
         assert_eq!(
             fs::metadata(path).unwrap().permissions().mode() & 0o777,

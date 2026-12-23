@@ -4,9 +4,8 @@
 use clap::ArgMatches;
 use dialoguer::Confirm;
 use dialoguer::theme::ColorfulTheme;
-use pqkeep::files;
 use pqkeep::security::Lang;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use super::io::{CliResult, code};
 
@@ -18,23 +17,27 @@ pub(super) fn flag_help(lang: Lang) -> &'static str {
     }
 }
 
-/// DE: Nur Vorgänge ohne mögliche frühere Teilausgabe automatisch wiederholen.
-/// EN: Automatically retry only operations that cannot have published an earlier partial output.
-pub(super) fn retry_safe(matches: &ArgMatches) -> bool {
-    match matches.subcommand() {
-        Some(("generate" | "factor", _)) => true,
-        Some(("decrypt", m)) => m
-            .get_many::<PathBuf>("source")
-            .is_some_and(|sources| sources.len() == 1),
-        _ => false,
+/// Arguments of an operation that writes one secret file and publishes nothing before it; only these
+/// are retried automatically.
+fn single_secret(matches: &ArgMatches) -> Option<&ArgMatches> {
+    let (name, m) = matches.subcommand()?;
+    match (name, m.subcommand()?) {
+        ("age", ("keygen" | "import" | "decrypt", sub)) | ("pgp", ("keygen" | "decrypt", sub)) => {
+            Some(sub)
+        }
+        _ => None,
     }
+}
+
+pub(super) fn retry_safe(matches: &ArgMatches) -> bool {
+    single_secret(matches).is_some()
 }
 
 pub(super) fn warning(lang: Lang) -> &'static str {
     if lang == Lang::De {
-        "Warnung: Jedes Konto an diesem Rechner und jeder mit dem Datenträger kann die Ausgabe lesen; je nach Rechten auch verändern. Fortfahren? Eigener Ordner oder unter Linux umask=077 sind sichere Auswege."
+        "Warnung: Jedes Konto an diesem Rechner und jeder mit dem Datenträger kann die Ausgabe lesen; je nach Rechten auch verändern. Fortfahren? Eigener Ordner oder umask=077 sind sichere Auswege."
     } else {
-        "Warning: Every account on this computer and anyone holding the medium can read the output; depending on permissions they may also change it. Continue? Use a private directory or umask=077 on Linux instead."
+        "Warning: Every account on this computer and anyone holding the medium can read the output; depending on permissions they may also change it. Continue? Use a private directory or umask=077 instead."
     }
 }
 
@@ -104,39 +107,9 @@ fn run_with_preflight(
     run_with_prompt(explicit, can_prompt, action, prompt)
 }
 
-fn content(source: &Path) -> Option<files::Content> {
-    match files::inspect(source) {
-        Ok(header) => Some(header.content),
-        Err(pqkeep::Error::Unsupported) => files::inspect_v2(source).ok().map(|h| h.content),
-        Err(_) => None,
-    }
-}
-
 fn preflight(matches: &ArgMatches, lang: Lang) -> Option<CliResult> {
-    let (name, m) = matches.subcommand()?;
-    let target = match name {
-        "generate" | "factor" => m.get_one::<PathBuf>("out")?.clone(),
-        "decrypt" if retry_safe(matches) => {
-            let source = super::files_cmd::source(m);
-            if super::privacy::restore(m, &source) {
-                source
-            } else {
-                m.get_one::<PathBuf>("out").cloned().or_else(|| {
-                    super::files_cmd::default_for(m, super::files_cmd::default_decrypted(&source))
-                })?
-            }
-        }
-        _ => return None,
-    };
-    let probe = if name == "decrypt" {
-        if content(&super::files_cmd::source(m))? == files::Content::Directory {
-            pqkeep::io::probe_secret_dir(&target)
-        } else {
-            pqkeep::io::probe_secret_file(&target)
-        }
-    } else {
-        pqkeep::io::probe_secret_file(&target)
-    };
+    let target = single_secret(matches)?.get_one::<PathBuf>("out")?;
+    let probe = pqkeep::io::probe_secret_file(target);
     Some(probe.map_err(|e| super::io::Failure::from_error(&e, lang)))
 }
 

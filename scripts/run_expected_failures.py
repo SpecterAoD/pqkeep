@@ -19,7 +19,7 @@ def current_platform():
     system = platform.system().lower()
     machine = platform.machine().lower()
     arch = {'x86_64': 'x86_64', 'amd64': 'x86_64', 'aarch64': 'arm64', 'arm64': 'arm64'}.get(machine)
-    if system not in {'linux', 'windows'} or arch is None:
+    if system != 'linux' or arch is None:
         raise ValueError(f'Nicht unterstützte Plattform / unsupported platform: {system}-{machine}')
     return f'{system}-{arch}'
 
@@ -53,13 +53,11 @@ def run_case(case, ref, root, profile='default'):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--platform', choices=['linux-x86_64', 'linux-arm64', 'windows-x86_64', 'windows-arm64'],
-                        default=None)
+    parser.add_argument('--platform', choices=['linux-x86_64', 'linux-arm64'], default=None)
     args = parser.parse_args()
     selected_platform = args.platform or current_platform()
     matrix = load(ROOT / 'docs/en/security/attack-matrix.json')
-    baseline = load(ROOT / 'docs/en/security/attack-baseline.json')
-    validate(ROOT, matrix, baseline)
+    validate(ROOT, matrix)
     count = 0
     for case in matrix['cases']:
         if case['kind'] != 'finding' or case['retired'] or selected_platform not in case['platforms']:

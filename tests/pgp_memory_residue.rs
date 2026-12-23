@@ -1,6 +1,5 @@
 //! DE: Prozessrückstände des echten OpenPGP-Dateiadapters (#479) in einem frischen Prozess.
 //! EN: Process memory residue of the real `OpenPGP` file adapter (#479) in a fresh process.
-#![cfg(target_os = "linux")]
 #![allow(clippy::unwrap_used)]
 
 mod common;

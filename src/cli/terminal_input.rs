@@ -30,24 +30,7 @@ impl Input {
 
     pub(super) fn next(&mut self) -> io::Result<Action> {
         self.scratch.expose_mut().zeroize();
-        #[cfg(target_os = "linux")]
-        return super::terminal_input_linux::next(self.scratch.expose_mut());
-        #[cfg(not(target_os = "linux"))]
-        {
-            // DE: Bisherigen Provider auf anderen Plattformen erhalten; dort weiter OPEN.
-            // EN: Preserve the existing provider elsewhere; its scratch remains OPEN.
-            use dialoguer::console::{Key, Term};
-            Ok(match Term::stderr().read_key_raw()? {
-                Key::Enter => Action::Finish,
-                Key::Escape | Key::CtrlC => Action::Cancel,
-                Key::Backspace => Action::Backspace(1),
-                Key::Char(ch) if !ch.is_control() => Action::Text {
-                    len: ch.encode_utf8(self.scratch.expose_mut()).len(),
-                    repeat: 1,
-                },
-                _ => Action::Ignore,
-            })
-        }
+        super::terminal_input_linux::next(self.scratch.expose_mut())
     }
 }
 

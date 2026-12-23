@@ -1,82 +1,65 @@
-//! DE: Integrität (#335, Lücke G2, QA1-FMT-003): Jedes Header-Byte einer kleinen Datei in jedem
-//! Format (v1–v4: mehrere Empfänger, sichtbare Signatur, Füllung, verborgener Absender, anonyme
-//! Empfänger, Strom) wird gekippt; `decrypt` scheitert für jedes Byte, zusätzlich je Byte reihum
-//! `check`, `list` oder `decrypt --original-name` – nie eine Ausgabe, nie ein Temporärrest. Die
-//! Pfade teilen sich das Öffnen des Headers; reihum hält die Laufzeit klein.
-//! EN: Integrity (#335, gap G2, QA1-FMT-003): every header byte of a small file in every format
-//! (v1–v4: several recipients, visible signature, padding, hidden sender, anonymous recipients,
-//! stream) is flipped; `decrypt` fails for every byte, plus per byte in turn `check`, `list` or
-//! `decrypt --original-name` – never any output, never a temporary leftover. The paths share
-//! header opening; rotating keeps the run time small.
-
-// DE: Tests dürfen unwrap/expect nutzen. EN: Tests may use unwrap/expect.
-#![allow(clippy::unwrap_used, clippy::expect_used)]
+//! Integrity (#335, QA1-FMT-003): every byte of a small age file and of a small `OpenPGP` message is
+//! flipped, header and body alike. Decryption fails for every byte, never publishes any output and
+//! never leaves a temporary file.
+#![allow(clippy::unwrap_used)]
 
 mod common;
 
-use common::integrity::{self, ALL, Kind, Path4, must_fail};
+use std::fs;
+use std::path::Path;
 
-const OTHERS: [Path4; 3] = [Path4::Check, Path4::List, Path4::Original];
+use pqkeep::crypto::{KeyAlgorithm, age_key};
+use pqkeep::envelope::UnlockedKey;
+use pqkeep::{age, openpgp};
 
-fn every_header_byte(kind: Kind) {
+const PLAIN: &[u8] = b"integrity";
+
+fn unlocked(algorithm: KeyAlgorithm) -> (UnlockedKey, u32) {
+    let (file, pass) = common::key_file(algorithm);
+    let created = openpgp::created_secs(file.created_utc()).unwrap();
+    (file.unlock(pass.as_ref()).unwrap(), created)
+}
+
+/// Decrypts the untouched file (positive control), then every variant with one flipped byte.
+fn every_byte(dir: &Path, sealed: &Path, decrypt: impl Fn(&Path, &Path) -> pqkeep::Result<()>) {
+    let good = fs::read(sealed).unwrap();
+    let (input, out) = (dir.join("input"), dir.join("out"));
+    fs::write(&input, &good).unwrap();
+    decrypt(&input, &out).unwrap();
+    assert_eq!(fs::read(&out).unwrap(), PLAIN);
+    fs::remove_file(&out).unwrap();
+    let before = common::dir_names(dir);
+    for i in 0..good.len() {
+        fs::write(&input, common::flip(&good, i)).unwrap();
+        let result = decrypt(&input, &out);
+        assert!(result.is_err(), "byte {i} of {} accepted", good.len());
+        assert_eq!(common::dir_names(dir), before, "byte {i}: output or rest");
+    }
+}
+
+#[test]
+fn every_flipped_byte_of_an_age_file_is_refused() {
     let dir = tempfile::tempdir().unwrap();
-    let keys = integrity::keys();
-    let unlock = keys.unlock(kind);
-    let good = integrity::seal(dir.path(), "gut", kind, &keys, b"Integritaet / integrity");
-    let len = integrity::header_len(&good);
-    assert!(len > 32, "{kind:?}: {len}");
-    for i in 0..len {
-        let mut bad = good.clone();
-        bad[i] ^= 0x01;
-        let what = format!("{kind:?} Byte {i}/{len}");
-        must_fail(dir.path(), &bad, &unlock, Path4::Decrypt, &what);
-        must_fail(dir.path(), &bad, &unlock, OTHERS[i % OTHERS.len()], &what);
-    }
+    let (plain, sealed) = (dir.path().join("plain"), dir.path().join("sealed.age"));
+    fs::write(&plain, PLAIN).unwrap();
+    let (key, _) = unlocked(KeyAlgorithm::AgeHybrid);
+    let recipient = age_key::recipient(&key.public_key).unwrap();
+    age::age_encrypt_file(&plain, &sealed, &[&recipient]).unwrap();
+    every_byte(dir.path(), &sealed, |i, o| {
+        age::age_decrypt_file(i, o, &key)
+    });
 }
 
 #[test]
-fn v1_and_v2_headers() {
-    every_header_byte(Kind::V1);
-    every_header_byte(Kind::V2);
-}
-
-#[test]
-fn v3_header_with_visible_sender() {
-    every_header_byte(Kind::V3);
-}
-
-#[test]
-fn v4_file_headers() {
-    for kind in [Kind::V4Pad, Kind::V4Hidden, Kind::V4Anon] {
-        every_header_byte(kind);
-    }
-}
-
-#[test]
-fn v4_stream_headers() {
-    for kind in [Kind::V4Stream, Kind::V4StreamHidden] {
-        every_header_byte(kind);
-    }
-}
-
-#[test]
-fn unchanged_files_open_on_every_path() {
+fn every_flipped_byte_of_an_openpgp_message_is_refused() {
     let dir = tempfile::tempdir().unwrap();
-    let keys = integrity::keys();
-    for kind in ALL {
-        let bytes = integrity::seal(dir.path(), "gut", kind, &keys, b"ok");
-        let input = dir.path().join("ok.pqkf");
-        std::fs::write(&input, &bytes).unwrap();
-        let out = dir.path().join("ok.out");
-        pqkeep::files::decrypt(&input, &out, &keys.unlock(kind)).unwrap();
-        assert_eq!(std::fs::read(&out).unwrap(), b"ok", "{kind:?}");
-        std::fs::remove_file(&out).unwrap();
-        assert_eq!(
-            pqkeep::files::check(&input, &keys.unlock(kind))
-                .unwrap()
-                .bytes,
-            2
-        );
-        std::fs::remove_file(&input).unwrap();
-    }
+    let (plain, sealed) = (dir.path().join("plain"), dir.path().join("sealed.pgp"));
+    let certificate = dir.path().join("cert.asc");
+    fs::write(&plain, PLAIN).unwrap();
+    let (key, created) = unlocked(KeyAlgorithm::PgpHybrid);
+    openpgp::pgp_export(&key, created, "Test <test@example.org>", &certificate).unwrap();
+    openpgp::pgp_encrypt_file(&plain, &sealed, &[&certificate]).unwrap();
+    every_byte(dir.path(), &sealed, |i, o| {
+        openpgp::pgp_decrypt_file(i, o, &key, created)
+    });
 }

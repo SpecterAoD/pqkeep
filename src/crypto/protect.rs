@@ -63,8 +63,7 @@ fn push_field(out: &mut Vec<u8>, field: &[u8]) {
     out.extend_from_slice(field);
 }
 
-/// DE: Verschlüsselt `secret` (Seed bzw. AES-Schlüssel) mit der Passphrase.
-/// EN: Encrypts `secret` (seed or AES key) with the passphrase.
+/// Encrypts `secret` with the passphrase.
 ///
 /// # Errors
 /// DE/EN: [`Error::InvalidInput`], [`Error::KdfParams`], [`Error::Rng`], [`Error::Crypto`].

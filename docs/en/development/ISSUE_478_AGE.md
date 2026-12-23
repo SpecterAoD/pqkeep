@@ -19,4 +19,4 @@ User documentation: [AGE.md](../user/AGE.md). This note records the provider dec
   complete upstream suite on original + functional patch and requires that stripping the test modules
   yields the vendored copy byte for byte. Only the SSH parser (PEM header patterns, module disabled) is
   allow-listed in `.gitleaks.toml`.
-- **Open:** Go age interop in CI, mutation area for `age_io.rs`/`age_key.rs`, independent review.
+- **Open:** mutation area for `age_io.rs`/`age_key.rs`, independent review.

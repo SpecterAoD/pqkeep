@@ -1,19 +1,13 @@
-//! DE: JSON-Ausgabe und strenge Prüfung des eingelesenen JSON: Magic, Version
-//! (Downgrade-Schutz; Version 2 nur mit `kdf.factor = "file-32"`, Version 1 nur ohne das Feld),
-//! Algorithmus, KDF- und Cipher-Bezeichner, Zeitstempel, Metadaten, Längen aller
-//! Binärfelder, Schlüssel-ID gegen öffentlichen Schlüssel, KDF-Grenzen.
-//!
-//! EN: JSON output and strict validation of parsed JSON: magic, version (downgrade
-//! protection; version 2 only with `kdf.factor = "file-32"`, version 1 only without the
-//! field), algorithm, KDF and cipher identifiers, timestamp, metadata, lengths of all
-//! binary fields, key ID against public key, KDF bounds.
+//! JSON output and strict validation of parsed JSON: magic, version, algorithm, KDF and cipher
+//! identifiers, timestamp, metadata, lengths of all binary fields, key ID against public key, KDF
+//! bounds.
 
 use super::encoding::{b64_decode as decode_b64, b64_encode, hex_decode as decode_key_id};
 use super::format::{
-    CIPHER_ALGORITHM, CipherJson, FORMAT_VERSION, FORMAT_VERSION_V2, KDF_ALGORITHM,
-    KDF_FACTOR_FILE, KDF_VERSION, KdfJson, KeyFileJson, MAGIC,
+    CIPHER_ALGORITHM, CipherJson, FORMAT_VERSION, KDF_ALGORITHM, KDF_VERSION, KdfJson, KeyFileJson,
+    MAGIC,
 };
-use super::keyfile::{KEY_ID_LEN, KeyFile, MAX_FILE_BYTES, key_id_matches, salt_len_ok};
+use super::keyfile::{KEY_ID_LEN, KeyFile, MAX_FILE_BYTES, fingerprint, salt_len_ok};
 use super::{Metadata, time};
 use crate::crypto::KeyAlgorithm;
 use crate::crypto::aead::{NONCE_LEN, TAG_LEN};
@@ -34,7 +28,7 @@ impl KeyFile {
         let p = &self.protected;
         let json = KeyFileJson {
             magic: MAGIC.to_owned(),
-            format_version: self.format_version(),
+            format_version: FORMAT_VERSION,
             algorithm: self.algorithm.id().to_owned(),
             key_id: self.key_id_hex(),
             created_utc: self.created_utc.clone(),
@@ -47,7 +41,6 @@ impl KeyFile {
                 iterations: p.kdf.iterations,
                 parallelism: p.kdf.parallelism,
                 salt: b64_encode(&p.salt),
-                factor: self.factor.then(|| KDF_FACTOR_FILE.to_owned()),
             },
             cipher: CipherJson {
                 algorithm: CIPHER_ALGORITHM.to_owned(),
@@ -77,14 +70,14 @@ impl KeyFile {
 
 /// DE: Wandelt geprüftes JSON in eine [`KeyFile`]. EN: Turns validated JSON into a [`KeyFile`].
 fn from_parsed(json: KeyFileJson) -> Result<KeyFile> {
-    let (algorithm, factor) = check_identifiers(&json)?;
+    let algorithm = check_identifiers(&json)?;
     time::parse_rfc3339(&json.created_utc)?;
     let public_key = decode_b64(&json.public_key, algorithm.public_key_len(), "public_key")?;
     if public_key.len() != algorithm.public_key_len() {
         return Err(field("public_key"));
     }
     let key_id = decode_key_id(&json.key_id, KEY_ID_LEN, "key_id")?;
-    if !key_id_matches(algorithm, &key_id, &public_key) {
+    if fingerprint(&public_key) != key_id {
         return Err(field("key_id"));
     }
     let protected = decode_protected(algorithm, &json)?;
@@ -96,31 +89,24 @@ fn from_parsed(json: KeyFileJson) -> Result<KeyFile> {
         created_utc: json.created_utc,
         metadata,
         public_key,
-        factor,
         protected,
     })
 }
 
-/// DE: Magic, Version (Downgrade-Schutz), Algorithmus, KDF- und Cipher-Bezeichner. Liefert
-/// zusätzlich, ob die Datei eine Faktordatei verlangt (Version 2).
-/// EN: Magic, version (downgrade protection), algorithm, KDF and cipher identifiers. Also
-/// returns whether the file requires a factor file (version 2).
-fn check_identifiers(json: &KeyFileJson) -> Result<(KeyAlgorithm, bool)> {
+/// Magic, version, algorithm, KDF and cipher identifiers.
+fn check_identifiers(json: &KeyFileJson) -> Result<KeyAlgorithm> {
     if json.magic != MAGIC {
         return Err(field("magic"));
     }
-    let factor = match (json.format_version, json.kdf.factor.as_deref()) {
-        (FORMAT_VERSION, None) => false,
-        (FORMAT_VERSION_V2, Some(KDF_FACTOR_FILE)) => true,
-        (FORMAT_VERSION | FORMAT_VERSION_V2, _) => return Err(field("kdf_factor")),
-        _ => return Err(Error::Unsupported),
-    };
+    if json.format_version != FORMAT_VERSION {
+        return Err(Error::Unsupported);
+    }
     let algorithm = KeyAlgorithm::from_id(&json.algorithm)?;
     let ids_ok = json.kdf.algorithm == KDF_ALGORITHM
         && json.kdf.version == KDF_VERSION
         && json.cipher.algorithm == CIPHER_ALGORITHM;
     if ids_ok {
-        Ok((algorithm, factor))
+        Ok(algorithm)
     } else {
         Err(Error::Unsupported)
     }

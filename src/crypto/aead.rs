@@ -10,13 +10,9 @@
 //! Heap-Bereich, Registerlöschung; #386). Puffer und Zustand sind vorher gesperrt angelegt, innen läuft nur die Rechnung.
 //! EN: Key schedule, encryption and decryption run in `pqkeep_platform::hardened::run` (secret stack, locked heap
 //! region, register clearing; #386). Buffers and state are locked beforehand, only the computation runs inside.
-//! DE: Andere Zielsysteme haben keinen Eintrittspunkt; dort läuft die Rechnung direkt (Stand vor #386).
-//! EN: Other targets have no entry point; there the computation runs directly (state before #386).
 
 use aes_gcm::aead::{AeadInOut, Nonce, consts};
-#[cfg(target_os = "linux")]
 use pqkeep_platform::hardened::{self, HardenedError, Kind};
-#[cfg(target_os = "linux")]
 use pqkeep_platform::secret_heap::{Plain, SecretHeapError};
 
 use super::secret_state::SecretState;
@@ -67,19 +63,11 @@ pub(crate) fn cipher(key: &[u8]) -> Result<SecretState<Aes256Gcm>> {
 
 /// DE: Führt `f` gehärtet aus; ohne Allokator [`Error::AllocatorMissing`], sonst [`Error::MemoryLock`] (nie ungeschützt).
 /// EN: Runs `f` hardened; without allocator [`Error::AllocatorMissing`], else [`Error::MemoryLock`] (never unprotected).
-#[cfg(target_os = "linux")]
 pub(crate) fn hardened_aead<R: Plain>(f: impl FnOnce() -> R) -> Result<R> {
     hardened::run(Kind::Aead, f).map_err(|e| match e {
         HardenedError::Heap(SecretHeapError::NotInstalled) => Error::AllocatorMissing,
         _ => Error::MemoryLock,
     })
-}
-
-/// DE: Ohne Eintrittspunkt (andere Zielsysteme): direkt ausführen. EN: Without entry point (other targets): run directly.
-#[cfg(not(target_os = "linux"))]
-#[allow(clippy::unnecessary_wraps)]
-pub(crate) fn hardened_aead<R: Copy + 'static>(f: impl FnOnce() -> R) -> Result<R> {
-    Ok(f())
 }
 
 /// DE: Entschlüsselt `work` an Ort und Stelle gehärtet; falscher Tag ergibt [`Error::Decrypt`].
@@ -114,21 +102,6 @@ pub fn seal(key: &[u8], plaintext: &[u8], aad: &[u8]) -> Result<Sealed> {
     let nonce = rng::array::<NONCE_LEN>()?;
     let ciphertext = seal_locked(cipher.get(), nonce, plaintext, aad)?;
     Ok(Sealed { nonce, ciphertext })
-}
-
-/// DE: Wie [`seal`], aber mit vorgegebener Nonce (Format v2: die Nonce steht im Header und ist
-/// Teil der AAD, muss also vorher feststehen). Der Aufrufer muss die Nonce frisch und zufällig
-/// wählen und darf sie je Schlüssel nur einmal verwenden.
-/// EN: Like [`seal`] but with a given nonce (format v2: the nonce is part of the header and of
-/// the AAD, so it must be fixed beforehand). The caller must pick a fresh random nonce and use
-/// it only once per key.
-pub(crate) fn seal_with_nonce(
-    key: &[u8],
-    nonce: [u8; NONCE_LEN],
-    plaintext: &[u8],
-    aad: &[u8],
-) -> Result<Vec<u8>> {
-    seal_locked(cipher(key)?.get(), nonce, plaintext, aad)
 }
 
 // DE: Keine ungesperrte Klartextkopie im allokierenden AEAD-Komfortadapter.
@@ -184,7 +157,7 @@ pub fn open(key: &[u8], nonce: &[u8], ciphertext: &[u8], aad: &[u8]) -> Result<S
     Ok(plaintext)
 }
 
-#[cfg(all(test, not(feature = "secret-alloc"), target_os = "linux"))]
+#[cfg(all(test, not(feature = "secret-alloc")))]
 #[path = "aead_allocator_tests.rs"]
 mod allocator_tests;
 #[cfg(test)]

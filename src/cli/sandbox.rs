@@ -25,8 +25,8 @@ static DE: SandboxTexts = SandboxTexts {
     arg_no_sandbox: "Sandbox (Landlock/Seccomp) abschalten – NUR zur Fehlersuche, erhebliches Risiko (siehe Warnung)",
     warning: "WARNUNG: --no-sandbox schaltet die Sandbox (Landlock und Seccomp) ab.\n\
 Risiken:\n  \
-- Eine Sicherheitslücke in pqkeep oder einer Bibliothek (z. B. im JSON- oder\n    \
-Archiv-Parser) kann dann auf ALLE Ihre Dateien zugreifen, sie verändern oder löschen.\n  \
+- Eine Sicherheitslücke in pqkeep oder einer Bibliothek (z. B. im JSON-,\n    \
+age- oder OpenPGP-Parser) kann dann auf ALLE Ihre Dateien zugreifen, sie verändern oder löschen.\n  \
 - Eingeschleuster Code kann Programme starten und Netzwerkverbindungen aufbauen –\n    \
 also Schlüssel und Passphrasen unbemerkt nach außen senden.\n\
 Nur verwenden, wenn pqkeep mit Sandbox nicht startet – und das Problem bitte melden.",
@@ -41,7 +41,7 @@ static EN: SandboxTexts = SandboxTexts {
     arg_no_sandbox: "Disable the sandbox (Landlock/seccomp) – ONLY for troubleshooting, considerable risk (see warning)",
     warning: "WARNING: --no-sandbox disables the sandbox (Landlock and seccomp).\n\
 Risks:\n  \
-- A vulnerability in pqkeep or a library (e.g. in the JSON or archive parser)\n    \
+- A vulnerability in pqkeep or a library (e.g. in the JSON, age or OpenPGP parser)\n    \
 can then access, modify or delete ALL of your files.\n  \
 - Injected code can start programs and open network connections – i.e. send keys\n    \
 and passphrases out unnoticed.\n\
@@ -98,11 +98,10 @@ pub fn enable(profile: &Profile, enabled: bool, verbose: bool, lang: Lang) -> Cl
     } else {
         SandboxReport::disabled()
     };
-    let linux = cfg!(target_os = "linux");
-    if enabled && linux && report.landlock == Status::Unsupported {
+    if enabled && report.landlock == Status::Unsupported {
         eprintln!("{}", s.landlock_missing);
     }
-    if enabled && linux && report.seccomp == Status::Unsupported {
+    if enabled && report.seccomp == Status::Unsupported {
         eprintln!("{}", s.seccomp_missing);
     }
     if verbose {

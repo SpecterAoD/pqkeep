@@ -14,7 +14,7 @@ mod common;
 
 use pqkeep::Error;
 use pqkeep::crypto::protect::{self, ProtectedKey};
-use pqkeep::crypto::{KemAlgorithm, KeyAlgorithm, aead, kem};
+use pqkeep::crypto::{KeyAlgorithm, aead, age_key};
 use pqkeep::security::{Passphrase, StrongPassphrase};
 
 const AAD: &[u8] = b"PQKeep test header with metadata";
@@ -73,12 +73,11 @@ fn truncated_and_extended_data() {
     }
 }
 
-/// DE: Geschützter ML-KEM-768-Seed mit Minimalparametern.
-/// EN: Protected ML-KEM-768 seed with minimal parameters.
+/// Protected age seed with minimal parameters.
 fn protected(pass: &StrongPassphrase) -> ProtectedKey {
-    let kp = kem::generate(KemAlgorithm::MlKem768).unwrap();
-    let alg = KeyAlgorithm::Kem(KemAlgorithm::MlKem768);
-    protect::protect(pass, alg, kp.seed().expose(), &common::min_params(), AAD).unwrap()
+    let (seed, _) = age_key::generate().unwrap();
+    let alg = KeyAlgorithm::AgeHybrid;
+    protect::protect(pass, alg, seed.expose(), &common::min_params(), AAD).unwrap()
 }
 
 fn expect_decrypt_error(pass: &Passphrase, key: &ProtectedKey, meta: &[u8], what: &str) {
@@ -119,10 +118,10 @@ fn header_fields_are_authenticated() {
     k.kdf.iterations += 1;
     expect_decrypt_error(pass.as_ref(), &k, AAD, "iterations");
 
-    // DE: Gleiche Seed-Länge, anderer Algorithmus. EN: Same seed length, other algorithm.
-    let mut k = key.clone();
-    k.algorithm = KeyAlgorithm::Kem(KemAlgorithm::MlKem1024);
-    expect_decrypt_error(pass.as_ref(), &k, AAD, "algorithm");
+    // The two kinds have different secret lengths, so a swap already fails on the length; the
+    // binding itself is visible in the authenticated data.
+    let aad = |alg| protect::associated_data(alg, &key.kdf, &key.salt, AAD);
+    assert_ne!(aad(KeyAlgorithm::AgeHybrid), aad(KeyAlgorithm::PgpHybrid));
 
     expect_decrypt_error(pass.as_ref(), &key, &common::flip(AAD, 3), "metadata");
     expect_decrypt_error(pass.as_ref(), &key, b"", "metadata empty");
@@ -137,9 +136,9 @@ fn malformed_protected_key_fails_fast() {
     k.ciphertext.pop();
     expect_decrypt_error(pass.as_ref(), &k, AAD, "truncated ciphertext");
 
-    // DE: Andere Seed-Länge (ML-DSA: 32 statt 64 Byte). EN: Other seed length.
+    // Other secret length.
     let mut k = key.clone();
-    k.algorithm = KeyAlgorithm::Dsa(pqkeep::crypto::DsaAlgorithm::MlDsa65);
+    k.algorithm = KeyAlgorithm::PgpHybrid;
     expect_decrypt_error(pass.as_ref(), &k, AAD, "algorithm with other length");
 
     let mut k = key.clone();

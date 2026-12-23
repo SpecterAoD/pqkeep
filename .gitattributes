@@ -1,4 +1,4 @@
-# DE: Einheitlich LF, auch unter Windows. EN: Always LF, also on Windows.
+# Always LF.
 * text=auto eol=lf
 # DE: Bilder der Doku sind binär (keine Zeilenende-Umwandlung). EN: Documentation images are binary.
 docs/images/*.png binary

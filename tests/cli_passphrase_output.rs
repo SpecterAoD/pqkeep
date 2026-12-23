@@ -1,6 +1,5 @@
 //! `pqkeep passphrase` hands the generated passphrase directly to the kernel, without a copy in the
 //! unlocked stdout buffer of std, and reports write errors instead of panicking.
-#![cfg(target_os = "linux")]
 #![allow(clippy::unwrap_used)]
 
 use std::os::fd::OwnedFd;

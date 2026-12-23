@@ -1,56 +1,29 @@
-//! DE: Kommandozeile `pqkeep`. Nutzt ausschließlich die Core-API der Bibliothek.
-//! Beim Start: Prozesshärtung, Warnung bei root, Sprache aus `--lang` bzw. System.
-//! Ohne Argumente im Terminal: interaktives Menü.
-//! EN: Command line `pqkeep`. Uses the library's core API only.
+//! Command line `pqkeep`. Uses the library's core API only.
 //! On start: process hardening, warning when root, language from `--lang` or system.
-//! Without arguments in a terminal: interactive menu.
+//! Without a command clap shows the help.
 
 mod access;
 mod age_cmd;
-mod anonymous;
 mod args;
-mod args_files;
-mod case_cmd;
-mod check_cmd;
-mod factor_cmd;
-mod files_cmd;
-mod files_json;
-mod files_many;
 mod help;
-mod hidden_sender;
 mod inspect_json;
-mod inspect_v2;
 mod io;
 mod json_out;
 mod keys;
-mod list_cmd;
-mod list_json;
-mod list_text;
-mod many_text;
 mod memlock_hint;
-mod notices;
 mod pgp_cmd;
 mod pgp_messages;
 mod preview;
-mod privacy;
-mod recipients;
 mod rekey_cmd;
 mod rekey_input;
 mod rekey_text;
 mod sandbox;
 mod secret_input;
 mod secretmem;
-mod sign_cmd;
-mod sign_text;
-mod signing;
-mod stream_cmd;
 mod temps;
 mod terminal_input;
-#[cfg(target_os = "linux")]
 mod terminal_input_linux;
-#[cfg(target_os = "linux")]
 mod terminal_mode;
-#[cfg_attr(not(target_os = "linux"), path = "terminal_secret_legacy.rs")]
 mod terminal_secret;
 mod text;
 mod text_de;
@@ -77,10 +50,8 @@ use self::text::{Texts, texts};
 /// DE: Einstiegspunkt der CLI. EN: CLI entry point.
 pub fn run() -> ExitCode {
     let report = hardening::harden_process();
-    #[cfg(target_os = "linux")]
     if !report.complete() {
-        // DE: Vor argv-/Dialog-/Secret-Eintritt verweigern, nicht bloß warnen.
-        // EN: Refuse before argv/dialog/secret ingress instead of merely warning.
+        // Refuse before argv/secret ingress instead of merely warning.
         eprintln!("Prozessschutz nicht nachgewiesen / process protection unavailable");
         return ExitCode::FAILURE;
     }
@@ -89,8 +60,6 @@ pub fn run() -> ExitCode {
     let t = texts(lang);
     warn_if_root(t);
     preview::show(t);
-    // DE: Kein interaktives Menü mehr (ADR Linux-Server first); ohne Befehl zeigt clap die Hilfe.
-    // EN: No interactive menu any more (ADR Linux server first); without a command clap shows the help.
     let result = execute(&argv, lang, report);
     finish(result, t)
 }
@@ -98,25 +67,19 @@ pub fn run() -> ExitCode {
 fn print_hardening(t: &Texts, report: HardeningReport) {
     let lock = memlock::stats();
     eprintln!(
-        "{}: core_dumps_disabled={} not_dumpable={} wer_heap_reporting_disabled={} locked_pages={} failed_locks={}",
+        "{}: core_dumps_disabled={} not_dumpable={} locked_pages={} failed_locks={}",
         t.msg_hardening,
         report.core_dumps_disabled,
         report.not_dumpable,
-        report.wer_heap_reporting_disabled,
         lock.locked_pages,
         lock.failed_attempts
     );
 }
 
 /// DE: Befehle mit `--json` (#85, `docs/en/user/JSON.md`). EN: Commands with `--json`.
-fn dispatch_json(t: &Texts, lang: Lang, name: &str, m: &ArgMatches) -> CliResult {
+fn dispatch_json(lang: Lang, name: &str, m: &ArgMatches) -> CliResult {
     match name {
-        "encrypt" => json_out::run(name, || files_json::encrypt(t, lang, m)),
-        "decrypt" => json_out::run(name, || files_json::decrypt(t, lang, m)),
-        "check" => json_out::run(name, || check_cmd::json(t, lang, m)),
-        "list" => list_cmd::run_json(t, lang, m),
         "inspect" => json_out::run(name, || inspect_json::run(lang, m)),
-        "verify" => json_out::run(name, || sign_cmd::verify_json(lang, m)),
         _ => Err(Failure::new(code::USAGE, "")),
     }
 }
@@ -126,24 +89,15 @@ fn dispatch(t: &Texts, lang: Lang, matches: &ArgMatches) -> CliResult {
     if let Some((name, m)) = matches.subcommand()
         && json_out::wanted(m)
     {
-        return dispatch_json(t, lang, name, m);
+        return dispatch_json(lang, name, m);
     }
     match matches.subcommand() {
-        Some(("generate", m)) => keys::generate(t, lang, m),
-        Some(("factor", m)) => factor_cmd::create(lang, m),
         Some(("rekey", m)) => rekey_cmd::run(t, lang, m),
-        Some(("export", m)) => keys::export(t, lang, m),
         Some(("inspect", m)) => keys::inspect(t, lang, m),
         Some(("validate", m)) => validate::validate(t, lang, m),
         Some(("passphrase", m)) => validate::passphrase(t, lang, m),
-        Some(("encrypt", m)) => files_cmd::encrypt(t, lang, m),
         Some(("age", m)) => age_cmd::run(t, lang, m),
         Some(("pgp", m)) => pgp_cmd::run(t, lang, m),
-        Some(("decrypt", m)) => files_cmd::decrypt(t, lang, m),
-        Some(("check", m)) => check_cmd::run(t, lang, m),
-        Some(("list", m)) => list_cmd::run(t, lang, m),
-        Some(("sign", m)) => sign_cmd::sign(t, lang, m),
-        Some(("verify", m)) => sign_cmd::verify(lang, m),
         Some(("help", m)) => help::help(t, lang, m),
         Some(("completions", m)) => {
             help::completions(lang, m);
@@ -200,22 +154,13 @@ fn execute(argv: &[String], lang: Lang, report: HardeningReport) -> CliResult {
         lang,
         &matches,
         || dispatch(t, lang, &matches),
-    )
+    )?;
+    temps::after(lang, &matches);
+    Ok(())
 }
 
-#[cfg(target_os = "linux")]
 fn warn_if_root(t: &Texts) {
-    if notices::root_warning_wanted(
-        rustix::process::geteuid().is_root(),
-        notices::is_dialog_child(),
-    ) {
+    if rustix::process::geteuid().is_root() {
         eprintln!("{}", t.msg_root_warning);
     }
-}
-
-#[cfg(not(target_os = "linux"))]
-fn warn_if_root(t: &Texts) {
-    // DE: Windows: Admin-Erkennung bräuchte eine unsafe-API; dokumentierte Lücke.
-    // EN: Windows: admin detection would need an unsafe API; documented gap.
-    let _ = t.msg_root_warning;
 }

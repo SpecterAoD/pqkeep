@@ -1,34 +1,33 @@
-//! Sandbox via the real binary: `generate` works with the sandbox active (Argon2 threads),
+//! Sandbox via the real binary: `keygen` works with the sandbox active (Argon2 threads),
 //! `--verbose` shows the status, `--no-sandbox` warns with risks.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 mod common;
 
 #[test]
-fn sandboxed_generate_creates_keys() {
+fn sandboxed_keygen_creates_keys() {
     let dir = tempfile::tempdir().unwrap();
     let pass = format!("{}\n", common::random_passphrase().as_ref().expose_str());
-    for algorithm in ["ml-kem-768", "ml-dsa-65", "aes-256"] {
-        let file = format!("{algorithm}.key.json");
+    for kind in ["age", "pgp"] {
+        let file = format!("{kind}.key.json");
         let args = [
             "--lang",
             "en",
             "--verbose",
-            "generate",
+            kind,
+            "keygen",
             "--name",
             "Sandbox Test",
-            "--algorithm",
-            algorithm,
             "--out",
             &file,
             "--passphrase-stdin",
         ];
         let (code, _, err) = common::pqkeep(&args, &pass, dir.path());
-        assert_eq!(code, 0, "{algorithm}: {err}");
-        assert!(dir.path().join(&file).is_file(), "{algorithm}");
+        assert_eq!(code, 0, "{kind}: {err}");
+        assert!(dir.path().join(&file).is_file(), "{kind}");
         assert!(
             err.contains("Sandbox: landlock=") && err.contains("seccomp=full"),
-            "{algorithm}: {err}"
+            "{kind}: {err}"
         );
     }
 }
@@ -90,7 +89,6 @@ fn help_lists_no_sandbox_with_warning() {
     );
 }
 
-#[cfg(target_os = "linux")]
 #[test]
 fn cli_commands_run_sandboxed() {
     let dir = tempfile::tempdir().unwrap();

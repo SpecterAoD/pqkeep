@@ -4,12 +4,12 @@ version = "0.2.0-beta.1"
 edition = "2024"
 rust-version = "1.89"
 license = "Apache-2.0"
-description = "Post-quantum file encryption, signatures and key storage (ML-KEM, ML-DSA, AES-256-GCM, Argon2id): CLI and library"
+description = "Post-quantum hybrid age and OpenPGP keys in a hardened, passphrase-protected key container: CLI and library"
 repository = "https://github.com/SpecterAoD/pqkeep"
 homepage = "https://github.com/SpecterAoD/pqkeep"
 documentation = "https://docs.rs/pqkeep"
 readme = "README.md"
-keywords = ["post-quantum", "ml-kem", "ml-dsa", "encryption", "cli"]
+keywords = ["post-quantum", "age", "openpgp", "encryption", "cli"]
 categories = ["cryptography", "command-line-utilities"]
 # DE: Nur was zum Bauen und für die Lizenz nötig ist (keine Tests, Skripte, Workflows).
 # EN: Only what is needed to build and for the licence (no tests, scripts, workflows).
@@ -67,8 +67,8 @@ pqkeep-platform = { version = "0.1.0", path = "platform/pqkeep-platform", featur
 aes-gcm = { version = "0.11.1", path = "vendor/aes-gcm-0.11.1", default-features = false, features = ["aes", "alloc", "zeroize", "protected-workspace"] }
 argon2 = { version = "0.6.0", path = "vendor/argon2-0.6.0", default-features = false, features = ["alloc", "zeroize", "parallel", "protected-workspace"] }
 base64ct = { version = "1.8.3", path = "vendor/base64ct-1.8.3", features = ["alloc"] }
-# DE: Derselbe versionierte geschützte Blake2-Pfad auch für externe Consumer.
-# EN: The same versioned protected Blake2 path also applies to external consumers.
+# `blake2`, `hkdf`, `hmac`, `ml-dsa` and `ml-kem` are not called directly: these entries switch on the
+# protected workspaces and wiping of the patched providers that `age` and `pgp` use.
 blake2 = { version = "0.11.0", path = "vendor/blake2-0.11.0", default-features = false, features = ["zeroize", "protected-workspace"] }
 clap = { version = "4.6.7", default-features = false, features = ["std", "help", "usage", "error-context", "suggestions", "color"] }
 clap_complete = "4.6.11"

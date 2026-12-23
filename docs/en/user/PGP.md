@@ -1,11 +1,9 @@
 # OpenPGP with post-quantum hybrid algorithms (RFC 9980)
 
-**English** | [Deutsch](../../de/user/PGP.md)
-
 `pqkeep pgp` creates OpenPGP v6 keys and reads and writes OpenPGP files with the
 post-quantum hybrid algorithms of [RFC 9980](https://www.rfc-editor.org/rfc/rfc9980.html):
-ML-DSA-65+Ed25519 for signatures and ML-KEM-768+X25519 for encryption (#479). Existing `.pqkf`
-files and keys are unchanged. The OpenPGP implementation is [rPGP](https://github.com/rpgp/rpgp)
+ML-DSA-65+Ed25519 for signatures and ML-KEM-768+X25519 for encryption (#479).
+The OpenPGP implementation is [rPGP](https://github.com/rpgp/rpgp)
 0.23 (MIT/Apache-2.0) on PQKeep's patched cryptographic providers.
 
 ## Commands
@@ -20,8 +18,8 @@ pqkeep pgp verify report.pdf -s report.pdf.asc -c backup.asc   # [VERIFIED] <fin
 pqkeep pgp verify report.pdf -s report.pdf.asc -c backup.asc --strict   # key must still be valid now
 ```
 
-`keygen`, `export`, `decrypt` and `sign` accept `--passphrase-stdin`, the global `--passphrase-file`
-and `--factor-file`. Up to 64 recipients per file (`-r` repeatable). `keygen` and `export` print the
+`keygen`, `export`, `decrypt` and `sign` accept `--passphrase-stdin` and the global
+`--passphrase-file`. Up to 64 recipients per file (`-r` repeatable). `keygen` and `export` print the
 OpenPGP v6 fingerprint; `verify` prints the signer's fingerprint.
 
 ## Protection
@@ -29,7 +27,7 @@ OpenPGP v6 fingerprint; `verify` prints the signer's fingerprint.
 ### Keys only in the PQKeep container
 
 The secret key material (Ed25519 and ML-DSA-65 seeds, X25519 and the ML-KEM-768 seed, 160 bytes)
-lives only in a PQKeep key container: passphrase with Argon2id, AES-256-GCM, optional factor file,
+lives only in a PQKeep key container: passphrase with Argon2id, AES-256-GCM,
 algorithm ID `PGP-MLDSA65ED25519-MLKEM768X25519`. The container's creation time is the OpenPGP key
 creation time, so the fingerprint is stable. `export` rebuilds the certificate with fresh
 self-signatures; only public data leaves the container. There is no import of existing OpenPGP

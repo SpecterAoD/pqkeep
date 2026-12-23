@@ -9,8 +9,7 @@ been done so far is in the [changelog](../../../CHANGELOG.md).
 Each step is a series of small pull requests. Moving code and changing it never happen in the same one.
 
 1. **Record the direction:** ADR, SPEC, rules, roadmap; then sort the issues.
-2. **Remove frozen code from `main`:** REST API (done), `.pqsig`, `.pqkf`, own key kinds, factor file and container
-   version 2. Everything stays available in tag `archive-full-scope-2026-12`.
+2. **Reduce `main` to the core:** done.
 3. **Split into five crates:** `secretrun`, `pqkeep-container`, `pqkeep-age`, `pqkeep-openpgp`, `pqkeep-cli`.
    CI enforces the direction of the dependencies. Then merge the documents and switch to English only.
 4. **Small API, fewer patches:** settle the interface of `secretrun`, then remove vendor patches one group at
@@ -29,9 +28,3 @@ Each step is a series of small pull requests. Moving code and changing it never 
 
 M1 comes first, because the other parts build on it. P0 and P1 issues take precedence over features.
 Milestones have no dates.
-
-## Frozen
-
-File format, signature format, own key kinds, server and everything that depends on them. The
-[ADR](ADR_FOCUSED_CORE.md#what-is-frozen) lists them and explains how to restore them. Issues:
-[`is:closed label:status:frozen`](https://github.com/SpecterAoD/pqkeep/issues?q=is%3Aclosed+label%3Astatus%3Afrozen).

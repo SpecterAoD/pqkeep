@@ -13,11 +13,8 @@ pub(crate) fn locked<T: ?Sized>(value: &T) {
     let base = std::ptr::from_ref(value).addr();
     assert!(memlock::is_locked(base));
     assert!(memlock::is_locked(base + len - 1));
-    #[cfg(target_os = "linux")]
-    {
-        assert!(own_mapping_locked(base));
-        assert!(own_mapping_locked(base + len - 1));
-    }
+    assert!(own_mapping_locked(base));
+    assert!(own_mapping_locked(base + len - 1));
 }
 
 // DE: Exakte globale Zähler brauchen einen eigenen Prozess ohne parallele KDFs.
@@ -51,7 +48,6 @@ pub(crate) fn isolated_test(name: &str, marker: &str) {
     }
 }
 
-#[cfg(target_os = "linux")]
 pub(crate) fn own_mapping_locked(address: usize) -> bool {
     let maps = std::fs::read_to_string("/proc/self/smaps").unwrap();
     let mut selected = false;

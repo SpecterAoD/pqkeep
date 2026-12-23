@@ -172,7 +172,6 @@ fn open_hits_record_one_location_per_region_and_keep_the_count() {
 
 /// DE: Versiegelte secretmem-Bereiche (#480): nur EIO gilt als versiegelt; ein lesbarer Bereich oder ein anderer
 /// Fehler macht die Messung ungültig. EN: Only EIO counts as sealed; a readable region or another error invalidates.
-#[cfg(target_os = "linux")]
 #[test]
 fn sealed_regions_must_fail_with_eio() {
     use super::linux_read::verify_sealed;

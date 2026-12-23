@@ -12,7 +12,6 @@
 use pqkeep::crypto::SecretBytes;
 use pqkeep::hardening::memlock;
 
-#[cfg(target_os = "linux")]
 fn vm_lck_kib() -> u64 {
     let status = std::fs::read_to_string("/proc/self/status").unwrap();
     status
@@ -25,7 +24,6 @@ fn vm_lck_kib() -> u64 {
 #[test]
 fn secrets_are_locked_and_released() {
     let before = memlock::stats();
-    #[cfg(target_os = "linux")]
     let kib_before = vm_lck_kib();
 
     // DE: 3 Seiten großes Geheimnis. EN: Secret spanning 3 pages.
@@ -35,12 +33,10 @@ fn secrets_are_locked_and_released() {
     assert!(secret.is_locked(), "{during:?}");
     assert!(during.locked_pages >= before.locked_pages + 3);
     assert_eq!(during.failed_attempts, before.failed_attempts);
-    #[cfg(target_os = "linux")]
     assert!(vm_lck_kib() >= kib_before + size as u64 / 1024, "VmLck");
 
     drop(secret);
     let after = memlock::stats();
     assert_eq!(after.locked_pages, before.locked_pages);
-    #[cfg(target_os = "linux")]
     assert_eq!(vm_lck_kib(), kib_before);
 }

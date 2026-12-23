@@ -28,44 +28,39 @@ fn run(f: &Fixture, args: &[&str], input: &str) -> (i32, String, String) {
 }
 
 #[test]
-fn rkey004_005_011_cli_new_output_and_confirmed_replacement_v1_v2() {
-    for v2 in [false, true] {
-        for replace in [false, true] {
-            let f = Fixture::new(v2, KeyAlgorithm::Aes256);
-            let before = std::fs::read(&f.source).unwrap();
-            let out = if replace { "key.json" } else { "new.json" };
-            let mut args = vec![
-                "--lang",
-                "en",
-                "--batch",
-                "rekey",
-                "key.json",
-                "--out",
-                out,
-                "--passphrase-stdin",
-            ];
-            if replace {
-                args.extend(["--backup", "backup.json", "--force", "--yes"]);
-            }
-            if v2 {
-                args.extend(["--factor-file", "factor"]);
-            }
-            let (code, text, _) = run(&f, &args, &input(&f));
-            assert_eq!(code, 0);
-            assert!(text.contains("renewed"));
-            f.assert_identity(&envelope::load(&f.root.path().join(out)).unwrap().0);
-            let preserved = if replace { &f.backup } else { &f.source };
-            assert!(
-                std::fs::read(preserved).unwrap() == before,
-                "Original changed / Original verändert"
-            );
+fn rkey004_005_011_cli_new_output_and_confirmed_replacement() {
+    for replace in [false, true] {
+        let f = Fixture::new(KeyAlgorithm::AgeHybrid);
+        let before = std::fs::read(&f.source).unwrap();
+        let out = if replace { "key.json" } else { "new.json" };
+        let mut args = vec![
+            "--lang",
+            "en",
+            "--batch",
+            "rekey",
+            "key.json",
+            "--out",
+            out,
+            "--passphrase-stdin",
+        ];
+        if replace {
+            args.extend(["--backup", "backup.json", "--force", "--yes"]);
         }
+        let (code, text, _) = run(&f, &args, &input(&f));
+        assert_eq!(code, 0);
+        assert!(text.contains("renewed"));
+        f.assert_identity(&envelope::load(&f.root.path().join(out)).unwrap().0);
+        let preserved = if replace { &f.backup } else { &f.source };
+        assert!(
+            std::fs::read(preserved).unwrap() == before,
+            "Original changed / Original verändert"
+        );
     }
 }
 
 #[test]
 fn rkey006_011_cli_input_rejects_mismatch_weak_short_and_oversized_frames() {
-    let f = Fixture::new(false, KeyAlgorithm::Aes256);
+    let f = Fixture::new(KeyAlgorithm::AgeHybrid);
     let args = [
         "rekey",
         "key.json",
@@ -89,14 +84,17 @@ fn rkey006_011_cli_input_rejects_mismatch_weak_short_and_oversized_frames() {
         assert!(!f.output.exists() && !f.backup.exists());
     }
     assert!(
-        f.unlock(&envelope::load(&f.source).unwrap().0, f.old.as_ref())
+        envelope::load(&f.source)
+            .unwrap()
+            .0
+            .unlock(f.old.as_ref())
             .is_ok()
     );
 }
 
 #[test]
 fn rkey005_007_cli_refuses_foreign_output_and_unconfirmed_or_unbacked_replace() {
-    let f = Fixture::new(false, KeyAlgorithm::Aes256);
+    let f = Fixture::new(KeyAlgorithm::AgeHybrid);
     std::fs::write(&f.output, b"foreign / fremd").unwrap();
     for args in [
         vec!["rekey", "key.json", "-o", "new.json", "--force", "--yes"],
@@ -137,39 +135,36 @@ fn rkey005_007_cli_refuses_foreign_output_and_unconfirmed_or_unbacked_replace() 
         "Foreign output changed / Fremdziel verändert"
     );
     assert!(
-        f.unlock(&envelope::load(&f.source).unwrap().0, f.old.as_ref())
+        envelope::load(&f.source)
+            .unwrap()
+            .0
+            .unlock(f.old.as_ref())
             .is_ok()
     );
 }
 
 #[test]
-fn rkey003_011_cli_rejects_global_file_factor_mismatch_batch_prompt_and_min_bits() {
-    for v2 in [false, true] {
-        let f = Fixture::new(v2, KeyAlgorithm::Aes256);
-        assert_eq!(
-            run(
-                &f,
-                &[
-                    "--passphrase-file",
-                    "absent",
-                    "rekey",
-                    "absent",
-                    "-o",
-                    "new.json"
-                ],
-                ""
-            )
-            .0,
-            2
-        );
-        let mut args = vec!["--batch", "rekey", "key.json", "-o", "new.json"];
-        if v2 {
-            assert_eq!(run(&f, &args, "").0, 2);
-            args.extend(["--factor-file", "factor"]);
-        }
-        assert_eq!(run(&f, &args, "").0, 2);
-        args.extend(["--passphrase-stdin", "--min-bits", "256"]);
-        assert_eq!(run(&f, &args, &input(&f)).0, 4);
-        assert!(!f.output.exists());
-    }
+fn rkey003_011_cli_rejects_global_file_batch_prompt_and_min_bits() {
+    let f = Fixture::new(KeyAlgorithm::AgeHybrid);
+    assert_eq!(
+        run(
+            &f,
+            &[
+                "--passphrase-file",
+                "absent",
+                "rekey",
+                "absent",
+                "-o",
+                "new.json"
+            ],
+            ""
+        )
+        .0,
+        2
+    );
+    let mut args = vec!["--batch", "rekey", "key.json", "-o", "new.json"];
+    assert_eq!(run(&f, &args, "").0, 2);
+    args.extend(["--passphrase-stdin", "--min-bits", "256"]);
+    assert_eq!(run(&f, &args, &input(&f)).0, 4);
+    assert!(!f.output.exists());
 }

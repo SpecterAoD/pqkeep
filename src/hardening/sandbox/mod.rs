@@ -1,31 +1,15 @@
-//! DE: Sandbox (SPEC Schritt 5a, nur Linux): Nach dem Start schränkt sich der Prozess
-//! unumkehrbar ein. **Landlock** begrenzt Dateizugriffe (und TCP), **Seccomp-BPF**
-//! begrenzt Systemaufrufe. Beides wirkt auf alle Threads, die *danach* entstehen;
-//! deshalb muss [`apply`] vor dem Start weiterer Threads (z. B. rayon) laufen.
-//!
-//! - Landlock nicht vollständig verfügbar: Abbruch vor sensibler Verarbeitung.
-//! - Seccomp auf nicht unterstützter Architektur: Abbruch.
-//! - Seccomp-Fehler auf unterstützter Architektur: Abbruch ([`Error::Sandbox`]).
-//! - Windows: kein gleichwertiges Verfahren; [`apply`] meldet „nicht unterstützt“.
-//!
-//! EN: Sandbox (SPEC step 5a, Linux only): after start the process restricts itself
-//! irreversibly. **Landlock** limits file access (and TCP), **seccomp-BPF** limits
-//! system calls. Both apply to all threads created *afterwards*; hence [`apply`]
-//! must run before further threads (e.g. rayon) are started.
+//! Sandbox (SPEC section 5b): after start the process restricts itself irreversibly. **Landlock** limits
+//! file access (and TCP), **seccomp-BPF** limits system calls. Both apply to all threads created
+//! *afterwards*; hence [`apply`] must run before further threads (e.g. rayon) are started.
 //!
 //! - Landlock unavailable or partial: abort before private processing.
 //! - Seccomp on an unsupported architecture: abort.
 //! - Seccomp failure on a supported architecture: abort ([`Error::Sandbox`]).
-//! - Windows: no equivalent mechanism; [`apply`] reports "unsupported".
 
-#[cfg(target_os = "linux")]
 mod landlock;
-#[cfg(target_os = "linux")]
 mod seccomp;
-#[cfg(target_os = "linux")]
 mod syscalls;
 
-#[cfg(target_os = "linux")]
 use crate::Error;
 use std::path::PathBuf;
 
@@ -112,14 +96,12 @@ impl SandboxReport {
 /// # Errors
 /// DE/EN: [`Error::Sandbox`], wenn nicht beide Schichten vollständig aktiv sind /
 /// if both layers cannot be fully enforced.
-#[cfg(target_os = "linux")]
 pub fn apply(profile: &Profile) -> Result<SandboxReport> {
     // DE: Gruppen sind danach nicht mehr lesbar (#338). EN: Groups are unreadable afterwards (#338).
     crate::fs_policy::prime();
     apply_with(profile, landlock::restrict, |_| seccomp::install())
 }
 
-#[cfg(target_os = "linux")]
 fn apply_with(
     profile: &Profile,
     restrict: impl FnOnce(&Profile) -> std::result::Result<Status, ()>,
@@ -136,20 +118,6 @@ fn apply_with(
     Ok(SandboxReport { landlock, seccomp })
 }
 
-/// DE: Nicht-Linux: keine Sandbox (dokumentierte Lücke).
-/// EN: Non-Linux: no sandbox (documented gap).
-///
-/// # Errors
-/// DE/EN: keine / none.
-#[cfg(not(target_os = "linux"))]
-pub fn apply(profile: &Profile) -> Result<SandboxReport> {
-    let _ = profile;
-    Ok(SandboxReport {
-        landlock: Status::Unsupported,
-        seccomp: Status::Unsupported,
-    })
-}
-
-#[cfg(all(test, target_os = "linux"))]
+#[cfg(test)]
 #[path = "sandbox_tests.rs"]
 mod tests;

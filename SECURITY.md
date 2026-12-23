@@ -1,7 +1,5 @@
 # Security policy
 
-**English** | [Deutsch](SECURITY.de.md)
-
 ### Reporting a vulnerability
 
 Please **do not** open a public issue. Use GitHub's private reporting:
@@ -26,8 +24,8 @@ Reporters are credited in the advisory unless they prefer otherwise.
 
 ### Scope
 
-In scope: cryptographic misuse, weaknesses in the key container or `.pqkf` file format, parser
-issues (crashes, resource exhaustion), passphrase handling,
+In scope: cryptographic misuse, weaknesses in the key container, age or OpenPGP
+processing, parser issues (crashes, resource exhaustion), passphrase handling,
 sandbox escapes, supply-chain issues in this repository.
 
 Out of scope: a compromised host (malware, keyloggers), hardware side channels, vulnerabilities in
@@ -46,5 +44,3 @@ removal of copies outside managed buffers.
 Required secret memory locking must succeed before sensitive processing; there is no unlocked
 fallback. See
 [`docs/en/reference/THREAT_MODEL.md`](docs/en/reference/THREAT_MODEL.md).
-
----

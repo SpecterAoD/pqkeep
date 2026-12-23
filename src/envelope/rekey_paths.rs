@@ -3,6 +3,7 @@
 
 use std::fs::{self, OpenOptions};
 use std::io::{ErrorKind, Read};
+use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
 
 use super::{FileWarning, MAX_FILE_BYTES, Overwrite, RekeyOptions, io};
@@ -27,7 +28,6 @@ pub(super) fn resolve(path: &Path) -> Result<PathBuf> {
     let resolved = fs::canonicalize(parent)?.join(name);
     match fs::symlink_metadata(&resolved) {
         Ok(meta) if !meta.file_type().is_file() => Err(INVALID),
-        // DE: Windows-Dateinamen sind nicht case-sensitiv. EN: Windows names are case insensitive.
         Ok(_) => Ok(resolved),
         Err(e) if e.kind() == ErrorKind::NotFound => Ok(resolved),
         Err(e) => Err(e.into()),
@@ -40,11 +40,7 @@ pub(super) fn read(path: &Path) -> Result<(String, Vec<FileWarning>)> {
     }
     let mut options = OpenOptions::new();
     options.read(true);
-    #[cfg(target_os = "linux")]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        options.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
-    }
+    options.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
     let file = options.open(path)?;
     if !file.metadata()?.is_file() {
         return Err(INVALID);
@@ -94,17 +90,9 @@ pub(super) fn targets(source: &Path, options: &RekeyOptions<'_>) -> Result<Targe
     })
 }
 
-#[cfg(unix)]
 fn check_links(source: &Path) -> Result<()> {
-    use std::os::unix::fs::MetadataExt;
     if fs::symlink_metadata(source)?.nlink() != 1 {
         return Err(INVALID);
     }
-    Ok(())
-}
-
-#[cfg(not(unix))]
-#[allow(clippy::unnecessary_wraps)]
-fn check_links(_source: &Path) -> Result<()> {
     Ok(())
 }

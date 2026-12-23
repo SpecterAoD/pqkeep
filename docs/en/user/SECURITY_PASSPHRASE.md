@@ -1,11 +1,9 @@
 # Passphrase rules
 
-**English** | [Deutsch](../../de/user/SECURITY_PASSPHRASE.md)
-
 ## Normalisation
 
 Every passphrase is normalised with **Unicode NFKC** before anything else. Input that looks the same
-therefore yields the same bytes on Windows, Linux and different keyboards (for example "é" as one
+therefore yields the same bytes on different systems and keyboards (for example "é" as one
 character or as "e" + accent, full-width "Ａ" → "A", ligature "ﬁ" → "fi"). Length counts **Unicode
 characters after NFKC**, not bytes ("ä" counts as 1). A composed emoji (for example a family) counts
 several times.
@@ -86,4 +84,4 @@ Rule of thumb: about 6 words or random characters.
 - `StrongPassphrase`: can only be created through the check. **Only with it** can a key be protected
   (`protect`). Opening needs just a normalised `Passphrase` (`unprotect`), so existing data stays
   readable even if the rules change.
-- Input never via command-line arguments or environment variables (implemented in the CLI, step 4).
+- Input never via command-line arguments or environment variables.

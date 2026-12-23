@@ -1,7 +1,5 @@
 # Release process
 
-**English** | [Deutsch](../../de/development/RELEASE.md)
-
 For the maintainer. Implementation: `.github/workflows/release.yml`; requirements: SPEC 5a;
 checklist: [release checklist](#release-checklist) (below).
 
@@ -17,8 +15,7 @@ identity only).
 the draft under Releases, review it and publish. If something fails before publishing: delete the
 draft and the tag, fix, tag again.
 
-**Package content:** `pqkeep` only. Windows packages and `pqkeepw` are frozen until after 1.0
-([ADR Linux server first](ADR_LINUX_SERVER_FIRST.md)).
+**Package content:** `pqkeep` only.
 
 **Artifacts and manifest:** a release consists of exactly four user artifacts, each with its own
 CycloneDX SBOM:
@@ -58,7 +55,7 @@ installation tests, manifest). Only publishing differs.
 |---|---|---|
 | Trigger | signed tag `v*` (release workflow) | schedule or *Run workflow* |
 | Version in `--version` | `0.1.0-beta.3` | `0.1.0-beta.3+preview.<date>.<commit>` |
-| In the program | – | banner (terminal), "PREVIEW" in window titles |
+| In the program | – | banner (terminal) |
 | File name | `pqkeep-0.1.0-beta.3-…` | `pqkeep-0.1.0-beta.3-preview.<date>.<commit>-…` |
 | GitHub | draft, published by hand | pre-release `preview-<date>.<commit>`, never "Latest" |
 | Signing | Sigstore, approval in environment `release` | keyless Sigstore, build/SBOM attestations and checksums; no `release` environment |
@@ -95,7 +92,7 @@ Previews are **not independently audited** and not meant for data you cannot los
 - [ ] Verification job green (attestation, signature, checksum)
 - [ ] Release draft checked (assets, notes) and published by hand
 - [ ] Beta marked as "Pre-release"
-- [ ] Release notes bilingual, including verification instructions
+- [ ] Release notes in English, including verification instructions
 
 ## Verified release chain (#186)
 
@@ -110,5 +107,4 @@ A branch PR cannot exercise environment-gated signing/drafting without changing 
 Read-only replay tests the same verifier against real existing signed artifacts; it does not
 claim a new signing or draft-creation run. After the owner merges, run the normal approved main
 dry run before the next release tag. Existing shared builds, preview publication and package
-formats stay unchanged. Design, dependencies, test distinctions and rollback:
-[RELEASE_CHAIN_DESIGN.md](../security/RELEASE_CHAIN_DESIGN.md).
+formats stay unchanged.

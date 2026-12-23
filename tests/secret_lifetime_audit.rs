@@ -11,7 +11,6 @@ use aes_gcm::aead::{Aead, AeadCore, AeadInOut, Error, Nonce, Tag, TagPosition, c
 
 // DE: Nur Metadaten des eigenen Prozesses, keine Speicherinhalte oder Adressen ausgeben.
 // EN: Own-process metadata only; never print memory contents or addresses.
-#[cfg(target_os = "linux")]
 fn mapping_locked(address: usize) -> Option<bool> {
     let maps = std::fs::read_to_string("/proc/self/smaps").unwrap();
     let mut selected = false;
@@ -35,13 +34,6 @@ fn mapping_locked(address: usize) -> Option<bool> {
         "Own live allocation mapping must be measurable"
     );
     result
-}
-
-#[cfg(not(target_os = "linux"))]
-fn mapping_locked(_address: usize) -> Option<bool> {
-    // DE: Kein Windows-Sperrbeweis aus einem Linux-Messverfahren ableiten.
-    // EN: Do not infer Windows locking from a Linux-only measurement.
-    None
 }
 
 struct Traced {
@@ -204,35 +196,4 @@ fn direct_aead_inout_preserves_caller_storage_control() {
     );
     let in_place = spy.address.get() == address;
     assert!(in_place, "Direct adapter must retain fixture storage");
-}
-
-struct HashInput {
-    source: Cursor<Vec<u8>>,
-    observed: Rc<Cell<Option<bool>>>,
-}
-
-impl Read for HashInput {
-    fn read(&mut self, target: &mut [u8]) -> io::Result<usize> {
-        self.observed
-            .set(Some(pqkeep::hardening::memlock::is_locked(
-                target.as_ptr().addr(),
-            )));
-        self.source.read(target)
-    }
-}
-
-#[test]
-fn actual_detached_hash_reports_buffer_registration_without_secret_output() {
-    let observed = Rc::new(Cell::new(None));
-    let input = HashInput {
-        source: Cursor::new(vec![0x5a; 4097]),
-        observed: Rc::clone(&observed),
-    };
-    let digest = pqkeep::sign::digest_reader(input).unwrap();
-    assert_eq!(digest.size, 4097);
-    assert!(observed.get().is_some());
-    println!(
-        "AUDIT147 actual_sign_buffer_registered={:?}",
-        observed.get()
-    );
 }

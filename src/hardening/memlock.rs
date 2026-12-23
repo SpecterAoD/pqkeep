@@ -1,13 +1,6 @@
-//! DE: Sperren von Speicherseiten mit Geheimnissen (Linux `mlock`, Windows
-//! `VirtualLock`) über die Crate `region` – ohne eigenen `unsafe`-Code.
-//! Gesperrt wird pro Seite, nicht pro Variable. Ein Seitenzähler verhindert, dass
-//! das Freigeben eines Geheimnisses die Sperre eines anderen auf derselben Seite
-//! aufhebt. Unvollständige Sperren werden gemeldet; Secret-Konstruktoren verweigern die Nutzung.
-//!
-//! EN: Locking memory pages holding secrets (Linux `mlock`, Windows
-//! `VirtualLock`) via the `region` crate – without own `unsafe` code.
-//! Locking is per page, not per variable. A page counter prevents releasing one
-//! secret from unlocking another on the same page. Secret constructors reject incomplete locks.
+//! Locking memory pages holding secrets (`mlock`) via the `region` crate – without own `unsafe` code.
+//! Locking is per page, not per variable. A page counter prevents releasing one secret from unlocking
+//! another on the same page. Secret constructors reject incomplete locks.
 
 use std::collections::BTreeMap;
 use std::ops::Range;
@@ -21,7 +14,7 @@ use zeroize::Zeroize;
 #[path = "memlock_tests.rs"]
 mod memlock_tests;
 
-#[cfg(all(test, target_os = "linux"))]
+#[cfg(test)]
 #[path = "memlock_denial_tests.rs"]
 mod denial_tests;
 
@@ -207,20 +200,11 @@ pub fn is_locked(addr: usize) -> bool {
     registry().contains_key(&(addr - addr % size))
 }
 
-/// DE: Erlaubtes Sperrbudget (weiches `RLIMIT_MEMLOCK`) in Byte, nur zur Diagnose (#325);
-/// `None` = unbegrenzt, unbekannt oder nicht Linux. `CAP_IPC_LOCK` hebt es nur für `mlock` auf, nicht für `memfd_secret` (#480).
-/// EN: Allowed lock budget (soft `RLIMIT_MEMLOCK`) in bytes, for diagnosis only (#325); `None` =
-/// unlimited, unknown or not Linux. `CAP_IPC_LOCK` lifts it for `mlock` only, not for `memfd_secret` (#480).
+/// Allowed lock budget (soft `RLIMIT_MEMLOCK`) in bytes, for diagnosis only (#325); `None` =
+/// unlimited. `CAP_IPC_LOCK` lifts it for `mlock` only, not for `memfd_secret` (#480).
 #[must_use]
 pub fn lock_limit() -> Option<u64> {
-    #[cfg(target_os = "linux")]
-    {
-        rustix::process::getrlimit(rustix::process::Resource::Memlock).current
-    }
-    #[cfg(not(target_os = "linux"))]
-    {
-        None
-    }
+    rustix::process::getrlimit(rustix::process::Resource::Memlock).current
 }
 
 /// DE: Erlaubt prozessweit ausdrücklich den Rückfall auf nur gesperrten Speicher (`mlock`), falls `memfd_secret`

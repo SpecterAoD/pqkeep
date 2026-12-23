@@ -1,14 +1,8 @@
-# DE: Wöchentliche Mutationstests des Schutzcodes (#413, SPEC 8a Regel 7). Feste Bereiche aus
-#     `scripts/mutants_run.py`, aufgeteilt auf parallele Jobs; plattformabhängiger Code läuft auf seiner
-#     Plattform (Linux x86_64, Linux aarch64, Windows). `scripts/mutants_report.py` fasst zusammen: Eine
-#     Mutante gilt nur als überlebt, wenn sie überall überlebt, wo ihr Code übersetzt wurde; fehlende
-#     oder unvollständige Teile lassen den Lauf scheitern. Ergebnis als Kommentar im Sammel-Issue #425.
-#     Kein Lauf bei Pull Requests.
-# EN: Weekly mutation tests of the protection code (#413, SPEC 8a rule 7). Fixed areas from
-#     `scripts/mutants_run.py`, sharded across parallel jobs; platform-specific code runs on its
-#     platform (main-crate Windows branches on Windows). `scripts/mutants_report.py` merges the runs (missed only if missed everywhere the code
-#     was compiled; missing or incomplete shards fail) and comments the result on tracking issue #425.
-#     No pull-request runs.
+# Weekly mutation tests of the protection code (#413, SPEC 8a rule 7). Fixed areas from
+# `scripts/mutants_run.py`, sharded across parallel jobs; platform-specific code runs on x86_64 and
+# aarch64. `scripts/mutants_report.py` merges the runs (missed only if missed everywhere the code was
+# compiled; missing or incomplete shards fail) and comments the result on tracking issue #425.
+# No pull-request runs.
 name: Mutation tests
 
 on:
@@ -74,8 +68,7 @@ jobs:
           AREA: ${{ matrix.area }}
           SHARD: ${{ matrix.k }}/${{ matrix.n }}
         run: |
-          if command -v python3 >/dev/null; then py=python3; else py=python; fi
-          "$py" scripts/mutants_run.py "$AREA" "$SHARD" mutants-result
+          python3 scripts/mutants_run.py "$AREA" "$SHARD" mutants-result
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

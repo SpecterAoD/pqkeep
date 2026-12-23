@@ -9,10 +9,8 @@
 //! Other architectures refuse to build when this module is compiled (feature `secret-stack`); the general build
 //! refusal follows in #404.
 
-/// DE: Ruft `asm!` mit der Vorlage und den Operanden auf und erklärt alle Vektorregister als verändert. Der Compiler
-/// sichert und stellt dadurch auch die Register wieder her, die die ABI dem Aufrufer garantiert (Windows xmm6–15).
-/// EN: Calls `asm!` with the template and operands and declares all vector registers as clobbered. The compiler thus also
-/// saves and restores the registers the ABI guarantees to the caller (Windows xmm6–15).
+/// Calls `asm!` with the template and operands and declares all vector registers as clobbered. The compiler thus also
+/// saves and restores the registers the ABI guarantees to the caller.
 #[cfg(target_arch = "x86_64")]
 macro_rules! vector_asm {
     ($($tmpl:literal),+ ; [$($ops:tt)*] ; $($opts:tt)*) => {

@@ -1,11 +1,8 @@
 # Change a key file passphrase
 
-**English** | [Deutsch](../../de/user/REKEY.md)
-
 `pqkeep rekey` renews the passphrase protection of a **private key file**. It keeps the
-same key material, key ID (including AES), public key, creation time, metadata and v1/v2
-format. Existing recipient archives and signatures continue to use that identity.
-It does not change a `.pqkf` archive's own passphrase or rotate/revoke the underlying key.
+same key material, key ID, public key, creation time, metadata and format. Files encrypted
+for this key and its signatures stay valid. It does not rotate or revoke the underlying key.
 
 ### New output: keep the original
 
@@ -17,7 +14,7 @@ Enter the old passphrase, then a strong new passphrase twice; terminal input is 
 New passphrases require the existing strength rules (128 bits by default, up to 256 with
 `--min-bits`). Old credentials are authenticated without imposing the new strength threshold.
 The output must not exist. The original file stays unchanged. Inspect the result and verify
-it by opening a known recipient archive or signing test data before changing your backup policy.
+it by decrypting a known file or signing test data before changing your backup policy.
 `inspect` checks structure and public metadata; it alone does not authenticate the passphrase.
 
 ### Explicit replacement with an exact backup
@@ -29,12 +26,8 @@ pqkeep rekey jane.key.json --out jane.key.json --backup jane.previous.key.json -
 This asks for confirmation before replacing the source. The backup must be a separate,
 absent path. PQKeep publishes the exact old encrypted bytes there **before** replacing the
 source. It never overwrites an unrelated existing output or an existing backup, even with
-`--force`. Unix sources with additional hard links cannot be replaced in place; use new output.
+`--force`. Sources with additional hard links cannot be replaced in place; use new output.
 Source, output and backup directories must be trusted and have only one writer.
-
-For a v2 key add `--factor-file PATH` pointing to the **same factor** used for the old key.
-The factor is neither removed nor rotated. Both new key and old backup still need it.
-Giving a factor to a v1 key, or omitting it for v2, is an error.
 
 ### Automation and library use
 
@@ -50,7 +43,7 @@ environment variables or shell history. In-place batch replacement additionally 
 `--backup`, `--force --yes`. Without explicit stdin, batch never prompts.
 
 This command rejects global `--passphrase-file`: one file would be ambiguous between old and
-new credentials. Existing commands keep their established passphrase-file behavior.
+new credentials.
 
 The library provides `KeyFile::rekey` for an authenticated in-memory rewrap and `RekeyFile`
 with `RekeyOptions` for bounded regular-file input and safe publication. The latter checks
@@ -71,14 +64,11 @@ component may be reduced. Reusing the same strong credential is allowed for a pr
 Do not infer success from a file's name or adopt a leftover temp automatically. Keep the current
 key and backup, authenticate the complete key you intend to use, and verify it against known
 data. For restore, copy a verified backup to a **new, absent private path**, keeping both existing
-copies, then use its old passphrase and (for v2) factor. A retry does not overwrite the committed
+copies, then use its old passphrase. A retry does not overwrite the committed
 backup; choose another new backup path after checking the state. There is no automatic restore.
 
 New outputs and backups require filesystem hard-link support; otherwise rekey fails closed.
-Linux uses private new files (0600) and final no-follow/nonblocking reads. Windows creates
-new key files and backups with their own private ACL (owner and SYSTEM only), independent of the
-directory (#412). Native sharing-lock tests cover read/replace
-denial, not antivirus behavior, hostile reparse races or an additional ACL policy. Final-link
+New files are private (0600); the final read does not follow links and does not block. These
 checks do not protect against hostile parent-directory writers.
 
 File contents are synchronized before publication; parent-directory synchronization remains
@@ -86,9 +76,4 @@ best effort. A process-kill test keeps the kernel running: there is **no OS-cras
 durability guarantee**. Failed cleanup may leave encrypted temps. Recovery never promotes them.
 
 Old copies and backups retain their old protection. Changing the passphrase does not securely
-erase or revoke them, so store them appropriately. No key/container format migration, new
-cryptographic algorithm, new dependency, HTTP endpoint or GUI workflow is introduced.
-
-Design, stable acceptance IDs and test paths: [security/REKEY_DESIGN.md](../security/REKEY_DESIGN.md).
-Execution evidence and native CI: [PR #282](https://github.com/SpecterAoD/pqkeep/pull/282).
-Rollback is a separate reviewed revert of the code, with no data-format conversion.
+erase or revoke them, so store them appropriately.

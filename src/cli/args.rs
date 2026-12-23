@@ -15,17 +15,6 @@ use pqkeep::security::Lang;
 
 use super::text::{exit_codes, texts};
 
-/// DE: Algorithmus-Namen auf der Kommandozeile. EN: Algorithm names on the command line.
-pub const ALGORITHMS: [&str; 7] = [
-    "ml-kem-512",
-    "ml-kem-768",
-    "ml-kem-1024",
-    "ml-dsa-44",
-    "ml-dsa-65",
-    "ml-dsa-87",
-    "aes-256",
-];
-
 /// DE: Hilfethemen. EN: Help topics.
 pub const TOPICS: [&str; 6] = [
     "passphrase",
@@ -37,7 +26,7 @@ pub const TOPICS: [&str; 6] = [
 ];
 
 /// DE: Shells für Completions. EN: Shells for completions.
-pub const SHELLS: [&str; 4] = ["bash", "zsh", "fish", "powershell"];
+pub const SHELLS: [&str; 3] = ["bash", "zsh", "fish"];
 
 fn after(lang: Lang, text: &str) -> String {
     format!("{text}\n\n{}", exit_codes(lang))
@@ -63,6 +52,15 @@ pub(super) fn path(name: &'static str, help: &'static str) -> Arg {
         .help(help)
         .required(true)
         .value_parser(value_parser!(PathBuf))
+}
+
+/// Example block for the help of a subcommand; `line` is the call without the program name.
+pub(super) fn example(lang: Lang, line: &str) -> String {
+    let title = match lang {
+        Lang::De => "Beispiel",
+        Lang::En => "Example",
+    };
+    format!("{title}:\n  pqkeep {line}")
 }
 
 /// DE: Gemeinsame Grundlage jedes Befehls: Sprache der Überschriften, eigene Hilfeoption.
@@ -92,14 +90,6 @@ pub(super) fn base(
         )
 }
 
-/// DE: Optionales Ziel ohne Überschreiben (Dateiverschlüsselung überschreibt nie).
-/// EN: Optional target without overwriting (file encryption never overwrites).
-pub(super) fn out_optional(lang: Lang) -> Arg {
-    opt("out", texts(lang).arg_out_optional)
-        .short('o')
-        .value_parser(value_parser!(PathBuf))
-}
-
 pub(super) fn out_args(lang: Lang, required: bool) -> [Arg; 3] {
     let t = texts(lang);
     [
@@ -116,27 +106,6 @@ pub(super) fn profile(lang: Lang) -> Arg {
     opt("profile", texts(lang).arg_profile)
         .default_value("standard")
         .value_parser(["standard", "hardened"])
-}
-
-fn generate(lang: Lang) -> Command {
-    let t = texts(lang);
-    base("generate", t.gen_about, t.gen_after, lang)
-        .arg(
-            opt("algorithm", t.arg_algorithm)
-                .short('a')
-                .default_value("ml-kem-768")
-                .value_parser(ALGORITHMS),
-        )
-        .arg(opt("name", t.arg_name).short('n'))
-        .arg(opt("organization", t.arg_org))
-        .arg(opt("company", t.arg_company))
-        .arg(opt("department", t.arg_department))
-        .arg(opt("account-type", t.arg_account_type))
-        .arg(profile(lang))
-        .args(out_args(lang, false))
-        .arg(flag("passphrase-stdin", t.arg_passphrase_stdin))
-        .arg(min_bits(lang))
-        .arg(super::factor_cmd::arg(lang))
 }
 
 /// DE: `--min-bits` (128–256) für neue Passphrasen. EN: `--min-bits` (128–256) for new passphrases.
@@ -186,25 +155,15 @@ pub fn build(lang: Lang) -> Command {
                 .value_parser(["de", "en"]),
         )
         .args(global_args(lang))
-        .subcommand(generate(lang))
         .subcommand(super::age_cmd::command(lang))
         .subcommand(super::pgp_cmd::command(lang))
         .subcommand(super::rekey_cmd::command(lang))
-        .subcommand(super::list_cmd::command(lang))
-        .subcommand(super::factor_cmd::command(lang))
         .subcommands(pass_commands(lang))
         .subcommand(
             base("inspect", t.inspect_about, t.inspect_after, lang)
                 .arg(path("file", t.arg_file))
                 .arg(super::json_out::arg(lang)),
         )
-        .subcommand(
-            base("export", t.export_about, t.export_after, lang)
-                .arg(path("file", t.arg_keyfile))
-                .args(out_args(lang, true)),
-        )
-        .subcommands(super::args_files::file_commands(lang))
-        .subcommands(super::sign_cmd::commands(lang))
         .subcommands(help_commands(lang))
 }
 

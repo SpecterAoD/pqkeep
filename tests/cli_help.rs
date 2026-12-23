@@ -10,24 +10,26 @@
 mod common;
 
 const COMMANDS: &[&str] = &[
-    "generate",
+    "age",
+    "pgp",
+    "rekey",
     "validate",
     "passphrase",
     "inspect",
-    "export",
-    "rekey",
-    "age",
-    "pgp",
-    "encrypt",
-    "decrypt",
-    "sign",
-    "verify",
-    "factor",
-    "check",
-    "list",
     "help",
     "completions",
     "man",
+];
+/// Subcommands of `age` and `pgp`.
+const NESTED: &[(&str, &[&str])] = &[
+    (
+        "age",
+        &["keygen", "import", "recipient", "encrypt", "decrypt"],
+    ),
+    (
+        "pgp",
+        &["keygen", "export", "encrypt", "decrypt", "sign", "verify"],
+    ),
 ];
 const TOPICS: [&str; 6] = [
     "passphrase",
@@ -42,13 +44,23 @@ fn run(args: &[&str]) -> (i32, String, String) {
     common::pqkeep(args, "", &std::env::temp_dir())
 }
 
+/// Every command path: top level and nested.
+fn paths() -> Vec<Vec<&'static str>> {
+    let top = COMMANDS.iter().map(|c| vec![*c]);
+    let nested = NESTED
+        .iter()
+        .flat_map(|(group, subs)| subs.iter().map(|s| vec![*group, *s]));
+    top.chain(nested).collect()
+}
+
 fn all_help_texts(lang: &str) -> Vec<String> {
     let mut texts = vec![
         run(&["--lang", lang, "--help"]).1,
         run(&["--lang", lang, "help"]).1,
     ];
-    for cmd in COMMANDS {
-        texts.push(run(&["--lang", lang, cmd, "--help"]).1);
+    for path in paths() {
+        let args = [&["--lang", lang][..], &path, &["--help"]].concat();
+        texts.push(run(&args).1);
     }
     for topic in TOPICS {
         texts.push(run(&["--lang", lang, "help", topic]).1);
@@ -62,9 +74,10 @@ fn every_command_has_localised_help_with_example() {
         ("de", "Beispiel", "Verwendung:", "Exit-Codes"),
         ("en", "Example", "Usage:", "Exit codes"),
     ] {
-        for cmd in COMMANDS {
+        for path in paths() {
+            let cmd = path.join(" ");
             for flag in ["--help", "-h"] {
-                let (code, out, _) = run(&["--lang", lang, cmd, flag]);
+                let (code, out, _) = run(&[&["--lang", lang][..], &path, &[flag]].concat());
                 assert_eq!(code, 0, "{lang} {cmd} {flag}");
                 for needle in [example, heading, exit] {
                     assert!(out.contains(needle), "{lang} {cmd} {flag}: {needle}");
@@ -79,7 +92,7 @@ fn every_command_has_localised_help_with_example() {
             }
         }
     }
-    let (_, de, _) = run(&["--lang", "de", "encrypt", "--help"]);
+    let (_, de, _) = run(&["--lang", "de", "age", "encrypt", "--help"]);
     assert!(de.contains("Argumente und Optionen") && de.contains("Hilfe anzeigen"));
     assert!(!de.contains("[default:") && !de.contains("Print help"));
 }
@@ -122,6 +135,24 @@ fn command_list_matches_root_help() {
 }
 
 #[test]
+fn nested_lists_match_the_group_help() {
+    for (group, subs) in NESTED {
+        let (_, out, _) = run(&["--lang", "en", group, "--help"]);
+        let mut actual: Vec<_> = out
+            .lines()
+            .skip_while(|line| *line != "Commands:")
+            .skip(1)
+            .take_while(|line| !line.trim().is_empty())
+            .filter_map(|line| line.split_whitespace().next())
+            .collect();
+        let mut expected = subs.to_vec();
+        actual.sort_unstable();
+        expected.sort_unstable();
+        assert_eq!(actual, expected, "{group}: command coverage");
+    }
+}
+
+#[test]
 fn container_topic_warns_about_plaintext_metadata() {
     assert!(
         run(&["--lang", "de", "help", "container"])
@@ -150,7 +181,6 @@ fn completions_and_man_page() {
         ("bash", "complete"),
         ("zsh", "#compdef pqkeep"),
         ("fish", "complete -c pqkeep"),
-        ("powershell", "Register-ArgumentCompleter"),
     ] {
         let (code, out, _) = run(&["completions", shell]);
         assert_eq!(code, 0, "{shell}");

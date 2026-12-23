@@ -1,6 +1,5 @@
 //! DE: Alte Linux-Kernel müssen private CLI-Arbeit vor der Schlüsselerzeugung ablehnen.
 //! EN: Older Linux kernels must refuse private CLI work before key generation.
-#![cfg(target_os = "linux")]
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 mod common;
@@ -15,9 +14,8 @@ fn incomplete_landlock_abi_refuses_key_generation() {
     let args = [
         "--lang",
         "en",
-        "generate",
-        "-a",
-        "ml-kem-1024",
+        "age",
+        "keygen",
         "--name",
         "landlock-probe",
         "--out",

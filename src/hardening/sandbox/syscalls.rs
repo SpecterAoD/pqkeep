@@ -87,11 +87,9 @@ const BASE: &[i64] = &[
     libc::SYS_clone3,
 ];
 
-/// DE: Zusätzlich für die CLI (Dateien und Ordner anlegen, umbenennen, entfernen, syncen).
-/// EN: Additional for the CLI (create, rename, remove, sync files and directories).
+/// Additional for the CLI (create, rename, remove, sync files; list and sync directories).
 const CLI: &[i64] = &[
     libc::SYS_getdents64,
-    libc::SYS_mkdirat,
     libc::SYS_unlinkat,
     libc::SYS_linkat,
     libc::SYS_renameat,
@@ -122,8 +120,6 @@ const LEGACY: &[i64] = &[];
 /// DE: Alte Dateiaufrufe der CLI, nur `x86_64`. EN: Legacy file calls of the CLI, `x86_64` only.
 #[cfg(target_arch = "x86_64")]
 const CLI_LEGACY: &[i64] = &[
-    libc::SYS_mkdir,
-    libc::SYS_rmdir,
     libc::SYS_unlink,
     libc::SYS_link,
     libc::SYS_rename,

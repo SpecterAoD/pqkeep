@@ -75,10 +75,8 @@ def combine(runs):
         if 'caught' in found or 'timeout' in found:
             result[name] = 'detected'
         elif 'unviable' in found:
-            # DE: Dort, wo der Code übersetzt wird, baut die Mutante nicht; „überlebt“ anderswo heißt
-            #     dann nur „nicht übersetzt“ (z. B. Linux-Code unter Windows, #425).
-            # EN: Where the code is compiled the mutant does not build; "missed" elsewhere then only
-            #     means "not compiled" (e.g. Linux code on Windows, #425).
+            # Where the code is compiled the mutant does not build; "missed" elsewhere then only
+            # means "not compiled" (e.g. x86_64 code on aarch64, #425).
             result[name] = 'unviable'
         else:
             result[name] = 'missed'

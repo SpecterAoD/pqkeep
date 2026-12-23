@@ -2,7 +2,6 @@
 #![allow(clippy::unwrap_used)]
 
 use super::*;
-#[cfg(target_os = "linux")]
 use rustix::process::{Resource, Rlimit, setrlimit};
 
 impl Input {
@@ -31,7 +30,6 @@ fn terminal_input_buffers_are_locked_before_any_read() {
     input.assert_all_locked();
 }
 
-#[cfg(target_os = "linux")]
 #[test]
 fn terminal_input_lock_denial_runs_in_isolated_child() {
     let child = std::process::Command::new(std::env::current_exe().unwrap())
@@ -47,7 +45,6 @@ fn terminal_input_lock_denial_runs_in_isolated_child() {
     successful_child(child);
 }
 
-#[cfg(target_os = "linux")]
 #[test]
 #[ignore = "DE/EN: nur durch isolierten Elternprozess / isolated parent only"]
 fn terminal_input_denial_child() {
@@ -66,7 +63,6 @@ fn terminal_input_denial_child() {
     assert!(matches!(Input::new(), Err(pqkeep::Error::MemoryLock)));
 }
 
-#[cfg(target_os = "linux")]
 #[test]
 fn terminal_input_truncated_utf8_reports_actual_eof_in_child() {
     use std::io::Write;
@@ -90,7 +86,6 @@ fn terminal_input_truncated_utf8_reports_actual_eof_in_child() {
     successful_child(child);
 }
 
-#[cfg(target_os = "linux")]
 #[test]
 #[ignore = "DE/EN: nur eigener EOF-Elternprozess / own EOF parent only"]
 fn terminal_input_eof_child() {
@@ -107,7 +102,6 @@ fn terminal_input_eof_child() {
     input.assert_all_locked();
 }
 
-#[cfg(target_os = "linux")]
 fn successful_child(mut child: std::process::Child) {
     use std::time::{Duration, Instant};
     let deadline = Instant::now() + Duration::from_secs(15);

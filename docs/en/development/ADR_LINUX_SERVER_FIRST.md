@@ -1,7 +1,5 @@
 # ADR: Linux server first
 
-**English** | [Deutsch](../../de/development/ADR_LINUX_SERVER_FIRST.md)
-
 Status: **accepted** (maintainer decision, 2026-12-17) · Issues: #474, #475, #476, #477 · Replaces the
 Windows parity goal of #404 and SPEC §8a rule "Windows equal protection".
 
@@ -58,7 +56,4 @@ desktop as separate front ends rather than re-merging the old code wholesale.
 ## Consequences
 
 - Smaller code base and attack surface; much shorter CI runs; no Windows test laptop runs per change.
-- Users on Windows keep `v0.1.0-beta.9` (last release with Windows archives) until a later decision.
-- Rule 9 in `CLAUDE.md`, SPEC §8a, README, INSTALL, PLATFORM_SUPPORT_PLAN, THREAT_MODEL,
-  MEMORY_HARDENING, SECURITY and the roadmap change accordingly; the first release after the removal
-  is `0.2.0-beta.1`.
+- The first release after the removal is `0.2.0-beta.1`.

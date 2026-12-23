@@ -1,8 +1,5 @@
-"""DE: Nicht unterstützte Betriebssysteme und Architekturen müssen den Bau verweigern (SPEC 8a Regel 1, #404):
-Bibliothek, Binärdatei und Plattform-Crate; auch Windows (ADR Linux-Server first). Fehlt ein rustup-Ziel, scheitert der Test, statt
-übersprungen zu werden.
-EN: Unsupported operating systems and architectures must refuse to build (SPEC 8a rule 1, #404): the library,
-both binaries and the platform crate. If a rustup target is missing, the test fails instead of being skipped."""
+"""Unsupported operating systems and architectures must refuse to build (SPEC 8a rule 1, #404): library,
+binary and platform crate. If a rustup target is missing, the test fails instead of being skipped."""
 
 import os
 import subprocess
@@ -12,8 +9,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 FOREIGN_OS = 'x86_64-unknown-freebsd'
 FOREIGN_ARCH = 'riscv64gc-unknown-linux-gnu'
-# DE: Windows ist eingefroren und verweigert den Bau wie jedes fremde OS (ADR Linux-Server first).
-# EN: Windows is frozen and refuses to build like every foreign OS (ADR Linux server first).
 WINDOWS = 'x86_64-pc-windows-msvc'
 OS_MESSAGE = 'unsupported target OS'
 ARCH_MESSAGE = 'unsupported target architecture'

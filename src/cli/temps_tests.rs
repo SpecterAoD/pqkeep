@@ -57,25 +57,30 @@ fn finds_only_old_matching_leftovers() {
 }
 
 #[test]
-fn finds_old_directory_and_removes_it() {
+fn an_old_leftover_is_removed() {
     let dir = tempfile::tempdir().unwrap();
-    let leftover = dir.path().join(format!(".tree.tmp-{HEX16}"));
-    fs::create_dir_all(leftover.join("sub")).unwrap();
-    fs::write(leftover.join("sub/f"), b"x").unwrap();
-    for path in [
-        leftover.join("sub/f"),
-        leftover.join("sub"),
-        leftover.clone(),
-    ] {
-        age(&path, 3600);
-    }
-    let found = find(&dir.path().join("tree"));
+    let leftover = old_file(dir.path(), &format!(".a.txt.tmp-{HEX16}"));
+    let found = find(&dir.path().join("a.txt"));
     assert_eq!(paths(&found), vec![leftover.clone()]);
     remove(&found[0]).unwrap();
     assert!(!leftover.exists());
 }
 
-#[cfg(unix)]
+#[test]
+fn directories_are_never_leftovers() {
+    let dir = tempfile::tempdir().unwrap();
+    let other = dir.path().join(format!(".a.txt.tmp-{HEX16}"));
+    fs::create_dir(&other).unwrap();
+    age(&other, 3600);
+    assert_eq!(find(&dir.path().join("a.txt")).len(), 0);
+}
+
+#[test]
+fn control_characters_in_paths_are_escaped() {
+    assert_eq!(super::shown(Path::new("a\n\u{1b}[2J")), "a\\n\\u{1b}[2J");
+    assert_eq!(super::shown(Path::new("bericht ä.txt")), "bericht ä.txt");
+}
+
 #[test]
 fn symlinks_are_never_leftovers() {
     let dir = tempfile::tempdir().unwrap();
@@ -96,76 +101,22 @@ fn target_without_name_finds_nothing() {
     );
 }
 
-#[test]
-fn directory_with_recent_entry_counts_as_active() {
-    // DE: Laufendes Entpacken: Wurzel alt, darunter frisch geschrieben (Codex-Fund #366).
-    // EN: Running extraction: old root, freshly written below (Codex finding #366).
-    let dir = tempfile::tempdir().unwrap();
-    let active = dir.path().join(format!(".tree.tmp-{HEX16}"));
-    fs::create_dir_all(active.join("sub")).unwrap();
-    fs::write(active.join("sub/neu"), b"x").unwrap();
-    for path in [active.join("sub"), active.clone()] {
-        age(&path, 3600);
-    }
-    assert_eq!(
-        paths(&find(&dir.path().join("tree"))),
-        Vec::<std::path::PathBuf>::new()
-    );
-}
-
-#[test]
-fn random_names_match_any_earlier_random_name() {
-    let (a, b) = ("a".repeat(26), "b".repeat(26));
-    let earlier = format!(".{b}.pqkf.tmp-{HEX16}");
-    assert!(is_temp_name(&earlier, &format!("{a}.pqkf")));
-    assert!(!is_temp_name(&earlier, "bericht.pdf.pqkf"));
-    assert!(!is_temp_name(
-        &format!(".x.pqkf.tmp-{HEX16}"),
-        &format!("{a}.pqkf")
-    ));
-}
-
-#[test]
-fn also_adds_the_source_based_name_once() {
-    let dir = tempfile::tempdir().unwrap();
-    let leftover = old_file(dir.path(), &format!(".c.pqkf.tmp-{HEX16}"));
-    super::also(&dir.path().join("c.pqkf"));
-    let found = super::ALSO
-        .lock()
-        .unwrap()
-        .take()
-        .map(|base| paths(&find(&base)));
-    assert_eq!(found, Some(vec![leftover]));
-    assert!(super::ALSO.lock().unwrap().is_none());
-}
-
-/// DE: Test-Helfer: einen gefundenen Rest entfernen. EN: Test helper: remove a found leftover.
-fn remove_found(found: &pqkeep::io::Leftover) {
-    let _ = remove(found);
-}
-
-/// DE: #338 Teil 4: Zwischen Rückfrage und Löschen wird der Name gegen einen anderen Ordner getauscht –
-/// gelöscht werden darf nur der geprüfte Rest. EN: #338 part 4: between question and removal the name
-/// is swapped for another directory – only the inspected leftover may be removed.
+/// #338 part 4: between question and removal the name is swapped for another file – only the
+/// inspected leftover may be removed.
 #[test]
 fn removal_is_bound_to_the_inspected_leftover() {
     let dir = tempfile::tempdir().unwrap();
-    let leftover = dir.path().join(format!(".tree.tmp-{HEX16}"));
-    fs::create_dir(&leftover).unwrap();
-    fs::write(leftover.join("f"), b"rest").unwrap();
-    age(&leftover.join("f"), 3600);
-    age(&leftover, 3600);
-    let victim = dir.path().join("wichtig");
-    fs::create_dir(&victim).unwrap();
-    fs::write(victim.join("daten"), b"wichtig / important").unwrap();
-    let found = find(&dir.path().join("tree"));
+    let leftover = old_file(dir.path(), &format!(".a.txt.tmp-{HEX16}"));
+    let victim = dir.path().join("important");
+    fs::write(&victim, b"important").unwrap();
+    let found = find(&dir.path().join("a.txt"));
     assert_eq!(found.len(), 1);
-    fs::rename(&leftover, dir.path().join("weg")).unwrap();
+    fs::rename(&leftover, dir.path().join("moved")).unwrap();
     fs::rename(&victim, &leftover).unwrap();
-    remove_found(&found[0]);
+    let _ = remove(&found[0]);
     assert_eq!(
-        fs::read(leftover.join("daten")).unwrap(),
-        b"wichtig / important",
-        "fremder Ordner gelöscht / foreign directory removed"
+        fs::read(&leftover).unwrap(),
+        b"important",
+        "foreign file removed"
     );
 }

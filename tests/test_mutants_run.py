@@ -19,7 +19,6 @@ class MutantsRunTests(unittest.TestCase):
                     self.assertTrue(list(root.glob(pattern)), f'{pattern} matches nothing')
 
     def test_only_linux_areas_remain(self):
-        # DE/EN: Windows ist eingefroren (ADR Linux-Server first) / Windows is frozen (ADR).
         self.assertEqual({area[0] for area in runner.AREAS.values()}, {'linux'})
 
     def test_command_is_fixed_per_area_and_shard(self):

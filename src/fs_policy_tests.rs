@@ -90,7 +90,6 @@ fn unprotected_target_policy_requires_an_explicit_thread_local_choice() {
     assert!(super::require_protection(true).is_ok());
 }
 
-#[cfg(target_os = "linux")]
 #[test]
 fn a_fifo_as_parent_does_not_block() {
     // DE: Ohne O_DIRECTORY hinge das Öffnen ohne Schreiber (#434-Review). EN: Without O_DIRECTORY it hangs.

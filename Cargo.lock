@@ -1630,7 +1630,6 @@ dependencies = [
  "libc",
  "psm",
  "trybuild",
- "zeroize",
 ]
 
 [[package]]

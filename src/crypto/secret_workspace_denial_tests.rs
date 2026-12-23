@@ -60,14 +60,6 @@ fn metadata_denial_child() {
         SecretWorkspace::<usize>::with_capacity(32),
         Err(Error::MemoryLock)
     ));
-    assert!(matches!(
-        SecretWorkspace::new(vec![true; 32]),
-        Err(Error::MemoryLock)
-    ));
-    assert!(matches!(
-        SecretWorkspace::new(vec![17u16; 32]),
-        Err(Error::MemoryLock)
-    ));
 }
 
 #[test]

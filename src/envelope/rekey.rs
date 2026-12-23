@@ -5,7 +5,6 @@ use std::path::{Path, PathBuf};
 
 use super::rekey_paths;
 use super::{FileWarning, KeyFile, Overwrite, io};
-use crate::crypto::factor::Factor;
 use crate::crypto::kdf::KdfParams;
 use crate::security::{Passphrase, StrongPassphrase};
 use crate::{Error, Result};
@@ -40,7 +39,7 @@ impl<'a> RekeyOptions<'a> {
 /// DE: Geprüfter Snapshot einer regulären verschlüsselten Schlüsseldatei. Kein Prozesslock/CAS:
 /// Verzeichnisse müssen vertrauenswürdig sein und nur ein Schreiber darf aktiv sein.
 /// EN: Validated regular encrypted-key snapshot. No process lock/CAS: directories must be
-/// trusted and have only one writer. See `docs/en/security/REKEY_DESIGN.md`.
+/// trusted and have only one writer. See `docs/en/user/REKEY.md`.
 pub struct RekeyFile {
     path: PathBuf,
     original: String,
@@ -97,10 +96,9 @@ impl RekeyFile {
         options: &RekeyOptions<'_>,
         old: &Passphrase,
         new: &StrongPassphrase,
-        factor: Option<&Factor>,
     ) -> Result<()> {
         let targets = rekey_paths::targets(&self.path, options)?;
-        let key = self.key.rekey(old, new, factor, options.params.as_ref())?;
+        let key = self.key.rekey(old, new, options.params.as_ref())?;
         let json = key.to_json()?;
         self.unchanged()?;
         if let Some(backup) = &targets.backup {

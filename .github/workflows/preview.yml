@@ -1,6 +1,6 @@
 # DE: Wöchentliche Vorschau von `main` (#269). Nutzt denselben Build wie die Releases (build.yml),
 #     veröffentlicht aber nur ein GitHub-Pre-Release `preview-<Datum>.<Commit>`:
-#     - nie "Latest", Sigstore-Signaturen (kein SignPath, kein Environment `release`),
+#     - nie "Latest", Sigstore-Signaturen (kein Environment `release`),
 #       Build-Provenance, SBOM-Attestationen und Prüfsummen; Dateien heißen `…-preview.<Kennung>-…`;
 #     - übersprungen, wenn es seit der letzten Vorschau keinen neuen Commit gibt oder die CI auf
 #       dem Commit nicht grün ist (nur beim Zeitplan; von Hand startet immer);
@@ -9,7 +9,7 @@
 #     Releases und Betas bleiben davon unberührt: Tags `v*` lösen nur release.yml aus.
 # EN: Weekly preview of `main` (#269). Uses the same build as the releases (build.yml) but only
 #     publishes a GitHub pre-release `preview-<date>.<commit>`:
-#     - never "Latest", keyless Sigstore signatures (no SignPath, no `release` environment), build
+#     - never "Latest", keyless Sigstore signatures (no `release` environment), build
 #       provenance, SBOM attestations and checksums; files are named `…-preview.<id>-…`;
 #     - skipped when there is no new commit since the last preview or CI on the commit is not
 #       green (schedule only; a manual start always runs);

@@ -12,7 +12,6 @@ fn message_splits_into_both_languages() {
     let en = localize(&text, Lang::En);
     assert!(de.starts_with("Geheimer Speicher"), "{de}");
     assert!(en.starts_with("secret memory"), "{en}");
-    #[cfg(target_os = "linux")]
     for part in [&de, &en] {
         assert!(
             part.contains("cap_ipc_lock+p")

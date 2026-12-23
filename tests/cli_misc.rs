@@ -11,7 +11,7 @@ mod common;
 
 use pqkeep::security::{Passphrase, StrongPassphrase};
 
-const COMMANDS: [&str; 5] = ["generate", "validate", "passphrase", "inspect", "export"];
+const COMMANDS: [&str; 6] = ["age", "pgp", "rekey", "validate", "passphrase", "inspect"];
 
 fn tmp() -> std::path::PathBuf {
     std::env::temp_dir()
@@ -93,9 +93,9 @@ fn help_per_command_in_both_languages() {
             assert!(out.contains("pqkeep"), "{lang} {cmd}");
         }
     }
-    let (_, de, _) = common::pqkeep(&["--lang", "de", "generate", "--help"], "", &tmp());
-    let (_, en, _) = common::pqkeep(&["--lang", "en", "generate", "--help"], "", &tmp());
-    assert!(de.contains("Neuen Schlüssel erzeugen") && en.contains("Generate a new key"));
+    let (_, de, _) = common::pqkeep(&["--lang", "de", "age", "keygen", "--help"], "", &tmp());
+    let (_, en, _) = common::pqkeep(&["--lang", "en", "age", "keygen", "--help"], "", &tmp());
+    assert!(de.contains("age-Identität im PQKeep") && en.contains("Create an age identity"));
 }
 
 #[test]

@@ -10,7 +10,6 @@ use pqkeep::{Error, Result};
 
 use super::io::{CliResult, Failure};
 
-#[cfg(unix)]
 pub(super) fn stdin_file() -> std::io::Result<File> {
     use std::os::fd::AsFd;
     Ok(File::from(std::io::stdin().as_fd().try_clone_to_owned()?))

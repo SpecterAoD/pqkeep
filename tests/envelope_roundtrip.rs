@@ -9,32 +9,18 @@
 mod common;
 
 use pqkeep::Error;
-use pqkeep::crypto::{ALL_ALGORITHMS, KeyAlgorithm, aead, dsa, kem};
+use pqkeep::crypto::{ALL_ALGORITHMS, KeyAlgorithm, age_key};
 use pqkeep::envelope::{self, KeyFile, Metadata};
 
 fn check_key_works(unlocked: &envelope::UnlockedKey) {
     let secret = unlocked.secret().expose();
     match unlocked.algorithm {
-        KeyAlgorithm::Kem(a) => {
-            let enc = kem::encapsulate(a, &unlocked.public_key).unwrap();
-            let shared = kem::decapsulate(a, secret, &enc.ciphertext).unwrap();
-            assert_eq!(shared.expose(), enc.shared_secret.expose());
-        }
-        KeyAlgorithm::Dsa(a) => {
-            let sig = dsa::sign(a, secret, b"msg", b"").unwrap();
-            assert!(dsa::verify(a, &unlocked.public_key, b"msg", b"", &sig));
-        }
-        KeyAlgorithm::Aes256 => {
-            let sealed = aead::seal(secret, b"msg", b"").unwrap();
-            let opened = aead::open(secret, &sealed.nonce, &sealed.ciphertext, b"").unwrap();
-            assert_eq!(opened.expose(), b"msg");
-        }
         KeyAlgorithm::PgpHybrid => {
             let public = pqkeep::crypto::pgp_key::public_from_secret(secret).unwrap();
             assert_eq!(public, unlocked.public_key);
         }
         KeyAlgorithm::AgeHybrid => {
-            let public = pqkeep::crypto::age_key::public_from_seed(secret).unwrap();
+            let public = age_key::public_from_seed(secret).unwrap();
             assert_eq!(public, unlocked.public_key);
         }
     }
@@ -58,13 +44,12 @@ fn all_algorithms_roundtrip() {
 
 #[test]
 fn json_contains_expected_fields_and_no_secret() {
-    let (file, _pass) =
-        common::key_file(KeyAlgorithm::Kem(pqkeep::crypto::KemAlgorithm::default()));
+    let (file, _pass) = common::key_file(KeyAlgorithm::AgeHybrid);
     let json = file.to_json().unwrap();
     for key in [
         "\"magic\": \"PQKEEP-KEY\"",
         "\"format_version\": 1",
-        "\"algorithm\": \"ML-KEM-768\"",
+        "\"algorithm\": \"AGE-MLKEM768X25519\"",
         "\"argon2id\"",
         "\"aes-256-gcm\"",
         "\"name\": \"Test User\"",
@@ -79,26 +64,20 @@ fn json_contains_expected_fields_and_no_secret() {
 }
 
 #[test]
-fn asymmetric_key_id_is_sha3_of_public_key() {
+fn key_id_is_sha3_of_public_key() {
     use sha3::{Digest, Sha3_256};
-    let (file, _) = common::key_file(KeyAlgorithm::Dsa(pqkeep::crypto::DsaAlgorithm::default()));
-    let expected = hex::encode(Sha3_256::digest(file.public_key()));
-    assert_eq!(file.key_id_hex(), expected);
-}
-
-#[test]
-fn aes_key_id_is_random() {
-    let (a, _) = common::key_file(KeyAlgorithm::Aes256);
-    let (b, _) = common::key_file(KeyAlgorithm::Aes256);
-    assert_ne!(a.key_id_hex(), b.key_id_hex());
-    assert_eq!(a.public_key(), &[] as &[u8]);
+    for alg in ALL_ALGORITHMS {
+        let (file, _) = common::key_file(alg);
+        let expected = hex::encode(Sha3_256::digest(file.public_key()));
+        assert_eq!(file.key_id_hex(), expected, "{alg:?}");
+    }
 }
 
 #[test]
 fn metadata_is_nfc_normalised_on_create() {
     let pass = common::random_passphrase();
     let meta = Metadata::with_name("Jose\u{301}");
-    let alg = KeyAlgorithm::Aes256;
+    let alg = KeyAlgorithm::AgeHybrid;
     let file = KeyFile::generate(&pass, alg, &meta, &common::min_params()).unwrap();
     assert_eq!(file.metadata().name, "Jos\u{e9}");
 }
@@ -106,15 +85,15 @@ fn metadata_is_nfc_normalised_on_create() {
 #[test]
 fn create_rejects_mismatched_public_key() {
     let pass = common::random_passphrase();
-    let a = kem::generate(pqkeep::crypto::KemAlgorithm::default()).unwrap();
-    let b = kem::generate(pqkeep::crypto::KemAlgorithm::default()).unwrap();
-    let alg = KeyAlgorithm::Kem(pqkeep::crypto::KemAlgorithm::default());
+    let (seed, _) = age_key::generate().unwrap();
+    let (_, other) = age_key::generate().unwrap();
+    let alg = KeyAlgorithm::AgeHybrid;
     let meta = Metadata::with_name("x");
     let err = KeyFile::create(
         &pass,
         alg,
-        a.seed().expose(),
-        &b.public_key,
+        seed.expose(),
+        &other,
         &meta,
         &common::min_params(),
     );
@@ -128,7 +107,7 @@ fn create_rejects_mismatched_public_key() {
 
 #[test]
 fn created_timestamp_is_rfc3339_now() {
-    let (file, _) = common::key_file(KeyAlgorithm::Aes256);
+    let (file, _) = common::key_file(KeyAlgorithm::AgeHybrid);
     let created = envelope::time::parse_rfc3339(file.created_utc()).unwrap();
     let now = envelope::time::parse_rfc3339(&envelope::time::now_rfc3339()).unwrap();
     assert!((now - created).abs() < 120);

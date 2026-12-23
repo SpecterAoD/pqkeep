@@ -35,10 +35,6 @@ PROFILES = (
                                  '--exact', '--ignored', '--test-threads=1')),
     ('test-no-alloc', ('cargo', 'test', '--locked', '--no-default-features', '--lib',
                        'allocator_tests')),
-    ('monitoring', (sys.executable, '-m', 'unittest', 'discover', '-s', 'tests',
-                    '-p', 'test_backup_monitoring.py', '-v')),
-    ('monitoring-fake', (sys.executable, 'tests/test_backup_monitoring.py',
-                         'MonitoringTests', '-v')),
     ('age-interop', (sys.executable, 'scripts/age_interop_go.py', 'target/debug/pqkeep')),
     ('pgp-interop', (sys.executable, 'scripts/pgp_interop_sq.py', 'target/debug/pqkeep', 'sq')),
     ('terminal', (sys.executable, '-m', 'unittest', 'discover', '-s', 'tests',
@@ -49,10 +45,8 @@ PROFILES = (
                                        'target/aarch64-unknown-linux-gnu/release/pqkeep')),
 )
 FUZZ_PROFILES = (
-    ('fuzz-keyfile_parse', 'keyfile_parse'), ('fuzz-public_key_parse', 'public_key_parse'),
-    ('fuzz-pqkf_header', 'pqkf_header'), ('fuzz-pqkf_header_v2', 'pqkf_header_v2'),
-    ('fuzz-archive_paths', 'archive_paths'), ('fuzz-stream_tamper', 'stream_tamper'),
-    ('fuzz-passphrase', 'passphrase'), ('fuzz-pgp_filter', 'pgp_filter'),
+    ('fuzz-keyfile_parse', 'keyfile_parse'), ('fuzz-passphrase', 'passphrase'),
+    ('fuzz-pgp_filter', 'pgp_filter'),
 )
 
 
@@ -66,9 +60,8 @@ def command_for(profile):
             if os.environ.get('NIGHTLY') != NIGHTLY:
                 raise SystemExit('Unexpected pinned fuzz toolchain')
             budget = '60' if os.environ.get('GITHUB_EVENT_NAME') == 'pull_request' else '600'
-            length = '270000' if target == 'stream_tamper' else '65536'
             return ['cargo', '+' + NIGHTLY, 'fuzz', 'run', target, '--',
-                    '-max_total_time=' + budget, '-rss_limit_mb=4096', '-max_len=' + length]
+                    '-max_total_time=' + budget, '-rss_limit_mb=4096', '-max_len=65536']
     raise SystemExit('Unknown CI test profile')
 
 
@@ -131,8 +124,6 @@ def main():
     if name is not None:
         run_with_evidence(command, name)
         return
-    if sys.platform == 'win32':
-        raise SystemExit(subprocess.run(command, check=False).returncode)
     os.execvp(command[0], command)
 
 

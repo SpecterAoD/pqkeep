@@ -108,11 +108,9 @@ pub(super) fn password(
         return Err(Failure::new(code::USAGE, t.msg_no_tty));
     }
     let mut session = Session::new(confirm).map_err(|e| Failure::from_error(&e, lang))?;
-    #[cfg(target_os = "linux")]
     let mode =
         super::terminal_mode::Mode::new().map_err(|e| Failure::from_error(&e.into(), lang))?;
     let result = read_password(&term, &mut session, t, lang, prompt);
-    #[cfg(target_os = "linux")]
     mode.restore(result.is_err())
         .map_err(|e| Failure::from_error(&e.into(), lang))?;
     result

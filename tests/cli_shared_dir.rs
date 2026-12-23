@@ -4,7 +4,6 @@
 //! EN: #338 via the command line (with sandbox): keys in a foreign-writable directory are refused
 //! with a clear message; an own directory with a private group (umask 0002) and a sticky directory
 //! stay usable. The check must be prepared before the sandbox.
-#![cfg(target_os = "linux")]
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 mod common;
@@ -18,7 +17,8 @@ fn generate(dir: &Path) -> (i32, String) {
     let args = [
         "--lang",
         "en",
-        "generate",
+        "age",
+        "keygen",
         "--name",
         "k",
         "--out",

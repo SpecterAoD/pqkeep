@@ -17,5 +17,5 @@ fn version_and_no_args() {
     assert!(out.contains(env!("CARGO_PKG_VERSION")));
     let (code, _, err) = common::pqkeep(&["--lang", "en"], "", &dir);
     assert_eq!(code, 2);
-    assert!(err.contains("generate"));
+    assert!(err.contains("passphrase"));
 }

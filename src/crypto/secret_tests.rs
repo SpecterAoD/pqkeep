@@ -97,6 +97,5 @@ fn allocation_overflow_and_private_growth_are_refused_without_mutation() {
     value.assert_metadata_locked();
 }
 
-#[cfg(target_os = "linux")]
 #[path = "secret_denial_tests.rs"]
 mod denial;

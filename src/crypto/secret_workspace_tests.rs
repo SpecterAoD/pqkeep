@@ -74,23 +74,17 @@ fn empty_primitive_workspaces_retain_locked_descriptors() {
 }
 
 #[test]
-fn caller_transfer_preserves_payload_and_empty_growth_is_bounded() {
-    let mut source = Vec::with_capacity(64);
-    source.extend(['a', '🦀']);
-    let pointer = source.as_ptr();
-    let value = SecretWorkspace::new(source).unwrap();
-    assert!(std::ptr::eq(value.expose().as_ptr(), pointer));
-    assert_eq!(value.expose(), ['a', '🦀']);
-    value.assert_metadata_locked();
-    let source = Vec::<usize>::with_capacity(4);
-    let capacity = source.capacity();
-    let mut pending = SecretWorkspace::new(source).unwrap();
+fn growth_is_bounded_by_the_reserved_capacity() {
+    let mut pending = SecretWorkspace::<usize>::with_capacity(4).unwrap();
     pending.assert_metadata_locked();
-    for n in 0..capacity {
-        pending.push_preallocated(n).unwrap();
+    let mut pushed = 0;
+    while pending.push_preallocated(pushed).is_ok() {
+        pushed += 1;
+        assert!(pushed <= 64, "unbounded growth");
     }
+    assert!(pushed >= 4);
     assert_eq!(pending.push_preallocated(17), Err(Error::MemoryLock));
-    assert!(pending.expose().iter().copied().eq(0..capacity));
+    assert!(pending.expose().iter().copied().eq(0..pushed));
     pending.assert_metadata_locked();
 }
 
@@ -116,7 +110,6 @@ fn overflow_and_reinitialization_refuse_mutation() {
     value.assert_metadata_locked();
 }
 
-#[cfg(target_os = "linux")]
 #[path = "secret_workspace_denial_tests.rs"]
 mod denial;
 

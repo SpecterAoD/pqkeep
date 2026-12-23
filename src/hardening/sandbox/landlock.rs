@@ -19,14 +19,10 @@ const TARGET_ABI: ABI = ABI::V6;
 /// DE: Lesen (Datei bzw. Ordner rekursiv). EN: Read (file or directory recursively).
 const READ: BitFlags<AccessFs> = make_bitflags!(AccessFs::{ReadFile | ReadDir});
 
-/// DE: Zielordner: Dateien/Ordner anlegen, schreiben, umbenennen, entfernen (für
-/// Temporärdateien und atomares Veröffentlichen). Keine Geräte, Pipes, Sockets,
-/// Symlinks, kein Ausführen.
-/// EN: Target directory: create, write, rename, remove files/directories (for
-/// temporary files and atomic publishing). No devices, pipes, sockets, symlinks,
-/// no execution.
+/// Target directory: create, write, rename, remove files (for temporary files and atomic
+/// publishing). No directories, devices, pipes, sockets, symlinks, no execution.
 const WRITE_DIR: BitFlags<AccessFs> = make_bitflags!(AccessFs::{
-    ReadFile | ReadDir | WriteFile | RemoveDir | RemoveFile | MakeDir | MakeReg | Refer | Truncate
+    ReadFile | ReadDir | WriteFile | RemoveFile | MakeReg | Refer | Truncate
 });
 
 /// DE: Terminal für verdeckte Eingabe. EN: Terminal for hidden input.

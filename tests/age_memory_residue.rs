@@ -1,6 +1,5 @@
 //! DE: Prozessrückstände des echten age-Dateiadapters in einem frischen Prozess.
 //! EN: Process memory residue of the real age file adapter in a fresh process.
-#![cfg(target_os = "linux")]
 #![allow(clippy::unwrap_used)]
 
 mod common;

@@ -1,8 +1,8 @@
-//! DE: Nur Libtests: begrenzte Pipes, bestätigte Stopppunkte, Kill-/Wait-Guard.
-//! EN: Lib tests only: bounded pipes, acknowledged pause points, kill/wait guard.
+//! Lib tests only: bounded pipes, acknowledged pause points, kill/wait guard.
 #![allow(clippy::unwrap_used, clippy::panic)]
 
-use crate::crypto::factor::Factor;
+use crate::envelope;
+use crate::fault_fixture_tests::age_key_file;
 use crate::fault_io_tests::{Action, Plan, Point, Scope};
 use crate::security::{Passphrase, StrongPassphrase};
 use serde::{Deserialize, Serialize};
@@ -24,20 +24,18 @@ const LIMIT: usize = 8192;
 const DEADLINE: Duration = Duration::from_secs(60);
 type Bytes = Zeroizing<Vec<u8>>;
 type Reader = JoinHandle<Bytes>;
-pub(crate) type Credentials<'a> = Option<(&'a [u8], &'a [u8])>;
+pub(crate) type Credentials<'a> = Option<&'a [u8]>;
 
 #[derive(Clone, Copy, Serialize, Deserialize)]
 pub(crate) enum Operation {
     Key,
     Rekey,
     RekeyBackup,
-    Factor,
     Encrypt,
     Decrypt,
     Many,
     VerifyKey,
-    VerifyFactor,
-    VerifyArchive,
+    VerifyEncrypted,
     VerifyOutput,
     VerifyMany,
 }
@@ -50,7 +48,6 @@ pub(crate) struct Request {
     pub point: Option<Point>,
     pub after: Option<usize>,
     pub occurrence: usize,
-    pub tag: String,
 }
 
 impl Request {
@@ -61,7 +58,6 @@ impl Request {
             point,
             after: None,
             occurrence: 1,
-            tag: crate::envelope::hex_encode(&crate::crypto::rng::array::<8>().unwrap()),
         }
     }
 }
@@ -159,7 +155,7 @@ impl Running {
         assert_eq!(
             self.events.recv_timeout(DEADLINE).unwrap(),
             Event::Ready,
-            "Missing checkpoint / Fehlender Fehlerpunkt"
+            "missing checkpoint"
         );
     }
 
@@ -167,14 +163,12 @@ impl Running {
         if kill {
             self.child.kill().unwrap();
         } else if resume {
-            // DE: Nur ein bestätigter Haltepunkt liest ein Fortsetzungsbyte.
-            // EN: Only an acknowledged pause point reads a continuation byte.
+            // Only an acknowledged pause point reads a continuation byte.
             self.input.as_mut().unwrap().write_all(b"C").unwrap();
         }
         self.input.take();
         let status = self.wait();
         assert_eq!(status.success(), !kill);
-        #[cfg(target_os = "linux")]
         if kill {
             use std::os::unix::process::ExitStatusExt;
             assert_eq!(status.signal(), Some(libc::SIGKILL));
@@ -194,8 +188,8 @@ impl Running {
                 self.reaped.store(true, Ordering::SeqCst);
                 return status;
             }
-            assert!(Instant::now() < deadline, "Child watchdog / Kind-Watchdog");
-            // DE: Nur Exit-Watchdog; Kill folgt ACK. EN: Exit watchdog only; ACK selects kill.
+            assert!(Instant::now() < deadline, "child watchdog");
+            // Exit watchdog only; ACK selects kill.
             thread::sleep(Duration::from_millis(5));
         }
     }
@@ -231,9 +225,9 @@ pub(crate) fn run(request: &Request, credentials: Credentials<'_>, kill: bool) -
 
 fn encode(request: &Request, credentials: Credentials<'_>) -> Bytes {
     let descriptor = serde_json::to_vec(request).unwrap();
-    let (pass, factor) = credentials.unwrap_or((&[], &[]));
+    let pass = credentials.unwrap_or(&[]);
     let mut out = Zeroizing::new(Vec::new());
-    for (data, max) in [(&descriptor[..], 4096), (pass, 256), (factor, 32)] {
+    for (data, max) in [(&descriptor[..], 4096), (pass, 256)] {
         assert!(data.len() <= max);
         out.extend_from_slice(&u32::try_from(data.len()).unwrap().to_le_bytes());
         out.extend_from_slice(data);
@@ -270,12 +264,8 @@ pub(crate) fn pause() -> io::Result<()> {
 #[ignore = "Private subprocess entry only; parent crash tests execute it explicitly"]
 fn crash_child_entry() {
     let report = crate::hardening::harden_process();
-    #[cfg(target_os = "linux")]
-    assert!(report.complete(), "Child hardening / Kind-Härtung");
-    #[cfg(not(target_os = "linux"))]
-    let _ = report;
-    let (request, pass, factor) = read_request();
-    crate::io::set_temp_tag(&request.tag).unwrap();
+    assert!(report.complete(), "child hardening");
+    let (request, pass) = read_request();
     let scope_root = match request.operation {
         Operation::Rekey => request.root.join("keys"),
         Operation::RekeyBackup => request.root.join("backups"),
@@ -291,7 +281,7 @@ fn crash_child_entry() {
             },
         )
     });
-    crate::crash_recovery_tests::execute(&request, pass.as_ref(), factor.as_ref()).unwrap();
+    crate::crash_recovery_tests::execute(&request, pass.as_ref()).unwrap();
     if let Some(scope) = scope {
         scope.finish();
     }
@@ -299,45 +289,49 @@ fn crash_child_entry() {
     std::io::stdout().flush().unwrap();
 }
 
-fn read_request() -> (Request, Option<StrongPassphrase>, Option<Factor>) {
+fn read_request() -> (Request, Option<StrongPassphrase>) {
     let mut input = std::io::stdin().lock();
     let descriptor = frame(&mut input, 4096).unwrap();
     let request: Request = serde_json::from_slice(&descriptor).unwrap();
     assert!(request.root.is_absolute() && request.root.symlink_metadata().unwrap().is_dir());
     let pass = frame(&mut input, 256).unwrap();
-    let factor = frame(&mut input, 32).unwrap();
     let pass = (!pass.is_empty()).then(|| {
         StrongPassphrase::try_from(Passphrase::new(std::str::from_utf8(&pass).unwrap()).unwrap())
             .unwrap()
     });
-    let factor = (!factor.is_empty()).then(|| Factor::from_bytes(&factor).unwrap());
-    (request, pass, factor)
+    (request, pass)
+}
+
+/// Directory with `next.json`, the key that [`Operation::Key`] saves.
+fn key_root() -> tempfile::TempDir {
+    let root = tempfile::tempdir().unwrap();
+    age_key_file(&root.path().join("next.json"));
+    root
 }
 
 #[test]
 fn rec015_completed_restart_needs_no_continue_byte() {
-    let root = tempfile::tempdir().unwrap();
-    let request = Request::new(root.path(), Operation::Factor, None);
+    let root = key_root();
+    let request = Request::new(root.path(), Operation::Key, None);
     let mut child = Running::start(&request, None);
-    // DE: Exit vor finish erzwingen: kein Timing-Rennen als Testvoraussetzung.
-    // EN: Force exit before finish: no scheduling race required by the test.
+    // Force exit before finish: no scheduling race required by the test.
     assert!(child.wait().success());
     let captured = child.finish(false, false);
     assert!(captured.err.is_empty());
-    Factor::read(&root.path().join("factor")).unwrap();
+    envelope::load(&root.path().join("key.json")).unwrap();
 }
 
 #[test]
 fn rec015_child_guard_reaps_on_parent_unwinding() {
-    let root = tempfile::tempdir().unwrap();
-    let request = Request::new(root.path(), Operation::Factor, Some(Point::AfterTempCreate));
+    let root = key_root();
+    let request = Request::new(root.path(), Operation::Key, Some(Point::AfterTempCreate));
     let child = Running::start(&request, None);
     let reaped = child.reaped.clone();
     assert!(
         std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || {
             child.await_ready();
             let _guard = child;
-            panic!("Synthetic parent failure / Synthetischer Parentfehler");
+            panic!("synthetic parent failure");
         }))
         .is_err()
     );
@@ -346,8 +340,8 @@ fn rec015_child_guard_reaps_on_parent_unwinding() {
 
 #[test]
 fn rec015_unreached_child_point_is_failure_not_skip() {
-    let root = tempfile::tempdir().unwrap();
-    let request = Request::new(root.path(), Operation::Factor, Some(Point::BeforeFlush));
+    let root = key_root();
+    let request = Request::new(root.path(), Operation::Key, Some(Point::BeforeFlush));
     assert!(
         std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run(&request, None, true)))
             .is_err()
@@ -359,16 +353,12 @@ fn rec015_unreached_child_point_is_failure_not_skip() {
     );
 }
 
-// DE: Auch unbekannte Kind-Geheimnisse dürfen keine zusätzlichen Logs erzeugen.
-// EN: Even child-only secrets must not introduce additional log output.
+// Even child-only secrets must not introduce additional log output.
 fn validate_stdout(out: &[u8], killed: bool) {
     let prefix = b"\nrunning 1 test\ntest crash_driver_tests::crash_child_entry ... ";
     let rest = out.strip_prefix(prefix).unwrap();
     if killed {
-        assert!(
-            rest == READY,
-            "Unexpected child output / Unerwartete Kind-Ausgabe"
-        );
+        assert!(rest == READY, "unexpected child output");
     } else {
         let rest = rest.strip_prefix(READY).unwrap_or(rest);
         let tail = rest.strip_prefix(DONE).unwrap();
