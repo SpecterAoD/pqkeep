@@ -1,0 +1,497 @@
+{
+ "algorithm": "age-pq",
+ "runs": 100,
+ "machine": "x86_64",
+ "kernel": "7.0.0-1020-azure",
+ "cpu_features": [
+  "aes",
+  "pclmulqdq",
+  "avx",
+  "avx2",
+  "avx512f",
+  "vaes",
+  "vpclmulqdq"
+ ],
+ "commit": "5a44f644fb1f5df3d31ab0c7914d677cf8618487",
+ "patterns": 207,
+ "verdict": {
+  "encrypt": "passed",
+  "decrypt": "passed",
+  "damaged": "passed",
+  "empty-chunk": "passed"
+ },
+ "residue": {
+  "B/encrypt": {
+   "runs": 100,
+   "runs_with_residue": 100,
+   "patterns_in_every_run": [
+    "e1@0",
+    "e1@256",
+    "e2@0",
+    "e2@256",
+    "hpke-exporter@0",
+    "hpke-exporter@16",
+    "hpke-exporter@24",
+    "hpke-exporter@8",
+    "hpke-key@16",
+    "hpke-key@24",
+    "hpke-key@8",
+    "mu@0",
+    "mu@256",
+    "payload-key@0",
+    "payload-key@16",
+    "payload-key@24",
+    "payload-key@8",
+    "prk-payload-hmac-inner@0",
+    "prk-payload-hmac-inner@16",
+    "prk-payload-hmac-inner@24",
+    "prk-payload-hmac-inner@8",
+    "prk-payload-hmac-outer@0",
+    "prk-payload-hmac-outer@16",
+    "prk-payload-hmac-outer@24",
+    "prk-payload-hmac-outer@8",
+    "r0@0",
+    "r0@256",
+    "r1@0",
+    "r1@256",
+    "r2@0",
+    "r2@256",
+    "r_hat0@0",
+    "r_hat0@256",
+    "r_hat0@504",
+    "r_hat1@0",
+    "r_hat1@256",
+    "r_hat1@504",
+    "r_hat2@0",
+    "r_hat2@256",
+    "r_hat2@504",
+    "t*r@0",
+    "t*r@256"
+   ],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "C/encrypt": {
+   "runs": 100,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "D/encrypt": {
+   "runs": 100,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "null/encrypt": {
+   "runs": 100,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "B/decrypt": {
+   "runs": 100,
+   "runs_with_residue": 100,
+   "patterns_in_every_run": [
+    "e1@0",
+    "e1@256",
+    "e2@0",
+    "e2@256",
+    "expanded-x@0",
+    "expanded-x@16",
+    "expanded-x@24",
+    "expanded-x@8",
+    "hpke-exporter@0",
+    "hpke-exporter@16",
+    "hpke-exporter@24",
+    "hpke-exporter@8",
+    "hpke-key@16",
+    "hpke-key@24",
+    "hpke-nonce@0",
+    "hpke-secret-hmac-inner@16",
+    "hpke-secret-hmac-inner@24",
+    "hpke-secret-hmac-inner@8",
+    "hpke-secret-hmac-outer@0",
+    "hpke-secret-hmac-outer@16",
+    "hpke-secret-hmac-outer@24",
+    "hpke-secret-hmac-outer@8",
+    "mu@0",
+    "mu@256",
+    "payload-key@0",
+    "payload-key@16",
+    "payload-key@24",
+    "payload-key@8",
+    "r0@0",
+    "r0@256",
+    "r1@0",
+    "r1@256",
+    "r2@0",
+    "r2@256",
+    "r_hat0@0",
+    "r_hat0@256",
+    "r_hat0@504",
+    "r_hat1@0",
+    "r_hat1@256",
+    "r_hat1@504",
+    "r_hat2@0",
+    "r_hat2@256",
+    "r_hat2@504",
+    "s*u@256",
+    "t*r@0",
+    "t*r@256"
+   ],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "C/decrypt": {
+   "runs": 100,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "D/decrypt": {
+   "runs": 100,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "null/decrypt": {
+   "runs": 100,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "B/damaged": {
+   "runs": 100,
+   "runs_with_residue": 100,
+   "patterns_in_every_run": [
+    "e1@0",
+    "e1@256",
+    "e2@0",
+    "e2@256",
+    "expanded-x@0",
+    "expanded-x@16",
+    "expanded-x@24",
+    "expanded-x@8",
+    "hpke-exporter@0",
+    "hpke-exporter@16",
+    "hpke-exporter@24",
+    "hpke-exporter@8",
+    "hpke-key@16",
+    "hpke-key@24",
+    "hpke-nonce@0",
+    "hpke-secret-hmac-inner@16",
+    "hpke-secret-hmac-inner@24",
+    "hpke-secret-hmac-inner@8",
+    "hpke-secret-hmac-outer@0",
+    "hpke-secret-hmac-outer@16",
+    "hpke-secret-hmac-outer@24",
+    "hpke-secret-hmac-outer@8",
+    "mu@0",
+    "mu@256",
+    "payload-key@0",
+    "payload-key@16",
+    "payload-key@24",
+    "payload-key@8",
+    "r0@0",
+    "r0@256",
+    "r1@0",
+    "r1@256",
+    "r2@0",
+    "r2@256",
+    "r_hat0@0",
+    "r_hat0@256",
+    "r_hat0@504",
+    "r_hat1@0",
+    "r_hat1@256",
+    "r_hat1@504",
+    "r_hat2@0",
+    "r_hat2@256",
+    "r_hat2@504",
+    "s*u@256",
+    "t*r@0",
+    "t*r@256"
+   ],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "C/damaged": {
+   "runs": 100,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "D/damaged": {
+   "runs": 100,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "null/damaged": {
+   "runs": 100,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "B/empty-chunk": {
+   "runs": 100,
+   "runs_with_residue": 100,
+   "patterns_in_every_run": [
+    "e1@0",
+    "e1@256",
+    "e2@0",
+    "e2@256",
+    "expanded-x@0",
+    "expanded-x@16",
+    "expanded-x@24",
+    "expanded-x@8",
+    "hpke-exporter@0",
+    "hpke-exporter@16",
+    "hpke-exporter@24",
+    "hpke-exporter@8",
+    "hpke-key@16",
+    "hpke-key@24",
+    "hpke-nonce@0",
+    "hpke-secret-hmac-inner@16",
+    "hpke-secret-hmac-inner@24",
+    "hpke-secret-hmac-inner@8",
+    "hpke-secret-hmac-outer@0",
+    "hpke-secret-hmac-outer@16",
+    "hpke-secret-hmac-outer@24",
+    "hpke-secret-hmac-outer@8",
+    "mu@0",
+    "mu@256",
+    "payload-key@0",
+    "payload-key@16",
+    "payload-key@24",
+    "payload-key@8",
+    "r0@0",
+    "r0@256",
+    "r1@0",
+    "r1@256",
+    "r2@0",
+    "r2@256",
+    "r_hat0@0",
+    "r_hat0@256",
+    "r_hat0@504",
+    "r_hat1@0",
+    "r_hat1@256",
+    "r_hat1@504",
+    "r_hat2@0",
+    "r_hat2@256",
+    "r_hat2@504",
+    "s*u@256",
+    "t*r@0",
+    "t*r@256"
+   ],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "C/empty-chunk": {
+   "runs": 100,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "D/empty-chunk": {
+   "runs": 100,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "null/empty-chunk": {
+   "runs": 100,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  }
+ },
+ "demand": {
+  "original": [
+   [
+    "demand",
+    "null",
+    "ok=true",
+    "stack=17000",
+    "stack_clean=true",
+    "heap=0",
+    "allocations=0",
+    "heap_clean=true"
+   ],
+   [
+    "demand",
+    "encrypt",
+    "ok=true",
+    "stack=50800",
+    "stack_clean=true",
+    "heap=201744",
+    "allocations=30",
+    "heap_clean=true"
+   ],
+   [
+    "demand",
+    "decrypt",
+    "ok=true",
+    "stack=60016",
+    "stack_clean=true",
+    "heap=344720",
+    "allocations=2162",
+    "heap_clean=true"
+   ],
+   [
+    "demand",
+    "damaged",
+    "ok=true",
+    "stack=59984",
+    "stack_clean=true",
+    "heap=344720",
+    "allocations=2164",
+    "heap_clean=true"
+   ],
+   [
+    "demand",
+    "empty-chunk",
+    "ok=true",
+    "stack=60016",
+    "stack_clean=true",
+    "heap=344720",
+    "allocations=2165",
+    "heap_clean=true"
+   ]
+  ],
+  "patched": [
+   [
+    "demand",
+    "null",
+    "ok=true",
+    "stack=17000",
+    "stack_clean=true",
+    "heap=0",
+    "allocations=0",
+    "heap_clean=true"
+   ],
+   [
+    "demand",
+    "encrypt",
+    "ok=true",
+    "stack=51192",
+    "stack_clean=true",
+    "heap=136240",
+    "allocations=22",
+    "heap_clean=true"
+   ],
+   [
+    "demand",
+    "decrypt",
+    "ok=true",
+    "stack=58328",
+    "stack_clean=true",
+    "heap=279136",
+    "allocations=1835",
+    "heap_clean=true"
+   ],
+   [
+    "demand",
+    "damaged",
+    "ok=true",
+    "stack=58312",
+    "stack_clean=true",
+    "heap=279136",
+    "allocations=1838",
+    "heap_clean=true"
+   ],
+   [
+    "demand",
+    "empty-chunk",
+    "ok=true",
+    "stack=58328",
+    "stack_clean=true",
+    "heap=279136",
+    "allocations=1838",
+    "heap_clean=true"
+   ]
+  ]
+ },
+ "time": {
+  "B": {
+   "encrypt 1 MiB": {
+    "median_us": 1595.6,
+    "peak_rss": "73248 kB"
+   },
+   "decrypt 1 MiB": {
+    "median_us": 1860.6,
+    "peak_rss": "73240 kB"
+   },
+   "encrypt 64 MiB": {
+    "median_us": 112549.3,
+    "peak_rss": "136760 kB"
+   },
+   "decrypt 64 MiB": {
+    "median_us": 80714.2,
+    "peak_rss": "136740 kB"
+   }
+  },
+  "C": {
+   "encrypt 1 MiB": {
+    "median_us": 11893.0,
+    "peak_rss": "77536 kB"
+   },
+   "decrypt 1 MiB": {
+    "median_us": 12385.6,
+    "peak_rss": "77536 kB"
+   },
+   "encrypt 64 MiB": {
+    "median_us": 121950.0,
+    "peak_rss": "141016 kB"
+   },
+   "decrypt 64 MiB": {
+    "median_us": 93373.9,
+    "peak_rss": "141016 kB"
+   }
+  },
+  "D": {
+   "encrypt 1 MiB": {
+    "median_us": 11878.0,
+    "peak_rss": "77296 kB"
+   },
+   "decrypt 1 MiB": {
+    "median_us": 12256.8,
+    "peak_rss": "77296 kB"
+   },
+   "encrypt 64 MiB": {
+    "median_us": 121189.3,
+    "peak_rss": "140796 kB"
+   },
+   "decrypt 64 MiB": {
+    "median_us": 97005.2,
+    "peak_rss": "140796 kB"
+   }
+  }
+ },
+ "cold": {
+  "encrypt": {
+   "exit -6: pqkeep secret heap: allocation still alive after the scope, aborting": 10
+  },
+  "decrypt": {
+   "exit 0: ": 10
+  },
+  "damaged": {
+   "exit 0: ": 10
+  },
+  "empty-chunk": {
+   "exit -6: pqkeep secret heap: allocation still alive after the scope, aborting": 10
+  }
+ }
+}

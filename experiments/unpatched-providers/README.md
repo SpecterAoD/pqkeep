@@ -60,6 +60,10 @@ Tables: [`results/RESULTS.md`](results/RESULTS.md). AES-256-GCM, ML-KEM-768 and 
 x86_64 and aarch64. Argon2id with `parallel` failed in every run: `rayon` threads are not covered by `hardened::run`,
 and each lane's last working block stays on their stacks. Building the crate without `parallel` avoids this.
 
+Whole age and OpenPGP calls passed with unmodified crates on x86_64 with AVX-512 and on aarch64. age also passed on
+x86_64 without AVX; OpenPGP was **not measured** there (run stopped) and has to be before its patches are removed.
+age needs the preparation described above: without it, `encrypt` and `empty-chunk` aborted in 10 of 10 cold runs.
+
 D uses PQKeep's current path for AES-GCM and Argon2 (caller-owned workspaces); for ML-KEM the general API of the
 patched crate, because age and OpenPGP use that one.
 
