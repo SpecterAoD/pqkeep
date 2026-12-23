@@ -125,7 +125,7 @@ fn read_checked(path: &Path, lang: Lang) -> CliResult<Passphrase> {
         return Err(Failure::new(code::USAGE, s.perms));
     }
     let mut buf = SecretBytes::zeroed(usize::try_from(MAX_FILE + 1).map_err(|_| invalid())?)
-        .map_err(|e| Failure::from_error(&e, lang))?;
+        .map_err(|e| Failure::from_error(&e.into(), lang))?;
     let mut file = file;
     let mut len = 0;
     while len < buf.len() {

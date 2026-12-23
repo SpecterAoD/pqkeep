@@ -3,12 +3,9 @@
 #![allow(clippy::unwrap_used)]
 
 use super::*;
-use crate::{Error, locked_owner_test_support::locked};
+use crate::locked_owner_test_support::locked;
 
-impl<T: Zeroize> SecretWorkspace<T>
-where
-    SecretBuffer<T>: ZeroizeOnDrop,
-{
+impl<T: Zeroize> SecretWorkspace<T> {
     pub(crate) fn assert_metadata_locked(&self) -> usize {
         locked(self.inner.get());
         for item in self
@@ -23,10 +20,7 @@ where
     }
 }
 
-fn primitive<T: Zeroize + Default + Copy + PartialEq>(value: T)
-where
-    SecretBuffer<T>: ZeroizeOnDrop,
-{
+fn primitive<T: Zeroize + Default + Copy + PartialEq>(value: T) {
     let mut workspace = SecretWorkspace::<T>::prepare().unwrap();
     workspace.assert_metadata_locked();
     let descriptor = std::ptr::from_ref(workspace.inner.get());
@@ -83,7 +77,7 @@ fn growth_is_bounded_by_the_reserved_capacity() {
         assert!(pushed <= 64, "unbounded growth");
     }
     assert!(pushed >= 4);
-    assert_eq!(pending.push_preallocated(17), Err(Error::MemoryLock));
+    assert_eq!(pending.push_preallocated(17), Err(LockError));
     assert!(pending.expose().iter().copied().eq(0..pushed));
     pending.assert_metadata_locked();
 }
@@ -93,18 +87,15 @@ fn overflow_and_reinitialization_refuse_mutation() {
     let mut value = SecretWorkspace::<usize>::prepare().unwrap();
     assert_eq!(
         value.inner.get_mut().reserve_empty(usize::MAX),
-        Err(Error::MemoryLock)
+        Err(LockError)
     );
     assert_eq!(value.expose(), &[] as &[usize]);
     value.inner.get_mut().initialize_defaults(4).unwrap();
     value.expose_mut().fill(17);
-    assert_eq!(
-        value.inner.get_mut().reserve_empty(8),
-        Err(Error::MemoryLock)
-    );
+    assert_eq!(value.inner.get_mut().reserve_empty(8), Err(LockError));
     assert_eq!(
         value.inner.get_mut().adopt_locked(vec![23; 8]),
-        Err(Error::MemoryLock)
+        Err(LockError)
     );
     assert_eq!(value.expose(), &[17; 4]);
     value.assert_metadata_locked();

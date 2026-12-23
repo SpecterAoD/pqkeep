@@ -14,13 +14,7 @@ use argon2::{
     WorkspaceInputs,
 };
 
-use super::secret_buffer::SecretBuffer;
 use super::secret_workspace::SecretWorkspace;
-
-// DE: Konkrete Blockwerte und volle frühere Kapazität werden vor Unlock gelöscht.
-// EN: Concrete Block values and the full former capacity are wiped before unlock.
-impl zeroize::ZeroizeOnDrop for SecretBuffer<Block> {}
-impl zeroize::ZeroizeOnDrop for SecretBuffer<WorkerWorkspace> {}
 
 use crate::crypto::SecretBytes;
 use crate::{Error, Result};

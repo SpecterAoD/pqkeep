@@ -32,6 +32,18 @@ fn registry() -> MutexGuard<'static, Registry> {
 
 static FAILED: AtomicUsize = AtomicUsize::new(0);
 
+/// Secret memory could not be allocated or locked completely; nothing is stored unprotected.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LockError;
+
+impl std::fmt::Display for LockError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("secret memory could not be locked")
+    }
+}
+
+impl std::error::Error for LockError {}
+
 /// DE: Momentaufnahme des Sperrstatus. EN: Snapshot of the lock status.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct LockStats {
@@ -208,9 +220,9 @@ pub fn lock_limit() -> Option<u64> {
 }
 
 /// DE: Erlaubt prozessweit ausdrücklich den Rückfall auf nur gesperrten Speicher (`mlock`), falls `memfd_secret`
-/// fehlt oder sein Kontingent nicht reicht (#480). Standard: aus, dann [`crate::Error::MemoryLock`].
+/// fehlt oder sein Kontingent nicht reicht (#480). Standard: aus, dann [`LockError`].
 /// EN: Explicitly permits, process-wide, the fallback to merely locked memory (`mlock`) if `memfd_secret` is
-/// missing or its quota is insufficient (#480). Default: off, then [`crate::Error::MemoryLock`].
+/// missing or its quota is insufficient (#480). Default: off, then [`LockError`].
 pub fn allow_without_secretmem(allow: bool) {
     secretrun::allow_without_secretmem(allow);
 }

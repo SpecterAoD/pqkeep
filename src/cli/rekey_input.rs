@@ -34,7 +34,7 @@ pub(super) fn read(
 fn stdin(t: &Texts, lang: Lang) -> CliResult<(Passphrase, Passphrase)> {
     let mut reader =
         super::secret_input::stdin_file().map_err(|e| Failure::from_error(&e.into(), lang))?;
-    let mut extra = SecretBytes::zeroed(1).map_err(|e| Failure::from_error(&e, lang))?;
+    let mut extra = SecretBytes::zeroed(1).map_err(|e| Failure::from_error(&e.into(), lang))?;
     let old = line(&mut reader, lang)?;
     let new = line(&mut reader, lang)?;
     let confirm = line(&mut reader, lang)?;
@@ -62,7 +62,8 @@ fn invalid(lang: Lang) -> Failure {
 fn line(reader: &mut impl Read, lang: Lang) -> CliResult<SecretBytes> {
     // DE: Feste Sperre vor dem ersten Byte, kein Read-ahead oder Reallokation.
     // EN: Fixed lock before the first byte, no read-ahead or reallocation.
-    let mut bytes = SecretBytes::zeroed(MAX_LINE + 1).map_err(|e| Failure::from_error(&e, lang))?;
+    let mut bytes =
+        SecretBytes::zeroed(MAX_LINE + 1).map_err(|e| Failure::from_error(&e.into(), lang))?;
     let mut len = 0;
     loop {
         match reader.read(&mut bytes.expose_mut()[len..=len]) {

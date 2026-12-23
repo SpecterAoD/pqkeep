@@ -4,16 +4,20 @@
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use super::secret_state::SecretState;
-use crate::hardening::memlock::{self, LockedRange};
-use crate::{Error, Result};
+use crate::hardening::memlock::{self, LockError, LockedRange};
 
-pub(crate) struct SecretBuffer<T: Zeroize> {
+/// Fixed-size buffer whose pages stay locked until its content is wiped. It never reallocates.
+pub struct SecretBuffer<T: Zeroize> {
     inner: Vec<T>,
     lock: Option<LockedRange>,
 }
 
 impl<T: Zeroize> SecretBuffer<T> {
-    pub(crate) fn new(mut inner: Vec<T>) -> Result<Self> {
+    /// Locks the allocation of `inner` without copying it; on failure it is wiped.
+    ///
+    /// # Errors
+    /// [`LockError`] if the pages cannot be locked completely.
+    pub fn new(mut inner: Vec<T>) -> Result<Self, LockError> {
         let lock = Self::lock_allocation(&mut inner)?;
         Ok(Self {
             inner,
@@ -21,38 +25,46 @@ impl<T: Zeroize> SecretBuffer<T> {
         })
     }
 
-    fn lock_allocation(inner: &mut Vec<T>) -> Result<LockedRange> {
+    fn lock_allocation(inner: &mut Vec<T>) -> Result<LockedRange, LockError> {
         let bytes = inner
             .capacity()
             .checked_mul(size_of::<T>())
-            .ok_or(Error::MemoryLock)?;
+            .ok_or(LockError)?;
         let lock = memlock::lock_range(inner.as_ptr().addr(), bytes);
         if !lock.complete(inner.as_ptr().addr(), bytes) {
             inner.zeroize();
             inner.spare_capacity_mut().zeroize();
-            return Err(Error::MemoryLock);
+            return Err(LockError);
         }
         Ok(lock)
     }
 
-    pub(crate) fn expose(&self) -> &[T] {
+    /// Read access to the elements. Do not log.
+    #[must_use]
+    pub fn expose(&self) -> &[T] {
         &self.inner
     }
 
-    pub(crate) fn expose_mut(&mut self) -> &mut [T] {
+    /// Write access to the locked elements.
+    pub fn expose_mut(&mut self) -> &mut [T] {
         &mut self.inner
     }
 
-    pub(crate) fn push_preallocated(&mut self, mut value: T) -> Result<()> {
+    /// Appends within the reserved capacity.
+    ///
+    /// # Errors
+    /// [`LockError`] if the capacity is used up; `value` is then wiped.
+    pub fn push_preallocated(&mut self, mut value: T) -> Result<(), LockError> {
         if self.inner.len() == self.inner.capacity() {
             value.zeroize();
-            return Err(Error::MemoryLock);
+            return Err(LockError);
         }
         self.inner.push(value);
         Ok(())
     }
 
-    pub(crate) fn truncate(&mut self, len: usize) {
+    /// Shortens the buffer and wipes the removed elements without reallocating.
+    pub fn truncate(&mut self, len: usize) {
         if len < self.inner.len() {
             self.inner[len..].iter_mut().for_each(Zeroize::zeroize);
             self.inner.truncate(len);
@@ -61,13 +73,11 @@ impl<T: Zeroize> SecretBuffer<T> {
 
     // DE: Der Aufrufer hält den Descriptor bereits im gesperrten SecretState.
     // EN: The caller already holds the descriptor in a locked SecretState.
-    pub(super) fn reserve_empty(&mut self, len: usize) -> Result<()> {
+    pub(super) fn reserve_empty(&mut self, len: usize) -> Result<(), LockError> {
         if self.inner.capacity() != 0 {
-            return Err(Error::MemoryLock);
+            return Err(LockError);
         }
-        self.inner
-            .try_reserve_exact(len)
-            .map_err(|_| Error::MemoryLock)?;
+        self.inner.try_reserve_exact(len).map_err(|_| LockError)?;
         match Self::lock_allocation(&mut self.inner) {
             Ok(lock) => self.lock = Some(lock),
             Err(error) => {
@@ -80,11 +90,11 @@ impl<T: Zeroize> SecretBuffer<T> {
         Ok(())
     }
 
-    pub(super) fn adopt_locked(&mut self, mut bytes: Vec<T>) -> Result<()> {
+    pub(super) fn adopt_locked(&mut self, mut bytes: Vec<T>) -> Result<(), LockError> {
         if self.inner.capacity() != 0 {
             bytes.zeroize();
             bytes.spare_capacity_mut().zeroize();
-            return Err(Error::MemoryLock);
+            return Err(LockError);
         }
         let lock = Self::lock_allocation(&mut bytes)?;
         self.inner = bytes;
@@ -94,24 +104,23 @@ impl<T: Zeroize> SecretBuffer<T> {
 }
 
 impl<T: Zeroize + Default> SecretBuffer<T> {
-    pub(super) fn initialize_defaults(&mut self, len: usize) -> Result<()> {
+    pub(super) fn initialize_defaults(&mut self, len: usize) -> Result<(), LockError> {
         self.reserve_empty(len)?;
         self.inner.resize_with(len, T::default);
         Ok(())
     }
 }
 
-impl<T: Zeroize> SecretBuffer<T>
-where
-    Self: ZeroizeOnDrop,
-{
-    pub(super) fn prepare_state() -> Result<SecretState<Self>> {
+impl<T: Zeroize> SecretBuffer<T> {
+    pub(super) fn prepare_state() -> Result<SecretState<Self>, LockError> {
         SecretState::new(Self::new(Vec::new())?)
     }
 
     // DE: Quelle nur ausleihen; keinen zusätzlichen privaten Vec-Descriptor bewegen.
     // EN: Borrow the source; do not move another private Vec descriptor.
-    pub(super) fn prepare_state_or_wipe(source: &mut Vec<T>) -> Result<SecretState<Self>> {
+    pub(super) fn prepare_state_or_wipe(
+        source: &mut Vec<T>,
+    ) -> Result<SecretState<Self>, LockError> {
         let state = Self::prepare_state();
         if state.is_err() {
             source.zeroize();
@@ -122,18 +131,13 @@ where
 }
 
 impl SecretBuffer<u8> {
-    pub(super) fn initialize_zeroed(&mut self, len: usize) -> Result<()> {
+    pub(super) fn initialize_zeroed(&mut self, len: usize) -> Result<(), LockError> {
         self.initialize_defaults(len)
     }
 }
 
-// DE: Konkrete primitive Werte: Drop löscht Elemente und volle frühere Kapazität.
-// EN: Concrete primitive values: Drop wipes elements and the full former allocation.
-impl ZeroizeOnDrop for SecretBuffer<u8> {}
-impl ZeroizeOnDrop for SecretBuffer<char> {}
-impl ZeroizeOnDrop for SecretBuffer<usize> {}
-impl ZeroizeOnDrop for SecretBuffer<bool> {}
-impl ZeroizeOnDrop for SecretBuffer<u16> {}
+// `Drop` below wipes the elements and then the full former allocation, for every `T: Zeroize`.
+impl<T: Zeroize> ZeroizeOnDrop for SecretBuffer<T> {}
 
 impl<T: Zeroize> Zeroize for SecretBuffer<T> {
     fn zeroize(&mut self) {

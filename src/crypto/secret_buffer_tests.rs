@@ -62,7 +62,7 @@ fn typed_preallocated_push_refuses_growth_and_keeps_existing_storage() {
     buffer.push_preallocated(17).unwrap();
     assert!(matches!(
         buffer.push_preallocated(23),
-        Err(crate::Error::MemoryLock)
+        Err(crate::hardening::memlock::LockError)
     ));
     assert_eq!(buffer.expose(), &[17]);
     assert_eq!(buffer.expose().as_ptr().addr(), address);
@@ -73,4 +73,12 @@ fn typed_preallocated_push_refuses_growth_and_keeps_existing_storage() {
     buffer.push_preallocated(29).unwrap();
     assert_eq!(buffer.expose(), &[29]);
     assert_eq!(buffer.expose().as_ptr().addr(), address);
+}
+
+/// The wiping promise covers every element type, also types of other crates, so the storage can be library code.
+#[test]
+fn every_wipeable_element_type_is_wiped_on_drop() {
+    fn promises<T: zeroize::ZeroizeOnDrop>() {}
+    promises::<super::secret_buffer::SecretBuffer<Probe>>();
+    promises::<super::secret_buffer::SecretBuffer<Vec<u8>>>();
 }

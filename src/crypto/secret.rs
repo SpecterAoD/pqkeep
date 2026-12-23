@@ -14,7 +14,7 @@ use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use super::secret_buffer::SecretBuffer;
 use super::secret_state::SecretState;
-use crate::Result;
+use crate::hardening::memlock::LockError;
 
 /// DE: Geheime Bytefolge, die beim Drop genullt wird.
 /// EN: Secret byte sequence that is zeroed on drop.
@@ -29,14 +29,14 @@ impl SecretBytes {
     /// DE: Übernimmt ohne Kopie, verweigert ungesperrten Speicher.
     /// EN: Takes ownership without copying; refuses unlocked memory.
     /// # Errors
-    /// DE/EN: [`crate::Error::MemoryLock`].
-    pub fn new(mut bytes: Vec<u8>) -> Result<Self> {
+    /// DE/EN: [`LockError`].
+    pub fn new(mut bytes: Vec<u8>) -> Result<Self, LockError> {
         let mut inner = SecretBuffer::prepare_state_or_wipe(&mut bytes)?;
         inner.get_mut().adopt_locked(bytes)?;
         Ok(Self { inner })
     }
 
-    fn prepare() -> Result<Self> {
+    fn prepare() -> Result<Self, LockError> {
         Ok(Self {
             inner: SecretBuffer::prepare_state()?,
         })
@@ -45,8 +45,8 @@ impl SecretBytes {
     /// DE: Reserviert und sperrt vor dem Schreiben geheimer Daten.
     /// EN: Allocates and locks before writing secret data.
     /// # Errors
-    /// DE/EN: [`crate::Error::MemoryLock`].
-    pub fn zeroed(len: usize) -> Result<Self> {
+    /// DE/EN: [`LockError`].
+    pub fn zeroed(len: usize) -> Result<Self, LockError> {
         let mut out = Self::prepare()?;
         out.inner.get_mut().initialize_zeroed(len)?;
         Ok(out)
@@ -62,8 +62,8 @@ impl SecretBytes {
     /// DE: Sperrt das Ziel vor dem Kopieren; Quelle bleibt beim Aufrufer.
     /// EN: Locks the destination before copying; caller owns the source.
     /// # Errors
-    /// DE/EN: [`crate::Error::MemoryLock`].
-    pub fn from_slice(bytes: &[u8]) -> Result<Self> {
+    /// DE/EN: [`LockError`].
+    pub fn from_slice(bytes: &[u8]) -> Result<Self, LockError> {
         let mut out = Self::zeroed(bytes.len())?;
         out.expose_mut().copy_from_slice(bytes);
         Ok(out)
