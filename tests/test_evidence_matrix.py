@@ -232,7 +232,7 @@ class EvidenceMatrixTests(unittest.TestCase):
 
     def test_runner_uses_each_declared_feature_profile(self):
         case = {'id': 'QA1-FIND-001', 'kind': 'finding', 'retired': False, 'platforms': ['linux-x86_64'],
-                'features': ['default', 'no-default', 'api'],
+                'features': ['default', 'no-default'],
                 'test_refs': [{'path': 'tests/bug.rs', 'symbol': 'repro', 'kind': 'rust-integration',
                                'stage': 'expected-failure', 'expected_message': 'known bug'}]}
         output = ('running 1 test\ntest repro ... FAILED\n\nfailures:\n\n'
@@ -245,7 +245,7 @@ class EvidenceMatrixTests(unittest.TestCase):
                 return_value='linux-x86_64'), patch.object(runner, 'run_case') as run, \
                 patch('sys.argv', ['run_expected_failures.py']):
             runner.main()
-        self.assertEqual(['default', 'no-default', 'api'], [call.args[3] for call in run.call_args_list])
+        self.assertEqual(['default', 'no-default'], [call.args[3] for call in run.call_args_list])
         with patch.object(runner.subprocess, 'run', return_value=result) as cargo:
             for profile in case['features']:
                 runner.run_case(case, case['test_refs'][0], checker.ROOT, profile)

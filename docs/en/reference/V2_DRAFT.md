@@ -102,7 +102,6 @@ AAD    = "PQKeep/key/v2\0" ‖ "aad/key\0" ‖ L64(algorithm) ‖ U32(m) U32(t) 
 | wrong passphrase/factor file/wrong key, tampering | uniformly "decryption failed", no output |
 | reserved/unknown slot type, unknown version | "not supported" before any derivation |
 | own key not among the recipients | clear message before decapsulation (D1) |
-| REST API | factor and several recipients are not offered there |
 
 ## Threat model (addendum)
 

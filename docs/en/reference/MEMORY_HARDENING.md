@@ -33,17 +33,17 @@ System/compiler limits are distinct from the enforced lock policy. See [LOCKED_S
    `concurrent_*_at_the_same_time`, `lock_quota::tests`). Temporary provider stack/register copies remain outside this guarantee;
    open upstream-copy findings are not approved unlocked fallbacks. Hibernation can persist locked RAM. Recommendation: encrypted swap/page file,
    avoid hibernation or use full-disk encryption.
-2. **Core dumps:** CLI startup, including `serve`, attempts `RLIMIT_CORE` = 0 and
+2. **Core dumps:** CLI startup attempts `RLIMIT_CORE` = 0 and
    `PR_SET_DUMPABLE` = 0 on Linux, then reads both settings back. Failed setters,
    failed queries or missing confirmation cause exit before argument/dialog/password
-   processing. `observe_process()` only queries the current policy; direct library/router
+   processing. `observe_process()` only queries the current policy; direct library
    callers own their process policy (audit A8). On Windows, harden_process() restricts the access
    lists of the own process and of all threads present at that time: the own account and OWNER
    RIGHTS may only wait, query limited information and terminate (threads: wait only), SYSTEM keeps
    full access; every list is read back and `not_dumpable` is true only after that check (#149). So
    another process of the same account can no longer read or write memory, duplicate handles, debug
    or dump PQKeep – the counterpart of `PR_SET_DUMPABLE`. Open: threads created later (Argon2/rayon
-   lanes, tokio in `serve`) keep the default DACL, so their registers stay readable by the same
+   lanes) keep the default DACL, so their registers stay readable by the same
    account until #149 PR 1b (their memory is protected by the process DACL). Limit: an administrator with an enabled `SeDebugPrivilege` bypasses any
    access list (like root on Linux; e.g. an elevated OpenSSH session has it enabled). Windows dump
    policies remain externally managed. harden_process() also adds and verifies current-process

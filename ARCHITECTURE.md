@@ -20,9 +20,7 @@ flowchart TD
     fm([File manager context menu]) --> pqkeepw["pqkeepw.exe (Windows launcher, src/bin/pqkeepw.rs)"]
     pqkeepw --> main
     main --> cli["src/cli/ – arguments, menu, guided flows, dialogs, JSON output"]
-    cli --> api["src/api/ – local REST API (feature api)"]
     cli --> lib
-    api --> lib
     subgraph lib["Library (src/lib.rs)"]
         files["files/ – .pqkf encryption"]
         envelope["envelope/ – key files"]
@@ -46,15 +44,14 @@ flowchart TD
 | `src/sign/` | Detached ML-DSA-87 signatures (`.pqsig`) over SHA3-512 | `mod.rs`, `format.rs` |
 | `src/security/` | Passphrase strength (NFKC, patterns, word lists, entropy), generator | `mod.rs`, `policy.rs` |
 | `src/hardening/` | Memory locking, core dump block, Linux sandbox (Landlock + seccomp profiles and system call lists) | `mod.rs`, `sandbox/mod.rs` |
-| `src/api/` | REST API (`pqkeep serve`, feature `api`): token, rate limit, guards, handlers | `mod.rs` |
 | `src/cli/` | Everything user-facing: argument definitions, commands, interactive menu, guided flows (`guide/`), context menu and windows (`context*`, `dialog/`), `integrate` (file manager entries), texts DE/EN, `--json` | `mod.rs`, `args.rs`, `files_cmd.rs` |
 | `src/fsutil.rs`, `src/fs_identity.rs`, `src/error.rs` | Handle-based writing and publishing without replacing (Linux `O_TMPFILE`/`linkat`, Windows handle rename), file identity checks for sources and outputs; central error type without secrets | `fsutil.rs` |
 | `platform/pqkeep-platform/` | The only place with Windows FFI (console, file identity, rename/delete by handle, protected directories); every `unsafe` block has a `SAFETY` comment, the main crate stays `forbid(unsafe_code)` | `src/lib.rs` |
-| `vendor/` | 21 narrowly patched copies of upstream crates (RustCrypto, hyper, axum, serde_json, region) for memory hardening; algorithms unchanged. Published on crates.io as `pqkeep-<name>` ([all forks](https://crates.io/users/SpecterAoD)) | `vendor/README.md` |
-| `tests/` | Integration tests, grouped by prefix: `crypto_*`, `envelope_*`, `files_*`, `sign_*`, `security_*`, `hardening_*`, `sandbox_*`, `api_*`, `cli_*`; known-answer vectors in `tests/kat/` | `tests/common/mod.rs` |
-| `fuzz/` | `cargo-fuzz` targets for all parsers (key files, public keys, `.pqkf` headers v1/v2, archive paths, stream tampering, passphrases, API requests) | |
+| `vendor/` | 20 narrowly patched copies of upstream crates (RustCrypto, age, serde_json, region) for memory hardening; algorithms unchanged. Published on crates.io as `pqkeep-<name>` ([all forks](https://crates.io/users/SpecterAoD)) | `vendor/README.md` |
+| `tests/` | Integration tests, grouped by prefix: `crypto_*`, `envelope_*`, `files_*`, `sign_*`, `security_*`, `hardening_*`, `sandbox_*`, `cli_*`; known-answer vectors in `tests/kat/` | `tests/common/mod.rs` |
+| `fuzz/` | `cargo-fuzz` targets for all parsers (key files, public keys, `.pqkf` headers v1/v2, archive paths, stream tampering, passphrases) | |
 | `scripts/` | Line-limit check, workflow policy, release packaging and checks, v2 reference implementation in Python | `check_limits.sh` |
-| `docs/` | Formats, threat model, sandbox, API, release, CI security | see the README table |
+| `docs/` | Formats, threat model, sandbox, release, CI security | see the README table |
 
 Unit tests of internal functions live next to the module as `<module>_tests.rs`; production files
 contain no `#[test]`.
@@ -81,10 +78,6 @@ The **context menu** (`integrate`) starts `pqkeep context …` (Linux) or `pqkee
 passphrase window (zenity/kdialog or PowerShell) hands the passphrase over a pipe to a child
 process that runs with the full sandbox (`docs/en/user/INTEGRATION.md`).
 
-The **API** (`pqkeep serve`) opens its token file and socket before the sandbox, then may only
-`accept` on that socket; it offers key generation and passphrase checks, never file encryption
-(`docs/en/user/API.md`).
-
 ### Trust boundaries
 
 ```mermaid
@@ -92,7 +85,6 @@ flowchart LR
     subgraph untrusted["Untrusted input"]
         pqkf[".pqkf files (anyone with a public key can create them)"]
         keys["key / public key / signature files"]
-        req["API requests"]
         args["arguments, paths"]
     end
     subgraph process["pqkeep process (sandboxed on Linux)"]
@@ -112,11 +104,11 @@ flowchart LR
 
 | STRIDE | Example in PQKeep | Main controls |
 |---|---|---|
-| Spoofing | foreign public key or forged API client | fingerprints checked out of band; API token (hash only, constant-time compare, lockout) |
+| Spoofing | foreign public key | fingerprints checked out of band |
 | Tampering | manipulated `.pqkf`, key file or signature | AEAD with the full header as AAD, STREAM, strict parsers, downgrade checks |
 | Repudiation | who signed a file? | ML-DSA signatures with key ID; not an eIDAS signature |
 | Information disclosure | secrets in logs, swap, arguments | no secrets in errors/logs/argv/env, memory locking, zeroisation (best effort) |
-| Denial of service | huge headers, Argon2 parameters, API floods | upper bounds when reading, API limits and memory budget |
+| Denial of service | huge headers, Argon2 parameters | upper bounds when reading |
 | Elevation of privilege | exploit in a parser | Linux sandbox per command, no `unsafe`, fuzzing |
 
 Full threat model: [`docs/en/reference/THREAT_MODEL.md`](docs/en/reference/THREAT_MODEL.md); CI and release:

@@ -25,8 +25,6 @@ const COMMANDS: &[&str] = &[
     "factor",
     "check",
     "list",
-    #[cfg(feature = "api")]
-    "serve",
     "help",
     "completions",
     "man",
@@ -120,15 +118,6 @@ fn command_list_matches_root_help() {
         actual.sort_unstable();
         expected.sort_unstable();
         assert_eq!(actual, expected, "{lang}: command coverage");
-    }
-}
-
-#[cfg(not(feature = "api"))]
-#[test]
-fn serve_is_unavailable_without_api() {
-    for lang in ["de", "en"] {
-        let (code, _, _) = run(&["--lang", lang, "serve", "--help"]);
-        assert_eq!(code, 2, "{lang}");
     }
 }
 

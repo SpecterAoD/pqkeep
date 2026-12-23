@@ -50,8 +50,8 @@ with the same layout as `docs/en/`, and `X.<language>.md` next to the root files
   squash-merged, so `main` always stays signed.
 - File limits: production files ≤ 300 lines, functions ≤ 50 lines, test files ≤ 400 lines;
   tests only in separate files (`tests/` or `*_tests.rs`).
-- `cargo fmt --check`, `cargo clippy --all-targets --locked -- -D warnings` (with and without
-  `--no-default-features --features secret-alloc`), `cargo test --locked`, `scripts/check_limits.sh` and `cargo deny check`
+- `cargo fmt --check`, `cargo clippy --all-targets --locked -- -D warnings`,
+  `cargo test --locked`, `scripts/check_limits.sh` and `cargo deny check`
   must pass. The CI runs all of them.
 - No `unsafe`, no `unwrap()`/`expect()` in production code.
 - **Test policy:** new or changed functionality comes with tests in the same pull request – success

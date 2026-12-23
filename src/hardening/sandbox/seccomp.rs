@@ -1,4 +1,4 @@
-//! DE: Seccomp-Filter je Profil. Drei gestapelte Filter; der Kernel wendet jeweils die
+//! DE: Seccomp-Filter. Drei gestapelte Filter; der Kernel wendet jeweils die
 //! strengste Antwort an:
 //! 1. Erlaubnisliste: nicht gelistete Aufrufe → `EPERM` (Fehler statt Absturz, falls eine
 //!    andere glibc einen unerwarteten Aufruf nutzt).
@@ -7,7 +7,7 @@
 //!    glibc weicht auf `clone` aus, das nur mit `CLONE_THREAD` erlaubt ist (Threads ja,
 //!    neue Prozesse nein).
 //!
-//! EN: Seccomp filters per profile. Three stacked filters; the kernel applies the
+//! EN: Seccomp filters. Three stacked filters; the kernel applies the
 //! strictest answer:
 //! 1. Allow list: unlisted calls → `EPERM` (an error instead of a crash if another glibc
 //!    uses an unexpected call).
@@ -23,8 +23,8 @@ use seccompiler::{
     SeccompRule, TargetArch,
 };
 
+use super::Status;
 use super::syscalls::{Rule, allow_list, deny_list};
-use super::{Profile, Status};
 
 type Rules = BTreeMap<i64, Vec<SeccompRule>>;
 
@@ -81,20 +81,18 @@ fn arch_supported() -> bool {
 
 /// DE: Installiert die drei Filter (für alle Threads). `Err` nur bei echtem Fehlschlag.
 /// EN: Installs the three filters (for all threads). `Err` only on real failure.
-pub(super) fn install(profile: &Profile) -> Result<Status, ()> {
+pub(super) fn install() -> Result<Status, ()> {
     if !arch_supported() {
         return Ok(Status::Unsupported);
     }
     let errno = |e: i32| SeccompAction::Errno(u32::try_from(e).unwrap_or(1));
     let allow = compile(
-        rules(&allow_list(profile))?,
+        rules(&allow_list())?,
         errno(libc::EPERM),
         SeccompAction::Allow,
     )?;
-    let deny_entries: Vec<(i64, Vec<Rule>)> = deny_list(profile)
-        .into_iter()
-        .map(|nr| (nr, Vec::new()))
-        .collect();
+    let deny_entries: Vec<(i64, Vec<Rule>)> =
+        deny_list().into_iter().map(|nr| (nr, Vec::new())).collect();
     let deny = compile(
         rules(&deny_entries)?,
         SeccompAction::Allow,

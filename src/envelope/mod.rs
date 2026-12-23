@@ -23,8 +23,6 @@ pub mod time;
 pub use encoding::hex_encode;
 pub(crate) use encoding::{b64_decode, b64_encode, hex_decode};
 pub use format::{FORMAT_VERSION, FORMAT_VERSION_V2, KDF_FACTOR_FILE, MAGIC};
-#[cfg(feature = "api")]
-pub(crate) use io::read_limited_from;
 pub use io::{
     FileWarning, Overwrite, load, load_public, read_limited, save, save_public, write_atomic,
 };

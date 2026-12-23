@@ -100,7 +100,6 @@ AAD    = "PQKeep/key/v2\0" ‖ "aad/key\0" ‖ L64(Algorithmus) ‖ U32(m) U32(t
 | falsche Passphrase/Faktordatei/falscher Schlüssel, Manipulation | einheitlich „Entschlüsselung fehlgeschlagen“, keine Ausgabe |
 | reservierter/unbekannter Zugangstyp, unbekannte Version | „nicht unterstützt“ vor jeder Ableitung |
 | eigener Schlüssel nicht unter den Empfängern | klare Meldung vor der Entkapselung (D1) |
-| REST-API | Faktor und mehrere Empfänger dort nicht angeboten |
 
 ## Bedrohungsmodell (Ergänzung)
 

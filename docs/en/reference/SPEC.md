@@ -3,6 +3,8 @@
 > **Language note:** This English version is the only maintained one. The German translation
 > [`SPEC.md`](../../de/reference/SPEC.md) is outdated and will be removed.
 
+> Change v3.1 (2026-12-23, [ADR](../development/ADR_FOCUSED_CORE.md)): REST API removed from the code; step 5 and the API requirements in sections 1, 2, 5b and 5a are dropped with it.
+>
 > Change v3.0 (2026-12-23, decision SpecterAoD, [ADR](../development/ADR_FOCUSED_CORE.md)): **focused core** – new scope in section 1 (five parts: hardening library, key container, age, OpenPGP, CLI); `.pqkf`, `.pqsig`, own key kinds, REST API and server frozen; one container format version, no factor file (section 4); licence of the hardening library (section 5c); target structure (section 6); English only except for the README. Sections marked **Frozen** describe code that is still in `main` until its removal; they are removed together with it. The rules in sections 3.1, 8 and 8a are not weakened.
 
 > Change v2.19 (2026-11-22, owner-authorized autonomous security fix through main): mandatory secret locking including KDF/HKDF workspaces; fail on unavailable locks, bounded input, wipe before release. Format/derivation bytes unchanged. See [LOCKED_SECRETS.md](../security/LOCKED_SECRETS.md).
@@ -68,9 +70,9 @@ Memory hardening for secrets on Linux servers, in pure Rust, and tools built on 
 4. **OpenPGP:** hybrid encryption and signatures (RFC 9580, RFC 9980).
 5. **CLI:** a small command line for the parts above.
 
-**Frozen** (tag `archive-full-scope-2026-12`, [ADR](../development/ADR_FOCUSED_CORE.md)): `.pqkf`, `.pqsig`, plain ML-KEM/ML-DSA/AES-256 key kinds, REST API and server. Until their removal they receive security fixes only. No compatibility or migration code is written for them. Where a section below still mentions them, this scope applies.
+**Frozen** (tag `archive-full-scope-2026-12`, [ADR](../development/ADR_FOCUSED_CORE.md)): `.pqkf`, `.pqsig`, plain ML-KEM/ML-DSA/AES-256 key kinds. Until their removal they receive security fixes only. No compatibility or migration code is written for them. Where a section below still mentions them, this scope applies.
 
-- **No backdoors, minimal attack surface:** Strict input validation (length, character set, format). No telemetry, **no network connections**. (The frozen API only accepts incoming connections until it is removed.)
+- **No backdoors, minimal attack surface:** Strict input validation (length, character set, format). No telemetry, **no network connections**.
 - **Modular file limits:**
   - Production files: at most **300 lines** (physical lines incl. comments and blank lines).
   - Single functions: at most **50 lines**.
@@ -84,7 +86,7 @@ Memory hardening for secrets on Linux servers, in pure Rust, and tools built on 
 ## 2. Threat model (short, recorded in `docs/en/reference/THREAT_MODEL.md`)
 
 - **Protection goal:** Confidentiality and integrity of stored private keys if the container file is lost or stolen (offline attacker).
-- **In scope:** Brute force against the passphrase, manipulated container files, faulty/malicious input, resource exhaustion through manipulated files. (For the frozen API until its removal: malicious requests and resource exhaustion.)
+- **In scope:** Brute force against the passphrase, manipulated container files, faulty/malicious input, resource exhaustion through manipulated files.
 - **Out of scope:** Compromised host (malware with memory access, keyloggers), hardware-level side channels. This is stated explicitly in the docs.
 
 ## 3. Security & performance requirements
@@ -148,7 +150,7 @@ The check, the generator and the word lists belong to the CLI. The container cra
 
 **Frozen** (section 1): applies only until the code is removed from `main`.
 
-- **Purpose:** Encrypt and decrypt arbitrary single files and complete folders (recursively) in a quantum-safe way. Part of the core library (`src/files/`, crypto building blocks in `src/crypto/`), used by the CLI. **Not** offered via the REST API (attack surface and DoS risk from large uploads).
+- **Purpose:** Encrypt and decrypt arbitrary single files and complete folders (recursively) in a quantum-safe way. Part of the core library (`src/files/`, crypto building blocks in `src/crypto/`), used by the CLI.
 - **Key modes:**
   - *Passphrase:* Argon2id (section 3.2, parameters in the header) derives the key that wraps the file key.
   - *Recipient:* ML-KEM (default ML-KEM-768) with a person's public key; shared secret → HKDF-SHA3-256 (context: header) → key that wraps the file key. Initially exactly **one** recipient.
@@ -232,8 +234,7 @@ All published artefacts (release, beta, release candidate) must be signed and ve
 - **Core dumps and swap:** Secret pages must be locked (`mlock`/`VirtualLock`), with no unlocked fallback. Linux CLI startup sets and verifies a zero core dump limit and non-dumpable status before processing. On Windows, process hardening verifies WER NOHEAP, which only limits WER heap reporting. Broader dump policy is externally managed; equivalent dump protection is a known gap ([#404](https://github.com/SpecterAoD/pqkeep/issues/404), [#411](https://github.com/SpecterAoD/pqkeep/issues/411)). Library callers own their process policy.
 - **Compiler/linker hardening:** `overflow-checks = true` also in release, `lto`, `codegen-units = 1`, `strip`, `panic = "abort"` (release only; destructors do not run on panic). Linux: PIE, full RELRO (`-z relro -z now`), NX stack. Windows: ASLR (high entropy), DEP, Control Flow Guard. A CI job checks these properties on the built release binary (`scripts/check_binary.py`).
 - **Supply chain:** `cargo deny` with allowlists for licences and sources, plus a weekly scheduled advisory run (`.github/workflows/audit.yml`), as few dependencies as possible, optionally `cargo vet`, OpenSSF Scorecard workflow, Dependabot, 2FA for all maintainers.
-- **Fuzzing:** `cargo-fuzz` for container parsers and API input, regularly via a scheduled workflow.
-- **API additionally (frozen):** TLS only as TLS 1.3 with hybrid key exchange (section 8a rule 2, #211; until then loopback plus a reverse proxy), token stored only as a hash, lockout after repeated failed attempts, security headers, no CORS by default.
+- **Fuzzing:** `cargo-fuzz` for container parsers, regularly via a scheduled workflow.
 - **Backup and rotation:** Docs on backing up containers, key rotation and expiry. Note: secure deletion on SSDs is unreliable, therefore encryption instead of deletion as the protection principle.
 - **Hybrid direction:** Hybrid schemes are mandatory for new asymmetric encryption work (section 8a and the Linux server first ADR); implementation route and protocol boundaries: [CRYPTO.md](CRYPTO.md#hybrid-direction-for-the-02-line-56), #56.
 
@@ -308,16 +309,9 @@ Each step is completed only after a green `cargo test` and approval. At most 300
   - Man page (`clap_mangen`) and shell completions (`clap_complete`, bash/zsh/fish/PowerShell) are generated via the subcommands `pqkeep completions <shell>` and `pqkeep man`, without network access.
 - Tests (in separate files): simulated input (integration tests with `assert_cmd`), successful export of the container, re-reading and decrypting, clean error messages on invalid input, exit codes. Help tests: every subcommand and every help topic returns text in **both** languages, `--help` contains at least one example, no help text contains sample secrets that look like real credentials.
 
-### Step 5: API (`api.rs`, Axum)
-
-**Frozen** (section 1): applies only until the code is removed from `main`.
-- Task: endpoints `POST /v1/generate`, `POST /v1/validate`, `GET /v1/health`. Strict JSON schemas. File/folder encryption (section 4a) is deliberately **not** available via the API.
-- Hardening: default bind **127.0.0.1**, binding to other interfaces only explicitly and with a warning (document TLS termination by a reverse proxy); authentication by token from file/environment (constant time); body size limit, timeouts, rate limiting; Argon2 work in `spawn_blocking` with a semaphore (limit on parallel KDF jobs against DoS); no secrets in logs; generic error responses without internal details. `/v1/validate` pads every response to a fixed minimum duration so that the response time allows no conclusions about the structure of the passphrase (the check itself is not constant-time). Token comparison in constant time (`subtle`).
-- Tests: HTTP integration tests for all endpoints (success, invalid input, missing auth, oversized bodies, manipulated containers, concurrency limit).
-
 ### Step 5a: Sandboxing (Linux)
-- Task: restrict privileges after startup. **Landlock**: file access only to the paths chosen by the user (CLI) or configured paths (API). **Seccomp-BPF**: only required system calls; in the CLI no network, no `execve`, no `ptrace`; the API additionally only `accept` on its own socket. Separate profiles for CLI and API, derived from the system calls actually used (incl. Argon2 threads). Older kernels without full Landlock: the sensitive operation does not run (section 8a rule 3; regression test `partial_landlock_refuses_before_seccomp_installation`, #411). Windows: an equivalent sandbox (e.g. AppContainer or a restricted token) is required (section 8a rule 2; tracked in #404).
-- Tests: forbidden accesses (file outside the allowed set, network in the CLI, `execve`) fail; normal flows (generate, encrypt/decrypt, API requests) work unchanged.
+- Task: restrict privileges after startup. **Landlock**: file access only to the paths chosen by the user. **Seccomp-BPF**: only required system calls; no network, no `execve`, no `ptrace`; the profile is derived from the system calls actually used (incl. Argon2 threads). Older kernels without full Landlock: the sensitive operation does not run (section 8a rule 3; regression test `partial_landlock_refuses_before_seccomp_installation`, #411). Windows: an equivalent sandbox (e.g. AppContainer or a restricted token) is required (section 8a rule 2; tracked in #404).
+- Tests: forbidden accesses (file outside the allowed set, network, `execve`) fail; normal flows (generate, encrypt/decrypt) work unchanged.
 
 ### Step 6: CI/CD & documentation
 - Task: complete `ci.yml` (section 5), `release.yml` with signing (section 5a), `SECURITY.md` (reporting channel), `THREAT_MODEL.md`, `FORMAT.md`, bilingual `README.md` (installation, usage, security notes, limits, release verification).
@@ -341,9 +335,7 @@ Each step is completed only after a green `cargo test` and approval. At most 300
 - [ ] Short summary: what was built, what was tested, known limitations
 
 Runtime follow-up #147: plaintext file staging is removed; detached-hash input,
-in-place AEAD workspaces, rekey framing and generated API tokens use locked storage.
-HTTP/1 ingress uses protected Hyper owners and locked serde_json scratch; external
-router callers retain responsibility for their upstream allocations. Decrypted archive
+in-place AEAD workspaces and rekey framing use locked storage. Decrypted archive
 names and conflict keys use ConfidentialText; ListEntry.path requires explicit expose(),
 without automatic plaintext serialization, Clone or Debug disclosure. Listing.entries
 uses ConfidentialEntries for records: fixed capacity locked before the first private

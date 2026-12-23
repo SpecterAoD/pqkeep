@@ -34,8 +34,7 @@ members use multi-factor authentication for GitHub and SignPath.
 This program will not transfer any information to other networked systems unless specifically
 requested by the user or the person installing or operating it.
 
-PQKeep contains no telemetry. The optional REST API (`pqkeep serve`) only accepts incoming
-connections (by default on 127.0.0.1) and never opens outgoing ones.
+PQKeep contains no telemetry and no network code: it neither opens nor accepts connections.
 
 ### Licence
 

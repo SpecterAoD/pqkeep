@@ -213,25 +213,6 @@ pub(crate) fn facts_of(dir: &Path) -> std::io::Result<DirFacts> {
     })
 }
 
-/// DE: Linux: Können fremde Konten die offene Datei ändern? Gleiche Regel wie für Ordner ohne Sticky-Bit
-/// ([`foreign_writable`]): fremder Eigentümer, „andere“ oder eine nicht private Gruppe mit Schreibrecht (#129).
-/// EN: Linux: can other accounts change the open file? Same rule as for directories without the sticky
-/// bit ([`foreign_writable`]): foreign owner, "others" or a non-private group with write access (#129).
-/// # Errors
-/// DE/EN: `fstat`.
-#[cfg(all(target_os = "linux", feature = "api"))]
-pub(crate) fn foreign_writable_file(file: &std::fs::File) -> std::io::Result<bool> {
-    use std::os::unix::fs::MetadataExt;
-    let meta = file.metadata()?;
-    let facts = DirFacts {
-        owner: meta.uid(),
-        group: meta.gid(),
-        mode: meta.mode() & !0o1000,
-        acl: handle_has_access_acl(file),
-    };
-    Ok(foreign_writable(facts, me()))
-}
-
 /// DE: Linux: hat der Ordner eine Zugriffs-ACL? Unklare Fehler zählen als „ja“ (lehnt eher ab).
 /// EN: Linux: does the directory have an access ACL? Unclear errors count as "yes" (fail closed).
 /// DE: Über einen geöffneten Deskriptor (`fgetxattr`): Die Sandbox erlaubt nur das und damit nur

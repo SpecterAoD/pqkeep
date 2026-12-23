@@ -25,8 +25,6 @@ two kernel mechanisms (SPEC step 5a):
 | `factor` | target directory of `--out` | as above |
 | `--factor-file` (with `generate`, `encrypt`, `decrypt`, `check`, `sign`) | additionally read **only this one file** | as above |
 | `validate`, `passphrase`, `help`, `man`, `completions` | nothing | as above |
-| `serve --init-token` | directory of the token file | as above |
-| `serve` (API) | **nothing** (token file and socket are opened beforehand) | only `accept` on the existing socket, no new sockets |
 | always | `/dev/tty` (passphrase prompt), `/dev/urandom` (fallback for randomness) | – |
 
 The "target directory" is the directory where the result is created (for `--out report.pqkf` that is
@@ -61,14 +59,12 @@ report the problem then (distribution, kernel, `pqkeep --verbose`).
   needed to detect ACLs, #338) – and Landlock only lets it open the listed paths. Path-based
   `getxattr` stays forbidden (test `extended_attributes_only_inside_permitted_paths`).
 - The target directory is writable as a whole (see above).
-- Behind a reverse proxy the API stays restricted to its socket; the proxy itself is not part of the
-  sandbox.
 - The sandbox does not protect against an already compromised machine (see
   [THREAT_MODEL.md](../reference/THREAT_MODEL.md)).
 
 ## Maintaining the lists
 
 The lists in `src/hardening/sandbox/syscalls.rs` were determined with `strace -f` from the real flows
-(all CLI commands including the terminal prompt, the API with all endpoints, `hardened`, Ctrl+C). Check
-them again for new features or dependencies; the tests `sandbox_api`, `sandbox_cli` and `cli_sandbox`
+(all CLI commands including the terminal prompt, `hardened`, Ctrl+C). Check
+them again for new features or dependencies; the tests `sandbox_cli` and `cli_sandbox`
 run under Linux with the sandbox active.

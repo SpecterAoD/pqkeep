@@ -9,7 +9,7 @@ been done so far is in the [changelog](../../../CHANGELOG.md).
 Each step is a series of small pull requests. Moving code and changing it never happen in the same one.
 
 1. **Record the direction:** ADR, SPEC, rules, roadmap; then sort the issues.
-2. **Remove frozen code from `main`:** REST API, `.pqsig`, `.pqkf`, own key kinds, factor file and container
+2. **Remove frozen code from `main`:** REST API (done), `.pqsig`, `.pqkf`, own key kinds, factor file and container
    version 2. Everything stays available in tag `archive-full-scope-2026-12`.
 3. **Split into five crates:** `secretrun`, `pqkeep-container`, `pqkeep-age`, `pqkeep-openpgp`, `pqkeep-cli`.
    CI enforces the direction of the dependencies. Then merge the documents and switch to English only.

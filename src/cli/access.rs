@@ -134,11 +134,8 @@ fn age_access(m: &ArgMatches, lang: Lang, access: &mut CliAccess) -> CliResult<O
     Ok(sub.try_get_one::<PathBuf>("out").ok().flatten().cloned())
 }
 
-/// DE: Freigaben für einen Befehl; `None` = Befehl richtet die Sandbox selbst ein
-/// (`serve` ohne `--init-token`).
-/// EN: Permissions for a command; `None` = the command sets up the sandbox itself
-/// (`serve` without `--init-token`).
-pub fn for_command(name: &str, m: &ArgMatches, lang: Lang) -> CliResult<Option<CliAccess>> {
+/// Permissions for a command. Every command runs in the sandbox.
+pub fn for_command(name: &str, m: &ArgMatches, lang: Lang) -> CliResult<CliAccess> {
     let mut access = initial(name, m, lang)?;
     let mut read = |p: Option<PathBuf>| -> CliResult {
         if let Some(p) = p {
@@ -182,18 +179,12 @@ pub fn for_command(name: &str, m: &ArgMatches, lang: Lang) -> CliResult<Option<C
             read(super::sign_cmd::sig_path(m, "sig"))?;
             None
         }
-        "serve" if m.get_flag("init-token") => path_arg(m, "token-file"),
-        // DE: Diese Befehle richten ihre Sandbox selbst ein (`serve`, `integrate`: Ziele erst später
-        //     bekannt) bzw. starten Kindprozesse mit voller Sandbox (`context`, keine Geheimnisse).
-        // EN: These commands set up their own sandbox (`serve`, `integrate`: targets known later) or
-        //     start child processes with the full sandbox (`context`, no secrets).
-        "serve" | "integrate" | "context" => return Ok(None),
         _ => None,
     };
     if let Some(target) = target {
         access.write_dirs.push(existing(parent(&target), lang)?);
     }
-    Ok(Some(access))
+    Ok(access)
 }
 
 #[cfg(test)]

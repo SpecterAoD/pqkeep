@@ -38,11 +38,8 @@ const TTY: BitFlags<AccessFs> = make_bitflags!(AccessFs::{ReadFile | WriteFile |
 /// opened) – the caller then aborts instead of continuing unprotected.
 pub(super) fn restrict(profile: &Profile) -> Result<Status, ()> {
     let ruleset = base().map_err(|_| ())?;
-    let ruleset = match profile {
-        // DE: API: keinerlei Dateizugriff. EN: API: no file access at all.
-        Profile::Api => ruleset,
-        Profile::Cli(access) => cli_rules(ruleset, access)?,
-    };
+    let Profile::Cli(access) = profile;
+    let ruleset = cli_rules(ruleset, access)?;
     let status = ruleset.restrict_self().map_err(|_| ())?;
     Ok(match status.ruleset {
         RulesetStatus::FullyEnforced => Status::Full,

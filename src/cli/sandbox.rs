@@ -25,12 +25,10 @@ static DE: SandboxTexts = SandboxTexts {
     arg_no_sandbox: "Sandbox (Landlock/Seccomp) abschalten – NUR zur Fehlersuche, erhebliches Risiko (siehe Warnung)",
     warning: "WARNUNG: --no-sandbox schaltet die Sandbox (Landlock und Seccomp) ab.\n\
 Risiken:\n  \
-- Eine Sicherheitslücke in pqkeep oder einer Bibliothek (z. B. im JSON-, HTTP- oder\n    \
+- Eine Sicherheitslücke in pqkeep oder einer Bibliothek (z. B. im JSON- oder\n    \
 Archiv-Parser) kann dann auf ALLE Ihre Dateien zugreifen, sie verändern oder löschen.\n  \
 - Eingeschleuster Code kann Programme starten und Netzwerkverbindungen aufbauen –\n    \
-also Schlüssel und Passphrasen unbemerkt nach außen senden.\n  \
-- Bei der API (pqkeep serve) ist das Risiko am größten, weil sie Eingaben von\n    \
-anderen Programmen oder aus dem Netz verarbeitet.\n\
+also Schlüssel und Passphrasen unbemerkt nach außen senden.\n\
 Nur verwenden, wenn pqkeep mit Sandbox nicht startet – und das Problem bitte melden.",
     prompt: "Trotzdem OHNE Sandbox fortfahren?",
     aborted: "Abgebrochen – pqkeep läuft nicht ohne Sandbox.",
@@ -43,12 +41,10 @@ static EN: SandboxTexts = SandboxTexts {
     arg_no_sandbox: "Disable the sandbox (Landlock/seccomp) – ONLY for troubleshooting, considerable risk (see warning)",
     warning: "WARNING: --no-sandbox disables the sandbox (Landlock and seccomp).\n\
 Risks:\n  \
-- A vulnerability in pqkeep or a library (e.g. in the JSON, HTTP or archive parser)\n    \
+- A vulnerability in pqkeep or a library (e.g. in the JSON or archive parser)\n    \
 can then access, modify or delete ALL of your files.\n  \
 - Injected code can start programs and open network connections – i.e. send keys\n    \
-and passphrases out unnoticed.\n  \
-- The risk is highest for the API (pqkeep serve), because it processes input from\n    \
-other programs or the network.\n\
+and passphrases out unnoticed.\n\
 Only use it if pqkeep does not start with the sandbox – and please report the problem.",
     prompt: "Continue WITHOUT the sandbox anyway?",
     aborted: "Aborted – pqkeep does not run without the sandbox.",

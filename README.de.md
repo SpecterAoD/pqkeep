@@ -40,7 +40,7 @@ sammeln, später entschlüsseln“).
   Betrieb (`--batch`, `--passphrase-file`, systemd-Credentials), Backup-Prüfung mit Exit-Codes und
   JSON-Ausgabe – siehe [`docs/de/user/SERVER.md`](docs/de/user/SERVER.md).
 - **Entwicklerinnen, Entwickler und Sicherheitsprüfende**, die ein nachvollziehbares
-  Post-Quanten-Werkzeug suchen: dokumentierte Dateiformate, Testvektoren, lokale REST-API und
+  Post-Quanten-Werkzeug suchen: dokumentierte Dateiformate, Testvektoren und
   eine schriftliche Spezifikation.
 
 ### Sicher ausprobieren
@@ -99,8 +99,7 @@ sammeln, später entschlüsseln“).
   Absenderidentität ([`docs/de/user/LIST.md`](docs/de/user/LIST.md)).
 - **Passphrasen:** Stärkeprüfung mit Begründung (Unicode NFKC, Muster, Wortlisten), Generator.
 - **Bedienung:** CLI mit zweisprachiger Hilfe (Deutsch/Englisch), unbeaufsichtigtem Betrieb und
-  JSON-Ausgabe; lokale REST-API
-  (`/v1/generate`, `/v1/validate`, `/v1/health`), standardmäßig nur an 127.0.0.1.
+  JSON-Ausgabe.
 - **Härtung:** `unsafe` im Anwendungscode verboten, Secret-Speichersperren einschließlich
   KDF-Arbeitspuffer zwingend (sonst Abbruch), Löschen vor Freigabe und Linux-Landlock/Seccomp.
   Begrenzte Provider-FFI und OS-Grenzen: [Secret-Speicher](docs/en/security/LOCKED_SECRETS.md).
@@ -132,8 +131,6 @@ pqkeep list backup.pqkf --key anna.key.json --json  # Archivmetadaten bewusst na
 pqkeep sign --key anna.key.json vertrag.pdf       # → vertrag.pdf.pqsig (ML-DSA-87-Schlüssel)
 pqkeep verify --pub anna.pub.json vertrag.pdf     # [VERIFIED] / [INVALID]
 pqkeep help security                     # Hilfethemen: passphrase, algorithms, container, files, security, verify
-pqkeep serve --init-token --token-file api.token   # API-Token einmal anzeigen, nur Hash speichern
-pqkeep serve --token-file api.token      # REST-API auf 127.0.0.1:8787 (Bearer-Token)
 ```
 
 Sprache: `--lang de|en` (Standard: Systemsprache). Passphrasen sind nie Argumente auf der

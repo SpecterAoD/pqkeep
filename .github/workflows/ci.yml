@@ -61,9 +61,6 @@ jobs:
       - run: cargo clippy --all-targets --all-features --locked -p pqkeep-platform -- -D warnings
       - run: cargo test --all-features --locked -p pqkeep-platform
       - run: cargo clippy --all-targets --locked -- -D warnings
-      # DE: Reine CLI ohne API/Netzwerkcode muss baubar bleiben.
-      # EN: The pure CLI without API/network code must stay buildable.
-      - run: cargo clippy --all-targets --no-default-features --features secret-alloc --locked -- -D warnings
       # DE/EN: Stackregression früh und ohne konkurrierende Mess-Threads prüfen.
       - name: Geheimstack-Regression / secret stack regression
         shell: bash
@@ -94,17 +91,6 @@ jobs:
         run: |
           python3 scripts/ci_locked_exec.py test-old-kernel-lib
           python3 scripts/ci_locked_exec.py test-old-kernel-refusal
-      # DE: Laufzeit ohne API (#151). EN: Runtime without API (#151).
-      - name: Tests ohne API / tests without API
-        if: matrix.os == 'ubuntu-latest'
-        shell: bash
-        run: |
-          if command -v python3 >/dev/null; then py=python3; else py=python; fi
-          "$py" scripts/ci_locked_exec.py test-no-api-secret-stack
-          "$py" scripts/ci_locked_exec.py test-no-api-secret-heap
-          "$py" scripts/ci_locked_exec.py test-no-api-memory-residue
-          "$py" scripts/ci_locked_exec.py test-no-api-memory-residue-aead-stack
-          "$py" scripts/ci_locked_exec.py test-no-api
       - name: Compilerdiagnosen / compile-fail snapshots
         if: matrix.os == 'ubuntu-latest'
         # DE: bash (-e) bricht beim ersten Fehler ab; pwsh wertet nur den letzten Exit-Code aus.
@@ -112,7 +98,6 @@ jobs:
         shell: bash
         run: |
           cargo +stable test --locked --test compile_fail_tests -- --ignored
-          cargo +stable test --locked --no-default-features --features secret-alloc --test compile_fail_tests -- --ignored
           cargo +stable test --locked -p pqkeep-platform --all-features --test compile_fail_tests -- --ignored
       # DE/EN: Ohne SecretAlloc verweigert AEAD die Arbeit (#386) / without SecretAlloc AEAD refuses to run (#386).
       - name: AEAD ohne Allokator / AEAD without allocator

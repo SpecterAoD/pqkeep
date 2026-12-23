@@ -15,7 +15,7 @@ use crate::cli::args::build;
 fn access(argv: &[&str]) -> Option<CliAccess> {
     let m = build(Lang::En).try_get_matches_from(argv).unwrap();
     let (name, sub) = m.subcommand().unwrap();
-    for_command(name, sub, Lang::En).ok().flatten()
+    for_command(name, sub, Lang::En).ok()
 }
 
 fn text(path: &Path) -> &str {

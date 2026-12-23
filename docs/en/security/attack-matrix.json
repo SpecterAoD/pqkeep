@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "matrix_version": "2.2.0",
+  "matrix_version": "3.0.0",
   "reviewed_source_commit": "ab65cd0cf736366acf2d6fad8569fe76b291c2da",
   "cases": [
     {
@@ -1638,12 +1638,6 @@
           "symbol": "fuzz_target!",
           "kind": "fuzz",
           "stage": "existing"
-        },
-        {
-          "path": "fuzz/fuzz_targets/api_requests.rs",
-          "symbol": "fuzz_target!",
-          "kind": "fuzz",
-          "stage": "existing"
         }
       ],
       "ci_refs": [
@@ -2063,12 +2057,6 @@
         {
           "path": "tests/crypto_factor.rs",
           "symbol": "open_permissions_are_rejected",
-          "kind": "rust-integration",
-          "stage": "existing"
-        },
-        {
-          "path": "tests/api_token.rs",
-          "symbol": "token_file_is_private",
           "kind": "rust-integration",
           "stage": "existing"
         },
@@ -3233,12 +3221,6 @@
           "symbol": "other_paths_are_denied",
           "kind": "rust-integration",
           "stage": "existing"
-        },
-        {
-          "path": "tests/sandbox_api.rs",
-          "symbol": "file_access_is_denied",
-          "kind": "rust-integration",
-          "stage": "existing"
         }
       ],
       "ci_refs": [
@@ -3314,13 +3296,13 @@
           "stage": "existing"
         },
         {
-          "path": "tests/sandbox_api.rs",
-          "symbol": "network_and_processes_kill_or_fail",
+          "path": "tests/sandbox_cli.rs",
+          "symbol": "starting_a_child_process_is_refused",
           "kind": "rust-integration",
           "stage": "existing"
         },
         {
-          "path": "tests/sandbox_api.rs",
+          "path": "tests/sandbox_cli.rs",
           "symbol": "allowed_work_runs_inside_the_sandbox",
           "kind": "rust-integration",
           "stage": "existing"
@@ -3480,12 +3462,12 @@
         "en": "Access the planned future IPC daemon as an unauthorized client."
       },
       "expected_behavior": {
-        "de": "Aktuell kein Prüfgegenstand; REST-API separat",
-        "en": "not current functionality; REST separate"
+        "de": "Aktuell kein Prüfgegenstand",
+        "en": "not current functionality"
       },
       "boundary": {
-        "de": "Der geplante IPC-Daemon existiert noch nicht. Die vorhandene REST-API ist separat erfasst.",
-        "en": "The planned IPC daemon does not exist yet. The existing REST API is covered separately."
+        "de": "Der geplante IPC-Daemon existiert noch nicht.",
+        "en": "The planned IPC daemon does not exist yet."
       },
       "implementation_state": "not-applicable",
       "coverage_status": "not-applicable",
@@ -3513,8 +3495,8 @@
       "evidence_refs": [],
       "can_fail_evidence": [],
       "gap": {
-        "de": "Der geplante IPC-Daemon existiert noch nicht. Die vorhandene REST-API ist separat erfasst.",
-        "en": "The planned IPC daemon does not exist yet. The existing REST API is covered separately."
+        "de": "Der geplante IPC-Daemon existiert noch nicht.",
+        "en": "The planned IPC daemon does not exist yet."
       },
       "next_evidence": {
         "de": "Konkrete fehlende Variante im verknüpften Issue prüfen; keine Produktänderung in #151.",
@@ -3866,8 +3848,7 @@
       "kind": "attack",
       "category": "CLI/API",
       "component_paths": [
-        "src/cli/mod.rs",
-        "src/api/mod.rs"
+        "src/cli/mod.rs"
       ],
       "scenario": {
         "de": "Fehlende/falsche Auth, ungültiger Body",
@@ -3878,12 +3859,12 @@
         "en": "401/lockout, generic 400/413 responses, no echoed secrets."
       },
       "boundary": {
-        "de": "Nur mit api-Feature; einzelne Auth-/Schema-/Leak-Assertions, keine vollständige Speicheranalyse.",
-        "en": "With api feature only; scoped auth/schema/leak assertions, not a full memory analysis."
+        "de": "Not applicable: the REST API is no longer part of the program.",
+        "en": "Not applicable: the REST API is no longer part of the program."
       },
-      "implementation_state": "implemented",
-      "coverage_status": "partial",
-      "automation": "automated",
+      "implementation_state": "not-applicable",
+      "coverage_status": "not-applicable",
+      "automation": "not-applicable",
       "platforms": [
         "linux-x86_64",
         "linux-arm64"
@@ -3895,70 +3876,24 @@
         "de": "Nur synthetische Testdaten; OS-/Featurebedingungen der referenzierten Tests beachten.",
         "en": "Synthetic test data only; observe OS/feature conditions of referenced tests."
       },
-      "test_refs": [
-        {
-          "path": "tests/api_http.rs",
-          "symbol": "validate_requires_token",
-          "kind": "rust-integration",
-          "stage": "existing"
-        },
-        {
-          "path": "tests/api_http.rs",
-          "symbol": "malformed_requests_get_generic_errors",
-          "kind": "rust-integration",
-          "stage": "existing"
-        },
-        {
-          "path": "tests/api_http.rs",
-          "symbol": "oversized_body_is_rejected",
-          "kind": "rust-integration",
-          "stage": "existing"
-        },
-        {
-          "path": "tests/api_http.rs",
-          "symbol": "lockout_after_failed_tokens_even_with_correct_token",
-          "kind": "rust-integration",
-          "stage": "existing"
-        },
-        {
-          "path": "tests/api_generate.rs",
-          "symbol": "generates_key_that_unlocks_with_the_passphrase",
-          "kind": "rust-integration",
-          "stage": "existing"
-        }
-      ],
-      "ci_refs": [
-        {
-          "workflow": ".github/workflows/ci.yml",
-          "job": "test",
-          "matrix_filter": [
-            "ubuntu-latest",
-            "ubuntu-22.04",
-            "ubuntu-22.04-arm"
-          ],
-          "gate": "required-except-arm64",
-          "stage": "existing"
-        }
-      ],
+      "test_refs": [],
+      "ci_refs": [],
       "priority": "P1",
       "issues": [
         151
       ],
       "v2_ids": [],
-      "evidence_refs": [
-        "B1-linux-x86_64",
-        "B1-linux-arm64"
-      ],
+      "evidence_refs": [],
       "can_fail_evidence": [],
       "gap": {
-        "de": "Kann-scheitern-Beleg fehlt (#405).",
-        "en": "Can-fail evidence missing (#405)."
+        "de": "Not applicable: the REST API is no longer part of the program.",
+        "en": "Not applicable: the REST API is no longer part of the program."
       },
       "next_evidence": {
-        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
-        "en": "Add a negative control or mutation with run evidence (#405)."
+        "de": "None; the case is kept for its history.",
+        "en": "None; the case is kept for its history."
       },
-      "retired": false,
+      "retired": true,
       "replacement": null
     },
     {
@@ -3966,8 +3901,7 @@
       "kind": "attack",
       "category": "CLI/API",
       "component_paths": [
-        "src/cli/mod.rs",
-        "src/api/mod.rs"
+        "src/cli/mod.rs"
       ],
       "scenario": {
         "de": "Parallelflut, Budgetmangel, Slow Headers",
@@ -3978,12 +3912,12 @@
         "en": "503/Retry-After, bounded connections/rate/timeouts."
       },
       "boundary": {
-        "de": "HTTP-/Budgetlimits; kein Allocator-OOM und keine unbegrenzte Lastsimulation.",
-        "en": "HTTP/budget limits, not allocator OOM or unlimited load simulation."
+        "de": "Not applicable: the REST API is no longer part of the program.",
+        "en": "Not applicable: the REST API is no longer part of the program."
       },
-      "implementation_state": "implemented",
-      "coverage_status": "partial",
-      "automation": "automated",
+      "implementation_state": "not-applicable",
+      "coverage_status": "not-applicable",
+      "automation": "not-applicable",
       "platforms": [
         "linux-x86_64",
         "linux-arm64"
@@ -3995,70 +3929,24 @@
         "de": "Nur synthetische Testdaten; OS-/Featurebedingungen der referenzierten Tests beachten.",
         "en": "Synthetic test data only; observe OS/feature conditions of referenced tests."
       },
-      "test_refs": [
-        {
-          "path": "tests/api_generate.rs",
-          "symbol": "insufficient_budget_is_503_with_retry_after",
-          "kind": "rust-integration",
-          "stage": "existing"
-        },
-        {
-          "path": "tests/api_generate.rs",
-          "symbol": "budget_limits_parallel_runs_and_is_released",
-          "kind": "rust-integration",
-          "stage": "existing"
-        },
-        {
-          "path": "tests/api_http.rs",
-          "symbol": "rate_limit_per_client",
-          "kind": "rust-integration",
-          "stage": "existing"
-        },
-        {
-          "path": "tests/api_server.rs",
-          "symbol": "slow_headers_are_cut_off",
-          "kind": "rust-integration",
-          "stage": "existing"
-        },
-        {
-          "path": "tests/api_server.rs",
-          "symbol": "excess_connections_are_closed",
-          "kind": "rust-integration",
-          "stage": "existing"
-        }
-      ],
-      "ci_refs": [
-        {
-          "workflow": ".github/workflows/ci.yml",
-          "job": "test",
-          "matrix_filter": [
-            "ubuntu-latest",
-            "ubuntu-22.04",
-            "ubuntu-22.04-arm"
-          ],
-          "gate": "required-except-arm64",
-          "stage": "existing"
-        }
-      ],
+      "test_refs": [],
+      "ci_refs": [],
       "priority": "P1",
       "issues": [
         151
       ],
       "v2_ids": [],
-      "evidence_refs": [
-        "B1-linux-x86_64",
-        "B1-linux-arm64"
-      ],
+      "evidence_refs": [],
       "can_fail_evidence": [],
       "gap": {
-        "de": "Kann-scheitern-Beleg fehlt (#405).",
-        "en": "Can-fail evidence missing (#405)."
+        "de": "Not applicable: the REST API is no longer part of the program.",
+        "en": "Not applicable: the REST API is no longer part of the program."
       },
       "next_evidence": {
-        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
-        "en": "Add a negative control or mutation with run evidence (#405)."
+        "de": "None; the case is kept for its history.",
+        "en": "None; the case is kept for its history."
       },
-      "retired": false,
+      "retired": true,
       "replacement": null
     },
     {
@@ -4066,8 +3954,7 @@
       "kind": "attack",
       "category": "CLI/API",
       "component_paths": [
-        "src/cli/mod.rs",
-        "src/api/mod.rs"
+        "src/cli/mod.rs"
       ],
       "scenario": {
         "de": "Ungültige CLI-Eingaben, falscher Schlüssel, Secret in Ausgabe",
@@ -4288,8 +4175,7 @@
       "kind": "attack",
       "category": "CLI/API",
       "component_paths": [
-        "src/cli/mod.rs",
-        "src/api/mod.rs"
+        "src/cli/mod.rs"
       ],
       "scenario": {
         "de": "API ohne Feature versehentlich verfügbar",
@@ -4300,12 +4186,12 @@
         "en": "runtime regression without API"
       },
       "boundary": {
-        "de": "Native No-default-Runtime wird auf Linux x86_64 und Windows x86_64 geprüft; Ubuntu 22.04/ARM64 bleiben bei Clippy-Kompilierung.",
-        "en": "Native no-default runtime is checked on Linux x86_64 and Windows x86_64; Ubuntu 22.04/ARM64 retain clippy compilation only."
+        "de": "Not applicable: the REST API is no longer part of the program.",
+        "en": "Not applicable: the REST API is no longer part of the program."
       },
-      "implementation_state": "implemented",
-      "coverage_status": "partial",
-      "automation": "automatable",
+      "implementation_state": "not-applicable",
+      "coverage_status": "not-applicable",
+      "automation": "not-applicable",
       "platforms": [
         "linux-x86_64",
         "linux-arm64"
@@ -4317,43 +4203,24 @@
         "de": "Nur synthetische Testdaten; OS-/Featurebedingungen der referenzierten Tests beachten.",
         "en": "Synthetic test data only; observe OS/feature conditions of referenced tests."
       },
-      "test_refs": [
-        {
-          "path": "tests/cli_help.rs",
-          "symbol": "serve_is_unavailable_without_api",
-          "kind": "rust-integration",
-          "stage": "existing"
-        }
-      ],
-      "ci_refs": [
-        {
-          "workflow": ".github/workflows/ci.yml",
-          "job": "test",
-          "matrix_filter": [
-            "ubuntu-latest"
-          ],
-          "gate": "required-except-arm64",
-          "stage": "existing"
-        }
-      ],
+      "test_refs": [],
+      "ci_refs": [],
       "priority": "P2",
       "issues": [
         151
       ],
       "v2_ids": [],
-      "evidence_refs": [
-        "PR251-ubuntu-latest-no-default"
-      ],
+      "evidence_refs": [],
       "can_fail_evidence": [],
       "gap": {
-        "de": "Kein zusätzlicher No-default-Runtime-Lauf auf Ubuntu 22.04/ARM64; ausdrücklich außerhalb dieser CI-Erweiterung.",
-        "en": "No additional no-default runtime run on Ubuntu 22.04/ARM64; explicitly outside this CI expansion."
+        "de": "Not applicable: the REST API is no longer part of the program.",
+        "en": "Not applicable: the REST API is no longer part of the program."
       },
       "next_evidence": {
-        "de": "Bei später geänderter Plattformstrategie eigenen Lauf vorsehen; aktuelle nativen Linux-/Windows-Nachweise separat erfassen.",
-        "en": "Add a separate run if platform policy changes later; record current native Linux/Windows evidence separately."
+        "de": "None; the case is kept for its history.",
+        "en": "None; the case is kept for its history."
       },
-      "retired": false,
+      "retired": true,
       "replacement": null
     },
     {
@@ -6870,16 +6737,15 @@
         "src/crypto/factor.rs",
         "src/cli/unattended.rs",
         "src/envelope/io.rs",
-        "src/api/token_file.rs",
         "src/fs_policy.rs"
       ],
       "scenario": {
-        "de": "Faktor-, Passphrase-, Schlüssel- oder Token-Datei lesen, deren Zugriffsliste (Windows) bzw. Rechtebits (Linux) anderen Konten Zugriff geben oder die einem fremden Konto gehört.",
-        "en": "Read a factor, passphrase, key or token file whose access list (Windows) or mode bits (Linux) grant other accounts access, or which a foreign account owns."
+        "de": "Faktor-, Passphrase-, oder Schlüsseldatei lesen, deren Zugriffsliste (Windows) bzw. Rechtebits (Linux) anderen Konten Zugriff geben oder die einem fremden Konto gehört.",
+        "en": "Read a factor, passphrase or key file whose access list (Windows) or mode bits (Linux) grant other accounts access, or which a foreign account owns."
       },
       "expected_behavior": {
-        "de": "Windows wie Linux: Faktordatei mit Zugriff für andere nur mit `--allow-unprotected-target`, fremder Eigentümer immer abgelehnt (`factor_permissions`); Passphrase-Datei streng abgelehnt; Schlüsseldatei lädt mit Warnung; Token-Datei abgelehnt (`token_permissions`), wenn fremder Eigentümer oder fremd beschreibbar – Lesen durch andere bleibt erlaubt. Vertrauenswürdig unter Windows: eigenes Konto, OWNER RIGHTS, SYSTEM, Administratoren; unbekannte ACE-Typen und NULL-DACL zählen als offen; jeder Abfragefehler bricht ab.",
-        "en": "Windows like Linux: a factor file accessible to others only with `--allow-unprotected-target`, a foreign owner always refused (`factor_permissions`); a passphrase file strictly refused; a key file loads with a warning; a token file refused (`token_permissions`) when foreign-owned or foreign-writable – reading by others stays allowed. Trusted on Windows: own account, OWNER RIGHTS, SYSTEM, Administrators; unknown ACE types and a NULL DACL count as open; any query error aborts."
+        "de": "Windows wie Linux: Faktordatei mit Zugriff für andere nur mit `--allow-unprotected-target`, fremder Eigentümer immer abgelehnt (`factor_permissions`); Passphrase-Datei streng abgelehnt; Schlüsseldatei lädt mit Warnung. Vertrauenswürdig unter Windows: eigenes Konto, OWNER RIGHTS, SYSTEM, Administratoren; unbekannte ACE-Typen und NULL-DACL zählen als offen; jeder Abfragefehler bricht ab.",
+        "en": "Windows like Linux: a factor file accessible to others only with `--allow-unprotected-target`, a foreign owner always refused (`factor_permissions`); a passphrase file strictly refused; a key file loads with a warning. Trusted on Windows: own account, OWNER RIGHTS, SYSTEM, Administrators; unknown ACE types and a NULL DACL count as open; any query error aborts."
       },
       "boundary": {
         "de": "Angreifer ist ein anderes Konto; eigenes Konto, root, SYSTEM und Administratoren sind außerhalb des Bedrohungsmodells. Rechte am Elternordner (Ersetzen per Umbenennen) deckt QA1-CLAIM-002 ab. FAT unter Windows nur per Handtest (SD-Karte), nicht in der CI.",
@@ -6916,30 +6782,6 @@
           "path": "src/read_acl_129_tests.rs",
           "symbol": "key_file_readable_by_users_warns",
           "stage": "existing"
-        },
-        {
-          "kind": "rust-unit",
-          "path": "src/read_acl_129_tests.rs",
-          "symbol": "token_file_writable_by_everyone_is_refused",
-          "stage": "existing"
-        },
-        {
-          "kind": "rust-unit",
-          "path": "src/read_acl_129_tests.rs",
-          "symbol": "token_file_readable_by_everyone_stays_usable",
-          "stage": "existing"
-        },
-        {
-          "kind": "rust-unit",
-          "path": "src/read_acl_129_tests.rs",
-          "symbol": "token_file_with_foreign_owner_is_refused",
-          "stage": "existing"
-        },
-        {
-          "kind": "rust-integration",
-          "path": "tests/api_token.rs",
-          "symbol": "foreign_writable_token_file_is_refused",
-          "stage": "existing"
         }
       ],
       "ci_refs": [
@@ -6961,24 +6803,24 @@
       "v2_ids": [],
       "evidence_refs": [],
       "gap": {
-        "de": "FAT-Zweig unter Windows (`NO_ACLS`) nur per Handtest (#129, FAT32-SD-Karte: Faktor ohne Freigabe abgelehnt, mit Freigabe nutzbar; Passphrase- und Token-Datei abgelehnt; NTFS-Kontrollen angenommen); wöchentlicher Mutationslauf der Windows-Zweige steht aus (#425).",
-        "en": "Windows FAT branch (`NO_ACLS`) only by hand test (#129, FAT32 SD card: factor refused without opt-in, usable with it; passphrase and token file refused; NTFS controls accepted); weekly mutation run of the Windows branches is pending (#425)."
+        "de": "FAT-Zweig unter Windows (`NO_ACLS`) nur per Handtest (#129, FAT32-SD-Karte: Faktor ohne Freigabe abgelehnt, mit Freigabe nutzbar; Passphrase-Datei abgelehnt; NTFS-Kontrollen angenommen); wöchentlicher Mutationslauf der Windows-Zweige steht aus (#425).",
+        "en": "Windows FAT branch (`NO_ACLS`) only by hand test (#129, FAT32 SD card: factor refused without opt-in, usable with it; passphrase file refused; NTFS controls accepted); weekly mutation run of the Windows branches is pending (#425)."
       },
       "next_evidence": {
-        "de": "Wöchentlicher Mutationslauf (`platform-windows`, `main-files-windows`) mit `acl_policy.rs`, `windows_acl_read.rs`, `token_file.rs`.",
-        "en": "Weekly mutation run (`platform-windows`, `main-files-windows`) including `acl_policy.rs`, `windows_acl_read.rs`, `token_file.rs`."
+        "de": "Wöchentlicher Mutationslauf (`platform-windows`, `main-files-windows`) mit `acl_policy.rs`, `windows_acl_read.rs`.",
+        "en": "Weekly mutation run (`platform-windows`, `main-files-windows`) including `acl_policy.rs`, `windows_acl_read.rs`."
       },
       "retired": false,
       "replacement": null,
       "can_fail_evidence": [
         {
           "type": "negative-control",
-          "ref": "src/read_acl_129_tests.rs, src/cli/unattended_tests.rs::acl_open_to_others_is_rejected, tests/api_token.rs::foreign_writable_token_file_is_refused",
-          "run": "#129: on main c46d53d the four Windows refusal/warning tests, the Windows passphrase test and the Linux token test fail; they pass with the change"
+          "ref": "src/read_acl_129_tests.rs, src/cli/unattended_tests.rs::acl_open_to_others_is_rejected",
+          "run": "#129: on main c46d53d the four Windows refusal/warning tests and the Windows passphrase test fail; they pass with the change"
         },
         {
           "type": "mutation",
-          "ref": "src/crypto/factor.rs, src/cli/unattended.rs, src/envelope/io.rs, src/api/token_file.rs, platform/pqkeep-platform/src/windows_acl_read.rs (Windows branches)",
+          "ref": "src/crypto/factor.rs, src/cli/unattended.rs, src/envelope/io.rs, platform/pqkeep-platform/src/windows_acl_read.rs (Windows branches)",
           "run": "#129 hand mutations on Windows: dropping the factor owner or privacy check, the passphrase check, the key warning, the token write or owner check, the trustee classification or the well-known SIDs fails the read_acl_129/unattended/windows_acl_read tests; the token owner mutant survived until token_file_with_foreign_owner_is_refused was added; FileAccess::NO_ACLS replaced by default survives (FAT hand test only)"
         },
         {
@@ -6996,10 +6838,6 @@
         {
           "type": "doc",
           "ref": "docs/en/security/FILE_IO_RACES.md:118"
-        },
-        {
-          "type": "doc",
-          "ref": "docs/en/user/API.md:27"
         },
         {
           "type": "issue",

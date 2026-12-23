@@ -6,7 +6,6 @@
 
 Eine `.pqkf`-Datei enthält immer ein kleines Archiv: **Einzeldatei** = Archiv mit genau einem
 Eintrag, **Ordner** = Archiv mit allen Einträgen. So gibt es nur ein Format und einen Parser.
-Datei- und Ordnerverschlüsselung ist bewusst **nicht** über die REST-API verfügbar.
 
 ## Versionen im Überblick
 

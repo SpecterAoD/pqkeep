@@ -40,10 +40,6 @@ mod rekey_text;
 mod sandbox;
 mod secret_input;
 mod secretmem;
-#[cfg(feature = "api")]
-mod serve;
-#[cfg(feature = "api")]
-mod serve_text;
 mod sign_cmd;
 mod sign_text;
 mod signing;
@@ -126,9 +122,7 @@ fn dispatch_json(t: &Texts, lang: Lang, name: &str, m: &ArgMatches) -> CliResult
 }
 
 /// DE: Führt den geparsten Befehl aus. EN: Runs the parsed command.
-// DE/EN: `sandboxed` nutzt nur `serve` (Feature `api`). / Only `serve` (feature `api`) uses `sandboxed`.
-#[cfg_attr(not(feature = "api"), allow(unused_variables))]
-fn dispatch(t: &Texts, lang: Lang, matches: &ArgMatches, sandboxed: bool) -> CliResult {
+fn dispatch(t: &Texts, lang: Lang, matches: &ArgMatches) -> CliResult {
     if let Some((name, m)) = matches.subcommand()
         && json_out::wanted(m)
     {
@@ -156,8 +150,6 @@ fn dispatch(t: &Texts, lang: Lang, matches: &ArgMatches, sandboxed: bool) -> Cli
             Ok(())
         }
         Some(("man", _)) => help::man(lang),
-        #[cfg(feature = "api")]
-        Some(("serve", m)) => serve::serve(lang, m, sandboxed),
         _ => Err(Failure::new(code::USAGE, "")),
     }
 }
@@ -192,9 +184,8 @@ fn execute(argv: &[String], lang: Lang, report: HardeningReport) -> CliResult {
     if let Some((name, m)) = matches.subcommand() {
         // DE: Mit `--json` auch frühe Fehler als JSON. EN: With `--json` early errors as JSON too.
         let early = |f| json_out::early(name, m, f);
-        if let Some(access) = access::for_command(name, m, lang).map_err(early)? {
-            sandbox::enable(&Profile::Cli(access), sandboxed, verbose, lang).map_err(early)?;
-        }
+        let access = access::for_command(name, m, lang).map_err(early)?;
+        sandbox::enable(&Profile::Cli(access), sandboxed, verbose, lang).map_err(early)?;
     }
     let interactive = std::io::stdin().is_terminal() && std::io::stdout().is_terminal();
     let can_prompt = interactive
@@ -208,7 +199,7 @@ fn execute(argv: &[String], lang: Lang, report: HardeningReport) -> CliResult {
         can_prompt,
         lang,
         &matches,
-        || dispatch(t, lang, &matches, sandboxed),
+        || dispatch(t, lang, &matches),
     )
 }
 

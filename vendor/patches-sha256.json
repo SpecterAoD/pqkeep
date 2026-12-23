@@ -61,40 +61,6 @@
       "sha256": "d179b20440820c1e1a36c807fc03f3d70ed6afa1f9319bbcc03d13b7c0b47e8a"
     }
   ],
-  "hyper-1.12.0": [
-    {
-      "path": "src/proto/h1/conn.rs",
-      "sha256": "12a32435772bb6fe11cfaedac5488611cd794f13ba4f0c97b22b56ef9eaaef59"
-    },
-    {
-      "path": "src/proto/h1/decode.rs",
-      "sha256": "8a8049a9b3967c93a1d2ae1cf89963b4208b67ff206e816ccaaa02a1bcc655f1"
-    },
-    {
-      "path": "src/proto/h1/io.rs",
-      "sha256": "6a97650fe4906c5ea891194502469c23c6f679f62d33e66f808753911713f040"
-    },
-    {
-      "path": "src/proto/h1/mod.rs",
-      "sha256": "d9fff4f070354c15b51c411b1ceadcca673ee3b1fbf4c4917aa2eef7f4cc0116"
-    },
-    {
-      "path": "src/proto/h1/role.rs",
-      "sha256": "a7e063af2481367ab6bdf16c74dd96e44275a5c7061de9446e737f127dbf8bac"
-    },
-    {
-      "path": "src/rt/mod.rs",
-      "sha256": "ec68410788301696109637d9b37b1326c9820b2381be6d5eec49c0e56d33b0f8"
-    },
-    {
-      "path": "src/rt/protected.rs",
-      "sha256": "f53d0a8efc251fb0b71cf4660aeefe2a8c21d0b43512fbfd9a8ac7070518c9c4"
-    },
-    {
-      "path": "src/server/conn/http1.rs",
-      "sha256": "5f033bd6003c5e16bf487e0cbd2b3373d26060c820b5d25adf6923caed9fa322"
-    }
-  ],
   "serde_json-1.0.157": [
     {
       "sha256": "bcaacd9b6582b67156fa1974f210743889a2da6837fd589fca89f973fc562bf9",
@@ -127,22 +93,6 @@
     {
       "path": "tests/protected_rejection.rs",
       "sha256": "720f546bab2d29ea1ffa090795acb09e1fab357d3c4d48c207addc981c52f86d"
-    }
-  ],
-  "axum-0.8.9": [
-    {
-      "path": "Cargo.toml",
-      "sha256": "11b55ca780dd049a0ca406232d68c779f1091a1e3694d9143db8003dfe6d28fe"
-    },
-    {
-      "path": "src/extract/mod.rs",
-      "sha256": "34735fd80aa5988c742718384dded820326e15c94a456c5178bd7e4e05025ead"
-    }
-  ],
-  "hyper-util-0.1.21": [
-    {
-      "path": "Cargo.toml",
-      "sha256": "9af98989e6738e13ae8b735aeff0547e96b04bf107d07d6dd0ac51805ba34696"
     }
   ],
   "ml-kem-0.3.4": [

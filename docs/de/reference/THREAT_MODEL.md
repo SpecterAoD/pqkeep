@@ -20,12 +20,8 @@
 | Manipulierte `.pqkf`-Dateien | STREAM-Konstruktion (Kippen, Vertauschen, Abschneiden, Anhängen), Header-Hash als AAD, Prüfsummen |
 | **Bösartige, korrekt verschlüsselte Archive** (Empfänger-Modus: jeder mit dem öffentlichen Schlüssel kann sie bauen) | Strenge Pfadregeln, keine Symlinks/Geräte, Grenzen, Ausgabe nur über Temporärordner, keine Teilausgabe, kein Überschreiben |
 | Gefälschter Absender einer `.pqkf` (Empfänger-Modus: jeder kann für einen öffentlichen Schlüssel verschlüsseln) | Optionale Absender-Signatur (Format v3, #44): ML-DSA-87 über Header samt Empfängern und Chiffrat, Schlüsselbindung gegen unterschiedliche Klartexte je Empfänger, Prüfung vor jeder Ausgabe, `--signer` erzwingt einen bestimmten Absender; die Identität hinter dem Fingerabdruck bleibt eine externe Vertrauensfrage |
-| Fehlerhafte/bösartige Eingaben (CLI, API) | Validierung, Größen- und Längengrenzen, Property-Tests „keine Panik“ |
-| Ressourcenerschöpfung über die API | Body ≤ 64 KiB, Header-Timeout 10 s, Gesamt-Timeout 30 s, kein Keep-Alive, max. 64 Verbindungen, Rate-Limit je Client, Speicherbudget für Argon2 (sonst 503); keine Dateiverschlüsselung über die API (`API.md`) |
-| Unbefugter API-Zugriff, Token-Raten | Standard nur 127.0.0.1, 256-Bit-Token nur als Hash gespeichert, Vergleich in konstanter Zeit, Sperre nach 5 Fehlversuchen; Netzwerkzugriff nur hinter Reverse Proxy mit TLS |
-| Webseite im Browser spricht die lokale API an (Aussperren, DNS-Rebinding, #253) | Browser-Anfragen (`Origin`/`Sec-Fetch-Site`) → 403, ohne `--allow-remote` nur lokale `Host`-Werte, Anfragen ohne Token zählen nicht zur Sperre |
-| Rückschlüsse aus der Antwortzeit von `/v1/validate` | Jede Antwort wird auf eine feste Mindestdauer aufgefüllt |
-| Ausnutzen einer Lücke in pqkeep oder einer Bibliothek (Parser) | Sandbox unter Linux: Landlock (nur genannte Pfade, API gar keine) und Seccomp (kein `execve`/`fork`/`ptrace`, kein Netzwerk in der CLI, keine neuen Sockets in der API) (`SANDBOX.md`) |
+| Fehlerhafte/bösartige Eingaben | Validierung, Größen- und Längengrenzen, Property-Tests „keine Panik“ |
+| Ausnutzen einer Lücke in pqkeep oder einer Bibliothek (Parser) | Sandbox unter Linux: Landlock (nur genannte Pfade) und Seccomp (kein `execve`/`fork`/`ptrace`, kein Netzwerk) (`SANDBOX.md`) |
 | Geheimnisse in Swap/Core Dumps | Speichersperre, Core-Dump-Sperre, kein Prozess-/Debugger-Zugriff durch dasselbe Konto (#149), sofortiges Nullen (best effort, siehe `MEMORY_HARDENING.md`) |
 | Lieferkette | Gesperrte Abhängigkeiten, `cargo deny`, wöchentliches Audit, signierte Commits/Releases |
 

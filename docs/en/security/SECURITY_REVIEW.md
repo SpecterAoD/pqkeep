@@ -47,7 +47,7 @@ reverse proxy instead of rustls). Known limitations are listed below and in
 | Compiler/linker hardening | ✅ `overflow-checks`, LTO, `codegen-units = 1`, `strip`, `panic = "abort"`, CFG |
 | Supply chain | ✅ cargo-deny, weekly audit, pinned actions, Dependabot, signed commits/tags, attestation, Sigstore, SBOM |
 | Fuzzing | ✅ since step 7 (see above) |
-| API: TLS, token hash, lockout, headers, no CORS | ✅ except TLS; **TLS deliberately via a reverse proxy** instead of rustls (rationale: [`CRYPTO.md`](../reference/CRYPTO.md), [`API.md`](../user/API.md)) |
+| API: TLS, token hash, lockout, headers, no CORS | ✅ except TLS; **TLS deliberately via a reverse proxy** instead of rustls (rationale: [`CRYPTO.md`](../reference/CRYPTO.md), [`API.md`](https://github.com/SpecterAoD/pqkeep/blob/archive-full-scope-2026-12/docs/en/user/API.md)) |
 | Backup and rotation | ✅ [`KEY_MANAGEMENT.md`](../user/KEY_MANAGEMENT.md) |
 | Evaluate a hybrid scheme | ⏳ **deliberately not** in the beta, rationale in [`CRYPTO.md`](../reference/CRYPTO.md); re-evaluation in issue #56 |
 

@@ -15,9 +15,6 @@ cargo-fuzz = true
 [dependencies]
 libfuzzer-sys = "0.4.13"
 pqkeep = { path = ".." }
-axum = { version = "0.8.9", path = "../vendor/axum-0.8.9", default-features = false, features = ["http1", "json", "tokio"] }
-tokio = { version = "1.54.1", default-features = false, features = ["rt"] }
-tower = { version = "0.5.3", default-features = false, features = ["util"] }
 
 # DE: Eigenständiger Workspace. EN: Standalone workspace.
 [workspace]
@@ -71,13 +68,6 @@ bench = false
 [[bin]]
 name = "passphrase"
 path = "fuzz_targets/passphrase.rs"
-test = false
-doc = false
-bench = false
-
-[[bin]]
-name = "api_requests"
-path = "fuzz_targets/api_requests.rs"
 test = false
 doc = false
 bench = false

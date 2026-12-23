@@ -8,20 +8,19 @@ import ci_locked_exec as runner
 
 
 class LockedRunnerTests(unittest.TestCase):
-    def test_every_skipped_residue_case_has_a_serial_profile_in_both_modes(self):
+    def test_every_skipped_residue_case_has_a_serial_profile(self):
         cases = ('secret_stack', 'secret_heap', 'memory_residue',
                  'memory_residue_aead_stack')
         for case in cases:
             profile = 'test-' + case.replace('_', '-')
-            for name in (profile, 'test-no-api-' + case.replace('_', '-')):
-                with self.subTest(name=name):
-                    command = runner.command_for(name)
-                    self.assertIn(case, command)
-                    self.assertEqual(command[-1], '--test-threads=1')
-                    if case in ('secret_stack', 'secret_heap'):
-                        self.assertEqual(command[-2], '--exact')
-                    else:
-                        self.assertEqual(command[-2], '--')
+            with self.subTest(profile=profile):
+                command = runner.command_for(profile)
+                self.assertIn(case, command)
+                self.assertEqual(command[-1], '--test-threads=1')
+                if case in ('secret_stack', 'secret_heap'):
+                    self.assertEqual(command[-2], '--exact')
+                else:
+                    self.assertEqual(command[-2], '--')
 
     def test_heap_regression_profile_is_fixed(self):
         self.assertEqual(runner.command_for('test-secret-heap'),
@@ -46,10 +45,7 @@ class LockedRunnerTests(unittest.TestCase):
                          [runner.sys.executable, 'tests/test_backup_monitoring.py',
                           'MonitoringTests', '-v'])
 
-    def test_allocator_profiles_are_fixed(self):
-        self.assertEqual(runner.command_for('test-no-api'),
-                         ['cargo', 'test', '--locked', '--no-default-features',
-                          '--features', 'secret-alloc', *runner.RESIDUE_SKIP])
+    def test_allocator_profile_is_fixed(self):
         self.assertEqual(runner.command_for('test-no-alloc'),
                          ['cargo', 'test', '--locked', '--no-default-features', '--lib',
                           'allocator_tests'])
@@ -184,12 +180,12 @@ class EvidenceProfileTests(unittest.TestCase):
     def test_other_test_passing_is_not_evidence(self):
         lines = ['test overflow_ends_abruptly_in_a_child_process ... ok\n']
         with self.assertRaises(SystemExit):
-            run_profile('test-no-api-memory-residue', lines)
+            run_profile('test-memory-residue', lines)
 
     def test_named_test_passing_is_accepted_with_or_without_module_path(self):
         cases = {
             'test-memory-residue': 'test no_secret_outside_locked_memory ... ok\r\n',
-            'test-no-api-secret-heap':
+            'test-secret-heap':
                 'test copies_stay_in_the_locked_region_and_are_gone_afterwards ... ok\n',
             'test-memory-residue-aead-stack':
                 'test tests::aead_leaves_no_key_or_plaintext_outside_locked_memory ... ok\n',

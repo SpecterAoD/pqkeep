@@ -146,7 +146,7 @@ FS-007/008 and REC-002/003 retain untested variants; MEM-006 remains missing for
 Local kill tests close only their asserted process-crash scope, never OS/power-loss gaps. Record only real
 executions with full SHA, UTC, OS/runner/features, run/job/attempt, exact test references and limits.
 Use [DEVELOPMENT.md](../development/DEVELOPMENT.md) and existing native Linux x86_64/ARM64 and Windows x86_64
-CI. No-default runtime remains on Ubuntu latest/Windows latest. No new workflow/job/permission
+CI. No new workflow/job/permission
 or fixture upload is planned; existing cargo test discovers the tests. CodeQL excludes test files;
 explicit review is still needed. Compilation, cfg exclusions and internal early returns are not
 passed assertions. Two ignored private child-entry helpers are invoked explicitly by parent tests,

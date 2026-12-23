@@ -46,8 +46,6 @@ APT resolves the declared dependencies. The executable is `/usr/bin/pqkeep`; Ger
 English manuals and Bash/Zsh/Fish completions use standard `/usr/share` locations.
 Licenses, copyright, dependency license inventory and change logs are in
 `/usr/share/doc/pqkeep`. No service starts, account is created or user profile is modified.
-Existing commands and the default `api` feature remain available; the server requires
-an explicit CLI invocation.
 
 Remove the package with `sudo apt remove pqkeep`. Even `sudo apt purge pqkeep` leaves
 user-created keys and files untouched: there are no conffiles, and the only maintainer script is

@@ -33,21 +33,6 @@ PROFILES = (
                                  'landlock_fail_closed',
                                  'incomplete_landlock_abi_refuses_key_generation', '--',
                                  '--exact', '--ignored', '--test-threads=1')),
-    ('test-no-api', ('cargo', 'test', '--locked', '--no-default-features',
-                     '--features', 'secret-alloc') + RESIDUE_SKIP),
-    ('test-no-api-secret-stack', ('cargo', 'test', '--locked', '--no-default-features',
-                                  '--features', 'secret-alloc', '--test', 'secret_stack',
-                                  'no_key_copy_stays_on_the_callers_stack', '--', '--exact', '--test-threads=1')),
-    ('test-no-api-secret-heap', ('cargo', 'test', '--locked', '--no-default-features',
-                                 '--features', 'secret-alloc', '--test', 'secret_heap',
-                                 'copies_stay_in_the_locked_region_and_are_gone_afterwards',
-                                 '--', '--exact', '--test-threads=1')),
-    ('test-no-api-memory-residue', ('cargo', 'test', '--locked', '--no-default-features',
-                                    '--features', 'secret-alloc', '--test', 'memory_residue',
-                                    '--', '--test-threads=1')),
-    ('test-no-api-memory-residue-aead-stack',
-     ('cargo', 'test', '--locked', '--no-default-features', '--features', 'secret-alloc',
-      '--test', 'memory_residue_aead_stack', '--', '--test-threads=1')),
     ('test-no-alloc', ('cargo', 'test', '--locked', '--no-default-features', '--lib',
                        'allocator_tests')),
     ('monitoring', (sys.executable, '-m', 'unittest', 'discover', '-s', 'tests',
@@ -67,8 +52,7 @@ FUZZ_PROFILES = (
     ('fuzz-keyfile_parse', 'keyfile_parse'), ('fuzz-public_key_parse', 'public_key_parse'),
     ('fuzz-pqkf_header', 'pqkf_header'), ('fuzz-pqkf_header_v2', 'pqkf_header_v2'),
     ('fuzz-archive_paths', 'archive_paths'), ('fuzz-stream_tamper', 'stream_tamper'),
-    ('fuzz-passphrase', 'passphrase'), ('fuzz-api_requests', 'api_requests'),
-    ('fuzz-pgp_filter', 'pgp_filter'),
+    ('fuzz-passphrase', 'passphrase'), ('fuzz-pgp_filter', 'pgp_filter'),
 )
 
 
@@ -94,7 +78,7 @@ def evidence_for(profile):
         return 'incomplete_landlock_abi_refuses_key_generation'
     for case, name in EVIDENCE:
         suffix = case.replace('_', '-')
-        if profile in ('test-' + suffix, 'test-no-api-' + suffix):
+        if profile == 'test-' + suffix:
             return name
     return None
 

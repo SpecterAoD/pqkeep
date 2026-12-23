@@ -27,7 +27,7 @@ Reporters are credited in the advisory unless they prefer otherwise.
 ### Scope
 
 In scope: cryptographic misuse, weaknesses in the key container or `.pqkf` file format, parser
-issues (crashes, resource exhaustion), passphrase handling, REST API authentication and limits,
+issues (crashes, resource exhaustion), passphrase handling,
 sandbox escapes, supply-chain issues in this repository.
 
 Out of scope: a compromised host (malware, keyloggers), hardware side channels, vulnerabilities in

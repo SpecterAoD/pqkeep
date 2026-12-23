@@ -164,38 +164,19 @@ verify both original copies identical before extraction. No native BSD test clai
   ordinary algorithms and diagnostics. Private positions discarded before retention.
   DE/EN: SliceRead and iterative IgnoredAny scratch are bounded by input length,
   not recursion128. Extended numeric modes and disabled recursion limits are refused.
-- [`pqkeep-hyper`](https://crates.io/crates/pqkeep-hyper) 1.12.0: opt-in host-owned protected read/split/trailer buffers; retain existing
-  HTTP parser and framing, sanitized trailer errors, no payload Debug. Replace the old
-  unsafe benchmark length reset with explicit initialized synthetic fixture reset.
 - [`pqkeep-serde_json`](https://crates.io/crates/pqkeep-serde_json) 1.0.157: opt-in caller-locked bounded SliceRead scratch with a wipe-before-
   release callback. No parser/escape/algorithm replacement. Extended numeric modes are
   rejected by this entry point; even rejected pre-populated scratch is wiped before protection
   release. The ordinary upstream API stays available for public data.
-- [`pqkeep-axum`](https://crates.io/crates/pqkeep-axum) 0.8.9 and [`pqkeep-hyper-util`](https://crates.io/crates/pqkeep-hyper-util) 0.1.21: dependency-path bridges only, ensuring external consumers
-  and the fuzz workspace also select these exact providers, not a root-only Cargo patch.
 
 DE: Originalarchive gegen Ausgangs-Cargo.lock-Prüfsummen verifiziert. Original-Lizenztexte
-MIT (Hyper/hyper-util/Axum), MIT OR Apache-2.0 (serde_json) bleiben unverändert erhalten.
+MIT OR Apache-2.0 (serde_json) bleiben unverändert erhalten.
 Alle Originaldateien in upstream-sha256.json, jede konkrete Abweichung/Zusatzdatei in
 patches-sha256.json. Protokoll-/Speicherprüfungen und native CI vor Abnahme erforderlich;
 keine Root-only-Ausnahme, Scanner-Unterdrückung oder neue Privilegien.
 EN: Preserve original licenses and per-file provenance; actual native validation remains
 required. Package versions and parsing algorithms are unchanged. These are modified local
 providers and remain subject to the separate publication-route issue71, not crates.io releases.
-# Minimal Axum source subset / minimale Axum-Quellen
-
-DE: Der Main-basierte Folgeimport zu PR299 enthält nur den HTTP-/JSON-Adapter;
-`extract/ws.rs` und das unbenötigte ws-Feature wurden nicht aufgenommen. PQKeep
-hatte und hat keinen WebSocket-Endpunkt. Die übrigen ausgewählten Originaldateien
-bleiben gegen das gepinnte Upstream-Archiv gehasht, die Manifest-/Exportanpassungen
-im Patchregister erfasst. Keine Scanner-/Sonar-Ausnahmen und kein Hashersatz im
-WebSocket-Protokoll. Dieser Adapter bietet bewusst nicht alle optionalen Axum-Features.
-EN: The protected adapter imports a documented source subset. WebSockets are not
-part of PQKeep's existing HTTP/JSON contract; requesting the absent ws feature
-fails at Cargo resolution. Retain licenses and exact provenance for included files.
-The full original import remains preserved in PR299 and a verified protected bundle;
-see docs/en/security/archive/SOURCE_MINIMIZATION_PLAN.md. No history rewriting or hidden omission.
-
 DE: Der synchrone geschützte serde_json-Eingang redigiert nun auch Fehler, bevor ein
 Display-Wert in einen normalen Fehler-String formatiert werden könnte. Threadgebundener
 RAII-Scope wird bei Erfolg/Fehler/Unwind wiederhergestellt; normale Parseraufrufe behalten

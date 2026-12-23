@@ -92,9 +92,8 @@ mit weitgehendem Zugriff auf den Runner, und ohne Secrets ist der Nutzen gering.
 Die [versionierte Matrix und Baseline](ATTACK_TEST_MATRIX.md) trennen Testabdeckung und Ausführung.
 `ci.yml:test` prüft Datenvertrag, lokale Test-/Workflow-Verweise und Validator-Negativtests offline
 auf Linux x86_64/ARM64 und Windows x86_64. Zwei neue Replay-Tests laufen in der bestehenden
-Rust-Suite; sie belegen akzeptierte gültige alte Dateien, keine Frischegarantie. Zusätzlich läuft
-die No-default-Rust-Suite je einmal auf Ubuntu latest und Windows latest. Ubuntu 22.04/ARM64
-behalten No-default-Clippy ohne weiteren Runtime-Lauf. Keine neuen Jobs/Pflichtchecks oder Rechte.
+Rust-Suite; sie belegen akzeptierte gültige alte Dateien, keine Frischegarantie.
+Keine neuen Jobs/Pflichtchecks oder Rechte.
 Fuzzing bleibt pfadgefiltert/historisch referenziert; cfg-/Landlock-/root-Auslassungen sind keine
 bestandenen Assertions. Nachweis-SHAs und tatsächliche Plattformgrenzen stehen im Katalog.
 

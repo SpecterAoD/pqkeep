@@ -6,6 +6,9 @@ German release notes: see `docs/releases/`.
 
 ## [Unreleased]
 
+### Removed
+- **REST API** (`pqkeep serve`, feature `api`) with all network code.
+
 ### Fixed
 - **Generated passphrase and key files** (#397): `pqkeep passphrase` writes directly to stdout instead of
   leaving a copy in an unlocked buffer, and reports a write error instead of panicking. Key files must be

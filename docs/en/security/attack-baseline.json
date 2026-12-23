@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "baseline_version": "2.0.0",
-  "matrix_version": "2.2.0",
+  "baseline_version": "3.0.0",
+  "matrix_version": "3.0.0",
   "evidence": [
     {
       "id": "B1-linux-x86_64",
@@ -638,12 +638,6 @@
               "stage": "existing"
             },
             {
-              "path": "tests/api_token.rs",
-              "symbol": "token_file_is_private",
-              "kind": "rust-integration",
-              "stage": "existing"
-            },
-            {
               "path": "tests/cli_unattended.rs",
               "symbol": "open_permissions_and_conflicts_are_rejected",
               "kind": "rust-integration",
@@ -762,18 +756,6 @@
               "symbol": "network_and_exec_kill_the_process",
               "kind": "rust-integration",
               "stage": "existing"
-            },
-            {
-              "path": "tests/sandbox_api.rs",
-              "symbol": "network_and_processes_kill_or_fail",
-              "kind": "rust-integration",
-              "stage": "existing"
-            },
-            {
-              "path": "tests/sandbox_api.rs",
-              "symbol": "allowed_work_runs_inside_the_sandbox",
-              "kind": "rust-integration",
-              "stage": "existing"
             }
           ]
         },
@@ -836,76 +818,6 @@
             {
               "path": "tests/cli_check.rs",
               "symbol": "runs_sandboxed_and_help_in_both_languages",
-              "kind": "rust-integration",
-              "stage": "existing"
-            }
-          ]
-        },
-        {
-          "case_id": "QA1-API-001",
-          "test_refs": [
-            {
-              "path": "tests/api_http.rs",
-              "symbol": "validate_requires_token",
-              "kind": "rust-integration",
-              "stage": "existing"
-            },
-            {
-              "path": "tests/api_http.rs",
-              "symbol": "malformed_requests_get_generic_errors",
-              "kind": "rust-integration",
-              "stage": "existing"
-            },
-            {
-              "path": "tests/api_http.rs",
-              "symbol": "oversized_body_is_rejected",
-              "kind": "rust-integration",
-              "stage": "existing"
-            },
-            {
-              "path": "tests/api_http.rs",
-              "symbol": "lockout_after_failed_tokens_even_with_correct_token",
-              "kind": "rust-integration",
-              "stage": "existing"
-            },
-            {
-              "path": "tests/api_generate.rs",
-              "symbol": "generates_key_that_unlocks_with_the_passphrase",
-              "kind": "rust-integration",
-              "stage": "existing"
-            }
-          ]
-        },
-        {
-          "case_id": "QA1-API-002",
-          "test_refs": [
-            {
-              "path": "tests/api_generate.rs",
-              "symbol": "insufficient_budget_is_503_with_retry_after",
-              "kind": "rust-integration",
-              "stage": "existing"
-            },
-            {
-              "path": "tests/api_generate.rs",
-              "symbol": "budget_limits_parallel_runs_and_is_released",
-              "kind": "rust-integration",
-              "stage": "existing"
-            },
-            {
-              "path": "tests/api_http.rs",
-              "symbol": "rate_limit_per_client",
-              "kind": "rust-integration",
-              "stage": "existing"
-            },
-            {
-              "path": "tests/api_server.rs",
-              "symbol": "slow_headers_are_cut_off",
-              "kind": "rust-integration",
-              "stage": "existing"
-            },
-            {
-              "path": "tests/api_server.rs",
-              "symbol": "excess_connections_are_closed",
               "kind": "rust-integration",
               "stage": "existing"
             }
@@ -1718,12 +1630,6 @@
               "stage": "existing"
             },
             {
-              "path": "tests/api_token.rs",
-              "symbol": "token_file_is_private",
-              "kind": "rust-integration",
-              "stage": "existing"
-            },
-            {
               "path": "tests/cli_unattended.rs",
               "symbol": "open_permissions_and_conflicts_are_rejected",
               "kind": "rust-integration",
@@ -1842,18 +1748,6 @@
               "symbol": "network_and_exec_kill_the_process",
               "kind": "rust-integration",
               "stage": "existing"
-            },
-            {
-              "path": "tests/sandbox_api.rs",
-              "symbol": "network_and_processes_kill_or_fail",
-              "kind": "rust-integration",
-              "stage": "existing"
-            },
-            {
-              "path": "tests/sandbox_api.rs",
-              "symbol": "allowed_work_runs_inside_the_sandbox",
-              "kind": "rust-integration",
-              "stage": "existing"
             }
           ]
         },
@@ -1916,76 +1810,6 @@
             {
               "path": "tests/cli_check.rs",
               "symbol": "runs_sandboxed_and_help_in_both_languages",
-              "kind": "rust-integration",
-              "stage": "existing"
-            }
-          ]
-        },
-        {
-          "case_id": "QA1-API-001",
-          "test_refs": [
-            {
-              "path": "tests/api_http.rs",
-              "symbol": "validate_requires_token",
-              "kind": "rust-integration",
-              "stage": "existing"
-            },
-            {
-              "path": "tests/api_http.rs",
-              "symbol": "malformed_requests_get_generic_errors",
-              "kind": "rust-integration",
-              "stage": "existing"
-            },
-            {
-              "path": "tests/api_http.rs",
-              "symbol": "oversized_body_is_rejected",
-              "kind": "rust-integration",
-              "stage": "existing"
-            },
-            {
-              "path": "tests/api_http.rs",
-              "symbol": "lockout_after_failed_tokens_even_with_correct_token",
-              "kind": "rust-integration",
-              "stage": "existing"
-            },
-            {
-              "path": "tests/api_generate.rs",
-              "symbol": "generates_key_that_unlocks_with_the_passphrase",
-              "kind": "rust-integration",
-              "stage": "existing"
-            }
-          ]
-        },
-        {
-          "case_id": "QA1-API-002",
-          "test_refs": [
-            {
-              "path": "tests/api_generate.rs",
-              "symbol": "insufficient_budget_is_503_with_retry_after",
-              "kind": "rust-integration",
-              "stage": "existing"
-            },
-            {
-              "path": "tests/api_generate.rs",
-              "symbol": "budget_limits_parallel_runs_and_is_released",
-              "kind": "rust-integration",
-              "stage": "existing"
-            },
-            {
-              "path": "tests/api_http.rs",
-              "symbol": "rate_limit_per_client",
-              "kind": "rust-integration",
-              "stage": "existing"
-            },
-            {
-              "path": "tests/api_server.rs",
-              "symbol": "slow_headers_are_cut_off",
-              "kind": "rust-integration",
-              "stage": "existing"
-            },
-            {
-              "path": "tests/api_server.rs",
-              "symbol": "excess_connections_are_closed",
               "kind": "rust-integration",
               "stage": "existing"
             }
@@ -2340,17 +2164,6 @@
             {
               "path": "tests/files_replay.rs",
               "symbol": "v2_old_copy_remains_readable_after_newer_container",
-              "kind": "rust-integration",
-              "stage": "existing"
-            }
-          ]
-        },
-        {
-          "case_id": "QA1-API-004",
-          "test_refs": [
-            {
-              "path": "tests/cli_help.rs",
-              "symbol": "serve_is_unavailable_without_api",
               "kind": "rust-integration",
               "stage": "existing"
             }

@@ -8,7 +8,6 @@ Start with the [README](../../README.md). Documents are maintained in English on
 
 Installation, daily use, servers, interfaces.
 
-- [REST API](user/API.md)
 - [Installation](user/INSTALL.md)
 - [Machine-readable output and exit codes](user/JSON.md)
 - [Key management](user/KEY_MANAGEMENT.md)

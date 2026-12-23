@@ -19,9 +19,7 @@ working are in [`CONTRIBUTING.md`](../../../CONTRIBUTING.md), the code map in
 ```
 cargo fmt --all --check
 cargo clippy --all-targets --locked -- -D warnings
-cargo clippy --all-targets --no-default-features --features secret-alloc --locked -- -D warnings
 cargo test --locked
-cargo test --locked --no-default-features --features secret-alloc
 cargo test --locked --no-default-features --lib allocator_tests
 bash scripts/check_limits.sh
 python3 -m unittest discover -s tests -p 'test_*.py'
@@ -51,8 +49,7 @@ they are not passing-skip evidence. Deadlines fail, never schedule termination.
 The [attack catalogue and baseline](../security/ATTACK_TEST_MATRIX.md) record scoped assertions and
 actual execution separately. Update case/test/CI references together; new execution records need
 the tested commit, platform/features and run/job/attempt. The validator is offline and does not
-execute stored commands. CI runs it on all three Linux runners; no-default runtime tests run on Ubuntu
-latest, while Ubuntu 22.04/ARM64 additionally compile no-default with clippy.
+execute stored commands. CI runs it on all three Linux runners.
 
 ```
 cargo test --locked --test cli_files            # one integration test file
@@ -63,7 +60,6 @@ cargo test --locked --lib files_recovery_tests  # decrypt/cleanup and late tampe
 cargo test --locked --lib crash_                # parent tests start isolated children
 cargo test --locked --test files_recovery       # ordinary CLI/core with stale data
 cargo test --locked --test crypto_stream_faults # ordinary STREAM I/O failures
-cargo test --locked --no-default-features --features secret-alloc # without the REST API
 ```
 
 - Integration tests live in `tests/`, grouped by prefix (`crypto_*`, `files_*`, `cli_*`, …);
@@ -84,14 +80,13 @@ harnesses ignored.
 
 ```bash
 cargo +stable test --locked --test compile_fail_tests -- --ignored
-cargo +stable test --locked --no-default-features --features secret-alloc --test compile_fail_tests -- --ignored
 cargo +stable test --locked -p pqkeep-platform --all-features --test compile_fail_tests -- --ignored
 ```
 
-After a stable Rust upgrade, prefix the first and third commands with `TRYBUILD=overwrite`
+After a stable Rust upgrade, prefix both commands with `TRYBUILD=overwrite`
 on Ubuntu x86_64 to refresh the two sets of snapshots. Explicitly review every changed
 `.stderr` file: each fixture must still fail for its intended trait bound, missing method
-or type mismatch. Reject unrelated errors. Then run all three commands again without
+or type mismatch. Reject unrelated errors. Then run both commands again without
 `TRYBUILD=overwrite` and require a successful comparison before accepting
 the snapshots.
 
@@ -107,7 +102,7 @@ calls; [`docs/en/user/SANDBOX.md`](../user/SANDBOX.md)). Typical pitfalls:
   `src/hardening/sandbox/syscalls.rs`, with a comment why.
 - `pqkeep --no-sandbox …` helps to tell sandbox problems from other bugs – for debugging only.
 - `pqkeep --verbose …` shows the sandbox state (e.g. `landlock=full seccomp=full`; `partial` on older kernels).
-- The tests `sandbox_cli`, `sandbox_api` and `cli_sandbox` run with the active sandbox on Linux.
+- The tests `sandbox_cli` and `cli_sandbox` run with the active sandbox on Linux.
 
 ### Limits and conventions
 
