@@ -28,14 +28,6 @@ where
         Ok(out)
     }
 
-    // DE: Bewusste Caller-Übernahme; bei frühem Ownerfehler Quelle vollständig löschen.
-    // EN: Explicit caller transfer; fully wipe the source on early owner failure.
-    pub(crate) fn new(mut source: Vec<T>) -> Result<Self> {
-        let mut inner = SecretBuffer::prepare_state_or_wipe(&mut source)?;
-        inner.get_mut().adopt_locked(source)?;
-        Ok(Self { inner })
-    }
-
     pub(crate) fn expose(&self) -> &[T] {
         self.inner.get().expose()
     }

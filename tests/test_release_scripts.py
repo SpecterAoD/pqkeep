@@ -1,10 +1,8 @@
 #!/usr/bin/env python3
-"""Tests für release_package.py und release_smoke.py / tests for the release scripts.
+"""Tests for release_package.py and release_smoke.py: archive names, content and reproducibility
+(packing twice = bit-identical), refusal of foreign targets, and the smoke test dry run.
 
-DE: Prüft Archivnamen, Inhalt und Reproduzierbarkeit (zweimal packen = bitgleich) für tar.gz
-    (Windows-Ziele werden abgelehnt) sowie die Trockenlauf-Ausgabe des Rauchtests. Aufruf: python3 tests/test_release_scripts.py
-EN: Checks archive names, content and reproducibility (packing twice = bit-identical) (tar.gz only,
-    Windows targets are refused), and the smoke test dry run. Usage: python3 tests/test_release_scripts.py
+Usage: python3 tests/test_release_scripts.py
 """
 
 import script_path  # noqa: F401  (DE: scripts/ importierbar. EN: makes scripts/ importable.)

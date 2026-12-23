@@ -1,5 +1,6 @@
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
+use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
 use pqkeep::security::Lang;
@@ -10,13 +11,7 @@ use crate::cli::io::code;
 fn write(dir: &Path, name: &str, data: &[u8], mode: u32) -> std::path::PathBuf {
     let path = dir.join(name);
     std::fs::write(&path, data).unwrap();
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(mode)).unwrap();
-    }
-    #[cfg(not(unix))]
-    let _ = mode;
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(mode)).unwrap();
     path
 }
 
@@ -62,7 +57,6 @@ fn malformed_files_are_rejected() {
     );
 }
 
-#[cfg(unix)]
 #[test]
 fn links_are_rejected() {
     let dir = tempfile::tempdir().unwrap();
@@ -72,7 +66,6 @@ fn links_are_rejected() {
     assert!(message(&link).contains("invalid"));
 }
 
-#[cfg(target_os = "linux")]
 #[test]
 fn open_permissions_are_rejected() {
     let dir = tempfile::tempdir().unwrap();
@@ -85,7 +78,6 @@ fn open_permissions_are_rejected() {
 }
 
 /// DE: Eine FIFO ohne Schreiber darf nicht blockieren. EN: A FIFO without writer must not block.
-#[cfg(unix)]
 #[test]
 fn fifo_is_rejected_without_blocking() {
     let dir = tempfile::tempdir().unwrap();
@@ -106,15 +98,12 @@ fn fifo_is_rejected_without_blocking() {
     assert!(msg.unwrap().contains("invalid"));
 }
 
-/// DE: #338 Teil 3: `open` folgt keinem Link, auch unter Windows (Reparse-Punkt); die Ablehnung ist
-/// eindeutig, nicht nur ein zufälliger Systemfehler. EN: #338 part 3: `open` follows no link, on
-/// Windows too (reparse point); the refusal is explicit, not an incidental OS error.
+/// #338 part 3: `open` follows no link; the refusal is explicit, not an incidental OS error.
 #[test]
 fn open_refuses_a_link_without_following_it() {
     let dir = tempfile::tempdir().unwrap();
     let target = write(dir.path(), "fremd", b"fremde-passphrase\n", 0o600);
     let at = dir.path().join("link");
-    #[cfg(unix)]
     std::os::unix::fs::symlink(&target, &at).unwrap();
     let err = super::open(&at).err().unwrap();
     assert_eq!(err.kind(), std::io::ErrorKind::InvalidInput, "{err:?}");

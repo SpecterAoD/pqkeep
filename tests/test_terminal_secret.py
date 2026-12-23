@@ -22,8 +22,7 @@ class TerminalSecretTests(unittest.TestCase):
             self.addCleanup(os.close, master)
             self.addCleanup(os.close, slave)
             original_mode = termios.tcgetattr(slave)
-            child = subprocess.Popen([binary, '--lang', 'en', 'generate', '--algorithm',
-                                      'aes-256', '--name', 'PTY test', '--out', 'key.json'],
+            child = subprocess.Popen([binary, '--lang', 'en', 'age', 'keygen', '--name', 'PTY test', '--out', 'key.json'],
                                      stdin=slave, stderr=slave, stdout=subprocess.PIPE, cwd=tmp)
             self.addCleanup(lambda: child.kill() if child.poll() is None else None)
             transcript = bytearray()
@@ -75,8 +74,7 @@ class TerminalSecretTests(unittest.TestCase):
             self.addCleanup(os.close, master)
             self.addCleanup(os.close, slave)
             original = termios.tcgetattr(slave)
-            child = subprocess.Popen([binary, '--lang', 'en', 'generate', '--algorithm',
-                                      'aes-256', '--name', 'PTY cancel', '--out', 'key.json'],
+            child = subprocess.Popen([binary, '--lang', 'en', 'age', 'keygen', '--name', 'PTY cancel', '--out', 'key.json'],
                                      stdin=slave, stderr=slave, stdout=subprocess.PIPE, cwd=tmp)
             self.addCleanup(lambda: child.kill() if child.poll() is None else None)
             transcript = bytearray()
@@ -99,8 +97,7 @@ class TerminalSecretTests(unittest.TestCase):
             master, slave = pty.openpty()
             self.addCleanup(os.close, master)
             self.addCleanup(os.close, slave)
-            child = subprocess.Popen([binary, '--lang', 'en', 'generate', '--algorithm',
-                                      'aes-256', '--name', 'PTY redirected', '--out', 'key.json'],
+            child = subprocess.Popen([binary, '--lang', 'en', 'age', 'keygen', '--name', 'PTY redirected', '--out', 'key.json'],
                                      stdin=slave, stderr=subprocess.PIPE,
                                      stdout=subprocess.PIPE, cwd=tmp)
             self.addCleanup(lambda: child.kill() if child.poll() is None else None)
@@ -130,8 +127,7 @@ class TerminalSecretTests(unittest.TestCase):
             self.addCleanup(os.close, master)
             self.addCleanup(os.close, slave)
             original = termios.tcgetattr(slave)
-            child = subprocess.Popen([binary, '--lang', 'en', 'generate', '--algorithm',
-                                      'aes-256', '--name', 'PTY input fixture', '--out', 'key.json'],
+            child = subprocess.Popen([binary, '--lang', 'en', 'age', 'keygen', '--name', 'PTY input fixture', '--out', 'key.json'],
                                      stdin=slave, stderr=slave, stdout=subprocess.PIPE, cwd=tmp)
             self.addCleanup(lambda: child.kill() if child.poll() is None else None)
             transcript = bytearray()

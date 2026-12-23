@@ -18,7 +18,7 @@ fn kinds_are_stable() {
             "decrypt_failed",
             "weak_passphrase",
             "target_exists",
-            "no_windows",
+            "error",
             "invalid_signature",
             "unprotected_target"
         ]

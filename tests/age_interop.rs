@@ -114,15 +114,10 @@ fn only_age_key_containers_decrypt_age_files() {
     fs::write(&plain, b"data").unwrap();
     pqkeep::age::age_encrypt_file(&plain, &encrypted, &[&recipient]).unwrap();
     let pass = generator::generate(&generator::Options::default()).unwrap();
-    let kem = KeyFile::generate(
-        &pass,
-        KeyAlgorithm::Kem(pqkeep::crypto::KemAlgorithm::default()),
-        &meta(),
-        &params(),
-    )
-    .unwrap()
-    .unlock(&Passphrase::new(pass.as_ref().expose_str()).unwrap())
-    .unwrap();
+    let kem = KeyFile::generate(&pass, KeyAlgorithm::PgpHybrid, &meta(), &params())
+        .unwrap()
+        .unlock(&Passphrase::new(pass.as_ref().expose_str()).unwrap())
+        .unwrap();
     let target = dir.path().join("restored");
     assert_eq!(
         pqkeep::age::age_decrypt_file(&encrypted, &target, &kem),

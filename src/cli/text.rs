@@ -12,9 +12,6 @@ pub struct Texts {
     pub app_after: &'static str,
     pub arg_lang: &'static str,
     pub arg_verbose: &'static str,
-    pub gen_about: &'static str,
-    pub gen_after: &'static str,
-    pub arg_algorithm: &'static str,
     pub arg_name: &'static str,
     pub arg_org: &'static str,
     pub arg_company: &'static str,
@@ -41,8 +38,6 @@ pub struct Texts {
     pub inspect_about: &'static str,
     pub inspect_after: &'static str,
     pub arg_file: &'static str,
-    pub export_about: &'static str,
-    pub export_after: &'static str,
     pub arg_keyfile: &'static str,
     pub prompt_passphrase: &'static str,
     pub prompt_new_passphrase: &'static str,
@@ -53,10 +48,8 @@ pub struct Texts {
     pub msg_need_name_out: &'static str,
     pub msg_aborted: &'static str,
     pub msg_created: &'static str,
-    pub msg_exported: &'static str,
     pub msg_fingerprint: &'static str,
     pub msg_metadata_plaintext: &'static str,
-    pub msg_verify_fingerprint: &'static str,
     pub msg_rejected: &'static str,
     pub msg_strong: &'static str,
     pub msg_entropy: &'static str,
@@ -68,8 +61,6 @@ pub struct Texts {
     pub msg_warning: &'static str,
     pub lbl_type: &'static str,
     pub type_key: &'static str,
-    pub type_public: &'static str,
-    pub type_encrypted: &'static str,
     pub lbl_algorithm: &'static str,
     pub lbl_key_id: &'static str,
     pub lbl_created: &'static str,
@@ -79,21 +70,6 @@ pub struct Texts {
     pub lbl_department: &'static str,
     pub lbl_account_type: &'static str,
     pub lbl_kdf: &'static str,
-    pub lbl_content: &'static str,
-    pub lbl_mode: &'static str,
-    pub lbl_recipient: &'static str,
-    pub content_file: &'static str,
-    pub content_dir: &'static str,
-    pub content_stream: &'static str,
-    pub mode_passphrase: &'static str,
-    pub mode_recipient: &'static str,
-    pub enc_about: &'static str,
-    pub enc_after: &'static str,
-    pub dec_about: &'static str,
-    pub dec_after: &'static str,
-    pub arg_out_optional: &'static str,
-    pub arg_to: &'static str,
-    pub arg_key: &'static str,
     pub help_about: &'static str,
     pub arg_topic: &'static str,
     pub help_after: &'static str,
@@ -107,17 +83,7 @@ pub struct Texts {
     pub flag_help: &'static str,
     pub flag_version: &'static str,
     pub msg_usage_error: &'static str,
-    pub msg_encrypted: &'static str,
-    pub msg_decrypted: &'static str,
-    pub msg_summary: &'static str,
-    pub msg_skipped: &'static str,
-    pub skip_symlink: &'static str,
-    pub skip_special: &'static str,
-    pub skip_non_utf8: &'static str,
-    pub skip_invalid: &'static str,
     pub prompt_key_passphrase: &'static str,
-    pub msg_need_key: &'static str,
-    pub msg_no_key_needed: &'static str,
     pub msg_unknown_topic: &'static str,
     pub msg_pass_too_short: &'static str,
 }
@@ -134,10 +100,10 @@ pub fn texts(lang: Lang) -> &'static Texts {
 pub fn exit_codes(lang: Lang) -> &'static str {
     match lang {
         Lang::De => {
-            "Exit-Codes (stabile Schnittstelle, docs/en/user/JSON.md):\n  0  Erfolg\n  1  Fehler\n  2  Bedienfehler (Argumente, fehlende Eingabe mit --batch)\n  3  Entschlüsselung fehlgeschlagen (falsche Passphrase/Schlüssel oder Manipulation)\n  4  Passphrase zu schwach\n  5  Ziel existiert bereits\n  6  reserviert (früher Kontextmenü, wird nicht mehr vergeben)\n  7  Signatur ungültig (verify)\n  8  Ziel ohne wirksame private Dateirechte"
+            "Exit-Codes (stabile Schnittstelle, docs/en/user/JSON.md):\n  0  Erfolg\n  1  Fehler\n  2  Bedienfehler (Argumente, fehlende Eingabe mit --batch)\n  3  Entschlüsselung fehlgeschlagen (falsche Passphrase/Schlüssel oder Manipulation)\n  4  Passphrase zu schwach\n  5  Ziel existiert bereits\n  6  reserviert\n  7  Signatur ungültig (verify)\n  8  Ziel ohne wirksame private Dateirechte"
         }
         Lang::En => {
-            "Exit codes (stable interface, docs/en/user/JSON.md):\n  0  success\n  1  error\n  2  usage error (arguments, missing input with --batch)\n  3  decryption failed (wrong passphrase/key or tampering)\n  4  passphrase too weak\n  5  target already exists\n  6  reserved (formerly context menu, no longer issued)\n  7  invalid signature (verify)\n  8  target without effective private file permissions"
+            "Exit codes (stable interface, docs/en/user/JSON.md):\n  0  success\n  1  error\n  2  usage error (arguments, missing input with --batch)\n  3  decryption failed (wrong passphrase/key or tampering)\n  4  passphrase too weak\n  5  target already exists\n  6  reserved\n  7  invalid signature (verify)\n  8  target without effective private file permissions"
         }
     }
 }

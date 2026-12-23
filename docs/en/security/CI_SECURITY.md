@@ -1,9 +1,5 @@
 # CI and release security
 
-> **Note (0.2.0):** PQKeep supports Linux only. Windows and desktop parts described here (context menu, dialogs, menu, `pqkeepw`) are frozen until after 1.0 and kept in the branch `archive/windows-desktop` ([ADR Linux server first](../development/ADR_LINUX_SERVER_FIRST.md)).
-
-**English** | [Deutsch](../../de/security/CI_SECURITY.md)
-
 Inventory of PQKeep's GitHub Actions setup: what runs, with which permissions, what is checked,
 which residual risks remain. **As of 2026-11-15.** GitHub settings were read through the GitHub
 API (names and rules only, no secret values). Settings can change – check again before a release.
@@ -24,7 +20,8 @@ permission is "read" as well. All actions are pinned to full commit SHAs (enforc
 | `scorecard.yml` | push to `main`, weekly, branch protection change, manual – **never** pull requests | job: `security-events: write`, `id-token: write`, `actions: read` | none |
 | `build.yml` | called only (`workflow_call`) by `release.yml` and `preview.yml` | none (read only) | none |
 | `preview.yml` | weekly (Sunday), manual | job `publish`: `contents: write`, `id-token: write`, `attestations: write` (pre-release, Sigstore) | none |
-| `windows-repro.yml` | manual, pull request on changes to `build.yml`/`windows-repro.yml` | none | none |
+| `mutants.yml` | weekly (Tuesday), manual | job: `issues: write` (result on tracking issue #425) | none |
+| `translations.yml` | push to `main` on documentation changes, manual | job: `issues: write`, `actions: read` | none |
 | `release.yml` | tag `v*`, manual, pull request (path filter, without `publish`/`draft`) | `publish`: OIDC/attestations, `contents: read`; `verify`: read; only `draft`: `contents: write` | none (keyless signing via OIDC) |
 
 Pull requests from forks run with a read token and without secrets. Code from a pull request
@@ -39,7 +36,7 @@ workflows with write permissions do not run for pull requests.
 | actionlint, zizmor (offline, installed with hashes) | `security-policy.yml` | syntax, shell errors, injection via `${{ }}`, permissions |
 | Dependency Review | `dependency-review.yml` | new/changed dependencies per PR with known vulnerabilities (from "moderate") |
 | OpenSSF Scorecard | `scorecard.yml` | measure for the supply chain; result public and as a README badge |
-| Windows reproducibility | `windows-repro.yml` | Two independent release builds of one commit (`pqkeep.exe`, `pqkeepw.exe`) must be byte-identical, without normalization |
+| `translations.yml` | push to `main` on documentation changes, manual | job: `issues: write`, `actions: read` | none |
 | CodeQL (Rust, Python, Actions) | `codeql.yml` | static analysis |
 | gitleaks (archive verified by SHA-256) | `ci.yml` | secrets in history |
 | cargo-deny, weekly advisory audit | `ci.yml`, `audit.yml` | licences, sources, known vulnerabilities in the whole tree |
@@ -70,13 +67,13 @@ produce wrong check results – not obtain keys or other jobs' signing rights.
 
 **Harden-Runner (egress allowlist): not used for now.** It would itself be a third-party action with
 broad access to the runner, and without secrets the benefit is small. Reassess if `publish` ever
-needs a long-lived secret (e.g. a SignPath integration, #88).
+needs a long-lived secret.
 
 ### GitHub settings (read on 2026-11-15)
 
 | Area | Current | Assessment |
 |---|---|---|
-| Ruleset `main` | no deletion, no force push, linear history, signed commits, pull request with squash only, all review threads resolved, 9 required checks (CI on Linux/Windows, MSRV, limits, binary hardening, cargo-deny, gitleaks); **no** bypass actors | good |
+| Ruleset `main` | no deletion, no force push, linear history, signed commits, pull request with squash only, all review threads resolved, 9 required checks (CI on Linux, MSRV, limits, binary hardening, cargo-deny, gitleaks); **no** bypass actors | good |
 | Ruleset tags `v*` | no deletion, update, force push; bypass for repository admins only | good (needed to create tags) |
 | CODEOWNERS | file present, code owner review **not** required by the ruleset | correct: with a single maintainer the requirement would block every merge |
 | Environment `release` | maintainer approval required; allowed refs only tag `v*` and branch `main` (dry run) | good |
@@ -87,8 +84,7 @@ needs a long-lived secret (e.g. a SignPath integration, #88).
 
 The [versioned matrix and baseline](ATTACK_TEST_MATRIX.md) separate coverage from execution.
 `ci.yml:test` checks the data contract, local test/workflow references and validator rejection tests
-offline on Linux x86_64/ARM64 and Windows x86_64. Two replay tests run in the existing Rust suite:
-they characterize accepted old valid files, not freshness. No new jobs, required checks or privileges. Fuzzing remains path-filtered and
+offline on Linux x86_64/ARM64. Fuzzing remains path-filtered and
 historically referenced; cfg/Landlock/root skips are not passing assertions. Recorded source SHAs
 and actual platform limitations remain explicit in the catalogue.
 
@@ -98,7 +94,6 @@ and actual platform limitations remain explicit in the catalogue.
    Verify repository/workflow/ref/source and signer commits, inventory, signatures and attestations;
    reverify after the draft job downloads the bundle. Only draft gets release write permission;
    both privileged boundaries retain the environment approval. Publication stays manual.
-   [Design and limits](RELEASE_CHAIN_DESIGN.md).
 2. **Do not make required:** `Workflow-Prüfung / workflow policy` (runs only on workflow changes) –
    a required check that never starts blocks every other PR. Dependency Review can become required
    once it has proven itself for a few weeks.

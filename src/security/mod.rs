@@ -51,10 +51,7 @@ pub struct Passphrase {
 }
 
 impl Passphrase {
-    /// DE: Normalisiert (NFKC) und übernimmt die Eingabe. Gleiche Passphrasen
-    /// ergeben so unter Windows und Linux dieselben Bytes.
-    /// EN: Normalises (NFKC) and takes the input. Equal passphrases thus give the
-    /// same bytes on Windows and Linux.
+    /// Normalises (NFKC) and takes the input. Equal passphrases thus give the same bytes on every system.
     ///
     /// # Errors
     /// DE/EN: [`Error::InvalidInput`] bei leerer oder zu langer Eingabe / if empty or too long.

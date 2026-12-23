@@ -149,7 +149,6 @@ fn rec015_rejects_unreached_nested_and_zero_occurrence_plans() {
     scope.finish();
 }
 
-#[cfg(unix)]
 #[test]
 fn rec015_parent_and_symlink_paths_cannot_escape_root() {
     let root = tempfile::tempdir().unwrap();

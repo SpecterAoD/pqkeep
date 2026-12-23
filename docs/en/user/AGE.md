@@ -1,11 +1,8 @@
 # age interoperability (hybrid `mlkem768x25519`)
 
-**English** | [Deutsch](../../de/user/AGE.md)
-
 `pqkeep age` reads and writes files in the [age](https://age-encryption.org) format for the
 **hybrid post-quantum recipient `mlkem768x25519`** (ML-KEM-768 combined with X25519, the
-same profile as the official age v1.4 and rage). It is a separate format: existing `.pqkf`
-files, keys and formats are unchanged (#478).
+same profile as the official age v1.4 and rage). See #478.
 
 ## Commands
 
@@ -17,15 +14,14 @@ pqkeep age decrypt backup.tar.age -k age.key.json -o backup.tar
 pqkeep age import --identity key.txt -n "Old key" -o age.key.json   # migrate an age-keygen identity
 ```
 
-`keygen`, `import` and `decrypt` accept `--passphrase-stdin`, the global `--passphrase-file` and
-`--factor-file` like the other key commands. Up to 64 recipients per file (`--recipient` repeatable).
+`keygen`, `import` and `decrypt` accept `--passphrase-stdin` and the global `--passphrase-file`. Up to 64 recipients per file (`--recipient` repeatable).
 
 ## Protection
 
 ### No plaintext identities
 
 The age identity is stored only in a **PQKeep key container**: passphrase with Argon2id, AES-256-GCM,
-optional factor file, algorithm ID `AGE-MLKEM768X25519`. PQKeep never writes or reads a plaintext
+algorithm ID `AGE-MLKEM768X25519`. PQKeep never writes or reads a plaintext
 identity file for decryption. `import` reads an existing plaintext identity once (owner-only file,
 one identity, at most 4 KiB) into locked memory; delete the plaintext file afterwards.
 

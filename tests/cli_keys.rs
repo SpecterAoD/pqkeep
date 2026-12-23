@@ -1,9 +1,6 @@
-//! DE: CLI-Schlüsselbefehle: generate → inspect → export → Entsperren; Exit-Codes
-//! für schwache Passphrase, vorhandenes Ziel, fehlende Datei; Überschreiben nur mit
-//! --force --yes. Passphrasen kommen über Stdin (nie als Argument).
-//! EN: CLI key commands: generate → inspect → export → unlock; exit codes for
-//! weak passphrase, existing target, missing file; overwriting only with
-//! --force --yes. Passphrases come via stdin (never as an argument).
+//! CLI key commands: keygen → inspect → recipient/certificate → unlock; exit codes for weak
+//! passphrase, existing target, missing file; overwriting only with --force --yes. Passphrases come
+//! via stdin (never as an argument).
 
 // DE: Tests dürfen unwrap/expect nutzen (auch in Hilfsfunktionen); Produktionscode nicht.
 // EN: Tests may use unwrap/expect (also in helpers); production code may not.
@@ -11,6 +8,7 @@
 
 mod common;
 
+use pqkeep::crypto::age_key;
 use pqkeep::envelope;
 use pqkeep::security::Passphrase;
 
@@ -18,22 +16,11 @@ fn new_pass() -> String {
     common::random_passphrase().as_ref().expose_str().to_owned()
 }
 
-/// DE: Erzeugt per CLI einen ML-DSA-65-Schlüssel „max.key.json“. EN: Generates an ML-DSA-65 key via CLI.
+/// Generates the age key `max.key.json` via the CLI.
 fn generate_max(dir: &std::path::Path, pass: &str) -> (String, String) {
-    let args = [
-        "--lang",
-        "de",
-        "generate",
-        "--name",
-        "Max Muster",
-        "--organization",
-        "Beispiel AG",
-        "--algorithm",
-        "ml-dsa-65",
-        "--out",
-        "max.key.json",
-        "--passphrase-stdin",
-    ];
+    let mut args = vec!["--lang", "de", "age", "keygen", "--name", "Max Muster"];
+    args.extend(["--organization", "Beispiel AG", "--out", "max.key.json"]);
+    args.push("--passphrase-stdin");
     let (code, out, err) = common::pqkeep(&args, &format!("{pass}\n"), dir);
     assert_eq!(code, 0, "{err}");
     (out, err)
@@ -44,7 +31,7 @@ fn generate_and_unlock() {
     let dir = tempfile::tempdir().unwrap();
     let pass = new_pass();
     let (out, err) = generate_max(dir.path(), &pass);
-    assert!(out.contains("Schlüssel gespeichert") && out.contains("ML-DSA-65"));
+    assert!(out.contains("Schlüssel gespeichert") && out.contains("AGE-MLKEM768X25519"));
     assert!(err.contains("nicht verschlüsselt"));
     let (key, _) = envelope::load(&dir.path().join("max.key.json")).unwrap();
     let unlocked = key.unlock(&Passphrase::new(&pass).unwrap()).unwrap();
@@ -61,7 +48,7 @@ fn inspect_shows_metadata_not_secrets() {
     assert_eq!(code, 0);
     for expected in [
         "Key file",
-        "ML-DSA-65",
+        "AGE-MLKEM768X25519",
         "Max Muster",
         "Beispiel AG",
         "m=262144 KiB",
@@ -75,23 +62,30 @@ fn inspect_shows_metadata_not_secrets() {
 }
 
 #[test]
-fn export_public_key() {
+fn age_recipient_matches_the_key_file() {
     let dir = tempfile::tempdir().unwrap();
     generate_max(dir.path(), &new_pass());
     let (key, _) = envelope::load(&dir.path().join("max.key.json")).unwrap();
-    let (code, out, _) = common::pqkeep(
-        &["export", "max.key.json", "--out", "max.pub.json"],
-        "",
-        dir.path(),
-    );
-    assert_eq!(code, 0);
-    let public = envelope::load_public(&dir.path().join("max.pub.json")).unwrap();
-    assert_eq!(public.key_id(), key.key_id());
-    assert!(out.contains(&key.key_id_hex()[..4]));
-    let (code, out, _) =
-        common::pqkeep(&["--lang", "de", "inspect", "max.pub.json"], "", dir.path());
-    assert_eq!(code, 0);
-    assert!(out.contains("Öffentliche Schlüsseldatei"));
+    let expected = age_key::recipient(key.public_key()).unwrap();
+    let args = ["age", "recipient", "max.key.json"];
+    let (code, out, err) = common::pqkeep(&args, "", dir.path());
+    assert_eq!(code, 0, "{err}");
+    assert!(out.contains(&expected), "{out}");
+}
+
+#[test]
+fn pgp_key_exports_a_usable_certificate() {
+    let dir = tempfile::tempdir().unwrap();
+    let pass = format!("{}\n", new_pass());
+    let mut args = vec!["pgp", "keygen", "--name", "Max <max@example.org>"];
+    args.extend(["-o", "max.key.json", "--passphrase-stdin"]);
+    let (code, _, err) = common::pqkeep(&args, &pass, dir.path());
+    assert_eq!(code, 0, "{err}");
+    let mut args = vec!["pgp", "export", "-k", "max.key.json", "-o", "max.asc"];
+    args.push("--passphrase-stdin");
+    let (code, _, err) = common::pqkeep(&args, &pass, dir.path());
+    assert_eq!(code, 0, "{err}");
+    assert!(pqkeep::openpgp::load_certificate(&dir.path().join("max.asc")).is_ok());
 }
 
 #[test]
@@ -100,7 +94,8 @@ fn weak_passphrase_exit_4_and_no_file() {
     let args = [
         "--lang",
         "en",
-        "generate",
+        "age",
+        "keygen",
         "--name",
         "x",
         "--out",
@@ -121,7 +116,8 @@ fn existing_target_exit_5_and_force_yes() {
     let base = [
         "--lang",
         "de",
-        "generate",
+        "age",
+        "keygen",
         "--name",
         "x",
         "--out",
@@ -154,7 +150,8 @@ fn missing_and_invalid_inputs() {
     let (code, _, _) = common::pqkeep(&["inspect", "kaputt.json"], "", dir.path());
     assert_eq!(code, 1);
     let args = [
-        "generate",
+        "age",
+        "keygen",
         "--name",
         "",
         "--out",
@@ -163,35 +160,7 @@ fn missing_and_invalid_inputs() {
     ];
     let (code, _, _) = common::pqkeep(&args, "x\n", dir.path());
     assert_eq!(code, 1, "leerer Name / empty name");
-    let args = [
-        "generate",
-        "--algorithm",
-        "rsa",
-        "--name",
-        "x",
-        "--out",
-        "k.json",
-    ];
+    let args = ["age", "keygen", "--algorithm", "rsa", "--name", "x"];
     let (code, _, _) = common::pqkeep(&args, "", dir.path());
     assert_eq!(code, 2);
-}
-
-#[test]
-fn aes_key_has_no_public_export() {
-    let dir = tempfile::tempdir().unwrap();
-    let args = [
-        "generate",
-        "--algorithm",
-        "aes-256",
-        "--name",
-        "x",
-        "--out",
-        "a.json",
-        "--passphrase-stdin",
-    ];
-    let (code, _, _) = common::pqkeep(&args, &format!("{}\n", new_pass()), dir.path());
-    assert_eq!(code, 0);
-    let (code, _, _) = common::pqkeep(&["export", "a.json", "--out", "a.pub.json"], "", dir.path());
-    assert_eq!(code, 1);
-    assert!(!dir.path().join("a.pub.json").exists());
 }

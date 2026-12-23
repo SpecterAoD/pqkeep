@@ -9,8 +9,7 @@ import unittest
 import mutants_run as runner
 
 WORKFLOW = pathlib.Path(__file__).resolve().parent.parent / '.github' / 'workflows' / 'mutants.yml'
-LABELS = {'ubuntu-latest': 'linux-x86_64', 'ubuntu-22.04-arm': 'linux-aarch64',
-          'windows-latest': 'win32-amd64'}
+LABELS = {'ubuntu-latest': 'linux-x86_64', 'ubuntu-22.04-arm': 'linux-aarch64'}
 ENTRY = re.compile(r'\{ area: ([a-z-]+), os: ([a-z0-9.-]+), k: (\d+), n: (\d+) \}')
 EXPECT = re.compile(r'--expect ([a-z-]+):([a-z0-9_-]+):(\d+)')
 

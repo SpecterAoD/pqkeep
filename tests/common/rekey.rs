@@ -6,33 +6,25 @@
 use std::path::PathBuf;
 
 use pqkeep::crypto::KeyAlgorithm;
-use pqkeep::crypto::factor::Factor;
-use pqkeep::envelope::{self, KeyFile, Metadata, Overwrite, RekeyOptions, UnlockedKey};
-use pqkeep::security::{Passphrase, StrongPassphrase};
+use pqkeep::envelope::{self, KeyFile, Metadata, Overwrite, RekeyOptions};
+use pqkeep::security::StrongPassphrase;
 
 pub struct Fixture {
     pub root: tempfile::TempDir,
     pub old: StrongPassphrase,
     pub new: StrongPassphrase,
     pub key: KeyFile,
-    pub factor: Option<Factor>,
-    pub factor_path: PathBuf,
     pub source: PathBuf,
     pub output: PathBuf,
     pub backup: PathBuf,
 }
 
 impl Fixture {
-    pub fn new(v2: bool, algorithm: KeyAlgorithm) -> Self {
+    pub fn new(algorithm: KeyAlgorithm) -> Self {
         let root = tempfile::tempdir().unwrap();
         let source = root.path().join("key.json");
         let output = root.path().join("new.json");
         let backup = root.path().join("backup.json");
-        let factor_path = root.path().join("factor");
-        let factor = v2.then(|| {
-            Factor::create(&factor_path).unwrap();
-            Factor::read(&factor_path).unwrap()
-        });
         let old = super::random_passphrase();
         let new = super::random_passphrase();
         let meta = Metadata {
@@ -41,19 +33,13 @@ impl Fixture {
             ..Metadata::default()
         };
         let params = super::min_params();
-        let key = match &factor {
-            Some(f) => KeyFile::generate_with_factor(&old, f, algorithm, &meta, &params),
-            None => KeyFile::generate(&old, algorithm, &meta, &params),
-        }
-        .unwrap();
+        let key = KeyFile::generate(&old, algorithm, &meta, &params).unwrap();
         envelope::save(&key, &source, Overwrite::No).unwrap();
         Self {
             root,
             old,
             new,
             key,
-            factor,
-            factor_path,
             source,
             output,
             backup,
@@ -71,28 +57,20 @@ impl Fixture {
         options
     }
 
-    pub fn unlock(&self, key: &KeyFile, pass: &Passphrase) -> pqkeep::Result<UnlockedKey> {
-        match &self.factor {
-            Some(f) => key.unlock_with_factor(pass, f),
-            None => key.unlock(pass),
-        }
-    }
-
     pub fn assert_identity(&self, changed: &KeyFile) {
         assert_eq!(changed.algorithm(), self.key.algorithm());
         assert_eq!(changed.key_id(), self.key.key_id());
         assert_eq!(changed.created_utc(), self.key.created_utc());
         assert_eq!(changed.metadata(), self.key.metadata());
         assert_eq!(changed.public_key(), self.key.public_key());
-        assert_eq!(changed.format_version(), self.key.format_version());
-        let before = self.unlock(&self.key, self.old.as_ref()).unwrap();
-        let after = self.unlock(changed, self.new.as_ref()).unwrap();
+        let before = self.key.unlock(self.old.as_ref()).unwrap();
+        let after = changed.unlock(self.new.as_ref()).unwrap();
         assert!(
             before.secret().expose() == after.secret().expose(),
             "Secret changed / Geheimnis verändert"
         );
         assert!(matches!(
-            self.unlock(changed, self.old.as_ref()),
+            changed.unlock(self.old.as_ref()),
             Err(pqkeep::Error::Decrypt)
         ));
     }

@@ -2,7 +2,7 @@
 
 **English** | [Deutsch](README.de.md)
 
-**Post-quantum keys, kept simple and documented.**
+**Hybrid post-quantum encryption with age and OpenPGP, in hardened memory.**
 
 [![CI](https://github.com/SpecterAoD/pqkeep/actions/workflows/ci.yml/badge.svg)](https://github.com/SpecterAoD/pqkeep/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/SpecterAoD/pqkeep?include_prereleases&sort=semver&filter=v*&label=release)](https://github.com/SpecterAoD/pqkeep/releases)
@@ -13,32 +13,32 @@
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-Buy%20me%20a%20coffee-ff5e5b?logo=kofi&logoColor=white)](https://ko-fi.com/specteraod)
 
 > **Status: beta (`v0.2.0-beta.1`) – not audited, not FIPS 140 validated.**
-> File formats and options may still change before 1.0. Please do not use PQKeep to protect
+> Formats and options may still change before 1.0. Please do not use PQKeep to protect
 > secrets you cannot afford to lose. See [Status and limitations](#status-and-limitations).
 
 ---
 
 ### What PQKeep does
 
-PQKeep **encrypts files and folders and signs documents** with the new post-quantum standards
-from NIST. Data you encrypt today should stay confidential even once quantum computers can break
-today's common public-key encryption ("harvest now, decrypt later").
+PQKeep **encrypts files and signs documents** in the open formats **age** and **OpenPGP**, always with
+hybrid post-quantum schemes: a classical and a new NIST algorithm together. Data you encrypt today should
+stay confidential even once quantum computers can break today's common public-key encryption
+("harvest now, decrypt later").
 
-- Protect a file or a whole folder with a passphrase – optionally plus a second factor (a factor
-  file, e.g. on a USB stick) – or for one or more people via their public key.
-- Sign documents and verify signatures.
-- Check encrypted backups completely without unpacking them.
-- Runs **locally** on Linux (x86_64, ARM64): no cloud, no account, no telemetry, no outgoing network
-  connections.
+- Encrypt a file for one or more people via their public key; other age and OpenPGP programs that support
+  the same hybrid schemes can read it.
+- Sign documents and verify signatures (OpenPGP).
+- Private keys never lie on disk unprotected: they are stored in a passphrase-protected key file.
+- While it works, secrets stay in locked memory that is wiped afterwards, and the process is sandboxed.
+- Runs **locally** on Linux (x86_64, ARM64): no cloud, no account, no telemetry, no network connections.
 
 ### Who it is for
 
-- **People with sensitive files and backups** who want long-term protection on Linux.
 - **Administrators** encrypting server backups: unattended mode (`--batch`, `--passphrase-file`,
-  systemd credentials), backup checks with exit codes and JSON output – see
-  [`docs/en/user/SERVER.md`](docs/en/user/SERVER.md).
-- **Developers and security reviewers** looking for a transparent post-quantum tool: documented
-  file formats, test vectors and a written specification.
+  systemd credentials) and stable exit codes – see [`docs/en/user/SERVER.md`](docs/en/user/SERVER.md).
+- **People with sensitive files** who want long-term protection on Linux.
+- **Developers and security reviewers** interested in tested memory hardening around existing
+  cryptography.
 
 ### Try it safely
 
@@ -54,77 +54,53 @@ today's common public-key encryption ("harvest now, decrypt later").
    mkdir pqkeep-test && cd pqkeep-test
    echo "hello" > test.txt
    pqkeep passphrase                              # suggests a strong passphrase
-   pqkeep encrypt test.txt                        # → test.txt.pqkf (asks for the passphrase twice)
-   pqkeep decrypt test.txt.pqkf --out copy.txt    # → copy.txt
+   pqkeep age keygen -n Test -o test.key.json     # new key, asks for the passphrase twice
+   pqkeep age recipient test.key.json             # shows the public recipient age1pq1…
+   pqkeep age encrypt test.txt --recipient age1pq1… -o test.txt.age
+   pqkeep age decrypt test.txt.age -k test.key.json -o copy.txt
    ```
 3. **Explore:** `pqkeep help` shows the built-in help (`--lang en|de`). Delete the test folder when you are done.
 
 ### Features
 
-- **Keys:** ML-KEM-512/768/1024 (FIPS 203), ML-DSA-44/65/87 (FIPS 204) and AES-256; metadata (name,
-  organisation …) integrity-protected; public key export with fingerprint. Private keys are stored
-  in a documented JSON container, encrypted with **AES-256-GCM** under a key derived from a strong
-  passphrase with **Argon2id**.
-- **File and directory encryption** (`.pqkf`): passphrase mode or recipient mode (ML-KEM-768, up to
-  64 recipients), streaming AEAD, safe extraction rules, no partial output.
-- **Optional second factor** (since beta.3): a factor file (`pqkeep factor`, `--factor-file`) in addition to the passphrase – see [`docs/en/user/KEY_MANAGEMENT.md`](docs/en/user/KEY_MANAGEMENT.md).
-- **Sender signature in `.pqkf`** (since beta.4): `encrypt --sign-with` signs the encrypted file itself;
-  `decrypt`/`check` verify it and name the sender, `--signer` requires a specific one
-  ([`docs/en/reference/V3_SIGNED.md`](docs/en/reference/V3_SIGNED.md)).
-- **Random outer file names** (since beta.4): `encrypt --random-name` / `--privacy high` hides the
-  original name; `decrypt` restores it from the archive ([`docs/en/reference/FILE_FORMAT.md`](docs/en/reference/FILE_FORMAT.md)).
-- **More privacy** (from beta.6, format v4): `--pad` hides the exact size, `--hide-sender` moves the
-  sender signature into the encrypted part, `--stdin` encrypts from a pipe; **experimental** anonymous
-  recipients (`--anonymous-recipients`, ML-KEM-1024, #340). `--privacy high`
-  combines everything; anonymous recipients come with a warning and can be deselected
-  ([`docs/en/reference/V4_DRAFT.md`](docs/en/reference/V4_DRAFT.md)).
-- **Signatures:** `sign`/`verify` with ML-DSA-87 over the file's SHA3-512 (detached `.pqsig`;
-  not an eIDAS signature).
-- **Backup checks** (since beta.3): `pqkeep check` verifies encrypted files completely without
-  writing anything; `--json` for scripts and monitoring ([`docs/en/user/JSON.md`](docs/en/user/JSON.md)).
-- **age interoperability** (#478): `pqkeep age` reads and writes age files for the hybrid
-  post-quantum recipient `mlkem768x25519` (ML-KEM-768 + X25519); identities stay in a protected
-  PQKeep key container, never in plaintext ([`docs/en/user/AGE.md`](docs/en/user/AGE.md)).
-- **OpenPGP with post-quantum hybrid** (#479): `pqkeep pgp` creates OpenPGP v6 keys and encrypts,
-  decrypts, signs and verifies with the RFC 9980 algorithms ML-DSA-65+Ed25519 and ML-KEM-768+X25519;
-  keys stay in the protected PQKeep container, classic OpenPGP data is refused
+- **age** (#478): reads and writes age files for the hybrid recipient `mlkem768x25519` (ML-KEM-768 + X25519)
+  ([`docs/en/user/AGE.md`](docs/en/user/AGE.md)).
+- **OpenPGP** (#479): v6 keys with the RFC 9980 algorithms ML-DSA-65+Ed25519 and ML-KEM-768+X25519;
+  encrypts, decrypts, signs and verifies. Classic OpenPGP data is refused
   ([`docs/en/user/PGP.md`](docs/en/user/PGP.md)).
-- **Archive listing** (#117): `pqkeep list` shows bounded names and sizes only after full
-  verification, without extraction; the JSON schema is `pqkeep-list/1`. Integrity is not sender
-  identity ([`docs/en/user/LIST.md`](docs/en/user/LIST.md)).
+- **Key files:** a documented JSON container, encrypted with **AES-256-GCM** under a key derived from a
+  strong passphrase with **Argon2id**; metadata is integrity-protected
+  ([`docs/en/reference/FORMAT.md`](docs/en/reference/FORMAT.md)).
 - **Passphrases:** strength check with reasons (Unicode NFKC, patterns, word lists), generator.
-- **Interfaces:** CLI with bilingual help (English/German), unattended mode and JSON output.
-- **Hardening:** `unsafe` forbidden in the application crate, mandatory secret memory locking
-  (including KDF workspace; operation fails if unavailable), wiping before release and Linux
-  Landlock/seccomp. Narrow provider FFI and OS limits: [locked secrets](docs/en/security/LOCKED_SECRETS.md).
-  Locking needs up to 1 GiB; the Debian package grants `/usr/bin/pqkeep` `CAP_IPC_LOCK` for this;
-  secret stack and heap use `memfd_secret` (#480), limits and templates:
-  ([`docs/en/user/INSTALL.md`](docs/en/user/INSTALL.md#locked-memory-memlock)).
+- **Interface:** command line with help in English and German, unattended mode, no partial output.
+- **Hardening:** secrets in locked memory, secret stack and heap in `memfd_secret` (#480), wiping after use,
+  Landlock and seccomp. If a protection is missing, PQKeep stops
+  ([`docs/en/reference/MEMORY_HARDENING.md`](docs/en/reference/MEMORY_HARDENING.md)). Locking needs up to
+  1 GiB; the Debian package grants `/usr/bin/pqkeep` `CAP_IPC_LOCK` for this, limits and templates:
+  [`docs/en/user/INSTALL.md`](docs/en/user/INSTALL.md#locked-memory-memlock).
 
 ### Command overview
 
 Linux needs kernel ≥ 6.12 (full Landlock sandbox; older kernels refuse to process secrets) and glibc ≥ 2.35,
 e.g. Debian 13+, or Ubuntu 24.04 / Linux Mint 22 with the HWE kernel (`linux-generic-hwe-24.04`); releases provide
-Linux x86_64 and ARM64 archives and Debian packages (amd64, arm64). Windows and the desktop front ends
-are frozen until after 1.0 ([ADR Linux server first](docs/en/development/ADR_LINUX_SERVER_FIRST.md)). Build from
+Linux x86_64 and ARM64 archives and Debian packages (amd64, arm64).
+Build from
 source (Rust ≥ 1.89): `cargo build --release --locked` (binary: `target/release/pqkeep`).
 
 ```
-pqkeep passphrase                        # generate a secure passphrase
-pqkeep rekey jane.key.json --out jane.new.key.json  # renew key file protection
-pqkeep generate --name "Jane Doe" --out jane.key.json
-pqkeep export jane.key.json --out jane.pub.json   # share your public key
-pqkeep encrypt report.pdf                # with a passphrase
-pqkeep factor --out /media/usb/jane.factor        # optional second factor (keep it apart, back it up)
-pqkeep encrypt report.pdf --factor-file /media/usb/jane.factor   # passphrase + factor file
-pqkeep encrypt folder --to anna.pub.json # for a recipient (ML-KEM)
-pqkeep encrypt report.pdf --to anna.pub.json --to ben.pub.json   # several recipients (up to 64)
-pqkeep decrypt folder.pqkf --key anna.key.json
-pqkeep check --key anna.key.json backups/*.pqkf    # verify completely, write nothing (exit code 0/3/1)
-pqkeep list backup.pqkf --key anna.key.json --json  # deliberately show authenticated archive metadata
-pqkeep sign --key anna.key.json contract.pdf      # → contract.pdf.pqsig (ML-DSA-87 key)
-pqkeep verify --pub anna.pub.json contract.pdf    # [VERIFIED] / [INVALID]
-pqkeep help security                     # topics: passphrase, algorithms, container, files, security, verify
+pqkeep passphrase                                   # generate a secure passphrase
+pqkeep age keygen -n "Backup" -o backup.key.json    # new age key
+pqkeep age recipient backup.key.json                # show the public recipient
+pqkeep age encrypt report.pdf --recipient age1pq1… -o report.pdf.age
+pqkeep age decrypt report.pdf.age -k backup.key.json -o report.pdf
+pqkeep pgp keygen -n "Jane Doe <jane@example.org>" -o jane.key.json
+pqkeep pgp export -k jane.key.json -o jane.asc      # public certificate
+pqkeep pgp encrypt report.pdf -r anna.asc -o report.pdf.pgp
+pqkeep pgp sign report.pdf -k jane.key.json -o report.pdf.asc
+pqkeep pgp verify report.pdf -s report.pdf.asc -c jane.asc
+pqkeep rekey jane.key.json --out jane.new.key.json  # new passphrase for a key file
+pqkeep inspect jane.key.json                        # show metadata without unlocking
+pqkeep help security                                # topics: passphrase, algorithms, container, files, security, verify
 ```
 
 Language: `--lang en|de` (default: system language). Passphrases are never command-line
@@ -134,39 +110,37 @@ arguments – only a hidden prompt, `--passphrase-stdin` or `--passphrase-file` 
 
 ### Security at a glance
 
-- Cryptography from the RustCrypto project ([`pqkeep-ml-kem`](https://crates.io/crates/pqkeep-ml-kem), [`pqkeep-ml-dsa`](https://crates.io/crates/pqkeep-ml-dsa), [`pqkeep-aes-gcm`](https://crates.io/crates/pqkeep-aes-gcm), [`pqkeep-argon2`](https://crates.io/crates/pqkeep-argon2) – narrowly patched copies, see [`vendor/README.md`](vendor/README.md)); no own
-  primitives.
-- Known-answer tests against NIST ACVP (ML-KEM, ML-DSA), Wycheproof (AES-GCM) and RFC 9106
-  (Argon2); property-based tests for parsers; fuzzing.
-- Container and file formats authenticate their full header; strict parsing, downgrade checks.
+- No own primitives: age and rPGP on top of the RustCrypto crates, partly as narrowly patched copies
+  ([`vendor/README.md`](vendor/README.md)).
+- Known-answer tests for Argon2id (RFC 9106) and AES-256-GCM, interoperability tests with Go age and
+  Sequoia in CI, property-based tests and fuzzing for parsers.
+- The key file authenticates its full header; strict parsing, downgrade checks.
 - Supply chain: locked dependencies, `cargo-deny` and RustSec checks in CI, weekly audit, signed
   commits, CI on Linux x86_64 and ARM64, hardened workflows, OpenSSF Scorecard and
   [OpenSSF Best Practices badge](https://www.bestpractices.dev/projects/16717) (passing)
   ([`docs/en/security/CI_SECURITY.md`](docs/en/security/CI_SECURITY.md)).
-- Secret outputs (decrypted files, key and factor files) are private (`0600`/`0700`); they do not inherit permissions from the target directory. Targets without
-  effective permissions (e.g. FAT) are refused with exit code 8 unless you explicitly confirm or pass
+- Secret outputs (decrypted files, key files) are readable by the user only. Targets without effective
+  permissions (e.g. FAT) are refused with exit code 8 unless you explicitly confirm or pass
   `--allow-unprotected-target` ([`docs/en/security/FILE_IO_RACES.md`](docs/en/security/FILE_IO_RACES.md)).
 - Threat model: [`docs/en/reference/THREAT_MODEL.md`](docs/en/reference/THREAT_MODEL.md) · Sandbox:
   [`docs/en/user/SANDBOX.md`](docs/en/user/SANDBOX.md) · Report a vulnerability: [`SECURITY.md`](SECURITY.md)
 
 ### Status and limitations
 
-- **Development status:** first beta of the Linux-only 0.2 line (`v0.2.0-beta.1`, after seven 0.1 betas), active development. Formats and options
+- **Development status:** beta (`v0.2.0-beta.1`), active development. Formats and options
   may change before 1.0. Changes: [`CHANGELOG.md`](CHANGELOG.md).
 - **Audit status:** no external security audit has been performed. An independent review is
   planned before 1.0.
 - **Validation status:** the libraries implement FIPS 203 and FIPS 204 but are **not FIPS 140
   validated** modules. PQKeep is not suitable where FIPS 140 validated cryptography is required.
-- **Platforms:** Linux x86_64 and ARM64 only; other systems refuse to build. Windows and the desktop
-  front ends are frozen until after 1.0 and kept in the branch `archive/windows-desktop`
+- **Platforms:** Linux x86_64 and ARM64 only; other systems refuse to build
   ([ADR Linux server first](docs/en/development/ADR_LINUX_SERVER_FIRST.md)).
 
 ### How this project is developed
 
 PQKeep is developed by a single maintainer with the help of an AI coding assistant (Claude by
 Anthropic), which writes most of the code and documentation under the maintainer's direction.
-Every change follows the written specification ([`docs/en/reference/SPEC.md`](docs/en/reference/SPEC.md); German original
-[`docs/en/reference/SPEC.md`](docs/en/reference/SPEC.md)), is
+Every change follows the written specification ([`docs/en/reference/SPEC.md`](docs/en/reference/SPEC.md)), is
 planned and approved by the maintainer before implementation, goes through a pull request with CI
 on Linux (formatting, lints, tests, known-answer tests, dependency audit) and is
 merged only by the maintainer. AI-assisted commits carry a `Co-Authored-By` trailer. AI
@@ -174,7 +148,7 @@ assistance is not a substitute for an independent security review.
 
 AI-assisted code reviews complement, but do not replace, automated testing, independent security audits, and verification by the maintainer.
 
-**Contributions are welcome** – code, tests, documentation and translations; English is enough.
+**Contributions are welcome** – code, tests and documentation, in English.
 Start with [`CONTRIBUTING.md`](CONTRIBUTING.md) and the
 [good first issues](https://github.com/SpecterAoD/pqkeep/labels/good%20first%20issue).
 
@@ -200,10 +174,8 @@ All documentation, grouped by topic: **[docs/en/README.md](docs/en/README.md)**.
 
 - [Installation](docs/en/user/INSTALL.md) and [key management](docs/en/user/KEY_MANAGEMENT.md)
 - [Servers and unattended use](docs/en/user/SERVER.md), [JSON output and exit codes](docs/en/user/JSON.md)
-- [File format overview](docs/en/reference/FILE_FORMAT.md), [cryptography](docs/en/reference/CRYPTO.md), [threat model](docs/en/reference/THREAT_MODEL.md)
+- [Key file format](docs/en/reference/FORMAT.md), [cryptography](docs/en/reference/CRYPTO.md), [threat model](docs/en/reference/THREAT_MODEL.md)
 - [Architecture](ARCHITECTURE.md) and [development guide](docs/en/development/DEVELOPMENT.md) for contributors
-
-German translations: [docs/de/README.md](docs/de/README.md) (they may lag behind the English text).
 
 ### Project
 
@@ -216,8 +188,6 @@ German translations: [docs/de/README.md](docs/de/README.md) (they may lag behind
   and contributions help just as much.
 - Privacy: this program will not transfer any information to other networked systems unless
   specifically requested by the user or the person installing or operating it.
-
----
 
 ---
 

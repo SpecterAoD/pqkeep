@@ -90,36 +90,18 @@ fn passphrase_short_form_default_and_limits() {
 }
 
 #[test]
-fn encrypt_and_generate_respect_min_bits() {
+fn keygen_respects_min_bits() {
     let dir = tempfile::tempdir().unwrap();
-    std::fs::write(dir.path().join("a.txt"), b"x").unwrap();
     let input = format!("{PASS_152}\n");
-    let args = [
-        "--lang",
-        "en",
-        "encrypt",
-        "--passphrase-stdin",
-        "--min-bits",
-        "200",
-        "a.txt",
-    ];
-    assert_eq!(common::pqkeep(&args, &input, dir.path()).0, 4);
-    assert!(!dir.path().join("a.txt.pqkf").exists());
-    let args = ["--lang", "en", "encrypt", "--passphrase-stdin", "a.txt"];
-    assert_eq!(common::pqkeep(&args, &input, dir.path()).0, 0);
-    let gen_args = [
-        "--lang",
-        "en",
-        "generate",
-        "--name",
-        "A",
-        "--out",
-        "k.json",
-        "--passphrase-stdin",
-        "--min-bits",
-        "160",
-    ];
-    assert_eq!(common::pqkeep(&gen_args, &input, dir.path()).0, 4);
+    let keygen = |kind: &str, extra: &[&str]| {
+        let base = [kind, "keygen", "--name", "A", "--out", "k.json"];
+        let args = [&base[..], &["--passphrase-stdin"], extra].concat();
+        common::pqkeep(&args, &input, dir.path()).0
+    };
+    assert_eq!(keygen("age", &["--min-bits", "200"]), 4);
+    assert_eq!(keygen("pgp", &["--min-bits", "160"]), 4);
+    assert!(!dir.path().join("k.json").exists());
+    assert_eq!(keygen("age", &[]), 0);
 }
 
 #[test]

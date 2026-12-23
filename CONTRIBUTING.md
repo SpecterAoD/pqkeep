@@ -1,8 +1,6 @@
 # Contributing
 
-**English** | [Deutsch](CONTRIBUTING.de.md)
-
-Contributions are welcome – code, tests, documentation, translations, reviews and well-described
+Contributions are welcome – code, tests, documentation, reviews and well-described
 bug reports alike. By contributing you agree that your work is licensed under the
 [Apache License 2.0](LICENSE) and contains **no proprietary code**. Please follow the
 [Code of Conduct](CODE_OF_CONDUCT.md).
@@ -20,29 +18,16 @@ bug reports alike. By contributing you agree that your work is licensed under th
    cargo test --locked
    ```
 3. For larger changes, describe your approach in the issue first (files, tests, risks) and wait
-   for feedback. The specification ([English](docs/en/reference/SPEC.md), [German](docs/de/reference/SPEC.md)) is binding; its
+   for feedback. The specification ([SPEC](docs/en/reference/SPEC.md)) is binding; its
    [working rules for AI-assisted development](CLAUDE.md) apply to everyone.
 
 Code map: [`ARCHITECTURE.md`](ARCHITECTURE.md).
 
-### Languages
+### Language
 
-English is the leading language of the documentation (`README.md`, `docs/en/`). German translations
-(`README.de.md`, `docs/de/`) may lag behind, and further languages are welcome (`docs/<language>/`
-with the same layout as `docs/en/`, and `X.<language>.md` next to the root files).
-
-- **English alone is enough for your contribution.** You do not have to write German. If you change the
-  English documentation substantively and the German version lags behind, a workflow opens an issue
-  "Update German translation: …" (label `needs translation`) after the merge; you may update the
-  translation in the same pull request instead. For changes without translation impact (typos, links) add
-  the line `Translation: not needed` to the commit message.
-- **Translations are welcome as contributions of their own** – a new language folder or improvements to
-  existing translations (issues labelled `needs translation`; there is an issue template).
-- Code comments and CLI help texts stay bilingual. CLI messages live in `src/cli/text_en.rs` and
-  `src/cli/text_de.rs`, and the compiler requires both. If you only write English, put the English text
-  into both files and say so in the pull request.
-- Issue and pull request titles are in English; descriptions may be English, German or both.
-- Code identifiers are English.
+Everything is in English: code, comments, documents, issues, pull requests. Only the README also exists in
+German (`README.de.md`); change both together, or say in the pull request that you cannot. CLI help texts still
+live in `src/cli/text_en.rs` and `src/cli/text_de.rs`; if you only write English, put the English text into both.
 
 ### Rules
 
@@ -58,7 +43,7 @@ with the same layout as `docs/en/`, and `X.<language>.md` next to the root files
   cases plus negative and boundary cases (Definition of Done: [`docs/en/reference/SPEC.md`](docs/en/reference/SPEC.md), section 8).
 - Never commit secrets, keys or encrypted container files; tests create them at runtime (only published test vectors and fuzz seeds may be fixed, see SPEC section 8a rule 10).
 - Justify new dependencies (maintenance, licence, advisories).
-- Security engineering rules (supported platforms, equal protection on Linux and Windows, fail-closed,
+- Security engineering rules (supported platforms, fail-closed,
   findings confirmed by tests, red → green code fixes, mutation testing, review rules, evidence matrix): [`docs/en/reference/SPEC.md`](docs/en/reference/SPEC.md), section 8a.
 - Report vulnerabilities privately, see [`SECURITY.md`](SECURITY.md).
 
@@ -68,5 +53,3 @@ PQKeep itself is developed with an AI coding assistant (Claude by Anthropic) und
 maintainer's direction; such commits carry a `Co-Authored-By` trailer. Contributions created with
 AI tools are welcome under the same rules: you are responsible for every line you submit, it must
 be reviewed and tested by you, and please mention the assistance in the pull request.
-
----

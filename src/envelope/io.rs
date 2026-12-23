@@ -1,25 +1,16 @@
-//! DE: Dateizugriff: Lesen mit Größengrenze und Rechteprüfung (Linux), atomares
-//! Schreiben über eine Temporärdatei im Zielordner. Ohne Überschreiben wird per
-//! `hard_link` veröffentlicht (scheitert atomar, wenn das Ziel existiert), mit
-//! ausdrücklichem Überschreiben per `rename`. Linux: Rechte 0600, fsync von Datei
-//! und Ordner. Windows: Standard-ACL des Zielordners (Benutzerprofil empfohlen).
-//!
-//! EN: File access: reading with a size limit and permission check (Linux),
-//! atomic writing via a temporary file in the target directory. Without
-//! overwriting, publishing uses `hard_link` (fails atomically if the target
-//! exists); with explicit overwriting, `rename`. Linux: mode 0600, fsync of file
-//! and directory. Windows: default ACL of the target directory (user profile recommended).
+//! File access: reading with a size limit and permission check, atomic writing via a temporary file
+//! in the target directory. Without overwriting, publishing uses `hard_link` (fails atomically if
+//! the target exists); with explicit overwriting, `rename`. Mode 0600, fsync of file and directory.
 
-use std::fs::File;
+use std::fs::{self, File};
 use std::io::{Read, Write};
 use std::path::Path;
 
 use super::keyfile::{KeyFile, MAX_FILE_BYTES};
-use super::public::PublicKeyFile;
-use crate::fs_identity::{Identity, is_own, release_name, rename_handle, replaced, verify};
+use crate::fs_identity::{Identity, is_own, release_name, replaced, verify};
 use crate::fsutil::{
-    OutputFile, handle_of, open_new, open_new_secret, publish_no_overwrite,
-    publish_no_overwrite_strict, sync_dir, temp_path,
+    OutputFile, handle_of, open_new, publish_no_overwrite, publish_no_overwrite_strict, sync_dir,
+    temp_path,
 };
 use crate::io::source_open::open_regular;
 use crate::security::Lang;
@@ -37,9 +28,6 @@ pub enum FileWarning {
         /// DE: Rechtebits. EN: Permission bits.
         mode: u32,
     },
-    /// DE: Andere Konten haben Zugriff laut Zugriffsliste, oder der Datenträger hat keine (Windows, #129).
-    /// EN: Other accounts have access per the access list, or the volume has none (Windows, #129).
-    PermissiveAcl,
 }
 
 impl FileWarning {
@@ -52,16 +40,6 @@ impl FileWarning {
             }
             (Self::PermissiveMode { mode }, Lang::En) => {
                 format!("file is readable by others (mode {mode:o}); recommended: chmod 600")
-            }
-            (Self::PermissiveAcl, Lang::De) => {
-                "Datei ist für andere Konten zugänglich (Zugriffsliste); \
-                 empfohlen: nur das eigene Konto, SYSTEM und Administratoren berechtigen"
-                    .to_owned()
-            }
-            (Self::PermissiveAcl, Lang::En) => {
-                "file is accessible to other accounts (access list); \
-                 recommended: grant only the own account, SYSTEM and Administrators"
-                    .to_owned()
             }
         }
     }
@@ -93,30 +71,8 @@ pub fn save(key: &KeyFile, path: &Path, overwrite: Overwrite) -> Result<()> {
 pub fn load(path: &Path) -> Result<(KeyFile, Vec<FileWarning>)> {
     let file = open_regular(path)?;
     let warnings = permission_warnings(&file)?;
-    let mut text = String::new();
-    // DE: Höchstens Grenze + 1 lesen (kein TOCTOU über die Dateigröße).
-    // EN: Read at most limit + 1 (no TOCTOU via the file size).
-    let limit = u64::try_from(MAX_FILE_BYTES + 1).unwrap_or(u64::MAX);
-    file.take(limit)
-        .read_to_string(&mut text)
-        .map_err(|_| Error::InvalidInput { field: "file" })?;
+    let text = read_bounded(file)?;
     Ok((KeyFile::from_json(&text)?, warnings))
-}
-
-/// DE: Speichert eine öffentliche Schlüsseldatei atomar. EN: Saves a public key file atomically.
-///
-/// # Errors
-/// DE/EN: [`Error::Io`] (u. a. `AlreadyExists`).
-pub fn save_public(key: &PublicKeyFile, path: &Path, overwrite: Overwrite) -> Result<()> {
-    write_atomic(path, key.to_json()?.as_bytes(), overwrite)
-}
-
-/// DE: Lädt eine öffentliche Schlüsseldatei. EN: Loads a public key file.
-///
-/// # Errors
-/// DE/EN: [`Error::Io`], [`Error::InvalidInput`], [`Error::Unsupported`].
-pub fn load_public(path: &Path) -> Result<PublicKeyFile> {
-    PublicKeyFile::from_json(&read_limited(path)?)
 }
 
 /// DE: Liest höchstens 64 KiB + 1 als Text. EN: Reads at most 64 KiB + 1 as text.
@@ -124,8 +80,12 @@ pub fn load_public(path: &Path) -> Result<PublicKeyFile> {
 /// # Errors
 /// DE/EN: [`Error::Io`], [`Error::InvalidInput`] (`file`).
 pub fn read_limited(path: &Path) -> Result<String> {
-    let file = open_regular(path)?;
+    read_bounded(open_regular(path)?)
+}
+
+fn read_bounded(file: File) -> Result<String> {
     let mut text = String::new();
+    // Read at most limit + 1 (no TOCTOU via the file size).
     let limit = u64::try_from(MAX_FILE_BYTES + 1).unwrap_or(u64::MAX);
     file.take(limit)
         .read_to_string(&mut text)
@@ -133,7 +93,6 @@ pub fn read_limited(path: &Path) -> Result<String> {
     Ok(text)
 }
 
-#[cfg(unix)]
 pub(super) fn permission_warnings(file: &File) -> Result<Vec<FileWarning>> {
     use std::os::unix::fs::PermissionsExt;
     let mode = file.metadata()?.permissions().mode() & 0o777;
@@ -190,11 +149,7 @@ fn write_temp(
     crate::fs_policy::ensure_unshared_parent(path)?;
     // DE: Cleanup erst nach erfolgreichem create_new: Kollisionen gehören uns nicht.
     // EN: Only clean up after successful create_new: collisions are not our files.
-    let file = if secret {
-        open_new_secret(temp)?
-    } else {
-        open_new(temp)?
-    };
+    let file = open_new(temp)?;
     let handle = handle_of(&file)?;
     let id = Identity::of(&handle)?;
     let private = |()| {
@@ -212,25 +167,22 @@ fn write_temp(
         if checkpoint(temp, Point::BeforeRemoveFile).is_err() {
             return result;
         }
-        discard(temp, &handle, id);
+        discard(temp, id);
     }
     result
 }
 
-/// DE: Entfernt nur das eigene, noch offene Objekt: Windows über das Handle (ohne „Löschen teilen“
-/// geöffnet, also nicht austauschbar), sonst über den Namen im nicht fremd beschreibbaren Ordner.
-/// EN: Removes only our own, still open object: Windows via the handle (opened without delete
-/// sharing, so it cannot be swapped), else by name in a directory that is not foreign-writable.
-pub(crate) fn discard(temp: &Path, handle: &File, id: Identity) {
+/// Removes only our own, still open object, by name in a directory that is not foreign-writable.
+pub(crate) fn discard(temp: &Path, id: Identity) {
     if is_own(temp, id) {
-        let _ = release_name(temp, handle);
+        let _ = release_name(temp);
     }
 }
 
 #[cfg(test)]
 #[path = "io_owner_tests.rs"]
 mod owner_tests;
-#[cfg(all(test, target_os = "linux"))]
+#[cfg(test)]
 #[path = "io_race_338_tests.rs"]
 mod race_338_tests;
 
@@ -260,7 +212,7 @@ fn write_and_publish(
             if !is_own(temp, id) {
                 return Err(replaced().into());
             }
-            rename_handle(handle, temp, path, true)?;
+            fs::rename(temp, path)?;
             #[cfg(test)]
             checkpoint(path, Point::AfterPublish)?;
             // DE: FAT kann die ID beim Rename ändern; aktuelle Handle-ID prüfen.

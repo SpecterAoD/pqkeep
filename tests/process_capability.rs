@@ -50,28 +50,25 @@ fn actual_readback_and_child_hardening_preserve_parent_policy() {
 #[test]
 #[ignore = "DE/EN: Nur vom begrenzten Elternprozess / bounded parent invocation only"]
 fn process_readback_child() {
+    use rustix::process::{DumpableBehavior, Resource, dumpable_behavior, getrlimit};
     assert_eq!(std::env::var("PQKEEP_PROCESS_READBACK_CHILD").unwrap(), "1");
-    #[cfg(target_os = "linux")]
-    {
-        use rustix::process::{DumpableBehavior, Resource, dumpable_behavior, getrlimit};
-        let core = getrlimit(Resource::Core);
-        let dumpable = dumpable_behavior().unwrap();
-        let observed = observe_process();
-        assert_eq!(
-            observed.core_dumps_disabled,
-            core.current == Some(0) && core.maximum == Some(0)
-        );
-        assert_eq!(
-            observed.not_dumpable,
-            dumpable == DumpableBehavior::NotDumpable
-        );
-        assert_eq!(getrlimit(Resource::Core), core);
-        assert_eq!(dumpable_behavior().unwrap(), dumpable);
-        let applied = harden_process();
-        assert!(applied.complete());
-        assert_eq!(applied, observe_process());
-        assert_eq!(getrlimit(Resource::Core).current, Some(0));
-        assert_eq!(getrlimit(Resource::Core).maximum, Some(0));
-        assert_eq!(dumpable_behavior().unwrap(), DumpableBehavior::NotDumpable);
-    }
+    let core = getrlimit(Resource::Core);
+    let dumpable = dumpable_behavior().unwrap();
+    let observed = observe_process();
+    assert_eq!(
+        observed.core_dumps_disabled,
+        core.current == Some(0) && core.maximum == Some(0)
+    );
+    assert_eq!(
+        observed.not_dumpable,
+        dumpable == DumpableBehavior::NotDumpable
+    );
+    assert_eq!(getrlimit(Resource::Core), core);
+    assert_eq!(dumpable_behavior().unwrap(), dumpable);
+    let applied = harden_process();
+    assert!(applied.complete());
+    assert_eq!(applied, observe_process());
+    assert_eq!(getrlimit(Resource::Core).current, Some(0));
+    assert_eq!(getrlimit(Resource::Core).maximum, Some(0));
+    assert_eq!(dumpable_behavior().unwrap(), DumpableBehavior::NotDumpable);
 }

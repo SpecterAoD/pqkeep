@@ -1,9 +1,5 @@
-//! DE: Dateizugriff: atomares Schreiben, kein Überschreiben ohne Zustimmung,
-//! Rechte 0600 und Rechte-Warnung (Linux), Größengrenze, Pfade mit Leerzeichen,
-//! Unicode und (unter Windows) Backslashes. Läuft in der CI auf Linux und Windows.
-//! EN: File access: atomic writing, no overwriting without consent, mode 0600 and
-//! permission warning (Linux), size limit, paths with spaces, Unicode and (on
-//! Windows) backslashes. Runs in CI on Linux and Windows.
+//! File access: atomic writing, no overwriting without consent, mode 0600 and permission warning,
+//! size limit, paths with spaces and Unicode.
 
 // DE: Tests dürfen unwrap/expect nutzen (auch in Hilfsfunktionen); Produktionscode nicht.
 // EN: Tests may use unwrap/expect (also in helpers); production code may not.
@@ -29,7 +25,7 @@ fn leftover_temp_files(dir: &Path) -> Vec<PathBuf> {
 fn save_and_load_roundtrip() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("Schlüssel mit Leerzeichen.json");
-    let (file, pass) = common::key_file(KeyAlgorithm::Aes256);
+    let (file, pass) = common::key_file(KeyAlgorithm::AgeHybrid);
     envelope::save(&file, &path, Overwrite::No).unwrap();
     let (loaded, warnings) = envelope::load(&path).unwrap();
     assert_eq!(loaded, file);
@@ -42,8 +38,8 @@ fn save_and_load_roundtrip() {
 fn no_overwrite_without_consent() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("key.json");
-    let (first, _) = common::key_file(KeyAlgorithm::Aes256);
-    let (second, _) = common::key_file(KeyAlgorithm::Aes256);
+    let (first, _) = common::key_file(KeyAlgorithm::AgeHybrid);
+    let (second, _) = common::key_file(KeyAlgorithm::AgeHybrid);
     envelope::save(&first, &path, Overwrite::No).unwrap();
     let err = envelope::save(&second, &path, Overwrite::No).err();
     assert_eq!(err, Some(Error::Io(std::io::ErrorKind::AlreadyExists)));
@@ -60,12 +56,10 @@ fn no_overwrite_without_consent() {
 }
 
 #[test]
-fn nested_and_platform_paths() {
+fn nested_and_unicode_paths() {
     let dir = tempfile::tempdir().unwrap();
     let sub = dir.path().join("Ordner ä").join("Unterordner");
     std::fs::create_dir_all(&sub).unwrap();
-    // DE: Unter Windows ergibt `join` Backslash-Pfade (C:\Users\…\AppData\Local\Temp\…).
-    // EN: On Windows `join` yields backslash paths (C:\Users\…\AppData\Local\Temp\…).
     let path = sub.join("schlüssel.json");
     envelope::write_atomic(&path, b"{}", Overwrite::No).unwrap();
     assert_eq!(std::fs::read(&path).unwrap(), b"{}");
@@ -100,13 +94,12 @@ fn oversized_and_invalid_files_rejected() {
     );
 }
 
-#[cfg(unix)]
 #[test]
 fn mode_0600_and_permission_warning() {
     use std::os::unix::fs::PermissionsExt;
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("key.json");
-    let (file, _) = common::key_file(KeyAlgorithm::Aes256);
+    let (file, _) = common::key_file(KeyAlgorithm::AgeHybrid);
     envelope::save(&file, &path, Overwrite::No).unwrap();
     let mode = std::fs::metadata(&path).unwrap().permissions().mode() & 0o777;
     assert_eq!(mode, 0o600);

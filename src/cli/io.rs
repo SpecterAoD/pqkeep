@@ -47,11 +47,6 @@ pub mod code {
     pub const WEAK: u8 = 4;
     /// DE/EN: Ziel existiert / target exists.
     pub const EXISTS: u8 = 5;
-    /// DE: Reserviert: früher „keine Fenster möglich“ (Kontextmenü, eingefroren); wird nicht mehr
-    /// vergeben und nicht neu belegt (stabile Schnittstelle).
-    /// EN: Reserved: formerly "no windows possible" (context menu, frozen); no longer issued and
-    /// never reused (stable interface).
-    pub const NO_WINDOWS: u8 = 6;
     /// DE/EN: Signatur ungültig / signature invalid (`verify`).
     pub const INVALID: u8 = 7;
     /// DE/EN: Ziel ohne wirksame private Rechte / unprotected target.
@@ -84,10 +79,6 @@ impl Failure {
                 field: "readable_by_others",
             } => code::UNPROTECTED_TARGET,
             Error::Io(ErrorKind::AlreadyExists) => code::EXISTS,
-            // DE: Option fehlt oder ist überflüssig. EN: Option missing or superfluous.
-            Error::InvalidInput {
-                field: "factor_required" | "factor_unused",
-            } => code::USAGE,
             Error::InvalidInput { field } if super::pgp_messages::invalid_signature(field) => {
                 code::INVALID
             }
@@ -95,7 +86,7 @@ impl Failure {
         };
         let text = match err {
             Error::Io(ErrorKind::AlreadyExists) => {
-                "Ziel existiert bereits, nichts überschrieben – anderes Ziel mit -o/--out, bei encrypt/decrypt auch --rename / target already exists, nothing overwritten – choose another target with -o/--out, for encrypt/decrypt also --rename"
+                "Ziel existiert bereits, nichts überschrieben – anderes Ziel mit -o/--out / target already exists, nothing overwritten – choose another target with -o/--out"
                     .to_owned()
             }
             Error::MemoryLock => super::memlock_hint::message(),
@@ -106,13 +97,7 @@ impl Failure {
                 "Zugriff verweigert / permission denied".to_owned()
             }
             Error::Io(kind) => format!("Ein-/Ausgabefehler ({kind}) / I/O error ({kind})"),
-            Error::InvalidInput { field } => super::factor_cmd::message(field)
-                .or_else(|| super::recipients::message(field))
-                .or_else(|| super::rekey_cmd::message(field))
-                .or_else(|| super::list_cmd::message(field))
-                .or_else(|| super::privacy::message(field))
-                .or_else(|| super::hidden_sender::message(field))
-                .or_else(|| super::case_cmd::message(field))
+            Error::InvalidInput { field } => super::rekey_cmd::message(field)
                 .or_else(|| super::pgp_messages::message(field))
                 .or_else(|| source_message(field))
                 .map_or_else(|| err.to_string(), str::to_owned),
@@ -122,15 +107,14 @@ impl Failure {
     }
 }
 
-/// DE: Meldung zu einer während des Verschlüsselns geänderten Quelle (#338).
-/// EN: Message for a source that changed while encrypting (#338).
+/// Messages about sources and targets that are changed, shared or readable by others (#338).
 fn source_message(field: &str) -> Option<&'static str> {
     match field {
         "source_changed" => Some(
-            "Eine Quelle hat sich während des Verschlüsselns geändert (z. B. gegen einen Symlink getauscht) – abgebrochen, nichts geschrieben / a source changed while encrypting (e.g. swapped for a symlink) – aborted, nothing written",
+            "Eine Quelle hat sich während des Lesens geändert (z. B. gegen einen Symlink getauscht) – abgebrochen, nichts geschrieben / a source changed while reading (e.g. swapped for a symlink) – aborted, nothing written",
         ),
         "source" => Some(
-            "Quelle ist keine reguläre Datei (bei encrypt: Datei oder Ordner), sondern z. B. eine benannte Pipe oder ein Gerät / the source is not a regular file (for encrypt: file or directory) but e.g. a named pipe or a device",
+            "Quelle ist keine reguläre Datei, sondern z. B. eine benannte Pipe oder ein Gerät / the source is not a regular file but e.g. a named pipe or a device",
         ),
         "shared_directory" => Some(
             "Der Zielordner ist für andere Konten beschreibbar; dort kann PQKeep diese Datei nicht sicher schreiben oder ersetzen – nichts geschrieben, bitte einen eigenen Ordner wählen; Wechseldatenträger mit umask=077 einhängen, bei ntfs3 einen privaten Unterordner (mkdir -m 700) nutzen (#338) / the target directory is writable by other accounts; PQKeep cannot safely write or replace this file there – nothing written, please choose a directory of your own; mount removable media with umask=077, on ntfs3 use a private subdirectory (mkdir -m 700) (#338)",
@@ -192,19 +176,6 @@ pub fn read_passphrase_as(
         }
         super::terminal_secret::password(t, lang, prompt_text, confirm)
     }
-}
-
-/// DE: Liest eine neue Passphrase zweimal von stdin (je eine Zeile) und vergleicht im eigenen
-/// (sandboxed) Prozess – für das Passwortfenster des Kontextmenüs.
-/// EN: Reads a new passphrase twice from stdin (one line each) and compares in this own
-/// (sandboxed) process – for the context menu's password window.
-pub fn read_confirmed_stdin(t: &Texts, lang: Lang) -> CliResult<Passphrase> {
-    let first = super::secret_input::stdin_line(lang)?;
-    let second = super::secret_input::stdin_line(lang)?;
-    if first.expose() != second.expose() {
-        return Err(Failure::new(code::USAGE, t.prompt_mismatch));
-    }
-    super::secret_input::passphrase(&first, lang)
 }
 
 /// DE: Klärt, ob ein vorhandenes Ziel ersetzt werden darf. EN: Decides whether an existing target may be replaced.

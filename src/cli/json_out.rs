@@ -2,15 +2,12 @@
 //! versioniertem Schema (`pqkeep-json/1`). Feldnamen und `kind` sind englisch und stabil, nur
 //! `message` folgt `--lang`. Auch wenn ein Befehl scheitert, steht ein gültiges Objekt mit
 //! `"ok": false` und `error` da; nur Fehler in den Argumenten selbst (clap) bleiben Text (Exit 2).
-//! Keine Geheimnisse, keine Pfade aus dem Archivinhalt. Beschreibung: `docs/en/user/JSON.md`.
+//! Keine Geheimnisse. Beschreibung: `docs/en/user/JSON.md`.
 //! EN: Machine-readable output (`--json`, #85): exactly one JSON object on stdout with a stable,
 //! versioned schema (`pqkeep-json/1`). Field names and `kind` are English and stable, only
 //! `message` follows `--lang`. Even when a command fails a valid object with `"ok": false` and
 //! `error` is printed; only errors in the arguments themselves (clap) stay text (exit 2). No
-//! secrets, no paths from archive contents. Description: `docs/en/user/JSON.md`.
-
-// DE: Nur list nutzt pqkeep-list/1 für ausdrücklich angeforderte Archivpfade.
-// EN: Only list uses pqkeep-list/1 for explicitly requested archive paths.
+//! secrets. Description: `docs/en/user/JSON.md`.
 
 use clap::{Arg, ArgMatches};
 use pqkeep::security::Lang;
@@ -46,7 +43,6 @@ pub fn kind(exit: u8) -> &'static str {
         code::DECRYPT => "decrypt_failed",
         code::WEAK => "weak_passphrase",
         code::EXISTS => "target_exists",
-        code::NO_WINDOWS => "no_windows",
         code::INVALID => "invalid_signature",
         code::UNPROTECTED_TARGET => "unprotected_target",
         _ => "error",
@@ -62,22 +58,12 @@ pub fn error(f: &Failure) -> Value {
 /// EN: Prints the object and returns the exit code (without a second text message).
 pub fn emit(command: &str, body: Map<String, Value>, exit: u8) -> CliResult {
     let mut out = Map::new();
-    let schema = if command == "list" {
-        super::list_cmd::SCHEMA
-    } else {
-        SCHEMA
-    };
-    out.insert("schema".into(), schema.into());
+    out.insert("schema".into(), SCHEMA.into());
     out.insert("command".into(), command.into());
     out.insert("ok".into(), (exit == code::OK).into());
     out.insert("exit_code".into(), exit.into());
     out.extend(body);
-    let value = Value::Object(out);
-    if command == "list" {
-        super::list_cmd::emit_json(&value)?;
-    } else {
-        println!("{value}");
-    }
+    println!("{}", Value::Object(out));
     if exit == code::OK {
         Ok(())
     } else {

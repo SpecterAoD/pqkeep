@@ -5,7 +5,6 @@
 use super::*;
 use crate::hardening::memlock;
 
-#[cfg(target_os = "linux")]
 #[path = "aead_workspace_denial_tests.rs"]
 mod denial;
 

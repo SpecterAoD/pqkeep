@@ -1,7 +1,5 @@
-//! DE: Separates hybrides age-Dateiprofil `mlkem768x25519` (#478). Identitäten liegen nur im
-//!     PQKeep-Schlüsselcontainer (Passphrase, Argon2id, optional Faktordatei), nie im Klartext.
-//! EN: Separate hybrid age file profile `mlkem768x25519` (#478). Identities live only in the
-//!     PQKeep key container (passphrase, Argon2id, optional factor file), never in plaintext.
+//! Hybrid age file profile `mlkem768x25519` (#478). Identities live only in the PQKeep key container
+//! (passphrase, Argon2id), never in plaintext.
 
 use std::path::PathBuf;
 
@@ -9,7 +7,7 @@ use clap::{ArgAction, ArgMatches, Command, value_parser};
 use pqkeep::crypto::{KeyAlgorithm, age_key};
 use pqkeep::security::Lang;
 
-use super::args::{base, flag, min_bits, opt, out_args, path, profile};
+use super::args::{base, example, flag, min_bits, opt, out_args, path, profile};
 use super::io::{CliResult, Failure, code};
 use super::text::{Texts, texts};
 
@@ -20,8 +18,8 @@ fn de(lang: Lang, de: &'static str, en: &'static str) -> &'static str {
 fn about(lang: Lang) -> &'static str {
     de(
         lang,
-        "Separates Format mlkem768x25519; bestehende .pqkf-Dateien bleiben unverändert. Schlüssel liegen nur geschützt im PQKeep-Container.",
-        "Separate mlkem768x25519 format; existing .pqkf files remain unchanged. Keys live only protected in the PQKeep container.",
+        "age-Format mit mlkem768x25519. Schlüssel liegen nur geschützt im PQKeep-Container.",
+        "age format with mlkem768x25519. Keys live only protected in the PQKeep container.",
     )
 }
 
@@ -62,7 +60,10 @@ fn new_key(cmd: Command, lang: Lang) -> Command {
         .args(out_args(lang, true))
         .arg(flag("passphrase-stdin", t.arg_passphrase_stdin))
         .arg(min_bits(lang))
-        .arg(super::factor_cmd::arg(lang))
+}
+
+fn with_note(lang: Lang, line: &str) -> String {
+    format!("{}\n\n{}", about(lang), example(lang, line))
 }
 
 fn keygen_command(lang: Lang) -> Command {
@@ -71,7 +72,8 @@ fn keygen_command(lang: Lang) -> Command {
         "age-Identität im PQKeep-Schlüsselcontainer erzeugen",
         "Create an age identity in a PQKeep key container",
     );
-    new_key(base("keygen", about, about, lang), lang)
+    let example = example(lang, "age keygen -n Server -o age.key.json");
+    new_key(base("keygen", about, &example, lang), lang)
 }
 
 fn import_command(lang: Lang) -> Command {
@@ -85,7 +87,11 @@ fn import_command(lang: Lang) -> Command {
         "Klartext-Identitätsdatei (nur Eigentümer lesbar)",
         "Plaintext identity file (owner-only)",
     );
-    new_key(base("import", about, about, lang), lang).arg(
+    let example = example(
+        lang,
+        "age import --identity age.txt -n Server -o age.key.json",
+    );
+    new_key(base("import", about, &example, lang), lang).arg(
         opt("identity", identity)
             .required(true)
             .value_parser(value_parser!(PathBuf)),
@@ -98,7 +104,9 @@ fn recipient_command(lang: Lang) -> Command {
         "age-Empfänger (age1pq1…) einer Schlüsseldatei anzeigen",
         "Show the age recipient (age1pq1…) of a key file",
     );
-    base("recipient", about, about, lang).arg(path("key", de(lang, "Schlüsseldatei", "Key file")))
+    let example = example(lang, "age recipient age.key.json");
+    base("recipient", about, &example, lang)
+        .arg(path("key", de(lang, "Schlüsseldatei", "Key file")))
 }
 
 fn encrypt_command(lang: Lang) -> Command {
@@ -110,7 +118,10 @@ fn encrypt_command(lang: Lang) -> Command {
     base(
         "encrypt",
         de(lang, "Datei verschlüsseln", "Encrypt file"),
-        about(lang),
+        &with_note(
+            lang,
+            "age encrypt report.pdf --recipient age1pq1… -o report.age",
+        ),
         lang,
     )
     .arg(source(lang))
@@ -127,14 +138,13 @@ fn decrypt_command(lang: Lang) -> Command {
     base(
         "decrypt",
         de(lang, "Datei entschlüsseln", "Decrypt file"),
-        about(lang),
+        &with_note(lang, "age decrypt report.age -k age.key.json -o report.pdf"),
         lang,
     )
     .arg(source(lang))
     .arg(key_arg(lang))
     .arg(target(lang))
     .arg(flag("passphrase-stdin", t.arg_passphrase_stdin))
-    .arg(super::factor_cmd::arg(lang))
 }
 
 pub(super) fn command(lang: Lang) -> Command {

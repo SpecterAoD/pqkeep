@@ -10,38 +10,30 @@ use std::io::ErrorKind;
 
 #[test]
 fn rkey007_existing_valid_temp_collision_is_preserved() {
-    for v2 in [false, true] {
-        let root = tempfile::tempdir().unwrap();
-        let keys = Keys::new(v2);
-        let temp = root.path().join("existing.json");
-        let output = root.path().join("new.json");
-        save(&keys.old, &temp, Overwrite::No).unwrap();
-        let before = fs::read(&temp).unwrap();
-        let result = write_temp(
-            &temp,
-            &output,
-            keys.new.to_json().unwrap().as_bytes(),
-            Overwrite::No,
-            (true, true),
-        );
-        assert!(matches!(result, Err(Error::Io(ErrorKind::AlreadyExists))));
-        assert!(
-            temp.exists(),
-            "Foreign temp deleted / Fremder Temp gelöscht"
-        );
-        assert!(
-            fs::read(&temp).unwrap() == before,
-            "Foreign temp changed / Fremder Temp verändert"
-        );
-        assert!(!output.exists());
-        keys.assert_valid(&temp, &keys.old);
-    }
+    let root = tempfile::tempdir().unwrap();
+    let keys = Keys::new();
+    let temp = root.path().join("existing.json");
+    let output = root.path().join("new.json");
+    save(&keys.old, &temp, Overwrite::No).unwrap();
+    let before = fs::read(&temp).unwrap();
+    let result = write_temp(
+        &temp,
+        &output,
+        keys.new.to_json().unwrap().as_bytes(),
+        Overwrite::No,
+        (true, true),
+    );
+    assert!(matches!(result, Err(Error::Io(ErrorKind::AlreadyExists))));
+    assert!(temp.exists(), "foreign temp deleted");
+    assert!(fs::read(&temp).unwrap() == before, "foreign temp changed");
+    assert!(!output.exists());
+    keys.assert_valid(&temp, &keys.old);
 }
 
 #[test]
 fn rkey008_preopen_failure_does_not_cleanup_an_unowned_path() {
     let root = tempfile::tempdir().unwrap();
-    let keys = Keys::new(false);
+    let keys = Keys::new();
     let temp = root.path().join("existing.json");
     let output = root.path().join("new.json");
     save(&keys.old, &temp, Overwrite::No).unwrap();
@@ -66,7 +58,7 @@ fn rkey008_preopen_failure_does_not_cleanup_an_unowned_path() {
     ));
     assert!(
         !trace.contains(&Point::BeforeRemoveFile),
-        "Unowned cleanup attempted / Fremdes Cleanup versucht"
+        "unowned cleanup attempted"
     );
     assert!(!output.exists());
     keys.assert_valid(&temp, &keys.old);

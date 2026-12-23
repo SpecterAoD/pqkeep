@@ -40,7 +40,6 @@ pub fn completions(lang: Lang, m: &ArgMatches) {
     let shell = match m.get_one::<String>("shell").map(String::as_str) {
         Some("zsh") => Shell::Zsh,
         Some("fish") => Shell::Fish,
-        Some("powershell") => Shell::PowerShell,
         _ => Shell::Bash,
     };
     let mut cmd = args::build(lang);

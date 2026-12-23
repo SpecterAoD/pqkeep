@@ -10,13 +10,13 @@
     clippy::expect_used,
     clippy::cast_possible_truncation
 )]
-#![cfg(target_os = "linux")]
 
 mod common;
 
 use common::residue::{StackProbe, inverted};
 use pqkeep_platform::secret_stack::{self, sizes};
 use std::hint::black_box;
+use std::os::unix::process::ExitStatusExt;
 
 const PATTERN: usize = 16;
 const CHILD: &str = "PQKEEP_SECRET_STACK_CHILD";
@@ -45,10 +45,7 @@ fn with_fresh_key<R>(f: impl FnOnce(&[u8; 32]) -> R) -> R {
     result
 }
 
-/// DE: Unmittelbare AES-GCM-Rechnung ohne `hardened::run`: Das AEAD von `PQKeep` nutzt ihn seit #386 Schritt 3 selbst, und
-/// verschachtelt geht das unter Windows nicht (der Thread ist schon ein Fiber).
-/// EN: Direct AES-GCM computation without `hardened::run`: PQKeep's AEAD uses it itself since #386 step 3, and nesting
-/// does not work on Windows (the thread already is a fiber).
+/// Direct AES-GCM computation without `hardened::run`: PQKeep's AEAD uses it itself since #386 step 3.
 fn seal_with_key(key: &[u8; 32]) -> usize {
     use aes_gcm::ProtectedAes256Gcm;
     use aes_gcm::aead::AeadInOut;
@@ -122,7 +119,6 @@ fn no_key_copy_stays_on_the_callers_stack() {
                         .all(|(byte, expected)| !byte == *expected),
                     "live control or inverted needle changed"
                 );
-                #[cfg(target_os = "linux")]
                 probe.assert_covers(key);
                 probe.count(&direct)
             })
@@ -173,12 +169,8 @@ fn overflow_ends_abruptly_in_a_child_process() {
         !status.success(),
         "an overflow of the secret stack was not fatal"
     );
-    #[cfg(unix)]
-    {
-        use std::os::unix::process::ExitStatusExt;
-        assert!(
-            status.signal().is_some(),
-            "expected termination by a signal, got {status:?}"
-        );
-    }
+    assert!(
+        status.signal().is_some(),
+        "expected termination by a signal, got {status:?}"
+    );
 }

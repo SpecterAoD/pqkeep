@@ -5,10 +5,10 @@ from pathlib import PurePosixPath
 import re
 
 STATUSES = {'covered', 'partial', 'missing', 'manual', 'not-applicable'}
-PLATFORMS = {'linux-x86_64', 'linux-arm64', 'windows-x86_64', 'windows-arm64'}
+PLATFORMS = {'linux-x86_64', 'linux-arm64'}
 CASE_KEYS = set('id category component_paths scenario expected_behavior boundary implementation_state '
                 'coverage_status automation platforms features preconditions test_refs ci_refs priority '
-                'issues v2_ids evidence_refs gap next_evidence retired replacement kind can_fail_evidence'.split())
+                'issues gap next_evidence retired replacement kind can_fail_evidence'.split())
 REF_KEYS = {'path', 'symbol', 'kind', 'stage'}
 KINDS = {'rust-integration', 'rust-unit', 'doctest', 'python', 'fuzz', 'manual'}
 CASE_KINDS = {'attack', 'claim', 'finding'}
@@ -159,11 +159,8 @@ def case(root, item):
     selection(item['automation'], {'automated', 'automatable', 'manual', 'not-applicable'})
     strings(item['platforms'], 1)
     require(set(item['platforms']) <= PLATFORMS, 'Plattform / platform')
-    if item['kind'] == 'finding':
-        require('windows-arm64' not in item['platforms'],
-                'Windows ARM64 nicht unterstützt / Windows ARM64 is unsupported')
     strings(item['features'], 1)
-    require(set(item['features']) <= {'default', 'no-default', 'api'}, 'Features / features')
+    require(set(item['features']) <= {'default', 'no-default'}, 'Features / features')
     for field, check in [('test_refs', reference), ('ci_refs', ci_reference)]:
         sequence(item[field])
         require(len({json.dumps(r, sort_keys=True) for r in item[field]}) == len(item[field]), 'Doppelter Verweis / duplicate reference')
@@ -182,11 +179,6 @@ def case(root, item):
     selection(item['priority'], {'P1', 'P2', 'P3'})
     sequence(item['issues'], 1)
     require(all(type(n) is int and n > 0 for n in item['issues']), 'Issue / issue')
-    strings(item['v2_ids'])
-    v2 = (root / 'docs/en/reference/V2_TESTS.md').read_text(encoding='utf-8')
-    for ident in item['v2_ids']:
-        require(re.search(r'^\| ' + re.escape(ident) + r' \|', v2, re.M), 'v2-ID fehlt / missing v2 ID')
-    strings(item['evidence_refs'])
     require(type(item['retired']) is bool, 'Stilllegung / retirement')
     require(item['replacement'] is None or isinstance(item['replacement'], str), 'Ersatz / replacement')
 

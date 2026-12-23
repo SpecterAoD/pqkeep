@@ -2,11 +2,11 @@
 
 Status: **accepted** (maintainer decision, 2026-12-23) · Builds on [Linux server first](ADR_LINUX_SERVER_FIRST.md):
 its platform decision stays in force. Its direction for later milestones (decision 4) is narrowed by this ADR;
-server and TLS work is frozen.
+server and TLS work is dropped.
 
 ## Context
 
-PQKeep grew into five products at once: its own file format (`.pqkf`), its own signature format (`.pqsig`),
+PQKeep had grown into five products at once: its own file format (`.pqkf`), its own signature format (`.pqsig`),
 its own key kinds, a REST server, and memory hardening. One maintainer cannot keep all of them reviewed and
 tested. age and OpenPGP (RFC 9580, RFC 9980) now offer hybrid post-quantum encryption, so a separate
 file format adds little. The hardening is what other tools do not provide.
@@ -56,9 +56,9 @@ Limits of this result:
    only weaker mode stays the explicit option `--allow-without-secretmem`.
 5. **Licence:** `secretrun` is `MIT OR Apache-2.0`, everything else stays Apache-2.0.
 6. **Language:** English only. The README is also kept in German.
-7. **No compatibility code and no migration** for frozen formats.
+7. **No compatibility code and no migration** for removed formats.
 
-## What is frozen
+## What was removed
 
 | Area | Content |
 |---|---|
@@ -68,7 +68,7 @@ Limits of this result:
 | Server | REST API, daemon, remote access, Docker images |
 | Planned, not built | drive container, `pqkeep-exchange`, contacts, backup manifest, key rotation |
 
-Until each part is removed from `main`, it receives security fixes only.
+All of it has been removed from `main`. The planned parts are not pursued.
 
 ## Where it is and how to restore it
 
@@ -81,14 +81,8 @@ Until each part is removed from `main`, it receives security fixes only.
 - **To resume a topic:** reopen its issue, and build it as a separate crate on top of the new ones instead of
   merging the old code back.
 
-## Consequences for users
+## Consequences
 
-- **Decrypt `.pqkf` files and verify `.pqsig` files with the old version.** `v0.2.0-beta.1` is the last
-  release that supports them. Keep that program as long as you keep such files, or re-encrypt them with age
-  or OpenPGP. Archives with names that differ only in case need a build of the archive tag
-  (`decrypt --case-sensitive`).
-- Key files for age and OpenPGP without a factor file stay readable. Key files with a factor file, and plain
-  ML-KEM, ML-DSA or AES-256 key files, also need the old version.
-- Folders must be packed first, for example with `tar`. `check`, `list`, anonymous recipients, padding and
-  the REST API have no replacement.
-- The German user interface is removed.
+- PQKeep reads and writes key files for age and OpenPGP keys, age files and OpenPGP messages, nothing else.
+- Folders are packed first, for example with `tar`.
+- Less code to review; the work goes into hardening, the container, age and OpenPGP.

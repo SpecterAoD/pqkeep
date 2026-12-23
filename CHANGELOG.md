@@ -2,12 +2,16 @@
 
 All notable changes to this project are documented here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versioning: [Semantic Versioning](https://semver.org/) (pre-1.0: formats and options may still change).
-German release notes: see `docs/releases/`.
 
 ## [Unreleased]
 
 ### Removed
 - **REST API** (`pqkeep serve`, feature `api`) with all network code.
+- **Own file format** `.pqkf` (`encrypt`, `decrypt`, `check`, `list`).
+- **Own signature format** `.pqsig` (`sign`, `verify`).
+- **Own key kinds** ML-KEM, ML-DSA and AES-256 (`generate`, `export`).
+- **Factor file** and key container version 2 (`factor`).
+- **German documentation** except the README.
 
 ### Fixed
 - **age and OpenPGP sources** (#397): encrypting and signing abort with `source_changed` if the source
@@ -16,19 +20,6 @@ German release notes: see `docs/releases/`.
   leaving a copy in an unlocked buffer, and reports a write error instead of panicking. Key files must be
   regular files (links are fine): a named pipe is refused instead of blocking forever, and so are process
   substitution and a piped `/dev/stdin`.
-- **Names differing only in case** (#397): encrypting a directory with e.g. `A.txt` and `a.txt` succeeded,
-  but the archive could not be decrypted. Encrypting now aborts before any output; the new option
-  `decrypt --case-sensitive` reads such existing archives on targets that distinguish case.
-  DE: **Namen, die sich nur in der Groß-/Kleinschreibung unterscheiden** (#397): Verschlüsseln bricht jetzt
-  vorab ab (bisher entstand ein nicht entschlüsselbares Archiv); `decrypt --case-sensitive` liest
-  vorhandene Archive dieser Art auf Zielen, die die Schreibweise unterscheiden.
-- **File handling** (#397): encrypting aborts with `source_changed` if a file in an archive changes while
-  it is read, even at equal length; the writer stops at the same 1,000,000 entries the reader accepts;
-  `decrypt`, `check`, `list` and `inspect` refuse a named pipe instead of waiting forever; a full disk,
-  quota or I/O error when publishing and a leftover that cannot be emptied report their real cause.
-  DE: **Dateibehandlung** (#397): Abbruch bei gleich langer Änderung während des Lesens, gleiche
-  Eintragsgrenze beim Schreiben wie beim Lesen, benannte Pipes werden abgewiesen statt zu blockieren,
-  echte Fehlerursachen beim Veröffentlichen und Aufräumen.
 
 ### Changed
 - **Secret stack and heap in `memfd_secret`** (#480): removed from the kernel's direct map, unreadable through
@@ -440,7 +431,7 @@ stopped because the same crate version came from two sources – fixed below). *
   Parameter und Workerzahlen erhalten, kein ungesperrter Fallback. Wipe vor Unlock/
   Free. Geschütztes portables AES kostet im dokumentierten x86-Rechenvergleich
   etwa3x; portable Hashes können ARM-Beschleunigung kosten. Vollständige Endabnahme:
-  [Matrix](docs/en/security/archive/PROVIDER_LIFETIME_VALIDATION.md). R7/R8 bleiben separat offen.
+  PROVIDER_LIFETIME_VALIDATION. R7/R8 bleiben separat offen.
   EN: Prelocked complete provider lifetime paths and nested private storage, borrowed
   intermediates/output and cleanup before unlock/free. Preserve existing crypto,
   versions and formats; explicit scalar/compiler/OS boundaries. Final source/native/

@@ -12,7 +12,6 @@
     clippy::cast_possible_truncation,
     clippy::panic
 )]
-#![cfg(target_os = "linux")]
 
 mod common;
 
@@ -20,7 +19,6 @@ use common::residue::scan;
 use pqkeep_platform::secret_heap;
 use pqkeep_platform::secret_stack;
 use std::hint::black_box;
-#[cfg(unix)]
 use std::os::unix::process::ExitStatusExt;
 use std::sync::atomic::{AtomicU8, Ordering};
 
@@ -139,7 +137,6 @@ fn assert_killed(out: &std::process::Output, what: &str) {
         Some(101),
         "{what}: a panic, not an abort"
     );
-    #[cfg(unix)]
     assert!(
         out.status.signal().is_some(),
         "{what}: expected termination by a signal, got {:?}",

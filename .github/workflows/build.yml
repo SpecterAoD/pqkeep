@@ -56,14 +56,12 @@ jobs:
             artifact: dist-x86_64-unknown-linux-gnu
             deb_arch: amd64
             exe: pqkeep
-            extra: ""
             flags: ""
           - os: ubuntu-22.04-arm
             target: aarch64-unknown-linux-gnu
             artifact: dist-aarch64-unknown-linux-gnu
             deb_arch: arm64
             exe: pqkeep
-            extra: ""
             flags: ""
     runs-on: ${{ matrix.os }}
     defaults:
@@ -95,7 +93,6 @@ jobs:
           echo "PQKEEP_BUILD_ID=$BUILD_ID" >> "$GITHUB_ENV"
       - run: cargo build --release --locked --target ${{ matrix.target }}
       - name: Native ELF-Architektur und glibc-Basis
-        if: runner.os == 'Linux'
         run: |
           uname -a
           getconf PAGESIZE
@@ -109,14 +106,10 @@ jobs:
           python3 scripts/release_elf.py "target/${{ matrix.target }}/release/${{ matrix.exe }}" "${{ matrix.target }}" --native
       - name: Härtung prüfen / check hardening
         run: |
-          if command -v python3 >/dev/null; then py=python3; else py=python; fi
-          for exe in ${{ matrix.exe }} ${{ matrix.extra }}; do
-            "$py" scripts/check_binary.py "target/${{ matrix.target }}/release/$exe"
-          done
+          python3 scripts/check_binary.py "target/${{ matrix.target }}/release/${{ matrix.exe }}"
       - name: Rauchtest / smoke test
         run: |
-          if command -v python3 >/dev/null; then py=python3; else py=python; fi
-          "$py" scripts/ci_locked_exec.py "smoke-${{ matrix.target }}"
+          python3 scripts/ci_locked_exec.py "smoke-${{ matrix.target }}"
       # DE: Vorschauen tragen `+preview.` in der Versionszeile, Betas und Releases nie.
       # EN: Previews carry `+preview.` in the version line, betas and releases never do.
       - name: Kanal prüfen / check channel
@@ -136,8 +129,7 @@ jobs:
           fi
       - name: Paket / package
         run: |
-          if command -v python3 >/dev/null; then py=python3; else py=python; fi
-          "$py" scripts/release_package.py "target/${{ matrix.target }}/release/${{ matrix.exe }}" "$VERSION" "${{ matrix.target }}" dist
+          python3 scripts/release_package.py "target/${{ matrix.target }}/release/${{ matrix.exe }}" "$VERSION" "${{ matrix.target }}" dist
       - name: SBOM (CycloneDX)
         run: |
           sha256sum Cargo.lock > "$RUNNER_TEMP/pqkeep-lock.sha256"
@@ -147,13 +139,11 @@ jobs:
           mv "pqkeep-$VERSION-${{ matrix.target }}.cdx.json" dist/
           # DE: serialNumber (von actions/attest verlangt) und reproduzierbarer Zeitstempel.
           # EN: serialNumber (required by actions/attest) and reproducible timestamp.
-          if command -v python3 >/dev/null; then py=python3; else py=python; fi
-          "$py" scripts/release_sbom.py "dist/pqkeep-$VERSION-${{ matrix.target }}.cdx.json" \
+          python3 scripts/release_sbom.py "dist/pqkeep-$VERSION-${{ matrix.target }}.cdx.json" \
             "$VERSION" "${{ matrix.target }}" "$GITHUB_SHA"
           sha256sum -c "$RUNNER_TEMP/pqkeep-lock.sha256"
           ls -l dist
       - name: Identität des verpackten Linux-Binaries
-        if: runner.os == 'Linux'
         run: |
           python3 scripts/release_elf.py "target/${{ matrix.target }}/release/${{ matrix.exe }}" "${{ matrix.target }}" \
             --archive "dist/pqkeep-$VERSION-${{ matrix.target }}.tar.gz"

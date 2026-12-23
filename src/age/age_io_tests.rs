@@ -6,46 +6,12 @@ use std::io::ErrorKind;
 use std::path::Path;
 use std::process::Command;
 
-use crate::fault_fixture_tests::{assert_no_temps, plan, rewrite_same_length};
+use crate::fault_fixture_tests::{
+    age_key_file, assert_no_temps, plan, rewrite_same_length, unlock,
+};
 use crate::fault_io_tests::{Action, Failure, Point, Scope};
 
 const FOREIGN: &[u8] = b"foreign output / fremde Ausgabe";
-
-/// DE: age-Identität im PQKeep-Container (Testpassphrase zur Laufzeit, kleinste KDF-Parameter).
-/// EN: age identity in a PQKeep container (runtime test passphrase, smallest KDF parameters).
-fn age_key_file(path: &Path) -> (String, String) {
-    let pass =
-        crate::security::generator::generate(&crate::security::generator::Options::default())
-            .unwrap();
-    let params = crate::crypto::kdf::KdfParams {
-        memory_kib: crate::crypto::kdf::MIN_MEMORY_KIB,
-        iterations: crate::crypto::kdf::MIN_ITERATIONS,
-        parallelism: 1,
-    };
-    let meta = crate::envelope::Metadata {
-        name: "age test".into(),
-        organization: None,
-        company: None,
-        department: None,
-        account_type: None,
-    };
-    let key = crate::envelope::KeyFile::generate(
-        &pass,
-        crate::crypto::KeyAlgorithm::AgeHybrid,
-        &meta,
-        &params,
-    )
-    .unwrap();
-    crate::envelope::save(&key, path, crate::envelope::Overwrite::No).unwrap();
-    let recipient = crate::crypto::age_key::recipient(key.public_key()).unwrap();
-    (pass.as_ref().expose_str().to_owned(), recipient)
-}
-
-fn unlock(path: &Path, pass: &str) -> crate::envelope::UnlockedKey {
-    let (key, _) = crate::envelope::load(path).unwrap();
-    key.unlock(&crate::security::Passphrase::new(pass).unwrap())
-        .unwrap()
-}
 
 fn create_foreign_target(temp: &Path) {
     fs::write(temp.parent().unwrap().join("target"), FOREIGN).unwrap();

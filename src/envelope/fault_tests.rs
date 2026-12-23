@@ -1,5 +1,4 @@
-//! DE: QA1-REC-005: echte atomare Schreibpfade, gültige v1/v2-Schlüssel und Commitgrenzen.
-//! EN: QA1-REC-005: real atomic write paths, valid v1/v2 keys and commit boundaries.
+//! QA1-REC-005: real atomic write paths, valid keys and commit boundaries.
 #![allow(clippy::unwrap_used)]
 
 use std::io::ErrorKind;
@@ -10,80 +9,73 @@ use crate::fault_fixture_tests::{Keys, assert_no_temps, plan};
 use crate::fault_io_tests::{Action, Failure, Point, Scope};
 
 #[test]
-fn rec005_precommit_failures_preserve_v1_v2_keys() {
-    for v2 in [false, true] {
-        let keys = Keys::new(v2);
-        let length = keys.new.to_json().unwrap().len();
-        let fail = Failure::Kind(ErrorKind::StorageFull);
-        let mut plans: Vec<_> = [
-            Point::BeforeOpen,
-            Point::AfterTempCreate,
-            Point::BeforeFileSync,
-            Point::BeforePublish,
-        ]
-        .into_iter()
-        .map(|p| plan(p, Action::Fail(fail)))
-        .collect();
-        plans.extend([0, 1, length - 1].map(|after| {
-            plan(
-                Point::Write,
-                Action::Partial {
-                    after,
-                    failure: fail,
-                },
-            )
-        }));
-        for overwrite in [Overwrite::No, Overwrite::Yes] {
-            for fault in &plans {
-                let dir = tempfile::tempdir().unwrap();
-                let target = dir.path().join("key.json");
-                envelope::save(&keys.old, &target, Overwrite::No).unwrap();
-                let before = std::fs::read(&target).unwrap();
-                let scope = Scope::new(dir.path(), *fault);
-                let result = envelope::save(&keys.new, &target, overwrite);
-                let trace = scope.finish();
-                assert_eq!(result, Err(Error::Io(ErrorKind::StorageFull)));
-                assert!(!trace.contains(&Point::AfterPublish));
-                assert!(
-                    std::fs::read(&target).unwrap() == before,
-                    "Bytes changed / Bytes verändert"
-                );
-                keys.assert_valid(&target, &keys.old);
-                assert_no_temps(dir.path());
-            }
+fn rec005_precommit_failures_preserve_keys() {
+    let keys = Keys::new();
+    let length = keys.new.to_json().unwrap().len();
+    let fail = Failure::Kind(ErrorKind::StorageFull);
+    let mut plans: Vec<_> = [
+        Point::BeforeOpen,
+        Point::AfterTempCreate,
+        Point::BeforeFileSync,
+        Point::BeforePublish,
+    ]
+    .into_iter()
+    .map(|p| plan(p, Action::Fail(fail)))
+    .collect();
+    plans.extend([0, 1, length - 1].map(|after| {
+        plan(
+            Point::Write,
+            Action::Partial {
+                after,
+                failure: fail,
+            },
+        )
+    }));
+    for overwrite in [Overwrite::No, Overwrite::Yes] {
+        for fault in &plans {
+            let dir = tempfile::tempdir().unwrap();
+            let target = dir.path().join("key.json");
+            envelope::save(&keys.old, &target, Overwrite::No).unwrap();
+            let before = std::fs::read(&target).unwrap();
+            let scope = Scope::new(dir.path(), *fault);
+            let result = envelope::save(&keys.new, &target, overwrite);
+            let trace = scope.finish();
+            assert_eq!(result, Err(Error::Io(ErrorKind::StorageFull)));
+            assert!(!trace.contains(&Point::AfterPublish));
+            assert!(std::fs::read(&target).unwrap() == before, "bytes changed");
+            keys.assert_valid(&target, &keys.old);
+            assert_no_temps(dir.path());
         }
     }
 }
 
 #[test]
 fn rec005_success_and_postcommit_states_are_valid() {
-    for v2 in [false, true] {
-        let keys = Keys::new(v2);
-        for overwrite in [Overwrite::No, Overwrite::Yes] {
-            let dir = tempfile::tempdir().unwrap();
-            let target = dir.path().join("key.json");
-            if overwrite == Overwrite::Yes {
-                envelope::save(&keys.old, &target, Overwrite::No).unwrap();
-            }
-            envelope::save(&keys.new, &target, overwrite).unwrap();
-            keys.assert_valid(&target, &keys.new);
-            let other = dir.path().join("other.json");
-            if overwrite == Overwrite::Yes {
-                envelope::save(&keys.old, &other, Overwrite::No).unwrap();
-            }
-            let scope = Scope::new(
-                dir.path(),
-                plan(
-                    Point::AfterPublish,
-                    Action::Fail(Failure::Kind(ErrorKind::Other)),
-                ),
-            );
-            let result = envelope::save(&keys.new, &other, overwrite);
-            assert_eq!(result, Err(Error::Io(ErrorKind::Other)));
-            assert!(scope.finish().contains(&Point::AfterPublish));
-            keys.assert_valid(&other, &keys.new);
-            assert_no_temps(dir.path());
+    let keys = Keys::new();
+    for overwrite in [Overwrite::No, Overwrite::Yes] {
+        let dir = tempfile::tempdir().unwrap();
+        let target = dir.path().join("key.json");
+        if overwrite == Overwrite::Yes {
+            envelope::save(&keys.old, &target, Overwrite::No).unwrap();
         }
+        envelope::save(&keys.new, &target, overwrite).unwrap();
+        keys.assert_valid(&target, &keys.new);
+        let other = dir.path().join("other.json");
+        if overwrite == Overwrite::Yes {
+            envelope::save(&keys.old, &other, Overwrite::No).unwrap();
+        }
+        let scope = Scope::new(
+            dir.path(),
+            plan(
+                Point::AfterPublish,
+                Action::Fail(Failure::Kind(ErrorKind::Other)),
+            ),
+        );
+        let result = envelope::save(&keys.new, &other, overwrite);
+        assert_eq!(result, Err(Error::Io(ErrorKind::Other)));
+        assert!(scope.finish().contains(&Point::AfterPublish));
+        keys.assert_valid(&other, &keys.new);
+        assert_no_temps(dir.path());
     }
 }
 
@@ -104,21 +96,16 @@ fn rec005_short_interrupted_and_zero_writes() {
             assert!(!target.exists());
         } else {
             assert!(result.is_ok());
-            assert!(
-                std::fs::read(&target).unwrap() == data,
-                "Bytes changed / Bytes verändert"
-            );
+            assert!(std::fs::read(&target).unwrap() == data, "bytes changed");
         }
         assert_no_temps(dir.path());
     }
 }
 
-#[cfg(target_os = "linux")]
 #[test]
 fn rec005_os_errors_and_messages_expose_no_secrets() {
-    #[cfg(target_os = "linux")]
     let codes = [libc::ENOSPC, libc::EACCES];
-    let keys = Keys::new(false);
+    let keys = Keys::new();
     for code in codes {
         let dir = tempfile::tempdir().unwrap();
         let target = dir.path().join("key.json");

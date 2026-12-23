@@ -1,11 +1,9 @@
 # Sandbox (Linux)
 
-**English** | [Deutsch](../../de/user/SANDBOX.md)
-
 pqkeep restricts itself after start – **irreversibly** and without root privileges of its own. Goal:
-even if a vulnerability in pqkeep or a library (JSON, HTTP or archive parser) is exploited, the injected
+even if a vulnerability in pqkeep or a library (e.g. JSON, age or OpenPGP parser) is exploited, the injected
 code cannot read or modify other files, start programs or send data over the network. Implemented with
-two kernel mechanisms (SPEC step 5a):
+two kernel mechanisms ([SPEC](../reference/SPEC.md#5b-further-security-measures)):
 
 - **Landlock** (from Linux 5.13): allows only certain paths; from 6.7 also no TCP bind/connect, from
   6.12 no signals and abstract Unix sockets outside the sandbox.
@@ -17,24 +15,21 @@ two kernel mechanisms (SPEC step 5a):
 
 | Use | Files (Landlock) | System calls (seccomp) |
 |---|---|---|
-| `generate` | target directory of `--out` (create, write, rename, remove) | file calls (incl. reading a directory's access ACL via an opened handle, #338), threads; no network |
-| `export` | read the key file, target directory | as above |
+| `age …`, `pgp …` | read exactly the files given (source, key, identity, signature, certificates); target directory of `--out` (create, write, rename, remove) | file calls (incl. reading a directory's access ACL via an opened handle, #338), threads; no network |
+| `rekey` | read the key file; target directories of `--out` and `--backup` | as above |
 | `inspect` | read the file shown | as above |
-| `encrypt` / `decrypt` | read the source (file or directory recursively), read `--key` or each `--to` file, target directory | as above |
-| `check` | read the sources and `--key` – **no** write access | as above |
-| `factor` | target directory of `--out` | as above |
-| `--factor-file` (with `generate`, `encrypt`, `decrypt`, `check`, `sign`) | additionally read **only this one file** | as above |
+| `--passphrase-file` | additionally read **only this one file** | as above |
 | `validate`, `passphrase`, `help`, `man`, `completions` | nothing | as above |
 | always | `/dev/tty` (passphrase prompt), `/dev/urandom` (fallback for randomness) | – |
 
-The "target directory" is the directory where the result is created (for `--out report.pqkf` that is
+The "target directory" is the directory where the result is created (for `--out report.age` that is
 the current directory). pqkeep needs write permission there because a temporary file is created first
 and then published atomically. Other files in that directory are therefore reachable as well – write
 into a dedicated directory to avoid that.
 
 **Always forbidden** (the process is terminated immediately, signal `SIGSYS`): `execve`/`execveat`
 (start programs), `fork`/`vfork`, `ptrace`, `process_vm_readv/writev`, `socket`, `connect`, `bind`,
-`listen`; in the CLI additionally `accept`/`accept4`/`socketpair`.
+`listen`, `accept`/`accept4`, `socketpair`.
 
 **All other unlisted calls** return the error `EPERM`. This is deliberately not a kill: if another glibc
 version uses an unexpected call, there is an error message instead of a crash.
@@ -51,7 +46,7 @@ report the problem then (distribution, kernel, `pqkeep --verbose`).
 
 ## Limitations
 
-- **Linux only**, like PQKeep itself (ADR Linux server first).
+- **Linux only**, like PQKeep itself ([ADR](../development/ADR_LINUX_SERVER_FIRST.md)).
 - **Old kernel without full Landlock support:** the operation fails before processing secrets.
   Partial support (for example kernel 6.8: files and TCP but no signal scope) is insufficient.
 - **Seccomp only on `x86_64` and `aarch64`** (a limit of seccompiler); otherwise the operation fails.
@@ -65,6 +60,6 @@ report the problem then (distribution, kernel, `pqkeep --verbose`).
 ## Maintaining the lists
 
 The lists in `src/hardening/sandbox/syscalls.rs` were determined with `strace -f` from the real flows
-(all CLI commands including the terminal prompt, `hardened`, Ctrl+C). Check
+(all CLI commands including the terminal prompt, the `hardened` profile, Ctrl+C). Check
 them again for new features or dependencies; the tests `sandbox_cli` and `cli_sandbox`
 run under Linux with the sandbox active.

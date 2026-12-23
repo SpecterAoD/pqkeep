@@ -9,7 +9,7 @@ use clap::{ArgAction, ArgMatches, Command, value_parser};
 use pqkeep::crypto::KeyAlgorithm;
 use pqkeep::security::Lang;
 
-use super::args::{base, flag, min_bits, opt, out_args, path, profile};
+use super::args::{base, example, flag, min_bits, opt, out_args, path, profile};
 use super::io::{CliResult, Failure, code};
 use super::text::{Texts, texts};
 
@@ -43,7 +43,10 @@ fn unlock_args(cmd: Command, lang: Lang) -> Command {
         .short('k'),
     )
     .arg(flag("passphrase-stdin", t.arg_passphrase_stdin))
-    .arg(super::factor_cmd::arg(lang))
+}
+
+fn with_note(lang: Lang, line: &str) -> String {
+    format!("{}\n\n{}", about(lang), example(lang, line))
 }
 
 fn keygen_command(lang: Lang) -> Command {
@@ -53,7 +56,11 @@ fn keygen_command(lang: Lang) -> Command {
         "OpenPGP-Schlüssel im PQKeep-Container erzeugen (Name z. B. \"Name <mail>\")",
         "Create an OpenPGP key in a PQKeep container (name e.g. \"Name <mail>\")",
     );
-    base("keygen", about, about, lang)
+    let example = example(
+        lang,
+        "pgp keygen -n \"Server <server@example.org>\" -o pgp.key.json",
+    );
+    base("keygen", about, &example, lang)
         .arg(opt("name", t.arg_name).short('n'))
         .arg(opt("organization", t.arg_org))
         .arg(opt("company", t.arg_company))
@@ -63,7 +70,6 @@ fn keygen_command(lang: Lang) -> Command {
         .args(out_args(lang, true))
         .arg(flag("passphrase-stdin", t.arg_passphrase_stdin))
         .arg(min_bits(lang))
-        .arg(super::factor_cmd::arg(lang))
 }
 
 fn out(lang: Lang) -> clap::Arg {
@@ -88,13 +94,38 @@ fn keyed_commands(lang: Lang) -> [Command; 3] {
         "Create a detached signature",
     );
     [
-        unlock_args(base("export", export, about(lang), lang), lang).arg(out(lang)),
-        unlock_args(base("decrypt", decrypt, about(lang), lang), lang)
-            .arg(source(lang))
-            .arg(out(lang)),
-        unlock_args(base("sign", sign, about(lang), lang), lang)
-            .arg(source(lang))
-            .arg(out(lang)),
+        unlock_args(
+            base(
+                "export",
+                export,
+                &with_note(lang, "pgp export -k pgp.key.json -o server.asc"),
+                lang,
+            ),
+            lang,
+        )
+        .arg(out(lang)),
+        unlock_args(
+            base(
+                "decrypt",
+                decrypt,
+                &with_note(lang, "pgp decrypt report.pgp -k pgp.key.json -o report.pdf"),
+                lang,
+            ),
+            lang,
+        )
+        .arg(source(lang))
+        .arg(out(lang)),
+        unlock_args(
+            base(
+                "sign",
+                sign,
+                &with_note(lang, "pgp sign report.pdf -k pgp.key.json -o report.sig"),
+                lang,
+            ),
+            lang,
+        )
+        .arg(source(lang))
+        .arg(out(lang)),
     ]
 }
 
@@ -123,11 +154,11 @@ fn certificate_commands(lang: Lang) -> [Command; 2] {
         "Signer certificate",
     );
     [
-        base("encrypt", encrypt, about(lang), lang)
+        base("encrypt", encrypt, &with_note(lang, "pgp encrypt report.pdf -r server.asc -o report.pgp"), lang)
             .arg(source(lang))
             .arg(out(lang))
             .arg(recipient.short('r').action(ArgAction::Append)),
-        base("verify", verify, about(lang), lang)
+        base("verify", verify, &with_note(lang, "pgp verify report.pdf -s report.sig -c server.asc"), lang)
             .arg(source(lang))
             .arg(file_arg("signature", lang, "Signaturdatei", "Signature file").short('s'))
             .arg(cert.short('c'))

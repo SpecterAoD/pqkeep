@@ -1,9 +1,8 @@
 //! Sandbox profile `Cli` (Linux only). Every probe runs in its own child process (this test program
 //! restarts itself with `PQK_SANDBOX_CLI_PROBE=<name>`) because the sandbox is irreversible.
-//! Permitted things (read the source, create/rename/delete in the target directory, threads,
+//! Permitted things (read the source, create/rename/delete files in the target directory, threads,
 //! Argon2, randomness) work; everything else (other files, network, starting programs) fails or
 //! kills the process.
-#![cfg(target_os = "linux")]
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 mod common;
@@ -48,16 +47,16 @@ fn run_probe(probe: &str, root: &Path) -> &'static str {
         "write_target" => {
             let file = ziel.join("neu.txt");
             let steps = std::fs::write(&file, b"x")
-                .and_then(|()| std::fs::create_dir(ziel.join("ordner")))
                 .and_then(|()| std::fs::hard_link(&file, ziel.join("link.txt")))
                 .and_then(|()| std::fs::rename(ziel.join("link.txt"), ziel.join("umbenannt.txt")))
                 .and_then(|()| std::fs::remove_file(ziel.join("umbenannt.txt")))
-                .and_then(|()| std::fs::remove_dir_all(ziel.join("ordner")))
                 .and_then(|()| std::fs::File::open(&file)?.sync_all());
             ok_or_err(&steps)
         }
         "write_outside" => ok_or_err(&std::fs::write(root.join("aussen.txt"), b"x")),
         "mkdir_outside" => ok_or_err(&std::fs::create_dir(root.join("ordner"))),
+        "mkdir_target" => ok_or_err(&std::fs::create_dir(ziel.join("ordner"))),
+        "rmdir_target" => ok_or_err(&std::fs::remove_dir(ziel.join("leer"))),
         "symlink_target" => ok_or_err(&std::os::unix::fs::symlink("/etc", ziel.join("s"))),
         "xattr_target" => ok_or_err(
             &std::fs::File::open(&ziel)
@@ -94,7 +93,7 @@ fn probe(name: &str) -> (Output, PathBuf, tempfile::TempDir) {
     let dir = tempfile::tempdir().unwrap();
     std::fs::write(dir.path().join("quelle.txt"), b"quelle").unwrap();
     std::fs::write(dir.path().join("fremd.txt"), b"geheim").unwrap();
-    std::fs::create_dir(dir.path().join("ziel")).unwrap();
+    std::fs::create_dir_all(dir.path().join("ziel/leer")).unwrap();
     for path in [dir.path().join("fremd.txt"), dir.path().join("ziel")] {
         rustix::fs::setxattr(&path, "user.pqkeep", b"x", rustix::fs::XattrFlags::empty())
             .expect("file system for tests must support user xattrs");
@@ -132,7 +131,6 @@ fn permitted_paths_work() {
         );
         if name == "write_target" {
             assert!(root.join("ziel/neu.txt").exists());
-            assert!(!root.join("ziel/ordner").exists());
         }
     }
 }
@@ -151,6 +149,8 @@ fn other_paths_are_denied() {
         "read_other",
         "write_outside",
         "mkdir_outside",
+        "mkdir_target",
+        "rmdir_target",
         "symlink_target",
     ] {
         let (out, root, _dir) = probe(name);
@@ -165,6 +165,8 @@ fn other_paths_are_denied() {
         );
         assert!(!root.join("aussen.txt").exists());
         assert!(!root.join("ordner").exists());
+        assert!(!root.join("ziel/ordner").exists());
+        assert!(root.join("ziel/leer").exists());
         assert!(!root.join("ziel/s").exists());
     }
 }

@@ -1,7 +1,5 @@
 # Development guide
 
-**English** | [Deutsch](../../de/development/DEVELOPMENT.md)
-
 How to build, test and check a change locally – the same way the CI does. Rules and the way of
 working are in [`CONTRIBUTING.md`](../../../CONTRIBUTING.md), the code map in
 [`ARCHITECTURE.md`](../../../ARCHITECTURE.md). Questions: [GitHub Discussions (Q&A)](https://github.com/SpecterAoD/pqkeep/discussions/categories/q-a).
@@ -11,7 +9,7 @@ working are in [`CONTRIBUTING.md`](../../../CONTRIBUTING.md), the code map in
 - Rust stable (the repository pins `stable` with `rustfmt` and `clippy` in `rust-toolchain.toml`);
   minimum supported version 1.89.
 - Python 3 (standard library only) for the script tests.
-- Linux (x86_64, aarch64) is the only supported platform; Windows is frozen until after 1.0
+- Linux (x86_64, aarch64) is the only supported platform
   ([ADR Linux server first](ADR_LINUX_SERVER_FIRST.md)).
 
 ### Run the checks the CI runs
@@ -37,38 +35,24 @@ production code (allowed in tests). Functions over 50 code lines fail via clippy
 
 ### Run tests selectively
 
-The approved [fault/recovery design](../security/FAULT_RECOVERY.md) (#152) records checkpoints,
-invariants and the process-crash/power-loss boundary. Approved step B adds scoped cfg(test)
-envelope tests and ordinary STREAM Write adapters, discovered by existing cargo test/CI.
-Approved C adds factor/archive/decrypt/cleanup and Unix parent-sync cases (the former native Windows
-sharing-lock tests are frozen with Windows). Approved D adds acknowledged kill/restart/multistage tests. No OS/power-loss
-guarantee or production hook. Two ignored private child entries are run explicitly by parent tests;
-they are not passing-skip evidence. Deadlines fail, never schedule termination.
-[Native execution and rollback evidence](../security/FAULT_RECOVERY_EVIDENCE.md) pins the tested revision.
-
-The [attack catalogue and baseline](../security/ATTACK_TEST_MATRIX.md) record scoped assertions and
-actual execution separately. Update case/test/CI references together; new execution records need
-the tested commit, platform/features and run/job/attempt. The validator is offline and does not
-execute stored commands. CI runs it on all three Linux runners.
+The tests for I/O faults and crashes are described in [FAULT_RECOVERY.md](../security/FAULT_RECOVERY.md). The
+[attack catalogue](../security/ATTACK_TEST_MATRIX.md) links every protection claim to its tests; update case,
+test and CI references together. Its validator is offline and does not execute stored commands.
 
 ```
-cargo test --locked --test cli_files            # one integration test file
-cargo test --locked --test cli_files passphrase # tests whose name contains "passphrase"
-cargo test --locked --lib files::               # unit tests of one module
-cargo test --locked --lib fault_                # envelope/factor/archive/I/O (#152)
-cargo test --locked --lib files_recovery_tests  # decrypt/cleanup and late tampering
+cargo test --locked --test cli_keys             # one integration test file
+cargo test --locked --test cli_keys passphrase  # tests whose name contains "passphrase"
+cargo test --locked --lib io::                  # unit tests of one module
+cargo test --locked --lib fault_                # injected I/O faults (#152)
 cargo test --locked --lib crash_                # parent tests start isolated children
-cargo test --locked --test files_recovery       # ordinary CLI/core with stale data
-cargo test --locked --test crypto_stream_faults # ordinary STREAM I/O failures
 ```
 
-- Integration tests live in `tests/`, grouped by prefix (`crypto_*`, `files_*`, `cli_*`, …);
+- Integration tests live in `tests/`, grouped by prefix (`crypto_*`, `envelope_*`, `cli_*`, …);
   unit tests live next to the module as `<module>_tests.rs`, included with one
   `#[cfg(test)] mod …;` line.
 - Tests create keys and passphrases at runtime with small Argon2 parameters
   (`tests/common/mod.rs`); never commit real secrets or encrypted files.
-- Slower parts: known-answer tests (`tests/kat/`, large JSON files) and anything that runs the real
-  Argon2 profile. Dependencies are optimised even in debug builds, so a full `cargo test` takes a few
+- Slower parts: anything that runs the real Argon2 profile. Dependencies are optimised even in debug builds, so a full `cargo test` takes a few
   minutes, not hours.
 - CLI tests start the real binary (`common::pqkeep`) with a temporary directory as working directory.
 
@@ -108,8 +92,7 @@ calls; [`docs/en/user/SANDBOX.md`](../user/SANDBOX.md)). Typical pitfalls:
 
 - Production files ≤ 300 lines, functions ≤ 50 lines, test files ≤ 400 lines
   (`scripts/check_limits.sh`). Split modules early rather than fighting the limit.
-- Comments in the form `// DE: …` / `// EN: …`. English alone is fine for external contributions –
-  mark the pull request "needs translation".
+- Comments in English only. Existing German comments are removed step by step.
 - CLI texts: `src/cli/text_de.rs` and `src/cli/text_en.rs` (both required by the compiler).
 - No new dependency without a short justification (maintenance, licence, advisories); `deny.toml`
   allows only Apache-2.0-compatible licences.
@@ -118,11 +101,10 @@ calls; [`docs/en/user/SANDBOX.md`](../user/SANDBOX.md)). Typical pitfalls:
 
 ```
 cargo +nightly install --locked cargo-fuzz
-cd fuzz && cargo +nightly fuzz run pqkf_header -- -max_total_time=60
+cd fuzz && cargo +nightly fuzz run keyfile_parse -- -max_total_time=60
 ```
 
-Targets: `fuzz/fuzz_targets/` (key files, public keys, `.pqkf` headers v1/v2, archive paths,
-stream tampering, passphrases, API requests). The weekly workflow `fuzz.yml` runs all of them.
+Targets in `fuzz/fuzz_targets/`: `keyfile_parse`, `passphrase`, `pgp_filter`. The weekly workflow `fuzz.yml` runs all of them.
 
 ### Mutation tests
 
@@ -137,7 +119,7 @@ result is commented on tracking issue #425.
 
 Platform code is exercised mainly by root-crate tests (residue tests with positive controls,
 hardening). The area `platform-linux-root` therefore
-mutates `pqkeep-platform` and run the listed `pqkeep` tests (`--test-package=pqkeep`, one test thread).
+mutates `pqkeep-platform` and runs the listed `pqkeep` tests (`--test-package=pqkeep`, one test thread).
 `cargo-mutants` would build its baseline with the mutated package only, so the baseline is skipped and
 `mutants_run.py` first runs the same tests without a mutant; a red baseline fails the shard (#425).
 
@@ -165,5 +147,3 @@ in `clear_regs.rs` for other architectures is a `compile_error!` since #428 (dec
 Small, one topic, English title. The CI must be green; review comments are resolved before merging
 (squash merge). If you are unsure about the approach, open a discussion or comment on the issue
 first.
-
----

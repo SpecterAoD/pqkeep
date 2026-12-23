@@ -31,7 +31,6 @@ on:
       - "packaging/**"
       - "Cargo.lock"
       - "docs/en/user/INSTALL.md"
-      - "docs/de/user/INSTALL.md"
 
 permissions:
   contents: read

@@ -27,7 +27,7 @@ fn shared_refusal(result: &crate::Result<()>) {
 fn race_338_new_key_in_world_writable_directory_is_refused_without_trace() {
     let root = tempfile::tempdir().unwrap();
     chmod(root.path(), 0o777);
-    let keys = Keys::new(false);
+    let keys = Keys::new();
     shared_refusal(&save(
         &keys.old,
         &root.path().join("key.json"),
@@ -39,7 +39,7 @@ fn race_338_new_key_in_world_writable_directory_is_refused_without_trace() {
 #[test]
 fn race_338_replacing_a_key_in_world_writable_directory_is_refused() {
     let root = tempfile::tempdir().unwrap();
-    let keys = Keys::new(false);
+    let keys = Keys::new();
     let target = root.path().join("key.json");
     save(&keys.old, &target, Overwrite::No).unwrap();
     let before = fs::read(&target).unwrap();
@@ -53,7 +53,7 @@ fn race_338_replacing_a_key_in_world_writable_directory_is_refused() {
 fn race_338_sticky_world_writable_directory_stays_usable() {
     let root = tempfile::tempdir().unwrap();
     chmod(root.path(), 0o1777);
-    let keys = Keys::new(false);
+    let keys = Keys::new();
     save(&keys.old, &root.path().join("key.json"), Overwrite::No).unwrap();
 }
 
@@ -62,7 +62,7 @@ fn race_338_own_group_writable_directory_follows_the_private_group() {
     // DE: umask 0002 – Regression von #432. EN: umask 0002 – regression of #432.
     let root = tempfile::tempdir().unwrap();
     chmod(root.path(), 0o775);
-    let keys = Keys::new(false);
+    let keys = Keys::new();
     let result = save(&keys.old, &root.path().join("key.json"), Overwrite::No);
     if pqkeep_platform::own_group_is_private().unwrap() {
         result.unwrap();
@@ -123,7 +123,7 @@ fn race_338_acl_write_for_another_account_is_foreign_writable() {
     let root = tempfile::tempdir().unwrap();
     chmod(root.path(), 0o775);
     set_acl(root.path());
-    let keys = Keys::new(false);
+    let keys = Keys::new();
     shared_refusal(&save(
         &keys.old,
         &root.path().join("key.json"),

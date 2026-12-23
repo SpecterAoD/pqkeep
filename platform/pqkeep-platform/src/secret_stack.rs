@@ -1,18 +1,12 @@
-//! DE: Sensible Aufrufe auf einem eigenen, gesperrten Stack ausführen und ihn danach vollständig überschreiben (#383).
-//! Der Stack hat eine Guard-Page (ein Überlauf beendet den Prozess abrupt, nicht still), ist gegen Auslagerung gesperrt und aus
-//! Speicherabzügen ausgenommen. Linux: `mmap` mit `psm::on_stack`; Windows: Fiber (dort gibt es `on_stack` nicht).
-//! Ein Panic im Aufruf wird auf dem fremden Stack abgefangen und nach dem Zurückwechseln weitergereicht.
-//! Danach werden die Vektorregister gelöscht (#384); Heap-Speicher des Aufrufs liegt weiter im normalen Heap.
-//! EN: Run sensitive calls on their own locked stack and overwrite it completely afterwards (#383). The stack has a
-//! guard page (an overflow ends the process abruptly, not silently), is locked against swapping and excluded from dumps. Linux:
-//! `mmap` with `psm::on_stack`; Windows: fiber (there is no `on_stack` there). A panic in the call is caught on the
+//! Run sensitive calls on their own locked stack and overwrite it completely afterwards (#383). The stack has a
+//! guard page (an overflow ends the process abruptly, not silently), is locked against swapping and excluded from dumps
+//! (`mmap` with `psm::on_stack`). A panic in the call is caught on the
 //! foreign stack and re-raised after switching back. Afterwards the vector registers are cleared (#384); heap memory used by the
 //! call stays in the normal heap.
 
 use std::fmt;
 use std::io;
 
-#[cfg(target_os = "linux")]
 #[path = "secret_stack_linux.rs"]
 mod imp;
 
@@ -43,8 +37,7 @@ pub enum SecretStackError {
     Map(io::Error),
     /// DE: Speicher konnte nicht gesperrt werden (kein Lauf ohne Sperre). EN: Memory could not be locked (no run unlocked).
     Lock(io::Error),
-    /// DE: Auf diesem Thread nicht möglich (Windows: der Thread ist schon ein Fiber).
-    /// EN: Not possible on this thread (Windows: the thread already is a fiber).
+    /// Not possible on this thread.
     Unsupported,
 }
 

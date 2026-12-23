@@ -1,21 +1,4 @@
-//! DE: Gesperrter Heap-Bereich für sensible Aufrufe (#384). Innerhalb von [`scope`] bedient [`SecretAlloc`] alle Zuweisungen
-//! des Threads aus einem eigenen, gegen Auslagerung gesperrten Bereich (Linux: nicht in Speicherabzügen, im Kindprozess
-//! leer) und überschreibt alles Benutzte danach vollständig. Der Bereich wird je Aufruf angelegt und wieder freigegeben.
-//! Grenzen: Der Allokator muss vom Programm per `#[global_allocator]` gesetzt werden (die Bibliothek tut das nie; ohne ihn
-//! liefert [`scope`] [`SecretHeapError::NotInstalled`]). Ist der Bereich voll, liefert der Allokator null: infallible
-//! Zuweisungen brechen den Prozess ab, fallible (`try_reserve`) melden den Fehler. Lebt nach dem Aufruf noch eine Zuweisung
-//! aus dem Bereich (Zwischenspeicher, `Box::leak`, anderer Thread), bricht der Prozess ab, ohne den Bereich zu berühren.
-//! Ein Panic in `f` wird nur bei Unwinding weitergereicht (`panic = "abort"` beendet den Prozess vorher). Andere Threads
-//! (etwa Argon2 mit `parallel`) und `async` (Tasks wechseln Threads) sind nicht abgedeckt; der Thread-Pool von `rayon` muss
-//! vor dem ersten Aufruf laufen, sonst bleibt seine Anlage im Bereich lebendig und der Prozess bricht ab. Die eigenen
-//! `SecretBytes` sperren Seiten selbst (Register mit eigenen Knoten, Entsperren beim Freigeben) und gehören nicht in
-//! einen Bereich; er ist für Aufrufe von Anbietern gedacht, deren Zwischenspeicher sonst im normalen Heap blieben.
-//! Vergrößert ein anderer Thread eine Zuweisung aus dem Bereich, schlägt das fehl (null, nichts wird in den normalen Heap
-//! kopiert; infallible Zuweisungen brechen ab). Windows: Speicherabzüge sind extern geregelt, der Bereich ist davon nicht ausgenommen (`harden_process()` setzt
-//! WER `NOHEAP`); ein Abbruch überschreibt ihn nicht. Der Arbeitssatz wird je Aufruf angehoben und nicht zurückgesetzt; verschachtelte Geheimstack-/Heap-Bereiche
-//! großer Summe können am Sperrlimit scheitern (Fehler, kein Lauf ohne Sperre). Freigegebene Blöcke bis 1 MiB werden
-//! genullt und nach Größenklassen wiederverwendet (nur vom Thread des Bereichs), so bleiben Streaming-Leser begrenzt.
-//! EN: Locked heap scope for sensitive calls (#384). Inside [`scope`], [`SecretAlloc`] serves every allocation of the thread
+//! Locked heap scope for sensitive calls (#384). Inside [`scope`], [`SecretAlloc`] serves every allocation of the thread
 //! from its own region locked against swapping (Linux: excluded from dumps, empty in a forked child) and overwrites
 //! everything used completely afterwards. The region is created per call and released again.
 //! Limits: the program must install the allocator via `#[global_allocator]` (the library never does; without it
@@ -29,9 +12,8 @@
 //! calls whose temporaries would otherwise stay in the normal heap.
 //! If another thread grows an allocation from the region, that fails (null, nothing is copied into the normal heap;
 //! infallible allocations abort). Freed blocks up to 1 MiB are wiped and reused by size class (only by the region's
-//! thread), so streaming readers stay bounded. Windows: dump policies are managed externally, the region is not excluded from them (`harden_process()` sets WER `NOHEAP`); an abort does not wipe it.
-//! The working set is raised per call and not restored; nested secret stack/heap regions of large total size
-//! can fail at the lock limit (an error, never a run without lock).
+//! thread), so streaming readers stay bounded. Nested secret stack/heap regions of large
+//! total size can fail at the lock limit (an error, never a run without lock).
 
 use crate::secret_stack::wipe;
 use std::cell::Cell;
@@ -42,7 +24,6 @@ use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
 use std::ptr;
 
 mod alloc;
-#[cfg(target_os = "linux")]
 #[path = "secret_heap_linux.rs"]
 mod imp;
 mod plain;

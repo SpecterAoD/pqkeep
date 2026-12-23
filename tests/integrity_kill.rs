@@ -1,25 +1,17 @@
-//! DE: Integrität (#335 G6, #338): `pqkeep decrypt` wird mitten im Schreiben per SIGKILL beendet –
-//! das Ziel erscheint nie, und unter Linux bleibt dank namenloser Temporärdatei (`O_TMPFILE`) kein
-//! Rest im Zielordner; erneutes Entschlüsseln gelingt. Wo das Dateisystem keine namenlosen Dateien
-//! kann, bleibt ein benannter Rest (0600), der nicht übernommen wird.
-//! EN: Integrity (#335 G6, #338): `pqkeep decrypt` is killed with SIGKILL while writing – the target
-//! never appears and on Linux, thanks to an unnamed temporary file (`O_TMPFILE`), nothing remains in
-//! the target directory; decrypting again succeeds. Where the file system cannot create unnamed
-//! files a named leftover (0600) remains and is not adopted.
-#![cfg(target_os = "linux")]
+//! Integrity (#335 G6, #338): `pqkeep age decrypt` is killed with SIGKILL while writing – the target
+//! never appears and, thanks to an unnamed temporary file (`O_TMPFILE`), nothing remains in the target
+//! directory; decrypting again succeeds.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 mod common;
 
 use std::io::{Read, Write};
-use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
-use pqkeep::crypto::{KemAlgorithm, KeyAlgorithm};
+use pqkeep::crypto::{KeyAlgorithm, age_key};
 use pqkeep::envelope::{self, Overwrite};
-use pqkeep::files::{self, EncryptOptions, Protection};
 
 const SIZE: u64 = 256 * 1024 * 1024;
 
@@ -30,26 +22,26 @@ fn temps(dir: &Path) -> Vec<String> {
         .collect()
 }
 
-const ARGS: [&str; 7] = [
+const ARGS: [&str; 8] = [
+    "age",
     "decrypt",
-    "gross.pqkf",
-    "--key",
+    "large.age",
+    "-k",
     "k.key.json",
     "-o",
-    "gross.bin",
+    "large.bin",
     "--passphrase-stdin",
 ];
 
-/// DE: Schlüssel und großer Strom in `d`; liefert die Passphrase-Zeile für stdin.
-/// EN: Key and large stream in `d`; returns the passphrase line for stdin.
+/// Key and large age file in `d`; returns the passphrase line for stdin.
 fn fixture(d: &Path) -> String {
-    let (file, pass) = common::key_file(KeyAlgorithm::Kem(KemAlgorithm::MlKem768));
+    let (file, pass) = common::key_file(KeyAlgorithm::AgeHybrid);
     envelope::save(&file, &d.join("k.key.json"), Overwrite::No).unwrap();
-    let public = file.public_part().unwrap();
-    let p = Protection::Recipient(&public);
-    let mut source = std::io::repeat(0x42).take(SIZE);
-    let enc = d.join("gross.pqkf");
-    files::encrypt_stream_to(&mut source, &enc, &p, None, EncryptOptions::default()).unwrap();
+    let recipient = age_key::recipient(file.public_key()).unwrap();
+    let plain = d.join("plain");
+    let mut target = std::fs::File::create(&plain).unwrap();
+    std::io::copy(&mut std::io::repeat(0x42).take(SIZE), &mut target).unwrap();
+    pqkeep::age::age_encrypt_file(&plain, &d.join("large.age"), &[&recipient]).unwrap();
     format!("{}\n", pass.as_ref().expose_str())
 }
 
@@ -101,24 +93,14 @@ fn killed_decrypt_never_publishes_the_target() {
     let line = fixture(d);
     start_and_kill(d, &line);
     assert!(
-        !d.join("gross.bin").exists(),
+        !d.join("large.bin").exists(),
         "Ziel nach Kill / target after kill"
     );
-    // DE: Benannter Rest nur ohne O_TMPFILE, dann nur für den Eigentümer lesbar.
-    // EN: Named leftover only without O_TMPFILE, then readable by the owner only.
+    // ext4/tmpfs/xfs/btrfs support O_TMPFILE: no leftover.
     let left = temps(d);
-    // DE: ext4/tmpfs/xfs/btrfs können O_TMPFILE: kein Rest. EN: These support O_TMPFILE: no leftover.
-    assert!(left.is_empty(), "benannter Rest / named leftover: {left:?}");
-    for t in &left {
-        let mode = std::fs::metadata(d.join(t)).unwrap().permissions().mode();
-        assert_eq!(mode & 0o077, 0, "Rechte / mode");
-    }
+    assert!(left.is_empty(), "named leftover: {left:?}");
     let (code, _, err) = common::pqkeep(&ARGS, &line, d);
     assert_eq!(code, 0, "{err}");
-    assert_eq!(std::fs::metadata(d.join("gross.bin")).unwrap().len(), SIZE);
-    assert_eq!(
-        temps(d),
-        left,
-        "alter Rest übernommen / old leftover adopted"
-    );
+    assert_eq!(std::fs::metadata(d.join("large.bin")).unwrap().len(), SIZE);
+    assert_eq!(temps(d), [] as [String; 0]);
 }

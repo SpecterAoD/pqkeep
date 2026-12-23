@@ -40,11 +40,6 @@ class LockedRunnerTests(unittest.TestCase):
         with self.assertRaises(SystemExit):
             run_profile('test-old-kernel-refusal', ['running 0 tests\n'])
 
-    def test_old_kernel_monitoring_keeps_fake_provider_cases(self):
-        self.assertEqual(runner.command_for('monitoring-fake'),
-                         [runner.sys.executable, 'tests/test_backup_monitoring.py',
-                          'MonitoringTests', '-v'])
-
     def test_allocator_profile_is_fixed(self):
         self.assertEqual(runner.command_for('test-no-alloc'),
                          ['cargo', 'test', '--locked', '--no-default-features', '--lib',
@@ -94,20 +89,6 @@ class LockedRunnerTests(unittest.TestCase):
             execute.assert_called_once_with('cargo', ['cargo', 'test', '--locked',
                                                       *runner.RESIDUE_SKIP])
 
-    def test_windows_waits_and_propagates_failure_without_sudo(self):
-        with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true'}, clear=True), \
-                patch.object(runner.sys, 'platform', 'win32'), \
-                patch.object(runner.sys, 'argv', ['runner', 'test']), \
-                patch.object(runner.subprocess, 'run') as execute, \
-                patch.object(runner.os, 'execvp') as replace:
-            execute.return_value.returncode = 7
-            with self.assertRaises(SystemExit) as raised:
-                runner.main()
-            self.assertEqual(raised.exception.code, 7)
-            execute.assert_called_once_with(['cargo', 'test', '--locked',
-                                             *runner.RESIDUE_SKIP], check=False)
-            replace.assert_not_called()
-
     def test_unknown_profiles_and_extra_arguments_never_execute(self):
         for arguments in [['runner', 'sh'], ['runner', 'test;whoami'],
                           ['runner', 'smoke-../../file'], ['runner', 'test', '--help']]:
@@ -124,13 +105,13 @@ class LockedRunnerTests(unittest.TestCase):
     def test_fixed_fuzz_budget_and_toolchain(self):
         with patch.dict(os.environ, {'NIGHTLY': runner.NIGHTLY,
                                     'GITHUB_EVENT_NAME': 'pull_request'}, clear=True):
-            command = runner.command_for('fuzz-stream_tamper')
+            command = runner.command_for('fuzz-keyfile_parse')
             self.assertIn('-max_total_time=60', command)
-            self.assertIn('-max_len=270000', command)
+            self.assertIn('-max_len=65536', command)
             self.assertIn('+' + runner.NIGHTLY, command)
         with patch.dict(os.environ, {'NIGHTLY': 'unexpected'}, clear=True):
             with self.assertRaises(SystemExit):
-                runner.command_for('fuzz-stream_tamper')
+                runner.command_for('fuzz-keyfile_parse')
 
     def test_root_ci_never_runs_sudo_or_tests(self):
         with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true'}, clear=True), \

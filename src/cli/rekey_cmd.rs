@@ -8,7 +8,7 @@ use pqkeep::security::Lang;
 
 use super::args::{base, flag, min_bits, opt, path};
 use super::io::{self, CliResult, Failure, code};
-use super::{factor_cmd, rekey_input, rekey_text, text::Texts, unattended, unlock};
+use super::{rekey_input, rekey_text, text::Texts, unattended};
 
 pub(super) fn command(lang: Lang) -> Command {
     let s = rekey_text::texts(lang);
@@ -26,7 +26,6 @@ pub(super) fn command(lang: Lang) -> Command {
         .arg(flag("yes", t.arg_yes).requires("force"))
         .arg(flag("passphrase-stdin", s.stdin))
         .arg(min_bits(lang))
-        .arg(factor_cmd::arg(lang))
 }
 
 // DE: Vor Sandbox-Pfadzugriffen ablehnen, auch wenn die globale Datei fehlt.
@@ -50,12 +49,6 @@ pub(super) fn run(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult {
         options.overwrite = Overwrite::Yes;
     }
     loaded.check(&options).map_err(fail)?;
-    unlock::check_factor(
-        loaded.key().needs_factor(),
-        factor_cmd::path(m).is_some(),
-        lang,
-    )?;
-    let factor = factor_cmd::load(m, lang)?;
     for warning in loaded.warnings() {
         eprintln!("{}", warning.message(lang));
     }
@@ -66,9 +59,7 @@ pub(super) fn run(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult {
         return Err(Failure::new(code::EXISTS, t.msg_aborted));
     }
     let (old, new) = rekey_input::read(t, lang, m)?;
-    loaded
-        .write(&options, &old, &new, factor.as_ref())
-        .map_err(fail)?;
+    loaded.write(&options, &old, &new).map_err(fail)?;
     let s = rekey_text::texts(lang);
     println!("{}: {}", s.changed, out.display());
     eprintln!("{}", s.hint);

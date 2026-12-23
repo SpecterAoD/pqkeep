@@ -8,6 +8,7 @@
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use pqkeep::hardening::harden_process;
+use rustix::process::{DumpableBehavior, Resource, dumpable_behavior, getrlimit};
 
 #[test]
 fn harden_process_applies_and_is_idempotent() {
@@ -17,20 +18,9 @@ fn harden_process_applies_and_is_idempotent() {
     let first = harden_process();
     let second = harden_process();
     assert_eq!(first, second);
-    #[cfg(target_os = "linux")]
-    {
-        use rustix::process::{DumpableBehavior, Resource, dumpable_behavior, getrlimit};
-        assert!(first.complete(), "{first:?}");
-        let core = getrlimit(Resource::Core);
-        assert_eq!(core.current, Some(0));
-        assert_eq!(core.maximum, Some(0));
-        assert_eq!(dumpable_behavior().unwrap(), DumpableBehavior::NotDumpable);
-        assert!(!first.wer_heap_reporting_disabled);
-    }
-    #[cfg(not(target_os = "linux"))]
-    {
-        // DE: Teilminderung unter Windows ist keine vollständige Dumpsperre.
-        // EN: Partial Windows mitigation is not a complete dump barrier.
-        assert!(!first.complete());
-    }
+    assert!(first.complete(), "{first:?}");
+    let core = getrlimit(Resource::Core);
+    assert_eq!(core.current, Some(0));
+    assert_eq!(core.maximum, Some(0));
+    assert_eq!(dumpable_behavior().unwrap(), DumpableBehavior::NotDumpable);
 }

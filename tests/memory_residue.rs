@@ -1,11 +1,7 @@
-//! DE: Rückstandstest (#385): Nach `ML-KEM-1024`, `ML-DSA-87`, `AES-256-GCM` und `Argon2id` über die echten Pfade von `PQKeep` liegt kein
-//! Seed, Schlüssel, keine Passphrase und kein abgeleitetes Geheimnis außerhalb gesperrter Seiten im Prozess – weder
-//! solange die Objekte leben noch nach dem Freigeben. Suche über 16-Byte-Muster, nur invertiert gespeichert, mit
-//! Positivkontrolle. Der Stack des Testthreads wird nicht bewertet. Ein Test pro Datei, da der Speicher prozessweit ist.
-//! EN: Residue test (#385): after `ML-KEM-1024`, `ML-DSA-87`, `AES-256-GCM` and `Argon2id` through PQKeep's real paths, no seed,
-//! key, passphrase or derived secret lies outside locked pages in the process – neither while the objects live nor after
-//! release. Search by 16-byte patterns stored inverted only, with a positive control. The test thread's stack is not
-//! judged. One test per file because memory is process-wide.
+//! Residue test (#385): after deriving age and `OpenPGP` public keys, `AES-256-GCM` and `Argon2id` through PQKeep's real
+//! paths, no seed, key, passphrase or derived secret lies outside locked pages in the process – neither while the objects
+//! live nor after release. Search by 16-byte patterns stored inverted only, with a positive control. The test thread's
+//! stack is not judged. One test per file because memory is process-wide.
 
 // DE: Tests dürfen unwrap/expect nutzen. EN: Tests may use unwrap/expect.
 #![allow(
@@ -13,12 +9,11 @@
     clippy::expect_used,
     clippy::cast_possible_truncation
 )]
-#![cfg(target_os = "linux")]
 
 mod common;
 
 use common::residue::{Hits, inverted, scan};
-use pqkeep::crypto::{DsaAlgorithm, KemAlgorithm, aead, dsa, kdf, kem};
+use pqkeep::crypto::{aead, age_key, kdf, pgp_key};
 use std::any::Any;
 
 const PATTERN: usize = 16;
@@ -34,48 +29,33 @@ fn pattern<const N: usize>(base: u8, step: u8) -> [u8; N] {
     std::array::from_fn(|i| base ^ (i as u8).wrapping_mul(step))
 }
 
-fn kem_case() -> Case {
-    let seed: [u8; 64] = pattern(0x40, 13);
-    let pair = kem::from_seed(KemAlgorithm::MlKem1024, &seed).expect("from_seed (RLIMIT_MEMLOCK?)");
-    let encapsulated =
-        kem::encapsulate(KemAlgorithm::MlKem1024, &pair.public_key).expect("encapsulate");
-    let secret = kem::decapsulate(KemAlgorithm::MlKem1024, &seed, &encapsulated.ciphertext)
-        .expect("decapsulate");
-    let needles = vec![
-        ("seed", inverted(&seed[..PATTERN])),
-        ("decapsulated secret", inverted(&secret.expose()[..PATTERN])),
-    ];
+fn age_case() -> Case {
+    let seed: [u8; age_key::SEED_LEN] = pattern(0x40, 13);
+    let public = age_key::public_from_seed(&seed).expect("public_from_seed (RLIMIT_MEMLOCK?)");
     Case {
-        name: "ML-KEM-1024",
-        needles,
-        alive: Box::new((pair, encapsulated, secret)),
+        name: "age X-Wing",
+        needles: vec![
+            ("seed", inverted(&seed[..PATTERN])),
+            ("seed, second half", inverted(&seed[PATTERN..])),
+        ],
+        alive: Box::new(public),
     }
 }
 
-/// DE: Der geheime Wert K aus dem expandierten Schlüssel (nur invertiert behalten, Rohwert sofort überschrieben).
-/// EN: The secret value K of the expanded key (only the inverted form is kept, the raw value is overwritten at once).
-#[allow(deprecated)]
-fn dsa_k_needle(seed: &[u8; 32]) -> Vec<u8> {
-    use ml_dsa::{MlDsa87, SigningKey};
-    let key = SigningKey::<MlDsa87>::from_seed(&ml_dsa::Seed::try_from(&seed[..]).expect("seed"));
-    let mut expanded = key.expanded_key().to_expanded();
-    let needle = inverted(&expanded[32..32 + PATTERN]);
-    expanded.fill(0);
-    needle
-}
-
-fn dsa_case() -> Case {
-    let seed: [u8; 32] = pattern(0x91, 11);
-    let needles = vec![
-        ("seed", inverted(&seed[..PATTERN])),
-        ("secret value K", dsa_k_needle(&seed)),
-    ];
-    let pair = dsa::from_seed(DsaAlgorithm::MlDsa87, &seed).expect("from_seed (RLIMIT_MEMLOCK?)");
-    let signature = dsa::sign(DsaAlgorithm::MlDsa87, &seed, b"message", b"ctx").expect("sign");
+/// The four parts of the `OpenPGP` material: Ed25519, ML-DSA-65 seed, X25519, ML-KEM-768 seed.
+fn pgp_case() -> Case {
+    let secret: [u8; pgp_key::SECRET_LEN] = pattern(0x91, 11);
+    let public = pgp_key::public_from_secret(&secret).expect("public_from_secret");
+    let part = |from: usize| inverted(&secret[from..from + PATTERN]);
     Case {
-        name: "ML-DSA-87",
-        needles,
-        alive: Box::new((pair, signature)),
+        name: "OpenPGP",
+        needles: vec![
+            ("Ed25519 seed", part(0)),
+            ("ML-DSA-65 seed", part(32)),
+            ("X25519 key", part(64)),
+            ("ML-KEM-768 seed", part(96)),
+        ],
+        alive: Box::new(public),
     }
 }
 
@@ -157,7 +137,7 @@ fn no_secret_outside_locked_memory() {
     drop(std::hint::black_box(block));
 
     let mut findings = Vec::new();
-    for make in [kem_case, dsa_case, aead_case, kdf_case] {
+    for make in [age_case, pgp_case, aead_case, kdf_case] {
         let case = make();
         findings.extend(check("alive", &case));
         let Case {

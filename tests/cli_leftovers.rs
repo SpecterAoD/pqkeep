@@ -1,8 +1,5 @@
-//! DE: Reste abgebrochener Läufe (#338 PR 5): Ohne Terminal nur ein Hinweis (Rest bleibt), ein
-//! junger Rest wird nie gemeldet; im Kontextmenü entfernt erst ein „Ja“ im Dialog (Vorauswahl Nein).
-//! EN: Leftovers of aborted runs (#338 PR 5): without a terminal only a notice (leftover stays), a
-//! young leftover is never reported; in the context menu only a "yes" in the dialog removes
-//! (default no).
+//! Leftovers of aborted runs (#338): without a terminal only a notice (the leftover stays), a young
+//! leftover is never reported.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 mod common;
@@ -11,12 +8,10 @@ use std::fs::{self, File};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
-const OLD: &str = ".bericht.txt.pqkf.tmp-0123456789abcdef";
-const YOUNG: &str = ".bericht.txt.pqkf.tmp-fedcba9876543210";
+use pqkeep::crypto::age_key;
 
-fn pass() -> String {
-    common::random_passphrase().as_ref().expose_str().to_owned()
-}
+const OLD: &str = ".bericht.txt.age.tmp-0123456789abcdef";
+const YOUNG: &str = ".bericht.txt.age.tmp-fedcba9876543210";
 
 /// DE: Alter Rest (eine Stunde) und junger Rest neben dem Ziel. EN: Old (one hour) and young leftover.
 fn leftovers(dir: &Path) -> (PathBuf, PathBuf) {
@@ -38,55 +33,14 @@ fn without_terminal_only_a_notice_is_shown() {
     let dir = tempfile::tempdir().unwrap();
     fs::write(dir.path().join("bericht.txt"), b"Inhalt").unwrap();
     let (old, young) = leftovers(dir.path());
-    let p = format!("{}\n", pass());
-    let args = [
-        "--lang",
-        "en",
-        "encrypt",
-        "bericht.txt",
-        "--passphrase-stdin",
-    ];
-    let (code, _, err) = common::pqkeep(&args, &p, dir.path());
+    let (_, public) = age_key::generate().unwrap();
+    let recipient = age_key::recipient(&public).unwrap();
+    let mut args = vec!["--lang", "en", "age", "encrypt", "bericht.txt"];
+    args.extend(["--recipient", &recipient, "-o", "bericht.txt.age"]);
+    let (code, _, err) = common::pqkeep(&args, "", dir.path());
     assert_eq!(code, 0, "{err}");
     assert!(err.contains("leftovers"), "{err}");
     assert!(err.contains(OLD), "{err}");
     assert!(!err.contains(YOUNG), "{err}");
     assert!(old.exists() && young.exists());
-}
-
-#[test]
-fn original_name_looks_next_to_the_source_name() {
-    // DE: Mit `--original-name` heißen Temporärausgaben nach dem Container (Codex-Fund #366).
-    // EN: With `--original-name` temporary output is named after the container (Codex finding #366).
-    let dir = tempfile::tempdir().unwrap();
-    fs::write(dir.path().join("bericht.txt"), b"Inhalt").unwrap();
-    let p = format!("{}\n", pass());
-    let enc = [
-        "--lang",
-        "en",
-        "encrypt",
-        "bericht.txt",
-        "--out",
-        "c.pqkf",
-        "--passphrase-stdin",
-    ];
-    assert_eq!(common::pqkeep(&enc, &p, dir.path()).0, 0);
-    fs::rename(dir.path().join("bericht.txt"), dir.path().join("alt.txt")).unwrap();
-    let old = dir.path().join(".c.pqkf.tmp-0123456789abcdef");
-    fs::write(&old, b"klartext-rest").unwrap();
-    let hour_ago = SystemTime::now() - Duration::from_secs(3600);
-    let file = File::options().write(true).open(&old).unwrap();
-    file.set_modified(hour_ago).unwrap();
-    let dec = [
-        "--lang",
-        "en",
-        "decrypt",
-        "c.pqkf",
-        "--original-name",
-        "--passphrase-stdin",
-    ];
-    let (code, _, err) = common::pqkeep(&dec, &p, dir.path());
-    assert_eq!(code, 0, "{err}");
-    assert!(err.contains(".c.pqkf.tmp-0123456789abcdef"), "{err}");
-    assert!(old.exists());
 }

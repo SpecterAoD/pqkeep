@@ -65,26 +65,22 @@ jobs:
       - name: Geheimstack-Regression / secret stack regression
         shell: bash
         run: |
-          if command -v python3 >/dev/null; then py=python3; else py=python; fi
-          "$py" scripts/ci_locked_exec.py test-secret-stack
+          python3 scripts/ci_locked_exec.py test-secret-stack
       - name: Heap-Bereich-Regression / secret heap regression
         shell: bash
         run: |
-          if command -v python3 >/dev/null; then py=python3; else py=python; fi
-          "$py" scripts/ci_locked_exec.py test-secret-heap
+          python3 scripts/ci_locked_exec.py test-secret-heap
       # DE/EN: Prozessweite Scanner einzeln messen; parallele Test-Threads ändern die VMAs während des Scans.
       - name: Rückstandsbelege / residue evidence
         shell: bash
         run: |
-          if command -v python3 >/dev/null; then py=python3; else py=python; fi
-          "$py" scripts/ci_locked_exec.py test-memory-residue
-          "$py" scripts/ci_locked_exec.py test-memory-residue-aead-stack
+          python3 scripts/ci_locked_exec.py test-memory-residue
+          python3 scripts/ci_locked_exec.py test-memory-residue-aead-stack
       - name: Tests mit gesperrtem Speicher / tests with locked memory
         if: matrix.os == 'ubuntu-latest'
         shell: bash
         run: |
-          if command -v python3 >/dev/null; then py=python3; else py=python; fi
-          "$py" scripts/ci_locked_exec.py test
+          python3 scripts/ci_locked_exec.py test
       - name: Alte Kernel lehnen private Arbeit ab / old kernels refuse private work
         if: matrix.os == 'ubuntu-22.04' || matrix.os == 'ubuntu-22.04-arm'
         shell: bash
@@ -93,8 +89,6 @@ jobs:
           python3 scripts/ci_locked_exec.py test-old-kernel-refusal
       - name: Compilerdiagnosen / compile-fail snapshots
         if: matrix.os == 'ubuntu-latest'
-        # DE: bash (-e) bricht beim ersten Fehler ab; pwsh wertet nur den letzten Exit-Code aus.
-        # EN: bash (-e) stops at the first failure; pwsh only checks the last exit code.
         shell: bash
         run: |
           cargo +stable test --locked --test compile_fail_tests -- --ignored
@@ -104,9 +98,8 @@ jobs:
         if: matrix.os == 'ubuntu-latest'
         shell: bash
         run: |
-          if command -v python3 >/dev/null; then py=python3; else py=python; fi
-          "$py" scripts/ci_locked_exec.py test-no-alloc
-      # DE/EN: Nicht unterstützte Ziele müssen den Bau verweigern (SPEC 8a Regel 1, #404); Proben: riscv64, FreeBSD, Windows.
+          python3 scripts/ci_locked_exec.py test-no-alloc
+      # Unsupported targets must refuse to build (SPEC 8a rule 1, #404); probes: riscv64, FreeBSD, Windows.
       - name: Nicht unterstützte Ziele / unsupported targets refuse to build
         if: matrix.os == 'ubuntu-latest'
         shell: bash
@@ -117,8 +110,7 @@ jobs:
       - name: Gepinnte Provider / pinned providers
         shell: bash
         run: |
-          if command -v python3 >/dev/null; then py=python3; else py=python; fi
-          "$py" scripts/check_vendor.py
+          python3 scripts/check_vendor.py
       - name: age-Upstream-Tests gegen unsere Patches / age upstream tests against our patches
         if: matrix.os == 'ubuntu-latest'
         shell: bash
@@ -148,45 +140,21 @@ jobs:
       - name: Angriffsmatrix / attack matrix
         shell: bash
         run: |
-          if command -v python3 >/dev/null; then py=python3; else py=python; fi
-          "$py" scripts/check_attack_matrix.py
-          "$py" scripts/evidence_matrix.py --check
-          "$py" -m unittest discover -s tests -p 'test_attack_matrix.py' -v
-          "$py" -m unittest discover -s tests -p 'test_evidence_matrix.py' -v
+          python3 scripts/check_attack_matrix.py
+          python3 scripts/evidence_matrix.py --check
+          python3 -m unittest discover -s tests -p 'test_attack_matrix.py' -v
+          python3 -m unittest discover -s tests -p 'test_evidence_matrix.py' -v
       - name: Erwartete Fehlschläge / expected failures
         shell: bash
         run: |
-          if command -v python3 >/dev/null; then py=python3; else py=python; fi
-          "$py" scripts/run_expected_failures.py
-      # DE: Beispiele nativ testen; fehlende Werkzeuge dürfen hier nicht übersprungen werden.
-      # EN: Test examples natively; missing tools must not be skipped here.
-      - name: Backup-Monitoring (Linux / Bash)
-        if: runner.os == 'Linux'
-        shell: bash
-        run: |
-          command -v jq
-          cargo build --locked --bin pqkeep
-          if [ "${{ matrix.os }}" = ubuntu-latest ]; then
-            python3 scripts/ci_locked_exec.py monitoring
-          else
-            python3 scripts/ci_locked_exec.py monitoring-fake
-          fi
+          python3 scripts/run_expected_failures.py
       - name: Verdeckte Terminaleingabe / hidden terminal input
-        if: runner.os == 'Linux'
         run: |
           python3 -m unittest discover -s tests -p 'test_ci_locked_exec.py' -v
           python3 -m unittest discover -s tests -p 'test_mutants_*.py' -v
           if [ "${{ matrix.os }}" = ubuntu-latest ]; then
             python3 scripts/ci_locked_exec.py terminal
           fi
-      # DE: Referenztests zu den Formaten v2 und v4 (nur Standardbibliothek; v4: PADMÉ, #316).
-      # EN: Reference tests for formats v2 and v4 (standard library only; v4: PADMÉ, #316).
-      - name: v2-Formatentwurf / v2 format draft
-        shell: bash
-        run: |
-          if command -v python3 >/dev/null; then py=python3; else py=python; fi
-          "$py" -m unittest discover -s tests -p 'test_v2_*.py' -v
-          "$py" -m unittest discover -s tests -p 'test_v4_*.py' -v
 
   msrv:
     name: MSRV

@@ -31,7 +31,6 @@ pub struct Hits {
 }
 
 /// DE: Liegt `address` in einem `memfd_secret`-Bereich (/proc/self/maps)? EN: Is `address` in a `memfd_secret` region?
-#[cfg(target_os = "linux")]
 pub fn sealed_contains(address: usize) -> bool {
     let maps = std::fs::read_to_string("/proc/self/maps").expect("read own maps");
     let address = address as u64;
@@ -46,7 +45,6 @@ pub fn sealed_contains(address: usize) -> bool {
 }
 
 /// DE/EN: Name von `memfd_secret`-Abbildungen in maps/smaps / name of `memfd_secret` mappings.
-#[cfg(target_os = "linux")]
 const SECRETMEM: &str = "/secretmem";
 
 /// DE: Invertiert die Bytes (so liegt das echte Muster nie im Speicher). EN: Inverts the bytes.
@@ -58,7 +56,6 @@ fn matches(window: &[u8], inverted: &[u8]) -> bool {
     window.iter().zip(inverted).all(|(a, b)| !a == *b)
 }
 
-#[cfg(target_os = "linux")]
 pub(crate) struct Region {
     name: String,
     start: u64,
@@ -68,7 +65,6 @@ pub(crate) struct Region {
 
 /// DE: Beschreibbare Speicherbereiche samt Gesperrt-Größe aus /proc/self/smaps.
 /// EN: Writable memory regions with their locked size from /proc/self/smaps.
-#[cfg(target_os = "linux")]
 fn regions() -> (Vec<Region>, String) {
     let text = linux_read::stable_smaps();
     let mut regions: Vec<Region> = Vec::new();
@@ -106,30 +102,25 @@ fn regions() -> (Vec<Region>, String) {
     (regions, text)
 }
 
-#[cfg(target_os = "linux")]
 #[path = "residue_guard.rs"]
 mod guard;
 
-#[cfg(target_os = "linux")]
 #[path = "residue_linux_read.rs"]
 mod linux_read;
 /// DE: Durchsucht den Prozess in einem Durchgang nach allen invertierten Mustern.
 /// EN: Scans the process in one pass for all inverted patterns.
-#[cfg(target_os = "linux")]
 pub fn scan(needles: &[&[u8]]) -> Vec<Hits> {
     linux_read::scan(needles)
 }
 
 /// DE: Testbare Lesenaht; jeder fehlende Bytewert macht die ganze Messung ungültig.
 /// EN: Injectable read seam; any missing byte invalidates the entire measurement.
-#[cfg(target_os = "linux")]
 struct Window<'a> {
     start: u64,
     regions: &'a [Region],
     here: u64,
 }
 
-#[cfg(target_os = "linux")]
 fn classify_matches(
     all: &mut [Hits],
     needles: &[&[u8]],
@@ -180,7 +171,6 @@ fn classify_matches(
     }
 }
 
-#[cfg(target_os = "linux")]
 fn read_chunk(
     read: &mut impl FnMut(u64, &mut [u8]) -> std::io::Result<()>,
     region: &Region,
@@ -201,7 +191,6 @@ fn read_chunk(
     })
 }
 
-#[cfg(target_os = "linux")]
 fn held_overlap(
     regions: &[Region],
     index: usize,
@@ -217,7 +206,6 @@ fn held_overlap(
     if continues { overlap } else { 0 }
 }
 
-#[cfg(target_os = "linux")]
 pub(crate) fn scan_regions(
     regions: &[Region],
     needles: &[&[u8]],
@@ -278,7 +266,6 @@ pub(crate) fn scan_regions(
 /// werden früh angelegt, damit die Suche selbst den Stack kaum benutzt.
 /// EN: Searches the calling thread's stack (also below the stack pointer). Bounds and buffer are set up early so the
 /// search itself barely uses the stack.
-#[cfg(target_os = "linux")]
 pub struct StackProbe {
     start: u64,
     end: u64,
@@ -286,7 +273,6 @@ pub struct StackProbe {
     buf: Vec<u8>,
 }
 
-#[cfg(target_os = "linux")]
 impl StackProbe {
     pub fn assert_covers(&self, bytes: &[u8]) {
         let start = bytes.as_ptr() as usize as u64;
@@ -338,7 +324,7 @@ impl StackProbe {
     }
 }
 
-#[cfg(all(test, target_os = "linux"))]
+#[cfg(test)]
 #[path = "residue_tests.rs"]
 mod tests;
 
@@ -346,7 +332,6 @@ mod tests;
 // ein Muster über eine Sperr-/VMA-Grenze hinweg nicht verloren geht.
 // EN: Current readable stack parts only; merge adjacent VMAs so patterns spanning
 // a lock/VMA boundary are not lost. Never include a neighboring heap allocation.
-#[cfg(target_os = "linux")]
 fn stack_mappings(low: u64, high: u64) -> Vec<(u64, u64)> {
     let mut ranges: Vec<(u64, u64)> = Vec::new();
     for region in regions().0 {

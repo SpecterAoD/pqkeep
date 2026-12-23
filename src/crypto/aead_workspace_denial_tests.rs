@@ -39,9 +39,5 @@ fn gcm_denial_child() {
         open(&key, &sealed.nonce, &sealed.ciphertext, b"public aad"),
         Err(Error::MemoryLock)
     ));
-    assert!(matches!(
-        crate::crypto::stream::Stream::new(&key, [0; 7], b"public aad"),
-        Err(Error::MemoryLock)
-    ));
     assert_eq!(memlock::stats().locked_pages, 0);
 }

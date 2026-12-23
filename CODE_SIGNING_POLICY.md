@@ -1,23 +1,14 @@
 # Code signing policy
 
-**English** | [Deutsch](CODE_SIGNING_POLICY.de.md)
-
-**Status (2026-12-18):** PQKeep supports Linux only; Windows is frozen until after 1.0
-([ADR Linux server first](docs/en/development/ADR_LINUX_SERVER_FIRST.md)). Linux release artifacts are
-protected by GitHub build attestation, a Sigstore signature and checksums; there is no Authenticode
-signing. The SignPath application (first declined on 2026-11-08 for lack of visibility) is paused with
-Windows. Should Windows releases resume and an application be approved, they will carry the following
-attribution:
-
-> Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org)
+Linux release artifacts are protected by GitHub build attestations, Sigstore signatures and checksums. How to
+check them: [Verifying a release](README.md#verifying-a-release).
 
 ### What is signed
 
-- Only binaries built by GitHub Actions from this public repository (`SpecterAoD/pqkeep`) are
+- Only artifacts built by GitHub Actions from this public repository (`SpecterAoD/pqkeep`) are
   signed. Build scripts and CI configuration are part of the reviewed source.
-- Only this project's own binaries are signed – no third-party or upstream binaries.
-- Every signing request is approved manually; signing credentials are stored only in the
-  protected GitHub environment `release`, which requires the approver's review.
+- Signing is keyless (OIDC, no stored key). Releases are approved manually in the protected GitHub
+  environment `release`; weekly previews are signed without that approval and marked as previews.
 
 ### Team roles
 
@@ -27,7 +18,7 @@ attribution:
 | Approvers | [SpecterAoD](https://github.com/SpecterAoD) |
 
 Changes from non-committers (pull requests) are reviewed by a committer before merging. All team
-members use multi-factor authentication for GitHub and SignPath.
+members use multi-factor authentication for GitHub.
 
 ### Privacy policy
 
@@ -39,5 +30,3 @@ PQKeep contains no telemetry and no network code: it neither opens nor accepts c
 ### Licence
 
 PQKeep is licensed under the [Apache License 2.0](LICENSE) and contains no proprietary code.
-
----

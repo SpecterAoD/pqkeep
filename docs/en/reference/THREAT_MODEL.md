@@ -1,61 +1,54 @@
 # Threat model
 
-**English** | [Deutsch](../../de/reference/THREAT_MODEL.md)
+This page says what PQKeep protects against and what it does not. Which statement is implemented,
+tested or still open is recorded in the [attack matrix](../security/ATTACK_TEST_MATRIX.md) and the
+[evidence matrix](../security/EVIDENCE_MATRIX.md).
 
-> This document covers the basic design (format v1). Later format versions (v2–v4) are described in the [format overview](FILE_FORMAT.md#versions-at-a-glance).
+## Goals
 
-**Evidence and boundaries (#151):** the [attack matrix](../security/ATTACK_TEST_MATRIX.md) separates
-implementation, coverage and execution. Old valid key files and `.pqkf` remain readable: no replay
-register, trusted freshness counter or global minimum-version state. Fresh nonces do not prevent
-whole-file replay. Version relabelling, reduced KDF parameters and slot tampering are checked
-separately; v1 remains supported. Re-encryption cannot revoke old copies. Ordinary error cleanup
-does not prove crash/OOM/power-loss recovery: abort/SIGKILL skips Drop and temporary plaintext may
-remain. PQKeep supports Linux only (Windows and desktop front ends are frozen, ADR Linux server first); Landlock remains kernel-dependent.
-Secret memory must be fully locked or processing fails (see security/LOCKED_SECRETS.md). See FILE_FORMAT.md/FORMAT.md for source/publication/FAT races. STREAM buffers
-are bounded, but source/path bookkeeping and Argon2 require additional memory.
+Confidentiality and integrity of
 
-The approved [fault/recovery test design](../security/FAULT_RECOVERY.md) (#152) defines the
-commit boundary, preservation and isolated process termination. Step B implements local
-envelope/STREAM fault tests; C adds factor/archive/decrypt/cleanup and parent-sync faults. D adds acknowledged child kills and fresh verification processes.
-[Native evidence](../security/FAULT_RECOVERY_EVIDENCE.md) is recorded; OS/power-loss guarantees remain open.
+- stored private keys, against an attacker who obtains the key file, and
+- age and OpenPGP files written by PQKeep, against an attacker who can read or change them,
 
-**Goals:** confidentiality and integrity of stored private keys against offline attackers who obtain
-the key file, and of encrypted files/directories (`.pqkf`), also against future quantum computers.
+also against future quantum computers ("harvest now, decrypt later").
 
-**In scope:** passphrase brute force (Argon2id, passphrase rules, generator); tampered key files
-(full-header AAD, strict parser, downgrade protection, public key re-derivation); tampered `.pqkf`
-files (STREAM, header hash as AAD, checksums); **malicious but correctly encrypted archives** in
-recipient mode (strict path rules, no symlinks/devices, limits, temporary output, no partial output,
-no overwriting); malformed input (validation, limits,
-property tests); exploitation of a bug in pqkeep or a library (Linux sandbox: Landlock limits paths,
-seccomp forbids `execve`/`fork`/`ptrace` and network, see `SANDBOX.md`); secrets in swap/core dumps (page locking, core dump suppression, same-account process/debugger access blocked (#149), immediate zeroing –
-best effort); supply chain (locked dependencies, cargo-deny, weekly audit, signed commits/releases).
-A forged sender of a `.pqkf` is addressed by the optional sender signature (format v3, #44): ML-DSA-87 over
-the header including recipients and the ciphertext, a key commitment against different plaintexts per
-recipient, verification before any output and `--signer` to require a specific sender; who stands behind
-the fingerprint remains an out-of-band trust question.
+## In scope
 
-**Visible despite encryption:** key file metadata, public key, algorithm, creation time; `.pqkf`
-mode, KDF parameters or recipient ID, approximate total size.
+| Threat | Answer |
+|---|---|
+| Guessing the passphrase offline | Argon2id, rules for new passphrases, generator |
+| Tampered key file | whole header authenticated, strict parser, no downgrade, public key re-derived and compared |
+| Tampered age or OpenPGP input | OpenPGP pre-filter before the parser, no output before the authenticated end, nothing is overwritten |
+| Malformed input | size limits, validation, property tests, fuzzing |
+| A bug in PQKeep or a library is exploited | sandbox: Landlock limits paths, seccomp forbids programs, processes and network ([SANDBOX.md](../user/SANDBOX.md)) |
+| Secrets in swap, dumps or freed memory | locked memory, `memfd_secret`, no core dumps, wiping ([MEMORY_HARDENING.md](MEMORY_HARDENING.md)) |
+| Another process of the same account reads the memory | `PR_SET_DUMPABLE=0`, verified at start |
+| Files swapped while reading or writing | [FILE_IO_RACES.md](../security/FILE_IO_RACES.md) |
+| Supply chain | locked dependencies, `cargo-deny`, weekly audit, signed commits and releases ([CI_SECURITY.md](../security/CI_SECURITY.md)) |
 
-**Out of scope:** compromised host (malware, keyloggers), hardware side channels, local attackers with
-write access to the source directory during encryption (TOCTOU), secure deletion of originals, FIPS 140
-validation and external audit.
+If secret memory cannot be locked, or the sandbox is not fully available, PQKeep stops before it
+processes secrets.
 
-## Rekey (#109): interrupted replacement
+## Visible despite encryption
 
-Authenticate old protection before writing; require a strong new passphrase and the same
-v2 factor. Keep key identity and format, disallow KDF reduction. New outputs/backups use strict
-no-replace publication; confirmed in-place replacement commits an exact old encrypted backup
-first. Never adopt stale temps or overwrite a committed backup. Trusted directories and one
-writer are required: snapshot checks are not atomic CAS or process locks. Process-kill tests
-prove no OS-crash/power-loss durability; parent sync remains best effort. Old copies retain old protection and are not revoked/securely
-erased. See [REKEY.md](../user/REKEY.md) and [design/test invariants](../security/REKEY_DESIGN.md).
+Key file: name and other metadata, public key, algorithm, creation time. age and OpenPGP files: the
+approximate size, and for OpenPGP the fingerprints of the recipient keys.
 
-## Archive listing (#117)
+## Out of scope
 
-Explicit `list` metadata disclosure: discard payload, release bounded names/sizes only after
-full integrity/structure checks, no disk spool. Errors contain no internal archive paths; only
-the requested listing contract exposes them after success. Integrity is not sender identity.
-Conflicts are checked independently of entry order; metadata/bookkeeping consume additional
-bounded memory, without full erasure/OOM guarantees. Existing source/OS boundaries remain.
+- A compromised computer: malware, keyloggers, root.
+- Hardware side channels.
+- Secure deletion of originals and old copies.
+- FIPS 140 validation. There has been no external audit yet.
+
+## Limits
+
+- **Old valid files stay valid.** Restoring an old key file or an old encrypted file is not detected;
+  there is no trusted counter.
+- **Re-encryption revokes nothing.** Old copies keep their old protection, also after `rekey`
+  ([REKEY.md](../user/REKEY.md)).
+- **Hard aborts.** `SIGKILL`, an abort or a power failure skips the cleanup in the process; temporary
+  plaintext may remain on file systems without unnamed temporary files
+  ([FAULT_RECOVERY.md](../security/FAULT_RECOVERY.md)).
+- **Who a key belongs to** has to be checked over a second channel (fingerprint).

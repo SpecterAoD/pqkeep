@@ -88,13 +88,11 @@ def prepare(binary: Path, work: Path) -> Data:
     os.chown(note, nobody.pw_uid, nobody.pw_gid)
     extra = sandbox_extra(home, str(binary))
     phrase = user_command(home, str(binary), *extra, "passphrase").strip() + "\n"
-    user_command(home, str(binary), *extra, "generate", "--name", "Debian lifecycle test",
+    user_command(home, str(binary), *extra, "age", "keygen", "--name", "Debian lifecycle test",
                  "--out", "key.json", "--passphrase-stdin", stdin=phrase)
-    user_command(home, str(binary), *extra, "export", "key.json", "--out", "key.pub.json")
-    user_command(home, str(binary), *extra, "encrypt", note.name, "--out", "old-passphrase.pqkf",
-                 "--passphrase-stdin", stdin=phrase)
-    user_command(home, str(binary), *extra, "encrypt", note.name, "--to", "key.pub.json",
-                 "--out", "old-recipient.pqkf")
+    recipient = user_command(home, str(binary), *extra, "age", "recipient", "key.json").split()[-1]
+    user_command(home, str(binary), *extra, "age", "encrypt", note.name, "--recipient", recipient,
+                 "--out", "existing-notes.age")
     return Data(home, scratch, phrase, hashlib.sha256(note.read_bytes()).hexdigest(), snapshot(home))
 
 
@@ -105,13 +103,12 @@ def use(data: Data, binary: str) -> None:
     helps = [user_command(data.home, binary, "--lang", lang, "--help") for lang in ("de", "en")]
     if not version.startswith("pqkeep ") or "" in helps or helps[0] == helps[1]:
         raise ValueError("Version oder zweisprachige Hilfe fehlt")
-    for source, extra in (("old-passphrase.pqkf", []), ("old-recipient.pqkf", ["--key", "key.json"])):
-        output = data.scratch / "plain.bin"
-        user_command(data.home, binary, *sandbox, "decrypt", source, *extra, "--out", str(output),
-                     "--passphrase-stdin", stdin=data.phrase)
-        if hashlib.sha256(output.read_bytes()).hexdigest() != data.digest:
-            raise ValueError(f"Alte Datei nicht korrekt entschlüsselt: {source}")
-        output.unlink()
+    output = data.scratch / "plain.bin"
+    user_command(data.home, binary, *sandbox, "age", "decrypt", "existing-notes.age", "--key", "key.json",
+                 "--out", str(output), "--passphrase-stdin", stdin=data.phrase)
+    if hashlib.sha256(output.read_bytes()).hexdigest() != data.digest:
+        raise ValueError("Existing file not decrypted correctly")
+    output.unlink()
     unchanged(data, "Nutzung")
 
 

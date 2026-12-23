@@ -6,7 +6,6 @@ use super::*;
 use crate::hardening::memlock;
 use zeroize::ZeroizeOnDrop;
 
-#[cfg(target_os = "linux")]
 #[path = "argon_workspace_denial_tests.rs"]
 mod denial;
 

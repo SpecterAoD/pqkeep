@@ -91,19 +91,17 @@ def bounding_has_ipc_lock() -> bool:
 
 
 def low_limit(work: Path, source: Path, phrase: str) -> None:
-    """8-MiB-Limit wie auf dem Desktop (#325): ohne Capability sicherer Abbruch mit Abhilfe; das
-    installierte Programm startet immer (kein EPERM) und verschlüsselt, wo CAP_IPC_LOCK erlaubt ist."""
+    """Usual 8 MiB limit (#325): without the capability a safe abort with a remedy; the installed
+    program always starts (no EPERM) and creates keys where CAP_IPC_LOCK is permitted."""
     scratch = work / "low-limit"
     scratch.mkdir(mode=0o700)
     nobody = pwd.getpwnam("nobody")
-    (scratch / "a.txt").write_bytes(b"low limit")
-    for path in (scratch, scratch / "a.txt"):
-        os.chown(path, nobody.pw_uid, nobody.pw_gid)
+    os.chown(scratch, nobody.pw_uid, nobody.pw_gid)
     extra = sandbox_extra(work, str(source))
     for binary, ok in ((str(source), False), ("/usr/bin/pqkeep", bounding_has_ipc_lock())):
         result = subprocess.run(
-            ["prlimit", LOW_LIMIT, "runuser", "-u", "nobody", "--", binary, *extra, "encrypt",
-             "--passphrase-stdin", "--out", str(scratch / f"{ok}.pqkf"), "--", str(scratch / "a.txt")],
+            ["prlimit", LOW_LIMIT, "runuser", "-u", "nobody", "--", binary, *extra, "age", "keygen",
+             "--name", "Low limit", "--passphrase-stdin", "--out", str(scratch / f"{ok}.key.json")],
             input=phrase, text=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, cwd=scratch)
         hint = result.returncode == 1 and "cap_ipc_lock+p" in result.stderr
         if (result.returncode == 0) != ok or (not ok and not hint):
@@ -135,10 +133,8 @@ def exercise(package: Path, arch: str, work: Path) -> None:
     os.chown(note, nobody.pw_uid, nobody.pw_gid)
     extra = sandbox_extra(home, str(source))
     phrase = user_command(home, str(source), *extra, "passphrase").strip() + "\n"
-    user_command(home, str(source), *extra, "generate", "--name", "Debian install test",
+    user_command(home, str(source), *extra, "age", "keygen", "--name", "Debian install test",
                  "--out", str(home / "key.json"), "--passphrase-stdin", stdin=phrase)
-    user_command(home, str(source), *extra, "export", str(home / "key.json"),
-                 "--out", str(home / "key.pub.json"))
     before = snapshot(home)
     # Minimale Container filtern Dokumentation aus; jede PQKeep-Datei mitprüfen.
     command("apt-get", "install", "--yes", "--no-install-recommends", *include_options(data), str(package))

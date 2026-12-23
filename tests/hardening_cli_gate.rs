@@ -1,6 +1,5 @@
 //! DE: Eigene begrenzte CLI-Prozesse bei echter Syscall-Verweigerung prüfen.
 //! EN: Test bounded own CLI processes under actual syscall refusal.
-#![cfg(target_os = "linux")]
 #![allow(clippy::unwrap_used)]
 
 use seccompiler::{
@@ -142,11 +141,10 @@ fn denied_cli_entry() {
     // EN: exec replaces only this own process; timeout leaves no grandchild behind.
     let error = Command::new(env!("CARGO_BIN_EXE_pqkeep"))
         .args([
-            "generate",
+            "age",
+            "keygen",
             "--name",
             "public-gate-fixture",
-            "--algorithm",
-            "ml-dsa-65",
             "--out",
             "must-not-exist.json",
             "--passphrase-stdin",

@@ -10,7 +10,7 @@
 mod common;
 
 use pqkeep::Error;
-use pqkeep::crypto::{KemAlgorithm, KeyAlgorithm, kem};
+use pqkeep::crypto::{KeyAlgorithm, age_key};
 use pqkeep::envelope::KeyFile;
 use pqkeep::security::StrongPassphrase;
 use serde_json::{Value, json};
@@ -39,7 +39,7 @@ fn flip_b64(text: &str) -> String {
 
 #[test]
 fn metadata_and_time_are_authenticated() {
-    let (base, pass) = setup(KeyAlgorithm::Kem(KemAlgorithm::MlKem768));
+    let (base, pass) = setup(KeyAlgorithm::AgeHybrid);
     let edits: [(&str, &str, Value); 5] = [
         ("metadata", "name", json!("Mallory")),
         ("metadata", "department", json!("Einkauf")),
@@ -68,18 +68,18 @@ fn metadata_and_time_are_authenticated() {
 fn swapped_public_key_with_matching_key_id_detected() {
     // DE: Angreifer ersetzt öffentlichen Schlüssel und passt die Schlüssel-ID an.
     // EN: Attacker replaces the public key and adjusts the key ID.
-    let (mut v, pass) = setup(KeyAlgorithm::Kem(KemAlgorithm::MlKem768));
-    let other = kem::generate(KemAlgorithm::MlKem768).unwrap();
+    let (mut v, pass) = setup(KeyAlgorithm::AgeHybrid);
+    let (_, other) = age_key::generate().unwrap();
     v["public_key"] = json!(<base64ct::Base64 as base64ct::Encoding>::encode_string(
-        &other.public_key
+        &other
     ));
-    v["key_id"] = json!(hex::encode(Sha3_256::digest(&other.public_key)));
+    v["key_id"] = json!(hex::encode(Sha3_256::digest(&other)));
     assert_eq!(unlock_err(&v, &pass), Some(Error::Decrypt));
 }
 
 #[test]
 fn crypto_fields_are_authenticated() {
-    let (base, pass) = setup(KeyAlgorithm::Dsa(pqkeep::crypto::DsaAlgorithm::default()));
+    let (base, pass) = setup(KeyAlgorithm::PgpHybrid);
     for (outer, inner) in [
         ("kdf", "salt"),
         ("cipher", "nonce"),
@@ -99,18 +99,11 @@ fn crypto_fields_are_authenticated() {
 }
 
 #[test]
-fn aes_key_id_is_authenticated() {
-    let (mut v, pass) = setup(KeyAlgorithm::Aes256);
-    v["key_id"] = json!("ab".repeat(32));
-    assert_eq!(unlock_err(&v, &pass), Some(Error::Decrypt));
-}
-
-#[test]
 fn algorithm_swap_rejected() {
     // DE: Anderer Algorithmus → falsche Länge des öffentlichen Schlüssels beim Einlesen.
     // EN: Other algorithm → wrong public key length when parsing.
-    let (mut v, _pass) = setup(KeyAlgorithm::Kem(KemAlgorithm::MlKem768));
-    v["algorithm"] = json!("ML-KEM-512");
+    let (mut v, _pass) = setup(KeyAlgorithm::AgeHybrid);
+    v["algorithm"] = json!(KeyAlgorithm::PgpHybrid.id());
     let err = KeyFile::from_json(&serde_json::to_string(&v).unwrap()).err();
     assert_eq!(
         err,
@@ -122,7 +115,7 @@ fn algorithm_swap_rejected() {
 
 #[test]
 fn wrong_passphrase_fails() {
-    let (v, _pass) = setup(KeyAlgorithm::Aes256);
+    let (v, _pass) = setup(KeyAlgorithm::AgeHybrid);
     let other = common::random_passphrase();
     assert_eq!(unlock_err(&v, &other), Some(Error::Decrypt));
 }
