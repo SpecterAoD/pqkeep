@@ -19,21 +19,24 @@ BELOW = {
 KINDS = ("dependencies", "dev-dependencies", "build-dependencies")
 
 
-def dependencies(manifest):
-    """Package names of all dependencies, including tests, build scripts, targets and renamed packages."""
+def dependencies(manifest, shared):
+    """Package names of all dependencies, including tests, build scripts, targets, renamed packages and those
+    inherited from the table `shared` of the workspace."""
     for table in (manifest, *manifest.get("target", {}).values()):
         for kind in KINDS:
             for name, spec in table.get(kind, {}).items():
+                if isinstance(spec, dict) and spec.get("workspace"):
+                    spec = shared.get(name, {})
                 yield spec.get("package", name) if isinstance(spec, dict) else name
 
 
-def check_manifest(manifest):
-    """Violations in one parsed `Cargo.toml`."""
+def check_manifest(manifest, shared=None):
+    """Violations in one parsed `Cargo.toml`; `shared` is `[workspace.dependencies]`."""
     name = manifest["package"]["name"]
     if name not in BELOW:
         return [f"{name}: unknown crate, add it to BELOW"]
     # A crate may name itself to switch on its own test features.
-    wrong = sorted((set(dependencies(manifest)) & set(BELOW)) - BELOW[name] - {name})
+    wrong = sorted((set(dependencies(manifest, shared or {})) & set(BELOW)) - BELOW[name] - {name})
     errors = [f"{name}: must not depend on {other}" for other in wrong]
     level = manifest.get("lints", {}).get("rust", {}).get("unsafe_code")
     if name != UNSAFE and (level["level"] if isinstance(level, dict) else level) != "forbid":
@@ -44,10 +47,11 @@ def check_manifest(manifest):
 def check(root):
     """All violations in the repository at `root`."""
     errors, seen = [], set()
+    workspace = tomllib.loads((root / "Cargo.toml").read_text(encoding="utf-8"))["workspace"]
     for path in sorted((root / "crates").glob("*/Cargo.toml")):
         manifest = tomllib.loads(path.read_text(encoding="utf-8"))
         seen.add(manifest["package"]["name"])
-        errors += check_manifest(manifest)
+        errors += check_manifest(manifest, workspace.get("dependencies"))
     errors += [f"{name}: crate not found" for name in sorted(set(BELOW) - seen)]
     for path in sorted((root / "crates" / UNSAFE).rglob("*.rs")):
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
