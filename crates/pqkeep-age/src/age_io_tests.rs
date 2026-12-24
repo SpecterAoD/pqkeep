@@ -6,9 +6,7 @@ use std::io::ErrorKind;
 use std::path::Path;
 use std::process::Command;
 
-use crate::fault_fixture_tests::{
-    age_key_file, assert_no_temps, plan, rewrite_same_length, unlock,
-};
+use crate::test_support::{age_key_file, assert_no_temps, plan, rewrite_same_length, unlock};
 use pqkeep_container::test_support::faults::{Action, Failure, Point, Scope};
 
 const FOREIGN: &[u8] = b"foreign output / fremde Ausgabe";
@@ -32,14 +30,14 @@ fn age_encrypt_io_failures_leave_no_final_or_temporary_file() {
         );
         // DE/EN: Speicher voll ist ein E/A-Fehler, kein Kryptofehler / storage full is I/O, not crypto.
         assert_eq!(
-            super::age_encrypt_file(&source, &target, &[&recipient]),
-            Err(crate::Error::Io(ErrorKind::StorageFull))
+            crate::age_encrypt_file(&source, &target, &[&recipient]),
+            Err(pqkeep_container::Error::Io(ErrorKind::StorageFull))
         );
         scope.finish();
         assert!(!target.exists());
         assert_no_temps(root.path());
     }
-    super::age_encrypt_file(&source, &target, &[&recipient]).unwrap();
+    crate::age_encrypt_file(&source, &target, &[&recipient]).unwrap();
     assert!(target.exists());
     assert_no_temps(root.path());
 }
@@ -57,10 +55,10 @@ fn short_and_interrupted_header_writes_are_continued() {
         .enumerate()
     {
         let scope = Scope::new(root.path(), plan(Point::Write, action));
-        super::age_encrypt_file(&source, &encrypted, &[&recipient]).unwrap();
+        crate::age_encrypt_file(&source, &encrypted, &[&recipient]).unwrap();
         scope.finish();
         let target = root.path().join(format!("restored-{index}"));
-        super::age_decrypt_file(&encrypted, &target, &key).unwrap();
+        crate::age_decrypt_file(&encrypted, &target, &key).unwrap();
         assert_eq!(fs::read(&target).unwrap(), fs::read(&source).unwrap());
         fs::remove_file(&encrypted).unwrap();
     }
@@ -75,7 +73,7 @@ fn age_decrypt_io_failures_leave_no_plaintext_file() {
     let (pass, recipient) = age_key_file(&root.path().join("age.key.json"));
     let key = unlock(&root.path().join("age.key.json"), &pass);
     fs::write(&source, vec![0x5a; 65_537]).unwrap();
-    super::age_encrypt_file(&source, &encrypted, &[&recipient]).unwrap();
+    crate::age_encrypt_file(&source, &encrypted, &[&recipient]).unwrap();
     let _named = pqkeep_container::test_support::named_temps_only();
     for point in [Point::Write, Point::BeforeFileSync, Point::BeforePublish] {
         let scope = Scope::new(
@@ -84,14 +82,14 @@ fn age_decrypt_io_failures_leave_no_plaintext_file() {
         );
         // DE/EN: Kein Exit 3 (falscher Schlüssel/Manipulation) bei vollem Speicher / no exit 3 on full storage.
         assert_eq!(
-            super::age_decrypt_file(&encrypted, &target, &key),
-            Err(crate::Error::Io(ErrorKind::StorageFull))
+            crate::age_decrypt_file(&encrypted, &target, &key),
+            Err(pqkeep_container::Error::Io(ErrorKind::StorageFull))
         );
         scope.finish();
         assert!(!target.exists());
         assert_no_temps(root.path());
     }
-    super::age_decrypt_file(&encrypted, &target, &key).unwrap();
+    crate::age_decrypt_file(&encrypted, &target, &key).unwrap();
     assert_eq!(fs::read(&target).unwrap(), fs::read(&source).unwrap());
     assert_no_temps(root.path());
 }
@@ -108,9 +106,12 @@ fn age_encrypt_racing_target_is_never_overwritten() {
         root.path(),
         plan(Point::BeforePublish, Action::Run(create_foreign_target)),
     );
-    let result = super::age_encrypt_file(&source, &target, &[&recipient]);
+    let result = crate::age_encrypt_file(&source, &target, &[&recipient]);
     scope.finish();
-    assert_eq!(result, Err(crate::Error::Io(ErrorKind::AlreadyExists)));
+    assert_eq!(
+        result,
+        Err(pqkeep_container::Error::Io(ErrorKind::AlreadyExists))
+    );
     assert_eq!(fs::read(&target).unwrap(), FOREIGN);
     assert_no_temps(root.path());
 }
@@ -124,15 +125,18 @@ fn age_decrypt_racing_target_is_never_overwritten() {
     let (pass, recipient) = age_key_file(&root.path().join("age.key.json"));
     let key = unlock(&root.path().join("age.key.json"), &pass);
     fs::write(&source, b"plain").unwrap();
-    super::age_encrypt_file(&source, &encrypted, &[&recipient]).unwrap();
+    crate::age_encrypt_file(&source, &encrypted, &[&recipient]).unwrap();
     let _named = pqkeep_container::test_support::named_temps_only();
     let scope = Scope::new(
         root.path(),
         plan(Point::BeforePublish, Action::Run(create_foreign_target)),
     );
-    let result = super::age_decrypt_file(&encrypted, &target, &key);
+    let result = crate::age_decrypt_file(&encrypted, &target, &key);
     scope.finish();
-    assert_eq!(result, Err(crate::Error::Io(ErrorKind::AlreadyExists)));
+    assert_eq!(
+        result,
+        Err(pqkeep_container::Error::Io(ErrorKind::AlreadyExists))
+    );
     assert_eq!(fs::read(&target).unwrap(), FOREIGN);
     assert_no_temps(root.path());
 }
@@ -150,7 +154,7 @@ fn crash_child(root: &Path) {
     );
     let result = if mode == "encrypt" {
         let recipient = fs::read_to_string(root.join("recipient")).unwrap();
-        super::age_encrypt_file(
+        crate::age_encrypt_file(
             &root.join("source"),
             &root.join("encrypted"),
             &[recipient.trim()],
@@ -159,7 +163,7 @@ fn crash_child(root: &Path) {
         assert_eq!(mode, "decrypt", "unknown crash probe mode");
         let pass = fs::read_to_string(root.join("pass")).unwrap();
         let key = unlock(&root.join("age.key.json"), pass.trim());
-        super::age_decrypt_file(&root.join("encrypted"), &root.join("restored"), &key)
+        crate::age_decrypt_file(&root.join("encrypted"), &root.join("restored"), &key)
     };
     scope.finish();
     assert!(result.is_err(), "before-publish exit hook did not fire");
@@ -176,11 +180,11 @@ fn write_crash_fixture(root: &Path) -> String {
 
 fn run_crash_mode(root: &Path, mode: &str, recipient: &str) {
     if mode == "decrypt" {
-        super::age_encrypt_file(&root.join("source"), &root.join("encrypted"), &[recipient])
+        crate::age_encrypt_file(&root.join("source"), &root.join("encrypted"), &[recipient])
             .unwrap();
     }
     let test_name =
-        "age::age_io_tests::age_process_exit_before_publish_leaves_no_output_on_tmpfile_filesystem";
+        "age_io_tests::age_process_exit_before_publish_leaves_no_output_on_tmpfile_filesystem";
     let result = Command::new(std::env::current_exe().unwrap())
         .args(["--exact", test_name])
         .env("PQKEEP_AGE_CRASH_CHILD", root)
@@ -229,13 +233,24 @@ fn age_process_exit_before_publish_leaves_no_output_on_tmpfile_filesystem() {
 #[test]
 fn an_exhausted_region_is_reported_as_out_of_memory() {
     let error = std::io::Error::from(ErrorKind::OutOfMemory);
-    let reported =
-        crate::crypto::guarded::outcome(crate::crypto::guarded::io(&error), crate::Error::Decrypt);
-    assert_eq!(reported, Err(crate::Error::Io(ErrorKind::OutOfMemory)));
+    let reported = pqkeep_container::crypto::guarded::outcome(
+        pqkeep_container::crypto::guarded::io(&error),
+        pqkeep_container::Error::Decrypt,
+    );
+    assert_eq!(
+        reported,
+        Err(pqkeep_container::Error::Io(ErrorKind::OutOfMemory))
+    );
     let other = std::io::Error::from(ErrorKind::Other);
-    let reported =
-        crate::crypto::guarded::outcome(crate::crypto::guarded::io(&other), crate::Error::Decrypt);
-    assert_eq!(reported, Err(crate::Error::Io(ErrorKind::Other)), "control");
+    let reported = pqkeep_container::crypto::guarded::outcome(
+        pqkeep_container::crypto::guarded::io(&other),
+        pqkeep_container::Error::Decrypt,
+    );
+    assert_eq!(
+        reported,
+        Err(pqkeep_container::Error::Io(ErrorKind::Other)),
+        "control"
+    );
 }
 
 /// A source rewritten at equal length while it is read never becomes a valid file with mixed content (#397).
@@ -249,14 +264,14 @@ fn age_encrypt_aborts_on_a_same_length_source_change() {
         root.path(),
         plan(Point::AfterSourceOpen, Action::Run(rewrite_same_length)),
     );
-    let result = super::age_encrypt_file(&source, &target, &[&recipient]);
+    let result = crate::age_encrypt_file(&source, &target, &[&recipient]);
     scope.finish();
-    let changed = crate::Error::InvalidInput {
+    let changed = pqkeep_container::Error::InvalidInput {
         field: "source_changed",
     };
     assert_eq!(result, Err(changed));
     assert!(!target.exists());
     assert_no_temps(root.path());
     // Positive control: works when unchanged.
-    super::age_encrypt_file(&source, &target, &[&recipient]).unwrap();
+    crate::age_encrypt_file(&source, &target, &[&recipient]).unwrap();
 }

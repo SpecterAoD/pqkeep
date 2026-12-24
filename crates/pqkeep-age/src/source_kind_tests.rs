@@ -41,7 +41,7 @@ fn encryption_refuses_links_and_fifos_as_source() {
         let target = root.path().join(format!("{name}.age"));
         let (out, to) = (target.clone(), recipient.clone());
         let result =
-            within_a_minute(move || crate::age::age_encrypt_file(&source, &out, &[to.as_str()]));
+            within_a_minute(move || crate::age_encrypt_file(&source, &out, &[to.as_str()]));
         assert_eq!(result.is_ok(), allowed, "{name}");
         assert_eq!(target.exists(), allowed, "{name}");
     }

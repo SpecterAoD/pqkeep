@@ -6,11 +6,11 @@ use std::fs;
 use std::io::Write;
 use std::path::Path;
 
-use crate::Error;
-use crate::age::{age_decrypt_file, age_encrypt_file};
-use crate::envelope::{Overwrite, save, write_atomic};
-use crate::fault_fixture_tests::{AgeCase, Keys};
-use crate::io::TempOutput;
+use crate::test_support::{AgeCase, Keys};
+use crate::{age_decrypt_file, age_encrypt_file};
+use pqkeep_container::Error;
+use pqkeep_container::envelope::{Overwrite, save, write_atomic};
+use pqkeep_container::io::TempOutput;
 use pqkeep_container::test_support::switches::fat_masks;
 
 const READABLE: u32 = 0o022;
@@ -75,7 +75,7 @@ fn unprotected_file_requires_explicit_opt_in_and_does_not_leak_between_threads()
     let _fat = fat_masks(READABLE, PRIVATE);
     assert_eq!(TempOutput::secret_file(&target).err(), Some(REFUSED));
     assert!(!target.exists());
-    assert!(!crate::io::allow_unprotected_target(true));
+    assert!(!pqkeep_container::io::allow_unprotected_target(true));
     let (output, mut file) = TempOutput::secret_file(&target).unwrap();
     file.write_all(b"synthetic output").unwrap();
     file.sync_all().unwrap();
@@ -89,6 +89,6 @@ fn unprotected_file_requires_explicit_opt_in_and_does_not_leak_between_threads()
     })
     .join()
     .unwrap();
-    assert!(crate::io::allow_unprotected_target(false));
+    assert!(pqkeep_container::io::allow_unprotected_target(false));
     assert!(TempOutput::secret_file(&root.path().join("again")).is_err());
 }

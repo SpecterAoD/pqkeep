@@ -7,8 +7,8 @@
 
 use secretrun::secret_heap;
 
-use crate::crypto::{KeyAlgorithm, SecretBytes, guarded, rng};
-use crate::{Error, Result};
+use pqkeep_container::crypto::{KeyAlgorithm, SecretBytes, guarded, rng};
+use pqkeep_container::{Error, Result};
 
 /// DE/EN: Länge des X-Wing-Seeds / X-Wing seed length.
 pub const SEED_LEN: usize = 32;

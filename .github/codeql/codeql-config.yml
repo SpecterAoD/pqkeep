@@ -10,3 +10,5 @@ paths-ignore:
   - crates/pqkeep-container/tests
   - fuzz
   - "src/**/*_tests.rs"
+  - crates/pqkeep-age/tests
+  - "crates/pqkeep-age/src/**/*_tests.rs"

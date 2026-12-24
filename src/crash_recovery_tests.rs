@@ -4,9 +4,9 @@
 use crate::age::age_key;
 use crate::age::{age_decrypt_file, age_encrypt_file};
 use crate::crash_driver_tests::{self as driver, Captured, Operation, Request};
-use crate::fault_fixture_tests::{AgeCase, Keys};
 use crate::passphrase::NewPassphrase;
 use crate::{Result, envelope};
+use pqkeep_age::test_support::{AgeCase, Keys};
 use pqkeep_container::test_support::faults::{Point, checkpoint};
 use pqkeep_container::test_support::fixture::TestPassphrase;
 use std::fs;

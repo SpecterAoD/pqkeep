@@ -2,7 +2,7 @@
 #![allow(clippy::unwrap_used, clippy::panic)]
 
 use crate::envelope;
-use crate::fault_fixture_tests::age_key_file;
+use pqkeep_age::test_support::age_key_file;
 use pqkeep_container::test_support::faults::{Action, Plan, Point, READY, Scope};
 use pqkeep_container::test_support::fixture::TestPassphrase;
 use serde::{Deserialize, Serialize};

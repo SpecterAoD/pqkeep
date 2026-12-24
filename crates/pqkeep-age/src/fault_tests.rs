@@ -6,12 +6,12 @@ use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
-use crate::age::age_decrypt_file;
-use crate::envelope::UnlockedKey;
-use crate::fault_fixture_tests::{AgeCase, assert_no_temps, plan};
-use crate::{Error, Result};
+use crate::age_decrypt_file;
+use crate::test_support::{AgeCase, assert_no_temps, plan};
+use pqkeep_container::envelope::UnlockedKey;
 use pqkeep_container::test_support::faults::{Action, Failure, Plan, Point, Scope};
 use pqkeep_container::test_support::named_temps_only;
+use pqkeep_container::{Error, Result};
 
 const SIZE: usize = 65_537;
 const FULL: Failure = Failure::Kind(ErrorKind::StorageFull);

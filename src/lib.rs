@@ -8,13 +8,12 @@
 #[cfg(not(target_os = "linux"))]
 compile_error!("pqkeep: unsupported target OS (supported: Linux)");
 
-pub mod age;
 pub mod hardening;
 pub mod openpgp;
 pub mod security;
 
-pub use age::age_key::AGE_HYBRID;
 pub use openpgp::pgp_key::PGP_HYBRID;
+pub use pqkeep_age::{self as age, AGE_HYBRID};
 pub use pqkeep_container::{Error, Result, crypto, envelope, error, io, passphrase};
 
 /// Key algorithms that PQKeep accepts in a key file, in fixed order.
@@ -33,8 +32,6 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 mod crash_driver_tests;
 #[cfg(test)]
 mod crash_recovery_tests;
-#[cfg(test)]
-mod fault_fixture_tests;
 
 #[cfg(test)]
 mod rekey_crash_tests;
