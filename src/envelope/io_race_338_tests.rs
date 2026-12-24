@@ -64,7 +64,7 @@ fn race_338_own_group_writable_directory_follows_the_private_group() {
     chmod(root.path(), 0o775);
     let keys = Keys::new();
     let result = save(&keys.old, &root.path().join("key.json"), Overwrite::No);
-    if secretrun::own_group_is_private().unwrap() {
+    if crate::own_group::own_group_is_private().unwrap() {
         result.unwrap();
     } else {
         shared_refusal(&result);

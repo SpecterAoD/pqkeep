@@ -24,7 +24,6 @@ PLATFORM_SHARED = (P + 'secret_stack.rs', P + 'secret_heap.rs', P + 'secret_heap
 AREAS = {
     'platform-linux': ('linux', 'secretrun', ('--all-features',),
                        PLATFORM_SHARED + (P + 'secret_stack_linux.rs', P + 'secret_heap_linux.rs',
-                                          P + 'core_limits_linux.rs',
                                           P + 'secretmem_linux.rs'), ()),
     'main-crypto': ('linux', 'pqkeep', (),
                     ('src/crypto/secret*.rs', 'src/crypto/aead.rs'),
@@ -36,7 +35,7 @@ AREAS = {
                         '--test=hardening_process', '--test=hardening_cli_gate',
                         '--test=process_capability', '--test=sandbox_cli')),
     'main-files': ('linux', 'pqkeep', (),
-                   ('src/fs_identity.rs', 'src/fsutil.rs', 'src/io/output_guard.rs',
+                   ('src/fs_identity.rs', 'src/fsutil.rs', 'src/own_group.rs', 'src/io/output_guard.rs',
                     'src/io/output.rs', 'src/io/source_open.rs', 'src/envelope/io.rs',
                     'src/io/leftover.rs', 'src/age/age_io.rs',
                     'src/crypto/age_key.rs', 'src/crypto/pgp_key.rs', 'src/openpgp/pgp_io.rs',

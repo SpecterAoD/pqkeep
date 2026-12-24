@@ -71,4 +71,25 @@ fn process_readback_child() {
     assert_eq!(getrlimit(Resource::Core).current, Some(0));
     assert_eq!(getrlimit(Resource::Core).maximum, Some(0));
     assert_eq!(dumpable_behavior().unwrap(), DumpableBehavior::NotDumpable);
+    refuse_limit_queries();
+    let refused = observe_process();
+    assert!(
+        !refused.core_dumps_disabled,
+        "a refused query confirms nothing"
+    );
+    assert!(refused.not_dumpable, "control: the other query still works");
+}
+
+/// Lets the kernel answer `prlimit64` with `EPERM` from here on (this child process only).
+fn refuse_limit_queries() {
+    use seccompiler::{BpfProgram, SeccompAction, SeccompFilter};
+    let filter = SeccompFilter::new(
+        [(libc::SYS_prlimit64, Vec::new())].into(),
+        SeccompAction::Allow,
+        SeccompAction::Errno(libc::EPERM.unsigned_abs()),
+        std::env::consts::ARCH.try_into().unwrap(),
+    )
+    .unwrap();
+    let program: BpfProgram = filter.try_into().unwrap();
+    seccompiler::apply_filter(&program).unwrap();
 }

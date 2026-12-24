@@ -17,11 +17,6 @@ compile_error!(
 #[cfg(all(target_os = "linux", feature = "residue-scan"))]
 pub mod stack_fixture;
 
-mod core_limits_linux;
-pub use core_limits_linux::core_limits_disabled;
-mod own_group_linux;
-pub use own_group_linux::own_group_is_private;
-
 #[cfg(all(target_os = "linux", feature = "secret-stack"))]
 pub mod clear_regs;
 #[cfg(all(target_os = "linux", feature = "hardened"))]

@@ -51,11 +51,26 @@ fn generate_in_sticky_directory_works() {
     assert_eq!(code, 0, "{err}");
 }
 
+fn stdout_of(cmd: &str, args: &[&str]) -> String {
+    let out = std::process::Command::new(cmd).args(args).output().unwrap();
+    assert!(out.status.success(), "{cmd} {args:?}");
+    String::from_utf8(out.stdout).unwrap().trim().to_owned()
+}
+
+/// Independent of the code under test: `name:password:gid:members` from `getent`.
+fn own_group_is_private() -> bool {
+    let user = stdout_of("id", &["-un"]);
+    let line = stdout_of("getent", &["group", &stdout_of("id", &["-g"])]);
+    let fields: Vec<&str> = line.split(':').collect();
+    let mut members = fields[3].split(',').filter(|m| !m.is_empty());
+    fields[0] == user && members.all(|m| m == user)
+}
+
 #[test]
 fn generate_in_own_group_writable_directory_follows_the_private_group() {
     let dir = dir_with(0o775);
     let (code, err) = generate(dir.path());
-    if secretrun::own_group_is_private().unwrap() {
+    if own_group_is_private() {
         assert_eq!(code, 0, "{err}");
     } else {
         assert!(err.contains("writable by other accounts"), "{err}");
