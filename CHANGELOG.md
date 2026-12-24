@@ -32,7 +32,7 @@ versioning: [Semantic Versioning](https://semver.org/) (pre-1.0: formats and opt
   secret memory ends at other threads. Creating and opening a key takes longer on machines with several cores.
   Keys with a higher `p` can still be opened.
 - **Library split:** the key container is the crate `crates/pqkeep-container`, age files are `crates/pqkeep-age`,
-  OpenPGP is `crates/pqkeep-openpgp`; `pqkeep` still offers their modules.
+  OpenPGP is `crates/pqkeep-openpgp`, the program is `crates/pqkeep-cli`; the package `pqkeep` still offers their modules.
 - **Library API for key algorithms:** `KeyAlgorithm` is a description instead of an enum, with `AGE_HYBRID` and
   `PGP_HYBRID` as its two values. Reading a key file takes the accepted algorithms, e.g. `KEY_ALGORITHMS`.
 - **Library API for passphrases:** `assess` is a function and can fail, `StrongPassphrase` reports `CheckError`, and

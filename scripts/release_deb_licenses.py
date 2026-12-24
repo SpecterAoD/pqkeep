@@ -137,7 +137,7 @@ def write_licenses(root: Path, target: str, doc: Path) -> None:
     features = {node["id"]: node["features"] for node in metadata["resolve"]["nodes"]}
     packages = select_packages(metadata["packages"], selected)
     text = (root / "packaging/debian/copyright").read_text(encoding="utf-8")
-    text += indented((root / "data/wordlists/LICENSES.md").read_text(encoding="utf-8") + "\n"
+    text += indented((root / "crates/pqkeep-cli/data/wordlists/LICENSES.md").read_text(encoding="utf-8") + "\n"
                      + (root / "packaging/debian/CC-BY-4.0").read_text(encoding="utf-8")) + "\n"
     records, originals = [], []
     for package in sorted(packages, key=lambda p: (p["name"], p["version"])):

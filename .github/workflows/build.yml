@@ -92,7 +92,7 @@ jobs:
           cargo install --locked cargo-cyclonedx --version "$CYCLONEDX_VERSION"
           cargo cyclonedx --format json --spec-version 1.5 --target "${{ matrix.target }}" \
             --override-filename "pqkeep-$VERSION-${{ matrix.target }}.cdx"
-          mv "pqkeep-$VERSION-${{ matrix.target }}.cdx.json" dist/
+          mv "crates/pqkeep-cli/pqkeep-$VERSION-${{ matrix.target }}.cdx.json" dist/
           # DE: serialNumber (von actions/attest verlangt) und reproduzierbarer Zeitstempel.
           # EN: serialNumber (required by actions/attest) and reproducible timestamp.
           python3 scripts/release_sbom.py "dist/pqkeep-$VERSION-${{ matrix.target }}.cdx.json" \

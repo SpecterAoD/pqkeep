@@ -50,7 +50,7 @@ def values(version, epoch, is_tag):
 
 
 if __name__ == '__main__':
-    package = Path('Cargo.toml').read_text().split('[package]', 1)[1].split('\n[', 1)[0]
+    package = Path('crates/pqkeep-cli/Cargo.toml').read_text().split('[package]', 1)[1].split('\n[', 1)[0]
     version = re.search(r'^version = "([^"]+)"$', package, re.MULTILINE).group(1)
     result = metadata(os.environ['GITHUB_EVENT_NAME'], os.environ['GITHUB_REF'],
                       os.environ['GITHUB_SHA'], version)

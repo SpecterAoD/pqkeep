@@ -35,7 +35,7 @@ AREAS = {
                     ('--lib', '--test=crypto_aead', '--test=crypto_zeroize', '--test=crypto_tamper',
                      '--test=crypto_protect', '--test=secret_lifetime_audit')),
     'main-hardening': ('linux', 'pqkeep', (),
-                       ('src/hardening/*.rs',),
+                       ('crates/pqkeep-cli/src/hardening/*.rs',),
                        ('--lib', '--test=hardening_memlock', '--test=hardening_memlock_limit',
                         '--test=hardening_process', '--test=hardening_cli_gate',
                         '--test=process_capability')),

@@ -6,7 +6,7 @@
 #![allow(dead_code, clippy::unwrap_used)]
 
 mod allocator;
-#[path = "../../crates/pqkeep-container/tests/common/rekey.rs"]
+#[path = "../../../pqkeep-container/tests/common/rekey.rs"]
 pub mod rekey;
 pub mod residue;
 

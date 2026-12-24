@@ -12,21 +12,20 @@ trap 'rm -rf "$work"' EXIT
 
 cd "$work"
 git init -q
-mkdir -p src tests
-printf 'pub fn ok() {}\n' > src/lib.rs
+mkdir -p crates/x/src crates/x/tests
+printf 'pub fn ok() {}\n' > crates/x/src/lib.rs
 # DE: Zulässiges Bild (PNG-Signatur, klein). EN: Allowed image (PNG signature, small).
 mkdir -p docs/images
 printf '\x89PNG\r\n\x1a\n\0\0\0' > docs/images/ok.png
 git add -A
 bash "$SCRIPT" > /dev/null || { echo "FEHLER: sauberes Repo abgelehnt / clean repo rejected"; exit 1; }
 
-printf '#[test]\nfn x() {}\n' > src/inline.rs
-printf 'mod tests {\n}\n' > src/inline_mod.rs
-seq 1 301 | sed 's|^|// |' > src/long.rs
-seq 1 401 | sed 's|^|// |' > tests/long.rs
-mkdir -p crates/x/src && cp src/long.rs crates/x/src/long.rs
-mkdir -p crates/x/tests && cp tests/long.rs crates/x/tests/long.rs && cp src/inline.rs crates/x/tests/inline.rs
-seq 1 350 | sed 's|^|// |' > src/fine_tests.rs
+printf '#[test]\nfn x() {}\n' > crates/x/src/inline.rs
+printf 'mod tests {\n}\n' > crates/x/src/inline_mod.rs
+seq 1 301 | sed 's|^|// |' > crates/x/src/long.rs
+seq 1 401 | sed 's|^|// |' > crates/x/tests/long.rs
+cp crates/x/src/inline.rs crates/x/tests/inline.rs
+seq 1 350 | sed 's|^|// |' > crates/x/src/fine_tests.rs
 printf 'a\0b' > blob.bin
 printf 'a\0b' > docs/images/fake.png
 mkdir -p assets && cp docs/images/ok.png assets/elsewhere.png
@@ -42,10 +41,8 @@ expect() {
   grep -q "$1" <<< "$out" || { echo "FEHLER: erwartet / expected: $1"; echo "$out"; exit 1; }
 }
 [[ $code -eq 1 ]] || { echo "FEHLER: Exit $code statt 1 / instead of 1"; exit 1; }
-expect "src/inline.rs: Tests"
-expect "src/inline_mod.rs: Tests"
-expect "src/long.rs: 301"
-expect "tests/long.rs: 401"
+expect "crates/x/src/inline.rs: Tests"
+expect "crates/x/src/inline_mod.rs: Tests"
 expect "crates/x/src/long.rs: 301"
 expect "crates/x/tests/long.rs: 401"
 expect "blob.bin: Binär"
