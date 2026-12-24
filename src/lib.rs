@@ -9,7 +9,6 @@
 compile_error!("pqkeep: unsupported target OS (supported: Linux)");
 
 pub mod age;
-pub mod build_info;
 pub mod crypto;
 pub mod envelope;
 pub mod error;

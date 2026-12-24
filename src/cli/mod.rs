@@ -13,7 +13,6 @@ mod memlock_hint;
 mod paths;
 mod pgp_cmd;
 mod pgp_messages;
-mod preview;
 mod rekey_cmd;
 mod rekey_input;
 mod rekey_text;
@@ -57,7 +56,6 @@ pub fn run() -> ExitCode {
     let lang = args::detect_lang(&argv);
     let t = texts(lang);
     warn_if_root(t);
-    preview::show(t);
     let result = execute(&argv, lang, report);
     finish(result, t)
 }

@@ -9,6 +9,7 @@ versioning: [Semantic Versioning](https://semver.org/) (pre-1.0: formats and opt
 - **Built-in sandbox** (Landlock and seccomp, option `--no-sandbox`). This is **less protection**: PQKeep no
   longer confines an exploited bug. [SERVER.md](docs/en/user/SERVER.md) has a tested systemd unit with similar
   limits; a call in a terminal has no replacement. Kernels before 6.12 now work if they offer `memfd_secret`.
+- **Weekly preview builds.**
 - **REST API** (`pqkeep serve`, feature `api`) with all network code.
 - **Own file format** `.pqkf` (`encrypt`, `decrypt`, `check`, `list`).
 - **Own signature format** `.pqsig` (`sign`, `verify`).

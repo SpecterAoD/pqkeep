@@ -9,10 +9,6 @@ installing it – checksum, attestation and Sigstore signature as described in t
 [README](../../../README.md#verifying-a-release). A checksum alone does not authenticate a package.
 There is no APT repository: update by installing the newer package.
 
-Weekly **previews** of `main` appear as pre-release `preview-<date>.<commit>` – Sigstore-signed, not independently audited,
-for testing only (details: [RELEASE.md](../development/RELEASE.md#preview-builds-weekly)). The program shows them with
-`+preview.` in `--version`.
-
 To test a development state, every Release workflow run also produces the Actions artifacts
 `candidate-debian-amd64` and `candidate-debian-arm64` (retained for 14 days, unsigned, file
 name `pqkeep_<Debian-version>_<architecture>.deb`). Use your own reviewed workflow run only.

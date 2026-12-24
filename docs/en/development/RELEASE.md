@@ -44,40 +44,6 @@ package SBOM is derived from the archive SBOM of the same architecture, with its
 `serialNumber` and `pqkeep:debian:*` properties. Both Linux targets build natively with glibc
 symbols capped at 2.35; tested distributions and limits: [package tests](PACKAGE_TESTS.md).
 
-## Preview builds (weekly)
-
-Besides betas and releases, a **preview** of `main` is built every week (Sunday, early morning UTC):
-workflow `.github/workflows/preview.yml`. It uses the same build as the releases
-(`.github/workflows/build.yml`: build, hardening check, smoke test, archives, `.deb`, SBOM,
-installation tests, manifest). Only publishing differs.
-
-| | Beta / release | Preview |
-|---|---|---|
-| Trigger | signed tag `v*` (release workflow) | schedule or *Run workflow* |
-| Version in `--version` | `0.1.0-beta.3` | `0.1.0-beta.3+preview.<date>.<commit>` |
-| In the program | – | banner (terminal) |
-| File name | `pqkeep-0.1.0-beta.3-…` | `pqkeep-0.1.0-beta.3-preview.<date>.<commit>-…` |
-| GitHub | draft, published by hand | pre-release `preview-<date>.<commit>`, never "Latest" |
-| Signing | Sigstore, approval in environment `release` | keyless Sigstore, build/SBOM attestations and checksums; no `release` environment |
-| Retention | permanent | the last four |
-
-Flow: the schedule skips the run when there is no new commit since the last preview or CI on the
-commit is not green; a manual start always runs. `preview.yml` does not run on pull
-requests; changes to `build.yml` are built and tested by `release.yml` in the pull request.
-
-**Betas and releases stay untouched:** the marking exists only at build time through
-`PQKEEP_CHANNEL=preview` and `PQKEEP_BUILD_ID`; release builds do not set the variables at all, and
-the step "check channel" in `build.yml` fails if a release carries `+preview.` or a preview does
-not. Whoever changes `build.yml` checks it with a dry run of the release workflow.
-
-New previews from PR #281 are verified before publication: checksums for four packages and
-four SBOMs, Sigstore bundles for the four packages and `SHA256SUMS`, build provenance (also as
-`.intoto.jsonl`) and CycloneDX attestations for all four packages. Verify as for releases,
-but use identity `https://github.com/SpecterAoD/pqkeep/.github/workflows/preview.yml@refs/heads/main`.
-Older previews do not gain signatures retroactively. Signatures prove
-origin and integrity, not an independent security audit.
-Previews are **not independently audited** and not meant for data you cannot lose.
-
 ## Release checklist
 
 (also for betas)
@@ -106,5 +72,4 @@ network/tool failure stops the chain. No artifact executable is run during verif
 A branch PR cannot exercise environment-gated signing/drafting without changing protections.
 Read-only replay tests the same verifier against real existing signed artifacts; it does not
 claim a new signing or draft-creation run. After the owner merges, run the normal approved main
-dry run before the next release tag. Existing shared builds, preview publication and package
-formats stay unchanged.
+dry run before the next release tag. Existing builds and package formats stay unchanged.

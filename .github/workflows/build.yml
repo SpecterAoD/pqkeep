@@ -1,15 +1,7 @@
-# DE: Wiederverwendbarer Build für Releases und Vorschauen: bauen, härten prüfen, Rauchtest,
-#     Pakete (Archiv und .deb), SBOM, Installationstests und Artefaktmanifest. Aufgerufen von
-#     release.yml (Tag, Trockenlauf) und preview.yml (wöchentliche Vorschau). Er hat nur
-#     Leserechte und kennt weder Signierung noch Veröffentlichung – beides bleibt in den
-#     aufrufenden Workflows. Ergebnis: Artefakte `dist-*` und `release-input`.
-#     `channel=preview` kennzeichnet das Programm als Vorschau; sonst bleibt alles unverändert.
-# EN: Reusable build for releases and previews: build, hardening check, smoke test, packages
-#     (archive and .deb), SBOM, installation tests and artifact manifest. Called by release.yml
-#     (tag, dry run) and preview.yml (weekly preview). It has read permission only and knows
-#     neither signing nor publishing – both stay in the calling workflows. Result: artifacts
-#     `dist-*` and `release-input`. `channel=preview` marks the program as a preview; otherwise
-#     everything stays unchanged.
+# Reusable build for releases: build, hardening check, smoke test, packages (archive and .deb), SBOM,
+# installation tests and artifact manifest. Called by release.yml (tag, dry run, pull request). It has
+# read permission only and knows neither signing nor publishing – both stay in release.yml.
+# Result: artifacts `dist-*` and `release-input`.
 name: Build (reusable)
 
 on:
@@ -27,14 +19,6 @@ on:
         description: "true for a signed release tag / true bei signiertem Release-Tag"
         type: string
         required: true
-      channel:
-        description: "release (default) or preview / release (Standard) oder preview"
-        type: string
-        default: release
-      build_id:
-        description: "Preview build id, e.g. 20261123.a1b2c3d / Vorschau-Kennung"
-        type: string
-        default: ""
 
 permissions:
   contents: read
@@ -71,8 +55,6 @@ jobs:
       SOURCE_DATE_EPOCH: ${{ inputs.epoch }}
       VERSION: ${{ inputs.version }}
       IS_TAG: ${{ inputs.is_tag }}
-      CHANNEL: ${{ inputs.channel }}
-      BUILD_ID: ${{ inputs.build_id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -82,15 +64,6 @@ jobs:
         run: |
           if command -v cygpath >/dev/null; then ws=$(cygpath -w "$PWD"); ch=$(cygpath -w "$HOME/.cargo"); else ws="$PWD"; ch="$HOME/.cargo"; fi
           echo "RUSTFLAGS=--remap-path-prefix=$ws=/build --remap-path-prefix=$ch=/cargo ${{ matrix.flags }}" >> "$GITHUB_ENV"
-      # DE: Nur Vorschau-Builds werden gekennzeichnet (src/build_info.rs). Betas und Releases setzen
-      #     die Variablen gar nicht, damit ihre Binaries unverändert bleiben.
-      # EN: Only preview builds are marked (src/build_info.rs). Betas and releases do not set the
-      #     variables at all, so their binaries stay unchanged.
-      - name: Vorschau-Kennzeichnung / preview marking
-        if: inputs.channel == 'preview'
-        run: |
-          echo "PQKEEP_CHANNEL=preview" >> "$GITHUB_ENV"
-          echo "PQKEEP_BUILD_ID=$BUILD_ID" >> "$GITHUB_ENV"
       - run: cargo build --release --locked --target ${{ matrix.target }}
       - name: Native ELF-Architektur und glibc-Basis
         run: |
@@ -110,23 +83,6 @@ jobs:
       - name: Rauchtest / smoke test
         run: |
           python3 scripts/ci_locked_exec.py "smoke-${{ matrix.target }}"
-      # DE: Vorschauen tragen `+preview.` in der Versionszeile, Betas und Releases nie.
-      # EN: Previews carry `+preview.` in the version line, betas and releases never do.
-      - name: Kanal prüfen / check channel
-        run: |
-          out=$("target/${{ matrix.target }}/release/${{ matrix.exe }}" --version)
-          echo "$out"
-          case "$out" in
-            *"+preview."*) found=preview ;;
-            *+*) echo "Unerwartetes Plus-Zeichen / unexpected plus sign" >&2; exit 1 ;;
-            *) found=release ;;
-          esac
-          want=release
-          if [ "$CHANNEL" = "preview" ]; then want=preview; fi
-          if [ "$found" != "$want" ]; then
-            echo "Kanal $found, erwartet $want / channel $found, expected $want" >&2
-            exit 1
-          fi
       - name: Paket / package
         run: |
           python3 scripts/release_package.py "target/${{ matrix.target }}/release/${{ matrix.exe }}" "$VERSION" "${{ matrix.target }}" dist
@@ -158,9 +114,6 @@ jobs:
           # EN: Signed tag: release version without CI suffix. Otherwise CI candidate; the
           #     successor test package then carries the release version and covers that path.
           if [ "$IS_TAG" = "true" ]; then kind=(--release); next=(--release --successor); else kind=(); next=(--release); fi
-          # DE: Nur Vorschauen dürfen ein Vorschau-Binary verpacken; Release-Läufe weisen es ab.
-          # EN: Only previews may package a preview binary; release runs reject it.
-          if [ "$CHANNEL" = "preview" ]; then kind+=(--allow-preview); next+=(--allow-preview); fi
           python3 scripts/release_deb.py "$binary" "${{ matrix.target }}" deb-dist --ci-sha "$GITHUB_SHA" "${kind[@]}"
           python3 scripts/release_deb.py "$binary" "${{ matrix.target }}" deb-repeat --ci-sha "$GITHUB_SHA" "${kind[@]}"
           cmp deb-dist/*.deb deb-repeat/*.deb

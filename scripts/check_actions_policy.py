@@ -4,9 +4,8 @@ YAML-Parser: explizite `permissions` oben, Actions per vollständigem Commit-SHA
 `pull_request_target`/`workflow_run`-Trigger, keine serialisierten Secrets, kein `curl | sh`,
 keine Downloads ohne Prüfsumme,
 keine Secrets und keine Schreibrechte in PR-Workflows (Ausnahme: CodeQL-Upload), wiederverwendbare
-Workflows (`workflow_call`) ohne Schreibrechte, Vorschau-Workflow (`preview.yml`) mit erlaubter keyless Sigstore-Signierung, aber ohne SignPath
-und ohne Environment `release` (#269). Ergänzt
-actionlint und zizmor, ersetzt sie nicht. Aufruf: `python3 scripts/check_actions_policy.py`
+Workflows (`workflow_call`) ohne Schreibrechte. Ergänzt actionlint und zizmor,
+ersetzt sie nicht. Aufruf: `python3 scripts/check_actions_policy.py`
 (Exit 1 bei Funden).
 
 EN: Own strict rules for the workflow files (#181), standard library only, no YAML parser:
@@ -14,10 +13,8 @@ explicit top-level `permissions`, actions pinned to full commit SHAs, no
 `pull_request_target`/`workflow_run` triggers, no serialized secrets, no `curl | sh`, no downloads
 without a checksum, no secrets
 and no write permissions in PR workflows (exception: CodeQL upload), reusable workflows
-(`workflow_call`) without write permissions, the preview workflow (`preview.yml`) allowing keyless Sigstore, but no SignPath
-and no `release` environment (#269). Complements actionlint and
-zizmor, does not replace them. Usage: `python3 scripts/check_actions_policy.py` (exit 1 on
-findings).
+(`workflow_call`) without write permissions. Complements actionlint and zizmor, does
+not replace them. Usage: `python3 scripts/check_actions_policy.py` (exit 1 on findings).
 """
 from __future__ import annotations
 
@@ -49,8 +46,6 @@ DOWNLOAD = re.compile(r"\b(?:curl|wget)\b[^\n]*(?:\s-[a-zA-Z]*[oO]\b|--output\b|
 CHECKSUM = re.compile(r"sha256sum\s+(?:-c|--check)\b|--require-hashes\b|shasum\s+-a\s*256\s+-c\b")
 WRITE_SCOPE = re.compile(r"(?m)^\s*(?:permissions:\s*write-all\b|[a-z-]+:\s*write\b)")
 CODEQL_SCOPE = re.compile(r"(?m)^\s*security-events:\s*write\b")
-RELEASE_ENV = re.compile(r"(?m)^\s*environment:\s*['\"]?release\b")
-SIGNPATH = re.compile(r"\bsignpath\b", re.I)
 
 
 def events(text: str) -> set[str]:
@@ -129,13 +124,6 @@ def audit(text: str, name: str) -> list[str]:
     code = "\n".join(line for line in text.split("\n") if not line.lstrip().startswith("#"))
     if "workflow_call" in triggers and WRITE_SCOPE.search(code):
         problems.append("reusable workflow requests write permission")
-    if name == "preview.yml":
-        # DE: Keyless Sigstore ist erlaubt; SignPath und Environment `release` bleiben verboten.
-        # EN: Keyless Sigstore is allowed; SignPath and `release` environment remain forbidden.
-        if RELEASE_ENV.search(code):
-            problems.append("preview workflow must not use the release environment")
-        if SIGNPATH.search(code):
-            problems.append("preview workflow must not use SignPath")
     if "pull_request" in triggers:
         # DE: Nur echte Ausdrücke, nicht das Wort in Kommentaren. EN: Real expressions only.
         if SECRET_EXPR.search(text):

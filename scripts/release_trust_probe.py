@@ -32,7 +32,7 @@ def run(dist, version, repo, ref, commit):
         values = dict(dist=dist, version=version, repo=repo, ref=ref, commit=commit)
         values[field] = bad
         expect_failure(label, lambda: verify(**values))
-    expect_failure('workflow', lambda: verify(dist, version, repo, ref, commit, workflow='preview'))
+    expect_failure('workflow', lambda: verify(dist, version, repo, ref, commit, workflow='ci'))
     with tempfile.TemporaryDirectory(prefix='pqkeep-trust-') as tmp:
         copy = Path(tmp) / 'dist'
         shutil.copytree(dist, copy)
