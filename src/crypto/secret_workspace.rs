@@ -2,64 +2,69 @@
 //! EN: Stably lock typed buffer descriptors before private geometry is stored.
 
 use super::{secret_buffer::SecretBuffer, secret_state::SecretState};
-use crate::Result;
-use zeroize::{Zeroize, ZeroizeOnDrop};
+use crate::hardening::memlock::LockError;
+use zeroize::Zeroize;
 
-pub(crate) struct SecretWorkspace<T: Zeroize>
-where
-    SecretBuffer<T>: ZeroizeOnDrop,
-{
+/// Like [`SecretBuffer`], but its own record (address, length) is locked as well.
+pub struct SecretWorkspace<T: Zeroize> {
     inner: SecretState<SecretBuffer<T>>,
 }
 
-impl<T: Zeroize> SecretWorkspace<T>
-where
-    SecretBuffer<T>: ZeroizeOnDrop,
-{
-    fn prepare() -> Result<Self> {
+impl<T: Zeroize> SecretWorkspace<T> {
+    fn prepare() -> Result<Self, LockError> {
         Ok(Self {
             inner: SecretBuffer::prepare_state()?,
         })
     }
 
-    pub(crate) fn with_capacity(capacity: usize) -> Result<Self> {
+    /// Reserves and locks room for `capacity` elements, still empty.
+    ///
+    /// # Errors
+    /// [`LockError`] if the memory cannot be allocated or locked.
+    pub fn with_capacity(capacity: usize) -> Result<Self, LockError> {
         let mut out = Self::prepare()?;
         out.inner.get_mut().reserve_empty(capacity)?;
         Ok(out)
     }
 
-    pub(crate) fn expose(&self) -> &[T] {
+    /// Read access to the elements. Do not log.
+    #[must_use]
+    pub fn expose(&self) -> &[T] {
         self.inner.get().expose()
     }
 
-    pub(crate) fn expose_mut(&mut self) -> &mut [T] {
+    /// Write access to the locked elements.
+    pub fn expose_mut(&mut self) -> &mut [T] {
         self.inner.get_mut().expose_mut()
     }
 
-    pub(crate) fn push_preallocated(&mut self, value: T) -> Result<()> {
+    /// Appends within the reserved capacity.
+    ///
+    /// # Errors
+    /// [`LockError`] if the capacity is used up; `value` is then wiped.
+    pub fn push_preallocated(&mut self, value: T) -> Result<(), LockError> {
         self.inner.get_mut().push_preallocated(value)
     }
 
-    pub(crate) fn truncate(&mut self, len: usize) {
+    /// Shortens the buffer and wipes the removed elements without reallocating.
+    pub fn truncate(&mut self, len: usize) {
         self.inner.get_mut().truncate(len);
     }
 }
 
-impl<T: Zeroize + Default> SecretWorkspace<T>
-where
-    SecretBuffer<T>: ZeroizeOnDrop,
-{
-    pub(crate) fn zeroed(len: usize) -> Result<Self> {
+impl<T: Zeroize + Default> SecretWorkspace<T> {
+    /// Allocates and locks `len` default elements.
+    ///
+    /// # Errors
+    /// [`LockError`] if the memory cannot be allocated or locked.
+    pub fn zeroed(len: usize) -> Result<Self, LockError> {
         let mut out = Self::prepare()?;
         out.inner.get_mut().initialize_defaults(len)?;
         Ok(out)
     }
 }
 
-impl<T: Zeroize> Zeroize for SecretWorkspace<T>
-where
-    SecretBuffer<T>: ZeroizeOnDrop,
-{
+impl<T: Zeroize> Zeroize for SecretWorkspace<T> {
     fn zeroize(&mut self) {
         self.inner.get_mut().zeroize();
     }

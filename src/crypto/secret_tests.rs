@@ -3,7 +3,6 @@
 #![allow(clippy::unwrap_used)]
 
 use super::*;
-use crate::Error;
 use crate::locked_owner_test_support::locked;
 
 impl SecretBytes {
@@ -74,19 +73,16 @@ fn allocation_overflow_and_private_growth_are_refused_without_mutation() {
     let descriptor = std::ptr::from_ref(value.inner.get());
     assert_eq!(
         value.inner.get_mut().initialize_zeroed(usize::MAX),
-        Err(Error::MemoryLock)
+        Err(LockError)
     );
     assert!(value.is_empty());
     value.inner.get_mut().initialize_zeroed(4).unwrap();
     value.expose_mut().fill(17);
     let payload = value.expose().as_ptr();
-    assert_eq!(
-        value.inner.get_mut().initialize_zeroed(8),
-        Err(Error::MemoryLock)
-    );
+    assert_eq!(value.inner.get_mut().initialize_zeroed(8), Err(LockError));
     assert_eq!(
         value.inner.get_mut().adopt_locked(vec![23; 8]),
-        Err(Error::MemoryLock)
+        Err(LockError)
     );
     assert_eq!(value.expose(), &[17; 4]);
     assert!(std::ptr::eq(value.expose().as_ptr(), payload));

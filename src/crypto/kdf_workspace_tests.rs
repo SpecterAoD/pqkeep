@@ -62,7 +62,7 @@ fn argon_empty_and_overflow_workspaces_preserve_locked_metadata() {
     assert!(blocks.expose().is_empty());
     assert_eq!(
         blocks.inner.get_mut().initialize_defaults(usize::MAX),
-        Err(Error::MemoryLock)
+        Err(crate::hardening::memlock::LockError)
     );
     assert!(blocks.expose().is_empty());
     blocks.assert_metadata_locked();

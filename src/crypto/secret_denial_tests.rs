@@ -48,15 +48,9 @@ fn metadata_denial_child() {
         "1"
     );
     deny_further_locks();
-    assert!(matches!(SecretBytes::zeroed(0), Err(Error::MemoryLock)));
-    assert!(matches!(
-        SecretBytes::from_slice(&[17]),
-        Err(Error::MemoryLock)
-    ));
-    assert!(matches!(
-        SecretBytes::new(vec![17; 32]),
-        Err(Error::MemoryLock)
-    ));
+    assert!(matches!(SecretBytes::zeroed(0), Err(LockError)));
+    assert!(matches!(SecretBytes::from_slice(&[17]), Err(LockError)));
+    assert!(matches!(SecretBytes::new(vec![17; 32]), Err(LockError)));
 }
 
 #[test]
@@ -74,12 +68,9 @@ fn payload_denial_child() {
     deny_further_locks();
     assert_eq!(
         allocate.inner.get_mut().initialize_zeroed(1024 * 1024),
-        Err(Error::MemoryLock)
+        Err(LockError)
     );
-    assert_eq!(
-        adopt.inner.get_mut().adopt_locked(incoming),
-        Err(Error::MemoryLock)
-    );
+    assert_eq!(adopt.inner.get_mut().adopt_locked(incoming), Err(LockError));
     assert!(allocate.is_empty() && adopt.is_empty());
     assert!(std::ptr::eq(
         std::ptr::from_ref(allocate.inner.get()),

@@ -89,7 +89,7 @@ pub(super) fn find(chars: &[char]) -> Result<Found> {
 }
 
 fn mask(len: usize) -> Result<SecretWorkspace<bool>> {
-    SecretWorkspace::zeroed(len)
+    Ok(SecretWorkspace::zeroed(len)?)
 }
 
 /// DE: Markiert Läufe ≥ `MIN_RUN`, in denen benachbarte Zeichen `rel` erfüllen.

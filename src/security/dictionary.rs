@@ -18,10 +18,6 @@ use crate::crypto::secret_workspace::SecretWorkspace;
 use crate::{Error, Result};
 use zeroize::Zeroize;
 
-// DE: Konkreter Buffer-Drop löscht beide Offsets und seine volle frühere Allokation.
-// EN: The concrete buffer destructor wipes both offsets and its full former allocation.
-impl zeroize::ZeroizeOnDrop for crate::crypto::secret_buffer::SecretBuffer<WordSpan> {}
-
 #[cfg(test)]
 #[path = "dictionary_tests.rs"]
 mod tests;

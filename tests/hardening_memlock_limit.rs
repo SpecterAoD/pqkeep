@@ -22,7 +22,7 @@ fn locking_failure_refuses_secret_processing() {
     let before = memlock::stats();
     assert!(matches!(
         SecretBytes::new(vec![1u8; 4096]),
-        Err(pqkeep::Error::MemoryLock)
+        Err(memlock::LockError)
     ));
     assert!(memlock::stats().failed_attempts > before.failed_attempts);
     assert!(matches!(

@@ -50,15 +50,12 @@ fn metadata_denial_child() {
     deny_further_locks();
     assert!(matches!(
         SecretWorkspace::<argon2::Block>::zeroed(4),
-        Err(Error::MemoryLock)
+        Err(LockError)
     ));
-    assert!(matches!(
-        SecretWorkspace::<char>::zeroed(0),
-        Err(Error::MemoryLock)
-    ));
+    assert!(matches!(SecretWorkspace::<char>::zeroed(0), Err(LockError)));
     assert!(matches!(
         SecretWorkspace::<usize>::with_capacity(32),
-        Err(Error::MemoryLock)
+        Err(LockError)
     ));
 }
 
@@ -76,18 +73,15 @@ fn payload_denial_child() {
     deny_further_locks();
     assert_eq!(
         blocks.inner.get_mut().initialize_defaults(1024),
-        Err(Error::MemoryLock)
+        Err(LockError)
     );
     assert!(blocks.expose().is_empty());
     blocks.assert_metadata_locked();
     assert_eq!(
         allocate.inner.get_mut().initialize_defaults(1024 * 1024),
-        Err(Error::MemoryLock)
+        Err(LockError)
     );
-    assert_eq!(
-        adopt.inner.get_mut().adopt_locked(incoming),
-        Err(Error::MemoryLock)
-    );
+    assert_eq!(adopt.inner.get_mut().adopt_locked(incoming), Err(LockError));
     assert!(allocate.expose().is_empty() && adopt.expose().is_empty());
     allocate.assert_metadata_locked();
     adopt.assert_metadata_locked();

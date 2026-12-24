@@ -83,6 +83,12 @@ pub enum Error {
     Sandbox,
 }
 
+impl From<crate::hardening::memlock::LockError> for Error {
+    fn from(_: crate::hardening::memlock::LockError) -> Self {
+        Self::MemoryLock
+    }
+}
+
 impl From<std::io::Error> for Error {
     fn from(err: std::io::Error) -> Self {
         // DE: Ablehnung wegen fremd beschreibbarem Ordner aus I/O-Hilfen (#338) behält ihre Bedeutung.
