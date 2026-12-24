@@ -1,6 +1,6 @@
 //! Sandbox (SPEC section 5b): after start the process restricts itself irreversibly. **Landlock** limits
 //! file access (and TCP), **seccomp-BPF** limits system calls. Both apply to all threads created
-//! *afterwards*; hence [`apply`] must run before further threads (e.g. rayon) are started.
+//! *afterwards*; hence [`apply`] must run before further threads are started.
 //!
 //! - Landlock unavailable or partial: abort before private processing.
 //! - Seccomp on an unsupported architecture: abort.

@@ -24,6 +24,9 @@ versioning: [Semantic Versioning](https://semver.org/) (pre-1.0: formats and opt
   substitution and a piped `/dev/stdin`.
 
 ### Changed
+- **Argon2id runs on one thread** and new keys use `p` = 1 instead of the number of cores: the protection of
+  secret memory ends at other threads. Creating and opening a key takes longer on machines with several cores.
+  Keys with a higher `p` can still be opened.
 - **Global allocator** (#402): the library no longer installs `SecretAlloc`, the feature `secret-alloc` is gone.
   Programs using the library declare it themselves; without it operations fail with `Error::AllocatorMissing`.
 - **License of the hardening library:** `crates/secretrun` is `MIT OR Apache-2.0`; everything else stays Apache-2.0.

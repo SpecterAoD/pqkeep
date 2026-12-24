@@ -27,7 +27,7 @@ This document describes the **key file** (`*.key.json`, version 1), the only fil
     "version": 19,
     "memory_kib": 262144,
     "iterations": 3,
-    "parallelism": 8,
+    "parallelism": 1,
     "salt": "…(Base64, 32 bytes)…"
   },
   "cipher": {

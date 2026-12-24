@@ -9,6 +9,7 @@
 mod common;
 
 use pqkeep::Error;
+use pqkeep::crypto::kdf::KdfParams;
 use pqkeep::crypto::{ALL_ALGORITHMS, KeyAlgorithm, age_key};
 use pqkeep::envelope::{self, KeyFile, Metadata};
 
@@ -40,6 +41,28 @@ fn all_algorithms_roundtrip() {
         assert_eq!(unlocked.public_key.len(), alg.public_key_len());
         check_key_works(&unlocked);
     }
+}
+
+/// New keys use one lane; a key file with more lanes must stay usable, also after `rekey`.
+#[test]
+fn key_file_with_more_lanes_opens_and_rekeys() {
+    let pass = common::random_passphrase();
+    let new_pass = common::random_passphrase();
+    let params = KdfParams {
+        parallelism: 4,
+        ..common::min_params()
+    };
+    let meta = Metadata {
+        name: "Test User".to_owned(),
+        ..Metadata::default()
+    };
+    let file = KeyFile::generate(&pass, KeyAlgorithm::AgeHybrid, &meta, &params).unwrap();
+    let parsed = KeyFile::from_json(&file.to_json().unwrap()).unwrap();
+    assert_eq!(parsed.kdf_params(), params);
+    check_key_works(&parsed.unlock(pass.as_ref()).unwrap());
+    let rekeyed = parsed.rekey(pass.as_ref(), &new_pass, None).unwrap();
+    assert_eq!(rekeyed.kdf_params(), params);
+    check_key_works(&rekeyed.unlock(new_pass.as_ref()).unwrap());
 }
 
 #[test]

@@ -19,7 +19,7 @@ pub fn min_params() -> KdfParams {
     KdfParams {
         memory_kib: kdf::MIN_MEMORY_KIB,
         iterations: kdf::MIN_ITERATIONS,
-        parallelism: kdf::auto_parallelism(),
+        parallelism: kdf::PARALLELISM,
     }
 }
 

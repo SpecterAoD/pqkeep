@@ -5,9 +5,9 @@
 //! [`scope`] returns [`SecretHeapError::NotInstalled`]). When the region is full the allocator returns null: infallible
 //! allocations abort the process, fallible ones (`try_reserve`) report the error. If an allocation from the region is
 //! still alive after the call (caches, `Box::leak`, another thread), the process aborts without touching the region.
-//! A panic in `f` is re-raised only with unwinding (`panic = "abort"` ends the process first). Other threads (e.g. Argon2
-//! with `parallel`) and `async` (tasks switch threads) are not covered; the `rayon` thread pool must be running before
-//! the first call, or its setup stays alive in the region and the process aborts. PQKeep's own `SecretBytes` lock pages
+//! A panic in `f` is re-raised only with unwinding (`panic = "abort"` ends the process first). Other threads
+//! and `async` (tasks switch threads) are not covered; a thread pool must be running before the first call, or its
+//! setup stays alive in the region and the process aborts. PQKeep's own `SecretBytes` lock pages
 //! themselves (registry with its own nodes, unlock on release) and do not belong in a region; it is meant for provider
 //! calls whose temporaries would otherwise stay in the normal heap.
 //! If another thread grows an allocation from the region, that fails (null, nothing is copied into the normal heap;

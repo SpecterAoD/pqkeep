@@ -23,7 +23,7 @@ fn profiles_are_valid() {
     for profile in [KdfProfile::Standard, KdfProfile::Hardened] {
         let p = profile.params();
         assert!(p.validate().is_ok(), "{profile:?}");
-        assert!((1..=kdf::AUTO_PARALLELISM_CAP).contains(&p.parallelism));
+        assert_eq!(p.parallelism, 1, "{profile:?}");
     }
     assert_eq!(KdfProfile::default(), KdfProfile::Standard);
     assert_eq!(KdfProfile::Standard.params().memory_kib, 256 * 1024);

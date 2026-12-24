@@ -65,7 +65,7 @@ rand = { version = "0.10.3", default-features = false, features = ["sys_rng"] }
 # EN: `hardened` = secret stack + locked heap region for AEAD (#386).
 secretrun = { version = "0.1.0", path = "crates/secretrun", features = ["hardened"] }
 aes-gcm = { version = "0.11.1", path = "vendor/aes-gcm-0.11.1", default-features = false, features = ["aes", "alloc", "zeroize", "protected-workspace"] }
-argon2 = { version = "0.6.0", path = "vendor/argon2-0.6.0", default-features = false, features = ["alloc", "zeroize", "parallel", "protected-workspace"] }
+argon2 = { version = "0.6.0", path = "vendor/argon2-0.6.0", default-features = false, features = ["alloc", "zeroize", "protected-workspace"] }
 base64ct = { version = "1.8.3", path = "vendor/base64ct-1.8.3", features = ["alloc"] }
 # `blake2`, `hkdf`, `hmac`, `ml-dsa` and `ml-kem` are not called directly: these entries switch on the
 # protected workspaces and wiping of the patched providers that `age` and `pgp` use.
