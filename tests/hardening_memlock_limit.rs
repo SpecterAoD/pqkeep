@@ -14,15 +14,19 @@ mod allocator;
 fn locking_failure_refuses_secret_processing() {
     use pqkeep::crypto::{SecretBytes, aead};
     use pqkeep::hardening::memlock;
-    use rustix::process::{Resource, Rlimit, setrlimit};
+    use pqkeep::security::{CheckError, INPUT_LIMIT_CHARS, Passphrase, StrongPassphrase};
+    use rustix::process::{Resource, Rlimit, getrlimit, setrlimit};
 
-    let zero = Rlimit {
+    let allowed = getrlimit(Resource::Memlock);
+    let blocked = Rlimit {
         current: Some(0),
-        maximum: Some(0),
+        maximum: allowed.maximum,
     };
-    setrlimit(Resource::Memlock, zero).unwrap();
+    setrlimit(Resource::Memlock, blocked).unwrap();
 
+    // Nothing is locked yet, otherwise a small secret could share a page that is already locked.
     let before = memlock::stats();
+    assert_eq!(before.locked_pages, 0);
     assert!(matches!(
         SecretBytes::new(vec![1u8; 4096]),
         Err(memlock::LockError)
@@ -33,11 +37,21 @@ fn locking_failure_refuses_secret_processing() {
         Err(pqkeep::Error::MemoryLock)
     ));
     assert!(matches!(
-        pqkeep::security::Passphrase::new("fixture"),
+        Passphrase::new("fixture"),
         Err(pqkeep::Error::MemoryLock)
     ));
     assert!(matches!(
         aead::seal(&[0; 32], b"synthetic", b""),
         Err(pqkeep::Error::MemoryLock)
     ));
+
+    // A check that could not run must not look like a weak passphrase. The longest input takes 4 KiB, its
+    // check 16 KiB more: with 4 KiB pages that cannot fit into the pages the passphrase keeps locked.
+    setrlimit(Resource::Memlock, allowed).unwrap();
+    let long = Passphrase::new(&"Bm7#".repeat(INPUT_LIMIT_CHARS / 4)).unwrap();
+    setrlimit(Resource::Memlock, blocked).unwrap();
+    assert_eq!(
+        StrongPassphrase::try_from(long).err(),
+        Some(CheckError::Failed(pqkeep::Error::MemoryLock))
+    );
 }

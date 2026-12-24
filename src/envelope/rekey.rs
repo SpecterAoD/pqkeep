@@ -7,7 +7,7 @@ use super::rekey_paths;
 use super::{FileWarning, KeyFile, Overwrite, io};
 use crate::crypto::KeyAlgorithm;
 use crate::crypto::kdf::KdfParams;
-use crate::security::{Passphrase, StrongPassphrase};
+use crate::security::{NewPassphrase, Passphrase};
 use crate::{Error, Result};
 
 /// DE: Ausdrückliches Ziel. Bestehende fremde Ziele/Sicherungen werden nie ersetzt.
@@ -96,7 +96,7 @@ impl RekeyFile {
         &self,
         options: &RekeyOptions<'_>,
         old: &Passphrase,
-        new: &StrongPassphrase,
+        new: &impl NewPassphrase,
     ) -> Result<()> {
         let targets = rekey_paths::targets(&self.path, options)?;
         let key = self.key.rekey(old, new, options.params.as_ref())?;

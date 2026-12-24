@@ -11,7 +11,7 @@
 use crate::crypto::SecretBytes;
 
 use super::entropy::formula_bits;
-use super::{MIN_BITS, Passphrase, StrongPassphrase};
+use super::{CheckError, MIN_BITS, Passphrase, StrongPassphrase};
 use crate::crypto::rng;
 use crate::{Error, Result};
 
@@ -118,8 +118,10 @@ pub fn generate_with(options: &Options, min_bits: u32) -> Result<StrongPassphras
         let candidate = draw(&alphabet, options.length)?;
         let text = std::str::from_utf8(candidate.expose()).map_err(|_| Error::Crypto)?;
         let passphrase = Passphrase::new(text)?;
-        if let Ok(strong) = StrongPassphrase::with_min_bits(passphrase, min_bits) {
-            return Ok(strong);
+        match StrongPassphrase::with_min_bits(passphrase, min_bits) {
+            Ok(strong) => return Ok(strong),
+            Err(CheckError::Rejected(_)) => {}
+            Err(CheckError::Failed(error)) => return Err(error),
         }
     }
     Err(Error::Crypto)

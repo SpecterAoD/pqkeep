@@ -10,7 +10,7 @@
 mod common;
 
 use pqkeep::Error;
-use pqkeep::security::{Lang, MAX_CHARS, Passphrase, Reason, StrongPassphrase};
+use pqkeep::security::{CheckError, Lang, MAX_CHARS, Passphrase, Reason, StrongPassphrase};
 
 /// DE: Musterfreie Beispielwerte mit allen Klassen. EN: Pattern-free examples with all classes.
 const STRONG: [&str; 3] = [
@@ -20,13 +20,15 @@ const STRONG: [&str; 3] = [
 ];
 
 fn reasons(text: &str) -> Vec<Reason> {
-    common::passphrase(text).assess().reasons
+    pqkeep::security::assess(&common::passphrase(text))
+        .unwrap()
+        .reasons
 }
 
 #[test]
 fn strong_examples_accepted() {
     for text in STRONG {
-        let a = common::passphrase(text).assess();
+        let a = pqkeep::security::assess(&common::passphrase(text)).unwrap();
         assert!(a.is_strong(), "{text}: {:?}", a.reasons);
         assert!(StrongPassphrase::try_from(common::passphrase(text)).is_ok());
     }
@@ -105,13 +107,18 @@ fn all_reasons_reported_at_once() {
 
 #[test]
 fn rejection_converts_and_displays() {
-    let rejection = StrongPassphrase::try_from(common::passphrase("aaaa"))
+    let error = StrongPassphrase::try_from(common::passphrase("aaaa"))
         .err()
         .unwrap();
-    let text = rejection.to_string();
+    let rejection = match &error {
+        CheckError::Rejected(rejection) => Some(rejection),
+        CheckError::Failed(_) => None,
+    }
+    .unwrap();
+    let text = error.to_string();
     assert!(text.contains("abgelehnt") && text.contains("rejected"));
     assert_eq!(text.lines().count(), rejection.reasons.len() + 1);
-    assert_eq!(Error::from(rejection), Error::WeakPassphrase);
+    assert_eq!(Error::from(error), Error::WeakPassphrase);
 }
 
 #[test]

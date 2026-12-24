@@ -12,6 +12,7 @@ use pqkeep::Error;
 use pqkeep::crypto::age_key;
 use pqkeep::crypto::kdf::KdfParams;
 use pqkeep::envelope::{self, KeyFile, Metadata};
+use pqkeep::security::UncheckedPassphrase;
 
 fn check_key_works(unlocked: &envelope::UnlockedKey) {
     let secret = unlocked.secret().expose();
@@ -60,6 +61,25 @@ fn key_file_with_more_lanes_opens_and_rekeys() {
     let rekeyed = parsed.rekey(pass.as_ref(), &new_pass, None).unwrap();
     assert_eq!(rekeyed.kdf_params(), params);
     check_key_works(&rekeyed.unlock(new_pass.as_ref()).unwrap());
+}
+
+/// The container leaves the strength to the caller, but only through a type that says so.
+#[test]
+fn visibly_unchecked_passphrase_protects_and_opens() {
+    let weak = common::passphrase("weak");
+    let file = KeyFile::generate(
+        &UncheckedPassphrase(&weak),
+        pqkeep::AGE_HYBRID,
+        &Metadata {
+            name: "Test User".to_owned(),
+            ..Metadata::default()
+        },
+        &common::min_params(),
+    )
+    .unwrap();
+    check_key_works(&file.unlock(&weak).unwrap());
+    let other = common::passphrase("other");
+    assert_eq!(file.unlock(&other).err(), Some(Error::Decrypt));
 }
 
 #[test]

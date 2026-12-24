@@ -47,7 +47,7 @@ fn unicode_characters_count_as_characters_not_bytes() {
     let short = common::passphrase("Ä7#qL!xÖ2pV$kÜ9d");
     assert_eq!(short.char_count(), 16);
     assert!(short.expose().len() > 16);
-    let a = short.assess();
+    let a = pqkeep::security::assess(&short).unwrap();
     assert!(
         !a.reasons
             .iter()
@@ -59,12 +59,16 @@ fn unicode_characters_count_as_characters_not_bytes() {
             .any(|r| matches!(r, Reason::LowEntropy { .. }))
     );
     let long = common::passphrase("Ä7#qL!xÖ2pV$kÜ9dŻ4ńW&ß8");
-    assert!(long.assess().is_strong(), "{:?}", long.assess().reasons);
+    assert!(
+        pqkeep::security::assess(&long).unwrap().is_strong(),
+        "{:?}",
+        pqkeep::security::assess(&long).unwrap().reasons
+    );
 }
 
 #[test]
 fn umlauts_count_as_letters_not_special() {
-    let a = common::passphrase("Grünkohl7Äpfelmus").assess();
+    let a = pqkeep::security::assess(&common::passphrase("Grünkohl7Äpfelmus")).unwrap();
     assert!(
         a.reasons.contains(&Reason::MissingSpecial),
         "{:?}",
@@ -75,7 +79,7 @@ fn umlauts_count_as_letters_not_special() {
 
 #[test]
 fn space_counts_as_special() {
-    let a = common::passphrase("Grünkohl 7 Äpfelmus").assess();
+    let a = pqkeep::security::assess(&common::passphrase("Grünkohl 7 Äpfelmus")).unwrap();
     assert!(
         !a.reasons.contains(&Reason::MissingSpecial),
         "{:?}",
@@ -85,7 +89,7 @@ fn space_counts_as_special() {
 
 #[test]
 fn fullwidth_sequence_detected_after_normalisation() {
-    let a = common::passphrase("Bm7#qLx2!Vp9$Kd4１２３４").assess();
+    let a = pqkeep::security::assess(&common::passphrase("Bm7#qLx2!Vp9$Kd4１２３４")).unwrap();
     assert!(a.reasons.contains(&Reason::Sequence), "{:?}", a.reasons);
 }
 

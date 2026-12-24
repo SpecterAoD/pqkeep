@@ -24,10 +24,7 @@ pub(super) fn read(
             io::read_passphrase(t, lang, false, true)?,
         )
     };
-    let new = validate::strong(m, new).map_err(|r| {
-        validate::print_rejection(t, lang, &r);
-        Failure::new(code::WEAK, "")
-    })?;
+    let new = validate::strong(t, lang, m, new)?;
     Ok((old, new))
 }
 
