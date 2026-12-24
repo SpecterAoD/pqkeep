@@ -1374,6 +1374,15 @@
           ],
           "gate": "required-except-arm64",
           "stage": "existing"
+        },
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "upstream",
+          "matrix_filter": [
+            "ubuntu-latest"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
         }
       ],
       "priority": "P1",
@@ -3639,6 +3648,24 @@
         {
           "workflow": ".github/workflows/ci.yml",
           "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        },
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "interop",
+          "matrix_filter": [
+            "ubuntu-latest"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        },
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "upstream",
           "matrix_filter": [
             "ubuntu-latest"
           ],
