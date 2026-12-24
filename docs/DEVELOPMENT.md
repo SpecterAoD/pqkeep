@@ -85,7 +85,7 @@ the snapshots.
 
 - Production files ≤ 300 lines, functions ≤ 50 lines, test files ≤ 400 lines
   (`scripts/check_limits.sh`). Split modules early rather than fighting the limit.
-- Comments in English only. Existing German comments are removed step by step.
+- Comments in English only.
 - CLI texts: `crates/pqkeep-cli/src/cli/text.rs`, help topics in `topics.rs` (English only).
 - No new dependency without a short justification (maintenance, licence, advisories); `deny.toml`
   allows only Apache-2.0-compatible licences.
@@ -271,7 +271,7 @@ permission is "read" as well. All actions are pinned to full commit SHAs (enforc
 | `scorecard.yml` | push to `main`, weekly, branch protection change, manual – **never** pull requests | job: `security-events: write`, `id-token: write`, `actions: read` | none |
 | `build.yml` | called only (`workflow_call`) by `release.yml` | none (read only) | none |
 | `mutants.yml` | weekly (Tuesday), manual | job: `issues: write` (result on tracking issue #425) | none |
-| `translations.yml` | push to `main` on documentation changes, manual | job: `issues: write`, `actions: read` | none |
+| `translations.yml` | pull requests that change a README; hint if only one of the two changed | none | none |
 | `release.yml` | tag `v*`, manual, pull request (path filter, without `publish`/`draft`) | `publish`: OIDC/attestations, `contents: read`; `verify`: read; only `draft`: `contents: write` | none (keyless signing via OIDC) |
 
 Pull requests from forks run with a read token and without secrets. Code from a pull request

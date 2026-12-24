@@ -1,45 +1,32 @@
-# Keeps an eye on translations (decision by Thomas 2026-11-29: English leading, German may lag). After
-# every push to `main` that changes English documentation, scripts/check_translations.py opens an issue
-# with the label `needs translation` for each translation that now lags behind the English text (only for
-# changes of this push, never twice). Commits without translation impact carry `Translation: not needed`
-# in their message. Read access to the code only, write access only for issues; no secrets, no code from
-# pull requests.
-name: Übersetzungen / translations
+# Points out when a pull request changes only one of the two READMEs. A hint, never a failure:
+# some changes (a typo, for example) concern one language only.
+name: README languages
 
 on:
-  push:
-    branches: [main]
+  pull_request:
     paths:
-      - '*.md'
-      - 'docs/**'
-  workflow_dispatch:
+      - 'README.md'
+      - 'README.de.md'
 
 permissions:
   contents: read
 
-# Runs one after another, never concurrently (two runs could otherwise open the same issue); a pending
-# run is replaced by a newer one, so the script starts from the last successful run
-# (`--since-last-run`) and loses no changes.
-concurrency:
-  group: translations
-  cancel-in-progress: false
-
 jobs:
-  outdated:
-    name: Veraltete Übersetzungen / outdated translations
+  hint:
+    name: README languages
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      actions: read
-      contents: read
-      issues: write
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Prüfen und Issues anlegen / check and open issues
+      - name: both READMEs changed
         env:
-          GH_TOKEN: ${{ github.token }}
-          BEFORE: ${{ github.event.before }}
-        run: python3 scripts/check_translations.py --since-last-run --since "$BEFORE" --open-issues
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          changed="$(git diff --name-only "$BASE...HEAD" -- README.md README.de.md)"
+          case "$changed" in
+            README.md) echo "::warning file=README.md::README.de.md is unchanged; does it need the same change?" ;;
+            README.de.md) echo "::warning file=README.de.md::README.md is unchanged; does it need the same change?" ;;
+          esac
