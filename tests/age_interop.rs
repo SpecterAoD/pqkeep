@@ -11,7 +11,7 @@ use std::path::Path;
 
 use age::secrecy::ExposeSecret;
 use pqkeep::Error;
-use pqkeep::crypto::{KeyAlgorithm, age_key, kdf};
+use pqkeep::crypto::{age_key, kdf};
 use pqkeep::envelope::{self, KeyFile, Metadata, Overwrite, UnlockedKey};
 use pqkeep::security::{Passphrase, generator};
 use tempfile::tempdir;
@@ -56,7 +56,7 @@ fn imported(dir: &Path, name: &str) -> (UnlockedKey, String) {
     let pass = generator::generate(&generator::Options::default()).unwrap();
     let key = KeyFile::create(
         &pass,
-        KeyAlgorithm::AgeHybrid,
+        pqkeep::AGE_HYBRID,
         seed.expose(),
         &public,
         &meta(),
@@ -65,7 +65,7 @@ fn imported(dir: &Path, name: &str) -> (UnlockedKey, String) {
     .unwrap();
     let path = dir.join(format!("{name}.key.json"));
     envelope::save(&key, &path, Overwrite::No).unwrap();
-    let (loaded, _) = envelope::load(&path).unwrap();
+    let (loaded, _) = envelope::load(&path, &pqkeep::KEY_ALGORITHMS).unwrap();
     let unlocked = loaded
         .unlock(&Passphrase::new(pass.as_ref().expose_str()).unwrap())
         .unwrap();
@@ -117,7 +117,7 @@ fn only_age_key_containers_decrypt_age_files() {
     fs::write(&plain, b"data").unwrap();
     pqkeep::age::age_encrypt_file(&plain, &encrypted, &[&recipient]).unwrap();
     let pass = generator::generate(&generator::Options::default()).unwrap();
-    let kem = KeyFile::generate(&pass, KeyAlgorithm::PgpHybrid, &meta(), &params())
+    let kem = KeyFile::generate(&pass, pqkeep::PGP_HYBRID, &meta(), &params())
         .unwrap()
         .unlock(&Passphrase::new(pass.as_ref().expose_str()).unwrap())
         .unwrap();

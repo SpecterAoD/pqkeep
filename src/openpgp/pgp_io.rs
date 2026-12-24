@@ -16,7 +16,6 @@ use pgp::types::Password;
 
 use super::pgp_cert::{encryption_subkey, load_certificate, refused, sign_into};
 use super::pgp_filter;
-use crate::crypto::KeyAlgorithm;
 use crate::crypto::guarded::{CRYPTO, OK, Outcome, io, protected};
 use crate::envelope::UnlockedKey;
 use crate::fsutil::OutputFile;
@@ -28,7 +27,7 @@ use crate::{Error, Result};
 const PREFIX: usize = 1024 * 1024;
 
 fn pgp_key(key: &UnlockedKey) -> Result<&[u8]> {
-    if key.algorithm == KeyAlgorithm::PgpHybrid {
+    if key.algorithm == crate::PGP_HYBRID {
         Ok(key.secret().expose())
     } else {
         Err(Error::InvalidInput { field: "key" })

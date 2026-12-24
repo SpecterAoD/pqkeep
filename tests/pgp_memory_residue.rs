@@ -109,7 +109,7 @@ fn write_identity_fixture(root: &Path) {
     };
     let key = pqkeep::envelope::KeyFile::create(
         &pass,
-        pqkeep::crypto::KeyAlgorithm::PgpHybrid,
+        pqkeep::PGP_HYBRID,
         &seed,
         &public,
         &meta,
@@ -131,7 +131,8 @@ fn write_identity_fixture(root: &Path) {
 }
 
 fn created(root: &Path) -> u32 {
-    let (key, _) = pqkeep::envelope::load(&root.join("pgp.key.json")).unwrap();
+    let (key, _) =
+        pqkeep::envelope::load(&root.join("pgp.key.json"), &pqkeep::KEY_ALGORITHMS).unwrap();
     pqkeep::openpgp::created_secs(key.created_utc()).unwrap()
 }
 
@@ -141,7 +142,8 @@ fn getrandom_seed(seed: &mut [u8]) {
 
 fn unlocked_key(root: &Path) -> pqkeep::envelope::UnlockedKey {
     let pass = fs::read_to_string(root.join("pass")).unwrap();
-    let (key, _) = pqkeep::envelope::load(&root.join("pgp.key.json")).unwrap();
+    let (key, _) =
+        pqkeep::envelope::load(&root.join("pgp.key.json"), &pqkeep::KEY_ALGORITHMS).unwrap();
     key.unlock(&pqkeep::security::Passphrase::new(pass.trim()).unwrap())
         .unwrap()
 }

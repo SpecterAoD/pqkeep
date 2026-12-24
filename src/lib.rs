@@ -24,7 +24,12 @@ pub mod openpgp;
 mod own_group;
 pub mod security;
 
+pub use crypto::age_key::AGE_HYBRID;
+pub use crypto::pgp_key::PGP_HYBRID;
 pub use error::{Error, Result};
+
+/// Key algorithms that PQKeep accepts in a key file, in fixed order.
+pub const KEY_ALGORITHMS: [crypto::KeyAlgorithm; 2] = [AGE_HYBRID, PGP_HYBRID];
 
 // Programs install the allocator themselves (see `Error::AllocatorMissing`); this one serves the unit tests only.
 #[cfg(test)]

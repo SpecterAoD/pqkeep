@@ -10,7 +10,7 @@ use std::path::Path;
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
-use pqkeep::crypto::{KeyAlgorithm, age_key};
+use pqkeep::crypto::age_key;
 use pqkeep::envelope::{self, Overwrite};
 
 const SIZE: u64 = 256 * 1024 * 1024;
@@ -35,7 +35,7 @@ const ARGS: [&str; 8] = [
 
 /// Key and large age file in `d`; returns the passphrase line for stdin.
 fn fixture(d: &Path) -> String {
-    let (file, pass) = common::key_file(KeyAlgorithm::AgeHybrid);
+    let (file, pass) = common::key_file(pqkeep::AGE_HYBRID);
     envelope::save(&file, &d.join("k.key.json"), Overwrite::No).unwrap();
     let recipient = age_key::recipient(file.public_key()).unwrap();
     let plain = d.join("plain");

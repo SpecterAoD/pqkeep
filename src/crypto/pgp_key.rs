@@ -20,13 +20,21 @@ use pgp::types::{
 };
 use rand::{CryptoRng, rngs::SysRng};
 
-use super::{SecretBytes, rng};
+use super::{KeyAlgorithm, SecretBytes, rng};
 use crate::{Error, Result};
 
 /// DE/EN: Ed25519 | ML-DSA-65-Seed | X25519 | ML-KEM-768-Seed.
 pub const SECRET_LEN: usize = 32 + 32 + 32 + 64;
 /// DE/EN: Öffentliche Parameter beider Schlüssel / public parameters of both keys.
 pub const PUBLIC_LEN: usize = (32 + 1952) + (32 + 1184);
+
+/// RFC 9980 `OpenPGP` key (ML-DSA-65+Ed25519, ML-KEM-768+X25519), only for `pqkeep pgp` (#479).
+pub const PGP_HYBRID: KeyAlgorithm = KeyAlgorithm::new(
+    "PGP-MLDSA65ED25519-MLKEM768X25519",
+    SECRET_LEN,
+    PUBLIC_LEN,
+    public_from_secret,
+);
 
 fn invalid(_: impl std::fmt::Debug) -> Error {
     Error::InvalidInput { field: "pgp_key" }

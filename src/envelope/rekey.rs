@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 
 use super::rekey_paths;
 use super::{FileWarning, KeyFile, Overwrite, io};
+use crate::crypto::KeyAlgorithm;
 use crate::crypto::kdf::KdfParams;
 use crate::security::{Passphrase, StrongPassphrase};
 use crate::{Error, Result};
@@ -52,10 +53,10 @@ impl RekeyFile {
     ///
     /// # Errors
     /// DE/EN: [`Error::Io`], [`Error::InvalidInput`], [`Error::Unsupported`], [`Error::KdfParams`].
-    pub fn open(path: &Path) -> Result<Self> {
+    pub fn open(path: &Path, known: &[KeyAlgorithm]) -> Result<Self> {
         let path = rekey_paths::resolve(path)?;
         let (original, warnings) = rekey_paths::read(&path)?;
-        let key = KeyFile::from_json(&original)?;
+        let key = KeyFile::from_json(&original, known)?;
         Ok(Self {
             path,
             original,

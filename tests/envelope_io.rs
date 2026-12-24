@@ -10,7 +10,6 @@ mod common;
 use std::path::{Path, PathBuf};
 
 use pqkeep::Error;
-use pqkeep::crypto::KeyAlgorithm;
 use pqkeep::envelope::{self, MAX_FILE_BYTES, Overwrite};
 
 fn leftover_temp_files(dir: &Path) -> Vec<PathBuf> {
@@ -25,9 +24,9 @@ fn leftover_temp_files(dir: &Path) -> Vec<PathBuf> {
 fn save_and_load_roundtrip() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("Schlüssel mit Leerzeichen.json");
-    let (file, pass) = common::key_file(KeyAlgorithm::AgeHybrid);
+    let (file, pass) = common::key_file(pqkeep::AGE_HYBRID);
     envelope::save(&file, &path, Overwrite::No).unwrap();
-    let (loaded, warnings) = envelope::load(&path).unwrap();
+    let (loaded, warnings) = envelope::load(&path, &pqkeep::KEY_ALGORITHMS).unwrap();
     assert_eq!(loaded, file);
     assert_eq!(warnings, vec![]);
     assert!(loaded.unlock(pass.as_ref()).is_ok());
@@ -38,20 +37,23 @@ fn save_and_load_roundtrip() {
 fn no_overwrite_without_consent() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("key.json");
-    let (first, _) = common::key_file(KeyAlgorithm::AgeHybrid);
-    let (second, _) = common::key_file(KeyAlgorithm::AgeHybrid);
+    let (first, _) = common::key_file(pqkeep::AGE_HYBRID);
+    let (second, _) = common::key_file(pqkeep::AGE_HYBRID);
     envelope::save(&first, &path, Overwrite::No).unwrap();
     let err = envelope::save(&second, &path, Overwrite::No).err();
     assert_eq!(err, Some(Error::Io(std::io::ErrorKind::AlreadyExists)));
     assert_eq!(
-        envelope::load(&path).unwrap().0,
+        envelope::load(&path, &pqkeep::KEY_ALGORITHMS).unwrap().0,
         first,
         "unverändert / unchanged"
     );
     assert_eq!(leftover_temp_files(dir.path()), Vec::<PathBuf>::new());
 
     envelope::save(&second, &path, Overwrite::Yes).unwrap();
-    assert_eq!(envelope::load(&path).unwrap().0, second);
+    assert_eq!(
+        envelope::load(&path, &pqkeep::KEY_ALGORITHMS).unwrap().0,
+        second
+    );
     assert_eq!(leftover_temp_files(dir.path()), Vec::<PathBuf>::new());
 }
 
@@ -81,15 +83,15 @@ fn oversized_and_invalid_files_rejected() {
     let big = dir.path().join("big.json");
     std::fs::write(&big, vec![b' '; MAX_FILE_BYTES + 10]).unwrap();
     assert_eq!(
-        envelope::load(&big).err(),
+        envelope::load(&big, &pqkeep::KEY_ALGORITHMS).err(),
         Some(Error::InvalidInput { field: "file" })
     );
     let binary = dir.path().join("bin.json");
     std::fs::write(&binary, [0xFF, 0xFE, 0x00]).unwrap();
-    assert!(envelope::load(&binary).is_err());
+    assert!(envelope::load(&binary, &pqkeep::KEY_ALGORITHMS).is_err());
     let missing = dir.path().join("nope.json");
     assert_eq!(
-        envelope::load(&missing).err(),
+        envelope::load(&missing, &pqkeep::KEY_ALGORITHMS).err(),
         Some(Error::Io(std::io::ErrorKind::NotFound))
     );
 }
@@ -99,13 +101,13 @@ fn mode_0600_and_permission_warning() {
     use std::os::unix::fs::PermissionsExt;
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("key.json");
-    let (file, _) = common::key_file(KeyAlgorithm::AgeHybrid);
+    let (file, _) = common::key_file(pqkeep::AGE_HYBRID);
     envelope::save(&file, &path, Overwrite::No).unwrap();
     let mode = std::fs::metadata(&path).unwrap().permissions().mode() & 0o777;
     assert_eq!(mode, 0o600);
 
     std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).unwrap();
-    let (_, warnings) = envelope::load(&path).unwrap();
+    let (_, warnings) = envelope::load(&path, &pqkeep::KEY_ALGORITHMS).unwrap();
     assert_eq!(
         warnings,
         vec![envelope::FileWarning::PermissiveMode { mode: 0o644 }]

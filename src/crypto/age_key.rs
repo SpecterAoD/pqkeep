@@ -7,13 +7,17 @@
 
 use secretrun::secret_heap;
 
-use super::{SecretBytes, guarded, rng};
+use super::{KeyAlgorithm, SecretBytes, guarded, rng};
 use crate::{Error, Result};
 
 /// DE/EN: Länge des X-Wing-Seeds / X-Wing seed length.
 pub const SEED_LEN: usize = 32;
 /// DE/EN: Länge des öffentlichen X-Wing-Schlüssels / X-Wing public key length.
 pub const PUBLIC_LEN: usize = 1216;
+
+/// Hybrid age identity `mlkem768x25519` (X-Wing seed), only for `pqkeep age` (#478).
+pub const AGE_HYBRID: KeyAlgorithm =
+    KeyAlgorithm::new("AGE-MLKEM768X25519", SEED_LEN, PUBLIC_LEN, public_from_seed);
 
 fn seed_array(seed: &[u8]) -> Result<&[u8; SEED_LEN]> {
     seed.try_into()

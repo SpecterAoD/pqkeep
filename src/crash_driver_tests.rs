@@ -318,7 +318,7 @@ fn rec015_completed_restart_needs_no_continue_byte() {
     assert!(child.wait().success());
     let captured = child.finish(false, false);
     assert!(captured.err.is_empty());
-    envelope::load(&root.path().join("key.json")).unwrap();
+    envelope::load(&root.path().join("key.json"), &crate::KEY_ALGORITHMS).unwrap();
 }
 
 #[test]

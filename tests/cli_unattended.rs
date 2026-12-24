@@ -55,7 +55,7 @@ fn age_round_trip_with_a_passphrase_file_outside_the_work_folder() {
     let pf = pass_file(root.path(), 0o400);
     let pf = pf.to_str().unwrap();
     assert_eq!(keygen(&work, "age", pf), 0);
-    let (key, _) = envelope::load(&work.join("age.key.json")).unwrap();
+    let (key, _) = envelope::load(&work.join("age.key.json"), &pqkeep::KEY_ALGORITHMS).unwrap();
     let recipient = age_key::recipient(key.public_key()).unwrap();
     let mut enc = vec!["--batch", "age", "encrypt", "dump.sql"];
     enc.extend(["--recipient", &recipient, "-o", "dump.age"]);

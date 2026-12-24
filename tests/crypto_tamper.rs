@@ -14,7 +14,7 @@ mod common;
 
 use pqkeep::Error;
 use pqkeep::crypto::protect::{self, ProtectedKey};
-use pqkeep::crypto::{KeyAlgorithm, aead, age_key};
+use pqkeep::crypto::{aead, age_key};
 use pqkeep::security::{Passphrase, StrongPassphrase};
 
 const AAD: &[u8] = b"PQKeep test header with metadata";
@@ -76,7 +76,7 @@ fn truncated_and_extended_data() {
 /// Protected age seed with minimal parameters.
 fn protected(pass: &StrongPassphrase) -> ProtectedKey {
     let (seed, _) = age_key::generate().unwrap();
-    let alg = KeyAlgorithm::AgeHybrid;
+    let alg = pqkeep::AGE_HYBRID;
     protect::protect(pass, alg, seed.expose(), &common::min_params(), AAD).unwrap()
 }
 
@@ -121,7 +121,7 @@ fn header_fields_are_authenticated() {
     // The two kinds have different secret lengths, so a swap already fails on the length; the
     // binding itself is visible in the authenticated data.
     let aad = |alg| protect::associated_data(alg, &key.kdf, &key.salt, AAD);
-    assert_ne!(aad(KeyAlgorithm::AgeHybrid), aad(KeyAlgorithm::PgpHybrid));
+    assert_ne!(aad(pqkeep::AGE_HYBRID), aad(pqkeep::PGP_HYBRID));
 
     expect_decrypt_error(pass.as_ref(), &key, &common::flip(AAD, 3), "metadata");
     expect_decrypt_error(pass.as_ref(), &key, b"", "metadata empty");
@@ -138,7 +138,7 @@ fn malformed_protected_key_fails_fast() {
 
     // Other secret length.
     let mut k = key.clone();
-    k.algorithm = KeyAlgorithm::PgpHybrid;
+    k.algorithm = pqkeep::PGP_HYBRID;
     expect_decrypt_error(pass.as_ref(), &k, AAD, "algorithm with other length");
 
     let mut k = key.clone();

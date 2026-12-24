@@ -6,7 +6,6 @@
 use std::path::{Path, PathBuf};
 
 use clap::{ArgAction, ArgMatches, Command, value_parser};
-use pqkeep::crypto::KeyAlgorithm;
 use pqkeep::security::Lang;
 
 use super::args::{base, example, flag, min_bits, opt, out_args, path, profile};
@@ -209,8 +208,8 @@ fn unlocked(
 ) -> CliResult<(pqkeep::envelope::UnlockedKey, u32, String)> {
     let fail = |e: pqkeep::Error| Failure::from_error(&e, lang);
     let path: &Path = path_of(m, "key")?;
-    let (key, _) = pqkeep::envelope::load(path).map_err(fail)?;
-    if key.algorithm() != KeyAlgorithm::PgpHybrid {
+    let (key, _) = pqkeep::envelope::load(path, &pqkeep::KEY_ALGORITHMS).map_err(fail)?;
+    if key.algorithm() != pqkeep::PGP_HYBRID {
         return Err(fail(pqkeep::Error::InvalidInput { field: "key" }));
     }
     let created = pqkeep::openpgp::created_secs(key.created_utc()).map_err(fail)?;
@@ -258,7 +257,7 @@ pub(super) fn run(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult {
     let fail = |e: pqkeep::Error| Failure::from_error(&e, lang);
     match m.subcommand() {
         Some(("keygen", args)) => {
-            let key = super::keys::protect_new(t, lang, args, KeyAlgorithm::PgpHybrid, None)?;
+            let key = super::keys::protect_new(t, lang, args, pqkeep::PGP_HYBRID, None)?;
             print_fingerprint(lang, &key)
         }
         Some((name @ ("export" | "decrypt" | "sign"), args)) => run_keyed(t, lang, name, args),

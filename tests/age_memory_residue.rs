@@ -105,7 +105,7 @@ fn write_identity_fixture(root: &Path) {
     };
     let key = pqkeep::envelope::KeyFile::create(
         &pass,
-        pqkeep::crypto::KeyAlgorithm::AgeHybrid,
+        pqkeep::AGE_HYBRID,
         &seed,
         &public,
         &meta,
@@ -134,7 +134,8 @@ fn getrandom_seed(seed: &mut [u8]) {
 
 fn unlocked_key(root: &Path) -> pqkeep::envelope::UnlockedKey {
     let pass = fs::read_to_string(root.join("pass")).unwrap();
-    let (key, _) = pqkeep::envelope::load(&root.join("age.key.json")).unwrap();
+    let (key, _) =
+        pqkeep::envelope::load(&root.join("age.key.json"), &pqkeep::KEY_ALGORITHMS).unwrap();
     key.unlock(&pqkeep::security::Passphrase::new(pass.trim()).unwrap())
         .unwrap()
 }

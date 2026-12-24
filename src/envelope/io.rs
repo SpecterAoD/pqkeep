@@ -7,6 +7,7 @@ use std::io::{Read, Write};
 use std::path::Path;
 
 use super::keyfile::{KeyFile, MAX_FILE_BYTES};
+use crate::crypto::KeyAlgorithm;
 use crate::fs_identity::{Identity, is_own, release_name, replaced, verify};
 use crate::fsutil::{
     OutputFile, handle_of, open_new, publish_no_overwrite, publish_no_overwrite_strict, sync_dir,
@@ -68,11 +69,11 @@ pub fn save(key: &KeyFile, path: &Path, overwrite: Overwrite) -> Result<()> {
 ///
 /// # Errors
 /// DE/EN: [`Error::Io`], [`Error::InvalidInput`], [`Error::Unsupported`], [`Error::KdfParams`].
-pub fn load(path: &Path) -> Result<(KeyFile, Vec<FileWarning>)> {
+pub fn load(path: &Path, known: &[KeyAlgorithm]) -> Result<(KeyFile, Vec<FileWarning>)> {
     let file = open_regular(path)?;
     let warnings = permission_warnings(&file)?;
     let text = read_bounded(file)?;
-    Ok((KeyFile::from_json(&text)?, warnings))
+    Ok((KeyFile::from_json(&text, known)?, warnings))
 }
 
 /// DE: Liest höchstens 64 KiB + 1 als Text. EN: Reads at most 64 KiB + 1 as text.

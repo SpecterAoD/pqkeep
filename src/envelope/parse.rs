@@ -59,18 +59,18 @@ impl KeyFile {
     /// # Errors
     /// DE/EN: [`Error::InvalidInput`] mit Feldnamen / with field name, [`Error::Unsupported`],
     /// [`Error::KdfParams`].
-    pub fn from_json(text: &str) -> Result<Self> {
+    pub fn from_json(text: &str, known: &[KeyAlgorithm]) -> Result<Self> {
         if text.len() > MAX_FILE_BYTES {
             return Err(field("file"));
         }
         let json: KeyFileJson = serde_json::from_str(text).map_err(|_| field("json"))?;
-        from_parsed(json)
+        from_parsed(json, known)
     }
 }
 
 /// DE: Wandelt geprüftes JSON in eine [`KeyFile`]. EN: Turns validated JSON into a [`KeyFile`].
-fn from_parsed(json: KeyFileJson) -> Result<KeyFile> {
-    let algorithm = check_identifiers(&json)?;
+fn from_parsed(json: KeyFileJson, known: &[KeyAlgorithm]) -> Result<KeyFile> {
+    let algorithm = check_identifiers(&json, known)?;
     time::parse_rfc3339(&json.created_utc)?;
     let public_key = decode_b64(&json.public_key, algorithm.public_key_len(), "public_key")?;
     if public_key.len() != algorithm.public_key_len() {
@@ -94,14 +94,14 @@ fn from_parsed(json: KeyFileJson) -> Result<KeyFile> {
 }
 
 /// Magic, version, algorithm, KDF and cipher identifiers.
-fn check_identifiers(json: &KeyFileJson) -> Result<KeyAlgorithm> {
+fn check_identifiers(json: &KeyFileJson, known: &[KeyAlgorithm]) -> Result<KeyAlgorithm> {
     if json.magic != MAGIC {
         return Err(field("magic"));
     }
     if json.format_version != FORMAT_VERSION {
         return Err(Error::Unsupported);
     }
-    let algorithm = KeyAlgorithm::from_id(&json.algorithm)?;
+    let algorithm = KeyAlgorithm::from_id(&json.algorithm, known)?;
     let ids_ok = json.kdf.algorithm == KDF_ALGORITHM
         && json.kdf.version == KDF_VERSION
         && json.cipher.algorithm == CIPHER_ALGORITHM;

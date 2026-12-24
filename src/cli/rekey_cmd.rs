@@ -42,7 +42,7 @@ pub(super) fn run(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult {
     let fail = |e| Failure::from_error(&e, lang);
     let source = m.get_one::<PathBuf>("file").cloned().unwrap_or_default();
     let out = m.get_one::<PathBuf>("out").cloned().unwrap_or_default();
-    let loaded = RekeyFile::open(&source).map_err(fail)?;
+    let loaded = RekeyFile::open(&source, &pqkeep::KEY_ALGORITHMS).map_err(fail)?;
     let mut options = RekeyOptions::new(&out);
     options.backup = m.get_one::<PathBuf>("backup").map(PathBuf::as_path);
     if m.get_flag("force") {

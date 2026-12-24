@@ -47,7 +47,7 @@ pub(crate) fn execute(request: &Request, pass: Option<&StrongPassphrase>) -> Res
 fn rekey(root: &Path, pass: &StrongPassphrase) -> Result<()> {
     let source = root.join("keys/key.json");
     let backup = root.join("backups/key.json");
-    let loaded = envelope::RekeyFile::open(&source)?;
+    let loaded = envelope::RekeyFile::open(&source, &crate::KEY_ALGORITHMS)?;
     let mut options = envelope::RekeyOptions::new(&source);
     options.overwrite = envelope::Overwrite::Yes;
     options.backup = Some(&backup);
@@ -56,12 +56,15 @@ fn rekey(root: &Path, pass: &StrongPassphrase) -> Result<()> {
 }
 
 fn save_next(root: &Path, name: &str) -> Result<()> {
-    let key = envelope::load(&root.join("next.json"))?.0;
+    let key = envelope::load(&root.join("next.json"), &crate::KEY_ALGORITHMS)?.0;
     envelope::save(&key, &root.join(name), envelope::Overwrite::Yes)
 }
 
 fn verify_key(path: &Path, pass: &StrongPassphrase) -> Result<()> {
-    envelope::load(path)?.0.unlock(pass.as_ref()).map(|_| ())
+    envelope::load(path, &crate::KEY_ALGORITHMS)?
+        .0
+        .unlock(pass.as_ref())
+        .map(|_| ())
 }
 
 fn verify_many(root: &Path, pass: &StrongPassphrase) -> Result<()> {
@@ -73,14 +76,14 @@ fn verify_many(root: &Path, pass: &StrongPassphrase) -> Result<()> {
 // Named temporary files, as on file systems without `O_TMPFILE`: only they leave something to
 // measure. The unnamed case is covered by `age_io_tests`.
 fn encrypt(root: &Path) -> Result<()> {
-    let key = envelope::load(&root.join("age.key.json"))?.0;
+    let key = envelope::load(&root.join("age.key.json"), &crate::KEY_ALGORITHMS)?.0;
     let recipient = age_key::recipient(key.public_key()).unwrap();
     let _named = crate::fsutil::named_temps_only();
     age_encrypt_file(&root.join("source"), &root.join("encrypted"), &[&recipient])
 }
 
 fn decrypt(root: &Path, target: &str, pass: &StrongPassphrase) -> Result<()> {
-    let key = envelope::load(&root.join("age.key.json"))?.0;
+    let key = envelope::load(&root.join("age.key.json"), &crate::KEY_ALGORITHMS)?.0;
     let key = key.unlock(pass.as_ref())?;
     let _named = crate::fsutil::named_temps_only();
     age_decrypt_file(&root.join("encrypted"), &root.join(target), &key)
