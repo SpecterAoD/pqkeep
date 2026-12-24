@@ -55,7 +55,7 @@ fn verify(source: &Path, signature: &Path, certificate: &Path, strict: bool) -> 
     let sig = DetachedSignature::from_bytes(&data[..])
         .map_err(rpgp)?
         .signature;
-    let (source, _) = crate::age::age_io::regular_file(source)?;
+    let (source, _) = crate::io::source_open::regular_file(source)?;
     let source = std::io::BufReader::new(source);
     let now = Timestamp::now().as_secs().into();
     let primary = validity::primary(&key, now).ok_or(Error::InvalidSignature)?;
