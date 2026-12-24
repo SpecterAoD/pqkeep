@@ -13,7 +13,7 @@ fn partial_os_denial_is_cleaned_up_in_isolated_child() {
             "--ignored",
             "--test-threads=1",
         ])
-        .env("PQKEEP_LOCK_RANGE_DENIAL_CHILD", "1")
+        .env("SECRETRUN_LOCK_RANGE_DENIAL_CHILD", "1")
         .output()
         .unwrap();
     assert!(
@@ -29,7 +29,7 @@ fn partial_os_denial_is_cleaned_up_in_isolated_child() {
 fn partial_os_denial_child() {
     use rustix::process::{Resource, Rlimit, setrlimit};
     assert_eq!(
-        std::env::var("PQKEEP_LOCK_RANGE_DENIAL_CHILD").unwrap(),
+        std::env::var("SECRETRUN_LOCK_RANGE_DENIAL_CHILD").unwrap(),
         "1"
     );
     assert!(registry().is_empty());

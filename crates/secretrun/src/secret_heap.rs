@@ -7,7 +7,7 @@
 //! still alive after the call (caches, `Box::leak`, another thread), the process aborts without touching the region.
 //! A panic in `f` is re-raised only with unwinding (`panic = "abort"` ends the process first). Other threads
 //! and `async` (tasks switch threads) are not covered; a thread pool must be running before the first call, or its
-//! setup stays alive in the region and the process aborts. PQKeep's own `SecretBytes` lock pages
+//! setup stays alive in the region and the process aborts. The `SecretBytes` of this crate lock pages
 //! themselves (registry with its own nodes, unlock on release) and do not belong in a region; it is meant for provider
 //! calls whose temporaries would otherwise stay in the normal heap.
 //! If another thread grows an allocation from the region, that fails (null, nothing is copied into the normal heap;
@@ -174,7 +174,7 @@ fn call<R>(f: impl FnOnce() -> R) -> Option<R> {
             // EN: Keep the result until the abort: dropping a second payload can panic as well.
             let result = catch_unwind(AssertUnwindSafe(|| drop(payload)));
             if result.is_err() {
-                abort_with(b"pqkeep secret heap: panic payload destructor panicked, aborting\n");
+                abort_with(b"secretrun heap: panic payload destructor panicked, aborting\n");
             }
             None
         }
@@ -185,7 +185,7 @@ fn call<R>(f: impl FnOnce() -> R) -> Option<R> {
 /// EN: Ends the region: if anything is alive, abort without access; otherwise wipe and unregister.
 fn release(region: &Active, arena: &imp::Arena, len: usize) -> Probe {
     if registry::live(region.slot) != 0 {
-        abort_with(b"pqkeep secret heap: allocation still alive after the scope, aborting\n");
+        abort_with(b"secretrun heap: allocation still alive after the scope, aborting\n");
     }
     let used = region.used.get();
     // SAFETY: Der Bereich gehört uns, `used` liegt darin und ist nach Aufrunden ein Vielfaches von 8, nichts lebt mehr

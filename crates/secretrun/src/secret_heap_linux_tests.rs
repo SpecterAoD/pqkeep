@@ -8,7 +8,7 @@ use std::process::Command;
 
 #[test]
 fn failed_heap_release_aborts() {
-    const CHILD: &str = "PQKEEP_411_HEAP_RELEASE_CHILD";
+    const CHILD: &str = "SECRETRUN_411_HEAP_RELEASE_CHILD";
     if std::env::var_os(CHILD).is_some() {
         // SAFETY: This child must never create a core dump for an intentional abort.
         unsafe {

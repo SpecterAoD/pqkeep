@@ -19,7 +19,7 @@ fn deny_further_locks() {
 fn child(name: &str) {
     let result = std::process::Command::new(std::env::current_exe().unwrap())
         .args(["--exact", name, "--ignored", "--test-threads=1"])
-        .env("PQKEEP_TYPED_OWNER_DENIAL_CHILD", "1")
+        .env("SECRETRUN_TYPED_OWNER_DENIAL_CHILD", "1")
         .output()
         .unwrap();
     assert!(
@@ -44,7 +44,7 @@ fn payload_denial_follows_metadata_preparation() {
 #[ignore = "DE: Nur isoliert ausführen. EN: Execute only in an isolated child."]
 fn metadata_denial_child() {
     assert_eq!(
-        std::env::var("PQKEEP_TYPED_OWNER_DENIAL_CHILD").unwrap(),
+        std::env::var("SECRETRUN_TYPED_OWNER_DENIAL_CHILD").unwrap(),
         "1"
     );
     deny_further_locks();
@@ -63,7 +63,7 @@ fn metadata_denial_child() {
 #[ignore = "DE: Nur isoliert ausführen. EN: Execute only in an isolated child."]
 fn payload_denial_child() {
     assert_eq!(
-        std::env::var("PQKEEP_TYPED_OWNER_DENIAL_CHILD").unwrap(),
+        std::env::var("SECRETRUN_TYPED_OWNER_DENIAL_CHILD").unwrap(),
         "1"
     );
     let mut allocate = SecretWorkspace::<char>::prepare().unwrap();

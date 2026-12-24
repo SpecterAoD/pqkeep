@@ -25,6 +25,7 @@ cargo test --locked -p pqkeep-container
 cargo test --locked -p pqkeep-age
 cargo test --locked -p pqkeep-openpgp
 bash scripts/check_limits.sh
+python3 scripts/check_crates.py         # boundaries between the crates
 python3 -m unittest discover -s tests -p 'test_*.py'
 cargo deny check                     # needs: cargo install --locked cargo-deny
 python3 scripts/check_attack_matrix.py --summary

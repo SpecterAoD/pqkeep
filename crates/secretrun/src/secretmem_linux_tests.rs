@@ -1,6 +1,6 @@
 //! DE: secretmem-Kontingent (#480): ein zu kleines `RLIMIT_MEMLOCK` oder ein von anderen Bereichen belegtes
 //! Kontingent ergibt einen Fehler, keinen Absturz (SIGBUS). Läuft je Fall in einem Kindprozess mit herabgesetztem
-//! Limit (Herabsetzen darf jeder Prozess; PQKeep hebt nie an).
+//! Limit (Herabsetzen darf jeder Prozess; angehoben wird nie).
 //! EN: secretmem quota (#480): a too small `RLIMIT_MEMLOCK` or a quota taken by other regions gives an error,
 //! not a crash (SIGBUS). Each case runs in a child process with a lowered limit.
 #![allow(clippy::unwrap_used)]
@@ -8,7 +8,7 @@
 use std::process::Command;
 use std::time::{Duration, Instant};
 
-const CHILD: &str = "PQKEEP_480_QUOTA_CHILD";
+const CHILD: &str = "SECRETRUN_480_QUOTA_CHILD";
 const MIB: usize = 1024 * 1024;
 
 fn lower_limits(memlock: usize) {
