@@ -5,9 +5,11 @@
 // EN: Helpers are not #[test] functions; unwrap deliberately allowed here.
 #![allow(dead_code, clippy::unwrap_used)]
 
+#[path = "../../../secretrun/tests/common/allocator.rs"]
 mod allocator;
 #[path = "../../../pqkeep-container/tests/common/rekey.rs"]
 pub mod rekey;
+#[path = "../../../secretrun/tests/common/residue.rs"]
 pub mod residue;
 
 use pqkeep::passphrase::Passphrase;

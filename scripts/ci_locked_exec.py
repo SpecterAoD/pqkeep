@@ -18,16 +18,17 @@ EVIDENCE = (
 # DE/EN: Prozessweite Scanner einzeln ausführen; andere Tests können während einer Messung mmap/munmap auslösen.
 RESIDUE_SKIP = ('--',) + tuple(arg for _, name in EVIDENCE for arg in ('--skip', name))
 PROFILES = (
-    ('test-secret-stack', ('cargo', 'test', '--locked', '--test', 'secret_stack',
+    ('test-secret-stack', ('cargo', 'test', '--locked', '--all-features', '-p', 'secretrun', '--test', 'secret_stack',
                            'no_key_copy_stays_on_the_callers_stack', '--', '--exact', '--test-threads=1')),
-    ('test-secret-heap', ('cargo', 'test', '--locked', '--test', 'secret_heap',
+    ('test-secret-heap', ('cargo', 'test', '--locked', '--all-features', '-p', 'secretrun', '--test', 'secret_heap',
                           'copies_stay_in_the_locked_region_and_are_gone_afterwards', '--', '--exact', '--test-threads=1')),
     ('test-memory-residue', ('cargo', 'test', '--locked', '--test', 'memory_residue',
                              '--', '--test-threads=1')),
     ('test-memory-residue-aead-stack',
-     ('cargo', 'test', '--locked', '--test', 'memory_residue_aead_stack',
+     ('cargo', 'test', '--locked', '-p', 'pqkeep-container', '--test', 'memory_residue_aead_stack',
       '--', '--test-threads=1')),
-    ('test-container', ('cargo', 'test', '--locked', '-p', 'pqkeep-container')),
+    ('test-secretrun', ('cargo', 'test', '--locked', '--all-features', '-p', 'secretrun') + RESIDUE_SKIP),
+    ('test-container', ('cargo', 'test', '--locked', '-p', 'pqkeep-container') + RESIDUE_SKIP),
     ('test-age', ('cargo', 'test', '--locked', '-p', 'pqkeep-age')),
     ('test-openpgp', ('cargo', 'test', '--locked', '-p', 'pqkeep-openpgp')),
     ('test', ('cargo', 'test', '--locked') + RESIDUE_SKIP),

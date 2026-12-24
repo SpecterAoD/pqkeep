@@ -1534,7 +1534,6 @@ dependencies = [
 name = "pqkeep"
 version = "0.2.0-beta.1"
 dependencies = [
- "aes-gcm",
  "base64ct",
  "clap",
  "clap_complete",
@@ -1548,7 +1547,6 @@ dependencies = [
  "pqkeep-age",
  "pqkeep-container",
  "pqkeep-openpgp",
- "region",
  "rustix",
  "seccompiler",
  "secretrun",
@@ -1566,6 +1564,7 @@ name = "pqkeep-age"
 version = "0.1.0"
 dependencies = [
  "age",
+ "libc",
  "ml-kem",
  "module-lattice",
  "pqkeep-container",
@@ -1609,6 +1608,7 @@ version = "0.1.0"
 dependencies = [
  "base64ct",
  "hmac",
+ "libc",
  "ml-dsa",
  "ml-kem",
  "pgp",
@@ -1616,6 +1616,7 @@ dependencies = [
  "rand",
  "secretrun",
  "tempfile",
+ "zeroize",
 ]
 
 [[package]]
@@ -1879,6 +1880,7 @@ dependencies = [
 name = "secretrun"
 version = "0.1.0"
 dependencies = [
+ "aes-gcm",
  "libc",
  "psm",
  "region",

@@ -22,7 +22,7 @@ use std::hint::black_box;
 use std::os::unix::process::ExitStatusExt;
 use std::sync::atomic::{AtomicU8, Ordering};
 
-const CHILD: &str = "PQKEEP_SECRET_HEAP_CHILD";
+const CHILD: &str = "SECRETRUN_SECRET_HEAP_CHILD";
 /// DE: 0 = Start, 1 = Muster liegt im Bereich, 2 = Messung fertig. EN: 0 = start, 1 = pattern in region, 2 = measured.
 static PHASE: AtomicU8 = AtomicU8::new(0);
 /// DE/EN: Adresse der Kopie im Bereich / address of the copy in the region.

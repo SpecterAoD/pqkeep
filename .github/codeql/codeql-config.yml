@@ -7,6 +7,7 @@
 name: pqkeep-codeql
 paths-ignore:
   - tests
+  - crates/secretrun/tests
   - crates/pqkeep-container/tests
   - fuzz
   - crates/pqkeep-age/tests

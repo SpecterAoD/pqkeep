@@ -4,7 +4,7 @@
 //! revocations with arbitrary times at runtime.
 #![allow(clippy::unwrap_used)]
 
-#[path = "../../pqkeep-container/tests/common/allocator.rs"]
+#[path = "../../secretrun/tests/common/allocator.rs"]
 mod allocator;
 
 use std::fs;

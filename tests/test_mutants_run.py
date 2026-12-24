@@ -81,15 +81,23 @@ class MutantsRunTests(unittest.TestCase):
                 self.assertEqual(runner.AREAS[area][0], os_name)
                 self.assertEqual(runner.AREAS[area][3], runner.AREAS[base][3])
                 command = runner.command_for(area, '0/2', 'out')
-                for flag in ('--baseline=skip', '--test-package=pqkeep', '--timeout'):
+                for flag in ('--baseline=skip', '--timeout'):
                     self.assertIn(flag, command)
                 self.assertEqual(command[-3:], ['--', '--', '--test-threads=1'])
-                self.assertEqual(runner.baseline_for(area)[:5],
-                                 ['cargo', 'test', '--locked', '-p', 'pqkeep'])
+                baseline = runner.baseline_for(area)
+                self.assertEqual(baseline[:3], ['cargo', 'test', '--locked'])
+                for package in ('pqkeep', 'pqkeep-container', 'secretrun'):
+                    self.assertIn(f'--test-package={package}', command)
+                    self.assertIn(package, baseline)
                 for test in tests:
                     self.assertIn(f'--test={test}', command)
                     self.assertIn(f'--test={test}', runner.baseline_for(area))
         self.assertIsNone(runner.baseline_for('main-hardening'))
+
+    def test_process_wide_scanners_never_run_beside_other_tests(self):
+        command = runner.command_for('platform-linux', '0/1', 'out')
+        for _, name in runner.ci_locked_exec.EVIDENCE:
+            self.assertEqual(command[command.index(name) - 1], '--skip')
 
     def test_library_areas_run_the_tests_of_all_packages(self):
         for area in runner.CONTAINER_AREAS:

@@ -15,6 +15,8 @@ include = ["src/**/*.rs", "Cargo.toml", "README.md", "LICENSE-APACHE", "LICENSE-
 
 [dev-dependencies]
 trybuild.workspace = true
+# A real cipher as the workload of the secret stack test.
+aes-gcm = { version = "0.11.1", path = "../../vendor/aes-gcm-0.11.1", default-features = false, features = ["aes", "alloc", "zeroize", "protected-workspace"] }
 
 # Linux only, so that other targets reach our `compile_error!` instead of failing in the C part of `psm`.
 [target.'cfg(target_os = "linux")'.dependencies]
@@ -28,6 +30,14 @@ psm = { version = "=0.1.32", optional = true }
 [[test]]
 name = "compile_fail_tests"
 required-features = ["secret-heap"]
+
+[[test]]
+name = "secret_heap"
+required-features = ["secret-heap", "residue-scan"]
+
+[[test]]
+name = "secret_stack"
+required-features = ["secret-heap", "residue-scan"]
 
 [features]
 # DE/EN: Nur für Rückstandstests: durchsucht den eigenen Prozessspeicher / residue tests only: scans own process memory.

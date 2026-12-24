@@ -1,7 +1,8 @@
-//! DE: Prozessrückstände des echten age-Dateiadapters in einem frischen Prozess.
-//! EN: Process memory residue of the real age file adapter in a fresh process.
+//! DE: Prozessrückstände des echten OpenPGP-Dateiadapters (#479) in einem frischen Prozess.
+//! EN: Process memory residue of the real `OpenPGP` file adapter (#479) in a fresh process.
 #![allow(clippy::unwrap_used)]
 
+#[path = "../../secretrun/tests/common/mod.rs"]
 mod common;
 
 use std::fs;
@@ -9,6 +10,8 @@ use std::path::Path;
 use std::process::Command;
 
 use common::residue::{StackProbe, inverted, scan};
+use pqkeep_container::passphrase::NewPassphrase;
+use pqkeep_container::test_support::fixture::{min_params, new_passphrase};
 
 fn byte(index: usize) -> u8 {
     0x37 ^ u8::try_from(index).unwrap().wrapping_mul(13)
@@ -40,7 +43,10 @@ fn reject_tampered_tail(root: &Path, encrypted: &Path) {
     let tampered = root.join("tampered");
     let rejected = root.join("rejected");
     fs::write(&tampered, damaged).unwrap();
-    assert!(pqkeep::age::age_decrypt_file(&tampered, &rejected, &unlocked_key(root)).is_err());
+    assert!(
+        pqkeep_openpgp::pgp_decrypt_file(&tampered, &rejected, &unlocked_key(root), created(root))
+            .is_err()
+    );
     assert!(
         !rejected.exists(),
         "failed authentication published plaintext"
@@ -53,14 +59,14 @@ fn child(root: &Path) {
     // DE/EN: Nur invertierte Schlüsselbytes im Kind halten / retain only inverted key bytes in child.
     let identity_needle = fs::read(root.join("identity-needle-inverted")).unwrap();
     let mut stack = StackProbe::new();
-    let recipient = fs::read_to_string(root.join("recipient")).unwrap();
     let source = root.join("source");
     let encrypted = root.join("encrypted");
     let restored = root.join("restored");
-    pqkeep::age::age_encrypt_file(&source, &encrypted, &[recipient.trim()]).unwrap();
+    pqkeep_openpgp::pgp_encrypt_file(&source, &encrypted, &[root.join("cert.asc").as_path()])
+        .unwrap();
     assert_no_residue("encrypt", &[&needle, &boundary], &mut stack);
     let key = unlocked_key(root);
-    pqkeep::age::age_decrypt_file(&encrypted, &restored, &key).unwrap();
+    pqkeep_openpgp::pgp_decrypt_file(&encrypted, &restored, &key, created(root)).unwrap();
     drop(key);
     assert_no_residue(
         "decrypt",
@@ -76,73 +82,73 @@ fn child(root: &Path) {
 }
 
 fn write_identity_fixture(root: &Path) {
-    // DE: age-Seed nur im PQKeep-Container (Passphrase zur Laufzeit erzeugt); kein Klartext-Schlüssel.
-    // EN: age seed only in the PQKeep container (runtime passphrase); no plaintext key file.
-    // DE/EN: Seed auf dem Heap, damit die Positivkontrolle ihn findet / heap seed for the control.
-    let mut seed = vec![0u8; 32];
+    // DE: OpenPGP-Material nur im PQKeep-Container (Passphrase zur Laufzeit erzeugt).
+    // EN: OpenPGP material only in the PQKeep container (runtime passphrase).
+    // DE/EN: Material auf dem Heap, damit die Positivkontrolle es findet / heap material for the control.
+    let mut seed = vec![0u8; pqkeep_openpgp::pgp_key::SECRET_LEN];
     getrandom_seed(&mut seed);
     // DE: Positivkontrolle vor jeder Kryptoarbeit, die Seiten sperrt. EN: Control before page-locking work.
-    let identity_needle = inverted(&seed[..16]);
+    // DE/EN: Ausschnitt des ML-DSA-Seeds / part of the ML-DSA seed.
+    let identity_needle = inverted(&seed[32..48]);
     assert!(
         scan(&[&identity_needle])[0].open > 0,
         "identity scanner positive control"
     );
-    let public = pqkeep::age::age_key::public_from_seed(&seed).unwrap();
-    let pass =
-        pqkeep::security::generator::generate(&pqkeep::security::generator::Options::default())
-            .unwrap();
-    let params = pqkeep::crypto::kdf::KdfParams {
-        memory_kib: pqkeep::crypto::kdf::MIN_MEMORY_KIB,
-        iterations: pqkeep::crypto::kdf::MIN_ITERATIONS,
-        parallelism: 1,
-    };
-    let meta = pqkeep::envelope::Metadata {
-        name: "age residue".into(),
+    let public = pqkeep_openpgp::pgp_key::public_from_secret(&seed).unwrap();
+    let pass = new_passphrase();
+    let params = min_params();
+    let meta = pqkeep_container::envelope::Metadata {
+        name: "pgp residue".into(),
         organization: None,
         company: None,
         department: None,
         account_type: None,
     };
-    let key = pqkeep::envelope::KeyFile::create(
+    let key = pqkeep_container::envelope::KeyFile::create(
         &pass,
-        pqkeep::AGE_HYBRID,
+        pqkeep_openpgp::PGP_HYBRID,
         &seed,
         &public,
         &meta,
         &params,
     )
     .unwrap();
-    pqkeep::envelope::save(
+    pqkeep_container::envelope::save(
         &key,
-        &root.join("age.key.json"),
-        pqkeep::envelope::Overwrite::No,
+        &root.join("pgp.key.json"),
+        pqkeep_container::envelope::Overwrite::No,
     )
     .unwrap();
     seed.fill(0);
-    fs::write(root.join("pass"), pass.as_ref().expose_str()).unwrap();
+    fs::write(root.join("pass"), pass.passphrase().expose_str()).unwrap();
     fs::write(root.join("identity-needle-inverted"), &identity_needle).unwrap();
-    fs::write(
-        root.join("recipient"),
-        pqkeep::age::age_key::recipient(&public).unwrap(),
-    )
-    .unwrap();
+    let key = unlocked_key(root);
+    pqkeep_openpgp::pgp_export(&key, created(root), "pgp residue", &root.join("cert.asc")).unwrap();
+}
+
+fn created(root: &Path) -> u32 {
+    let (key, _) =
+        pqkeep_container::envelope::load(&root.join("pgp.key.json"), &[pqkeep_openpgp::PGP_HYBRID])
+            .unwrap();
+    pqkeep_openpgp::created_secs(key.created_utc()).unwrap()
 }
 
 fn getrandom_seed(seed: &mut [u8]) {
-    pqkeep::crypto::rng::fill(seed).unwrap();
+    pqkeep_container::crypto::rng::fill(seed).unwrap();
 }
 
-fn unlocked_key(root: &Path) -> pqkeep::envelope::UnlockedKey {
+fn unlocked_key(root: &Path) -> pqkeep_container::envelope::UnlockedKey {
     let pass = fs::read_to_string(root.join("pass")).unwrap();
     let (key, _) =
-        pqkeep::envelope::load(&root.join("age.key.json"), &pqkeep::KEY_ALGORITHMS).unwrap();
-    key.unlock(&pqkeep::passphrase::Passphrase::new(pass.trim()).unwrap())
+        pqkeep_container::envelope::load(&root.join("pgp.key.json"), &[pqkeep_openpgp::PGP_HYBRID])
+            .unwrap();
+    key.unlock(&pqkeep_container::passphrase::Passphrase::new(pass.trim()).unwrap())
         .unwrap()
 }
 
 #[test]
-fn product_age_file_path_leaves_no_plaintext_in_unlocked_memory() {
-    if let Some(root) = std::env::var_os("PQKEEP_AGE_RESIDUE_CHILD") {
+fn product_pgp_file_path_leaves_no_plaintext_in_unlocked_memory() {
+    if let Some(root) = std::env::var_os("PQKEEP_PGP_RESIDUE_CHILD") {
         child(Path::new(&root));
         return;
     }
@@ -167,11 +173,11 @@ fn product_age_file_path_leaves_no_plaintext_in_unlocked_memory() {
     let result = Command::new(std::env::current_exe().unwrap())
         .args([
             "--exact",
-            "product_age_file_path_leaves_no_plaintext_in_unlocked_memory",
+            "product_pgp_file_path_leaves_no_plaintext_in_unlocked_memory",
         ])
-        .env("PQKEEP_AGE_RESIDUE_CHILD", root.path())
+        .env("PQKEEP_PGP_RESIDUE_CHILD", root.path())
         .status()
         .unwrap();
-    assert!(result.success(), "age residue child failed");
+    assert!(result.success(), "pgp residue child failed");
     assert_eq!(fs::read(root.path().join("restored")).unwrap(), plain);
 }

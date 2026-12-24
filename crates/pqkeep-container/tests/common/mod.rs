@@ -1,6 +1,7 @@
 //! Shared helpers of the container tests. Passphrases are generated at runtime (no secrets in the repo).
 #![allow(dead_code)]
 
+#[path = "../../../secretrun/tests/common/allocator.rs"]
 mod allocator;
 pub mod rekey;
 

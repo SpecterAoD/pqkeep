@@ -27,7 +27,7 @@ on:
       - "tests/test_release_*.py"
       - "tests/script_path.py"
       - "scripts/check_binary.py"
-      - "crates/pqkeep-cli/tests/hardening_memlock.rs"
+      - "crates/secretrun/tests/hardening_memlock.rs"
       - "packaging/**"
       - "Cargo.lock"
       - "docs/en/user/INSTALL.md"

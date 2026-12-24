@@ -2,7 +2,7 @@
 //! EN: RFC 9980 `OpenPGP` with the PQKeep key container (#479).
 #![allow(clippy::unwrap_used)]
 
-#[path = "../../pqkeep-container/tests/common/allocator.rs"]
+#[path = "../../secretrun/tests/common/allocator.rs"]
 mod allocator;
 
 use std::fs;
