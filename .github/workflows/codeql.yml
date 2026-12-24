@@ -7,6 +7,10 @@ on:
   push:
     branches: [main]
   pull_request:
+    # Not a required check, so a filter cannot block a pull request.
+    paths-ignore:
+      - '*.md'
+      - 'docs/**/*.md'
   schedule:
     - cron: "41 3 * * 3"
   workflow_dispatch:

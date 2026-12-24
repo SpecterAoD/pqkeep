@@ -263,7 +263,7 @@ permission is "read" as well. All actions are pinned to full commit SHAs (enforc
 | Workflow | Trigger | Extra permissions | Secrets |
 |---|---|---|---|
 | `ci.yml` | push to `main`, pull request | none | none |
-| `codeql.yml` | push, pull request, weekly, manual | job: `security-events: write`, `actions: read` | none |
+| `codeql.yml` | push, pull request (not for text only), weekly, manual | job: `security-events: write`, `actions: read` | none |
 | `fuzz.yml` | weekly, manual, pull request (path filter) | none | none |
 | `audit.yml` | weekly, manual | none | none |
 | `security-policy.yml` | push/pull request on workflow changes, manual | none | none |
@@ -277,6 +277,9 @@ permission is "read" as well. All actions are pinned to full commit SHAs (enforc
 Pull requests from forks run with a read token and without secrets. Code from a pull request
 (build scripts, tests) is untrusted; hence no `pull_request_target` or `workflow_run` triggers, and
 workflows with write permissions do not run for pull requests.
+
+A pull request that only changes text, packaging, release scripts or other workflows skips the Rust work in `ci.yml`
+(`scripts/ci_changes.py`, job `changed areas`); the required checks still report. Pushes to `main` always run everything.
 
 ### Automatic checks
 
@@ -317,8 +320,8 @@ and without secrets the benefit is small.
 
 | Area | Setting |
 |---|---|
-| Ruleset `main` | no deletion, no force push, linear history, signed commits, pull request with squash only, all review threads resolved, 7 required checks; **no** bypass actors |
-| Required checks | `fmt / clippy / test` on `ubuntu-latest` and `ubuntu-22.04`, `MSRV`, `Zeilenlimits / line limits`, `Binär-Härtung / binary hardening (ubuntu-latest)`, `cargo-deny`, `gitleaks` |
+| Ruleset `main` | no deletion, no force push, linear history, signed commits, pull request with squash only, all review threads resolved, 10 required checks; **no** bypass actors |
+| Required checks | `fmt / clippy / test` on `ubuntu-latest` and `ubuntu-22.04`, `MSRV`, `Zeilenlimits / line limits`, `Binär-Härtung / binary hardening (ubuntu-latest)`, `cargo-deny`, `gitleaks`, `changed areas`, `interop with other programs`, `upstream tests and compiler diagnostics` |
 | Ruleset tags `v*` | no deletion, update or force push; bypass for repository admins, who create the tags |
 | Ruleset archive | archived branches and tags cannot be changed or deleted |
 | CODEOWNERS | code owner review not required: with one maintainer it would block every merge |
