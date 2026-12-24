@@ -40,11 +40,6 @@ class LockedRunnerTests(unittest.TestCase):
         with self.assertRaises(SystemExit):
             run_profile('test-old-kernel-refusal', ['running 0 tests\n'])
 
-    def test_allocator_profile_is_fixed(self):
-        self.assertEqual(runner.command_for('test-no-alloc'),
-                         ['cargo', 'test', '--locked', '--no-default-features', '--lib',
-                          'allocator_tests'])
-
     def test_stack_regression_profile_is_fixed_and_local_unprivileged(self):
         command = ['cargo', 'test', '--locked', '--test', 'secret_stack',
                    'no_key_copy_stays_on_the_callers_stack',

@@ -4,6 +4,8 @@
 // DE: Tests dürfen unwrap/expect nutzen. EN: Tests may use unwrap/expect.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
+use pqkeep::Error;
+use pqkeep::crypto::{aead, age_key};
 use secretrun::secret_heap::{self, SecretHeapError};
 
 #[test]
@@ -17,4 +19,26 @@ fn a_missing_global_allocator_is_reported_and_nothing_runs() {
         "{result:?}"
     );
     assert!(!ran);
+}
+
+#[test]
+fn the_library_refuses_and_names_the_fix() {
+    let key = aead::generate_key().unwrap();
+    assert_eq!(
+        aead::seal(key.expose(), b"plaintext", b"aad").unwrap_err(),
+        Error::AllocatorMissing
+    );
+    assert!(matches!(
+        aead::open(key.expose(), &[0; aead::NONCE_LEN], &[0; 32], b"aad"),
+        Err(Error::AllocatorMissing)
+    ));
+    assert_eq!(
+        age_key::public_from_seed(&[7; age_key::SEED_LEN]).unwrap_err(),
+        Error::AllocatorMissing
+    );
+    assert!(
+        Error::AllocatorMissing
+            .to_string()
+            .contains("#[global_allocator]")
+    );
 }

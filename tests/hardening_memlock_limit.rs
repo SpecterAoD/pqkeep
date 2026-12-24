@@ -7,6 +7,9 @@
 // EN: Tests may use unwrap/expect (also in helpers); production code may not.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
+#[path = "common/allocator.rs"]
+mod allocator;
+
 #[test]
 fn locking_failure_refuses_secret_processing() {
     use pqkeep::crypto::{SecretBytes, aead};

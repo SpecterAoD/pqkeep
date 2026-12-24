@@ -5,6 +5,7 @@
 // EN: Helpers are not #[test] functions; unwrap deliberately allowed here.
 #![allow(dead_code, clippy::unwrap_used)]
 
+mod allocator;
 pub mod rekey;
 pub mod residue;
 

@@ -93,12 +93,6 @@ jobs:
         run: |
           cargo +stable test --locked --test compile_fail_tests -- --ignored
           cargo +stable test --locked -p secretrun --all-features --test compile_fail_tests -- --ignored
-      # DE/EN: Ohne SecretAlloc verweigert AEAD die Arbeit (#386) / without SecretAlloc AEAD refuses to run (#386).
-      - name: AEAD ohne Allokator / AEAD without allocator
-        if: matrix.os == 'ubuntu-latest'
-        shell: bash
-        run: |
-          python3 scripts/ci_locked_exec.py test-no-alloc
       # Unsupported targets must refuse to build (SPEC 8a rule 1, #404); probes: riscv64, FreeBSD, Windows.
       - name: Nicht unterstützte Ziele / unsupported targets refuse to build
         if: matrix.os == 'ubuntu-latest'

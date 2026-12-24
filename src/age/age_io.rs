@@ -6,9 +6,8 @@ use std::io::{ErrorKind, Read, Write};
 use std::path::Path;
 
 use age::{Decryptor, Encryptor};
-use secretrun::{secret_heap, secret_stack};
 
-use crate::crypto::{KeyAlgorithm, SecretBytes};
+use crate::crypto::{KeyAlgorithm, SecretBytes, guarded};
 use crate::envelope::UnlockedKey;
 use crate::fsutil::OutputFile;
 use crate::io::output::TempOutput;
@@ -66,13 +65,7 @@ pub(crate) fn io(error: &std::io::Error) -> Outcome {
 }
 
 pub(crate) fn protected(f: impl FnOnce() -> Outcome, crypto: Error) -> Result<()> {
-    let result =
-        secret_stack::run(512, || secret_heap::scope(4096, f)).map_err(|_| Error::MemoryLock)?;
-    match result {
-        Ok(code) => outcome(code, crypto),
-        Err(secret_heap::SecretHeapError::NotInstalled) => Err(Error::AllocatorMissing),
-        Err(_) => Err(Error::MemoryLock),
-    }
+    outcome(guarded::run(guarded::FORMAT, f)?, crypto)
 }
 
 pub(crate) fn outcome(code: Outcome, crypto: Error) -> Result<()> {

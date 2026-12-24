@@ -156,12 +156,6 @@ seccompiler = { version = "0.5.0", default-features = false }
 [target.'cfg(target_os = "linux")'.dev-dependencies]
 secretrun = { version = "0.1.0", path = "crates/secretrun", features = ["secret-stack", "secret-heap", "residue-scan", "test-support"] }
 
-# `secret-alloc` (default) installs `SecretAlloc` as the global allocator; without it AEAD refuses to
-# run (`Error::AllocatorMissing`) and the binaries do not build.
-[features]
-default = ["secret-alloc"]
-secret-alloc = []
-
 # DE: Abhängigkeiten auch im Debug/Test-Build optimieren (Argon2 sonst extrem langsam).
 #     Betrifft nur die Laufzeit, nicht die Semantik; eigener Code bleibt unoptimiert.
 # EN: Optimise dependencies in debug/test builds too (Argon2 is extremely slow otherwise).

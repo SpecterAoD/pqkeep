@@ -40,7 +40,7 @@ independent of it. None of these fields says that a test has passed; that is the
 | `can_fail_evidence` | `{type: mutation\|negative-control, ref, run}` list; `covered` requires at least one entry |
 | `scenario`, `expected_behavior`, `boundary`, `preconditions` | Objects with nonempty `de` and `en` text |
 | `implementation_state`, `coverage_status`, `automation` | Independent states, see above |
-| `platforms`, `features` | `linux-x86_64`, `linux-arm64`; `default`, `no-default` |
+| `platforms`, `features` | `linux-x86_64`, `linux-arm64`; `default` |
 | `test_refs` | Path, exact symbol, kind and stage (`existing`, `planned`, `expected-failure`); empty requires a gap |
 | `ci_refs` | Workflow path, job key, runner filter, gate, stage |
 | `priority`, `issues` | P1–P3, issue numbers |

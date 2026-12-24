@@ -2,6 +2,9 @@
 //! EN: age hybrid profile with key container and atomic file output (#478).
 #![allow(clippy::unwrap_used)]
 
+#[path = "common/allocator.rs"]
+mod allocator;
+
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;

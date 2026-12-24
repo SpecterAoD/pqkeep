@@ -5,6 +5,9 @@
 // EN: Tests may use unwrap/expect (also in helpers); production code may not.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
+#[path = "common/allocator.rs"]
+mod allocator;
+
 use pqkeep::Error;
 use pqkeep::crypto::aead;
 

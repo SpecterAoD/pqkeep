@@ -226,28 +226,6 @@ class EvidenceMatrixTests(unittest.TestCase):
             runner.main()
         run.assert_not_called()
 
-    def test_runner_uses_each_declared_feature_profile(self):
-        case = {'id': 'QA1-FIND-001', 'kind': 'finding', 'retired': False, 'platforms': ['linux-x86_64'],
-                'features': ['default', 'no-default'],
-                'test_refs': [{'path': 'tests/bug.rs', 'symbol': 'repro', 'kind': 'rust-integration',
-                               'stage': 'expected-failure', 'expected_message': 'known bug'}]}
-        output = ('running 1 test\ntest repro ... FAILED\n\nfailures:\n\n'
-                  "---- repro stdout ----\nthread 'repro' panicked at tests/bug.rs:1:1:\n"
-                  'known bug\n\nfailures:\n    repro\n\n'
-                  'test result: FAILED. 0 passed; 1 failed\n')
-        result = subprocess.CompletedProcess([], 101, stdout=output, stderr='')
-        with patch.object(runner, 'load', side_effect=[{'cases': [case]}]), \
-                patch.object(runner, 'validate'), patch.object(runner, 'current_platform',
-                return_value='linux-x86_64'), patch.object(runner, 'run_case') as run, \
-                patch('sys.argv', ['run_expected_failures.py']):
-            runner.main()
-        self.assertEqual(['default', 'no-default'], [call.args[3] for call in run.call_args_list])
-        with patch.object(runner.subprocess, 'run', return_value=result) as cargo:
-            for profile in case['features']:
-                runner.run_case(case, case['test_refs'][0], checker.ROOT, profile)
-                command = cargo.call_args.args[0]
-                self.assertEqual(runner.FEATURE_FLAGS[profile], command[3:3 + len(runner.FEATURE_FLAGS[profile])])
-
 
 if __name__ == '__main__':
     unittest.main()

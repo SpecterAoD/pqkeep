@@ -4,6 +4,9 @@
 //! revocations with arbitrary times at runtime.
 #![allow(clippy::unwrap_used)]
 
+#[path = "common/allocator.rs"]
+mod allocator;
+
 use std::fs;
 use std::num::NonZero;
 use std::path::PathBuf;

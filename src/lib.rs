@@ -26,11 +26,8 @@ pub mod security;
 
 pub use error::{Error, Result};
 
-// DE: Gesperrter Heap-Bereich für AEAD (#386) braucht diesen globalen Allokator; außerhalb eines Bereichs reicht er an
-//     `System` weiter. Wer das Feature abschaltet, muss `SecretAlloc` selbst setzen, sonst `Error::AllocatorMissing`.
-// EN: The locked heap region for AEAD (#386) needs this global allocator; outside a region it forwards to `System`.
-//     Whoever disables the feature must install `SecretAlloc` themselves, otherwise `Error::AllocatorMissing`.
-#[cfg(feature = "secret-alloc")]
+// Programs install the allocator themselves (see `Error::AllocatorMissing`); this one serves the unit tests only.
+#[cfg(test)]
 #[global_allocator]
 static ALLOCATOR: secretrun::secret_heap::SecretAlloc = secretrun::secret_heap::SecretAlloc;
 

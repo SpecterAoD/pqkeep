@@ -22,12 +22,6 @@ use std::hint::black_box;
 use std::os::unix::process::ExitStatusExt;
 use std::sync::atomic::{AtomicU8, Ordering};
 
-// DE: Mit Feature `secret-alloc` setzt die Bibliothek den Allokator selbst (#386).
-// EN: With feature `secret-alloc` the library installs the allocator itself (#386).
-#[cfg(not(feature = "secret-alloc"))]
-#[global_allocator]
-static ALLOC: secret_heap::SecretAlloc = secret_heap::SecretAlloc;
-
 const CHILD: &str = "PQKEEP_SECRET_HEAP_CHILD";
 /// DE: 0 = Start, 1 = Muster liegt im Bereich, 2 = Messung fertig. EN: 0 = start, 1 = pattern in region, 2 = measured.
 static PHASE: AtomicU8 = AtomicU8::new(0);
@@ -76,7 +70,7 @@ fn copies_stay_in_the_locked_region_and_are_gone_afterwards() {
     drop(black_box(control));
 
     let worker = std::thread::spawn(|| {
-        secret_stack::run(secret_stack::sizes::AEAD_KIB, || {
+        secret_stack::run(64, || {
             secret_heap::scope(256, || {
                 let data: Vec<u8> = (0..16).map(pattern_byte).collect();
                 black_box(&data);
@@ -183,52 +177,6 @@ fn a_panic_with_the_default_hook_is_reported() {
     // DE: Die Meldung kam im Bereich vom Standard-Hook; `resume_unwind` ruft ihn nicht noch einmal.
     // EN: The standard hook printed the message inside the region; `resume_unwind` does not call it again.
     assert!(err.contains("boom 1"), "{err}");
-}
-
-#[test]
-fn measured_demand_fits_the_recommended_sizes() {
-    use secretrun::secret_heap::sizes;
-    let fits = |kib: usize, high_water: usize| high_water * 2 <= kib * 1024;
-    let seed = [9u8; 32];
-    let (_, dsa) = secret_heap::scope_probed(sizes::DSA_KIB, || {
-        use ml_dsa::{MlDsa87, SigningKey, signature::Signer};
-        let key = SigningKey::<MlDsa87>::from_seed(&ml_dsa::Seed::try_from(&seed[..]).unwrap());
-        let signature: ml_dsa::Signature<MlDsa87> = key.sign(b"message");
-        signature.encode().len()
-    })
-    .expect("heap scope (RLIMIT_MEMLOCK?)");
-    assert!(fits(sizes::DSA_KIB, dsa.high_water), "{dsa:?}");
-
-    let (_, aead) = secret_heap::scope_probed(sizes::AEAD_KIB, || {
-        use aes_gcm::{Aes256Gcm, KeyInit, aead::Aead};
-        let cipher = Aes256Gcm::new(&[3u8; 32].into());
-        let sealed = cipher.encrypt(&[1u8; 12].into(), &[1u8; 4096][..]).unwrap();
-        cipher
-            .decrypt(&[1u8; 12].into(), &sealed[..])
-            .unwrap()
-            .len()
-    })
-    .expect("heap scope");
-    assert!(fits(sizes::AEAD_KIB, aead.high_water), "{aead:?}");
-
-    let memory_kib = 8192;
-    let derive = || {
-        let mut out = [0u8; 32];
-        let params = argon2::Params::new(memory_kib, 1, 1, Some(32)).unwrap();
-        argon2::Argon2::new(argon2::Algorithm::Argon2id, argon2::Version::V0x13, params)
-            .hash_password_into(b"passphrase-passphrase", b"saltsaltsaltsalt", &mut out)
-            .unwrap();
-        out[0]
-    };
-    // DE: Den Thread-Pool von rayon vor dem Bereich starten (siehe Moduldoku). EN: Start rayon's pool before the region.
-    derive();
-    let (_, kdf) =
-        secret_heap::scope_probed(sizes::kdf_kib(memory_kib as usize), derive).expect("heap scope");
-    assert!(kdf.high_water >= memory_kib as usize * 1024, "{kdf:?}");
-    assert!(
-        kdf.high_water <= sizes::kdf_kib(memory_kib as usize) * 1024,
-        "{kdf:?}"
-    );
 }
 
 #[test]

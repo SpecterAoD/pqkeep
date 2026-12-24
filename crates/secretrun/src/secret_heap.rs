@@ -39,21 +39,6 @@ pub const MIN_KIB: usize = 64;
 /// DE: Größte zulässige Größe in KiB. EN: Largest permitted size in KiB.
 pub const MAX_KIB: usize = 512 * 1024;
 
-/// DE: Empfohlene Größen aus gemessenem Bedarf mit Reserve (ohne die `SecretBytes`-Hüllen von `PQKeep`, siehe Moduldoku).
-/// EN: Recommended sizes from measured demand with margin (without the `SecretBytes` wrappers of `PQKeep`, see module docs).
-pub mod sizes {
-    /// DE: AES-256-GCM (gemessen ca. 8 KiB). EN: AES-256-GCM (measured about 8 KiB).
-    pub const AEAD_KIB: usize = 64;
-    /// DE: ML-DSA-87 (gemessen ca. 183 KiB in 22 Zuweisungen). EN: ML-DSA-87 (measured about 183 KiB in 22 allocations).
-    pub const DSA_KIB: usize = 512;
-    /// DE: Argon2id mit `memory_kib` (ein Block dieser Größe plus Reserve, bei Überlauf gesättigt und dann von `scope` als `Size` abgelehnt); Thread-Pool vorher starten.
-    /// EN: Argon2id with `memory_kib` (one block of that size plus margin, saturating on overflow and then refused by `scope` as `Size`); start the thread pool beforehand.
-    #[must_use]
-    pub const fn kdf_kib(memory_kib: usize) -> usize {
-        memory_kib.saturating_add(64)
-    }
-}
-
 /// DE: Fehler beim Bereitstellen des Bereichs; der Aufruf wurde dann nicht ausgeführt.
 /// EN: Failure to provide the region; the call was not executed then.
 #[derive(Debug)]
