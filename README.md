@@ -35,7 +35,7 @@ stay confidential even once quantum computers can break today's common public-ke
 ### Who it is for
 
 - **Administrators** encrypting server backups: unattended mode (`--batch`, `--passphrase-file`,
-  systemd credentials) and stable exit codes – see [`docs/SERVER.md`](docs/SERVER.md).
+  systemd credentials) and stable exit codes – see [`docs/INSTALL.md`](docs/INSTALL.md#servers).
 - **People with sensitive files** who want long-term protection on Linux.
 - **Developers and security reviewers** interested in tested memory hardening around existing
   cryptography.
@@ -105,8 +105,8 @@ pqkeep help security                                # topics: passphrase, algori
 
 Language: `--lang en|de` (default: system language). Passphrases are never command-line
 arguments – only a hidden prompt, `--passphrase-stdin` or `--passphrase-file` (servers: see
-[`docs/SERVER.md`](docs/SERVER.md)). For `rekey`, use hidden input or three stdin lines;
-`--passphrase-file` is not supported. See [`docs/REKEY.md`](docs/REKEY.md).
+[`docs/INSTALL.md`](docs/INSTALL.md#servers)). For `rekey`, use hidden input or three stdin lines;
+`--passphrase-file` is not supported. See [`docs/KEYS.md`](docs/KEYS.md#rekey).
 
 ### Security at a glance
 
@@ -118,12 +118,12 @@ arguments – only a hidden prompt, `--passphrase-stdin` or `--passphrase-file` 
 - Supply chain: locked dependencies, `cargo-deny` and RustSec checks in CI, weekly audit, signed
   commits, CI on Linux x86_64 and ARM64, hardened workflows, OpenSSF Scorecard and
   [OpenSSF Best Practices badge](https://www.bestpractices.dev/projects/16717) (passing)
-  ([`docs/CI_SECURITY.md`](docs/CI_SECURITY.md)).
+  ([`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md#ci-and-release-security)).
 - Secret outputs (decrypted files, key files) are readable by the user only. Targets without effective
   permissions (e.g. FAT) are refused with exit code 8 unless you explicitly confirm or pass
-  `--allow-unprotected-target` ([`docs/FILE_IO_RACES.md`](docs/FILE_IO_RACES.md)).
+  `--allow-unprotected-target` ([`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md#secret-outputs-and-permissions)).
 - Threat model: [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md) · Server limits with systemd:
-  [`docs/SERVER.md`](docs/SERVER.md) · Report a vulnerability: [`SECURITY.md`](SECURITY.md)
+  [`docs/INSTALL.md`](docs/INSTALL.md#servers) · Report a vulnerability: [`SECURITY.md`](SECURITY.md)
 
 ### Status and limitations
 
@@ -170,18 +170,19 @@ cosign verify-blob --bundle pqkeep-<version>-<target>.tar.gz.sigstore.json \
 ```
 
 ### Documentation
-All documentation, grouped by topic: **[docs/README.md](docs/README.md)**. Good starting points:
 
-- [Installation](docs/INSTALL.md) and [key management](docs/KEY_MANAGEMENT.md)
-- [Servers and unattended use](docs/SERVER.md), [JSON output and exit codes](docs/JSON.md)
-- [Key file format](docs/KEY_CONTAINER.md), [cryptography](docs/CRYPTO.md), [threat model](docs/THREAT_MODEL.md)
-- [Architecture](ARCHITECTURE.md) and [development guide](docs/DEVELOPMENT.md) for contributors
+| Topic | Documents |
+|---|---|
+| Using | [Installation and servers](docs/INSTALL.md) · [keys, passphrases, exit codes, JSON](docs/KEYS.md) · [age](docs/AGE.md) · [OpenPGP](docs/PGP.md) |
+| Security | [Threat model](docs/THREAT_MODEL.md) · [memory hardening](docs/MEMORY_HARDENING.md) · [evidence](docs/EVIDENCE.md) · [key file format](docs/KEY_CONTAINER.md) |
+| Development | [Architecture](ARCHITECTURE.md) · [development guide](docs/DEVELOPMENT.md) · [specification](docs/SPEC.md) · [releases](docs/RELEASE.md) |
+| Direction | [Roadmap](docs/ROADMAP.md) · [focused core](docs/ADR_FOCUSED_CORE.md) · [Linux server first](docs/ADR_LINUX_SERVER_FIRST.md) |
 
 ### Project
 
 - License: [Apache License 2.0](LICENSE); the hardening library `crates/secretrun` is `MIT OR Apache-2.0`
 - Contributing: [`CONTRIBUTING.md`](CONTRIBUTING.md) · Code of conduct: [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md)
-- [Code signing policy](CODE_SIGNING_POLICY.md)
+- [Code signing policy](docs/RELEASE.md#code-signing-policy)
 - **Support:** if PQKeep is useful to you, you can buy the developer a coffee via
   [GitHub Sponsors](https://github.com/sponsors/SpecterAoD) or [Ko-fi](https://ko-fi.com/specteraod)
   (no GitHub account needed). Entirely optional – feedback, bug reports

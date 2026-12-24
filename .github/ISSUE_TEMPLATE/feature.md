@@ -1,24 +1,20 @@
 ---
-name: Feature or task / Funktion oder Aufgabe
-about: Propose a feature, improvement or work package / Funktion, Verbesserung oder Arbeitspaket vorschlagen
+name: Feature or task
+about: Propose a feature, an improvement or an evaluation
 title: ""
 labels: ["type:feature"]
 ---
 
-<!-- EN: Title in English. Write in English, German or both – English alone is fine.
-     DE: Titel auf Englisch. Text auf Englisch, Deutsch oder beidem – Englisch allein genügt. -->
+## Goal
 
-## Goal / Ziel
+<!-- What should be achieved, and why? For an evaluation: the question and the criteria. -->
 
-## Tasks / Aufgaben
+## Tasks
 - [ ]
 
-## Acceptance criteria / Akzeptanzkriterien
+## Acceptance criteria and tests
 - [ ]
 
-## Tests (in separate files / in eigenen Dateien)
-- [ ]
+## Out of scope
 
-## Out of scope / Nicht Teil davon
-
-Definition of Done: see / siehe [`docs/SPEC.md`](https://github.com/SpecterAoD/pqkeep/blob/main/docs/SPEC.md#8-definition-of-done-per-step), section / Abschnitt 8.
+Definition of Done: [`docs/SPEC.md`](https://github.com/SpecterAoD/pqkeep/blob/main/docs/SPEC.md#8-definition-of-done-per-step), section 8.

@@ -1,7 +1,9 @@
-# MASTER PROJECT SPECIFICATION v3.4: PQKeep
+# MASTER PROJECT SPECIFICATION v3.5: PQKeep
 
 > Working instruction for Claude Code. This specification is binding. In case of contradictions or gaps: do not guess, ask briefly.
 
+> Change v3.5 (2026-12-24): algorithms, parameters and test vectors moved here from a separate document (section 3.4); five crates (section 6); `secretrun` stays in this repository for now and is published on crates.io later. No rule is changed.
+>
 > Change v3.4 (2026-12-24, decision SpecterAoD): the built-in sandbox (Landlock, seccomp) is removed. This gives up a protection on purpose: an exploited bug in a parser is no longer confined by PQKeep itself. It is a one-time exception to section 8a rule 2; memory protection and process hardening are unchanged.
 >
 > Change v3.3 (2026-12-24, [ADR](ADR_FOCUSED_CORE.md)): Argon2id runs on one thread; new keys use `p` = 1 (section 3.2). The container format and the reading limits are unchanged.
@@ -57,7 +59,7 @@ Memory hardening for secrets on Linux servers, in pure Rust, and tools built on 
 - No logging of secrets. Secrets/tags compared in constant time (`subtle`).
 - Documentation note: zeroisation is "best effort" (copies by the compiler, swap, core dumps). Secret memory pages including Argon2 must be fully locked or the operation fails. Document core-dump/compiler/OS limits separately.
 - This requirement alone is not proof of a complete implementation; the state per boundary is in
-  [LOCKED_SECRETS.md](LOCKED_SECRETS.md) and [MEMORY_HARDENING.md](MEMORY_HARDENING.md).
+  [MEMORY_HARDENING.md](MEMORY_HARDENING.md#data-flow).
 
 ### 3.2 Cryptography
 
@@ -82,6 +84,61 @@ The check, the generator and the word lists belong to the CLI. The container cra
 - **Generator:** Cryptographically secure, **without modulo bias** (rejection sampling), guarantees all character classes, 32 characters by default (≈ 210 bits), at least 24 characters (≥ 128 bits even without confusable characters). Optional: word list variant (Diceware, ≥ 6 words). Entropy is computed and shown as `log2(alphabet size) * length`.
 - Input never via command-line arguments or environment variables, only via hidden prompts, stdin or a protected passphrase file.
 
+### 3.4 Algorithms, parameters and test vectors
+
+| Purpose | Algorithm | Implementation |
+|---|---|---|
+| age encryption | recipient type `mlkem768x25519` (ML-KEM-768 + X25519) | `age` 0.13, module `age::pq` |
+| OpenPGP encryption | ML-KEM-768 + X25519 (RFC 9980) | rPGP (`pgp`) 0.23 |
+| OpenPGP signatures | ML-DSA-65 + Ed25519 (RFC 9980) | rPGP (`pgp`) 0.23 |
+| Protecting private keys | AES-256-GCM | `aes-gcm` 0.11 |
+| Key derivation | Argon2id (RFC 9106), version 0x13, one thread | `argon2` 0.6 |
+| Key ID | SHA3-256 of the public key | `sha3` 0.12 |
+| Randomness | OS CSPRNG only | `getrandom` 0.4 |
+| Erasing secrets | `Zeroize`/`ZeroizeOnDrop` | `zeroize` 1.9 |
+
+Several providers are narrowly patched copies of the RustCrypto originals (memory hardening;
+algorithms, constants and output bytes unchanged). Sources and changes:
+[`vendor/README.md`](../vendor/README.md). OpenPGP input passes our own filter first, which
+accepts only the packets and algorithms listed above ([PGP.md](PGP.md)).
+
+age and rPGP implement published formats with hybrid recipients and are tested against other implementations (Go age,
+Sequoia). RustCrypto provides pure Rust implementations whose private keys wipe themselves and whose `Debug` prints no
+secrets. The minimum Rust version 1.89 comes from rPGP 0.23.
+
+**Argon2id**
+
+| | m (memory) | t | p |
+|---|---|---|---|
+| Profile `standard` | 256 MiB | 3 | 1 |
+| Profile `hardened` | 1 GiB | 4 | 1 |
+| accepted (creating and reading) | 64 MiB … 1 GiB | 3 … 10 | 1 … 16 |
+
+A key with a higher `p` can still be opened; it is computed on one thread as well. The limits are checked **before** the
+derivation: values that are too weak are a downgrade, values that are too high exhaust resources.
+
+**Known-answer tests** ([`crates/pqkeep-container/tests/kat/`](../crates/pqkeep-container/tests/kat/README.md),
+`crates/pqkeep-container/src/crypto/*_tests.rs`):
+
+| What | Source |
+|---|---|
+| Argon2id internal | RFC 9106, section 5.3 |
+| Argon2id public (`derive()`) | C reference implementation (argon2-cffi), our minimum parameters |
+| Argon2id with locked workspace | libargon2 |
+| AES-256-GCM with locked workspace | Python `cryptography` |
+| SHA3/SHAKE, BLAKE2b with locked workspace | Python `hashlib` |
+
+The RFC vector uses 32 KiB, below our minimum, and therefore runs against the core without the limit check; the
+reference vector covers the public path. A round trip alone would not notice a wrong variant, because encrypting and
+decrypting make the same mistake.
+
+**Limits**
+
+- Not FIPS 140 validated and not externally audited. The algorithms follow FIPS 203/204, the implementations are not
+  certified.
+- Encapsulation inside a provider may abort the process if the operating system provides no randomness.
+- The crates aim at constant time; this is not guaranteed for the target hardware.
+
 ## 4. Container format
 
 Exactly one format version, version 1. `algorithm` accepts only the two hybrid key kinds for age and OpenPGP. All header data stays bound as AAD. Any change to the format needs maintainer approval.
@@ -98,7 +155,7 @@ Exactly one format version, version 1. `algorithm` accepts only the two hybrid k
 - `rekey FILE --out PATH`; hidden old/new/confirmation input or three bounded stdin lines. The command rejects the ambiguous `--passphrase-file`.
 - Key material, ID, public key, creation time, metadata and format stay unchanged; salt and nonce are fresh. The KDF parameters stay the same by default, explicit changes cannot reduce any component.
 - Existing unrelated outputs and backups are never replaced; in place only confirmed with `--force` and a new exact encrypted `--backup` first. Strict no-replace publication needs hard links.
-- Trusted directories and a single writer are assumed; no atomic compare-and-swap, automatic restore, secure deletion or revocation of old copies. Parent directory sync is best effort, no guarantee for OS crash or power loss. See [REKEY.md](REKEY.md).
+- Trusted directories and a single writer are assumed; no atomic compare-and-swap, automatic restore, secure deletion or revocation of old copies. Parent directory sync is best effort, no guarantee for OS crash or power loss. See [KEYS.md](KEYS.md#rekey).
 
 ## 5. Automation & CI/CD (GitHub Actions)
 
@@ -121,7 +178,7 @@ All published artefacts (release, beta, release candidate) must be signed and ve
 - **SBOM:** Create a CycloneDX or SPDX SBOM (e.g. `cargo-cyclonedx`), attach it to the release and attest it.
 - **Hardening of the release job:** Own job with GitHub environment `release` (required reviewer), permissions only there: `contents: write`, `id-token: write`, `attestations: write`. All other jobs: `contents: read`. Actions pinned to commit SHAs.
 - **Reproducibility:** `cargo build --release --locked`, `--remap-path-prefix`, fixed `SOURCE_DATE_EPOCH`; archives with fixed order and fixed timestamps. Goal: identical hash on repetition (as far as possible, document deviations). Linux build on Ubuntu 22.04 (glibc 2.35) for broad compatibility.
-- **Publication:** Build → sign/stage → complete verification → separately approved release **draft** (#186). Reverify against the expected repository, workflow, ref and commit before drafting; only the draft job receives release write permission. Publication stays manual (`docs/RELEASE.md`).
+- **Publication:** Build → sign/stage → complete verification → separately approved release **draft** (#186). Reverify against the expected repository, workflow, ref and commit before drafting; only the draft job receives release write permission. Publication stays manual ([RELEASE.md](RELEASE.md)).
 - **Verification instructions** (bilingual in the README): `gh attestation verify <file> --repo <owner>/<repo>`, `cosign verify-blob ...`, `sha256sum -c SHA256SUMS`.
 - **Tests:** Dry run of the release workflow with a beta tag; a verification job downloads the created artefacts and checks attestation, signature and checksum automatically.
 
@@ -136,7 +193,7 @@ All published artefacts (release, beta, release candidate) must be signed and ve
 - **Supply chain:** `cargo deny` with allowlists for licences and sources, plus a weekly scheduled advisory run (`.github/workflows/audit.yml`), as few dependencies as possible, optionally `cargo vet`, OpenSSF Scorecard workflow, Dependabot, 2FA for all maintainers.
 - **Fuzzing:** `cargo-fuzz` for the key file parser, the OpenPGP filter and the passphrase check, regularly via a scheduled workflow.
 - **Backup and rotation:** Docs on backing up containers, key rotation and expiry. Note: secure deletion on SSDs is unreliable, therefore encryption instead of deletion as the protection principle.
-- **No own sandbox:** PQKeep does not restrict its own file, network or system call access. For servers the documentation ships a tested systemd unit with such limits ([SERVER.md](SERVER.md)); a direct call in a terminal has none.
+- **No own sandbox:** PQKeep does not restrict its own file, network or system call access. For servers the documentation ships a tested systemd unit with such limits ([INSTALL.md](INSTALL.md#servers)); a direct call in a terminal has none.
 - **Least privilege:** the CLI needs no root rights and warns when started with them. Process hardening is the first call at startup.
 
 ## 5c. Licence & open-source purity
@@ -158,7 +215,7 @@ All published artefacts (release, beta, release candidate) must be signed and ve
 | `pqkeep-openpgp` | OpenPGP with hybrid keys | `secretrun`, `pqkeep-container` |
 | `pqkeep-cli` | commands, files, process hardening, passphrase check and generator | all |
 
-Until the split, the code stays in the crates `pqkeep` and `secretrun`. The names are not reserved and nothing is published before the external review ([roadmap](ROADMAP.md)).
+`scripts/check_crates.py` enforces this in CI. `secretrun` stays in this repository for now and is published on crates.io once its interface is stable, it no longer needs patched dependencies and its documentation is understandable without PQKeep ([roadmap](ROADMAP.md)). Until then no name is reserved and nothing is published.
 
 ## 8. Definition of Done (per step)
 

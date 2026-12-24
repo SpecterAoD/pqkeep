@@ -1,18 +1,17 @@
 ---
-name: Bug / Fehler
-about: Something does not work as expected / Etwas funktioniert nicht wie erwartet
+name: Bug
+about: Something does not work as expected
 title: ""
 labels: ["type:bug"]
 ---
 
-**Never paste secrets, keys or passphrases! / Keine Geheimnisse, Schlüssel oder Passphrasen einfügen!**
-Security issues: please report privately, see SECURITY.md. / Sicherheitslücken bitte vertraulich melden, siehe SECURITY.md.
+**Never paste secrets, keys or passphrases!** Please report security issues privately, see SECURITY.md.
 
-## Description / Beschreibung
+## Description
 
-## Steps to reproduce / Schritte zur Reproduktion
+## Steps to reproduce
 
-## Expected / Erwartet
+## Expected
 
-## Environment / Umgebung
+## Environment
 OS, version (`pqkeep --version`), installed from (release archive, .deb, source):

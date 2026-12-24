@@ -9,11 +9,13 @@ the artifact `release-bundle` is produced and the "verification" job must pass. 
 is created. Attestations and Sigstore entries are public and permanent (checksums and workflow
 identity only).
 
-**Release or beta:** set the version in `crates/pqkeep-cli/Cargo.toml` via PR; on current `main` run
+**Release or beta:** set the version in `crates/pqkeep-cli/Cargo.toml` via PR; on current `main`
+(`git switch main && git pull --ff-only`) run
 `git tag -s v<version> -m "PQKeep v<version>"`, `git verify-tag v<version>`,
-`git push origin v<version>`; approve signing and drafting in the existing `release` environment; only after verification succeeds, open
-the draft under Releases, review it and publish. If something fails before publishing: delete the
-draft and the tag, fix, tag again.
+`git push origin v<version>`; approve signing and drafting in the existing `release` environment; only after
+verification succeeds, open the draft under Releases, review it and publish. The workflow stops if the tag signature
+does not match `.github/allowed_signers`. If something fails before publishing: delete the draft and the tag, fix, tag
+again. Never delete or move a published tag.
 
 **Package content:** `pqkeep` only.
 
@@ -42,7 +44,7 @@ identifier (e.g. `0.1.0~beta.2-1`), otherwise the CI scheme `…~ci.<UTC time>.<
 release file name follows the archive scheme because GitHub replaces `~` in asset names. The
 package SBOM is derived from the archive SBOM of the same architecture, with its own
 `serialNumber` and `pqkeep:debian:*` properties. Both Linux targets build natively with glibc
-symbols capped at 2.35; tested distributions and limits: [package tests](PACKAGE_TESTS.md).
+symbols capped at 2.35; tested distributions and limits: [package tests](DEVELOPMENT.md#package-tests).
 
 ## Release checklist
 
@@ -73,3 +75,12 @@ A branch PR cannot exercise environment-gated signing/drafting without changing 
 Read-only replay tests the same verifier against real existing signed artifacts; it does not
 claim a new signing or draft-creation run. After the owner merges, run the normal approved main
 dry run before the next release tag. Existing builds and package formats stay unchanged.
+
+## Code signing policy
+
+Only artifacts built by GitHub Actions from this public repository are signed. Build scripts and CI configuration are part
+of the reviewed source. Signing is keyless (OIDC, no stored key), and each release is approved manually in the protected
+environment `release`. How to check a release: [README](../README.md#verifying-a-release).
+
+Committer, reviewer and approver is [SpecterAoD](https://github.com/SpecterAoD), using multi-factor authentication.
+Changes by others are reviewed before merging.

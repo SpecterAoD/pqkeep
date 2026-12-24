@@ -38,7 +38,7 @@ Public-Key-Verschlüsselung brechen können („jetzt sammeln, später entschlü
 
 - **Administratorinnen und Administratoren**, die Server-Backups verschlüsseln: unbeaufsichtigter Betrieb
   (`--batch`, `--passphrase-file`, systemd-Credentials) und feste Exit-Codes – siehe
-  [`docs/SERVER.md`](docs/SERVER.md).
+  [`docs/INSTALL.md`](docs/INSTALL.md#servers).
 - **Menschen mit sensiblen Dateien**, die langfristigen Schutz unter Linux wollen.
 - **Entwicklerinnen, Entwickler und Sicherheitsprüfende**, die sich für getestete Speicherhärtung rund um
   vorhandene Kryptografie interessieren.
@@ -109,8 +109,8 @@ pqkeep help security                                # Hilfethemen: passphrase, a
 
 Sprache: `--lang de|en` (Standard: Systemsprache). Passphrasen sind nie Argumente auf der
 Kommandozeile – nur verdeckte Eingabe, `--passphrase-stdin` oder `--passphrase-file` (Server:
-siehe [`docs/SERVER.md`](docs/SERVER.md)). Bei `rekey` verdeckte Eingabe oder drei Stdin-Zeilen
-verwenden; `--passphrase-file` wird nicht unterstützt. Siehe [`docs/REKEY.md`](docs/REKEY.md).
+siehe [`docs/INSTALL.md`](docs/INSTALL.md#servers)). Bei `rekey` verdeckte Eingabe oder drei Stdin-Zeilen
+verwenden; `--passphrase-file` wird nicht unterstützt. Siehe [`docs/KEYS.md`](docs/KEYS.md#rekey).
 
 ### Sicherheit auf einen Blick
 
@@ -122,12 +122,12 @@ verwenden; `--passphrase-file` wird nicht unterstützt. Siehe [`docs/REKEY.md`](
 - Lieferkette: feste Abhängigkeiten, `cargo-deny`- und RustSec-Prüfung in der CI, wöchentliches
   Audit, signierte Commits, CI unter Linux x86_64 und ARM64, gehärtete Workflows, OpenSSF Scorecard und
   [OpenSSF-Best-Practices-Badge](https://www.bestpractices.dev/projects/16717) (Stufe passing)
-  ([`docs/CI_SECURITY.md`](docs/CI_SECURITY.md)).
+  ([`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md#ci-and-release-security)).
 - Geheime Ausgaben (entschlüsselte Dateien, Schlüsseldateien) kann nur das eigene Konto lesen. Ziele ohne
   wirksame Rechte (z. B. FAT) werden mit Exit-Code 8 abgelehnt, außer du bestätigst ausdrücklich oder gibst
-  `--allow-unprotected-target` an ([`docs/FILE_IO_RACES.md`](docs/FILE_IO_RACES.md)).
+  `--allow-unprotected-target` an ([`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md#secret-outputs-and-permissions)).
 - Bedrohungsmodell: [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md) · Grenzen per systemd auf Servern:
-  [`docs/SERVER.md`](docs/SERVER.md) · Sicherheitslücke melden: [`SECURITY.md`](SECURITY.md)
+  [`docs/INSTALL.md`](docs/INSTALL.md#servers) · Sicherheitslücke melden: [`SECURITY.md`](SECURITY.md)
 
 ### Stand und Grenzen
 
@@ -174,20 +174,21 @@ cosign verify-blob --bundle pqkeep-<Version>-<Ziel>.tar.gz.sigstore.json \
 ```
 
 ### Dokumentation
-Die gesamte Dokumentation nach Themen: **[docs/README.md](docs/README.md)**. Gute Einstiegspunkte:
-
-- [Installation](docs/INSTALL.md) und [Schlüsselverwaltung](docs/KEY_MANAGEMENT.md)
-- [Server und unbeaufsichtigter Betrieb](docs/SERVER.md), [JSON-Ausgabe und Exit-Codes](docs/JSON.md)
-- [Format der Schlüsseldatei](docs/KEY_CONTAINER.md), [Kryptografie](docs/CRYPTO.md), [Bedrohungsmodell](docs/THREAT_MODEL.md)
-- [Architektur](ARCHITECTURE.md) und [Entwickleranleitung](docs/DEVELOPMENT.md) für Mitwirkende
 
 Die Dokumentation ist auf Englisch.
+
+| Thema | Dokumente |
+|---|---|
+| Benutzen | [Installation und Server](docs/INSTALL.md) · [Schlüssel, Passphrasen, Exit-Codes, JSON](docs/KEYS.md) · [age](docs/AGE.md) · [OpenPGP](docs/PGP.md) |
+| Sicherheit | [Bedrohungsmodell](docs/THREAT_MODEL.md) · [Speicherhärtung](docs/MEMORY_HARDENING.md) · [Nachweise](docs/EVIDENCE.md) · [Format der Schlüsseldatei](docs/KEY_CONTAINER.md) |
+| Entwickeln | [Architektur](ARCHITECTURE.md) · [Entwickleranleitung](docs/DEVELOPMENT.md) · [Spezifikation](docs/SPEC.md) · [Releases](docs/RELEASE.md) |
+| Ausrichtung | [Roadmap](docs/ROADMAP.md) · [Schlanker Kern](docs/ADR_FOCUSED_CORE.md) · [Linux-Server zuerst](docs/ADR_LINUX_SERVER_FIRST.md) |
 
 ### Projekt
 
 - Lizenz: [Apache License 2.0](LICENSE); die Härtungsbibliothek `crates/secretrun` steht unter `MIT OR Apache-2.0`
 - Mitwirken: [`CONTRIBUTING.md`](CONTRIBUTING.md) · Verhaltenskodex: [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md)
-- [Code signing policy](CODE_SIGNING_POLICY.md)
+- [Code signing policy](docs/RELEASE.md#code-signing-policy)
 - **Unterstützung:** Wenn dir PQKeep nützt, kannst du dem Entwickler über
   [GitHub Sponsors](https://github.com/sponsors/SpecterAoD) oder [Ko-fi](https://ko-fi.com/specteraod)
   (ohne GitHub-Konto) einen Kaffee spendieren. Ganz freiwillig –

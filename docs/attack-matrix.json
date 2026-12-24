@@ -1041,7 +1041,7 @@
       "kind": "attack",
       "category": "Filesystem",
       "component_paths": [
-        "docs/FILE_IO_RACES.md",
+        "docs/THREAT_MODEL.md",
         "crates/pqkeep-cli/src/cli/unprotected_target.rs",
         "crates/pqkeep-cli/src/cli/temps.rs",
         "crates/pqkeep-cli/src/cli/unattended.rs",
@@ -1292,8 +1292,8 @@
         }
       ],
       "gap": {
-        "de": "Gleich lange Änderungen während des Lesens werden nur über die Zeitstempel erkannt (Kernel-Takt, mmap vor Rückschreiben bleiben unbemerkt). exFAT, CIFS/SMB, ntfs3 und ntfs-3g nur in manuellen Läufen (#459, FILE_IO_RACES). Prozesse unter dem eigenen Konto und root liegen außerhalb des Bedrohungsmodells.",
-        "en": "Equal-length changes while reading are detected only by timestamps (kernel tick and mmap before write-back stay unnoticed). exFAT, CIFS/SMB, ntfs3 and ntfs-3g only in manual runs (#459, FILE_IO_RACES). Processes of our own account and root are out of scope."
+        "de": "Gleich lange Änderungen während des Lesens werden nur über die Zeitstempel erkannt (Kernel-Takt, mmap vor Rückschreiben bleiben unbemerkt). exFAT, CIFS/SMB, ntfs3 und ntfs-3g nur in manuellen Läufen (#459, THREAT_MODEL). Prozesse unter dem eigenen Konto und root liegen außerhalb des Bedrohungsmodells.",
+        "en": "Equal-length changes while reading are detected only by timestamps (kernel tick and mmap before write-back stay unnoticed). exFAT, CIFS/SMB, ntfs3 and ntfs-3g only in manual runs (#459, THREAT_MODEL). Processes of our own account and root are out of scope."
       },
       "next_evidence": {
         "de": "Mutationslauf für `fs_policy.rs`, `fs_identity.rs` und `source_open.rs`.",
@@ -3429,7 +3429,7 @@
       "claim_sources": [
         {
           "type": "doc",
-          "ref": "docs/FILE_IO_RACES.md#output-targets"
+          "ref": "docs/THREAT_MODEL.md#output-targets"
         },
         {
           "type": "issue",

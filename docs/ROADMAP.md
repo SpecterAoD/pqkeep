@@ -1,6 +1,6 @@
 # Roadmap
 
-As of 2026-12-23. Direction and reasons: [ADR: Focused core](ADR_FOCUSED_CORE.md). Platform:
+As of 2026-12-24. Direction and reasons: [ADR: Focused core](ADR_FOCUSED_CORE.md). Platform:
 [ADR: Linux server first](ADR_LINUX_SERVER_FIRST.md). Binding rules: [SPEC](SPEC.md). What has
 been done so far is in the [changelog](../CHANGELOG.md).
 
@@ -8,12 +8,14 @@ been done so far is in the [changelog](../CHANGELOG.md).
 
 Each step is a series of small pull requests. Moving code and changing it never happen in the same one.
 
-1. **Record the direction:** ADR, SPEC, rules, roadmap; then sort the issues.
+1. **Record the direction:** done.
 2. **Reduce `main` to the core:** done.
-3. **Split into five crates:** `secretrun`, `pqkeep-container`, `pqkeep-age`, `pqkeep-openpgp`, `pqkeep-cli`.
-   CI enforces the direction of the dependencies. Then merge the documents and switch to English only.
+3. **Split into five crates:** done; CI enforces the direction of the dependencies. Remaining: English only.
 4. **Small API, fewer patches:** settle the interface of `secretrun`, then remove vendor patches one group at
    a time, measured before and after.
+
+`secretrun` stays in this repository for now. It is published on crates.io once its interface is stable, it no longer
+needs patched dependencies and its documentation is understandable without PQKeep.
 
 ## Milestones
 

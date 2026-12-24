@@ -57,7 +57,7 @@ contain no `#[test]`.
    environment variables.
 5. The library does the work: unlock the key file, process the stream on the secret stack and heap, write to a
    temporary file, publish only after success, never overwrite unasked.
-6. Output as text (`inspect` also as JSON) with [stable exit codes](docs/JSON.md).
+6. Output as text (`inspect` also as JSON) with [stable exit codes](docs/KEYS.md#exit-codes).
 
 ### Trust boundaries
 
@@ -90,7 +90,7 @@ flowchart LR
 | Elevation of privilege | exploit in a parser | no `unsafe` outside `secretrun`, fuzzing; on servers limits set by systemd |
 
 Full threat model: [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md); CI and release:
-[`docs/CI_SECURITY.md`](docs/CI_SECURITY.md).
+[`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md#ci-and-release-security).
 
 ### Rules that must hold when you change code
 
@@ -99,7 +99,7 @@ Full threat model: [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md); CI and releas
 - **No `unsafe`** outside `secretrun` (same check), no `unwrap`/`expect` in production code.
 - **Secrets** only in the secret types (`crates/secretrun/src/secret*.rs`); never in `Debug`, errors, logs,
   arguments or environment variables.
-- **New system call?** Check that the systemd unit in [`docs/SERVER.md`](docs/SERVER.md)
+- **New system call?** Check that the systemd unit in [`docs/INSTALL.md`](docs/INSTALL.md#servers)
   still allows it.
 - **Key file format:** readers have upper limits and reject unknown versions; every change needs maintainer
   approval.
