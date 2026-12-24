@@ -6,7 +6,7 @@ use super::*;
 
 #[test]
 fn public_gcm_operations_deny_unavailable_locks_in_bounded_child() {
-    crate::locked_owner_test_support::isolated_test(
+    secretrun::locked_owner_test_support::isolated_test(
         "crypto::aead::workspace_tests::cleanup::denial::gcm_denial_child",
         "PQKEEP_GCM_DENIAL_CHILD",
     );

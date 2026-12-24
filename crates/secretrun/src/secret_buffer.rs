@@ -4,7 +4,7 @@
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use super::secret_state::SecretState;
-use crate::hardening::memlock::{self, LockError, LockedRange};
+use crate::memlock::{self, LockError, LockedRange};
 
 /// Fixed-size buffer whose pages stay locked until its content is wiped. It never reallocates.
 pub struct SecretBuffer<T: Zeroize> {

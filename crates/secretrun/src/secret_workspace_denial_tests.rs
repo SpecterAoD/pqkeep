@@ -32,12 +32,12 @@ fn child(name: &str) {
 
 #[test]
 fn metadata_denial_is_isolated() {
-    child("crypto::secret_workspace::tests::denial::metadata_denial_child");
+    child("secret_workspace::tests::denial::metadata_denial_child");
 }
 
 #[test]
 fn payload_denial_follows_metadata_preparation() {
-    child("crypto::secret_workspace::tests::denial::payload_denial_child");
+    child("secret_workspace::tests::denial::payload_denial_child");
 }
 
 #[test]
@@ -49,7 +49,7 @@ fn metadata_denial_child() {
     );
     deny_further_locks();
     assert!(matches!(
-        SecretWorkspace::<argon2::Block>::zeroed(4),
+        SecretWorkspace::<super::block::Block>::zeroed(4),
         Err(LockError)
     ));
     assert!(matches!(SecretWorkspace::<char>::zeroed(0), Err(LockError)));
@@ -68,7 +68,7 @@ fn payload_denial_child() {
     );
     let mut allocate = SecretWorkspace::<char>::prepare().unwrap();
     let mut adopt = SecretWorkspace::<usize>::prepare().unwrap();
-    let mut blocks = SecretWorkspace::<argon2::Block>::prepare().unwrap();
+    let mut blocks = SecretWorkspace::<super::block::Block>::prepare().unwrap();
     let incoming = vec![17usize; 1024 * 1024];
     deny_further_locks();
     assert_eq!(

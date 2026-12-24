@@ -24,9 +24,11 @@ PLATFORM_SHARED = (P + 'secret_stack.rs', P + 'secret_heap.rs', P + 'secret_heap
 AREAS = {
     'platform-linux': ('linux', 'secretrun', ('--all-features',),
                        PLATFORM_SHARED + (P + 'secret_stack_linux.rs', P + 'secret_heap_linux.rs',
-                                          P + 'secretmem_linux.rs'), ()),
+                                          P + 'secretmem_linux.rs', P + 'memlock.rs', P + 'secret.rs',
+                                          P + 'secret_buffer.rs', P + 'secret_state.rs',
+                                          P + 'secret_workspace.rs'), ()),
     'main-crypto': ('linux', 'pqkeep', (),
-                    ('src/crypto/secret*.rs', 'src/crypto/aead.rs'),
+                    ('src/crypto/aead.rs',),
                     ('--lib', '--test=crypto_aead', '--test=crypto_zeroize', '--test=crypto_tamper',
                      '--test=crypto_protect', '--test=secret_lifetime_audit')),
     'main-hardening': ('linux', 'pqkeep', (),
@@ -60,7 +62,8 @@ ROOT_SHARED = ('secret_heap', 'secret_heap_missing', 'secret_stack', 'memory_res
                'memory_residue_aead_stack')
 ROOT_TESTS = {
     'platform-linux-root': ('linux', 'platform-linux', ROOT_SHARED + (
-        'hardening_process', 'hardening_memlock', 'hardening_memlock_limit', 'process_capability')),
+        'hardening_process', 'hardening_memlock', 'hardening_memlock_limit', 'process_capability',
+        'crypto_zeroize', 'crypto_protect', 'secret_lifetime_audit')),
 }
 for _name, (_os, _base, _tests) in ROOT_TESTS.items():
     _files = AREAS[_base][3]

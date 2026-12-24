@@ -7,7 +7,7 @@
 //! not count towards the entropy estimate.
 
 use crate::Result;
-use crate::crypto::secret_workspace::SecretWorkspace;
+use secretrun::SecretWorkspace;
 
 #[cfg(test)]
 #[path = "patterns_tests.rs"]

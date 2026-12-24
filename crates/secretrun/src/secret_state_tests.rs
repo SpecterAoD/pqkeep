@@ -3,7 +3,7 @@
 #![allow(clippy::unwrap_used)]
 
 use super::SecretState;
-use crate::hardening::memlock;
+use crate::memlock;
 use std::sync::{
     Arc,
     atomic::{AtomicUsize, Ordering},

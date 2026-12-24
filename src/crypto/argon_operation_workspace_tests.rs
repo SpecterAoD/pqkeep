@@ -3,7 +3,7 @@
 #![allow(clippy::unwrap_used)]
 
 use super::*;
-use crate::locked_owner_test_support::locked;
+use secretrun::locked_owner_test_support::locked;
 use zeroize::Zeroize;
 
 #[path = "argon_workspace_cleanup_tests.rs"]

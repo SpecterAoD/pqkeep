@@ -1,10 +1,8 @@
 //! DE: NFKC mit vorhandenen Unicode-Primitiven und vorab gesperrten Arbeitsbereichen.
 //! EN: NFKC using existing Unicode primitives and prelocked workspaces.
 
-use crate::{
-    Error, Result,
-    crypto::{SecretBytes, secret_workspace::SecretWorkspace},
-};
+use crate::{Error, Result, crypto::SecretBytes};
+use secretrun::SecretWorkspace;
 use unicode_normalization::char::{canonical_combining_class, compose, decompose_compatible};
 
 fn invalid() -> Error {

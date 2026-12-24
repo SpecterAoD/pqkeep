@@ -7,7 +7,7 @@ use crate::hardening::memlock;
 
 fn locked<T: Zeroize>(buffer: &SecretWorkspace<T>)
 where
-    crate::crypto::secret_buffer::SecretBuffer<T>: zeroize::ZeroizeOnDrop,
+    secretrun::SecretBuffer<T>: zeroize::ZeroizeOnDrop,
 {
     buffer.assert_metadata_locked();
     let slice = buffer.expose();

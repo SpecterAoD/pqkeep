@@ -18,15 +18,15 @@ flowchart TD
     cli --> envelope["envelope/ – key files"]
     age --> envelope
     pgp --> envelope
-    envelope --> crypto["crypto/ – key derivation, AEAD, secret types"]
-    crypto --> hardening["hardening/ and crates/secretrun – locked memory, sandbox"]
+    envelope --> crypto["crypto/ – key derivation, AEAD"]
+    crypto --> hardening["hardening/ and crates/secretrun – sandbox, secret types, locked memory"]
 ```
 
 ### Where is what
 
 | Path | Responsibility | Start reading |
 |---|---|---|
-| `src/crypto/` | AES-256-GCM, Argon2id, key wrapping, secret types, OS randomness, age and OpenPGP key material | `mod.rs`, `secret.rs` |
+| `src/crypto/` | AES-256-GCM, Argon2id, key wrapping, OS randomness, age and OpenPGP key material | `mod.rs`, `protect.rs` |
 | `src/envelope/` | Key files (`*.key.json`): strict JSON parsing, metadata, limits, permission checks, `rekey` | `mod.rs`, `keyfile.rs` |
 | `src/age/`, `src/openpgp/` | age and OpenPGP files with hybrid keys | `age_io.rs`, `pgp_io.rs` |
 | `src/io/` | Race-free opening, safe output, leftovers | `mod.rs`, `output.rs` |
@@ -35,7 +35,7 @@ flowchart TD
 | `src/security/` | Passphrase strength (NFKC, patterns, word lists, entropy), generator | `mod.rs`, `policy.rs` |
 | `src/hardening/` | Memory locking, process hardening, sandbox profiles (Landlock, seccomp) | `mod.rs`, `sandbox/mod.rs` |
 | `src/cli/` | Commands, prompts, help texts, `--json` | `mod.rs`, `args.rs` |
-| `crates/secretrun/` | The only place with `unsafe` of our own: secret stack and heap, register clearing. Every block has a `SAFETY` comment | `src/lib.rs` |
+| `crates/secretrun/` | The only place with `unsafe` of our own: secret types and page locks (without `unsafe`), secret stack and heap, register clearing. Every block has a `SAFETY` comment | `src/lib.rs` |
 | `vendor/` | 20 narrowly patched copies of upstream crates; algorithms unchanged | `vendor/README.md` |
 | `tests/` | Integration tests, grouped by prefix; known-answer vectors in `tests/kat/` | `tests/common/mod.rs` |
 | `fuzz/` | `cargo-fuzz` targets: key files, passphrases, OpenPGP filter | |
@@ -93,7 +93,7 @@ Full threat model: [`docs/en/reference/THREAT_MODEL.md`](docs/en/reference/THREA
 ### Rules that must hold when you change code
 
 - **No `unsafe`** outside `secretrun`, no `unwrap`/`expect` in production code.
-- **Secrets** only in the secret types (`crypto/secret.rs`); never in `Debug`, errors, logs,
+- **Secrets** only in the secret types (`crates/secretrun/src/secret*.rs`); never in `Debug`, errors, logs,
   arguments or environment variables.
 - **New file access or system call?** Update `cli/access.rs` or the lists in
   `hardening/sandbox/syscalls.rs` – otherwise the command fails under the sandbox.

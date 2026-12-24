@@ -9,7 +9,7 @@ fn partial_os_denial_is_cleaned_up_in_isolated_child() {
     let result = std::process::Command::new(std::env::current_exe().unwrap())
         .args([
             "--exact",
-            "hardening::memlock::denial_tests::partial_os_denial_child",
+            "memlock::denial_tests::partial_os_denial_child",
             "--ignored",
             "--test-threads=1",
         ])

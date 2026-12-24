@@ -1320,9 +1320,9 @@
       "kind": "attack",
       "category": "Memory",
       "component_paths": [
-        "src/crypto/secret.rs",
+        "crates/secretrun/src/secret.rs",
         "src/hardening/mod.rs",
-        "src/hardening/memlock.rs"
+        "crates/secretrun/src/memlock.rs"
       ],
       "scenario": {
         "de": "Secret im Debug/Clone oder ungenullter expliziter Puffer",
@@ -1412,9 +1412,9 @@
       "kind": "attack",
       "category": "Memory",
       "component_paths": [
-        "src/crypto/secret.rs",
+        "crates/secretrun/src/secret.rs",
         "src/hardening/mod.rs",
-        "src/hardening/memlock.rs"
+        "crates/secretrun/src/memlock.rs"
       ],
       "scenario": {
         "de": "Secret-Kopien nach Drop/Cancel/Panic, Argon2/FFI",
@@ -1469,19 +1469,19 @@
           "stage": "existing"
         },
         {
-          "path": "src/hardening/memlock_tests.rs",
+          "path": "crates/secretrun/src/memlock_tests.rs",
           "symbol": "shared_page_stays_locked_until_last_release",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/hardening/memlock_tests.rs",
+          "path": "crates/secretrun/src/memlock_tests.rs",
           "symbol": "empty_range_locks_nothing",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/hardening/memlock_tests.rs",
+          "path": "crates/secretrun/src/memlock_tests.rs",
           "symbol": "range_over_page_boundary_locks_both_pages",
           "kind": "rust-unit",
           "stage": "existing"
@@ -1522,9 +1522,9 @@
       "kind": "attack",
       "category": "Memory",
       "component_paths": [
-        "src/crypto/secret.rs",
+        "crates/secretrun/src/secret.rs",
         "src/hardening/mod.rs",
-        "src/hardening/memlock.rs"
+        "crates/secretrun/src/memlock.rs"
       ],
       "scenario": {
         "de": "Swap/fehlgeschlagenes mlock",
@@ -1602,9 +1602,9 @@
       "kind": "attack",
       "category": "Memory",
       "component_paths": [
-        "src/crypto/secret.rs",
+        "crates/secretrun/src/secret.rs",
         "src/hardening/mod.rs",
-        "src/hardening/memlock.rs"
+        "crates/secretrun/src/memlock.rs"
       ],
       "scenario": {
         "de": "Linux Core Dump",
@@ -1675,9 +1675,9 @@
       "kind": "attack",
       "category": "Memory",
       "component_paths": [
-        "src/crypto/secret.rs",
+        "crates/secretrun/src/secret.rs",
         "src/hardening/mod.rs",
-        "src/hardening/memlock.rs"
+        "crates/secretrun/src/memlock.rs"
       ],
       "scenario": {
         "de": "Echter Allocator-/OS-OOM",
@@ -4241,7 +4241,7 @@
       "component_paths": [
         "crates/secretrun/src/secretmem_linux.rs",
         "src/cli/secretmem.rs",
-        "src/hardening/memlock.rs"
+        "crates/secretrun/src/memlock.rs"
       ],
       "scenario": {
         "de": "Ein Angreifer liest Geheimstack oder Geheimheap über die Kernel-Direktabbildung (`/proc/<pid>/mem`), oder `memfd_secret` ist nicht verfügbar bzw. das Kontingent erschöpft und PQKeep soll unbemerkt schwächer arbeiten.",

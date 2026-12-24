@@ -3,22 +3,6 @@
 #![allow(clippy::unwrap_used)]
 
 use super::*;
-use crate::locked_owner_test_support::locked;
-
-impl<T: Zeroize> SecretWorkspace<T> {
-    pub(crate) fn assert_metadata_locked(&self) -> usize {
-        locked(self.inner.get());
-        for item in self
-            .expose()
-            .first()
-            .into_iter()
-            .chain(self.expose().last())
-        {
-            locked(item);
-        }
-        std::ptr::from_ref(self.inner.get()).addr()
-    }
-}
 
 fn primitive<T: Zeroize + Default + Copy + PartialEq>(value: T) {
     let mut workspace = SecretWorkspace::<T>::prepare().unwrap();
@@ -104,5 +88,5 @@ fn overflow_and_reinitialization_refuse_mutation() {
 #[path = "secret_workspace_denial_tests.rs"]
 mod denial;
 
-#[path = "kdf_workspace_tests.rs"]
-mod argon;
+#[path = "secret_workspace_block_tests.rs"]
+mod block;

@@ -8,13 +8,13 @@
 //! hardware. Bounds protect against weak parameters and against DoS via
 //! tampered headers.
 
-use super::secret_state::SecretState;
 use argon2::{
     Algorithm, Argon2, Block, OperationWorkspace, ParamsBuilder, Version, WorkerWorkspace,
     WorkspaceInputs,
 };
+use secretrun::SecretState;
 
-use super::secret_workspace::SecretWorkspace;
+use secretrun::SecretWorkspace;
 
 use crate::crypto::SecretBytes;
 use crate::{Error, Result};
@@ -22,6 +22,10 @@ use crate::{Error, Result};
 #[cfg(test)]
 #[path = "kdf_tests.rs"]
 mod kdf_tests;
+
+#[cfg(test)]
+#[path = "kdf_workspace_tests.rs"]
+mod kdf_workspace_tests;
 
 #[cfg(test)]
 #[path = "argon_hash_workspace_tests.rs"]
