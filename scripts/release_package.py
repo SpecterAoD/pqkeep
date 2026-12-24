@@ -27,7 +27,7 @@ EXTRA_FILES = [
     ("LICENSE", "LICENSE"),
     ("NOTICE", "NOTICE"),
     ("README.md", "README.md"),
-    ("LICENSES-wordlists.md", "data/wordlists/LICENSES.md"),
+    ("LICENSES-wordlists.md", "crates/pqkeep-cli/data/wordlists/LICENSES.md"),
     # DE: Vorlagen für das memlock-Limit (#480), nur zum Einrichten von Hand.
     # EN: Templates for the memlock limit (#480), for manual setup only.
     ("memlock-limits.conf", "packaging/linux/memlock-limits.conf"),

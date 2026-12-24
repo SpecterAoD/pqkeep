@@ -51,7 +51,7 @@ Attackers guess words and patterns, not single letters. Therefore:
 | repeated special/separator character | 1 bit |
 | detected patterns (repetition, sequence, keyboard, blocklist) | 0 bits |
 
-**Word lists** (`data/wordlists/`, about 38,500 words): EFF (English, CC BY 4.0 – approved exception),
+**Word lists** (`crates/pqkeep-cli/data/wordlists/`, about 38,500 words): EFF (English, CC BY 4.0 – approved exception),
 BIP-39 (10 languages, MIT), dys2p (German, following the EFF rules, BSD-3), Björn Albers (German, MIT).
 Compound German words that appear in no list are caught by the "unknown word" model.
 

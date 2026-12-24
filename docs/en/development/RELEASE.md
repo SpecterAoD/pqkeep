@@ -9,7 +9,7 @@ the artifact `release-bundle` is produced and the "verification" job must pass. 
 is created. Attestations and Sigstore entries are public and permanent (checksums and workflow
 identity only).
 
-**Release or beta:** set the version in `Cargo.toml` via PR; on current `main` run
+**Release or beta:** set the version in `crates/pqkeep-cli/Cargo.toml` via PR; on current `main` run
 `git tag -s v<version> -m "PQKeep v<version>"`, `git verify-tag v<version>`,
 `git push origin v<version>`; approve signing and drafting in the existing `release` environment; only after verification succeeds, open
 the draft under Releases, review it and publish. If something fails before publishing: delete the
@@ -49,7 +49,7 @@ symbols capped at 2.35; tested distributions and limits: [package tests](PACKAGE
 (also for betas)
 
 - [ ] CI on `main` green (Linux x86_64 and ARM64), `cargo audit`/`deny` without open findings
-- [ ] Version in `Cargo.toml` and `CHANGELOG` updated
+- [ ] Version in `crates/pqkeep-cli/Cargo.toml` and `CHANGELOG` updated
 - [ ] **Signed** Git tag `vX.Y.Z` or `vX.Y.Z-beta.N` created
 - [ ] Release workflow ran in the `release` environment (reviewer approved)
 - [ ] Four artifacts (Linux AMD64/ARM64, Debian amd64/arm64): each with build provenance and

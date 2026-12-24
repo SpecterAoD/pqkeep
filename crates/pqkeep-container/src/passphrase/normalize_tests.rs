@@ -135,7 +135,7 @@ fn decode_field(field: &str) -> String {
 #[test]
 fn official_unicode18_nfkc_conformance_covers_all_five_columns() {
     assert_eq!(unicode_normalization::UNICODE_VERSION, (18, 0, 0));
-    let corpus = include_str!("../../../../tests/fixtures/unicode18/NormalizationTest.txt");
+    let corpus = include_str!("../../tests/fixtures/unicode18/NormalizationTest.txt");
     assert!(corpus.starts_with("# NormalizationTest-18.0.0.txt"));
     let mut rows = 0;
     for line in corpus.lines() {

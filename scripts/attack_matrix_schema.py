@@ -88,8 +88,8 @@ def reference(root, ref):
     selection(ref['stage'], {'existing', 'planned', 'expected-failure'})
     nonempty(ref['symbol'])
     if ref['stage'] == 'expected-failure':
-        require(ref['kind'] == 'rust-integration' and ref['path'].startswith('tests/')
-                and len(PurePosixPath(ref['path']).parts) == 2 and ref['path'].endswith('.rs'),
+        require(ref['kind'] == 'rust-integration' and ref['path'].startswith('crates/pqkeep-cli/tests/')
+                and len(PurePosixPath(ref['path']).parts) == 4 and ref['path'].endswith('.rs'),
                 'Expected-failure braucht Cargo-Integrationstest / requires Cargo integration test')
         nonempty(ref['expected_message'])
     path = safe_path(root, ref['path'], ref['stage'] != 'planned')

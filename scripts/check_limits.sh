@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # DE: Prüft die Projektregeln aus docs/en/reference/SPEC.md und bricht bei Verstoß mit Exit 1 ab:
-#     - Produktionsdateien in src/ max. 300 Zeilen
-#     - Testdateien (**/*_tests.rs, tests/**, crates/*/tests/**) max. 400 Zeilen
+#     - Produktionsdateien in crates/ max. 300 Zeilen
+#     - Testdateien (**/*_tests.rs, crates/*/tests/**) max. 400 Zeilen
 #     - keine Testfunktionen oder Inline-Testmodule in Produktionsdateien
 #     - keine Binärdateien im Repository (nur versionierte Dateien); Ausnahme: Bilder unter
 #       docs/images/ (PNG, JPEG, WebP, höchstens 500 KB, Dateisignatur passend zur Endung)
 # EN: Checks the project rules from docs/en/reference/SPEC.md and fails with exit 1 on violation:
-#     - production files in src/ at most 300 lines
-#     - test files (**/*_tests.rs, tests/**, crates/*/tests/**) at most 400 lines
+#     - production files in crates/ at most 300 lines
+#     - test files (**/*_tests.rs, crates/*/tests/**) at most 400 lines
 #     - no test functions or inline test modules in production files
 #     - no binary files in the repository (tracked files only); exception: images below
 #       docs/images/ (PNG, JPEG, WebP, at most 500 KB, file signature matching the extension)
@@ -35,9 +35,6 @@ check_file() { # file, max
   fi
 }
 
-# DE/EN: Eigene Plattformcrate denselben Regeln unterwerfen / apply identical rules.
-source_roots=(src)
-if [[ -d crates ]]; then source_roots+=(crates); fi
 while IFS= read -r -d '' f; do
   case "$f" in
     *_tests.rs | crates/*/tests/*)
@@ -52,13 +49,7 @@ while IFS= read -r -d '' f; do
       fi
       ;;
   esac
-done < <(find "${source_roots[@]}" -name '*.rs' -print0)
-
-if [[ -d tests ]]; then
-  while IFS= read -r -d '' f; do
-    check_file "$f" "$TEST_MAX"
-  done < <(find tests -name '*.rs' -print0)
-fi
+done < <(find crates -name '*.rs' -print0)
 
 # DE: Binärdateien: Git-Erkennung (i/-text = binär, z. B. NUL-Bytes) für versionierte Dateien.
 # EN: Binary files: Git detection (i/-text = binary, e.g. NUL bytes) for tracked files.

@@ -61,7 +61,7 @@ def deb_version(upstream: str, revision: str, stamp: int, sha: str,
 
 
 def binary_version_ok(output: str, upstream: str) -> bool:
-    """`pqkeep --version` must be exactly the version in Cargo.toml."""
+    """`pqkeep --version` must be exactly the version in crates/pqkeep-cli/Cargo.toml."""
     return output == "pqkeep " + upstream
 
 
@@ -166,7 +166,7 @@ def build(binary: Path, target: str, out: Path, sha: str, root: Path,
     metadata = json.loads(regular(root / "packaging/debian/metadata.json").read_text())
     if not re.fullmatch(r"[^<>\r\n]+ <[^<>\s]+@[^<>\s]+>", metadata["maintainer"]):
         raise ValueError("Ungültiger Maintainer-Kontakt")
-    upstream = re.search(r'^version = "([^"]+)"$', (root / "Cargo.toml").read_text(), re.M)[1]
+    upstream = re.search(r'^version = "([^"]+)"$', (root / "crates/pqkeep-cli/Cargo.toml").read_text(), re.M)[1]
     stamp = epoch()
     if "SOURCE_DATE_EPOCH" not in os.environ:
         raise ValueError("SOURCE_DATE_EPOCH muss ausdrücklich gesetzt sein")

@@ -65,7 +65,7 @@ before use and returns `Error::MemoryLock` instead, without a signal handler and
 signal mask (test `a_taken_quota_is_refused_while_the_caller_blocks_sigbus`). Without `memfd_secret` or
 quota nothing runs. Only `--allow-without-secretmem` (library:
 `secretrun::allow_without_secretmem`) permits merely locked memory for that process, with a
-warning; if locking fails too, it still stops (tests `tests/cli_secretmem_fallback.rs`,
+warning; if locking fails too, it still stops (tests `crates/pqkeep-cli/tests/cli_secretmem_fallback.rs`,
 `the_locked_fallback_needs_explicit_permission`, `the_fallback_never_returns_unlocked_memory`).
 
 ### Vector registers (#384)
@@ -107,20 +107,20 @@ in a heap scope with sizes of their own.
 
 The heap scope needs `SecretAlloc` as the global allocator. Only the program installs it, with
 `#[global_allocator] static A: SecretAlloc = SecretAlloc;`; the libraries never do. If it is missing, the operations
-fail with `Error::AllocatorMissing` (test `tests/secret_heap_missing.rs`). A program with another global
+fail with `Error::AllocatorMissing` (test `crates/pqkeep-cli/tests/secret_heap_missing.rs`). A program with another global
 allocator cannot combine it with `SecretAlloc` yet (#402).
 
 ## Tests
 
-`tests/hardening_*.rs` and `crates/secretrun/src/memlock_tests.rs`: locking and releasing (also via `VmLck` in
+`crates/pqkeep-cli/tests/hardening_*.rs` and `crates/secretrun/src/memlock_tests.rs`: locking and releasing (also via `VmLck` in
 `/proc/self/status`), shared pages, refusal without a lock limit, core dump limit and "not dumpable".
 
-`tests/memory_residue.rs` (#385) derives age and OpenPGP public keys and runs AES-256-GCM and Argon2id through the
+`crates/pqkeep-cli/tests/memory_residue.rs` (#385) derives age and OpenPGP public keys and runs AES-256-GCM and Argon2id through the
 real code. It then scans the process memory (`/proc/self/smaps` and `mem`) for 16-byte patterns of seed, key,
 passphrase and derived secrets, while the objects live and after they are dropped. Hits outside locked pages fail
 the test. The patterns are held inverted only; a deliberate copy is the positive control. An incomplete read fails
-the measurement. The stack of the test thread is judged separately by `tests/memory_residue_aead_stack.rs`.
-`tests/age_memory_residue.rs` and `tests/pgp_memory_residue.rs` scan a fresh process after encrypting, decrypting
+the measurement. The stack of the test thread is judged separately by `crates/pqkeep-cli/tests/memory_residue_aead_stack.rs`.
+`crates/pqkeep-cli/tests/age_memory_residue.rs` and `crates/pqkeep-cli/tests/pgp_memory_residue.rs` scan a fresh process after encrypting, decrypting
 and a late authentication failure.
 
 glibc may install guard pages inside a mapping; they are skipped only if `/proc/self/pagemap` marks them. The kernel

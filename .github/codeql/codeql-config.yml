@@ -9,8 +9,9 @@ paths-ignore:
   - tests
   - crates/pqkeep-container/tests
   - fuzz
-  - "src/**/*_tests.rs"
   - crates/pqkeep-age/tests
   - "crates/pqkeep-age/src/**/*_tests.rs"
   - crates/pqkeep-openpgp/tests
   - "crates/pqkeep-openpgp/src/**/*_tests.rs"
+  - "crates/pqkeep-cli/src/**/*_tests.rs"
+  - crates/pqkeep-cli/tests

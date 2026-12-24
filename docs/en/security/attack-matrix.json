@@ -39,19 +39,19 @@
       },
       "test_refs": [
         {
-          "path": "tests/crypto_tamper.rs",
+          "path": "crates/pqkeep-cli/tests/crypto_tamper.rs",
           "symbol": "every_ciphertext_and_tag_byte",
           "kind": "rust-integration",
           "stage": "existing"
         },
         {
-          "path": "tests/crypto_tamper.rs",
+          "path": "crates/pqkeep-cli/tests/crypto_tamper.rs",
           "symbol": "every_nonce_byte",
           "kind": "rust-integration",
           "stage": "existing"
         },
         {
-          "path": "tests/crypto_tamper.rs",
+          "path": "crates/pqkeep-cli/tests/crypto_tamper.rs",
           "symbol": "every_aad_byte",
           "kind": "rust-integration",
           "stage": "existing"
@@ -141,7 +141,7 @@
           "stage": "existing"
         },
         {
-          "path": "tests/envelope_tamper.rs",
+          "path": "crates/pqkeep-cli/tests/envelope_tamper.rs",
           "symbol": "wrong_passphrase_fails",
           "kind": "rust-integration",
           "stage": "existing"
@@ -400,7 +400,7 @@
           "stage": "existing"
         },
         {
-          "path": "tests/crypto_protect.rs",
+          "path": "crates/pqkeep-cli/tests/crypto_protect.rs",
           "symbol": "fresh_salt_nonce_and_ciphertext_each_time",
           "kind": "rust-integration",
           "stage": "existing"
@@ -579,37 +579,37 @@
       },
       "test_refs": [
         {
-          "path": "tests/envelope_tamper.rs",
+          "path": "crates/pqkeep-cli/tests/envelope_tamper.rs",
           "symbol": "metadata_and_time_are_authenticated",
           "kind": "rust-integration",
           "stage": "existing"
         },
         {
-          "path": "tests/envelope_tamper.rs",
+          "path": "crates/pqkeep-cli/tests/envelope_tamper.rs",
           "symbol": "swapped_public_key_with_matching_key_id_detected",
           "kind": "rust-integration",
           "stage": "existing"
         },
         {
-          "path": "tests/envelope_tamper.rs",
+          "path": "crates/pqkeep-cli/tests/envelope_tamper.rs",
           "symbol": "crypto_fields_are_authenticated",
           "kind": "rust-integration",
           "stage": "existing"
         },
         {
-          "path": "tests/envelope_tamper.rs",
+          "path": "crates/pqkeep-cli/tests/envelope_tamper.rs",
           "symbol": "algorithm_swap_rejected",
           "kind": "rust-integration",
           "stage": "existing"
         },
         {
-          "path": "tests/integrity_headers.rs",
+          "path": "crates/pqkeep-cli/tests/integrity_headers.rs",
           "symbol": "every_flipped_byte_of_an_age_file_is_refused",
           "kind": "rust-integration",
           "stage": "existing"
         },
         {
-          "path": "tests/integrity_headers.rs",
+          "path": "crates/pqkeep-cli/tests/integrity_headers.rs",
           "symbol": "every_flipped_byte_of_an_openpgp_message_is_refused",
           "kind": "rust-integration",
           "stage": "existing"
@@ -732,7 +732,7 @@
       "category": "Filesystem",
       "component_paths": [
         "crates/pqkeep-container/src/io/source_open.rs",
-        "src/cli/unattended.rs"
+        "crates/pqkeep-cli/src/cli/unattended.rs"
       ],
       "scenario": {
         "de": "Statischer Symlink als Quelle oder Passphrase-Datei",
@@ -774,7 +774,7 @@
           "stage": "existing"
         },
         {
-          "path": "src/cli/unattended_tests.rs",
+          "path": "crates/pqkeep-cli/src/cli/unattended_tests.rs",
           "symbol": "links_are_rejected",
           "kind": "rust-unit",
           "stage": "existing"
@@ -892,7 +892,7 @@
       "category": "Filesystem",
       "component_paths": [
         "crates/pqkeep-container/src/envelope/io.rs",
-        "src/cli/unattended.rs"
+        "crates/pqkeep-cli/src/cli/unattended.rs"
       ],
       "scenario": {
         "de": "Zu offene Unix-Rechte",
@@ -928,7 +928,7 @@
           "stage": "existing"
         },
         {
-          "path": "tests/cli_unattended.rs",
+          "path": "crates/pqkeep-cli/tests/cli_unattended.rs",
           "symbol": "open_permissions_and_conflicts_are_rejected",
           "kind": "rust-integration",
           "stage": "existing"
@@ -1042,9 +1042,9 @@
       "category": "Filesystem",
       "component_paths": [
         "docs/en/security/FILE_IO_RACES.md",
-        "src/cli/unprotected_target.rs",
-        "src/cli/temps.rs",
-        "src/cli/unattended.rs",
+        "crates/pqkeep-cli/src/cli/unprotected_target.rs",
+        "crates/pqkeep-cli/src/cli/temps.rs",
+        "crates/pqkeep-cli/src/cli/unattended.rs",
         "crates/pqkeep-container/src/io/leftover.rs",
         "crates/pqkeep-container/src/io/output.rs",
         "crates/pqkeep-container/src/io/output_guard.rs",
@@ -1081,25 +1081,25 @@
       },
       "test_refs": [
         {
-          "path": "src/cli/io_tests.rs",
+          "path": "crates/pqkeep-cli/src/cli/io_tests.rs",
           "symbol": "unprotected_target_has_a_distinct_exit_code_and_batch_guidance",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/cli/unprotected_target_tests.rs",
+          "path": "crates/pqkeep-cli/src/cli/unprotected_target_tests.rs",
           "symbol": "confirmation_retries_once_with_scoped_opt_in",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/cli/unattended_tests.rs",
+          "path": "crates/pqkeep-cli/src/cli/unattended_tests.rs",
           "symbol": "open_refuses_a_link_without_following_it",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/cli/temps_tests.rs",
+          "path": "crates/pqkeep-cli/src/cli/temps_tests.rs",
           "symbol": "removal_is_bound_to_the_inspected_leftover",
           "kind": "rust-unit",
           "stage": "existing"
@@ -1213,25 +1213,25 @@
           "stage": "existing"
         },
         {
-          "path": "tests/source_fifo.rs",
+          "path": "crates/pqkeep-cli/tests/source_fifo.rs",
           "symbol": "a_key_file_may_be_a_link_but_not_a_fifo",
           "kind": "rust-integration",
           "stage": "existing"
         },
         {
-          "path": "tests/source_fifo.rs",
+          "path": "crates/pqkeep-cli/tests/source_fifo.rs",
           "symbol": "age_refuses_a_fifo",
           "kind": "rust-integration",
           "stage": "existing"
         },
         {
-          "path": "tests/source_fifo.rs",
+          "path": "crates/pqkeep-cli/tests/source_fifo.rs",
           "symbol": "openpgp_refuses_a_fifo",
           "kind": "rust-integration",
           "stage": "existing"
         },
         {
-          "path": "tests/source_fifo.rs",
+          "path": "crates/pqkeep-cli/tests/source_fifo.rs",
           "symbol": "cli_inspect_refuses_a_fifo_with_a_clear_message",
           "kind": "rust-integration",
           "stage": "existing"
@@ -1267,7 +1267,7 @@
         },
         {
           "type": "negative-control",
-          "ref": "src/cli/temps_tests.rs::removal_is_bound_to_the_inspected_leftover",
+          "ref": "crates/pqkeep-cli/src/cli/temps_tests.rs::removal_is_bound_to_the_inspected_leftover",
           "run": "PR #447: fails on the code before the fix on Linux (foreign directory removed), passes after 9761123"
         },
         {
@@ -1277,7 +1277,7 @@
         },
         {
           "type": "negative-control",
-          "ref": "src/cli/io_tests.rs::unprotected_target_has_a_distinct_exit_code_and_batch_guidance",
+          "ref": "crates/pqkeep-cli/src/cli/io_tests.rs::unprotected_target_has_a_distinct_exit_code_and_batch_guidance",
           "run": "PR #455: Linux red run fails with exit code 1 instead of 8; the opt-in flag parser test also fails with UnknownArgument"
         },
         {
@@ -1308,7 +1308,7 @@
       "category": "Memory",
       "component_paths": [
         "crates/secretrun/src/secret.rs",
-        "src/hardening/mod.rs",
+        "crates/pqkeep-cli/src/hardening/mod.rs",
         "crates/secretrun/src/memlock.rs"
       ],
       "scenario": {
@@ -1339,25 +1339,25 @@
       },
       "test_refs": [
         {
-          "path": "tests/crypto_zeroize.rs",
+          "path": "crates/pqkeep-cli/tests/crypto_zeroize.rs",
           "symbol": "secret_types_are_zeroize_on_drop",
           "kind": "rust-integration",
           "stage": "existing"
         },
         {
-          "path": "tests/crypto_zeroize.rs",
+          "path": "crates/pqkeep-cli/tests/crypto_zeroize.rs",
           "symbol": "zeroize_clears_slice",
           "kind": "rust-integration",
           "stage": "existing"
         },
         {
-          "path": "tests/crypto_zeroize.rs",
+          "path": "crates/pqkeep-cli/tests/crypto_zeroize.rs",
           "symbol": "secret_bytes_zeroize_empties_content",
           "kind": "rust-integration",
           "stage": "existing"
         },
         {
-          "path": "tests/compile_fail_tests.rs",
+          "path": "crates/pqkeep-cli/tests/compile_fail_tests.rs",
           "symbol": "secret_type_contracts",
           "kind": "rust-integration",
           "stage": "existing"
@@ -1399,7 +1399,7 @@
       "category": "Memory",
       "component_paths": [
         "crates/secretrun/src/secret.rs",
-        "src/hardening/mod.rs",
+        "crates/pqkeep-cli/src/hardening/mod.rs",
         "crates/secretrun/src/memlock.rs"
       ],
       "scenario": {
@@ -1430,25 +1430,25 @@
       },
       "test_refs": [
         {
-          "path": "tests/crypto_zeroize.rs",
+          "path": "crates/pqkeep-cli/tests/crypto_zeroize.rs",
           "symbol": "secret_types_are_zeroize_on_drop",
           "kind": "rust-integration",
           "stage": "existing"
         },
         {
-          "path": "tests/crypto_zeroize.rs",
+          "path": "crates/pqkeep-cli/tests/crypto_zeroize.rs",
           "symbol": "zeroize_clears_slice",
           "kind": "rust-integration",
           "stage": "existing"
         },
         {
-          "path": "tests/crypto_zeroize.rs",
+          "path": "crates/pqkeep-cli/tests/crypto_zeroize.rs",
           "symbol": "secret_bytes_zeroize_empties_content",
           "kind": "rust-integration",
           "stage": "existing"
         },
         {
-          "path": "tests/crypto_zeroize.rs",
+          "path": "crates/pqkeep-cli/tests/crypto_zeroize.rs",
           "symbol": "secret_bytes_keeps_content_until_dropped",
           "kind": "rust-integration",
           "stage": "existing"
@@ -1508,7 +1508,7 @@
       "category": "Memory",
       "component_paths": [
         "crates/secretrun/src/secret.rs",
-        "src/hardening/mod.rs",
+        "crates/pqkeep-cli/src/hardening/mod.rs",
         "crates/secretrun/src/memlock.rs"
       ],
       "scenario": {
@@ -1539,13 +1539,13 @@
       },
       "test_refs": [
         {
-          "path": "tests/hardening_memlock.rs",
+          "path": "crates/pqkeep-cli/tests/hardening_memlock.rs",
           "symbol": "secrets_are_locked_and_released",
           "kind": "rust-integration",
           "stage": "existing"
         },
         {
-          "path": "tests/hardening_memlock_limit.rs",
+          "path": "crates/pqkeep-cli/tests/hardening_memlock_limit.rs",
           "symbol": "locking_failure_refuses_secret_processing",
           "kind": "rust-integration",
           "stage": "existing"
@@ -1587,7 +1587,7 @@
       "category": "Memory",
       "component_paths": [
         "crates/secretrun/src/secret.rs",
-        "src/hardening/mod.rs",
+        "crates/pqkeep-cli/src/hardening/mod.rs",
         "crates/secretrun/src/memlock.rs"
       ],
       "scenario": {
@@ -1618,7 +1618,7 @@
       },
       "test_refs": [
         {
-          "path": "tests/hardening_process.rs",
+          "path": "crates/pqkeep-cli/tests/hardening_process.rs",
           "symbol": "harden_process_applies_and_is_idempotent",
           "kind": "rust-integration",
           "stage": "existing"
@@ -1659,7 +1659,7 @@
       "category": "Memory",
       "component_paths": [
         "crates/secretrun/src/secret.rs",
-        "src/hardening/mod.rs",
+        "crates/pqkeep-cli/src/hardening/mod.rs",
         "crates/secretrun/src/memlock.rs"
       ],
       "scenario": {
@@ -1712,7 +1712,7 @@
       "kind": "attack",
       "category": "Isolation",
       "component_paths": [
-        "src/hardening/mod.rs"
+        "crates/pqkeep-cli/src/hardening/mod.rs"
       ],
       "scenario": {
         "de": "Geerbte Handles, Cross-User-Speicher-/Prozesszugriff",
@@ -1764,7 +1764,7 @@
       "category": "Recovery",
       "component_paths": [
         "crates/pqkeep-container/src/io/output.rs",
-        "src/cli/temps.rs"
+        "crates/pqkeep-cli/src/cli/temps.rs"
       ],
       "scenario": {
         "de": "Benutzer bricht eine Mehrfachaktion ab (Strg+C in der CLI)",
@@ -1816,7 +1816,7 @@
       "kind": "attack",
       "category": "Recovery",
       "component_paths": [
-        "src/cli/temps.rs",
+        "crates/pqkeep-cli/src/cli/temps.rs",
         "crates/pqkeep-container/src/io/output.rs",
         "crates/pqkeep-container/src/fsutil.rs"
       ],
@@ -1848,7 +1848,7 @@
       },
       "test_refs": [
         {
-          "path": "tests/integrity_kill.rs",
+          "path": "crates/pqkeep-cli/tests/integrity_kill.rs",
           "symbol": "killed_decrypt_never_publishes_the_target",
           "kind": "rust-integration",
           "stage": "existing"
@@ -1860,7 +1860,7 @@
           "stage": "existing"
         },
         {
-          "path": "src/cli/temps_tests.rs",
+          "path": "crates/pqkeep-cli/src/cli/temps_tests.rs",
           "symbol": "finds_only_old_matching_leftovers",
           "kind": "rust-unit",
           "stage": "existing"
@@ -1902,7 +1902,7 @@
       "kind": "attack",
       "category": "CLI/API",
       "component_paths": [
-        "src/cli/mod.rs"
+        "crates/pqkeep-cli/src/cli/mod.rs"
       ],
       "scenario": {
         "de": "Ungültige CLI-Eingaben, falscher Schlüssel, Secret in Ausgabe",
@@ -1932,67 +1932,67 @@
       },
       "test_refs": [
         {
-          "path": "tests/error_messages.rs",
+          "path": "crates/pqkeep-cli/tests/error_messages.rs",
           "symbol": "messages_are_bilingual_and_non_empty",
           "kind": "rust-integration",
           "stage": "existing"
         },
         {
-          "path": "tests/error_messages.rs",
+          "path": "crates/pqkeep-cli/tests/error_messages.rs",
           "symbol": "invalid_input_shows_field_name_only",
           "kind": "rust-integration",
           "stage": "existing"
         },
         {
-          "path": "tests/error_messages.rs",
+          "path": "crates/pqkeep-cli/tests/error_messages.rs",
           "symbol": "io_error_does_not_leak_path",
           "kind": "rust-integration",
           "stage": "existing"
         },
         {
-          "path": "tests/error_messages.rs",
+          "path": "crates/pqkeep-cli/tests/error_messages.rs",
           "symbol": "io_conversion_keeps_kind",
           "kind": "rust-integration",
           "stage": "existing"
         },
         {
-          "path": "tests/cli_json.rs",
+          "path": "crates/pqkeep-cli/tests/cli_json.rs",
           "symbol": "inspect_reports_both_key_kinds_and_errors",
           "kind": "rust-integration",
           "stage": "existing"
         },
         {
-          "path": "tests/cli_json.rs",
+          "path": "crates/pqkeep-cli/tests/cli_json.rs",
           "symbol": "help_lists_json_and_all_exit_codes",
           "kind": "rust-integration",
           "stage": "existing"
         },
         {
-          "path": "tests/cli_unattended.rs",
+          "path": "crates/pqkeep-cli/tests/cli_unattended.rs",
           "symbol": "age_round_trip_with_a_passphrase_file_outside_the_work_folder",
           "kind": "rust-integration",
           "stage": "existing"
         },
         {
-          "path": "tests/cli_unattended.rs",
+          "path": "crates/pqkeep-cli/tests/cli_unattended.rs",
           "symbol": "open_permissions_and_conflicts_are_rejected",
           "kind": "rust-integration",
           "stage": "existing"
         },
         {
-          "path": "tests/cli_unattended.rs",
+          "path": "crates/pqkeep-cli/tests/cli_unattended.rs",
           "symbol": "batch_never_prompts",
           "kind": "rust-integration",
           "stage": "existing"
         },
         {
-          "path": "tests/cli_unattended.rs",
+          "path": "crates/pqkeep-cli/tests/cli_unattended.rs",
           "symbol": "pgp_sign_uses_the_global_passphrase_file",
           "kind": "rust-integration",
           "stage": "existing"
         },
         {
-          "path": "tests/cli_keys.rs",
+          "path": "crates/pqkeep-cli/tests/cli_keys.rs",
           "symbol": "inspect_shows_metadata_not_secrets",
           "kind": "rust-integration",
           "stage": "existing"
@@ -2063,7 +2063,7 @@
       },
       "test_refs": [
         {
-          "path": "tests/binary_smoke.rs",
+          "path": "crates/pqkeep-cli/tests/binary_smoke.rs",
           "symbol": "version_and_no_args",
           "kind": "rust-integration",
           "stage": "existing"
@@ -2132,7 +2132,7 @@
       },
       "test_refs": [
         {
-          "path": "tests/hardening_memlock.rs",
+          "path": "crates/pqkeep-cli/tests/hardening_memlock.rs",
           "symbol": "secrets_are_locked_and_released",
           "kind": "rust-integration",
           "stage": "existing"
@@ -2320,7 +2320,7 @@
       "component_paths": [
         "crates/pqkeep-container/src/fsutil.rs",
         "crates/pqkeep-container/src/envelope/io.rs",
-        "src/crash_driver_tests.rs"
+        "crates/pqkeep-cli/src/crash_driver_tests.rs"
       ],
       "scenario": {
         "de": "Fehlerplan: Thread-/Root-Isolation, exakte Bytes, Wiederholbarkeit und RAII",
@@ -2398,13 +2398,13 @@
           "stage": "existing"
         },
         {
-          "path": "src/crash_driver_tests.rs",
+          "path": "crates/pqkeep-cli/src/crash_driver_tests.rs",
           "symbol": "rec015_child_guard_reaps_on_parent_unwinding",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/crash_driver_tests.rs",
+          "path": "crates/pqkeep-cli/src/crash_driver_tests.rs",
           "symbol": "rec015_unreached_child_point_is_failure_not_skip",
           "kind": "rust-unit",
           "stage": "existing"
@@ -2777,31 +2777,31 @@
       },
       "test_refs": [
         {
-          "path": "src/crash_recovery_tests.rs",
+          "path": "crates/pqkeep-cli/src/crash_recovery_tests.rs",
           "symbol": "rec010_011_key_replace_crashes_preserve_valid_state",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/crash_recovery_tests.rs",
+          "path": "crates/pqkeep-cli/src/crash_recovery_tests.rs",
           "symbol": "rec010_011_new_key_crashes_leave_absent_or_valid_target",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/crash_recovery_tests.rs",
+          "path": "crates/pqkeep-cli/src/crash_recovery_tests.rs",
           "symbol": "rec010_011_encrypt_crashes_preserve_the_source_and_restart_safely",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/crash_recovery_tests.rs",
+          "path": "crates/pqkeep-cli/src/crash_recovery_tests.rs",
           "symbol": "rec010_011_decrypt_crashes_never_publish_partial_plaintext",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/crash_recovery_tests.rs",
+          "path": "crates/pqkeep-cli/src/crash_recovery_tests.rs",
           "symbol": "rec010_control_releases_checkpoint_and_reports_success",
           "kind": "rust-unit",
           "stage": "existing"
@@ -2873,25 +2873,25 @@
       },
       "test_refs": [
         {
-          "path": "src/crash_recovery_tests.rs",
+          "path": "crates/pqkeep-cli/src/crash_recovery_tests.rs",
           "symbol": "rec010_011_key_replace_crashes_preserve_valid_state",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/crash_recovery_tests.rs",
+          "path": "crates/pqkeep-cli/src/crash_recovery_tests.rs",
           "symbol": "rec010_011_new_key_crashes_leave_absent_or_valid_target",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/crash_recovery_tests.rs",
+          "path": "crates/pqkeep-cli/src/crash_recovery_tests.rs",
           "symbol": "rec010_011_encrypt_crashes_preserve_the_source_and_restart_safely",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/crash_recovery_tests.rs",
+          "path": "crates/pqkeep-cli/src/crash_recovery_tests.rs",
           "symbol": "rec010_011_decrypt_crashes_never_publish_partial_plaintext",
           "kind": "rust-unit",
           "stage": "existing"
@@ -2963,25 +2963,25 @@
       },
       "test_refs": [
         {
-          "path": "src/crash_recovery_tests.rs",
+          "path": "crates/pqkeep-cli/src/crash_recovery_tests.rs",
           "symbol": "rec010_011_key_replace_crashes_preserve_valid_state",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/crash_recovery_tests.rs",
+          "path": "crates/pqkeep-cli/src/crash_recovery_tests.rs",
           "symbol": "rec010_011_new_key_crashes_leave_absent_or_valid_target",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/crash_recovery_tests.rs",
+          "path": "crates/pqkeep-cli/src/crash_recovery_tests.rs",
           "symbol": "rec010_011_encrypt_crashes_preserve_the_source_and_restart_safely",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/crash_recovery_tests.rs",
+          "path": "crates/pqkeep-cli/src/crash_recovery_tests.rs",
           "symbol": "rec010_011_decrypt_crashes_never_publish_partial_plaintext",
           "kind": "rust-unit",
           "stage": "existing"
@@ -3053,7 +3053,7 @@
       },
       "test_refs": [
         {
-          "path": "src/crash_recovery_tests.rs",
+          "path": "crates/pqkeep-cli/src/crash_recovery_tests.rs",
           "symbol": "rec013_multistage_kill_distinguishes_committed_pending_and_unstarted",
           "kind": "rust-unit",
           "stage": "existing"
@@ -3193,7 +3193,7 @@
         "crates/pqkeep-container/src/fs_identity.rs",
         "crates/pqkeep-container/src/error.rs",
         "crates/pqkeep-container/src/io/leftover.rs",
-        "src/cli/temps.rs"
+        "crates/pqkeep-cli/src/cli/temps.rs"
       ],
       "scenario": {
         "de": "Schlüsseldatei in einem fremd beschreibbaren Ordner anlegen oder ersetzen; eine fremde Datei unter den Temporärnamen schieben.",
@@ -3241,7 +3241,7 @@
         },
         {
           "kind": "rust-integration",
-          "path": "tests/cli_shared_dir.rs",
+          "path": "crates/pqkeep-cli/tests/cli_shared_dir.rs",
           "symbol": "generate_in_world_writable_directory_is_refused_with_message",
           "stage": "existing"
         },
@@ -3265,13 +3265,13 @@
         },
         {
           "kind": "rust-unit",
-          "path": "src/cli/unattended_tests.rs",
+          "path": "crates/pqkeep-cli/src/cli/unattended_tests.rs",
           "symbol": "open_refuses_a_link_without_following_it",
           "stage": "existing"
         },
         {
           "kind": "rust-unit",
-          "path": "src/cli/temps_tests.rs",
+          "path": "crates/pqkeep-cli/src/cli/temps_tests.rs",
           "symbol": "removal_is_bound_to_the_inspected_leftover",
           "stage": "existing"
         },
@@ -3442,7 +3442,7 @@
       "kind": "claim",
       "category": "Memory",
       "component_paths": [
-        "src/hardening/mod.rs"
+        "crates/pqkeep-cli/src/hardening/mod.rs"
       ],
       "scenario": {
         "de": "Ein anderer Prozess desselben Kontos ohne Sonderrechte öffnet einen laufenden, gehärteten `pqkeep` zum Lesen oder Schreiben des Speichers.",
@@ -3472,19 +3472,19 @@
       "test_refs": [
         {
           "kind": "rust-integration",
-          "path": "tests/process_access.rs",
+          "path": "crates/pqkeep-cli/tests/process_access.rs",
           "symbol": "hardened_pqkeep_is_not_readable_by_the_same_account",
           "stage": "existing"
         },
         {
           "kind": "rust-integration",
-          "path": "tests/process_access.rs",
+          "path": "crates/pqkeep-cli/tests/process_access.rs",
           "symbol": "unhardened_process_is_exposed_positive_control",
           "stage": "existing"
         },
         {
           "kind": "rust-integration",
-          "path": "tests/hardening_process.rs",
+          "path": "crates/pqkeep-cli/tests/hardening_process.rs",
           "symbol": "harden_process_applies_and_is_idempotent",
           "stage": "existing"
         }
@@ -3510,8 +3510,8 @@
         "en": "Foreign account, root and core file only by hand test (Raspberry Pi, aarch64)."
       },
       "next_evidence": {
-        "de": "Mutationslauf für `src/hardening/mod.rs`.",
-        "en": "Mutation run for `src/hardening/mod.rs`."
+        "de": "Mutationslauf für `crates/pqkeep-cli/src/hardening/mod.rs`.",
+        "en": "Mutation run for `crates/pqkeep-cli/src/hardening/mod.rs`."
       },
       "retired": false,
       "replacement": null,
@@ -3534,7 +3534,7 @@
       "component_paths": [
         "crates/pqkeep-age/src/age_io.rs",
         "crates/pqkeep-age/src/age_key.rs",
-        "src/cli/age_cmd.rs"
+        "crates/pqkeep-cli/src/cli/age_cmd.rs"
       ],
       "scenario": {
         "de": "Hybride age-Dateien (`mlkem768x25519`) werden mit `pqkeep age` ver- und entschlüsselt; Angreifer manipulieren oder kürzen Dateien, liefern falsche Schlüssel, erzwingen Schreibfehler, setzen ein Ziel dazwischen oder suchen Rückstände im Prozessspeicher.",
@@ -3606,7 +3606,7 @@
         },
         {
           "kind": "rust-integration",
-          "path": "tests/age_memory_residue.rs",
+          "path": "crates/pqkeep-cli/tests/age_memory_residue.rs",
           "symbol": "product_age_file_path_leaves_no_plaintext_in_unlocked_memory",
           "stage": "existing"
         },
@@ -3668,7 +3668,7 @@
         },
         {
           "type": "negative-control",
-          "ref": "tests/age_memory_residue.rs::product_age_file_path_leaves_no_plaintext_in_unlocked_memory",
+          "ref": "crates/pqkeep-cli/tests/age_memory_residue.rs::product_age_file_path_leaves_no_plaintext_in_unlocked_memory",
           "run": "#478: scanner positive controls for plaintext, chunk boundary and seed bytes must hit before the child runs"
         }
       ],
@@ -3700,7 +3700,7 @@
         "crates/pqkeep-openpgp/src/pgp_io.rs",
         "crates/pqkeep-openpgp/src/pgp_cert.rs",
         "crates/pqkeep-openpgp/src/pgp_key.rs",
-        "src/cli/pgp_cmd.rs",
+        "crates/pqkeep-cli/src/cli/pgp_cmd.rs",
         "crates/pqkeep-openpgp/src/pgp_verify.rs",
         "crates/pqkeep-openpgp/src/pgp_validity.rs"
       ],
@@ -3828,7 +3828,7 @@
         },
         {
           "kind": "rust-integration",
-          "path": "tests/pgp_memory_residue.rs",
+          "path": "crates/pqkeep-cli/tests/pgp_memory_residue.rs",
           "symbol": "product_pgp_file_path_leaves_no_plaintext_in_unlocked_memory",
           "stage": "existing"
         },
@@ -3940,7 +3940,7 @@
       "can_fail_evidence": [
         {
           "type": "negative-control",
-          "ref": "tests/pgp_memory_residue.rs::product_pgp_file_path_leaves_no_plaintext_in_unlocked_memory",
+          "ref": "crates/pqkeep-cli/tests/pgp_memory_residue.rs::product_pgp_file_path_leaves_no_plaintext_in_unlocked_memory",
           "run": "#479: found ML-DSA seed bytes on the regular stack before public_from_secret moved into locked memory (red), green after"
         },
         {
@@ -3991,7 +3991,7 @@
       "category": "Memory",
       "component_paths": [
         "crates/secretrun/src/secretmem_linux.rs",
-        "src/cli/secretmem.rs",
+        "crates/pqkeep-cli/src/cli/secretmem.rs",
         "crates/secretrun/src/memlock.rs"
       ],
       "scenario": {
@@ -4064,7 +4064,7 @@
         },
         {
           "kind": "rust-integration",
-          "path": "tests/cli_secretmem_fallback.rs",
+          "path": "crates/pqkeep-cli/tests/cli_secretmem_fallback.rs",
           "symbol": "the_fallback_is_refused_by_default_and_warns_when_allowed",
           "stage": "existing"
         }
@@ -4102,7 +4102,7 @@
         },
         {
           "type": "negative-control",
-          "ref": "tests/cli_secretmem_fallback.rs::the_fallback_is_refused_by_default_and_warns_when_allowed",
+          "ref": "crates/pqkeep-cli/tests/cli_secretmem_fallback.rs::the_fallback_is_refused_by_default_and_warns_when_allowed",
           "run": "#480: before the option existed the test failed on the missing hint and option (exit 1)"
         }
       ],

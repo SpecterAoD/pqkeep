@@ -6,13 +6,13 @@ in the [specification](docs/en/reference/SPEC.md).
 
 ### Big picture
 
-PQKeep is a command line program with a library (`src/`), the key container `crates/pqkeep-container`,
-age files in `crates/pqkeep-age`, OpenPGP in `crates/pqkeep-openpgp`, the hardening crate `crates/secretrun`
-and patched copies of dependencies in `vendor/`. The split into five crates is under way ([ADR: Focused core](docs/en/development/ADR_FOCUSED_CORE.md)).
+PQKeep consists of five crates: the command line program `crates/pqkeep-cli`, age files in `crates/pqkeep-age`,
+OpenPGP in `crates/pqkeep-openpgp`, the key container `crates/pqkeep-container` and the hardening library
+`crates/secretrun`, plus patched copies of dependencies in `vendor/` ([ADR: Focused core](docs/en/development/ADR_FOCUSED_CORE.md)).
 
 ```mermaid
 flowchart TD
-    user([User / script]) --> cli["src/cli/ – arguments, prompts, output"]
+    user([User / script]) --> cli["crates/pqkeep-cli – arguments, prompts, output"]
     cli --> age["crates/pqkeep-age – age files"]
     cli --> pgp["crates/pqkeep-openpgp – OpenPGP files"]
     cli --> container["crates/pqkeep-container – key files, key derivation, AEAD, file access"]
@@ -33,14 +33,15 @@ flowchart TD
 | `crates/pqkeep-container/src/io/` | Race-free opening, safe output, leftovers | `mod.rs`, `output.rs` |
 | `crates/pqkeep-container/src/{fsutil,fs_identity,fs_policy}.rs` | Publishing without replacing, file identity, directory and permission rules | `fsutil.rs` |
 | `crates/pqkeep-container/src/error.rs` | Central error type without secrets | |
-| `src/security/` | Passphrase strength (NFKC, patterns, word lists, entropy), generator | `mod.rs`, `policy.rs` |
-| `src/hardening/` | Memory locking, process hardening | `mod.rs` |
-| `src/cli/` | Commands, prompts, help texts, `--json` | `mod.rs`, `args.rs` |
+| `crates/pqkeep-cli/src/security/` | Passphrase strength (NFKC, patterns, word lists, entropy), generator | `mod.rs`, `policy.rs` |
+| `crates/pqkeep-cli/src/hardening/` | Memory locking, process hardening | `mod.rs` |
+| `crates/pqkeep-cli/src/cli/` | Commands, prompts, help texts, `--json` | `mod.rs`, `args.rs` |
 | `crates/secretrun/` | The only place with `unsafe` of our own: secret types and page locks (without `unsafe`), secret stack and heap, register clearing. Every block has a `SAFETY` comment | `src/lib.rs` |
 | `vendor/` | 20 narrowly patched copies of upstream crates; algorithms unchanged | `vendor/README.md` |
 | `crates/pqkeep-age/tests/`, `crates/pqkeep-openpgp/tests/` | Integration tests of the file formats | |
 | `crates/pqkeep-container/tests/` | Integration tests of the key container; known-answer vectors in `kat/` | `common/mod.rs` |
-| `tests/` | All other integration tests, grouped by prefix | `tests/common/mod.rs` |
+| `crates/pqkeep-cli/tests/` | Tests of the program and across crates, grouped by prefix | `common/mod.rs` |
+| `tests/` | Tests of the scripts (Python) | |
 | `fuzz/` | `cargo-fuzz` targets: key files, passphrases, OpenPGP filter | |
 | `scripts/` | Line limits, workflow policy, release packaging and checks | `check_limits.sh` |
 

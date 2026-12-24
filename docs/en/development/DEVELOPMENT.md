@@ -15,7 +15,7 @@ working are in [`CONTRIBUTING.md`](../../../CONTRIBUTING.md), the code map in
 ### Run the checks the CI runs
 
 ```
-cargo fmt --all --check
+cargo fmt --check
 cargo clippy --all-targets --locked -- -D warnings
 cargo clippy --all-targets --locked -p pqkeep-container -- -D warnings
 cargo clippy --all-targets --locked -p pqkeep-age -- -D warnings
@@ -52,12 +52,12 @@ cargo test --locked --lib fault_                # injected I/O faults (#152), al
 cargo test --locked --lib crash_                # parent tests start isolated children
 ```
 
-- Integration tests of a library crate live in its `tests/`, all others in `tests/`,
+- Integration tests of a library crate live in its `tests/`, all others in `crates/pqkeep-cli/tests/`,
   grouped by prefix (`crypto_*`, `envelope_*`, `cli_*`, …);
   unit tests live next to the module as `<module>_tests.rs`, included with one
   `#[cfg(test)] mod …;` line.
 - Tests create keys and passphrases at runtime with small Argon2 parameters
-  (`tests/common/mod.rs`); never commit real secrets or encrypted files.
+  (`crates/pqkeep-cli/tests/common/mod.rs`); never commit real secrets or encrypted files.
 - Slower parts: anything that runs the real Argon2 profile. Dependencies are optimised even in debug builds, so a full `cargo test` takes a few
   minutes, not hours.
 - CLI tests start the real binary (`common::pqkeep`) with a temporary directory as working directory.
@@ -85,7 +85,7 @@ the snapshots.
 - Production files ≤ 300 lines, functions ≤ 50 lines, test files ≤ 400 lines
   (`scripts/check_limits.sh`). Split modules early rather than fighting the limit.
 - Comments in English only. Existing German comments are removed step by step.
-- CLI texts: `src/cli/text_de.rs` and `src/cli/text_en.rs` (both required by the compiler).
+- CLI texts: `crates/pqkeep-cli/src/cli/text_de.rs` and `crates/pqkeep-cli/src/cli/text_en.rs` (both required by the compiler).
 - No new dependency without a short justification (maintenance, licence, advisories); `deny.toml`
   allows only Apache-2.0-compatible licences.
 

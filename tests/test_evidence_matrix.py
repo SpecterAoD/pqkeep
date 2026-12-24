@@ -115,7 +115,7 @@ class EvidenceMatrixTests(unittest.TestCase):
         rendered = evidence_matrix.render(self.matrix)
         self.assertIn('QA1-CLAIM-999', rendered)
         self.assertIn('issue: #405', rendered)
-        self.assertIn('tests/crypto_tamper.rs::every_ciphertext_and_tag_byte', rendered)
+        self.assertIn('crates/pqkeep-cli/tests/crypto_tamper.rs::every_ciphertext_and_tag_byte', rendered)
 
     def test_generator_shows_active_and_retired_findings(self):
         active = copy.deepcopy(self.matrix['cases'][0])
@@ -130,7 +130,7 @@ class EvidenceMatrixTests(unittest.TestCase):
 
     def test_runner_rejects_success_missing_and_wrong_failure(self):
         case = {'id': 'QA1-FIND-001', 'kind': 'finding', 'retired': False, 'platforms': ['linux-x86_64'],
-                'test_refs': [{'path': 'tests/bug.rs', 'symbol': 'repro', 'kind': 'rust-integration',
+                'test_refs': [{'path': 'crates/pqkeep-cli/tests/bug.rs', 'symbol': 'repro', 'kind': 'rust-integration',
                                'stage': 'expected-failure', 'expected_message': 'known bug'}]}
         for output in ('running 1 test\ntest repro ... ok\n', 'running 0 tests\n',
                        'running 1 test\ntest repro ... FAILED\nother error\n'):
@@ -140,7 +140,7 @@ class EvidenceMatrixTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     runner.run_case(case, case['test_refs'][0], checker.ROOT)
         output = ('running 1 test\ntest repro ... FAILED\n\nfailures:\n\n'
-                  "---- repro stdout ----\nthread 'repro' panicked at tests/bug.rs:1:1:\n"
+                  "---- repro stdout ----\nthread 'repro' panicked at crates/pqkeep-cli/tests/bug.rs:1:1:\n"
                   'known bug\n\nfailures:\n    repro\n\n'
                   'test result: FAILED. 0 passed; 1 failed\n')
         with patch.object(runner.subprocess, 'run',
@@ -149,7 +149,7 @@ class EvidenceMatrixTests(unittest.TestCase):
 
     def test_runner_rejects_message_outside_selected_failure(self):
         case = {'id': 'QA1-FIND-001'}
-        ref = {'path': 'tests/bug.rs', 'symbol': 'repro', 'expected_message': 'known bug'}
+        ref = {'path': 'crates/pqkeep-cli/tests/bug.rs', 'symbol': 'repro', 'expected_message': 'known bug'}
         output = ('known bug in compiler warning\nrunning 1 test\ntest repro ... FAILED\n\n'
                   'failures:\n\n---- repro stdout ----\nother error\n\nfailures:\n'
                   '    repro\n\ntest result: FAILED. 0 passed; 1 failed\n')
@@ -160,10 +160,10 @@ class EvidenceMatrixTests(unittest.TestCase):
 
     def test_runner_accepts_failures_text_inside_selected_test(self):
         case = {'id': 'QA1-FIND-001'}
-        ref = {'path': 'tests/bug.rs', 'symbol': 'repro', 'expected_message': 'known bug'}
+        ref = {'path': 'crates/pqkeep-cli/tests/bug.rs', 'symbol': 'repro', 'expected_message': 'known bug'}
         output = ('running 1 test\ntest repro ... FAILED\n\nfailures:\n\n'
                   "---- repro stdout ----\nfailures: preparing fixture\nthread 'repro' "
-                  'panicked at tests/bug.rs:1:1:\nknown bug\n\n'
+                  'panicked at crates/pqkeep-cli/tests/bug.rs:1:1:\nknown bug\n\n'
                   'failures:\n    repro\n\ntest result: FAILED. 0 passed; 1 failed\n')
         with patch.object(runner.subprocess, 'run',
                           return_value=subprocess.CompletedProcess([], 101, stdout=output, stderr='')):
@@ -171,10 +171,10 @@ class EvidenceMatrixTests(unittest.TestCase):
 
     def test_runner_rejects_printed_message_before_unrelated_panic(self):
         case = {'id': 'QA1-FIND-001'}
-        ref = {'path': 'tests/bug.rs', 'symbol': 'repro', 'expected_message': 'known bug'}
+        ref = {'path': 'crates/pqkeep-cli/tests/bug.rs', 'symbol': 'repro', 'expected_message': 'known bug'}
         output = ('running 1 test\ntest repro ... FAILED\n\nfailures:\n\n'
                   "---- repro stdout ----\nknown bug\nthread 'repro' panicked at "
-                  'tests/bug.rs:1:1:\nsetup failed\n\nfailures:\n    repro\n\n'
+                  'crates/pqkeep-cli/tests/bug.rs:1:1:\nsetup failed\n\nfailures:\n    repro\n\n'
                   'test result: FAILED. 0 passed; 1 failed\n')
         with patch.object(runner.subprocess, 'run',
                           return_value=subprocess.CompletedProcess([], 101, stdout=output, stderr='')):
@@ -183,10 +183,10 @@ class EvidenceMatrixTests(unittest.TestCase):
 
     def test_runner_rejects_cleanup_message_after_unrelated_panic(self):
         case = {'id': 'QA1-FIND-001'}
-        ref = {'path': 'tests/bug.rs', 'symbol': 'repro', 'expected_message': 'known bug'}
+        ref = {'path': 'crates/pqkeep-cli/tests/bug.rs', 'symbol': 'repro', 'expected_message': 'known bug'}
         output = ('running 1 test\ntest repro ... FAILED\n\nfailures:\n\n'
                   "---- repro stdout ----\nthread 'repro' (22) panicked at "
-                  'tests/bug.rs:1:1:\nsetup failed\n'
+                  'crates/pqkeep-cli/tests/bug.rs:1:1:\nsetup failed\n'
                   'note: run with RUST_BACKTRACE=1 to display a backtrace\n'
                   'known bug from Drop\n\nfailures:\n    repro\n\n'
                   'test result: FAILED. 0 passed; 1 failed\n')
@@ -197,10 +197,10 @@ class EvidenceMatrixTests(unittest.TestCase):
 
     def test_runner_accepts_multiline_panic_with_error_detail(self):
         case = {'id': 'QA1-FIND-001'}
-        ref = {'path': 'tests/bug.rs', 'symbol': 'repro', 'expected_message': 'known bug'}
+        ref = {'path': 'crates/pqkeep-cli/tests/bug.rs', 'symbol': 'repro', 'expected_message': 'known bug'}
         output = ('running 1 test\ntest repro ... FAILED\n\nfailures:\n\n'
                   "---- repro stdout ----\nthread 'repro' (22) panicked at "
-                  'tests/bug.rs:1:1:\nknown bug\nError: secondary detail\n\n'
+                  'crates/pqkeep-cli/tests/bug.rs:1:1:\nknown bug\nError: secondary detail\n\n'
                   'failures:\n    repro\n\ntest result: FAILED. 0 passed; 1 failed\n')
         with patch.object(runner.subprocess, 'run',
                           return_value=subprocess.CompletedProcess([], 101, stdout=output, stderr='')):
@@ -208,7 +208,7 @@ class EvidenceMatrixTests(unittest.TestCase):
 
     def test_runner_accepts_expected_returned_error(self):
         case = {'id': 'QA1-FIND-001'}
-        ref = {'path': 'tests/bug.rs', 'symbol': 'repro', 'expected_message': 'known bug'}
+        ref = {'path': 'crates/pqkeep-cli/tests/bug.rs', 'symbol': 'repro', 'expected_message': 'known bug'}
         output = ('running 1 test\ntest repro ... FAILED\n\nfailures:\n\n'
                   '---- repro stdout ----\nError: "known bug"\n\n'
                   'failures:\n    repro\n\ntest result: FAILED. 0 passed; 1 failed\n')
