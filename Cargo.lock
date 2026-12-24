@@ -1536,23 +1536,18 @@ version = "0.2.0-beta.1"
 dependencies = [
  "aes-gcm",
  "base64ct",
- "blake2",
  "clap",
  "clap_complete",
  "clap_mangen",
  "dialoguer",
  "hex",
- "hkdf",
- "hmac",
  "libc",
  "ml-dsa",
  "ml-kem",
- "module-lattice",
  "nix",
- "pgp",
  "pqkeep-age",
  "pqkeep-container",
- "rand",
+ "pqkeep-openpgp",
  "region",
  "rustix",
  "seccompiler",
@@ -1606,6 +1601,21 @@ dependencies = [
  "thiserror",
  "unicode-normalization",
  "zeroize",
+]
+
+[[package]]
+name = "pqkeep-openpgp"
+version = "0.1.0"
+dependencies = [
+ "base64ct",
+ "hmac",
+ "ml-dsa",
+ "ml-kem",
+ "pgp",
+ "pqkeep-container",
+ "rand",
+ "secretrun",
+ "tempfile",
 ]
 
 [[package]]

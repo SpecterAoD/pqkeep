@@ -81,7 +81,7 @@ dependencies = [
  "chacha20poly1305",
  "cipher",
  "cookie-factory",
- "hkdf 0.13.0 (registry+https://github.com/rust-lang/crates.io-index)",
+ "hkdf",
  "hmac 0.13.0 (registry+https://github.com/rust-lang/crates.io-index)",
  "hpke",
  "ml-kem 0.3.7",
@@ -105,7 +105,7 @@ dependencies = [
  "bech32",
  "chacha20poly1305",
  "cookie-factory",
- "hkdf 0.13.0 (registry+https://github.com/rust-lang/crates.io-index)",
+ "hkdf",
  "hpke",
  "io_tee",
  "nom",
@@ -917,7 +917,7 @@ dependencies = [
  "digest",
  "ff",
  "group",
- "hkdf 0.13.0 (registry+https://github.com/rust-lang/crates.io-index)",
+ "hkdf",
  "hybrid-array",
  "pkcs8",
  "rand_core",
@@ -1143,13 +1143,6 @@ checksum = "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
 [[package]]
 name = "hkdf"
 version = "0.13.0"
-dependencies = [
- "hmac 0.13.0",
-]
-
-[[package]]
-name = "hkdf"
-version = "0.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4aaa26c720c68b866f2c96ef5c1264b3e6f473fe5d4ce61cd44bbe913e553018"
 dependencies = [
@@ -1181,7 +1174,7 @@ dependencies = [
  "aead",
  "chacha20poly1305",
  "curve25519-dalek",
- "hkdf 0.13.0 (registry+https://github.com/rust-lang/crates.io-index)",
+ "hkdf",
  "hybrid-array",
  "ml-kem 0.3.7",
  "p256",
@@ -1362,7 +1355,6 @@ dependencies = [
  "ctutils",
  "hybrid-array",
  "module-lattice 0.2.4",
- "pkcs8",
  "shake 0.1.0",
  "signature",
  "zeroize",
@@ -1604,7 +1596,7 @@ dependencies = [
  "elliptic-curve",
  "flate2",
  "hex",
- "hkdf 0.13.0 (registry+https://github.com/rust-lang/crates.io-index)",
+ "hkdf",
  "hybrid-array",
  "idea",
  "k256",
@@ -1719,22 +1711,15 @@ dependencies = [
 name = "pqkeep"
 version = "0.2.0-beta.1"
 dependencies = [
- "base64ct 1.8.3",
- "blake2 0.11.0",
  "clap",
  "clap_complete",
  "clap_mangen",
  "dialoguer",
- "hkdf 0.13.0",
- "hmac 0.13.0",
  "libc",
- "ml-dsa 0.1.2",
- "ml-kem 0.3.4",
  "nix",
- "pgp",
  "pqkeep-age",
  "pqkeep-container",
- "rand",
+ "pqkeep-openpgp",
  "rustix",
  "secretrun",
  "serde_json",
@@ -1779,6 +1764,19 @@ version = "0.0.0"
 dependencies = [
  "libfuzzer-sys",
  "pqkeep",
+]
+
+[[package]]
+name = "pqkeep-openpgp"
+version = "0.1.0"
+dependencies = [
+ "base64ct 1.8.3",
+ "hmac 0.13.0",
+ "ml-dsa 0.1.2",
+ "ml-kem 0.3.4",
+ "pgp",
+ "pqkeep-container",
+ "rand",
 ]
 
 [[package]]

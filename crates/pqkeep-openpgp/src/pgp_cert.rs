@@ -13,7 +13,7 @@ use pgp::types::{KeyDetails, Password, Timestamp};
 
 use super::pgp_filter::{self, ENCRYPTION, Kind, Refusal};
 use super::pgp_validity::{self as validity, Problem};
-use crate::{Error, Result};
+use pqkeep_container::{Error, Result};
 
 /// DE/EN: Höchstgröße eines Zertifikats bzw. einer Signatur / maximum certificate or signature size.
 pub const MAX_SMALL: u64 = 1024 * 1024;
@@ -63,7 +63,7 @@ pub fn dearmor(data: &[u8]) -> Result<Vec<u8>> {
 }
 
 pub(super) fn small_file(path: &Path) -> Result<Vec<u8>> {
-    let (mut file, size) = crate::io::regular_file(path)?;
+    let (mut file, size) = pqkeep_container::io::regular_file(path)?;
     if size > MAX_SMALL {
         return Err(Error::InvalidInput { field: "openpgp" });
     }

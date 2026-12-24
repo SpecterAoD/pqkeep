@@ -42,7 +42,8 @@ class UnsupportedTargetTests(unittest.TestCase):
     def test_library_crates_refuse_a_foreign_os(self):
         for target in (FOREIGN_OS, WINDOWS):
             for args in (['-p', 'secretrun'], ['-p', 'secretrun', '--all-features'],
-                         ['-p', 'pqkeep-container'], ['-p', 'pqkeep-age']):
+                         ['-p', 'pqkeep-container'], ['-p', 'pqkeep-age'],
+                         ['-p', 'pqkeep-openpgp']):
                 with self.subTest(target=target, args=args):
                     self.assert_refused(check(target, *args), OS_MESSAGE, f'{target} {" ".join(args)}')
 

@@ -19,9 +19,11 @@ cargo fmt --all --check
 cargo clippy --all-targets --locked -- -D warnings
 cargo clippy --all-targets --locked -p pqkeep-container -- -D warnings
 cargo clippy --all-targets --locked -p pqkeep-age -- -D warnings
+cargo clippy --all-targets --locked -p pqkeep-openpgp -- -D warnings
 cargo test --locked
 cargo test --locked -p pqkeep-container
 cargo test --locked -p pqkeep-age
+cargo test --locked -p pqkeep-openpgp
 bash scripts/check_limits.sh
 python3 -m unittest discover -s tests -p 'test_*.py'
 cargo deny check                     # needs: cargo install --locked cargo-deny
@@ -46,7 +48,7 @@ test and CI references together. Its validator is offline and does not execute s
 cargo test --locked --test cli_keys             # one integration test file
 cargo test --locked --test cli_keys passphrase  # tests whose name contains "passphrase"
 cargo test --locked -p pqkeep-container io::    # unit tests of one module
-cargo test --locked --lib fault_                # injected I/O faults (#152), also with -p pqkeep-container or pqkeep-age
+cargo test --locked --lib fault_                # injected I/O faults (#152), also with -p for the library crates
 cargo test --locked --lib crash_                # parent tests start isolated children
 ```
 

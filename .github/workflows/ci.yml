@@ -61,6 +61,8 @@ jobs:
       - run: cargo clippy --all-targets --locked -p pqkeep-container -- -D warnings
       - run: cargo fmt --check -p pqkeep-age
       - run: cargo clippy --all-targets --locked -p pqkeep-age -- -D warnings
+      - run: cargo fmt --check -p pqkeep-openpgp
+      - run: cargo clippy --all-targets --locked -p pqkeep-openpgp -- -D warnings
       - run: cargo clippy --all-targets --locked -- -D warnings
       # DE/EN: Stackregression früh und ohne konkurrierende Mess-Threads prüfen.
       - name: Geheimstack-Regression / secret stack regression
@@ -82,6 +84,7 @@ jobs:
         run: |
           python3 scripts/ci_locked_exec.py test-container
           python3 scripts/ci_locked_exec.py test-age
+          python3 scripts/ci_locked_exec.py test-openpgp
           python3 scripts/ci_locked_exec.py test
       - name: Compilerdiagnosen / compile-fail snapshots
         if: matrix.os == 'ubuntu-latest'
@@ -158,6 +161,7 @@ jobs:
       - run: cargo "+$MSRV" check --locked -p secretrun --all-targets --all-features
       - run: cargo "+$MSRV" check --locked -p pqkeep-container --all-targets
       - run: cargo "+$MSRV" check --locked -p pqkeep-age --all-targets
+      - run: cargo "+$MSRV" check --locked -p pqkeep-openpgp --all-targets
 
   limits:
     name: Zeilenlimits / line limits

@@ -29,7 +29,7 @@ include = [
 publish = false
 
 [workspace]
-members = ["crates/pqkeep-age", "crates/pqkeep-container", "crates/secretrun"]
+members = ["crates/pqkeep-age", "crates/pqkeep-container", "crates/pqkeep-openpgp", "crates/secretrun"]
 default-members = ["."]
 exclude = [
     "vendor/base64ct-1.8.3",
@@ -55,28 +55,16 @@ name = "pqkeep"
 path = "src/main.rs"
 
 [dependencies]
-# DE: OpenPGP mit RFC 9980 (#479); nur nach der eigenen Vorprüfung (openpgp::pgp_filter) benutzt.
-# EN: OpenPGP with RFC 9980 (#479); only used behind our pre-filter (openpgp::pgp_filter).
-pgp = { version = "=0.23.0", default-features = false, features = ["pqc"] }
-# DE/EN: Systemzufall (SysRng) für rPGP-Signaturen; schon über rPGP im Lockfile / already locked via rPGP.
-rand = { version = "0.10.3", default-features = false, features = ["sys_rng"] }
 pqkeep-age = { version = "0.1.0", path = "crates/pqkeep-age" }
 pqkeep-container = { version = "0.1.0", path = "crates/pqkeep-container" }
+pqkeep-openpgp = { version = "0.1.0", path = "crates/pqkeep-openpgp" }
 # DE: `hardened` = Geheimstack + gesperrter Heap-Bereich für AEAD (#386).
 # EN: `hardened` = secret stack + locked heap region for AEAD (#386).
 secretrun = { version = "0.1.0", path = "crates/secretrun", features = ["hardened"] }
-base64ct = { version = "1.8.3", path = "vendor/base64ct-1.8.3", features = ["alloc"] }
-# `blake2`, `hkdf`, `hmac`, `ml-dsa` and `ml-kem` are not called directly: these entries switch on the
-# protected workspaces and wiping of the patched providers that `age` and `pgp` use.
-blake2 = { version = "0.11.0", path = "vendor/blake2-0.11.0", default-features = false, features = ["zeroize", "protected-workspace"] }
 clap = { version = "4.6.7", default-features = false, features = ["std", "help", "usage", "error-context", "suggestions", "color"] }
 clap_complete = "4.6.11"
 clap_mangen = "0.3.3"
 dialoguer = { version = "0.12.0", default-features = false, features = ["password"] }
-hkdf = { version = "0.13.0", path = "vendor/hkdf-0.13.0" }
-hmac = { version = "0.13.0", path = "vendor/hmac-0.13.0", features = ["zeroize"] }
-ml-dsa = { version = "0.1.2", path = "vendor/ml-dsa-0.1.2", default-features = false, features = ["zeroize", "rand_core", "alloc", "protected-workspace"] }
-ml-kem = { version = "0.3.4", path = "vendor/ml-kem-0.3.4", default-features = false, features = ["zeroize", "getrandom", "protected-workspace"] }
 serde_json = { version = "1.0.157", path = "vendor/serde_json-1.0.157" }
 sys-locale = "0.3.2"
 zeroize = "1.9.1"
@@ -132,10 +120,13 @@ panic = "abort"
 
 [dev-dependencies]
 trybuild.workspace = true
+base64ct = { version = "1.8.3", path = "vendor/base64ct-1.8.3", features = ["alloc"] }
+# Without `zeroize` here: the test shows that the library crates switch it on.
+ml-dsa = { version = "0.1.2", path = "vendor/ml-dsa-0.1.2", default-features = false }
+ml-kem = { version = "0.3.4", path = "vendor/ml-kem-0.3.4", default-features = false }
 aes-gcm = { version = "0.11.1", path = "vendor/aes-gcm-0.11.1", default-features = false, features = ["aes", "alloc", "zeroize", "protected-workspace"] }
 serde = { version = "1.0.230", features = ["derive"] }
 sha3 = { version = "0.12.0", path = "vendor/sha3-0.12.0", features = ["zeroize", "protected-workspace"] }
-module-lattice = { version = "0.2.4", path = "vendor/module-lattice-0.2.4", features = ["zeroize"] }
 hex = "0.4"
 region = { version = "4.0.2", path = "vendor/region-4.0.2" }
 tempfile = "3.27.0"

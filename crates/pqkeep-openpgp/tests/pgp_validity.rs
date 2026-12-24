@@ -4,7 +4,7 @@
 //! revocations with arbitrary times at runtime.
 #![allow(clippy::unwrap_used)]
 
-#[path = "common/allocator.rs"]
+#[path = "../../pqkeep-container/tests/common/allocator.rs"]
 mod allocator;
 
 use std::fs;
@@ -14,7 +14,7 @@ use std::path::PathBuf;
 use pgp::composed::{ArmorOptions, DetachedSignature, SignedPublicKey, SignedSecretKey};
 use pgp::packet::{RevocationCode, SignatureType, SubpacketData};
 use pgp::types::{ExpirationDuration, Password, Timestamp};
-use pqkeep::Error;
+use pqkeep_container::Error;
 
 mod pgp_fixture;
 use pgp_fixture::{
@@ -50,10 +50,10 @@ fn files_for(public: &SignedPublicKey) -> Files {
 }
 
 /// DE/EN: Verschlüsseln; bei Fehler darf keine Datei entstehen / encrypt; an error must leave no file.
-fn encrypt(public: &SignedPublicKey) -> pqkeep::Result<()> {
+fn encrypt(public: &SignedPublicKey) -> pqkeep_container::Result<()> {
     let f = files_for(public);
     let out = f.dir.path().join("out.pgp");
-    let result = pqkeep::openpgp::pgp_encrypt_file(&f.dir.path().join("data"), &out, &[&f.cert]);
+    let result = pqkeep_openpgp::pgp_encrypt_file(&f.dir.path().join("data"), &out, &[&f.cert]);
     assert_eq!(out.exists(), result.is_ok());
     result
 }
@@ -84,8 +84,8 @@ fn verify(
     let (data, sig) = (f.dir.path().join("data"), f.dir.path().join("data.asc"));
     fs::write(&sig, armored).unwrap();
     (
-        pqkeep::openpgp::pgp_verify_file(&data, &sig, &f.cert).err(),
-        pqkeep::openpgp::pgp_verify_file_strict(&data, &sig, &f.cert).err(),
+        pqkeep_openpgp::pgp_verify_file(&data, &sig, &f.cert).err(),
+        pqkeep_openpgp::pgp_verify_file_strict(&data, &sig, &f.cert).err(),
     )
 }
 

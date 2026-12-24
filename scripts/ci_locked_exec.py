@@ -29,6 +29,7 @@ PROFILES = (
       '--', '--test-threads=1')),
     ('test-container', ('cargo', 'test', '--locked', '-p', 'pqkeep-container')),
     ('test-age', ('cargo', 'test', '--locked', '-p', 'pqkeep-age')),
+    ('test-openpgp', ('cargo', 'test', '--locked', '-p', 'pqkeep-openpgp')),
     ('test', ('cargo', 'test', '--locked') + RESIDUE_SKIP),
     ('age-interop', (sys.executable, 'scripts/age_interop_go.py', 'target/debug/pqkeep')),
     ('pgp-interop', (sys.executable, 'scripts/pgp_interop_sq.py', 'target/debug/pqkeep', 'sq')),

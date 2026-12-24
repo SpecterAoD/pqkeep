@@ -93,7 +93,7 @@
       "component_paths": [
         "crates/pqkeep-container/src/crypto/protect.rs",
         "crates/pqkeep-age/src/age_io.rs",
-        "src/openpgp/pgp_io.rs"
+        "crates/pqkeep-openpgp/src/pgp_io.rs"
       ],
       "scenario": {
         "de": "Falsche Passphrase oder falscher Empfängerschlüssel",
@@ -135,7 +135,7 @@
           "stage": "existing"
         },
         {
-          "path": "tests/pgp_interop.rs",
+          "path": "crates/pqkeep-openpgp/tests/pgp_interop.rs",
           "symbol": "round_trip_through_the_key_container_and_failures_are_exit_3",
           "kind": "rust-integration",
           "stage": "existing"
@@ -548,7 +548,7 @@
       "component_paths": [
         "crates/pqkeep-container/src/envelope/parse.rs",
         "crates/pqkeep-age/src/age_io.rs",
-        "src/openpgp/pgp_filter.rs",
+        "crates/pqkeep-openpgp/src/pgp_filter.rs",
         "crates/pqkeep-container/src/io/output.rs"
       ],
       "scenario": {
@@ -651,7 +651,7 @@
       "category": "Container",
       "component_paths": [
         "crates/pqkeep-container/src/envelope/parse.rs",
-        "src/openpgp/pgp_filter.rs"
+        "crates/pqkeep-openpgp/src/pgp_filter.rs"
       ],
       "scenario": {
         "de": "Fuzzing der Parser mit beliebigen Eingaben",
@@ -1207,7 +1207,7 @@
           "stage": "existing"
         },
         {
-          "path": "src/openpgp/pgp_io_tests.rs",
+          "path": "crates/pqkeep-openpgp/src/pgp_io_tests.rs",
           "symbol": "encrypt_and_sign_abort_on_a_same_length_source_change",
           "kind": "rust-unit",
           "stage": "existing"
@@ -1287,7 +1287,7 @@
         },
         {
           "type": "negative-control",
-          "ref": "src/openpgp/pgp_io_tests.rs::encrypt_and_sign_abort_on_a_same_length_source_change",
+          "ref": "crates/pqkeep-openpgp/src/pgp_io_tests.rs::encrypt_and_sign_abort_on_a_same_length_source_change",
           "run": "#397: Linux x86_64: failed on 8730eb5 plus the checkpoint only, passes with the check"
         }
       ],
@@ -3696,13 +3696,13 @@
       "kind": "claim",
       "category": "Interop",
       "component_paths": [
-        "src/openpgp/pgp_filter.rs",
-        "src/openpgp/pgp_io.rs",
-        "src/openpgp/pgp_cert.rs",
-        "src/openpgp/pgp_key.rs",
+        "crates/pqkeep-openpgp/src/pgp_filter.rs",
+        "crates/pqkeep-openpgp/src/pgp_io.rs",
+        "crates/pqkeep-openpgp/src/pgp_cert.rs",
+        "crates/pqkeep-openpgp/src/pgp_key.rs",
         "src/cli/pgp_cmd.rs",
-        "src/openpgp/pgp_verify.rs",
-        "src/openpgp/pgp_validity.rs"
+        "crates/pqkeep-openpgp/src/pgp_verify.rs",
+        "crates/pqkeep-openpgp/src/pgp_validity.rs"
       ],
       "scenario": {
         "de": "OpenPGP-Dateien, Zertifikate und Signaturen nach RFC 9980 mit `pqkeep pgp`; Angreifer liefern klassische oder manipulierte Pakete, falsche Schlüssel, manipulierte Daten oder suchen Rückstände im Prozessspeicher.",
@@ -3732,49 +3732,49 @@
       "test_refs": [
         {
           "kind": "rust-unit",
-          "path": "src/openpgp/pgp_filter_tests.rs",
+          "path": "crates/pqkeep-openpgp/src/pgp_filter_tests.rs",
           "symbol": "rfc9980_certificates_pass_and_classic_algorithms_are_refused",
           "stage": "existing"
         },
         {
           "kind": "rust-unit",
-          "path": "src/openpgp/pgp_filter_tests.rs",
+          "path": "crates/pqkeep-openpgp/src/pgp_filter_tests.rs",
           "symbol": "rfc9980_messages_pass_and_everything_else_is_refused",
           "stage": "existing"
         },
         {
           "kind": "rust-unit",
-          "path": "src/openpgp/pgp_filter_tests.rs",
+          "path": "crates/pqkeep-openpgp/src/pgp_filter_tests.rs",
           "symbol": "packet_framing_is_strict",
           "stage": "existing"
         },
         {
           "kind": "rust-unit",
-          "path": "src/openpgp/pgp_key_tests.rs",
+          "path": "crates/pqkeep-openpgp/src/pgp_key_tests.rs",
           "symbol": "rebuilt_certificate_keeps_its_fingerprint_and_passes_the_pre_filter",
           "stage": "existing"
         },
         {
           "kind": "rust-integration",
-          "path": "tests/pgp_interop.rs",
+          "path": "crates/pqkeep-openpgp/tests/pgp_interop.rs",
           "symbol": "round_trip_through_the_key_container_and_failures_are_exit_3",
           "stage": "existing"
         },
         {
           "kind": "rust-integration",
-          "path": "tests/pgp_interop.rs",
+          "path": "crates/pqkeep-openpgp/tests/pgp_interop.rs",
           "symbol": "detached_signatures_verify_and_tampering_is_detected",
           "stage": "existing"
         },
         {
           "kind": "rust-integration",
-          "path": "tests/pgp_interop.rs",
+          "path": "crates/pqkeep-openpgp/tests/pgp_interop.rs",
           "symbol": "classic_certificates_are_refused_before_use",
           "stage": "existing"
         },
         {
           "kind": "rust-integration",
-          "path": "tests/pgp_interop.rs",
+          "path": "crates/pqkeep-openpgp/tests/pgp_interop.rs",
           "symbol": "a_certification_only_primary_key_is_not_accepted_for_data_signatures",
           "stage": "existing"
         },
@@ -3786,43 +3786,43 @@
         },
         {
           "kind": "rust-unit",
-          "path": "src/openpgp/pgp_filter_tests.rs",
+          "path": "crates/pqkeep-openpgp/src/pgp_filter_tests.rs",
           "symbol": "outer_padding_is_refused_and_messages_start_with_a_pkesk",
           "stage": "existing"
         },
         {
           "kind": "rust-unit",
-          "path": "src/openpgp/pgp_io_tests.rs",
+          "path": "crates/pqkeep-openpgp/src/pgp_io_tests.rs",
           "symbol": "the_pre_filtered_handle_is_the_one_decrypted",
           "stage": "existing"
         },
         {
           "kind": "rust-integration",
-          "path": "tests/pgp_subkeys.rs",
+          "path": "crates/pqkeep-openpgp/tests/pgp_subkeys.rs",
           "symbol": "each_usable_signing_subkey_is_found_by_its_fingerprint",
           "stage": "existing"
         },
         {
           "kind": "rust-integration",
-          "path": "tests/pgp_subkeys.rs",
+          "path": "crates/pqkeep-openpgp/tests/pgp_subkeys.rs",
           "symbol": "revoked_or_authentication_only_subkeys_do_not_sign",
           "stage": "existing"
         },
         {
           "kind": "rust-integration",
-          "path": "tests/pgp_subkeys.rs",
+          "path": "crates/pqkeep-openpgp/tests/pgp_subkeys.rs",
           "symbol": "encryption_skips_revoked_subkeys_and_accepts_either_encryption_flag",
           "stage": "existing"
         },
         {
           "kind": "rust-unit",
-          "path": "src/openpgp/pgp_filter_tests.rs",
+          "path": "crates/pqkeep-openpgp/src/pgp_filter_tests.rs",
           "symbol": "recipient_and_packet_limits_are_exact",
           "stage": "existing"
         },
         {
           "kind": "rust-unit",
-          "path": "src/openpgp/pgp_io_tests.rs",
+          "path": "crates/pqkeep-openpgp/src/pgp_io_tests.rs",
           "symbol": "recipient_count_is_bounded_and_sixty_four_recipients_decrypt",
           "stage": "existing"
         },
@@ -3834,79 +3834,79 @@
         },
         {
           "kind": "rust-integration",
-          "path": "tests/pgp_validity.rs",
+          "path": "crates/pqkeep-openpgp/tests/pgp_validity.rs",
           "symbol": "a_valid_certificate_encrypts_and_verifies_under_both_rules",
           "stage": "existing"
         },
         {
           "kind": "rust-integration",
-          "path": "tests/pgp_validity.rs",
+          "path": "crates/pqkeep-openpgp/tests/pgp_validity.rs",
           "symbol": "an_expired_certificate_only_keeps_signatures_from_its_lifetime",
           "stage": "existing"
         },
         {
           "kind": "rust-integration",
-          "path": "tests/pgp_validity.rs",
+          "path": "crates/pqkeep-openpgp/tests/pgp_validity.rs",
           "symbol": "a_superseded_or_retired_certificate_keeps_older_signatures",
           "stage": "existing"
         },
         {
           "kind": "rust-integration",
-          "path": "tests/pgp_validity.rs",
+          "path": "crates/pqkeep-openpgp/tests/pgp_validity.rs",
           "symbol": "a_compromised_or_unexplained_revocation_ends_every_signature",
           "stage": "existing"
         },
         {
           "kind": "rust-integration",
-          "path": "tests/pgp_validity.rs",
+          "path": "crates/pqkeep-openpgp/tests/pgp_validity.rs",
           "symbol": "expired_future_or_too_old_signatures_are_refused",
           "stage": "existing"
         },
         {
           "kind": "rust-integration",
-          "path": "tests/pgp_validity.rs",
+          "path": "crates/pqkeep-openpgp/tests/pgp_validity.rs",
           "symbol": "the_newest_self_signature_decides_in_any_order",
           "stage": "existing"
         },
         {
           "kind": "rust-integration",
-          "path": "tests/pgp_validity.rs",
+          "path": "crates/pqkeep-openpgp/tests/pgp_validity.rs",
           "symbol": "a_future_self_signature_does_not_hide_a_valid_older_one",
           "stage": "existing"
         },
         {
           "kind": "rust-integration",
-          "path": "tests/pgp_validity.rs",
+          "path": "crates/pqkeep-openpgp/tests/pgp_validity.rs",
           "symbol": "a_lapsed_self_signature_does_not_hide_a_valid_older_one",
           "stage": "existing"
         },
         {
           "kind": "rust-integration",
-          "path": "tests/pgp_validity.rs",
+          "path": "crates/pqkeep-openpgp/tests/pgp_validity.rs",
           "symbol": "subkeys_follow_the_same_rules",
           "stage": "existing"
         },
         {
           "kind": "rust-unit",
-          "path": "src/openpgp/pgp_validity_tests.rs",
+          "path": "crates/pqkeep-openpgp/src/pgp_validity_tests.rs",
           "symbol": "a_key_ends_exactly_at_its_expiry",
           "stage": "existing"
         },
         {
           "kind": "rust-unit",
-          "path": "src/openpgp/pgp_validity_tests.rs",
+          "path": "crates/pqkeep-openpgp/src/pgp_validity_tests.rs",
           "symbol": "clock_skew_is_accepted_only_up_to_the_limit",
           "stage": "existing"
         },
         {
           "kind": "rust-unit",
-          "path": "src/openpgp/pgp_validity_tests.rs",
+          "path": "crates/pqkeep-openpgp/src/pgp_validity_tests.rs",
           "symbol": "a_revocation_counts_from_its_own_time",
           "stage": "existing"
         },
         {
           "kind": "rust-unit",
-          "path": "src/openpgp/pgp_validity_tests.rs",
+          "path": "crates/pqkeep-openpgp/src/pgp_validity_tests.rs",
           "symbol": "the_strictest_revocation_wins_in_any_order",
           "stage": "existing"
         }
@@ -3945,12 +3945,12 @@
         },
         {
           "type": "negative-control",
-          "ref": "tests/pgp_interop.rs::round_trip_through_the_key_container_and_failures_are_exit_3",
+          "ref": "crates/pqkeep-openpgp/tests/pgp_interop.rs::round_trip_through_the_key_container_and_failures_are_exit_3",
           "run": "#479: tampered OCB tag returned Io(Other) before the read-error classification (red), Decrypt after"
         },
         {
           "type": "negative-control",
-          "ref": "tests/pgp_validity.rs::an_expired_certificate_only_keeps_signatures_from_its_lifetime",
+          "ref": "crates/pqkeep-openpgp/tests/pgp_validity.rs::an_expired_certificate_only_keeps_signatures_from_its_lifetime",
           "run": "#499: 6 of 7 tests failed before expiry and revocation were evaluated (red), green after"
         }
       ],

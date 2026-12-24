@@ -9,12 +9,11 @@
 compile_error!("pqkeep: unsupported target OS (supported: Linux)");
 
 pub mod hardening;
-pub mod openpgp;
 pub mod security;
 
-pub use openpgp::pgp_key::PGP_HYBRID;
 pub use pqkeep_age::{self as age, AGE_HYBRID};
 pub use pqkeep_container::{Error, Result, crypto, envelope, error, io, passphrase};
+pub use pqkeep_openpgp::{self as openpgp, PGP_HYBRID};
 
 /// Key algorithms that PQKeep accepts in a key file, in fixed order.
 pub const KEY_ALGORITHMS: [crypto::KeyAlgorithm; 2] = [AGE_HYBRID, PGP_HYBRID];

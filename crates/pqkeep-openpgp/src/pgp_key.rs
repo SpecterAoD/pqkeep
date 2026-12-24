@@ -20,8 +20,8 @@ use pgp::types::{
 };
 use rand::{CryptoRng, rngs::SysRng};
 
-use crate::crypto::{KeyAlgorithm, SecretBytes, guarded, rng};
-use crate::{Error, Result};
+use pqkeep_container::crypto::{KeyAlgorithm, SecretBytes, guarded, rng};
+use pqkeep_container::{Error, Result};
 
 /// DE/EN: Ed25519 | ML-DSA-65-Seed | X25519 | ML-KEM-768-Seed.
 pub const SECRET_LEN: usize = 32 + 32 + 32 + 64;

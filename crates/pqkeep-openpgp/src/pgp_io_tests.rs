@@ -5,34 +5,36 @@
 use std::fs;
 use std::path::Path;
 
+use pqkeep_container::passphrase::NewPassphrase;
 use pqkeep_container::test_support::faults::{Action, Point, Scope};
-use pqkeep_container::test_support::fixture::{assert_no_temps, plan, rewrite_same_length};
+use pqkeep_container::test_support::fixture::{
+    assert_no_temps, min_params, new_passphrase, plan, rewrite_same_length,
+};
 
 /// DE: `OpenPGP`-Schlüssel im PQKeep-Container, entsperrt (Testpassphrase zur Laufzeit, kleinste KDF-Parameter).
 /// EN: `OpenPGP` key in a PQKeep container, unlocked (runtime test passphrase, smallest KDF parameters).
-fn pgp_key(dir: &Path) -> (crate::envelope::UnlockedKey, u32) {
-    let pass =
-        crate::security::generator::generate(&crate::security::generator::Options::default())
-            .unwrap();
-    let params = crate::crypto::kdf::KdfParams {
-        memory_kib: crate::crypto::kdf::MIN_MEMORY_KIB,
-        iterations: crate::crypto::kdf::MIN_ITERATIONS,
-        parallelism: 1,
-    };
-    let meta = crate::envelope::Metadata {
+fn pgp_key(dir: &Path) -> (pqkeep_container::envelope::UnlockedKey, u32) {
+    let pass = new_passphrase();
+    let meta = pqkeep_container::envelope::Metadata {
         name: "PGP <pgp@example.org>".into(),
         organization: None,
         company: None,
         department: None,
         account_type: None,
     };
-    let key = crate::envelope::KeyFile::generate(&pass, crate::PGP_HYBRID, &meta, &params).unwrap();
+    let key = pqkeep_container::envelope::KeyFile::generate(
+        &pass,
+        crate::pgp_key::PGP_HYBRID,
+        &meta,
+        &min_params(),
+    )
+    .unwrap();
     let path = dir.join("k.json");
-    crate::envelope::save(&key, &path, crate::envelope::Overwrite::No).unwrap();
-    let (key, _) = crate::envelope::load(&path, &crate::KEY_ALGORITHMS).unwrap();
+    pqkeep_container::envelope::save(&key, &path, pqkeep_container::envelope::Overwrite::No)
+        .unwrap();
+    let (key, _) = pqkeep_container::envelope::load(&path, &[crate::pgp_key::PGP_HYBRID]).unwrap();
     let created = super::created_secs(key.created_utc()).unwrap();
-    let pass = crate::passphrase::Passphrase::new(pass.as_ref().expose_str()).unwrap();
-    (key.unlock(&pass).unwrap(), created)
+    (key.unlock(pass.passphrase()).unwrap(), created)
 }
 
 /// DE: Konkurrierender Prozess: legt `b.pgp` unter den Namen der geprüften Quelle. EN: Moves `b.pgp` over the source.
@@ -85,7 +87,7 @@ fn recipient_count_is_bounded_and_sixty_four_recipients_decrypt() {
     super::pgp_export(&key, created, "PGP <pgp@example.org>", &cert).unwrap();
     let plain = dir.join("plain");
     fs::write(&plain, b"for many recipients").unwrap();
-    let refused = Err(crate::Error::InvalidInput {
+    let refused = Err(pqkeep_container::Error::InvalidInput {
         field: "recipients",
     });
     assert_eq!(
@@ -121,14 +123,14 @@ fn read_failures_are_classified() {
     ] {
         assert_eq!(
             super::pgp_io::read_failure(&Error::from(kind)),
-            crate::crypto::guarded::CRYPTO,
+            pqkeep_container::crypto::guarded::CRYPTO,
             "{kind:?}"
         );
     }
     for kind in [ErrorKind::OutOfMemory, ErrorKind::PermissionDenied] {
         assert_ne!(
             super::pgp_io::read_failure(&Error::from(kind)),
-            crate::crypto::guarded::CRYPTO,
+            pqkeep_container::crypto::guarded::CRYPTO,
             "{kind:?}"
         );
     }
@@ -154,7 +156,7 @@ fn encrypt_and_sign_abort_on_a_same_length_source_change() {
     let (source, target) = (dir.join("source"), dir.join("target"));
     let encrypt = || super::pgp_encrypt_file(&source, &target, &[&cert]);
     let sign = || super::pgp_sign_file(&source, &target, &key, created);
-    let operations: [&dyn Fn() -> crate::Result<()>; 2] = [&encrypt, &sign];
+    let operations: [&dyn Fn() -> pqkeep_container::Result<()>; 2] = [&encrypt, &sign];
     for run in operations {
         fs::write(&source, vec![b'A'; 300_000]).unwrap();
         let scope = Scope::new(
@@ -163,7 +165,7 @@ fn encrypt_and_sign_abort_on_a_same_length_source_change() {
         );
         let result = run();
         scope.finish();
-        let changed = crate::Error::InvalidInput {
+        let changed = pqkeep_container::Error::InvalidInput {
             field: "source_changed",
         };
         assert_eq!(result, Err(changed));
