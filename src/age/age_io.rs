@@ -7,8 +7,8 @@ use std::path::Path;
 
 use age::{Decryptor, Encryptor};
 
+use crate::crypto::SecretBytes;
 use crate::crypto::guarded::{CRYPTO, OK, Outcome, io, outcome, protected};
-use crate::crypto::{KeyAlgorithm, SecretBytes};
 use crate::envelope::UnlockedKey;
 use crate::fsutil::OutputFile;
 use crate::io::output::TempOutput;
@@ -129,7 +129,7 @@ fn decrypt_inner(decryptor: Decryptor<File>, target: &mut OutputFile, seed: &[u8
 /// # Errors
 /// DE/EN: Quell-/Zielfehler, ungültiger Schlüssel oder fehlgeschlagene Authentifizierung.
 pub fn age_decrypt_file(source: &Path, target: &Path, key: &UnlockedKey) -> Result<()> {
-    if key.algorithm != KeyAlgorithm::AgeHybrid {
+    if key.algorithm != crate::AGE_HYBRID {
         return Err(Error::InvalidInput { field: "key" });
     }
     let (source, _) = regular_file(source)?;

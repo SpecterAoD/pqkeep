@@ -61,7 +61,9 @@ impl Files {
         published: bool,
     ) {
         if published {
-            let changed = envelope::load(&self.source).unwrap().0;
+            let changed = envelope::load(&self.source, &crate::KEY_ALGORITHMS)
+                .unwrap()
+                .0;
             assert_eq!(changed.key_id(), keys.old.key_id());
             let unlock = |key: &envelope::KeyFile, pass: &Passphrase| key.unlock(pass).unwrap();
             assert!(
@@ -106,7 +108,7 @@ fn rkey008_backup_and_target_faults_preserve_old_or_complete_new_key() {
             }
             let files = Files::new(&keys);
             let (dir, backups, source) = (&files.dir, &files.backups, &files.source);
-            let loaded = RekeyFile::open(source).unwrap();
+            let loaded = RekeyFile::open(source, &crate::KEY_ALGORITHMS).unwrap();
             let options = files.options();
             let scope = Scope::new(
                 if backup_fault { backups } else { dir },
@@ -140,7 +142,7 @@ fn rkey008_partial_writes_rename_and_cleanup_failures_stay_explicit() {
         let backup = root.path().join("backup.json");
         envelope::save(&keys.old, &source, Overwrite::No).unwrap();
         let before = fs::read(&source).unwrap();
-        let loaded = RekeyFile::open(&source).unwrap();
+        let loaded = RekeyFile::open(&source, &crate::KEY_ALGORITHMS).unwrap();
         let mut options = RekeyOptions::new(&source);
         options.overwrite = Overwrite::Yes;
         options.backup = Some(&backup);
@@ -175,7 +177,7 @@ fn rkey008_cleanup_failure_retains_primary_error() {
     let source = root.path().join("key.json");
     let output = root.path().join("new.json");
     envelope::save(&keys.old, &source, Overwrite::No).unwrap();
-    let loaded = RekeyFile::open(&source).unwrap();
+    let loaded = RekeyFile::open(&source, &crate::KEY_ALGORITHMS).unwrap();
     let options = RekeyOptions::new(&output);
     let scope = Scope::sequence(
         root.path(),
@@ -225,10 +227,9 @@ fn rkey008_backup_and_target_partial_write_boundaries() {
                     },
                 ),
             );
-            let result =
-                RekeyFile::open(&files.source)
-                    .unwrap()
-                    .write(&files.options(), old.as_ref(), &new);
+            let result = RekeyFile::open(&files.source, &crate::KEY_ALGORITHMS)
+                .unwrap()
+                .write(&files.options(), old.as_ref(), &new);
             scope.finish();
             assert!(matches!(result, Err(Error::Io(ErrorKind::StorageFull))));
             files.assert_state(&keys, &old, &new, false);
@@ -249,7 +250,7 @@ fn rkey009_unsupported_hardlinks_never_enable_rekey_fallback() {
         let output = root.path().join("new.json");
         let backup = root.path().join("backup.json");
         envelope::save(&keys.old, &source, Overwrite::No).unwrap();
-        let loaded = RekeyFile::open(&source).unwrap();
+        let loaded = RekeyFile::open(&source, &crate::KEY_ALGORITHMS).unwrap();
         let mut options = RekeyOptions::new(&output);
         options.backup = with_backup.then_some(backup.as_path());
         let scope = Scope::new(

@@ -33,7 +33,8 @@ fn generate_and_unlock() {
     let (out, err) = generate_max(dir.path(), &pass);
     assert!(out.contains("Schlüssel gespeichert") && out.contains("AGE-MLKEM768X25519"));
     assert!(err.contains("nicht verschlüsselt"));
-    let (key, _) = envelope::load(&dir.path().join("max.key.json")).unwrap();
+    let (key, _) =
+        envelope::load(&dir.path().join("max.key.json"), &pqkeep::KEY_ALGORITHMS).unwrap();
     let unlocked = key.unlock(&Passphrase::new(&pass).unwrap()).unwrap();
     assert_eq!(unlocked.public_key, key.public_key());
 }
@@ -65,7 +66,8 @@ fn inspect_shows_metadata_not_secrets() {
 fn age_recipient_matches_the_key_file() {
     let dir = tempfile::tempdir().unwrap();
     generate_max(dir.path(), &new_pass());
-    let (key, _) = envelope::load(&dir.path().join("max.key.json")).unwrap();
+    let (key, _) =
+        envelope::load(&dir.path().join("max.key.json"), &pqkeep::KEY_ALGORITHMS).unwrap();
     let expected = age_key::recipient(key.public_key()).unwrap();
     let args = ["age", "recipient", "max.key.json"];
     let (code, out, err) = common::pqkeep(&args, "", dir.path());
@@ -137,7 +139,7 @@ fn existing_target_exit_5_and_force_yes() {
     forced.push("--yes");
     let (code, _, err) = common::pqkeep(&forced, &pass, dir.path());
     assert_eq!(code, 0, "{err}");
-    assert!(envelope::load(&dir.path().join("k.json")).is_ok());
+    assert!(envelope::load(&dir.path().join("k.json"), &pqkeep::KEY_ALGORITHMS).is_ok());
 }
 
 #[test]

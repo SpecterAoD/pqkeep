@@ -6,12 +6,11 @@
 mod common;
 
 use common::rekey::Fixture;
-use pqkeep::crypto::{ALL_ALGORITHMS, KeyAlgorithm};
 use pqkeep::{Error, envelope::KeyFile};
 
 #[test]
 fn rkey001_002_all_algorithms_preserve_identity() {
-    for algorithm in ALL_ALGORITHMS {
+    for algorithm in pqkeep::KEY_ALGORITHMS {
         let f = Fixture::new(algorithm);
         let before = f.key.to_json().unwrap();
         let changed = f.key.rekey(f.old.as_ref(), &f.new, None).unwrap();
@@ -22,20 +21,22 @@ fn rkey001_002_all_algorithms_preserve_identity() {
         assert!(old["kdf"]["salt"] != new["kdf"]["salt"]);
         assert!(old["cipher"]["nonce"] != new["cipher"]["nonce"]);
         assert!(f.key.to_json().unwrap() == before);
-        f.assert_identity(&KeyFile::from_json(&changed.to_json().unwrap()).unwrap());
+        f.assert_identity(
+            &KeyFile::from_json(&changed.to_json().unwrap(), &pqkeep::KEY_ALGORITHMS).unwrap(),
+        );
     }
 }
 
 #[test]
 fn rkey002_003_wrong_passphrase_and_tamper_fail() {
-    let f = Fixture::new(KeyAlgorithm::AgeHybrid);
+    let f = Fixture::new(pqkeep::AGE_HYBRID);
     assert!(matches!(
         f.key.rekey(f.new.as_ref(), &f.new, None),
         Err(Error::Decrypt)
     ));
     let mut json: serde_json::Value = serde_json::from_str(&f.key.to_json().unwrap()).unwrap();
     json["metadata"]["name"] = "Tampered".into();
-    let damaged = KeyFile::from_json(&json.to_string()).unwrap();
+    let damaged = KeyFile::from_json(&json.to_string(), &pqkeep::KEY_ALGORITHMS).unwrap();
     assert!(matches!(
         damaged.rekey(f.old.as_ref(), &f.new, None),
         Err(Error::Decrypt)
@@ -44,7 +45,7 @@ fn rkey002_003_wrong_passphrase_and_tamper_fail() {
 
 #[test]
 fn rkey003_kdf_reductions_and_invalid_bounds_fail_but_upgrade_works() {
-    let f = Fixture::new(KeyAlgorithm::AgeHybrid);
+    let f = Fixture::new(pqkeep::AGE_HYBRID);
     let mut params = f.key.kdf_params();
     params.memory_kib = 0;
     assert!(matches!(

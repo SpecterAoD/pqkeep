@@ -9,7 +9,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 fn assert_identity(keys: &Keys, path: &Path) {
-    let changed = envelope::load(path).unwrap().0;
+    let changed = envelope::load(path, &crate::KEY_ALGORITHMS).unwrap().0;
     assert_eq!(changed.key_id(), keys.old.key_id());
     let pass = Passphrase::new(std::str::from_utf8(keys.credentials()).unwrap()).unwrap();
     let unlock = |key: &envelope::KeyFile| key.unlock(&pass).unwrap();
@@ -118,6 +118,11 @@ fn rkey010_control_completes_and_repeated_backup_is_never_overwritten() {
     let mut options = RekeyOptions::new(&target);
     options.overwrite = Overwrite::Yes;
     options.backup = Some(&backup);
-    assert!(RekeyFile::open(&target).unwrap().check(&options).is_err());
+    assert!(
+        RekeyFile::open(&target, &crate::KEY_ALGORITHMS)
+            .unwrap()
+            .check(&options)
+            .is_err()
+    );
     keys.assert_valid(&backup, &keys.old);
 }

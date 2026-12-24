@@ -103,7 +103,7 @@ fn print_meta(t: &Texts, meta: &Metadata) {
 pub fn inspect(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult {
     let fail = |e: pqkeep::Error| Failure::from_error(&e, lang);
     let file = m.get_one::<PathBuf>("file").cloned().unwrap_or_default();
-    let (key, warnings) = envelope::load(&file).map_err(fail)?;
+    let (key, warnings) = envelope::load(&file, &pqkeep::KEY_ALGORITHMS).map_err(fail)?;
     let k = key.kdf_params();
     println!("{}: {}", t.lbl_type, t.type_key);
     println!("{}: {}", t.lbl_algorithm, key.algorithm().id());

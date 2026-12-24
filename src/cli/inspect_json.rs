@@ -24,7 +24,7 @@ fn metadata(m: &Metadata) -> Value {
 /// Header data of a key file.
 fn key(path: &Path, lang: Lang) -> pqkeep::Result<Map<String, Value>> {
     let mut body = Map::new();
-    let (key, warnings) = envelope::load(path)?;
+    let (key, warnings) = envelope::load(path, &pqkeep::KEY_ALGORITHMS)?;
     body.insert("type".into(), "key_file".into());
     body.insert("algorithm".into(), key.algorithm().id().into());
     body.insert("key_id".into(), key.key_id_hex().into());

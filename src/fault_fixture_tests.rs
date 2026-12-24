@@ -6,7 +6,6 @@ use std::path::{Path, PathBuf};
 use base64ct::{Base64, Encoding};
 use zeroize::Zeroizing;
 
-use crate::crypto::KeyAlgorithm;
 use crate::crypto::kdf::{KdfParams, MIN_ITERATIONS, MIN_MEMORY_KIB};
 use crate::envelope::{self, KeyFile, Metadata, Overwrite, UnlockedKey};
 use crate::fault_io_tests::{Action, Plan, Point};
@@ -38,7 +37,7 @@ pub(crate) fn age_key(pass: &StrongPassphrase) -> KeyFile {
         iterations: MIN_ITERATIONS,
         parallelism: 1,
     };
-    KeyFile::generate(pass, KeyAlgorithm::AgeHybrid, &metadata, &params).unwrap()
+    KeyFile::generate(pass, crate::AGE_HYBRID, &metadata, &params).unwrap()
 }
 
 /// Saves a new age key container; returns its passphrase and recipient.
@@ -51,7 +50,7 @@ pub(crate) fn age_key_file(path: &Path) -> (String, String) {
 }
 
 pub(crate) fn unlock(path: &Path, pass: &str) -> UnlockedKey {
-    let (key, _) = envelope::load(path).unwrap();
+    let (key, _) = envelope::load(path, &crate::KEY_ALGORITHMS).unwrap();
     key.unlock(&Passphrase::new(pass).unwrap()).unwrap()
 }
 
@@ -73,7 +72,7 @@ impl Keys {
     }
 
     pub(crate) fn assert_valid(&self, path: &Path, expected: &KeyFile) {
-        let loaded = envelope::load(path).unwrap().0;
+        let loaded = envelope::load(path, &crate::KEY_ALGORITHMS).unwrap().0;
         assert!(loaded == *expected, "key changed");
         assert!(loaded.unlock(self.pass.as_ref()).is_ok(), "unlock failed");
     }

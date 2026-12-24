@@ -4,7 +4,6 @@
 mod common;
 
 use common::rekey::Fixture;
-use pqkeep::crypto::KeyAlgorithm;
 use pqkeep::envelope;
 use zeroize::Zeroizing;
 
@@ -30,7 +29,7 @@ fn run(f: &Fixture, args: &[&str], input: &str) -> (i32, String, String) {
 #[test]
 fn rkey004_005_011_cli_new_output_and_confirmed_replacement() {
     for replace in [false, true] {
-        let f = Fixture::new(KeyAlgorithm::AgeHybrid);
+        let f = Fixture::new(pqkeep::AGE_HYBRID);
         let before = std::fs::read(&f.source).unwrap();
         let out = if replace { "key.json" } else { "new.json" };
         let mut args = vec![
@@ -49,7 +48,11 @@ fn rkey004_005_011_cli_new_output_and_confirmed_replacement() {
         let (code, text, _) = run(&f, &args, &input(&f));
         assert_eq!(code, 0);
         assert!(text.contains("renewed"));
-        f.assert_identity(&envelope::load(&f.root.path().join(out)).unwrap().0);
+        f.assert_identity(
+            &envelope::load(&f.root.path().join(out), &pqkeep::KEY_ALGORITHMS)
+                .unwrap()
+                .0,
+        );
         let preserved = if replace { &f.backup } else { &f.source };
         assert!(
             std::fs::read(preserved).unwrap() == before,
@@ -60,7 +63,7 @@ fn rkey004_005_011_cli_new_output_and_confirmed_replacement() {
 
 #[test]
 fn rkey006_011_cli_input_rejects_mismatch_weak_short_and_oversized_frames() {
-    let f = Fixture::new(KeyAlgorithm::AgeHybrid);
+    let f = Fixture::new(pqkeep::AGE_HYBRID);
     let args = [
         "rekey",
         "key.json",
@@ -84,7 +87,7 @@ fn rkey006_011_cli_input_rejects_mismatch_weak_short_and_oversized_frames() {
         assert!(!f.output.exists() && !f.backup.exists());
     }
     assert!(
-        envelope::load(&f.source)
+        envelope::load(&f.source, &pqkeep::KEY_ALGORITHMS)
             .unwrap()
             .0
             .unlock(f.old.as_ref())
@@ -94,7 +97,7 @@ fn rkey006_011_cli_input_rejects_mismatch_weak_short_and_oversized_frames() {
 
 #[test]
 fn rkey005_007_cli_refuses_foreign_output_and_unconfirmed_or_unbacked_replace() {
-    let f = Fixture::new(KeyAlgorithm::AgeHybrid);
+    let f = Fixture::new(pqkeep::AGE_HYBRID);
     std::fs::write(&f.output, b"foreign / fremd").unwrap();
     for args in [
         vec!["rekey", "key.json", "-o", "new.json", "--force", "--yes"],
@@ -135,7 +138,7 @@ fn rkey005_007_cli_refuses_foreign_output_and_unconfirmed_or_unbacked_replace() 
         "Foreign output changed / Fremdziel verändert"
     );
     assert!(
-        envelope::load(&f.source)
+        envelope::load(&f.source, &pqkeep::KEY_ALGORITHMS)
             .unwrap()
             .0
             .unlock(f.old.as_ref())
@@ -145,7 +148,7 @@ fn rkey005_007_cli_refuses_foreign_output_and_unconfirmed_or_unbacked_replace() 
 
 #[test]
 fn rkey003_011_cli_rejects_global_file_batch_prompt_and_min_bits() {
-    let f = Fixture::new(KeyAlgorithm::AgeHybrid);
+    let f = Fixture::new(pqkeep::AGE_HYBRID);
     assert_eq!(
         run(
             &f,

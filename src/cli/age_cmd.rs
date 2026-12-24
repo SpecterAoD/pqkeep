@@ -4,7 +4,7 @@
 use std::path::PathBuf;
 
 use clap::{ArgAction, ArgMatches, Command, value_parser};
-use pqkeep::crypto::{KeyAlgorithm, age_key};
+use pqkeep::crypto::age_key;
 use pqkeep::security::Lang;
 
 use super::args::{base, example, flag, min_bits, opt, out_args, path, profile};
@@ -188,13 +188,13 @@ pub(super) fn run(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult {
     let fail = |e: pqkeep::Error| Failure::from_error(&e, lang);
     match m.subcommand() {
         Some(("keygen", args)) => {
-            let key = super::keys::protect_new(t, lang, args, KeyAlgorithm::AgeHybrid, None)?;
+            let key = super::keys::protect_new(t, lang, args, pqkeep::AGE_HYBRID, None)?;
             print_recipient(lang, key.public_key())
         }
         Some(("import", args)) => {
             let seed =
                 pqkeep::age::age_import_identity(path_of(args, "identity")?).map_err(fail)?;
-            let key = super::keys::protect_new(t, lang, args, KeyAlgorithm::AgeHybrid, Some(seed))?;
+            let key = super::keys::protect_new(t, lang, args, pqkeep::AGE_HYBRID, Some(seed))?;
             print_recipient(lang, key.public_key())?;
             eprintln!(
                 "{}",
@@ -207,8 +207,9 @@ pub(super) fn run(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult {
             Ok(())
         }
         Some(("recipient", args)) => {
-            let (key, _) = pqkeep::envelope::load(path_of(args, "key")?).map_err(fail)?;
-            if key.algorithm() != KeyAlgorithm::AgeHybrid {
+            let (key, _) = pqkeep::envelope::load(path_of(args, "key")?, &pqkeep::KEY_ALGORITHMS)
+                .map_err(fail)?;
+            if key.algorithm() != pqkeep::AGE_HYBRID {
                 return Err(fail(pqkeep::Error::InvalidInput { field: "key" }));
             }
             print_recipient(lang, key.public_key())

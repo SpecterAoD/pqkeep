@@ -25,7 +25,7 @@ fn setup(alg: KeyAlgorithm) -> (Value, StrongPassphrase) {
 }
 
 fn unlock_err(v: &Value, pass: &StrongPassphrase) -> Option<Error> {
-    let file = KeyFile::from_json(&serde_json::to_string(v).unwrap())
+    let file = KeyFile::from_json(&serde_json::to_string(v).unwrap(), &pqkeep::KEY_ALGORITHMS)
         .expect("Einlesen muss gelingen / parsing must succeed");
     file.unlock(pass.as_ref()).err()
 }
@@ -39,7 +39,7 @@ fn flip_b64(text: &str) -> String {
 
 #[test]
 fn metadata_and_time_are_authenticated() {
-    let (base, pass) = setup(KeyAlgorithm::AgeHybrid);
+    let (base, pass) = setup(pqkeep::AGE_HYBRID);
     let edits: [(&str, &str, Value); 5] = [
         ("metadata", "name", json!("Mallory")),
         ("metadata", "department", json!("Einkauf")),
@@ -68,7 +68,7 @@ fn metadata_and_time_are_authenticated() {
 fn swapped_public_key_with_matching_key_id_detected() {
     // DE: Angreifer ersetzt öffentlichen Schlüssel und passt die Schlüssel-ID an.
     // EN: Attacker replaces the public key and adjusts the key ID.
-    let (mut v, pass) = setup(KeyAlgorithm::AgeHybrid);
+    let (mut v, pass) = setup(pqkeep::AGE_HYBRID);
     let (_, other) = age_key::generate().unwrap();
     v["public_key"] = json!(<base64ct::Base64 as base64ct::Encoding>::encode_string(
         &other
@@ -79,7 +79,7 @@ fn swapped_public_key_with_matching_key_id_detected() {
 
 #[test]
 fn crypto_fields_are_authenticated() {
-    let (base, pass) = setup(KeyAlgorithm::PgpHybrid);
+    let (base, pass) = setup(pqkeep::PGP_HYBRID);
     for (outer, inner) in [
         ("kdf", "salt"),
         ("cipher", "nonce"),
@@ -102,9 +102,10 @@ fn crypto_fields_are_authenticated() {
 fn algorithm_swap_rejected() {
     // DE: Anderer Algorithmus → falsche Länge des öffentlichen Schlüssels beim Einlesen.
     // EN: Other algorithm → wrong public key length when parsing.
-    let (mut v, _pass) = setup(KeyAlgorithm::AgeHybrid);
-    v["algorithm"] = json!(KeyAlgorithm::PgpHybrid.id());
-    let err = KeyFile::from_json(&serde_json::to_string(&v).unwrap()).err();
+    let (mut v, _pass) = setup(pqkeep::AGE_HYBRID);
+    v["algorithm"] = json!(pqkeep::PGP_HYBRID.id());
+    let err =
+        KeyFile::from_json(&serde_json::to_string(&v).unwrap(), &pqkeep::KEY_ALGORITHMS).err();
     assert_eq!(
         err,
         Some(Error::InvalidInput {
@@ -115,7 +116,7 @@ fn algorithm_swap_rejected() {
 
 #[test]
 fn wrong_passphrase_fails() {
-    let (v, _pass) = setup(KeyAlgorithm::AgeHybrid);
+    let (v, _pass) = setup(pqkeep::AGE_HYBRID);
     let other = common::random_passphrase();
     assert_eq!(unlock_err(&v, &other), Some(Error::Decrypt));
 }

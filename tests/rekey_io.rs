@@ -8,24 +8,29 @@ mod common;
 
 use common::rekey::Fixture;
 use pqkeep::Error;
-use pqkeep::crypto::KeyAlgorithm;
 use pqkeep::envelope::{self, Overwrite, RekeyFile, RekeyOptions};
 use std::fs;
 
 #[test]
 fn rkey004_005_new_output_and_in_place_keep_exact_old_backup() {
     for in_place in [false, true] {
-        let f = Fixture::new(KeyAlgorithm::AgeHybrid);
+        let f = Fixture::new(pqkeep::AGE_HYBRID);
         let before = fs::read(&f.source).unwrap();
-        let loaded = RekeyFile::open(&f.source).unwrap();
+        let loaded = RekeyFile::open(&f.source, &pqkeep::KEY_ALGORITHMS).unwrap();
         let options = f.options(in_place);
         loaded.write(&options, f.old.as_ref(), &f.new).unwrap();
         assert!(fs::read(&f.backup).unwrap() == before);
         if !in_place {
             assert!(fs::read(&f.source).unwrap() == before);
         }
-        f.assert_identity(&envelope::load(options.output).unwrap().0);
-        let backup = envelope::load(&f.backup).unwrap().0;
+        f.assert_identity(
+            &envelope::load(options.output, &pqkeep::KEY_ALGORITHMS)
+                .unwrap()
+                .0,
+        );
+        let backup = envelope::load(&f.backup, &pqkeep::KEY_ALGORITHMS)
+            .unwrap()
+            .0;
         assert!(backup.unlock(f.old.as_ref()).is_ok());
         assert!(matches!(backup.unlock(f.new.as_ref()), Err(Error::Decrypt)));
         // DE: Exakte Wiederherstellung in eigenem Temp-Verzeichnis. EN: Exact private restore.
@@ -33,7 +38,7 @@ fn rkey004_005_new_output_and_in_place_keep_exact_old_backup() {
         fs::copy(&f.backup, &restore).unwrap();
         assert!(fs::read(&restore).unwrap() == before);
         assert!(
-            envelope::load(&restore)
+            envelope::load(&restore, &pqkeep::KEY_ALGORITHMS)
                 .unwrap()
                 .0
                 .unlock(f.old.as_ref())
@@ -44,8 +49,8 @@ fn rkey004_005_new_output_and_in_place_keep_exact_old_backup() {
 
 #[test]
 fn rkey004_005_existing_outputs_backups_and_unconfirmed_replace_fail() {
-    let f = Fixture::new(KeyAlgorithm::AgeHybrid);
-    let loaded = RekeyFile::open(&f.source).unwrap();
+    let f = Fixture::new(pqkeep::AGE_HYBRID);
+    let loaded = RekeyFile::open(&f.source, &pqkeep::KEY_ALGORITHMS).unwrap();
     let before = fs::read(&f.source).unwrap();
     let mut options = RekeyOptions::new(&f.source);
     assert!(loaded.check(&options).is_err());
@@ -72,8 +77,8 @@ fn rkey004_005_existing_outputs_backups_and_unconfirmed_replace_fail() {
 
 #[test]
 fn rkey006_bad_credentials_write_nothing_and_stale_snapshot_is_rejected() {
-    let f = Fixture::new(KeyAlgorithm::AgeHybrid);
-    let loaded = RekeyFile::open(&f.source).unwrap();
+    let f = Fixture::new(pqkeep::AGE_HYBRID);
+    let loaded = RekeyFile::open(&f.source, &pqkeep::KEY_ALGORITHMS).unwrap();
     let before = fs::read(&f.source).unwrap();
     let options = f.options(true);
     assert!(matches!(
@@ -97,7 +102,7 @@ fn rkey006_bad_credentials_write_nothing_and_stale_snapshot_is_rejected() {
 #[test]
 fn rkey007_size_type_and_truncation_limits() {
     let root = tempfile::tempdir().unwrap();
-    assert!(RekeyFile::open(root.path()).is_err());
+    assert!(RekeyFile::open(root.path(), &pqkeep::KEY_ALGORITHMS).is_err());
     let path = root.path().join("key.json");
     for data in [
         Vec::new(),
@@ -106,18 +111,18 @@ fn rkey007_size_type_and_truncation_limits() {
         vec![0xff],
     ] {
         fs::write(&path, data).unwrap();
-        assert!(RekeyFile::open(&path).is_err());
+        assert!(RekeyFile::open(&path, &pqkeep::KEY_ALGORITHMS).is_err());
     }
 }
 
 #[test]
 fn rkey007_unix_links_rejected_and_published_files_are_private() {
     use std::os::unix::{fs::PermissionsExt, fs::symlink};
-    let f = Fixture::new(KeyAlgorithm::AgeHybrid);
+    let f = Fixture::new(pqkeep::AGE_HYBRID);
     let alias = f.root.path().join("alias");
     symlink(&f.source, &alias).unwrap();
-    assert!(RekeyFile::open(&alias).is_err());
-    let loaded = RekeyFile::open(&f.source).unwrap();
+    assert!(RekeyFile::open(&alias, &pqkeep::KEY_ALGORITHMS).is_err());
+    let loaded = RekeyFile::open(&f.source, &pqkeep::KEY_ALGORITHMS).unwrap();
     let mut options = RekeyOptions::new(&alias);
     assert!(loaded.check(&options).is_err());
     options = f.options(true);

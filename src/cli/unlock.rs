@@ -17,7 +17,7 @@ pub(super) fn load_key(
     path: &Path,
 ) -> CliResult<UnlockedKey> {
     let fail = |e: pqkeep::Error| Failure::from_error(&e, lang);
-    let (key, warnings) = envelope::load(path).map_err(fail)?;
+    let (key, warnings) = envelope::load(path, &pqkeep::KEY_ALGORITHMS).map_err(fail)?;
     for w in warnings {
         eprintln!("{}: {}", t.msg_warning, w.message(lang));
     }

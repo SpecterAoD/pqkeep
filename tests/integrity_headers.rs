@@ -42,7 +42,7 @@ fn every_flipped_byte_of_an_age_file_is_refused() {
     let dir = tempfile::tempdir().unwrap();
     let (plain, sealed) = (dir.path().join("plain"), dir.path().join("sealed.age"));
     fs::write(&plain, PLAIN).unwrap();
-    let (key, _) = unlocked(KeyAlgorithm::AgeHybrid);
+    let (key, _) = unlocked(pqkeep::AGE_HYBRID);
     let recipient = age_key::recipient(&key.public_key).unwrap();
     age::age_encrypt_file(&plain, &sealed, &[&recipient]).unwrap();
     every_byte(dir.path(), &sealed, |i, o| {
@@ -56,7 +56,7 @@ fn every_flipped_byte_of_an_openpgp_message_is_refused() {
     let (plain, sealed) = (dir.path().join("plain"), dir.path().join("sealed.pgp"));
     let certificate = dir.path().join("cert.asc");
     fs::write(&plain, PLAIN).unwrap();
-    let (key, created) = unlocked(KeyAlgorithm::PgpHybrid);
+    let (key, created) = unlocked(pqkeep::PGP_HYBRID);
     openpgp::pgp_export(&key, created, "Test <test@example.org>", &certificate).unwrap();
     openpgp::pgp_encrypt_file(&plain, &sealed, &[&certificate]).unwrap();
     every_byte(dir.path(), &sealed, |i, o| {

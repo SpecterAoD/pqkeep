@@ -9,7 +9,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use pqkeep::Error;
-use pqkeep::crypto::{KeyAlgorithm, kdf};
+use pqkeep::crypto::kdf;
 use pqkeep::envelope::{self, KeyFile, Metadata, Overwrite, UnlockedKey};
 use pqkeep::security::{Passphrase, generator};
 use tempfile::tempdir;
@@ -34,10 +34,10 @@ fn key(dir: &Path, name: &str) -> Key {
         department: None,
         account_type: None,
     };
-    let file = KeyFile::generate(&pass, KeyAlgorithm::PgpHybrid, &meta, &params).unwrap();
+    let file = KeyFile::generate(&pass, pqkeep::PGP_HYBRID, &meta, &params).unwrap();
     let path = dir.join(format!("{name}.key.json"));
     envelope::save(&file, &path, Overwrite::No).unwrap();
-    let (loaded, _) = envelope::load(&path).unwrap();
+    let (loaded, _) = envelope::load(&path, &pqkeep::KEY_ALGORITHMS).unwrap();
     let created = pqkeep::openpgp::created_secs(loaded.created_utc()).unwrap();
     let unlocked = loaded
         .unlock(&Passphrase::new(pass.as_ref().expose_str()).unwrap())

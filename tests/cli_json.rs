@@ -10,7 +10,6 @@ mod common;
 
 use std::path::Path;
 
-use pqkeep::crypto::KeyAlgorithm;
 use pqkeep::envelope::{self, Overwrite};
 use serde_json::Value;
 
@@ -33,7 +32,7 @@ fn json(dir: &Path, args: &[&str], stdin: &str) -> (i32, Value, String) {
 fn inspect_reports_both_key_kinds_and_errors() {
     let dir = tempfile::tempdir().unwrap();
     let d = dir.path();
-    for algorithm in [KeyAlgorithm::AgeHybrid, KeyAlgorithm::PgpHybrid] {
+    for algorithm in [pqkeep::AGE_HYBRID, pqkeep::PGP_HYBRID] {
         let (file, pass) = common::key_file(algorithm);
         let name = format!("{}.key.json", algorithm.id());
         envelope::save(&file, &d.join(&name), Overwrite::No).unwrap();

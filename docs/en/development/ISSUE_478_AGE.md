@@ -12,7 +12,7 @@ User documentation: [AGE.md](../user/AGE.md). This note records the provider dec
   cookie-factory without async; header write keeps the I/O error kind; `pq::Identity::from_seed` /
   `write_seed` and `pq::Recipient::from_bytes` / `to_bytes` for the key container. Normal dependencies:
   124 before, 145 after (204 with the unpatched provider).
-- **Keys:** `KeyAlgorithm::AgeHybrid` (`AGE-MLKEM768X25519`) stores the 32-byte X-Wing seed in the
+- **Keys:** `AGE_HYBRID` (`AGE-MLKEM768X25519`) stores the 32-byte X-Wing seed in the
   existing container; the public key is the 1216-byte X-Wing key. No plaintext identity files.
 - **Upstream tests:** the vendored copy contains no test modules (`scripts/age_strip_tests.py`); their
   fixed vectors and published test keys would otherwise be code-scanning findings. CI runs the

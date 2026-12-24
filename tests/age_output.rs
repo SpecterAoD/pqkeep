@@ -10,13 +10,13 @@ use std::os::unix::fs::PermissionsExt;
 
 use pqkeep::Error;
 use pqkeep::age::{age_decrypt_file, age_encrypt_file};
-use pqkeep::crypto::{KeyAlgorithm, age_key};
+use pqkeep::crypto::age_key;
 
 #[test]
 fn existing_targets_stay_and_new_ones_are_private() {
     let root = tempfile::tempdir().unwrap();
     let path = |name: &str| root.path().join(name);
-    let (file, pass) = common::key_file(KeyAlgorithm::AgeHybrid);
+    let (file, pass) = common::key_file(pqkeep::AGE_HYBRID);
     let recipient = age_key::recipient(file.public_key()).unwrap();
     let key = file.unlock(pass.as_ref()).unwrap();
     fs::write(path("plain"), b"content").unwrap();

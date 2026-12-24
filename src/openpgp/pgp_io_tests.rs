@@ -26,16 +26,10 @@ fn pgp_key(dir: &Path) -> (crate::envelope::UnlockedKey, u32) {
         department: None,
         account_type: None,
     };
-    let key = crate::envelope::KeyFile::generate(
-        &pass,
-        crate::crypto::KeyAlgorithm::PgpHybrid,
-        &meta,
-        &params,
-    )
-    .unwrap();
+    let key = crate::envelope::KeyFile::generate(&pass, crate::PGP_HYBRID, &meta, &params).unwrap();
     let path = dir.join("k.json");
     crate::envelope::save(&key, &path, crate::envelope::Overwrite::No).unwrap();
-    let (key, _) = crate::envelope::load(&path).unwrap();
+    let (key, _) = crate::envelope::load(&path, &crate::KEY_ALGORITHMS).unwrap();
     let created = super::created_secs(key.created_utc()).unwrap();
     let pass = crate::security::Passphrase::new(pass.as_ref().expose_str()).unwrap();
     (key.unlock(&pass).unwrap(), created)

@@ -8,7 +8,7 @@ use super::format::Header;
 use super::{Metadata, time};
 use crate::crypto::kdf::{self, KdfParams};
 use crate::crypto::protect::{self, ProtectedKey};
-use crate::crypto::{KeyAlgorithm, SecretBytes};
+use crate::crypto::{KeyAlgorithm, SecretBytes, rng};
 use crate::security::{Passphrase, StrongPassphrase};
 use crate::{Error, Result};
 
@@ -47,24 +47,9 @@ impl UnlockedKey {
     }
 }
 
-fn derive_public(algorithm: KeyAlgorithm, secret: &[u8]) -> Result<Vec<u8>> {
-    Ok(match algorithm {
-        KeyAlgorithm::AgeHybrid => crate::crypto::age_key::public_from_seed(secret)?,
-        KeyAlgorithm::PgpHybrid => crate::crypto::pgp_key::public_from_secret(secret)?,
-    })
-}
-
 /// DE: Schlüssel-ID = SHA3-256 des öffentlichen Schlüssels. EN: Key ID = SHA3-256 of the public key.
 pub(crate) fn fingerprint(public_key: &[u8]) -> Vec<u8> {
     Sha3_256::digest(public_key).to_vec()
-}
-
-/// Fresh key material: (secret, public key).
-fn new_secret(algorithm: KeyAlgorithm) -> Result<(SecretBytes, Vec<u8>)> {
-    Ok(match algorithm {
-        KeyAlgorithm::AgeHybrid => crate::crypto::age_key::generate()?,
-        KeyAlgorithm::PgpHybrid => crate::crypto::pgp_key::generate()?,
-    })
 }
 
 impl KeyFile {
@@ -78,7 +63,8 @@ impl KeyFile {
         metadata: &Metadata,
         params: &KdfParams,
     ) -> Result<Self> {
-        let (secret, public_key) = new_secret(algorithm)?;
+        let secret = rng::secret(algorithm.secret_len())?;
+        let public_key = algorithm.public_from_secret(secret.expose())?;
         Self::create(
             passphrase,
             algorithm,
@@ -104,7 +90,7 @@ impl KeyFile {
         params: &KdfParams,
     ) -> Result<Self> {
         let metadata = metadata.normalized()?;
-        if derive_public(algorithm, secret)? != public_key {
+        if algorithm.public_from_secret(secret)? != public_key {
             return Err(Error::InvalidInput {
                 field: "public_key",
             });
@@ -142,7 +128,7 @@ impl KeyFile {
     /// DE: Prüft das entschlüsselte Geheimnis gegen den öffentlichen Schlüssel.
     /// EN: Checks the decrypted secret against the public key.
     fn finish(&self, secret: SecretBytes) -> Result<UnlockedKey> {
-        if derive_public(self.algorithm, secret.expose())? != self.public_key {
+        if self.algorithm.public_from_secret(secret.expose())? != self.public_key {
             return Err(Error::InvalidInput {
                 field: "public_key",
             });
