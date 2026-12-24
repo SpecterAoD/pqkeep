@@ -3,15 +3,15 @@ name = "secretrun"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.89"
-license = "Apache-2.0"
+license = "MIT OR Apache-2.0"
 # DE: Veröffentlichung erst nach #98/#99 (#71). EN: Publication only after #98/#99 (#71).
 publish = false
-description = "Narrow synchronous platform adapters for PQKeep"
+description = "Locked buffers, secret stack and locked heap region for secrets on Linux"
 repository = "https://github.com/SpecterAoD/pqkeep"
 readme = "README.md"
 keywords = ["memfd-secret", "mlock", "secret", "hardening", "linux"]
 categories = ["memory-management", "os::linux-apis"]
-include = ["src/**/*.rs", "Cargo.toml", "README.md", "LICENSE", "NOTICE"]
+include = ["src/**/*.rs", "Cargo.toml", "README.md", "LICENSE-APACHE", "LICENSE-MIT"]
 
 [dev-dependencies]
 trybuild.workspace = true

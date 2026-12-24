@@ -26,6 +26,7 @@ versioning: [Semantic Versioning](https://semver.org/) (pre-1.0: formats and opt
 ### Changed
 - **Global allocator** (#402): the library no longer installs `SecretAlloc`, the feature `secret-alloc` is gone.
   Programs using the library declare it themselves; without it operations fail with `Error::AllocatorMissing`.
+- **License of the hardening library:** `crates/secretrun` is `MIT OR Apache-2.0`; everything else stays Apache-2.0.
 - **Secret stack and heap in `memfd_secret`** (#480): removed from the kernel's direct map, unreadable through
   `/proc/<pid>/mem` even for root. Its quota counts per user against `RLIMIT_MEMLOCK`, `CAP_IPC_LOCK` does not
   lift it; if it is missing or exhausted PQKeep stops. New option `--allow-without-secretmem` (weaker, with a

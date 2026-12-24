@@ -29,4 +29,5 @@ PQKeep contains no telemetry and no network code: it neither opens nor accepts c
 
 ### Licence
 
-PQKeep is licensed under the [Apache License 2.0](LICENSE) and contains no proprietary code.
+PQKeep is licensed under the [Apache License 2.0](LICENSE), its hardening library `crates/secretrun` under
+`MIT OR Apache-2.0`, and contains no proprietary code.
