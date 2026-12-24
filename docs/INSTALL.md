@@ -18,7 +18,7 @@ libraries declared in its metadata. Both builds run natively on Ubuntu 22.04;
 `dpkg-shlibdeps` calculates the actual dependencies. Checks cover Debian 12 and 13 and
 Ubuntu 22.04, 24.04 and 26.04 in native test containers of both architectures: install,
 reinstall, upgrade, downgrade, removal, purge and rejected packages. Scope, limits and
-cases without evidence are listed in the [package tests](PACKAGE_TESTS.md). Other
+cases without evidence are listed in the [development guide](DEVELOPMENT.md#package-tests). Other
 distributions (e.g. Linux Mint, Raspberry Pi OS, Kali) are not tested. The packages are
 independent: an AMD64
 package cannot be used as an ARM64 package or vice versa; 32-bit ARM (`armhf`) is not
@@ -185,14 +185,113 @@ Trade-off: whoever has the limit can lock up to 1200 MiB of RAM that cannot be s
 quota is exhausted, and prints a warning every time. Such memory is not swapped and not in dumps of the
 process, but root and kernel read bugs can reach it. If it cannot be locked either, PQKeep still stops.
 
-A release package version looks like `0.1.0~beta.2-1` (the tilde sorts pre-releases before
-`0.1.0-1`); the file name follows the scheme of the other release files. CI versions such as
-`0.1.0~beta.2-1~ci.<UTC-time>.<commit>` sort before the corresponding release version.
-`pqkeep --version` reports Cargo's upstream version. To build locally, use the commands above
-(on ARM64 with `aarch64-unknown-linux-gnu`; packaging is native only; `--release` is reserved for the
-Release workflow on signed tags) on a matching native GNU system with
-glibc requirements at most 2.35, Python 3.10+, Rust/Cargo, cached locked dependencies,
-`binutils`, `dpkg-dev` and `dpkg`. Packaging is unprivileged and installs nothing. Newer
-build distributions can produce binaries that the ABI check correctly rejects.
-Existing output packages are never overwritten. The installation test helper is for
-the designated disposable GitHub containers only, never a production machine.
+### Servers
+
+PQKeep runs without a GUI, over SSH, in cron and in systemd. It contains no network code and no daemon.
+
+**Core idea – the server only holds the recipient.** Create the key once on a trusted machine and keep
+it there. The server only gets the age recipient (`age1pq1…`) or the OpenPGP certificate. There is then
+**no secret** on the server: whoever breaks in can read future data but **cannot open existing backups**.
+
+```sh
+# on the trusted machine
+pqkeep age keygen -n "Backup" -o backup.key.json
+pqkeep age recipient backup.key.json          # copy the line age1pq1… to the server
+```
+
+#### Example: database backup
+
+The source must be a regular file, so the dump briefly exists as plaintext. Put it on a tmpfs or into
+a private directory.
+
+```sh
+#!/bin/sh
+set -eu
+umask 077
+work=$(mktemp -d)                 # private directory; PrivateTmp= below keeps it out of the shared /tmp
+trap 'rm -rf "$work"' EXIT
+pg_dump -Fc mydb > "$work/mydb.dump"
+pqkeep --batch age encrypt "$work/mydb.dump" --recipient "$(cat /etc/pqkeep/recipient)" \
+  -o "/var/backups/mydb/mydb-$(date +%F).dump.age"
+```
+
+Upload the result with the tool of your choice, outside this service.
+
+```ini
+# /etc/systemd/system/mydb-backup.service
+[Service]
+Type=oneshot
+User=backup
+ExecStart=/usr/local/bin/mydb-backup
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/backups/mydb
+CapabilityBoundingSet=
+LimitMEMLOCK=1200M
+PrivateDevices=yes
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service memfd_secret
+```
+
+```ini
+# /etc/systemd/system/mydb-backup.timer
+[Timer]
+OnCalendar=daily
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+```
+
+`LimitMEMLOCK` is needed for locked memory, see [Locked memory](#locked-memory-memlock).
+
+PQKeep does not restrict itself, so these limits matter: the service can only write to `/var/backups/mydb`, has
+no network (local sockets such as PostgreSQL's still work) and only common system calls. `memfd_secret` must be
+listed explicitly: `@system-service` does not contain it, and without it PQKeep is killed ("Bad system call").
+Upload the result in a separate service. Tested on Debian 13 (kernel 6.12) and Ubuntu 24.04 (kernel 6.8) with a
+generated file in place of `pg_dump`.
+
+If a service really must decrypt or sign, give it the passphrase as a systemd credential:
+`LoadCredential=pqkeep-pass:/etc/pqkeep/pass` and
+`--passphrase-file "$CREDENTIALS_DIRECTORY/pqkeep-pass"`. This is weaker than the recipient-only setup.
+
+PQKeep never reads passphrases from environment variables: they would be visible in `/proc`, crash reports and
+child processes. Options for unattended use and exit codes: [KEYS.md](KEYS.md#unattended-options).
+
+#### Check your backups
+
+Only a restore proves that a backup works. Decrypt one regularly on the trusted machine and load it:
+
+```sh
+pqkeep age decrypt mydb-2026-12-01.dump.age -k backup.key.json -o mydb.dump
+```
+
+Exit code 3 means a wrong key or passphrase, or a changed or truncated file. `pqkeep` does not check
+whether backups are missing or too old; that belongs in your monitoring.
+
+### Build a package locally
+
+On a matching native GNU system (on ARM64 with `aarch64-unknown-linux-gnu`; no cross builds):
+
+```sh
+cargo build --release --locked --target x86_64-unknown-linux-gnu
+export SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
+python3 scripts/release_deb.py target/x86_64-unknown-linux-gnu/release/pqkeep \
+  x86_64-unknown-linux-gnu deb-dist --ci-sha "$(git rev-parse HEAD)"
+```
+
+Needed: glibc requirements of at most 2.35 (newer build distributions can produce binaries that the ABI check
+correctly rejects), Python 3.10+, Rust/Cargo with cached locked dependencies, `binutils`, `dpkg-dev` and `dpkg`.
+Packaging is unprivileged, installs nothing and never overwrites existing packages. `--release` is reserved for
+the Release workflow on signed tags. The installation test helper is for the designated disposable GitHub
+containers only, never a production machine.
+
+A release package version looks like `0.1.0~beta.2-1` (the tilde sorts pre-releases before `0.1.0-1`); CI versions
+such as `0.1.0~beta.2-1~ci.<UTC-time>.<commit>` sort before the corresponding release version.
+`pqkeep --version` reports Cargo's upstream version.

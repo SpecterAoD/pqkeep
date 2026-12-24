@@ -1,5 +1,5 @@
 //! `pqkeep inspect --json` (#85): the data of the text output as an object per
-//! `docs/JSON.md`. Header data of a key file only, nothing secret.
+//! `docs/KEYS.md`. Header data of a key file only, nothing secret.
 
 use std::path::{Path, PathBuf};
 

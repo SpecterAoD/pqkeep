@@ -1,19 +1,16 @@
-<!-- EN: Title in English. Description in English, German or both.
-     DE: Titel auf Englisch. Beschreibung auf Englisch, Deutsch oder beidem. -->
+## What
 
-## What / Was
+## Why
 
-## Why / Warum
+Relates to: #
 
-Relates to / Bezug: #
+## Tests
 
-## Checklist / Checkliste
+## Checklist
 
-- [ ] Issue linked / Issue verlinkt
-- [ ] Commits signed / Commits signiert
-- [ ] `fmt`, `clippy -D warnings`, `cargo test --locked` green / grün
-- [ ] File limits met, tests in separate files / Dateilimits eingehalten, Tests in eigenen Dateien
-- [ ] Comments and docs in English / Kommentare und Doku auf Englisch
-- [ ] No secrets, no proprietary code / Keine Geheimnisse, kein proprietärer Code
-- [ ] New dependencies justified and licence-compatible / Neue Abhängigkeiten begründet und lizenzkompatibel
-- [ ] AI assistance mentioned if used / KI-Unterstützung erwähnt, falls genutzt
+- [ ] Commits signed
+- [ ] `fmt`, `clippy -D warnings`, `cargo test --locked` green
+- [ ] File limits met, tests in separate files
+- [ ] No secrets, no proprietary code
+- [ ] New dependencies justified and licence-compatible
+- [ ] AI assistance mentioned if used

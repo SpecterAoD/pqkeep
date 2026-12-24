@@ -66,13 +66,16 @@ never leads to a crash (property tests).
   ID, public key, KDF parameters or salt makes unlocking fail.
 - **Additionally on unlock:** the public key is re-derived from the private part and compared with the stored
   one.
+- **Encryption:** Argon2id(passphrase, 32-byte salt) → AES-256-GCM key, 96-bit nonce. Salt, key and nonce are fresh for
+  every encryption. The AAD starts with the domain tag `PQKeep/protect/v1`; the nonce is bound by GCM. A wrong
+  passphrase and tampering are deliberately indistinguishable.
 
 ## File
 
 - Written atomically in a directory that other accounts cannot write to: temporary file next to the
   target → `fsync` → publish. Without overwriting via hard link (fails if the file exists), with
   explicit overwriting via rename. Details, including file systems without hard links:
-  [FILE_IO_RACES.md](FILE_IO_RACES.md).
+  [THREAT_MODEL.md](THREAT_MODEL.md#output-targets).
 - Mode `0600`. If other accounts could still read the new file (for example on FAT), it is refused
   unless `--allow-unprotected-target` is given. On load there is a warning if group or others may read.
 - The container contains no paths.
@@ -81,4 +84,4 @@ never leads to a crash (property tests).
 
 `pqkeep rekey` renews only the protection of the same private key file. Format version, header,
 key material and key ID stay the same; salt and nonce are fresh. No format migration. Backup/restore,
-KDF rules and limits: [REKEY.md](REKEY.md).
+KDF rules and limits: [KEYS.md](KEYS.md#rekey).

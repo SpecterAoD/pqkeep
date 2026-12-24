@@ -48,3 +48,16 @@ memory after encryption, decryption and a late authentication failure.
 - Interoperability with the official Go age v1.4.0 (pinned checksum) runs in CI in both directions
   for seven sizes up to 8 MiB (`scripts/age_interop_go.py`).
 - No independent audit.
+
+## Implementation notes (#478)
+
+- **Provider:** age and age-core 0.13.0 from crates.io (archive SHA-256 pinned in `vendor/upstream-archives.json`). The
+  vendored copies are the original bytes plus one documented patch per package, verified by `scripts/check_vendor.py`.
+- **What the patches change:** in-place stream buffers; no i18n (stable message IDs, no fluent stack); scrypt and P-256
+  tag recipients behind features that PQKeep leaves off; hpke without `nistp`; cookie-factory without async; header
+  writing keeps the I/O error kind; `pq::Identity::from_seed` / `write_seed` and `pq::Recipient::from_bytes` /
+  `to_bytes` for the key container.
+- **Upstream tests:** the vendored copy contains no test modules (`scripts/age_strip_tests.py`), because their published
+  test keys would be code-scanning findings. `scripts/vendor_age_tests.py` rebuilds original + patch in CI, runs the
+  complete upstream suite and requires that stripping the test modules yields the vendored copy byte for byte. Only the
+  SSH parser (PEM header patterns, module disabled) is allow-listed in `.gitleaks.toml`.

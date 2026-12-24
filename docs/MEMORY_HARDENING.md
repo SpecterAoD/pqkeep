@@ -2,8 +2,33 @@
 
 Locking secret memory is **mandatory**; there is no unlocked fallback. The managed secret types enforce
 it. That is not proof that every copy made by a library or the compiler is covered; the limits are named
-below. Rules and data flow: [LOCKED_SECRETS.md](LOCKED_SECRETS.md). Application code keeps
+below. Application code keeps
 `forbid(unsafe_code)`; all `unsafe` of our own is in `crates/secretrun`.
+
+## Rules
+
+1. No secret instance and no processing of new secrets without full page locking.
+2. `SecretBytes` and typed `SecretBuffer` never grow; allocate and lock before input or writing.
+3. Wiping on reuse and release stays in addition to locking: wipe → unlock → free.
+4. A lock or allocation failure returns a sanitized `MemoryLock` error, never an unlocked fallback.
+5. Container format and derivation bytes do not depend on the locking.
+
+## Data flow
+
+| Boundary | Implementation |
+|---|---|
+| Argon2 | Caller-owned, typed, locked block storage passed to the RustCrypto API; the entire working allocation is wiped while locked. |
+| AES-GCM (key file) | Locked provider state; decryption in place in `SecretBytes`. `seal_locked` copies plaintext into locked work storage, encrypts it in place and only then produces a ciphertext `Vec`. |
+| age and OpenPGP private-key operations | Run on the locked, wiped secret stack with the secret heap scope; intermediate values of the providers stay in both. |
+| stdin passphrases | Raw duplicated OS handle, bounded direct reads into locked memory; no line buffering or read-ahead into the next secret. |
+| passphrase files | Owner, type and mode checks, bounded direct reads into locked storage. |
+| terminal | Keys are read without echo; full input and confirmation stay in locked buffers. |
+| generated passphrase | Locked output and RNG pool; no intermediate `String`. |
+| passphrase assessment | Character, pattern and dictionary copies use locked buffers; only non-secret assessment metadata is kept. |
+| normalization | NFKC output goes directly into pre-locked storage. |
+
+The table describes specific allocations; complete process-wide coverage has not been established. Provider patches are
+documented in [`vendor/README.md`](../vendor/README.md).
 
 ## Locked buffers
 
@@ -21,8 +46,12 @@ to `/usr/bin/pqkeep` ([INSTALL.md](INSTALL.md#locked-memory-memlock), #325). Wit
 message names limit and remedy. Hibernation writes locked memory to disk as well: use full-disk
 encryption or avoid hibernation.
 
-Terminal input is read with `rustix` directly into locked memory, without a buffered reader. Passphrase
-normalisation writes directly into locked memory.
+The budget must cover all secrets alive at the same time and the entire Argon2id workspace. The program raises neither
+limits nor privileges and never reduces the Argon2id parameters.
+
+Terminal input is read with `rustix` directly into locked memory, without a buffered reader. Raw
+mode without echo is held from before the prompt until the input is complete; restoring it is checked. Ctrl-C is handled
+as a key so that the guards run.
 
 ## Process hardening
 
@@ -40,7 +69,7 @@ Library callers are responsible for their own process: `harden_process()` applie
   secret stack below limits it.
 - **Panic = abort (release):** destructors do not run, so nothing is wiped, but the memory returns to the
   operating system and core dumps are off. `SIGKILL` behaves the same. Temporary plaintext may remain, see
-  [FAULT_RECOVERY.md](FAULT_RECOVERY.md).
+  [fault tests](DEVELOPMENT.md#faults-and-crash-recovery).
 - **Binary:** CI checks the release binary for PIE, full RELRO and a non-executable stack.
 
 ## Secret stack (#383)
@@ -127,3 +156,14 @@ glibc may install guard pages inside a mapping; they are skipped only if `/proc/
 reports this from Linux 6.15; on 6.13/6.14 with such a glibc the residue test fails instead of skipping them.
 
 Not judged: values that exist only during an operation, kernel copies and swap.
+
+Only short-lived CI test processes get a memlock budget of 2 GiB. `scripts/ci_locked_exec.py` changes only its own limit,
+runs only with `GITHUB_ACTIONS=true`, accepts fixed test profiles only and rejects root test processes. Package-test
+containers get the same budget through `--ulimit`, without added capabilities. Denial tests with a zero budget are
+mandatory.
+
+## Limits
+
+Locking does not defeat a compromised root account or kernel, hibernation, every compiler, register or provider stack
+copy, or the skipped destructors on abort and `SIGKILL`. These limits do not permit an unlocked fallback. This is no
+complete audit of external providers or the operating system.

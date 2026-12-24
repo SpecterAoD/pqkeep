@@ -6,17 +6,17 @@ import sys
 
 from check_attack_matrix import ROOT, load, validate
 
+MARKER = '<!-- table -->'
+
 
 def cell(value):
     return str(value).replace('|', '\\|').replace('\n', ' ')
 
 
 def render(matrix):
-    note = ('Generated view of [attack-matrix.json](attack-matrix.json). '
-            'Only `covered` is verified; `partial` remains unverified.')
     labels = ('ID', 'Kind', 'Claim / finding', 'Source', 'Test', 'Can-fail evidence', 'Status',
               'Lifecycle', 'Replacement', 'Platforms')
-    rows = ['# Evidence matrix', '', note, '', '| ' + ' | '.join(labels) + ' |',
+    rows = ['| ' + ' | '.join(labels) + ' |',
             '| ' + ' | '.join('---' for _ in labels) + ' |']
     selected = sorted((item for item in matrix['cases'] if item['kind'] in {'claim', 'finding'}),
                       key=lambda item: item['id'])
@@ -32,7 +32,9 @@ def render(matrix):
         rows.append('| ' + ' | '.join(cell(value) for value in values) + ' |')
     if not selected:
         rows += ['', 'No claims or findings recorded yet.']
-    return '\n'.join(rows) + '\n'
+    template = (ROOT / 'scripts/evidence_matrix.md').read_text(encoding='utf-8')
+    before, after = template.split(MARKER)
+    return before + '\n'.join(rows) + after
 
 
 def verify(actual, expected):
