@@ -225,7 +225,7 @@ fn run_keyed(t: &Texts, lang: Lang, name: &str, args: &ArgMatches) -> CliResult 
     let out = path_of(args, "out")?;
     match name {
         "export" => pqkeep::openpgp::pgp_export(&key, created, &user, out).and_then(|()| {
-            let fingerprint = pqkeep::crypto::pgp_key::fingerprint(&key.public_key, created)?;
+            let fingerprint = pqkeep::openpgp::pgp_key::fingerprint(&key.public_key, created)?;
             println!(
                 "{}: {fingerprint}",
                 de(lang, "OpenPGP-Fingerabdruck", "OpenPGP fingerprint")
@@ -245,7 +245,7 @@ fn print_fingerprint(lang: Lang, key: &pqkeep::envelope::KeyFile) -> CliResult {
     let fail = |e: pqkeep::Error| Failure::from_error(&e, lang);
     let created = pqkeep::openpgp::created_secs(key.created_utc()).map_err(fail)?;
     let fingerprint =
-        pqkeep::crypto::pgp_key::fingerprint(key.public_key(), created).map_err(fail)?;
+        pqkeep::openpgp::pgp_key::fingerprint(key.public_key(), created).map_err(fail)?;
     println!(
         "{}: {fingerprint}",
         de(lang, "OpenPGP-Fingerabdruck", "OpenPGP fingerprint")

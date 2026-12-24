@@ -1,4 +1,5 @@
-use pqkeep::security::{Passphrase, StrongPassphrase};
+use pqkeep::passphrase::Passphrase;
+use pqkeep::security::StrongPassphrase;
 
 fn main() {
     let _ = |p: Passphrase| {

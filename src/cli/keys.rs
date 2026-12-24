@@ -63,7 +63,7 @@ pub(super) fn protect_new(
         None => KeyFile::generate(&strong, alg, &meta, &params),
         Some(seed) => {
             let seed = seed.expose();
-            pqkeep::crypto::age_key::public_from_seed(seed)
+            pqkeep::age::age_key::public_from_seed(seed)
                 .and_then(|public| KeyFile::create(&strong, alg, seed, &public, &meta, &params))
         }
     }

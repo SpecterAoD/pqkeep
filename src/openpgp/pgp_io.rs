@@ -56,7 +56,7 @@ pub fn pgp_export(key: &UnlockedKey, created: u32, user_id: &str, target: &Path)
     let (output, mut file) = TempOutput::file(target)?;
     protected(
         || {
-            let Ok(signed) = crate::crypto::pgp_key::signed_key(secret, created, user_id) else {
+            let Ok(signed) = crate::openpgp::pgp_key::signed_key(secret, created, user_id) else {
                 return CRYPTO;
             };
             let armored = signed
@@ -131,7 +131,7 @@ pub fn pgp_encrypt_file(source: &Path, target: &Path, certificates: &[&Path]) ->
 }
 
 fn decrypt_inner(source: File, target: &mut OutputFile, secret: &[u8], created: u32) -> Outcome {
-    let Ok(key) = crate::crypto::pgp_key::signed_key(secret, created, "pqkeep") else {
+    let Ok(key) = crate::openpgp::pgp_key::signed_key(secret, created, "pqkeep") else {
         return CRYPTO;
     };
     let Ok(message) = Message::from_bytes(BufReader::new(source)) else {
@@ -212,7 +212,7 @@ pub fn pgp_sign_file(source: &Path, target: &Path, key: &UnlockedKey, created: u
     let (output, mut file) = TempOutput::file(target)?;
     protected(
         || {
-            let Ok(signed) = crate::crypto::pgp_key::signed_key(secret, created, "pqkeep") else {
+            let Ok(signed) = crate::openpgp::pgp_key::signed_key(secret, created, "pqkeep") else {
                 return CRYPTO;
             };
             match sign_into(&signed, BufReader::new(&source), &mut file)

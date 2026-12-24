@@ -5,7 +5,8 @@
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use pqkeep::Error;
-use pqkeep::crypto::{aead, age_key};
+use pqkeep::age::age_key;
+use pqkeep::crypto::aead;
 use secretrun::secret_heap::{self, SecretHeapError};
 
 #[test]

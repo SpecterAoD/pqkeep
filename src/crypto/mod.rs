@@ -1,14 +1,9 @@
-//! Core cryptography: key protection with Argon2id and AES-256-GCM, and the secrets of the hybrid
-//! age and `OpenPGP` keys. Cryptographic logic lives only here.
+//! Core cryptography: key protection with Argon2id and AES-256-GCM.
 
 pub mod aead;
-pub mod age_key;
 pub(crate) mod guarded;
 pub mod kdf;
 mod key_algorithm;
-pub mod pgp_key;
-#[cfg(test)]
-mod pgp_key_tests;
 pub mod protect;
 pub mod rng;
 

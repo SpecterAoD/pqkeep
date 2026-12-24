@@ -4,7 +4,7 @@ use crate::crash_driver_tests::{self as driver, Operation, Request};
 use crate::envelope::{self, Overwrite, RekeyFile, RekeyOptions};
 use crate::fault_fixture_tests::Keys;
 use crate::fault_io_tests::Point;
-use crate::security::Passphrase;
+use crate::passphrase::Passphrase;
 use std::fs;
 use std::path::{Path, PathBuf};
 

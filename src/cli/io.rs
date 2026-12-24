@@ -10,7 +10,8 @@ use std::process::ExitCode;
 use dialoguer::Confirm;
 use dialoguer::theme::Theme;
 use pqkeep::Error;
-use pqkeep::security::{Lang, Passphrase};
+use pqkeep::passphrase::Passphrase;
+use pqkeep::security::Lang;
 use zeroize::Zeroize;
 
 use super::text::Texts;

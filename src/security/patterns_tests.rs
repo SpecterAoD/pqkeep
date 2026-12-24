@@ -7,7 +7,7 @@ use crate::hardening::memlock;
 
 #[test]
 fn fresh_mask_is_locked_before_marking_and_keeps_its_address() {
-    let mut marked = mask(super::super::INPUT_LIMIT_CHARS).unwrap();
+    let mut marked = mask(crate::passphrase::INPUT_LIMIT_CHARS).unwrap();
     let first = marked.expose().as_ptr().addr();
     let last = first + size_of_val(marked.expose()) - 1;
     assert!(memlock::is_locked(first));

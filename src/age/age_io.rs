@@ -98,7 +98,7 @@ fn age_error(error: age::DecryptError) -> Outcome {
 }
 
 fn decrypt_inner(decryptor: Decryptor<File>, target: &mut OutputFile, seed: &[u8]) -> Outcome {
-    let Some(identity) = crate::crypto::age_key::identity(seed) else {
+    let Some(identity) = crate::age::age_key::identity(seed) else {
         return CRYPTO;
     };
     let reader = match decryptor.decrypt(std::iter::once(&identity as &dyn age::Identity)) {
@@ -170,7 +170,7 @@ pub fn age_import_identity(identity_file: &Path) -> Result<SecretBytes> {
     }
     let mut text = SecretBytes::zeroed(len)?;
     file.read_exact(text.expose_mut())?;
-    let mut seed = SecretBytes::zeroed(crate::crypto::age_key::SEED_LEN)?;
+    let mut seed = SecretBytes::zeroed(crate::age::age_key::SEED_LEN)?;
     let line = std::str::from_utf8(text.expose())
         .ok()
         .and_then(single_identity_line)
@@ -178,7 +178,7 @@ pub fn age_import_identity(identity_file: &Path) -> Result<SecretBytes> {
             field: "identity_file",
         })?;
     let out = seed.expose_mut();
-    let parsed = crate::crypto::age_key::locked(|| {
+    let parsed = crate::age::age_key::locked(|| {
         let mut buf = [0u8; 32];
         let ok = line
             .parse::<age::pq::Identity>()

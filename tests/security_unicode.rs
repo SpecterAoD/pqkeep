@@ -95,6 +95,6 @@ fn fullwidth_sequence_detected_after_normalisation() {
 
 #[test]
 fn from_string_normalises_like_new() {
-    let p = pqkeep::security::Passphrase::from_string("Ａｂｃ１".to_owned()).unwrap();
+    let p = pqkeep::passphrase::Passphrase::from_string("Ａｂｃ１".to_owned()).unwrap();
     assert_eq!(p.expose(), b"Abc1");
 }

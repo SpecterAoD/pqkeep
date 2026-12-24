@@ -5,7 +5,8 @@ use std::fs::File;
 use std::io::Read;
 
 use pqkeep::crypto::SecretBytes;
-use pqkeep::security::{INPUT_LIMIT_CHARS, Lang, Passphrase};
+use pqkeep::passphrase::{INPUT_LIMIT_CHARS, Passphrase};
+use pqkeep::security::Lang;
 use pqkeep::{Error, Result};
 
 use super::io::{CliResult, Failure};

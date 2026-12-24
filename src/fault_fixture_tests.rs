@@ -9,7 +9,8 @@ use zeroize::Zeroizing;
 use crate::crypto::kdf::{KdfParams, MIN_ITERATIONS, MIN_MEMORY_KIB};
 use crate::envelope::{self, KeyFile, Metadata, Overwrite, UnlockedKey};
 use crate::fault_io_tests::{Action, Plan, Point};
-use crate::security::{Passphrase, StrongPassphrase, generator};
+use crate::passphrase::Passphrase;
+use crate::security::{StrongPassphrase, generator};
 
 pub(crate) fn plan(point: Point, action: Action) -> Plan {
     Plan {
@@ -45,7 +46,7 @@ pub(crate) fn age_key_file(path: &Path) -> (String, String) {
     let pass = new_passphrase();
     let key = age_key(&pass);
     envelope::save(&key, path, Overwrite::No).unwrap();
-    let recipient = crate::crypto::age_key::recipient(key.public_key()).unwrap();
+    let recipient = crate::age::age_key::recipient(key.public_key()).unwrap();
     (pass.as_ref().expose_str().to_owned(), recipient)
 }
 

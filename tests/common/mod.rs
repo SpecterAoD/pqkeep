@@ -11,7 +11,8 @@ pub mod residue;
 
 use pqkeep::crypto::kdf::{self, KdfParams};
 use pqkeep::crypto::rng;
-use pqkeep::security::{Passphrase, StrongPassphrase, generator};
+use pqkeep::passphrase::Passphrase;
+use pqkeep::security::{StrongPassphrase, generator};
 
 /// DE: Kleinste zulässige Parameter (schnellster gültiger Fall).
 /// EN: Smallest permitted parameters (fastest valid case).

@@ -82,7 +82,7 @@ fn write_identity_fixture(root: &Path) {
     // DE: OpenPGP-Material nur im PQKeep-Container (Passphrase zur Laufzeit erzeugt).
     // EN: OpenPGP material only in the PQKeep container (runtime passphrase).
     // DE/EN: Material auf dem Heap, damit die Positivkontrolle es findet / heap material for the control.
-    let mut seed = vec![0u8; pqkeep::crypto::pgp_key::SECRET_LEN];
+    let mut seed = vec![0u8; pqkeep::openpgp::pgp_key::SECRET_LEN];
     getrandom_seed(&mut seed);
     // DE: Positivkontrolle vor jeder Kryptoarbeit, die Seiten sperrt. EN: Control before page-locking work.
     // DE/EN: Ausschnitt des ML-DSA-Seeds / part of the ML-DSA seed.
@@ -91,7 +91,7 @@ fn write_identity_fixture(root: &Path) {
         scan(&[&identity_needle])[0].open > 0,
         "identity scanner positive control"
     );
-    let public = pqkeep::crypto::pgp_key::public_from_secret(&seed).unwrap();
+    let public = pqkeep::openpgp::pgp_key::public_from_secret(&seed).unwrap();
     let pass =
         pqkeep::security::generator::generate(&pqkeep::security::generator::Options::default())
             .unwrap();
@@ -144,7 +144,7 @@ fn unlocked_key(root: &Path) -> pqkeep::envelope::UnlockedKey {
     let pass = fs::read_to_string(root.join("pass")).unwrap();
     let (key, _) =
         pqkeep::envelope::load(&root.join("pgp.key.json"), &pqkeep::KEY_ALGORITHMS).unwrap();
-    key.unlock(&pqkeep::security::Passphrase::new(pass.trim()).unwrap())
+    key.unlock(&pqkeep::passphrase::Passphrase::new(pass.trim()).unwrap())
         .unwrap()
 }
 

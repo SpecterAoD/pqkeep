@@ -8,7 +8,7 @@ use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
-use pqkeep::crypto::age_key;
+use pqkeep::age::age_key;
 use pqkeep::envelope;
 
 fn run(dir: &Path, args: &[&str]) -> (i32, String, String) {

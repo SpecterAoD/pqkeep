@@ -9,7 +9,8 @@ use crate::Error;
 use crate::envelope::{self, Overwrite, RekeyFile, RekeyOptions};
 use crate::fault_fixture_tests::{Keys, assert_no_temps, plan};
 use crate::fault_io_tests::{Action, Failure, Point, Scope};
-use crate::security::{Passphrase, StrongPassphrase, generator};
+use crate::passphrase::Passphrase;
+use crate::security::{StrongPassphrase, generator};
 
 fn passphrase(keys: &Keys) -> StrongPassphrase {
     let pass = std::str::from_utf8(keys.credentials()).unwrap();

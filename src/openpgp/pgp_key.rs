@@ -20,7 +20,7 @@ use pgp::types::{
 };
 use rand::{CryptoRng, rngs::SysRng};
 
-use super::{KeyAlgorithm, SecretBytes, rng};
+use crate::crypto::{KeyAlgorithm, SecretBytes, rng};
 use crate::{Error, Result};
 
 /// DE/EN: Ed25519 | ML-DSA-65-Seed | X25519 | ML-KEM-768-Seed.
@@ -79,7 +79,7 @@ pub fn public_from_secret(secret: &[u8]) -> Result<Vec<u8>> {
     }
     // DE: Ableitung nur auf gesperrtem Stack/Heap (Kopien der Seeds entstehen dort).
     // EN: Derivation only on the locked stack/heap (seed copies are made there).
-    let (ok, public) = super::age_key::locked(|| {
+    let (ok, public) = crate::age::age_key::locked(|| {
         let mut out = [0u8; PUBLIC_LEN];
         let ok = derive_public(secret, &mut out).is_ok();
         (ok, out)
@@ -124,7 +124,7 @@ pub fn fingerprint(public: &[u8], created: u32) -> Result<String> {
     )
     .map_err(invalid)?;
     let key = packet::PublicKey::from_inner(inner).map_err(invalid)?;
-    Ok(crate::openpgp::hex(
+    Ok(super::hex(
         pgp::types::KeyDetails::fingerprint(&key).as_bytes(),
     ))
 }

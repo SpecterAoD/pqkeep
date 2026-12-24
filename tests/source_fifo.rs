@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc;
 use std::time::Duration;
 
-use pqkeep::crypto::age_key;
+use pqkeep::age::age_key;
 use pqkeep::envelope::{self, Overwrite};
 use pqkeep::{Error, Result, age, openpgp};
 

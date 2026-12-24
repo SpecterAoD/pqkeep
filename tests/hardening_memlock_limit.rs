@@ -14,7 +14,8 @@ mod allocator;
 fn locking_failure_refuses_secret_processing() {
     use pqkeep::crypto::{SecretBytes, aead};
     use pqkeep::hardening::memlock;
-    use pqkeep::security::{CheckError, INPUT_LIMIT_CHARS, Passphrase, StrongPassphrase};
+    use pqkeep::passphrase::{INPUT_LIMIT_CHARS, Passphrase};
+    use pqkeep::security::{CheckError, StrongPassphrase};
     use rustix::process::{Resource, Rlimit, getrlimit, setrlimit};
 
     let allowed = getrlimit(Resource::Memlock);

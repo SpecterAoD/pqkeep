@@ -8,9 +8,9 @@
 
 mod common;
 
-use pqkeep::crypto::age_key;
+use pqkeep::age::age_key;
 use pqkeep::envelope;
-use pqkeep::security::Passphrase;
+use pqkeep::passphrase::Passphrase;
 
 fn new_pass() -> String {
     common::random_passphrase().as_ref().expose_str().to_owned()

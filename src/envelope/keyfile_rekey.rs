@@ -4,7 +4,7 @@
 use super::KeyFile;
 use crate::crypto::kdf::KdfParams;
 use crate::crypto::protect;
-use crate::security::{NewPassphrase, Passphrase};
+use crate::passphrase::{NewPassphrase, Passphrase};
 use crate::{Error, Result};
 
 impl KeyFile {

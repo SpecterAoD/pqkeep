@@ -4,7 +4,8 @@
 use dialoguer::console::Term;
 use pqkeep::Error;
 use pqkeep::crypto::SecretBytes;
-use pqkeep::security::{INPUT_LIMIT_CHARS, Lang, Passphrase};
+use pqkeep::passphrase::{INPUT_LIMIT_CHARS, Passphrase};
+use pqkeep::security::Lang;
 
 use super::io::{CliResult, Failure, code};
 use super::terminal_input::{Action, Input};

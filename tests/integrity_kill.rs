@@ -10,7 +10,7 @@ use std::path::Path;
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
-use pqkeep::crypto::age_key;
+use pqkeep::age::age_key;
 use pqkeep::envelope::{self, Overwrite};
 
 const SIZE: u64 = 256 * 1024 * 1024;

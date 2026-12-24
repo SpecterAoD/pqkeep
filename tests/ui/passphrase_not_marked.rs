@@ -1,6 +1,6 @@
 use pqkeep::crypto::kdf::KdfParams;
 use pqkeep::envelope::{KeyFile, Metadata};
-use pqkeep::security::Passphrase;
+use pqkeep::passphrase::Passphrase;
 
 fn main() {
     let _ = |p: Passphrase, m: Metadata, k: KdfParams| {
