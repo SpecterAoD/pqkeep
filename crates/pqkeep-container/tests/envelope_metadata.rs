@@ -5,9 +5,9 @@
 // EN: Tests may use unwrap/expect (also in helpers); production code may not.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::unnecessary_wraps)]
 
-use pqkeep::Error;
-use pqkeep::envelope::time::{format_unix, parse_rfc3339};
-use pqkeep::envelope::{MAX_ACCOUNT_TYPE_CHARS, MAX_FIELD_CHARS, Metadata};
+use pqkeep_container::Error;
+use pqkeep_container::envelope::time::{format_unix, parse_rfc3339};
+use pqkeep_container::envelope::{MAX_ACCOUNT_TYPE_CHARS, MAX_FIELD_CHARS, Metadata};
 
 fn named(name: &str) -> Metadata {
     Metadata {

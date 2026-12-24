@@ -14,13 +14,14 @@ mod common;
 
 use std::sync::OnceLock;
 
-use pqkeep::envelope::KeyFile;
+use pqkeep_container::envelope::KeyFile;
+use pqkeep_container::test_support::fixture::KEY;
 use proptest::prelude::*;
 
 fn valid_json() -> &'static str {
     static JSON: OnceLock<String> = OnceLock::new();
     JSON.get_or_init(|| {
-        let (file, _) = common::key_file(pqkeep::AGE_HYBRID);
+        let (file, _) = common::key_file();
         file.to_json().unwrap()
     })
 }
@@ -30,13 +31,13 @@ proptest! {
 
     #[test]
     fn arbitrary_text_never_panics(text in ".{0,4096}") {
-        let _ = KeyFile::from_json(&text, &pqkeep::KEY_ALGORITHMS);
+        let _ = KeyFile::from_json(&text, &[KEY]);
     }
 
     #[test]
     fn arbitrary_bytes_never_panic(bytes in proptest::collection::vec(any::<u8>(), 0..4096)) {
         let text = String::from_utf8_lossy(&bytes);
-        let _ = KeyFile::from_json(&text, &pqkeep::KEY_ALGORITHMS);
+        let _ = KeyFile::from_json(&text, &[KEY]);
     }
 
     #[test]
@@ -56,10 +57,10 @@ proptest! {
             }
         }
         let text = String::from_utf8_lossy(&bytes);
-        if let Ok(file) = KeyFile::from_json(&text, &pqkeep::KEY_ALGORITHMS) {
+        if let Ok(file) = KeyFile::from_json(&text, &[KEY]) {
             // DE: Was eingelesen wird, muss sich wieder ausgeben und einlesen lassen.
             // EN: Whatever parses must serialise and parse again.
-            let again = KeyFile::from_json(&file.to_json().unwrap(), &pqkeep::KEY_ALGORITHMS).unwrap();
+            let again = KeyFile::from_json(&file.to_json().unwrap(), &[KEY]).unwrap();
             prop_assert_eq!(again, file);
         }
     }

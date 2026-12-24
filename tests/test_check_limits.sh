@@ -25,6 +25,7 @@ printf 'mod tests {\n}\n' > src/inline_mod.rs
 seq 1 301 | sed 's|^|// |' > src/long.rs
 seq 1 401 | sed 's|^|// |' > tests/long.rs
 mkdir -p crates/x/src && cp src/long.rs crates/x/src/long.rs
+mkdir -p crates/x/tests && cp tests/long.rs crates/x/tests/long.rs && cp src/inline.rs crates/x/tests/inline.rs
 seq 1 350 | sed 's|^|// |' > src/fine_tests.rs
 printf 'a\0b' > blob.bin
 printf 'a\0b' > docs/images/fake.png
@@ -46,12 +47,17 @@ expect "src/inline_mod.rs: Tests"
 expect "src/long.rs: 301"
 expect "tests/long.rs: 401"
 expect "crates/x/src/long.rs: 301"
+expect "crates/x/tests/long.rs: 401"
 expect "blob.bin: Binär"
 expect "docs/images/fake.png: Bild nicht zulässig"
 expect "docs/images/big.jpg: Bild nicht zulässig"
 expect "assets/elsewhere.png: Binär"
 if grep -q "docs/images/ok.png" <<< "$out"; then
   echo "FEHLER: zulässiges Bild gemeldet / allowed image reported"
+  exit 1
+fi
+if grep -q "crates/x/tests/inline.rs" <<< "$out"; then
+  echo "FEHLER: Integrationstest eines Crates gemeldet / integration test of a crate reported"
   exit 1
 fi
 if grep -q "fine_tests.rs" <<< "$out"; then

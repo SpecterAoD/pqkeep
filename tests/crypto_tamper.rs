@@ -18,6 +18,7 @@ use pqkeep::crypto::protect::{self, ProtectedKey};
 use pqkeep::crypto::{aead, rng};
 use pqkeep::passphrase::Passphrase;
 use pqkeep::security::StrongPassphrase;
+use pqkeep_container::test_support::fixture::min_params;
 
 const AAD: &[u8] = b"PQKeep test header with metadata";
 
@@ -79,7 +80,7 @@ fn truncated_and_extended_data() {
 fn protected(pass: &StrongPassphrase) -> ProtectedKey {
     let (seed, _) = age_key::generate().unwrap();
     let alg = pqkeep::AGE_HYBRID;
-    protect::protect(pass, alg, seed.expose(), &common::min_params(), AAD).unwrap()
+    protect::protect(pass, alg, seed.expose(), &min_params(), AAD).unwrap()
 }
 
 fn expect_decrypt_error(pass: &Passphrase, key: &ProtectedKey, meta: &[u8], what: &str) {

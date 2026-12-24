@@ -45,7 +45,7 @@ fn pattern(length: usize, multiplier: usize, add: usize) -> SecretBytes {
 fn protected_argon2_matches_76_c_reference_geometries_and_covers_every_lane() {
     report_runtime_backend();
     let document: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../tests/kat/argon_operation_workspaces.json"
+        "../../tests/kat/argon_operation_workspaces.json"
     ))
     .unwrap();
     let cases = document["cases"].as_array().unwrap();

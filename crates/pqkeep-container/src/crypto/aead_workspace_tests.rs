@@ -54,7 +54,7 @@ fn uninitialized_and_explicitly_wiped_gcm_refuse_processing_without_output_write
 #[test]
 fn protected_gcm_matches_72_independent_boundary_vectors() {
     let document: serde_json::Value =
-        serde_json::from_str(include_str!("../../../../tests/kat/aead_workspaces.json")).unwrap();
+        serde_json::from_str(include_str!("../../tests/kat/aead_workspaces.json")).unwrap();
     let cases = document["cases"].as_array().unwrap();
     assert_eq!(cases.len(), 72);
     let key = pattern(32, 13, 7);

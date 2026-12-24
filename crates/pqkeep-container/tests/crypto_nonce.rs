@@ -10,7 +10,7 @@ mod allocator;
 
 use std::collections::HashSet;
 
-use pqkeep::crypto::{aead, rng};
+use pqkeep_container::crypto::{aead, rng};
 
 const RUNS: usize = 10_000;
 

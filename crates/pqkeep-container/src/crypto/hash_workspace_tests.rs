@@ -12,7 +12,7 @@ use zeroize::{Zeroize, ZeroizeOnDrop};
 
 fn cases() -> Vec<Value> {
     let document: Value =
-        serde_json::from_str(include_str!("../../../../tests/kat/hash_workspaces.json")).unwrap();
+        serde_json::from_str(include_str!("../../tests/kat/hash_workspaces.json")).unwrap();
     document["cases"].as_array().unwrap().clone()
 }
 

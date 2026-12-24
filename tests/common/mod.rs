@@ -6,35 +6,18 @@
 #![allow(dead_code, clippy::unwrap_used)]
 
 mod allocator;
+#[path = "../../crates/pqkeep-container/tests/common/rekey.rs"]
 pub mod rekey;
 pub mod residue;
 
-use pqkeep::crypto::kdf::{self, KdfParams};
-use pqkeep::crypto::rng;
 use pqkeep::passphrase::Passphrase;
 use pqkeep::security::{StrongPassphrase, generator};
-
-/// DE: Kleinste zulässige Parameter (schnellster gültiger Fall).
-/// EN: Smallest permitted parameters (fastest valid case).
-pub fn min_params() -> KdfParams {
-    KdfParams {
-        memory_kib: kdf::MIN_MEMORY_KIB,
-        iterations: kdf::MIN_ITERATIONS,
-        parallelism: kdf::PARALLELISM,
-    }
-}
+use pqkeep_container::test_support::fixture::min_params;
 
 /// DE: Zufällige starke Passphrase aus dem Generator.
 /// EN: Random strong passphrase from the generator.
 pub fn random_passphrase() -> StrongPassphrase {
     generator::generate(&generator::Options::default()).unwrap()
-}
-
-/// DE: Zufällige Bytes als KDF-Eingabe (48 Hex-Zeichen).
-/// EN: Random bytes as KDF input (48 hex characters).
-pub fn random_secret() -> Vec<u8> {
-    let raw = rng::array::<24>().unwrap();
-    hex::encode(raw).into_bytes()
 }
 
 /// DE: Normalisierte Passphrase aus Text (für Varianten in Negativtests).
@@ -65,6 +48,11 @@ pub fn key_file(
     };
     let file = pqkeep::envelope::KeyFile::generate(&pass, algorithm, &meta, &min_params()).unwrap();
     (file, pass)
+}
+
+/// Rekey fixture with generated passphrases.
+pub fn rekey_fixture(algorithm: pqkeep::crypto::KeyAlgorithm) -> rekey::Fixture<StrongPassphrase> {
+    rekey::Fixture::new(algorithm, random_passphrase(), random_passphrase())
 }
 
 /// DE: Namen aller Einträge eines Ordners (für „keine Reste“-Prüfungen).

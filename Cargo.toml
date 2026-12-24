@@ -135,11 +135,8 @@ trybuild.workspace = true
 aes-gcm = { version = "0.11.1", path = "vendor/aes-gcm-0.11.1", default-features = false, features = ["aes", "alloc", "zeroize", "protected-workspace"] }
 serde = { version = "1.0.230", features = ["derive"] }
 sha3 = { version = "0.12.0", path = "vendor/sha3-0.12.0", features = ["zeroize", "protected-workspace"] }
-sponge-cursor = { version = "0.1.0", path = "vendor/sponge-cursor-0.1.0" }
-shake = { version = "0.1.0", path = "vendor/shake-0.1.0", features = ["protected-workspace"] }
 module-lattice = { version = "0.2.4", path = "vendor/module-lattice-0.2.4", features = ["zeroize"] }
 hex = "0.4"
-proptest = "1.12.0"
 region = { version = "4.0.2", path = "vendor/region-4.0.2" }
 tempfile = "3.27.0"
 

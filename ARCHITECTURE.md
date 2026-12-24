@@ -37,7 +37,8 @@ flowchart TD
 | `src/cli/` | Commands, prompts, help texts, `--json` | `mod.rs`, `args.rs` |
 | `crates/secretrun/` | The only place with `unsafe` of our own: secret types and page locks (without `unsafe`), secret stack and heap, register clearing. Every block has a `SAFETY` comment | `src/lib.rs` |
 | `vendor/` | 20 narrowly patched copies of upstream crates; algorithms unchanged | `vendor/README.md` |
-| `tests/` | Integration tests, grouped by prefix; known-answer vectors in `tests/kat/` | `tests/common/mod.rs` |
+| `crates/pqkeep-container/tests/` | Integration tests of the key container; known-answer vectors in `kat/` | `common/mod.rs` |
+| `tests/` | All other integration tests, grouped by prefix | `tests/common/mod.rs` |
 | `fuzz/` | `cargo-fuzz` targets: key files, passphrases, OpenPGP filter | |
 | `scripts/` | Line limits, workflow policy, release packaging and checks | `check_limits.sh` |
 

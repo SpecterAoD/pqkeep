@@ -8,8 +8,8 @@
 #[path = "common/allocator.rs"]
 mod allocator;
 
-use pqkeep::Error;
-use pqkeep::crypto::{aead, rng};
+use pqkeep_container::Error;
+use pqkeep_container::crypto::{aead, rng};
 
 #[test]
 fn roundtrip_with_aad() {
