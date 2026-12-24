@@ -7,5 +7,6 @@
 name: pqkeep-codeql
 paths-ignore:
   - tests
+  - crates/pqkeep-container/tests
   - fuzz
   - "src/**/*_tests.rs"
