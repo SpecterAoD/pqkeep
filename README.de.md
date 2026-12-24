@@ -186,7 +186,7 @@ Die Dokumentation ist auf Englisch.
 
 ### Projekt
 
-- Lizenz: [Apache License 2.0](LICENSE)
+- Lizenz: [Apache License 2.0](LICENSE); die Härtungsbibliothek `crates/secretrun` steht unter `MIT OR Apache-2.0`
 - Mitwirken: [`CONTRIBUTING.md`](CONTRIBUTING.md) · Verhaltenskodex: [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md)
 - [Code signing policy](CODE_SIGNING_POLICY.md)
 - **Unterstützung:** Wenn dir PQKeep nützt, kannst du dem Entwickler über
