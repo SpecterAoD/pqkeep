@@ -138,11 +138,11 @@ All published artefacts (release, beta, release candidate) must be signed and ve
 
 ## 5c. Licence & open-source purity
 
-- **Licence (fixed):** **Apache License 2.0** for everything except the hardening library, which is **`MIT OR Apache-2.0`** once it is its own crate (its dependencies must be compatible with both). Apache-2.0 (OSI-approved, contains a patent clause, suitable for cryptography). File `LICENSE` (full text) and `NOTICE` in the repo root, `license = "Apache-2.0"` in `Cargo.toml`. All dependencies must be compatible with Apache-2.0 (allowlist in `deny.toml`, e.g. Apache-2.0, MIT, BSD-2/3-Clause, ISC, Unicode-3.0; GPL/AGPL dependencies are excluded).
+- **Licence (fixed):** **Apache License 2.0** for everything except the hardening library `crates/secretrun`, which is **`MIT OR Apache-2.0`** (files `LICENSE-MIT` and `LICENSE-APACHE` there; its dependencies must be compatible with both). Apache-2.0 (OSI-approved, contains a patent clause, suitable for cryptography). File `LICENSE` (full text) and `NOTICE` in the repo root, `license = "Apache-2.0"` in `Cargo.toml`. All dependencies must be compatible with Apache-2.0 (allowlist in `deny.toml`, e.g. Apache-2.0, MIT, BSD-2/3-Clause, ISC, Unicode-3.0; GPL/AGPL dependencies are excluded).
 - **Exception (approved 2026-11-07):** The EFF word lists (data, not software) are licensed under **CC BY 4.0** (not an OSI licence). They are shipped as data files under `data/wordlists/` with attribution in `NOTICE`. All other word lists are under OSI licences (MIT, BSD-3-Clause). Lists with "non-commercial" clauses (e.g. CC BY-NC) remain excluded.
 - **No proprietary code:** Neither in own code nor in dependencies, vendor directories, binary blobs or embedded resources. No precompiled binaries in the repo. **Exception (v2.13):** own documentation images below `docs/images/` (PNG, JPEG, WebP, at most 500 KB per file), licensed like the project.
 - **Automatic check:** `cargo deny` with a licence allowlist (only OSI-approved, compatible licences), ban on unknown registries/Git sources and check for crates without a licence. Additionally a check that no binary files are committed (except the images below `docs/images/`, whose extension, size and file signature are checked).
-- **Contributions:** `CONTRIBUTING.md` stating that submitted code is under the same licence and must not contain proprietary code.
+- **Contributions:** `CONTRIBUTING.md` stating that submitted code is under the licence of the part it goes into and must not contain proprietary code.
 - **Documentation:** Licence and code signing notice in the bilingual README.
 
 ## 6. Target structure

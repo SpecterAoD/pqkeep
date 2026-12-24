@@ -179,7 +179,7 @@ All documentation, grouped by topic: **[docs/en/README.md](docs/en/README.md)**.
 
 ### Project
 
-- License: [Apache License 2.0](LICENSE)
+- License: [Apache License 2.0](LICENSE); the hardening library `crates/secretrun` is `MIT OR Apache-2.0`
 - Contributing: [`CONTRIBUTING.md`](CONTRIBUTING.md) · Code of conduct: [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md)
 - [Code signing policy](CODE_SIGNING_POLICY.md)
 - **Support:** if PQKeep is useful to you, you can buy the developer a coffee via

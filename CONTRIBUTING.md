@@ -2,7 +2,9 @@
 
 Contributions are welcome – code, tests, documentation, reviews and well-described
 bug reports alike. By contributing you agree that your work is licensed under the
-[Apache License 2.0](LICENSE) and contains **no proprietary code**. Please follow the
+[Apache License 2.0](LICENSE) – in `crates/secretrun` under `MIT OR Apache-2.0`
+([MIT](crates/secretrun/LICENSE-MIT), [Apache 2.0](crates/secretrun/LICENSE-APACHE)) – and contains
+**no proprietary code**. This also applies to code you move into `crates/secretrun`. Please follow the
 [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ### Getting started
