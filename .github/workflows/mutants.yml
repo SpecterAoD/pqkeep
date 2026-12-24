@@ -62,7 +62,7 @@ jobs:
       - name: cargo-mutants
         run: cargo install --locked cargo-mutants --version "$CARGO_MUTANTS_VERSION"
         shell: bash
-      - name: Mutanten / mutants
+      - name: mutants
         shell: bash
         env:
           AREA: ${{ matrix.area }}
@@ -94,7 +94,7 @@ jobs:
         with:
           pattern: mutants-*
           path: runs
-      - name: Zusammenfassen / summarise
+      - name: summarise
         id: summary
         shell: bash
         run: |
@@ -107,7 +107,7 @@ jobs:
             --out report.md runs/*
           echo "code=$?" >> "$GITHUB_OUTPUT"
           cat report.md >> "$GITHUB_STEP_SUMMARY"
-      - name: Sammel-Issue / tracking issue
+      - name: tracking issue
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -115,7 +115,7 @@ jobs:
         run: |
           { echo "Lauf / run: $RUN_URL (Commit ${GITHUB_SHA::7})"; echo; cat report.md; } > comment.md
           gh issue comment "$TRACKING_ISSUE" --repo "$GITHUB_REPOSITORY" --body-file comment.md
-      - name: Ergebnis / result
+      - name: result
         shell: bash
         env:
           CODE: ${{ steps.summary.outputs.code }}

@@ -35,13 +35,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Regeltests / rule tests
+      - name: rule tests
         run: python3 -m unittest discover -s tests -p 'test_check_actions_policy.py' -v
-      - name: Eigene Regeln / own rules
+      - name: own rules
         run: python3 scripts/check_actions_policy.py
       # Release binary with a pinned SHA-256 (as
       # for gitleaks) instead of `go install` – independent of the Go module cache.
-      - name: actionlint installieren / install (v1.7.7, SHA-256)
+      - name: install actionlint (v1.7.7, SHA-256)
         env:
           GOBIN: ${{ runner.temp }}/security-tools
           ACTIONLINT_VERSION: "1.7.7"
@@ -58,7 +58,7 @@ jobs:
         env:
           GOBIN: ${{ runner.temp }}/security-tools
         run: '"$GOBIN/actionlint" -color'
-      - name: zizmor installieren / install (Prüfsummen / hashes)
+      - name: install zizmor (hashes)
         run: >-
           python3 -m pip install --user --require-hashes --only-binary :all:
           -r .github/zizmor-requirements.txt

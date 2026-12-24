@@ -39,7 +39,7 @@ def render(matrix):
 
 def verify(actual, expected):
     if actual != expected:
-        raise ValueError('Nachweis-Matrix veraltet / evidence matrix is stale')
+        raise ValueError('evidence matrix is stale')
 
 
 def main():
@@ -54,12 +54,12 @@ def main():
         verify(path.read_text(encoding='utf-8'), expected)
     else:
         path.write_text(expected, encoding='utf-8')
-    print('OK: Nachweis-Matrix / evidence matrix')
+    print('OK: evidence matrix')
 
 
 if __name__ == '__main__':
     try:
         main()
     except (ValueError, OSError, TypeError, KeyError) as error:
-        print(f'FEHLER / ERROR: {error}', file=sys.stderr)
+        print(f'ERROR: {error}', file=sys.stderr)
         sys.exit(1)

@@ -14,18 +14,18 @@ ROOT = Path(__file__).resolve().parent.parent
 
 def validate(root, matrix):
     shape(matrix, {'schema_version', 'matrix_version', 'reviewed_source_commit', 'cases'})
-    require(type(matrix['schema_version']) is int and matrix['schema_version'] == 2, 'Schema / schema')
+    require(type(matrix['schema_version']) is int and matrix['schema_version'] == 2, 'schema')
     version(matrix['matrix_version'])
     sha(matrix['reviewed_source_commit'])
     cases = unique(matrix['cases'])
-    require(bool(cases), 'Leerer Katalog / empty catalogue')
+    require(bool(cases), 'empty catalogue')
     attacks = {x.split('-')[1] for x, item in cases.items() if item.get('kind') == 'attack'}
     require(attacks == {'CRY', 'FMT', 'FS', 'MEM', 'ISO', 'REC', 'API', 'PLT'},
-            'Kategorien fehlen / missing categories')
+            'missing categories')
     for item in cases.values():
         case(root, item)
         if item['replacement'] is not None:
-            require(item['retired'] and item['replacement'] in cases and item['replacement'] != item['id'], 'Ersatz-ID / replacement ID')
+            require(item['retired'] and item['replacement'] in cases and item['replacement'] != item['id'], 'replacement ID')
     return Counter(c['coverage_status'] for c in cases.values())
 
 
@@ -33,7 +33,7 @@ def pairs(items):
     # Never silently overwrite duplicate JSON keys.
     result = {}
     for key, value in items:
-        require(key not in result, 'Doppelter JSON-Schlüssel / duplicate JSON key')
+        require(key not in result, 'duplicate JSON key')
         result[key] = value
     return result
 
@@ -44,11 +44,11 @@ def load(path):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--summary', action='store_true', help='DE/EN: Fallübersicht / case summary')
+    parser.add_argument('--summary', action='store_true', help='Case summary')
     args = parser.parse_args()
     matrix = load(ROOT / 'docs/attack-matrix.json')
     counts = validate(ROOT, matrix)
-    print('OK: Angriffsmatrix / attack matrix:', dict(sorted(counts.items())))
+    print('OK: attack matrix:', dict(sorted(counts.items())))
     if args.summary:
         print('| ID | Status | DE | EN |')
         print('|---|---|---|---|')
@@ -61,5 +61,5 @@ if __name__ == '__main__':
     try:
         main()
     except (ValueError, OSError, TypeError, KeyError, AttributeError) as error:
-        print(f'FEHLER / ERROR: {error}', file=sys.stderr)
+        print(f'ERROR: {error}', file=sys.stderr)
         sys.exit(1)

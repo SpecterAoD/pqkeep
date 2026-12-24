@@ -15,7 +15,7 @@ def current_platform():
     machine = platform.machine().lower()
     arch = {'x86_64': 'x86_64', 'amd64': 'x86_64', 'aarch64': 'arm64', 'arm64': 'arm64'}.get(machine)
     if system != 'linux' or arch is None:
-        raise ValueError(f'Nicht unterstützte Plattform / unsupported platform: {system}-{machine}')
+        raise ValueError(f'unsupported platform: {system}-{machine}')
     return f'{system}-{arch}'
 
 
@@ -68,5 +68,5 @@ if __name__ == '__main__':
     try:
         main()
     except (ValueError, OSError, TypeError, KeyError) as error:
-        print(f'FEHLER / ERROR: {error}', file=sys.stderr)
+        print(f'ERROR: {error}', file=sys.stderr)
         sys.exit(1)

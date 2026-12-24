@@ -42,7 +42,7 @@ def timestamp() -> str:
 def complete(sbom: dict, version: str, target: str, commit: str) -> dict:
     """Adds fields, rejects non-CycloneDX."""
     if sbom.get("bomFormat") != "CycloneDX" or not sbom.get("specVersion"):
-        raise ValueError("keine CycloneDX-SBOM / not a CycloneDX SBOM")
+        raise ValueError("not a CycloneDX SBOM")
     sbom["serialNumber"] = serial(version, target, commit)
     sbom.setdefault("metadata", {})["timestamp"] = timestamp()
     return sbom
@@ -63,10 +63,10 @@ def deb_properties(version: str, arch: str, binary_sha256: str) -> list:
 def for_deb(sbom: dict, version: str, arch: str, binary_sha256: str, commit: str) -> dict:
     """Derive the package SBOM."""
     if sbom.get("bomFormat") != "CycloneDX" or not sbom.get("specVersion"):
-        raise ValueError("keine CycloneDX-SBOM / not a CycloneDX SBOM")
+        raise ValueError("not a CycloneDX SBOM")
     if (arch not in ("amd64", "arm64") or not re.fullmatch(r"[0-9a-f]{64}", binary_sha256)
             or not re.fullmatch(r"[0-9][0-9A-Za-z.+~-]*", version)):
-        raise ValueError("ungültige Paketangaben / invalid package data")
+        raise ValueError("invalid package data")
     result = copy.deepcopy(sbom)
     metadata = result.setdefault("metadata", {})
     kept = [p for p in metadata.get("properties", []) if not str(p.get("name", "")).startswith(DEB_PREFIX)]

@@ -158,7 +158,7 @@ class AttackMatrixTests(unittest.TestCase):
                 self.invalid()
                 self.cases[1]['ci_refs'][0]['workflow'] = old
 
-    @unittest.skipUnless(os.name == 'posix', 'DE/EN: Unix-Symlink-Probe / Unix symlink probe')
+    @unittest.skipUnless(os.name == 'posix', 'Unix symlink probe')
     def test_symlink_escape_including_planned_path(self):
         with tempfile.TemporaryDirectory() as outside:
             (self.root / 'link').symlink_to(outside, target_is_directory=True)

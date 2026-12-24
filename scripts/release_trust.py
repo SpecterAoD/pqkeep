@@ -64,4 +64,4 @@ if __name__ == '__main__':
     try:
         main()
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
-        raise SystemExit(f'Verifikation fehlgeschlagen / verification failed: {error}') from error
+        raise SystemExit(f'verification failed: {error}') from error

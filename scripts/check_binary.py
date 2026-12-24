@@ -44,7 +44,7 @@ def main(argv: list) -> int:
     for name, ok in features.items():
         print(f"{'OK  ' if ok else 'FEHLT/MISSING'} {name}")
     if missing and not dry_run:
-        print(f"FEHLER / ERROR: {path}: {', '.join(missing)}", file=sys.stderr)
+        print(f"ERROR: {path}: {', '.join(missing)}", file=sys.stderr)
         return 1
     return 0
 

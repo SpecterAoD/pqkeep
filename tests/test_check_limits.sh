@@ -36,27 +36,27 @@ code=$?
 set -e
 
 expect() {
-  grep -q "$1" <<< "$out" || { echo "FEHLER: erwartet / expected: $1"; echo "$out"; exit 1; }
+  grep -q "$1" <<< "$out" || { echo "ERROR: expected: $1"; echo "$out"; exit 1; }
 }
-[[ $code -eq 1 ]] || { echo "FEHLER: Exit $code statt 1 / instead of 1"; exit 1; }
-expect "crates/x/src/inline.rs: Tests"
-expect "crates/x/src/inline_mod.rs: Tests"
+[[ $code -eq 1 ]] || { echo "ERROR: exit $code instead of 1"; exit 1; }
+expect "crates/x/src/inline.rs: tests in production file"
+expect "crates/x/src/inline_mod.rs: tests in production file"
 expect "crates/x/src/long.rs: 301"
 expect "crates/x/tests/long.rs: 401"
-expect "blob.bin: Binär"
-expect "docs/images/fake.png: Bild nicht zulässig"
-expect "docs/images/big.jpg: Bild nicht zulässig"
-expect "assets/elsewhere.png: Binär"
+expect "blob.bin: binary file"
+expect "docs/images/fake.png: image not allowed"
+expect "docs/images/big.jpg: image not allowed"
+expect "assets/elsewhere.png: binary file"
 if grep -q "docs/images/ok.png" <<< "$out"; then
-  echo "FEHLER: zulässiges Bild gemeldet / allowed image reported"
+  echo "ERROR: allowed image reported"
   exit 1
 fi
 if grep -q "crates/x/tests/inline.rs" <<< "$out"; then
-  echo "FEHLER: Integrationstest eines Crates gemeldet / integration test of a crate reported"
+  echo "ERROR: integration test of a crate reported"
   exit 1
 fi
 if grep -q "fine_tests.rs" <<< "$out"; then
-  echo "FEHLER: *_tests.rs mit 350 Zeilen fälschlich gemeldet / wrongly reported"
+  echo "ERROR: *_tests.rs with 350 lines wrongly reported"
   exit 1
 fi
-echo "OK: check_limits.sh verhält sich wie erwartet / behaves as expected"
+echo "OK: check_limits.sh behaves as expected"

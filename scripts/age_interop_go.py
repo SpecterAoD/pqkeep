@@ -26,7 +26,7 @@ SIZES = [0, 1, 65_535, 65_536, 65_537, 196_609, 8 * 1024 * 1024]
 def verified(data: bytes, expected: str = AGE_SHA256) -> bytes:
     """Only the pinned archive."""
     if hashlib.sha256(data).hexdigest() != expected:
-        raise ValueError("Go-age-Prüfsumme weicht ab / Go age checksum mismatch")
+        raise ValueError("Go age checksum mismatch")
     return data
 
 
@@ -54,7 +54,7 @@ def key_container(pqkeep: str, age_dir: Path, work: Path) -> tuple:
     recipient = run([str(age_dir / "age-keygen"), "-y", str(identity)]).stdout.decode().strip()
     shown = run([pqkeep, "age", "recipient", str(container)]).stdout.decode().split(": ", 1)[1].strip()
     if shown != recipient:
-        raise AssertionError("Import änderte den Empfänger / import changed the recipient")
+        raise AssertionError("import changed the recipient")
     return identity, container, passphrase, recipient
 
 
@@ -85,7 +85,7 @@ def check_size(pqkeep, age_dir, keys, work, size):
         refused = work / f"refused-{size}"
         result = decrypt(pqkeep, container, passphrase, damaged, refused)
         if result.returncode != 3 or refused.exists():
-            raise AssertionError(f"Manipulation nicht abgelehnt / tampering accepted: {size}")
+            raise AssertionError(f"tampering accepted: {size}")
 
 
 def main(argv: list) -> int:
@@ -97,7 +97,7 @@ def main(argv: list) -> int:
     with tempfile.TemporaryDirectory(prefix="pqkeep-age-interop-") as tmp:
         work = Path(tmp)
         age_dir = fetch_age(work)
-        print("OK: Go-age v1.4.0 geprüft / verified")
+        print("OK: Go age v1.4.0 verified")
         if "--dry-run" in argv:
             return 0
         keys = key_container(pqkeep, age_dir, work)
@@ -108,8 +108,8 @@ def main(argv: list) -> int:
         refused = work / "wrong-key"
         result = decrypt(pqkeep, other[1], other[2], work / "go-1.age", refused)
         if result.returncode != 3 or refused.exists():
-            raise AssertionError("Falscher Schlüssel nicht abgelehnt / wrong key accepted")
-    print(f"OK: Interop Go-age <-> PQKeep, {len(SIZES)} Größen / sizes")
+            raise AssertionError("wrong key accepted")
+    print(f"OK: Interop Go-age <-> PQKeep, {len(SIZES)} sizes")
     return 0
 
 

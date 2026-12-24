@@ -17,7 +17,7 @@ def expect_failure(label, operation):
     try:
         operation()
     except (OSError, ValueError, subprocess.SubprocessError):
-        print(f'Abgewiesen / rejected: {label}', flush=True)
+        print(f'rejected: {label}', flush=True)
         return
     raise AssertionError(f'Accepted invalid case: {label}')
 

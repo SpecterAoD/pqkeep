@@ -50,7 +50,7 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Skript-Tests / script tests
+      - name: script tests
         run: |
           python3 tests/test_release_scripts.py
           python3 -m unittest discover -s tests -p 'test_release_trust*.py' -v
@@ -58,7 +58,7 @@ jobs:
           python3 -m unittest discover -s tests -p 'test_release_elf.py' -v
           python3 -m unittest discover -s tests -p 'test_release_deb*.py' -v
           python3 -m unittest discover -s tests -p 'test_release_manifest.py' -v
-      - name: Version, Zeitstempel, Tag-Signatur / version, timestamp, tag signature
+      - name: version, timestamp, tag signature
         id: meta
         run: python3 scripts/release_ref.py
 
@@ -118,13 +118,13 @@ jobs:
         with:
           subject-path: dist/pqkeep-${{ env.VERSION }}-arm64.deb
           sbom-path: dist/pqkeep-${{ env.VERSION }}-arm64.deb.cdx.json
-      - name: Prüfsummen / checksums
+      - name: checksums
         working-directory: dist
         run: sha256sum -- *.tar.gz *.deb *.cdx.json | sort -k2 > SHA256SUMS && cat SHA256SUMS
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
         with:
           cosign-release: ${{ env.COSIGN_VERSION }}
-      - name: Sigstore-Signaturen (ohne gespeicherte Schlüssel) / keyless signatures
+      - name: Sigstore keyless signatures
         working-directory: dist
         run: |
           for f in *.tar.gz *.deb SHA256SUMS; do
@@ -133,7 +133,7 @@ jobs:
           ls -l
       # Provenance of all artifacts as a release asset (#238; Scorecard "Signed-Releases"). The
       # bundle is itself signed and verified against every artifact in the "verification" job.
-      - name: Provenance als Anhang / provenance as asset
+      - name: provenance as asset
         env:
           BUNDLE: ${{ steps.provenance.outputs.bundle-path }}
         run: cp -- "$BUNDLE" "dist/pqkeep-$VERSION.intoto.jsonl"
@@ -166,7 +166,7 @@ jobs:
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
         with:
           cosign-release: ${{ env.COSIGN_VERSION }}
-      - name: Vollständige Verifikation / complete verification
+      - name: complete verification
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_DIST: dist
@@ -198,12 +198,12 @@ jobs:
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
         with:
           cosign-release: ${{ env.COSIGN_VERSION }}
-      - name: Schreibgrenze erneut prüfen / reverify at write boundary
+      - name: reverify at write boundary
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_DIST: dist
         run: python3 scripts/release_trust.py
-      - name: Release-Entwurf / release draft
+      - name: release draft
         if: needs.prepare.outputs.is_tag == 'true'
         env:
           GH_TOKEN: ${{ github.token }}

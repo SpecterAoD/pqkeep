@@ -17,11 +17,11 @@ def verify():
         actual = {p.relative_to(ROOT / package).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
                   for p in (ROOT / package).rglob("*") if p.is_file()}
         if actual != expected:
-            raise ValueError(f"Providerdateien abweichend / provider files differ: {package}")
+            raise ValueError(f"provider files differ: {package}")
     if set(patched) - set(original):
-        raise ValueError("Unbekannte Provider / unknown providers")
+        raise ValueError("unknown providers")
 
 
 if __name__ == "__main__":
     verify()
-    print("OK: Provider-Herkunft und Patches / provider provenance and patches")
+    print("OK: provider provenance and patches")

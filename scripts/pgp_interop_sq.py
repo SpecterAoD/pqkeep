@@ -207,7 +207,7 @@ def main(argv: list) -> int:
         check_signatures(t, sq_key, sq_cert, pq_key, pq_cert, passphrase)
         check_validity(t, sq_key, sq_cert)
         large = check_large(t, pq_cert, pq_key, passphrase)
-    print(f"OK: Interop sq <-> PQKeep (RFC 9980), {len(SIZES)} Größen / sizes, Signaturen / signatures, Ablauf/Widerruf / expiry/revocation, groß / large: {large}")
+    print(f"OK: Interop sq <-> PQKeep (RFC 9980), {len(SIZES)} sizes, signatures, expiry/revocation, large: {large}")
     return 0
 
 

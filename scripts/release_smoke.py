@@ -74,9 +74,9 @@ def main(argv: list) -> int:
         try:
             smoke(binary, tmp)
         except RuntimeError as e:
-            print(f"FEHLER / ERROR: {e}", file=sys.stderr)
+            print(f"ERROR: {e}", file=sys.stderr)
             return 1
-    print("Rauchtest bestanden / smoke test passed")
+    print("smoke test passed")
     return 0
 
 

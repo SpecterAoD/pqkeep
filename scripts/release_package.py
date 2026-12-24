@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verpackt ein Release-Binary reproduzierbar / packages a release binary reproducibly.
+"""Packages a release binary reproducibly.
 
 Creates `pqkeep-<version>-<target>.tar.gz` (Linux only, ADR Linux server first) with binary, LICENSE,
     NOTICE, README.md and the licence texts of the embedded word lists (LICENSES-wordlists.md). Fixed order, fixed timestamps (SOURCE_DATE_EPOCH), no user/group
@@ -37,7 +37,7 @@ def epoch() -> int:
 def archive_name(version: str, target: str) -> str:
     """Archive file name; Linux targets only."""
     if not target.endswith("-unknown-linux-gnu"):
-        raise ValueError(f"Nur Linux-Ziele / Linux targets only: {target}")
+        raise ValueError(f"Linux targets only: {target}")
     return f"pqkeep-{version}-{target}.tar.gz"
 
 

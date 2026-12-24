@@ -48,8 +48,8 @@ def must_fail(label: str, *args: str) -> None:
     result = subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     print(result.stdout.strip()[-600:])
     if result.returncode == 0:
-        raise ValueError(f"{label}: wurde nicht abgewiesen")
-    print(f"Abgewiesen wie erwartet ({label}), Exit-Code {result.returncode}", flush=True)
+        raise ValueError(f"{label}: was not rejected")
+    print(f"Rejected as expected ({label}), exit code {result.returncode}", flush=True)
 
 
 def parse_state(text: str) -> tuple[str, str] | None:
@@ -95,7 +95,7 @@ def use(data: Data, binary: str) -> None:
     """Help and decryption of the old files; the existing files must not change."""
     version = user_command(data.home, binary, "--version")
     if not version.startswith("pqkeep ") or "Usage:" not in user_command(data.home, binary, "--help"):
-        raise ValueError("Version oder Hilfe fehlt")
+        raise ValueError("Version or help missing")
     output = data.scratch / "plain.bin"
     user_command(data.home, binary, "age", "decrypt", "existing-notes.age", "--key", "key.json",
                  "--out", str(output), "--passphrase-stdin", stdin=data.phrase)
@@ -107,19 +107,19 @@ def use(data: Data, binary: str) -> None:
 
 def unchanged(data: Data, label: str) -> None:
     if snapshot(data.home) != data.before:
-        raise ValueError(f"{label}: Nutzerdateien oder Schlüssel wurden verändert")
+        raise ValueError(f"{label}: user files or keys were changed")
 
 
 def absent(files: dict[str, bytes], data: Data, label: str, recover: bool = False) -> None:
     """No package state and no package file; `recover` allows a logged cleanup."""
     found = state()
     if found is not None and recover:
-        print(f"{label}: dpkg-Zustand {found}; Wiederherstellung mit dpkg --purge", flush=True)
+        print(f"{label}: dpkg state {found}; recovering with dpkg --purge", flush=True)
         run("dpkg", "--purge", "pqkeep")
     if state() is not None or any((Path("/") / name).exists() for name in files):
-        raise ValueError(f"{label}: Paketzustand oder Paketdateien vorhanden")
+        raise ValueError(f"{label}: package state or package files present")
     unchanged(data, label)
-    print(f"OK: {label} – kein Paketrest, Nutzerdaten unverändert", flush=True)
+    print(f"OK: {label} – no package leftovers, user data unchanged", flush=True)
 
 
 def installed(files: dict[str, bytes], version: str, data: Data, label: str) -> None:
@@ -128,26 +128,26 @@ def installed(files: dict[str, bytes], version: str, data: Data, label: str) -> 
         raise ValueError(f"{label}: unerwarteter Paketzustand {state()}")
     check_installed(files)
     use(data, INSTALLED)
-    print(f"OK: {label} – {version} installiert und nutzbar, Nutzerdaten unverändert", flush=True)
+    print(f"OK: {label} – {version} installed and usable, user data unchanged", flush=True)
 
 
 def rejected(candidate: Path, foreign: Path, files: dict[str, bytes], data: Data, work: Path) -> None:
     """Packages the system must not accept; no `--force` anywhere."""
-    must_fail("falsche Architektur", "dpkg", "--install", str(foreign))
-    absent(files, data, "falsche Architektur")
+    must_fail("wrong architecture", "dpkg", "--install", str(foreign))
+    absent(files, data, "wrong architecture")
     for label, package in fixtures.damaged(candidate, work).items():
         must_fail(f"Paket {label}", "dpkg", "--install", str(package))
         absent(files, data, f"Paket {label}", recover=True)
     broken = fixtures.missing_dependency(candidate, work)
-    must_fail("fehlende Abhängigkeit (apt)", "apt-get", "install", "--yes",
+    must_fail("missing dependency (apt)", "apt-get", "install", "--yes",
               "--no-install-recommends", str(broken))
-    absent(files, data, "fehlende Abhängigkeit (apt)")
-    must_fail("fehlende Abhängigkeit (dpkg)", "dpkg", *dpkg_includes(files), "--install", str(broken))
+    absent(files, data, "missing dependency (apt)")
+    must_fail("missing dependency (dpkg)", "dpkg", *dpkg_includes(files), "--install", str(broken))
     if state() != ("iU", fixtures.field(broken, "Version")):
-        raise ValueError(f"Unerwarteter Zustand nach fehlender Abhängigkeit: {state()}")
-    must_fail("Konfiguration ohne Abhängigkeit", "dpkg", "--configure", "pqkeep")
+        raise ValueError(f"Unexpected state after missing dependency: {state()}")
+    must_fail("configuration without dependency", "dpkg", "--configure", "pqkeep")
     run("dpkg", "--remove", "pqkeep")
-    absent(files, data, "Wiederherstellung nach fehlender Abhängigkeit")
+    absent(files, data, "recovery after missing dependency")
 
 
 def conflict(candidate: Path, files: dict[str, bytes], data: Data, work: Path) -> None:
@@ -155,11 +155,11 @@ def conflict(candidate: Path, files: dict[str, bytes], data: Data, work: Path) -
     run("dpkg", "--install", str(fixtures.conflicting(work)))
     must_fail("Dateikonflikt", "dpkg", *dpkg_includes(files), "--install", str(candidate))
     if state() is not None:
-        print(f"Dateikonflikt: dpkg-Zustand {state()}; Wiederherstellung mit dpkg --purge", flush=True)
+        print(f"File conflict: dpkg state {state()}; recovering with dpkg --purge", flush=True)
         run("dpkg", "--purge", "pqkeep")
     owner = subprocess.check_output(["dpkg", "-S", INSTALLED], text=True)
     if Path(INSTALLED).read_bytes() != fixtures.STUB or not owner.startswith(fixtures.CONFLICT + ":"):
-        raise ValueError("Datei des fremden Pakets wurde verändert")
+        raise ValueError("File of the foreign package was changed")
     run("dpkg", "--purge", fixtures.CONFLICT)
     absent(files, data, "Dateikonflikt")
 
@@ -180,14 +180,14 @@ def lifecycle(candidate: Path, successor: Path, files: dict[str, bytes],
     installed(files, old, data, "Downgrade")
     run("dpkg", *dpkg_includes(files), "--unpack", str(successor))
     if state() != ("iU", new):
-        raise ValueError(f"Unerwarteter Zustand nach reinem Entpacken: {state()}")
-    unchanged(data, "Entpackt, nicht konfiguriert")
+        raise ValueError(f"Unexpected state after unpacking only: {state()}")
+    unchanged(data, "Unpacked, not configured")
     run("dpkg", "--configure", "pqkeep")
-    installed(newer, new, data, "Wiederherstellung nach unterbrochener Konfiguration")
+    installed(newer, new, data, "recovery after interrupted configuration")
     run("apt-get", "remove", "--yes", "pqkeep")
     absent(newer, data, "Entfernung ohne Purge")
     run(*apt, str(candidate))
-    installed(files, old, data, "Neuinstallation nach Entfernung")
+    installed(files, old, data, "reinstallation after removal")
     run("apt-get", "remove", "--yes", "--purge", "pqkeep")
     absent(files, data, "Purge")
 
@@ -202,14 +202,14 @@ def main() -> None:
     args = parser.parse_args()
     guard(args.arch)
     if state() is not None:
-        raise SystemExit("Testsystem enthält bereits PQKeep")
+        raise SystemExit("Test system already contains PQKeep")
     candidate, successor, foreign = (p.resolve(strict=True)
                                      for p in (args.candidate, args.successor, args.foreign))
     if fixtures.field(foreign, "Architecture") in (args.arch, "all"):
-        raise SystemExit("Fremdpaket hat keine andere Architektur")
+        raise SystemExit("Foreign package has no other architecture")
     files, newer = check_package(candidate, args.arch), check_package(successor, args.arch)
     if files[INSTALLED[1:]] != newer[INSTALLED[1:]]:
-        raise SystemExit("Nachfolger-Testpaket enthält ein anderes Binary")
+        raise SystemExit("Successor test package contains a different binary")
     with tempfile.TemporaryDirectory(prefix="pqkeep-debian-lifecycle-") as tmp:
         work = Path(tmp)
         work.chmod(0o755)
@@ -221,8 +221,8 @@ def main() -> None:
         rejected(candidate, foreign, files, data, work)
         conflict(candidate, files, data, work)
         lifecycle(candidate, successor, files, newer, data)
-    print("Lebenszyklus bestanden / lifecycle passed: Abweisungen, Installation, Reinstall, Upgrade, "
-          "Downgrade, Wiederherstellung, Entfernung und Purge; Nutzerdaten unverändert.")
+    print("Lifecycle passed: rejections, installation, reinstall, upgrade, "
+          "downgrade, recovery, removal and purge; user data unchanged.")
 
 
 if __name__ == "__main__":

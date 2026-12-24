@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tests of the package selection for the
 Debian license file (same crate version from two sources, e.g. vendored copy and crates.io).
-Aufruf / usage: python3 -m unittest discover -s tests -p 'test_release_deb*.py'"""
+Usage: python3 -m unittest discover -s tests -p 'test_release_deb*.py'"""
 import script_path  # noqa: F401  (makes scripts/ importable)
 from pathlib import Path
 import tempfile
