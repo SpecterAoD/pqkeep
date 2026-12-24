@@ -1,7 +1,9 @@
-# MASTER PROJECT SPECIFICATION v3.2: PQKeep
+# MASTER PROJECT SPECIFICATION v3.3: PQKeep
 
 > Working instruction for Claude Code. This specification is binding. In case of contradictions or gaps: do not guess, ask briefly.
 
+> Change v3.3 (2026-12-24, [ADR](../development/ADR_FOCUSED_CORE.md)): Argon2id runs on one thread; new keys use `p` = 1 (section 3.2). The container format and the reading limits are unchanged.
+>
 > Change v3.2 (2026-12-23): text for removed features deleted; the specification describes the focused core only. The rules in sections 3.1, 8 and 8a are not weakened.
 >
 > Change v3.0 (2026-12-23, decision SpecterAoD, [ADR](../development/ADR_FOCUSED_CORE.md)): **focused core** – scope in section 1, one container format version (section 4), licence of the hardening library (section 5c), target structure (section 6), English only except for the README.
@@ -62,7 +64,7 @@ Memory hardening for secrets on Linux servers, in pure Rust, and tools built on 
 - **Provider state:** lock fixed provider state and workspaces before private data enters them, borrow inputs and outputs, wipe completely before unlock and free. Ordinary private provider APIs are never a resource fallback. Compiler, register and OS limits are stated explicitly.
 - **Container encryption:** AES-256-GCM, 96-bit nonce random from the OS CSPRNG, **new salt and new key per encryption**. Header and metadata are authenticated as **AAD**.
 - **Key derivation:** Argon2id.
-  - Parallelism `p` = available CPU cores (`available_parallelism`, capped, e.g. at most 8).
+  - Computed on the calling thread only (no `parallel` feature), because the protection of secret memory ends at other threads. New keys use `p` = 1; more lanes would only help an attacker.
   - **Important:** `m`, `t`, `p` and salt (≥ 16 bytes) are stored in the container header so that decryption works on different hardware.
   - Lower bounds when creating (e.g. m ≥ 64 MiB, t ≥ 3), upper bounds when reading foreign containers (e.g. m ≤ 1 GiB, t ≤ 10, p ≤ 16) to prevent DoS via manipulated headers.
   - Predefined profiles (e.g. `standard`, `hardened`), values defined centrally in the code.

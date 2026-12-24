@@ -46,9 +46,11 @@ Advisories of all dependencies are checked by `cargo deny` in CI and weekly.
 
 | | m (memory) | t | p |
 |---|---|---|---|
-| Profile `standard` | 256 MiB | 3 | cores, max. 8 |
-| Profile `hardened` | 1 GiB | 4 | cores, max. 8 |
+| Profile `standard` | 256 MiB | 3 | 1 |
+| Profile `hardened` | 1 GiB | 4 | 1 |
 | accepted (creating and reading) | 64 MiB … 1 GiB | 3 … 10 | 1 … 16 |
+
+Argon2id runs on the calling thread only, whatever `p` is. Keys with a higher `p` can still be opened.
 
 Parameters that are too weak are rejected on reading as well (downgrade protection); values that are
 too high prevent resource exhaustion through manipulated headers. The check happens **before** the

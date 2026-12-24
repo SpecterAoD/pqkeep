@@ -1,4 +1,4 @@
-//! System call lists, derived with `strace -f` from the actual flows (start, Argon2/rayon threads,
+//! System call lists, derived with `strace -f` from the actual flows (start, threads,
 //! memory locking, file work, Ctrl+C). Variants of other glibc versions and architectures are added
 //! (e.g. `newfstatat`). When changing: run the tests on Linux.
 
@@ -32,8 +32,8 @@ const IOCTL_SAFE: &[Rule] = &[
 /// DE: `prlimit64` nur lesend (neues Limit = NULL). EN: `prlimit64` read-only (new limit = NULL).
 const PRLIMIT_READ: &[Rule] = &[Rule::IsNull(2)];
 
-/// DE: `prctl` nur für Namen von Threads und Speicherbereichen (rayon, glibc).
-/// EN: `prctl` only for names of threads and memory areas (rayon, glibc).
+/// DE: `prctl` nur für Namen von Threads und Speicherbereichen (std, glibc).
+/// EN: `prctl` only for names of threads and memory areas (std, glibc).
 #[allow(clippy::cast_sign_loss)]
 const PRCTL_OPTIONS: [u64; 3] = [
     libc::PR_SET_NAME as u64,

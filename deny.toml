@@ -34,6 +34,8 @@ unused-allowed-license = "allow"
 [bans]
 multiple-versions = "warn"
 wildcards = "deny"
+# Argon2id must stay on the calling thread (feature `parallel` off): other threads are not protected.
+deny = [{ crate = "rayon" }]
 
 [sources]
 # DE: Nur crates.io, keine Git-Quellen oder fremden Registries.

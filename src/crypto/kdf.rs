@@ -54,8 +54,9 @@ pub const MIN_ITERATIONS: u32 = 3;
 pub const MAX_ITERATIONS: u32 = 10;
 /// DE: Obergrenze Parallelität beim Lesen. EN: Parallelism upper bound when reading.
 pub const MAX_PARALLELISM: u32 = 16;
-/// DE: Obergrenze der automatisch gewählten Parallelität. EN: Cap for automatic parallelism.
-pub const AUTO_PARALLELISM_CAP: u32 = 8;
+/// Parallelism of new keys. Argon2id runs on the calling thread only, because the protection of secret
+/// memory ends at other threads; more lanes would therefore only help an attacker.
+pub const PARALLELISM: u32 = 1;
 
 /// DE: Argon2id-Parameter. EN: Argon2id parameters.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -79,8 +80,7 @@ pub enum KdfProfile {
 }
 
 impl KdfProfile {
-    /// DE: Parameter des Profils mit p = verfügbare Kerne (max. 8).
-    /// EN: Profile parameters with p = available cores (max. 8).
+    /// Parameters of the profile.
     #[must_use]
     pub fn params(self) -> KdfParams {
         let (memory_kib, iterations) = match self {
@@ -90,19 +90,9 @@ impl KdfProfile {
         KdfParams {
             memory_kib,
             iterations,
-            parallelism: auto_parallelism(),
+            parallelism: PARALLELISM,
         }
     }
-}
-
-/// DE: Anzahl verfügbarer Kerne, begrenzt auf 1..=8.
-/// EN: Number of available cores, clamped to 1..=8.
-#[must_use]
-pub fn auto_parallelism() -> u32 {
-    let cores = std::thread::available_parallelism().map_or(1, std::num::NonZeroUsize::get);
-    u32::try_from(cores)
-        .unwrap_or(AUTO_PARALLELISM_CAP)
-        .clamp(1, AUTO_PARALLELISM_CAP)
 }
 
 impl KdfParams {

@@ -1,4 +1,4 @@
-//! Sandbox via the real binary: `keygen` works with the sandbox active (Argon2 threads),
+//! Sandbox via the real binary: `keygen` works with the sandbox active (Argon2),
 //! `--verbose` shows the status, `--no-sandbox` warns with risks.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
