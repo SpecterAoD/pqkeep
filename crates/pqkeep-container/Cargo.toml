@@ -8,7 +8,7 @@ license = "Apache-2.0"
 publish = false
 description = "Passphrase-protected key container with Argon2id and AES-256-GCM in locked memory"
 repository = "https://github.com/SpecterAoD/pqkeep"
-include = ["src/**/*.rs", "Cargo.toml"]
+include = ["src/**/*.rs", "Cargo.toml", "LICENSE"]
 
 # Linux only, so that other targets reach our `compile_error!`.
 [target.'cfg(target_os = "linux")'.dependencies]
