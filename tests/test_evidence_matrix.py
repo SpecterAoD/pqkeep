@@ -13,7 +13,7 @@ import run_expected_failures as runner
 
 class EvidenceMatrixTests(unittest.TestCase):
     def setUp(self):
-        self.matrix = checker.load(checker.ROOT / 'docs/en/security/attack-matrix.json')
+        self.matrix = checker.load(checker.ROOT / 'docs/attack-matrix.json')
 
     def validate(self):
         return checker.validate(checker.ROOT, self.matrix)
@@ -42,10 +42,10 @@ class EvidenceMatrixTests(unittest.TestCase):
     def test_claim_source_types_and_unsafe_document(self):
         item = copy.deepcopy(self.matrix['cases'][0])
         item.update(id='QA1-CLAIM-999', kind='claim',
-                    claim_sources=[{'type': 'doc', 'ref': 'docs/en/reference/SPEC.md#security'}])
+                    claim_sources=[{'type': 'doc', 'ref': 'docs/SPEC.md#security'}])
         self.matrix['cases'].append(item)
         self.validate()
-        for source in ({'type': 'doc', 'ref': 'docs/en/reference/SPEC.md:L522'},
+        for source in ({'type': 'doc', 'ref': 'docs/SPEC.md:L522'},
                        {'type': 'advisory', 'ref': 'GHSA-9vh5-2vch-2r68'}):
             item['claim_sources'] = [source]
             self.validate()

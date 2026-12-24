@@ -1041,7 +1041,7 @@
       "kind": "attack",
       "category": "Filesystem",
       "component_paths": [
-        "docs/en/security/FILE_IO_RACES.md",
+        "docs/FILE_IO_RACES.md",
         "crates/pqkeep-cli/src/cli/unprotected_target.rs",
         "crates/pqkeep-cli/src/cli/temps.rs",
         "crates/pqkeep-cli/src/cli/unattended.rs",
@@ -3171,7 +3171,7 @@
       "claim_sources": [
         {
           "type": "doc",
-          "ref": "docs/en/reference/MEMORY_HARDENING.md#vector-registers-384"
+          "ref": "docs/MEMORY_HARDENING.md#vector-registers-384"
         },
         {
           "type": "issue",
@@ -3429,7 +3429,7 @@
       "claim_sources": [
         {
           "type": "doc",
-          "ref": "docs/en/security/FILE_IO_RACES.md#output-targets"
+          "ref": "docs/FILE_IO_RACES.md#output-targets"
         },
         {
           "type": "issue",
@@ -3519,7 +3519,7 @@
       "claim_sources": [
         {
           "type": "doc",
-          "ref": "docs/en/reference/MEMORY_HARDENING.md#process-hardening"
+          "ref": "docs/MEMORY_HARDENING.md#process-hardening"
         },
         {
           "type": "issue",
@@ -3675,15 +3675,15 @@
       "claim_sources": [
         {
           "type": "doc",
-          "ref": "docs/en/user/AGE.md#no-plaintext-identities"
+          "ref": "docs/AGE.md#no-plaintext-identities"
         },
         {
           "type": "doc",
-          "ref": "docs/en/user/AGE.md#authenticated-output-only"
+          "ref": "docs/AGE.md#authenticated-output-only"
         },
         {
           "type": "doc",
-          "ref": "docs/en/user/AGE.md#locked-memory"
+          "ref": "docs/AGE.md#locked-memory"
         },
         {
           "type": "issue",
@@ -3957,19 +3957,19 @@
       "claim_sources": [
         {
           "type": "doc",
-          "ref": "docs/en/user/PGP.md#keys-only-in-the-pqkeep-container"
+          "ref": "docs/PGP.md#keys-only-in-the-pqkeep-container"
         },
         {
           "type": "doc",
-          "ref": "docs/en/user/PGP.md#only-rfc-9980-algorithms"
+          "ref": "docs/PGP.md#only-rfc-9980-algorithms"
         },
         {
           "type": "doc",
-          "ref": "docs/en/user/PGP.md#authenticated-output-only"
+          "ref": "docs/PGP.md#authenticated-output-only"
         },
         {
           "type": "doc",
-          "ref": "docs/en/user/PGP.md#locked-memory"
+          "ref": "docs/PGP.md#locked-memory"
         },
         {
           "type": "issue",
@@ -3977,7 +3977,7 @@
         },
         {
           "type": "doc",
-          "ref": "docs/en/user/PGP.md#expiry-and-revocation"
+          "ref": "docs/PGP.md#expiry-and-revocation"
         },
         {
           "type": "issue",
@@ -4109,7 +4109,7 @@
       "claim_sources": [
         {
           "type": "doc",
-          "ref": "docs/en/reference/MEMORY_HARDENING.md#memfd_secret-for-stack-and-heap-scope-480"
+          "ref": "docs/MEMORY_HARDENING.md#memfd_secret-for-stack-and-heap-scope-480"
         },
         {
           "type": "issue",

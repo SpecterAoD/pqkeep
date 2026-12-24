@@ -27,7 +27,7 @@ class AttackMatrixTests(unittest.TestCase):
             path = self.root / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text, encoding='utf-8')
-        original = checker.load(checker.ROOT / 'docs/en/security/attack-matrix.json')['cases'][0]
+        original = checker.load(checker.ROOT / 'docs/attack-matrix.json')['cases'][0]
         self.cases = []
         for category in ('CRY', 'FMT', 'FS', 'MEM', 'ISO', 'REC', 'API', 'PLT'):
             item = copy.deepcopy(original)
@@ -51,7 +51,7 @@ class AttackMatrixTests(unittest.TestCase):
             self.validate()
 
     def test_repository_catalogue(self):
-        matrix = checker.load(checker.ROOT / 'docs/en/security/attack-matrix.json')
+        matrix = checker.load(checker.ROOT / 'docs/attack-matrix.json')
         result = checker.validate(checker.ROOT, matrix)
         self.assertEqual(len(matrix['cases']), sum(result.values()))
 

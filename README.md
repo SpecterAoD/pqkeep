@@ -35,7 +35,7 @@ stay confidential even once quantum computers can break today's common public-ke
 ### Who it is for
 
 - **Administrators** encrypting server backups: unattended mode (`--batch`, `--passphrase-file`,
-  systemd credentials) and stable exit codes – see [`docs/en/user/SERVER.md`](docs/en/user/SERVER.md).
+  systemd credentials) and stable exit codes – see [`docs/SERVER.md`](docs/SERVER.md).
 - **People with sensitive files** who want long-term protection on Linux.
 - **Developers and security reviewers** interested in tested memory hardening around existing
   cryptography.
@@ -48,7 +48,7 @@ stay confidential even once quantum computers can break today's common public-ke
    sha256sum -c SHA256SUMS --ignore-missing
    ```
    Unpack it (Debian/Ubuntu: `sudo apt install ./pqkeep-<version>-amd64.deb`, see
-   [installation](docs/en/user/INSTALL.md)). Full origin check: [Verifying a release](#verifying-a-release).
+   [installation](docs/INSTALL.md)). Full origin check: [Verifying a release](#verifying-a-release).
 2. **Use a test file in an empty folder** – not your originals:
    ```
    mkdir pqkeep-test && cd pqkeep-test
@@ -64,25 +64,25 @@ stay confidential even once quantum computers can break today's common public-ke
 ### Features
 
 - **age** (#478): reads and writes age files for the hybrid recipient `mlkem768x25519` (ML-KEM-768 + X25519)
-  ([`docs/en/user/AGE.md`](docs/en/user/AGE.md)).
+  ([`docs/AGE.md`](docs/AGE.md)).
 - **OpenPGP** (#479): v6 keys with the RFC 9980 algorithms ML-DSA-65+Ed25519 and ML-KEM-768+X25519;
   encrypts, decrypts, signs and verifies. Classic OpenPGP data is refused
-  ([`docs/en/user/PGP.md`](docs/en/user/PGP.md)).
+  ([`docs/PGP.md`](docs/PGP.md)).
 - **Key files:** a documented JSON container, encrypted with **AES-256-GCM** under a key derived from a
   strong passphrase with **Argon2id**; metadata is integrity-protected
-  ([`docs/en/reference/FORMAT.md`](docs/en/reference/FORMAT.md)).
+  ([`docs/KEY_CONTAINER.md`](docs/KEY_CONTAINER.md)).
 - **Passphrases:** strength check with reasons (Unicode NFKC, patterns, word lists), generator.
 - **Interface:** command line with help in English and German, unattended mode, no partial output.
 - **Hardening:** secrets in locked memory, secret stack and heap in `memfd_secret` (#480), wiping after use,
   no core dumps. If a protection is missing, PQKeep stops
-  ([`docs/en/reference/MEMORY_HARDENING.md`](docs/en/reference/MEMORY_HARDENING.md)). Locking needs up to
+  ([`docs/MEMORY_HARDENING.md`](docs/MEMORY_HARDENING.md)). Locking needs up to
   1 GiB; the Debian package grants `/usr/bin/pqkeep` `CAP_IPC_LOCK` for this, limits and templates:
-  [`docs/en/user/INSTALL.md`](docs/en/user/INSTALL.md#locked-memory-memlock).
+  [`docs/INSTALL.md`](docs/INSTALL.md#locked-memory-memlock).
 
 ### Command overview
 
 Linux needs `memfd_secret` (enabled by default since kernel 6.5) and glibc ≥ 2.35, e.g. Debian 13+, Ubuntu 24.04 or
-Linux Mint 22; without `memfd_secret` PQKeep refuses to process secrets ([details](docs/en/user/INSTALL.md#locked-memory-memlock)); releases provide
+Linux Mint 22; without `memfd_secret` PQKeep refuses to process secrets ([details](docs/INSTALL.md#locked-memory-memlock)); releases provide
 Linux x86_64 and ARM64 archives and Debian packages (amd64, arm64).
 Build from
 source (Rust ≥ 1.89): `cargo build --release --locked` (binary: `target/release/pqkeep`).
@@ -105,8 +105,8 @@ pqkeep help security                                # topics: passphrase, algori
 
 Language: `--lang en|de` (default: system language). Passphrases are never command-line
 arguments – only a hidden prompt, `--passphrase-stdin` or `--passphrase-file` (servers: see
-[`docs/en/user/SERVER.md`](docs/en/user/SERVER.md)). For `rekey`, use hidden input or three stdin lines;
-`--passphrase-file` is not supported. See [`docs/en/user/REKEY.md`](docs/en/user/REKEY.md).
+[`docs/SERVER.md`](docs/SERVER.md)). For `rekey`, use hidden input or three stdin lines;
+`--passphrase-file` is not supported. See [`docs/REKEY.md`](docs/REKEY.md).
 
 ### Security at a glance
 
@@ -118,12 +118,12 @@ arguments – only a hidden prompt, `--passphrase-stdin` or `--passphrase-file` 
 - Supply chain: locked dependencies, `cargo-deny` and RustSec checks in CI, weekly audit, signed
   commits, CI on Linux x86_64 and ARM64, hardened workflows, OpenSSF Scorecard and
   [OpenSSF Best Practices badge](https://www.bestpractices.dev/projects/16717) (passing)
-  ([`docs/en/security/CI_SECURITY.md`](docs/en/security/CI_SECURITY.md)).
+  ([`docs/CI_SECURITY.md`](docs/CI_SECURITY.md)).
 - Secret outputs (decrypted files, key files) are readable by the user only. Targets without effective
   permissions (e.g. FAT) are refused with exit code 8 unless you explicitly confirm or pass
-  `--allow-unprotected-target` ([`docs/en/security/FILE_IO_RACES.md`](docs/en/security/FILE_IO_RACES.md)).
-- Threat model: [`docs/en/reference/THREAT_MODEL.md`](docs/en/reference/THREAT_MODEL.md) · Server limits with systemd:
-  [`docs/en/user/SERVER.md`](docs/en/user/SERVER.md) · Report a vulnerability: [`SECURITY.md`](SECURITY.md)
+  `--allow-unprotected-target` ([`docs/FILE_IO_RACES.md`](docs/FILE_IO_RACES.md)).
+- Threat model: [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md) · Server limits with systemd:
+  [`docs/SERVER.md`](docs/SERVER.md) · Report a vulnerability: [`SECURITY.md`](SECURITY.md)
 
 ### Status and limitations
 
@@ -134,13 +134,13 @@ arguments – only a hidden prompt, `--passphrase-stdin` or `--passphrase-file` 
 - **Validation status:** the libraries implement FIPS 203 and FIPS 204 but are **not FIPS 140
   validated** modules. PQKeep is not suitable where FIPS 140 validated cryptography is required.
 - **Platforms:** Linux x86_64 and ARM64 only; other systems refuse to build
-  ([ADR Linux server first](docs/en/development/ADR_LINUX_SERVER_FIRST.md)).
+  ([ADR Linux server first](docs/ADR_LINUX_SERVER_FIRST.md)).
 
 ### How this project is developed
 
 PQKeep is developed by a single maintainer with the help of an AI coding assistant (Claude by
 Anthropic), which writes most of the code and documentation under the maintainer's direction.
-Every change follows the written specification ([`docs/en/reference/SPEC.md`](docs/en/reference/SPEC.md)), is
+Every change follows the written specification ([`docs/SPEC.md`](docs/SPEC.md)), is
 planned and approved by the maintainer before implementation, goes through a pull request with CI
 on Linux (formatting, lints, tests, known-answer tests, dependency audit) and is
 merged only by the maintainer. AI-assisted commits carry a `Co-Authored-By` trailer. AI
@@ -170,12 +170,12 @@ cosign verify-blob --bundle pqkeep-<version>-<target>.tar.gz.sigstore.json \
 ```
 
 ### Documentation
-All documentation, grouped by topic: **[docs/en/README.md](docs/en/README.md)**. Good starting points:
+All documentation, grouped by topic: **[docs/README.md](docs/README.md)**. Good starting points:
 
-- [Installation](docs/en/user/INSTALL.md) and [key management](docs/en/user/KEY_MANAGEMENT.md)
-- [Servers and unattended use](docs/en/user/SERVER.md), [JSON output and exit codes](docs/en/user/JSON.md)
-- [Key file format](docs/en/reference/FORMAT.md), [cryptography](docs/en/reference/CRYPTO.md), [threat model](docs/en/reference/THREAT_MODEL.md)
-- [Architecture](ARCHITECTURE.md) and [development guide](docs/en/development/DEVELOPMENT.md) for contributors
+- [Installation](docs/INSTALL.md) and [key management](docs/KEY_MANAGEMENT.md)
+- [Servers and unattended use](docs/SERVER.md), [JSON output and exit codes](docs/JSON.md)
+- [Key file format](docs/KEY_CONTAINER.md), [cryptography](docs/CRYPTO.md), [threat model](docs/THREAT_MODEL.md)
+- [Architecture](ARCHITECTURE.md) and [development guide](docs/DEVELOPMENT.md) for contributors
 
 ### Project
 

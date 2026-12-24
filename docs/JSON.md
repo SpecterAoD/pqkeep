@@ -31,7 +31,7 @@ schema identifier.
 |---|---|
 | `file` | the file given |
 | `type` | `key_file` |
-| `algorithm`, `key_id`, `created_utc` | as in the [container](../reference/FORMAT.md) |
+| `algorithm`, `key_id`, `created_utc` | as in the [container](KEY_CONTAINER.md) |
 | `metadata` | `name`, `organization`, `company`, `department`, `account_type`; `null` if not set |
 | `kdf` | `memory_kib`, `iterations`, `parallelism` |
 | `warnings` | list of texts |

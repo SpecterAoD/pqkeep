@@ -46,7 +46,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--summary', action='store_true', help='DE/EN: Fallübersicht / case summary')
     args = parser.parse_args()
-    matrix = load(ROOT / 'docs/en/security/attack-matrix.json')
+    matrix = load(ROOT / 'docs/attack-matrix.json')
     counts = validate(ROOT, matrix)
     print('OK: Angriffsmatrix / attack matrix:', dict(sorted(counts.items())))
     if args.summary:
