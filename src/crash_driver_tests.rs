@@ -4,7 +4,8 @@
 use crate::envelope;
 use crate::fault_fixture_tests::age_key_file;
 use crate::fault_io_tests::{Action, Plan, Point, Scope};
-use crate::security::{Passphrase, StrongPassphrase};
+use crate::passphrase::Passphrase;
+use crate::security::StrongPassphrase;
 use serde::{Deserialize, Serialize};
 use std::io::{self, Read, Write};
 use std::path::PathBuf;

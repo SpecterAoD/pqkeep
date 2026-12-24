@@ -4,7 +4,8 @@
 
 mod common;
 
-use pqkeep::crypto::{KeyAlgorithm, age_key};
+use pqkeep::age::age_key;
+use pqkeep::crypto::KeyAlgorithm;
 use pqkeep::envelope::KeyFile;
 use pqkeep::{AGE_HYBRID, Error, PGP_HYBRID, Result};
 

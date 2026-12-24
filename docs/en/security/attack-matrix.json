@@ -3533,7 +3533,7 @@
       "category": "Interop",
       "component_paths": [
         "src/age/age_io.rs",
-        "src/crypto/age_key.rs",
+        "src/age/age_key.rs",
         "src/cli/age_cmd.rs"
       ],
       "scenario": {
@@ -3699,7 +3699,7 @@
         "src/openpgp/pgp_filter.rs",
         "src/openpgp/pgp_io.rs",
         "src/openpgp/pgp_cert.rs",
-        "src/crypto/pgp_key.rs",
+        "src/openpgp/pgp_key.rs",
         "src/cli/pgp_cmd.rs",
         "src/openpgp/pgp_verify.rs",
         "src/openpgp/pgp_validity.rs"
@@ -3750,7 +3750,7 @@
         },
         {
           "kind": "rust-unit",
-          "path": "src/crypto/pgp_key_tests.rs",
+          "path": "src/openpgp/pgp_key_tests.rs",
           "symbol": "rebuilt_certificate_keeps_its_fingerprint_and_passes_the_pre_filter",
           "stage": "existing"
         },

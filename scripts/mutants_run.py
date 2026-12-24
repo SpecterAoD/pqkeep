@@ -40,7 +40,7 @@ AREAS = {
                    ('src/fs_identity.rs', 'src/fsutil.rs', 'src/own_group.rs', 'src/io/output_guard.rs',
                     'src/io/output.rs', 'src/io/source_open.rs', 'src/envelope/io.rs',
                     'src/io/leftover.rs', 'src/age/age_io.rs',
-                    'src/crypto/age_key.rs', 'src/crypto/pgp_key.rs', 'src/openpgp/pgp_io.rs',
+                    'src/age/age_key.rs', 'src/openpgp/pgp_key.rs', 'src/openpgp/pgp_io.rs',
                     'src/openpgp/pgp_cert.rs', 'src/openpgp/pgp_filter.rs',
                     'src/openpgp/pgp_verify.rs', 'src/openpgp/pgp_validity.rs'),
                    ('--lib', '--test=age_output', '--test=source_fifo', '--test=integrity_kill',

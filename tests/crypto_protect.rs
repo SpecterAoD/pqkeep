@@ -7,8 +7,10 @@
 mod common;
 
 use pqkeep::Error;
+use pqkeep::age::age_key;
 use pqkeep::crypto::protect::{self, AAD_DOMAIN};
-use pqkeep::crypto::{KeyAlgorithm, SecretBytes, aead, age_key, pgp_key};
+use pqkeep::crypto::{KeyAlgorithm, SecretBytes, aead};
+use pqkeep::openpgp::pgp_key;
 
 const META: &[u8] = b"name=Test;org=Example";
 

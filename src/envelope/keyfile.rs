@@ -9,7 +9,7 @@ use super::{Metadata, time};
 use crate::crypto::kdf::{self, KdfParams};
 use crate::crypto::protect::{self, ProtectedKey};
 use crate::crypto::{KeyAlgorithm, SecretBytes, rng};
-use crate::security::{NewPassphrase, Passphrase};
+use crate::passphrase::{NewPassphrase, Passphrase};
 use crate::{Error, Result};
 
 /// DE: Höchstgröße einer Schlüsseldatei. EN: Maximum size of a key file.

@@ -10,7 +10,8 @@
 mod common;
 
 use pqkeep::Error;
-use pqkeep::security::{CheckError, Lang, MAX_CHARS, Passphrase, Reason, StrongPassphrase};
+use pqkeep::passphrase::Passphrase;
+use pqkeep::security::{CheckError, Lang, MAX_CHARS, Reason, StrongPassphrase};
 
 /// DE: Musterfreie Beispielwerte mit allen Klassen. EN: Pattern-free examples with all classes.
 const STRONG: [&str; 3] = [
@@ -152,6 +153,6 @@ fn empty_and_oversized_input_rejected() {
         field: "passphrase",
     };
     assert_eq!(Passphrase::new("").err(), Some(field.clone()));
-    let huge = "x".repeat(pqkeep::security::INPUT_LIMIT_CHARS + 1);
+    let huge = "x".repeat(pqkeep::passphrase::INPUT_LIMIT_CHARS + 1);
     assert_eq!(Passphrase::new(&huge).err(), Some(field));
 }

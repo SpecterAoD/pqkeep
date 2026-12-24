@@ -7,11 +7,13 @@ error[E0277]: the trait bound `Passphrase: NewPassphrase` is not satisfied
   |                 required by a bound introduced by this call
   |
 help: the following other types implement trait `NewPassphrase`
- --> src/security/mod.rs
+ --> src/passphrase/mod.rs
   |
   | impl NewPassphrase for UncheckedPassphrase<'_> {
   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `UncheckedPassphrase<'_>`
-...
+  |
+ ::: src/security/mod.rs
+  |
   | impl NewPassphrase for StrongPassphrase {
   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `StrongPassphrase`
 note: required by a bound in `KeyFile::generate`

@@ -11,7 +11,8 @@ use std::path::{Path, PathBuf};
 use pqkeep::Error;
 use pqkeep::crypto::kdf;
 use pqkeep::envelope::{self, KeyFile, Metadata, Overwrite, UnlockedKey};
-use pqkeep::security::{Passphrase, generator};
+use pqkeep::passphrase::Passphrase;
+use pqkeep::security::generator;
 use tempfile::tempdir;
 
 struct Key {

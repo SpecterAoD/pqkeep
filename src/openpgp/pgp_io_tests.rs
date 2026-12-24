@@ -31,7 +31,7 @@ fn pgp_key(dir: &Path) -> (crate::envelope::UnlockedKey, u32) {
     crate::envelope::save(&key, &path, crate::envelope::Overwrite::No).unwrap();
     let (key, _) = crate::envelope::load(&path, &crate::KEY_ALGORITHMS).unwrap();
     let created = super::created_secs(key.created_utc()).unwrap();
-    let pass = crate::security::Passphrase::new(pass.as_ref().expose_str()).unwrap();
+    let pass = crate::passphrase::Passphrase::new(pass.as_ref().expose_str()).unwrap();
     (key.unlock(&pass).unwrap(), created)
 }
 

@@ -4,7 +4,7 @@
 use std::path::PathBuf;
 
 use clap::{ArgAction, ArgMatches, Command, value_parser};
-use pqkeep::crypto::age_key;
+use pqkeep::age::age_key;
 use pqkeep::security::Lang;
 
 use super::args::{base, example, flag, min_bits, opt, out_args, path, profile};

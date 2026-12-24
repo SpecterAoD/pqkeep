@@ -87,7 +87,7 @@ fn write_identity_fixture(root: &Path) {
         scan(&[&identity_needle])[0].open > 0,
         "identity scanner positive control"
     );
-    let public = pqkeep::crypto::age_key::public_from_seed(&seed).unwrap();
+    let public = pqkeep::age::age_key::public_from_seed(&seed).unwrap();
     let pass =
         pqkeep::security::generator::generate(&pqkeep::security::generator::Options::default())
             .unwrap();
@@ -123,7 +123,7 @@ fn write_identity_fixture(root: &Path) {
     fs::write(root.join("identity-needle-inverted"), &identity_needle).unwrap();
     fs::write(
         root.join("recipient"),
-        pqkeep::crypto::age_key::recipient(&public).unwrap(),
+        pqkeep::age::age_key::recipient(&public).unwrap(),
     )
     .unwrap();
 }
@@ -136,7 +136,7 @@ fn unlocked_key(root: &Path) -> pqkeep::envelope::UnlockedKey {
     let pass = fs::read_to_string(root.join("pass")).unwrap();
     let (key, _) =
         pqkeep::envelope::load(&root.join("age.key.json"), &pqkeep::KEY_ALGORITHMS).unwrap();
-    key.unlock(&pqkeep::security::Passphrase::new(pass.trim()).unwrap())
+    key.unlock(&pqkeep::passphrase::Passphrase::new(pass.trim()).unwrap())
         .unwrap()
 }
 

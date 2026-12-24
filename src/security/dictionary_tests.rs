@@ -65,7 +65,7 @@ fn dictionary_spans_preserve_unicode_positions_and_marked_exclusion() {
 #[test]
 fn maximum_nonoverlapping_span_capacity_is_filled_and_locked() {
     let chars: Vec<_> = "able"
-        .repeat(super::super::INPUT_LIMIT_CHARS / 4)
+        .repeat(crate::passphrase::INPUT_LIMIT_CHARS / 4)
         .chars()
         .collect();
     let found = find(&chars, &vec![false; chars.len()]).unwrap();

@@ -7,7 +7,7 @@ use super::rekey_paths;
 use super::{FileWarning, KeyFile, Overwrite, io};
 use crate::crypto::KeyAlgorithm;
 use crate::crypto::kdf::KdfParams;
-use crate::security::{NewPassphrase, Passphrase};
+use crate::passphrase::{NewPassphrase, Passphrase};
 use crate::{Error, Result};
 
 /// DE: Ausdrückliches Ziel. Bestehende fremde Ziele/Sicherungen werden nie ersetzt.

@@ -1,9 +1,9 @@
 //! REC-010–013: real core operations, acknowledged termination and a fresh process.
 #![allow(clippy::unwrap_used)]
 
+use crate::age::age_key;
 use crate::age::{age_decrypt_file, age_encrypt_file};
 use crate::crash_driver_tests::{self as driver, Captured, Operation, Request};
-use crate::crypto::age_key;
 use crate::fault_fixture_tests::{AgeCase, Keys};
 use crate::fault_io_tests::{Point, checkpoint};
 use crate::security::StrongPassphrase;

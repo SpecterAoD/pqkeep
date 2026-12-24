@@ -11,9 +11,11 @@ use std::path::Path;
 
 use age::secrecy::ExposeSecret;
 use pqkeep::Error;
-use pqkeep::crypto::{age_key, kdf};
+use pqkeep::age::age_key;
+use pqkeep::crypto::kdf;
 use pqkeep::envelope::{self, KeyFile, Metadata, Overwrite, UnlockedKey};
-use pqkeep::security::{Passphrase, generator};
+use pqkeep::passphrase::Passphrase;
+use pqkeep::security::generator;
 use tempfile::tempdir;
 
 fn params() -> kdf::KdfParams {

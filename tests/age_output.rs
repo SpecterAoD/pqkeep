@@ -9,8 +9,8 @@ use std::io::ErrorKind;
 use std::os::unix::fs::PermissionsExt;
 
 use pqkeep::Error;
+use pqkeep::age::age_key;
 use pqkeep::age::{age_decrypt_file, age_encrypt_file};
-use pqkeep::crypto::age_key;
 
 #[test]
 fn existing_targets_stay_and_new_ones_are_private() {

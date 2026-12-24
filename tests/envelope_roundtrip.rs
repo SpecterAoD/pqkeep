@@ -9,15 +9,15 @@
 mod common;
 
 use pqkeep::Error;
-use pqkeep::crypto::age_key;
+use pqkeep::age::age_key;
 use pqkeep::crypto::kdf::KdfParams;
 use pqkeep::envelope::{self, KeyFile, Metadata};
-use pqkeep::security::UncheckedPassphrase;
+use pqkeep::passphrase::UncheckedPassphrase;
 
 fn check_key_works(unlocked: &envelope::UnlockedKey) {
     let secret = unlocked.secret().expose();
     let public = if unlocked.algorithm == pqkeep::PGP_HYBRID {
-        pqkeep::crypto::pgp_key::public_from_secret(secret).unwrap()
+        pqkeep::openpgp::pgp_key::public_from_secret(secret).unwrap()
     } else {
         assert_eq!(unlocked.algorithm, pqkeep::AGE_HYBRID);
         age_key::public_from_seed(secret).unwrap()

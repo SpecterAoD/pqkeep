@@ -8,7 +8,7 @@ use std::fs::{self, File};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
-use pqkeep::crypto::age_key;
+use pqkeep::age::age_key;
 
 const OLD: &str = ".bericht.txt.age.tmp-0123456789abcdef";
 const YOUNG: &str = ".bericht.txt.age.tmp-fedcba9876543210";

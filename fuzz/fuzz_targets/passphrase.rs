@@ -3,7 +3,8 @@
 #![no_main]
 
 use libfuzzer_sys::fuzz_target;
-use pqkeep::security::{Passphrase, StrongPassphrase, assess};
+use pqkeep::passphrase::Passphrase;
+use pqkeep::security::{StrongPassphrase, assess};
 
 fuzz_target!(|data: &[u8]| {
     let text = String::from_utf8_lossy(data);

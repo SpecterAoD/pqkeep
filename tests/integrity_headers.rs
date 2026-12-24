@@ -8,7 +8,8 @@ mod common;
 use std::fs;
 use std::path::Path;
 
-use pqkeep::crypto::{KeyAlgorithm, age_key};
+use pqkeep::age::age_key;
+use pqkeep::crypto::KeyAlgorithm;
 use pqkeep::envelope::UnlockedKey;
 use pqkeep::{age, openpgp};
 

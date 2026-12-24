@@ -10,7 +10,8 @@
 mod common;
 
 use pqkeep::Error;
-use pqkeep::crypto::{KeyAlgorithm, age_key};
+use pqkeep::age::age_key;
+use pqkeep::crypto::KeyAlgorithm;
 use pqkeep::envelope::KeyFile;
 use pqkeep::security::StrongPassphrase;
 use serde_json::{Value, json};

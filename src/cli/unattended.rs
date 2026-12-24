@@ -12,7 +12,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use clap::ArgMatches;
 use pqkeep::crypto::SecretBytes;
-use pqkeep::security::{Lang, Passphrase};
+use pqkeep::passphrase::Passphrase;
+use pqkeep::security::Lang;
 
 use super::io::{CliResult, Failure, code};
 

@@ -7,7 +7,7 @@
 
 use secretrun::secret_heap;
 
-use super::{KeyAlgorithm, SecretBytes, guarded, rng};
+use crate::crypto::{KeyAlgorithm, SecretBytes, guarded, rng};
 use crate::{Error, Result};
 
 /// DE/EN: Länge des X-Wing-Seeds / X-Wing seed length.

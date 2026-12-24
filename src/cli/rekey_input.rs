@@ -4,7 +4,8 @@ use std::io::Read;
 
 use clap::ArgMatches;
 use pqkeep::crypto::SecretBytes;
-use pqkeep::security::{Lang, Passphrase, StrongPassphrase};
+use pqkeep::passphrase::Passphrase;
+use pqkeep::security::{Lang, StrongPassphrase};
 
 use super::io::{self, CliResult, Failure, code};
 use super::{rekey_text, text::Texts, validate};

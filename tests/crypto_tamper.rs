@@ -13,9 +13,11 @@
 mod common;
 
 use pqkeep::Error;
+use pqkeep::age::age_key;
+use pqkeep::crypto::aead;
 use pqkeep::crypto::protect::{self, ProtectedKey};
-use pqkeep::crypto::{aead, age_key};
-use pqkeep::security::{Passphrase, StrongPassphrase};
+use pqkeep::passphrase::Passphrase;
+use pqkeep::security::StrongPassphrase;
 
 const AAD: &[u8] = b"PQKeep test header with metadata";
 

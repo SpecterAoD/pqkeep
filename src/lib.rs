@@ -21,11 +21,12 @@ pub mod hardening;
 pub mod io;
 pub mod openpgp;
 mod own_group;
+pub mod passphrase;
 pub mod security;
 
-pub use crypto::age_key::AGE_HYBRID;
-pub use crypto::pgp_key::PGP_HYBRID;
+pub use age::age_key::AGE_HYBRID;
 pub use error::{Error, Result};
+pub use openpgp::pgp_key::PGP_HYBRID;
 
 /// Key algorithms that PQKeep accepts in a key file, in fixed order.
 pub const KEY_ALGORITHMS: [crypto::KeyAlgorithm; 2] = [AGE_HYBRID, PGP_HYBRID];

@@ -15,7 +15,7 @@
 use crate::crypto::aead::{self, NONCE_LEN};
 use crate::crypto::kdf::{self, KdfParams};
 use crate::crypto::{KeyAlgorithm, SecretBytes, rng};
-use crate::security::{NewPassphrase, Passphrase};
+use crate::passphrase::{NewPassphrase, Passphrase};
 use crate::{Error, Result};
 
 /// DE: Domänen-Tag der AAD (Version 1). EN: AAD domain tag (version 1).
