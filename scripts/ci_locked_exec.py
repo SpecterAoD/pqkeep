@@ -28,11 +28,6 @@ PROFILES = (
      ('cargo', 'test', '--locked', '--test', 'memory_residue_aead_stack',
       '--', '--test-threads=1')),
     ('test', ('cargo', 'test', '--locked') + RESIDUE_SKIP),
-    ('test-old-kernel-lib', ('cargo', 'test', '--locked', '--lib')),
-    ('test-old-kernel-refusal', ('cargo', 'test', '--locked', '--test',
-                                 'landlock_fail_closed',
-                                 'incomplete_landlock_abi_refuses_key_generation', '--',
-                                 '--exact', '--ignored', '--test-threads=1')),
     ('age-interop', (sys.executable, 'scripts/age_interop_go.py', 'target/debug/pqkeep')),
     ('pgp-interop', (sys.executable, 'scripts/pgp_interop_sq.py', 'target/debug/pqkeep', 'sq')),
     ('terminal', (sys.executable, '-m', 'unittest', 'discover', '-s', 'tests',
@@ -65,8 +60,6 @@ def command_for(profile):
 
 def evidence_for(profile):
     """DE: Name des Belegtests eines Profils oder None. EN: Evidence test name of a profile or None."""
-    if profile == 'test-old-kernel-refusal':
-        return 'incomplete_landlock_abi_refuses_key_generation'
     for case, name in EVIDENCE:
         suffix = case.replace('_', '-')
         if profile == 'test-' + suffix:

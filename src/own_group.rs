@@ -6,7 +6,7 @@ use nix::unistd::{Group, User, getegid, geteuid};
 
 /// `true` if the effective group lists no members other than our own account and carries the
 /// account's name. Other accounts with the same primary group are not detected (unusual with UPG).
-/// Must run before the sandbox (reads NSS, e.g. `/etc/group`).
+/// Reads NSS, e.g. `/etc/group`.
 ///
 /// # Errors
 /// Account or group cannot be resolved.

@@ -28,8 +28,7 @@ pub(super) fn command(lang: Lang) -> Command {
         .arg(min_bits(lang))
 }
 
-// DE: Vor Sandbox-Pfadzugriffen ablehnen, auch wenn die globale Datei fehlt.
-// EN: Reject before sandbox path access, even if the global file does not exist.
+// Also called before the path check: a usage error even if the global file does not exist.
 pub(super) fn check_input(lang: Lang) -> CliResult {
     if unattended::pass_file().is_some() {
         return Err(Failure::new(code::USAGE, rekey_text::texts(lang).pass_file));

@@ -19,7 +19,7 @@ flowchart TD
     age --> envelope
     pgp --> envelope
     envelope --> crypto["crypto/ – key derivation, AEAD"]
-    crypto --> hardening["hardening/ and crates/secretrun – sandbox, secret types, locked memory"]
+    crypto --> hardening["hardening/ and crates/secretrun – process hardening, secret types, locked memory"]
 ```
 
 ### Where is what
@@ -33,7 +33,7 @@ flowchart TD
 | `src/fsutil.rs`, `src/fs_identity.rs`, `src/fs_policy.rs` | Publishing without replacing, file identity, directory and permission rules | `fsutil.rs` |
 | `src/error.rs` | Central error type without secrets | |
 | `src/security/` | Passphrase strength (NFKC, patterns, word lists, entropy), generator | `mod.rs`, `policy.rs` |
-| `src/hardening/` | Memory locking, process hardening, sandbox profiles (Landlock, seccomp) | `mod.rs`, `sandbox/mod.rs` |
+| `src/hardening/` | Memory locking, process hardening | `mod.rs` |
 | `src/cli/` | Commands, prompts, help texts, `--json` | `mod.rs`, `args.rs` |
 | `crates/secretrun/` | The only place with `unsafe` of our own: secret types and page locks (without `unsafe`), secret stack and heap, register clearing. Every block has a `SAFETY` comment | `src/lib.rs` |
 | `vendor/` | 20 narrowly patched copies of upstream crates; algorithms unchanged | `vendor/README.md` |
@@ -48,9 +48,7 @@ contain no `#[test]`.
 
 1. `main.rs` → `cli::run()`: process hardening first (no core dumps, not dumpable).
 2. `clap` parses the arguments (`cli/args.rs`).
-3. **Sandbox before any input:** `cli/access.rs` computes exactly the paths this command may touch;
-   `hardening/sandbox` applies Landlock and seccomp. From here on the process cannot open other
-   files, start programs or use the network.
+3. `cli/paths.rs` reports missing input files and target directories before anything is asked or computed.
 4. Secrets are read: hidden prompt, `--passphrase-stdin` or `--passphrase-file` – never arguments or
    environment variables.
 5. The library does the work: unlock the key file, process the stream on the secret stack and heap, write to a
@@ -66,7 +64,7 @@ flowchart LR
         keys["key files, certificates, recipients"]
         args["arguments, paths"]
     end
-    subgraph process["pqkeep process (sandboxed)"]
+    subgraph process["pqkeep process"]
         parse["strict parsers with limits"]
         core["library"]
     end
@@ -85,7 +83,7 @@ flowchart LR
 | Repudiation | who signed a file? | OpenPGP signatures; not an eIDAS signature |
 | Information disclosure | secrets in logs, swap, arguments | no secrets in errors/logs/argv/env, memory locking, wiping (best effort) |
 | Denial of service | huge headers, Argon2 parameters | upper bounds when reading |
-| Elevation of privilege | exploit in a parser | sandbox per command, no `unsafe`, fuzzing |
+| Elevation of privilege | exploit in a parser | no `unsafe` outside `secretrun`, fuzzing; on servers limits set by systemd |
 
 Full threat model: [`docs/en/reference/THREAT_MODEL.md`](docs/en/reference/THREAT_MODEL.md); CI and release:
 [`docs/en/security/CI_SECURITY.md`](docs/en/security/CI_SECURITY.md).
@@ -95,9 +93,8 @@ Full threat model: [`docs/en/reference/THREAT_MODEL.md`](docs/en/reference/THREA
 - **No `unsafe`** outside `secretrun`, no `unwrap`/`expect` in production code.
 - **Secrets** only in the secret types (`crates/secretrun/src/secret*.rs`); never in `Debug`, errors, logs,
   arguments or environment variables.
-- **New file access or system call?** Update `cli/access.rs` or the lists in
-  `hardening/sandbox/syscalls.rs` – otherwise the command fails under the sandbox.
-  [`docs/en/user/SANDBOX.md`](docs/en/user/SANDBOX.md) explains how the lists are derived.
+- **New system call?** Check that the systemd unit in [`docs/en/user/SERVER.md`](docs/en/user/SERVER.md)
+  still allows it.
 - **Key file format:** readers have upper limits and reject unknown versions; every change needs maintainer
   approval.
 - **Output** is atomic and never overwrites unasked (`fsutil.rs`, `io/output.rs`).

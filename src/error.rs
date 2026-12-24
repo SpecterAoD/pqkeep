@@ -75,12 +75,6 @@ pub enum Error {
     /// tampered signature. Deliberately indistinguishable.
     #[error("Signatur ungültig / signature invalid")]
     InvalidSignature,
-
-    /// DE: Sandbox (Seccomp) konnte nicht aktiviert werden. EN: Sandbox (seccomp) could not be enabled.
-    #[error(
-        "Sandbox konnte nicht aktiviert werden (Diagnose: --no-sandbox) / sandbox could not be enabled (diagnosis: --no-sandbox)"
-    )]
-    Sandbox,
 }
 
 impl From<crate::hardening::memlock::LockError> for Error {

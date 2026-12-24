@@ -26,11 +26,11 @@ Reporters are credited in the advisory unless they prefer otherwise.
 
 In scope: cryptographic misuse, weaknesses in the key container, age or OpenPGP
 processing, parser issues (crashes, resource exhaustion), passphrase handling,
-sandbox escapes, supply-chain issues in this repository.
+gaps in memory or process hardening, supply-chain issues in this repository.
 
 Out of scope: a compromised host (malware, keyloggers), hardware side channels, vulnerabilities in
 upstream crates without a PQKeep-specific impact (please report those upstream), findings that
-require deliberately disabling protections (e.g. `--no-sandbox`).
+require deliberately disabling protections (e.g. `--allow-without-secretmem`).
 
 ### Supported versions
 

@@ -192,11 +192,10 @@ fn pass_commands(lang: Lang) -> [Command; 2] {
 }
 
 /// DE: Globale Schalter (gelten für alle Befehle). EN: Global switches (apply to all commands).
-fn global_args(lang: Lang) -> [Arg; 6] {
+fn global_args(lang: Lang) -> [Arg; 5] {
     let t = texts(lang);
     [
         flag("verbose", t.arg_verbose).short('v').global(true),
-        flag("no-sandbox", super::sandbox::arg_help(lang)).global(true),
         flag("allow-without-secretmem", super::secretmem::arg_help(lang)).global(true),
         flag("batch", t.arg_batch).global(true),
         flag(

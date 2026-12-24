@@ -68,7 +68,7 @@ leftovers there are never offered.
 
 ## File-system checks (#459)
 
-Manual runs with synthetic data (December 2026; Linux Mint 22, kernel 7.0, full sandbox). Exit codes
+Manual runs with synthetic data (December 2026; Linux Mint 22, kernel 7.0, with the sandbox PQKeep had at that time). Exit codes
 without / with `--allow-unprotected-target`:
 
 | File system | Result |

@@ -32,10 +32,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # DE: ubuntu-22.04 (glibc 2.35) ist die Basis der Linux-Release-Builds; auf
-        #     Kerneln ohne Landlock ABI V6 muss die CLI vor privater Arbeit ablehnen.
-        # EN: ubuntu-22.04 (glibc 2.35) is the Linux release-build base; on kernels
-        #     without Landlock ABI V6 the CLI must refuse before private work.
+        # ubuntu-22.04 (glibc 2.35) is the Linux release-build base.
         os: [ubuntu-latest, ubuntu-22.04, ubuntu-22.04-arm]
     runs-on: ${{ matrix.os }}
     steps:
@@ -77,16 +74,9 @@ jobs:
           python3 scripts/ci_locked_exec.py test-memory-residue
           python3 scripts/ci_locked_exec.py test-memory-residue-aead-stack
       - name: Tests mit gesperrtem Speicher / tests with locked memory
-        if: matrix.os == 'ubuntu-latest'
         shell: bash
         run: |
           python3 scripts/ci_locked_exec.py test
-      - name: Alte Kernel lehnen private Arbeit ab / old kernels refuse private work
-        if: matrix.os == 'ubuntu-22.04' || matrix.os == 'ubuntu-22.04-arm'
-        shell: bash
-        run: |
-          python3 scripts/ci_locked_exec.py test-old-kernel-lib
-          python3 scripts/ci_locked_exec.py test-old-kernel-refusal
       - name: Compilerdiagnosen / compile-fail snapshots
         if: matrix.os == 'ubuntu-latest'
         shell: bash

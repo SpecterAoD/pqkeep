@@ -14,7 +14,6 @@ Start with the [README](../../README.md). Planning lives in the
 - [Passphrase rules](user/SECURITY_PASSPHRASE.md)
 - [PQKeep on servers](user/SERVER.md)
 - [Machine-readable output and exit codes](user/JSON.md)
-- [Sandbox](user/SANDBOX.md)
 
 ## Reference
 

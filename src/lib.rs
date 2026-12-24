@@ -3,7 +3,7 @@
 
 #![forbid(unsafe_code)]
 
-// Only Linux is supported (SPEC 8a rule 1): elsewhere the sandbox and file race protections are
+// Only Linux is supported (SPEC 8a rule 1): elsewhere the memory and file race protections are
 // missing – better not build.
 #[cfg(not(target_os = "linux"))]
 compile_error!("pqkeep: unsupported target OS (supported: Linux)");

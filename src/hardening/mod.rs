@@ -3,8 +3,6 @@
 //! separate process hardening reports its limits. CLI startup calls [`harden_process`]; library
 //! embedders explicitly choose their own host policy.
 
-pub mod sandbox;
-
 pub use secretrun::{allow_without_secretmem, memlock};
 
 /// DE: Ergebnis der Prozesshärtung. EN: Result of process hardening.

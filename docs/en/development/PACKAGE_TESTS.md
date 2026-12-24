@@ -9,7 +9,7 @@ Debian 12 and 13 and Ubuntu 22.04, 24.04 and 26.04 LTS are tested for amd64 and 
 **native containers**: the official image (pinned by digest) on a GitHub runner of the same
 architecture, without emulation or privileged options. Userspace, package management and
 libraries come from the target distribution; the **kernel is the runner's** (Ubuntu 22.04,
-4 KiB pages). The full Rust tests including sandbox and memlock tests run natively on both
+4 KiB pages). The full Rust tests including memlock tests run natively on both
 runner architectures (regular CI), not inside every container. Full-system emulation and purely
 static checks are not used as evidence.
 
@@ -22,7 +22,7 @@ runs as an unprivileged user; package management happens only in the disposable 
 | Case | Required statement |
 |---|---|
 | Lintian | no overrides, no error |
-| First install | dependencies resolvable; files, permissions (root:root, 0755/0644) and content as packaged; clean `dpkg --verify`; help DE/EN; smoke test with active seccomp sandbox |
+| First install | dependencies resolvable; files, permissions (root:root, 0755/0644) and content as packaged; clean `dpkg --verify`; help DE/EN; smoke test |
 | Reinstall | same version again; state and files correct |
 | Upgrade | candidate → successor test package (same binary, later version) |
 | Downgrade | successor → candidate, explicitly with `--allow-downgrades` |

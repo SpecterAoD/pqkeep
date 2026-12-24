@@ -2,7 +2,6 @@
 //! On start: process hardening, warning when root, language from `--lang` or system.
 //! Without a command clap shows the help.
 
-mod access;
 mod age_cmd;
 mod args;
 mod help;
@@ -11,13 +10,13 @@ mod io;
 mod json_out;
 mod keys;
 mod memlock_hint;
+mod paths;
 mod pgp_cmd;
 mod pgp_messages;
 mod preview;
 mod rekey_cmd;
 mod rekey_input;
 mod rekey_text;
-mod sandbox;
 mod secret_input;
 mod secretmem;
 mod temps;
@@ -40,7 +39,6 @@ use std::io::IsTerminal;
 use clap::ArgMatches;
 use std::process::ExitCode;
 
-use pqkeep::hardening::sandbox::Profile;
 use pqkeep::hardening::{self, HardeningReport, memlock};
 use pqkeep::security::Lang;
 
@@ -125,21 +123,12 @@ fn execute(argv: &[String], lang: Lang, report: HardeningReport) -> CliResult {
     };
     unattended::configure(&matches);
     secretmem::configure(matches.get_flag("allow-without-secretmem"), lang);
-    let sandboxed = !matches.get_flag("no-sandbox");
-    if !sandboxed {
-        sandbox::confirm_disabled(lang)?;
-    }
-    let verbose = matches.get_flag("verbose");
-    if verbose {
+    if matches.get_flag("verbose") {
         print_hardening(t, report);
     }
-    // DE: Sandbox nach dem Parsen, vor jeder Eingabe und jedem Dateizugriff.
-    // EN: Sandbox after parsing, before any input and any file access.
     if let Some((name, m)) = matches.subcommand() {
         // DE: Mit `--json` auch frühe Fehler als JSON. EN: With `--json` early errors as JSON too.
-        let early = |f| json_out::early(name, m, f);
-        let access = access::for_command(name, m, lang).map_err(early)?;
-        sandbox::enable(&Profile::Cli(access), sandboxed, verbose, lang).map_err(early)?;
+        paths::check(name, m, lang).map_err(|f| json_out::early(name, m, f))?;
     }
     let interactive = std::io::stdin().is_terminal() && std::io::stdout().is_terminal();
     let can_prompt = interactive

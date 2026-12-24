@@ -1708,163 +1708,11 @@
       "replacement": null
     },
     {
-      "id": "QA1-ISO-001",
-      "kind": "attack",
-      "category": "Isolation",
-      "component_paths": [
-        "src/hardening/sandbox/mod.rs"
-      ],
-      "scenario": {
-        "de": "Datei außerhalb Freigabe",
-        "en": "Access a file outside the Linux sandbox allowlist."
-      },
-      "expected_behavior": {
-        "de": "Bei aktivem Landlock verweigern; ohne Unterstützung Warnung",
-        "en": "deny when active; warn if unsupported"
-      },
-      "boundary": {
-        "de": "Ohne Landlock werden Teilproben übersprungen; grüne Tests allein belegen keine aktive Pfadisolation.",
-        "en": "Without Landlock some probes are skipped; green tests alone do not establish active path isolation."
-      },
-      "implementation_state": "implemented",
-      "coverage_status": "partial",
-      "automation": "automated",
-      "platforms": [
-        "linux-x86_64",
-        "linux-arm64"
-      ],
-      "features": [
-        "default"
-      ],
-      "preconditions": {
-        "de": "Nur synthetische Testdaten; OS-/Featurebedingungen der referenzierten Tests beachten.",
-        "en": "Synthetic test data only; observe OS/feature conditions of referenced tests."
-      },
-      "test_refs": [
-        {
-          "path": "tests/sandbox_cli.rs",
-          "symbol": "other_paths_are_denied",
-          "kind": "rust-integration",
-          "stage": "existing"
-        }
-      ],
-      "ci_refs": [
-        {
-          "workflow": ".github/workflows/ci.yml",
-          "job": "test",
-          "matrix_filter": [
-            "ubuntu-latest",
-            "ubuntu-22.04",
-            "ubuntu-22.04-arm"
-          ],
-          "gate": "required-except-arm64",
-          "stage": "existing"
-        }
-      ],
-      "priority": "P1",
-      "issues": [
-        151
-      ],
-      "can_fail_evidence": [],
-      "gap": {
-        "de": "Ohne Landlock werden Teilproben übersprungen; grüne Tests allein belegen keine aktive Pfadisolation.",
-        "en": "Without Landlock some probes are skipped; green tests alone do not establish active path isolation."
-      },
-      "next_evidence": {
-        "de": "Konkrete fehlende Variante im verknüpften Issue prüfen; keine Produktänderung in #151.",
-        "en": "Review the missing variant in the linked issue; no production change in #151."
-      },
-      "retired": false,
-      "replacement": null
-    },
-    {
-      "id": "QA1-ISO-002",
-      "kind": "attack",
-      "category": "Isolation",
-      "component_paths": [
-        "src/hardening/sandbox/mod.rs"
-      ],
-      "scenario": {
-        "de": "Netzwerk/exec/spawn",
-        "en": "Attempt forbidden network connections, exec or process spawning."
-      },
-      "expected_behavior": {
-        "de": "SIGSYS bzw. erwarteter Spawn-Fehler; erlaubte Arbeit weiter möglich",
-        "en": "kill or expected error, normal work works"
-      },
-      "boundary": {
-        "de": "Seccomp nur Linux x86_64/aarch64; einzelne syscall-Proben, kein vollständiger Escape-Beweis.",
-        "en": "Seccomp on Linux x86_64/aarch64 only; individual syscall probes, not complete escape-proofness."
-      },
-      "implementation_state": "implemented",
-      "coverage_status": "partial",
-      "automation": "automated",
-      "platforms": [
-        "linux-x86_64",
-        "linux-arm64"
-      ],
-      "features": [
-        "default"
-      ],
-      "preconditions": {
-        "de": "Nur synthetische Testdaten; OS-/Featurebedingungen der referenzierten Tests beachten.",
-        "en": "Synthetic test data only; observe OS/feature conditions of referenced tests."
-      },
-      "test_refs": [
-        {
-          "path": "tests/sandbox_cli.rs",
-          "symbol": "network_and_exec_kill_the_process",
-          "kind": "rust-integration",
-          "stage": "existing"
-        },
-        {
-          "path": "tests/sandbox_cli.rs",
-          "symbol": "starting_a_child_process_is_refused",
-          "kind": "rust-integration",
-          "stage": "existing"
-        },
-        {
-          "path": "tests/sandbox_cli.rs",
-          "symbol": "allowed_work_runs_inside_the_sandbox",
-          "kind": "rust-integration",
-          "stage": "existing"
-        }
-      ],
-      "ci_refs": [
-        {
-          "workflow": ".github/workflows/ci.yml",
-          "job": "test",
-          "matrix_filter": [
-            "ubuntu-latest",
-            "ubuntu-22.04",
-            "ubuntu-22.04-arm"
-          ],
-          "gate": "required-except-arm64",
-          "stage": "existing"
-        }
-      ],
-      "priority": "P1",
-      "issues": [
-        151
-      ],
-      "can_fail_evidence": [],
-      "gap": {
-        "de": "Kann-scheitern-Beleg fehlt (#405).",
-        "en": "Can-fail evidence missing (#405)."
-      },
-      "next_evidence": {
-        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
-        "en": "Add a negative control or mutation with run evidence (#405)."
-      },
-      "retired": false,
-      "replacement": null
-    },
-    {
       "id": "QA1-ISO-004",
       "kind": "attack",
       "category": "Isolation",
       "component_paths": [
-        "src/hardening/sandbox/mod.rs"
+        "src/hardening/mod.rs"
       ],
       "scenario": {
         "de": "Geerbte Handles, Cross-User-Speicher-/Prozesszugriff",
@@ -1902,58 +1750,6 @@
       "gap": {
         "de": "Bestehende Kindprozess-Tests prüfen Argumente/Cleanup, keine vollständigen Handle-/Cross-User-Grenzen.",
         "en": "Existing child-process tests check arguments/cleanup, not full inherited-handle/cross-user boundaries."
-      },
-      "next_evidence": {
-        "de": "Konkrete fehlende Variante im verknüpften Issue prüfen; keine Produktänderung in #151.",
-        "en": "Review the missing variant in the linked issue; no production change in #151."
-      },
-      "retired": false,
-      "replacement": null
-    },
-    {
-      "id": "QA1-ISO-005",
-      "kind": "attack",
-      "category": "Isolation",
-      "component_paths": [
-        "src/hardening/sandbox/mod.rs"
-      ],
-      "scenario": {
-        "de": "Unberechtigter Client eines künftigen IPC-Daemons",
-        "en": "Access the planned future IPC daemon as an unauthorized client."
-      },
-      "expected_behavior": {
-        "de": "Aktuell kein Prüfgegenstand",
-        "en": "not current functionality"
-      },
-      "boundary": {
-        "de": "Der geplante IPC-Daemon existiert noch nicht.",
-        "en": "The planned IPC daemon does not exist yet."
-      },
-      "implementation_state": "not-applicable",
-      "coverage_status": "not-applicable",
-      "automation": "not-applicable",
-      "platforms": [
-        "linux-x86_64",
-        "linux-arm64"
-      ],
-      "features": [
-        "default"
-      ],
-      "preconditions": {
-        "de": "Nur synthetische Testdaten; OS-/Featurebedingungen der referenzierten Tests beachten.",
-        "en": "Synthetic test data only; observe OS/feature conditions of referenced tests."
-      },
-      "test_refs": [],
-      "ci_refs": [],
-      "priority": "P2",
-      "issues": [
-        150,
-        153
-      ],
-      "can_fail_evidence": [],
-      "gap": {
-        "de": "Der geplante IPC-Daemon existiert noch nicht.",
-        "en": "The planned IPC daemon does not exist yet."
       },
       "next_evidence": {
         "de": "Konkrete fehlende Variante im verknüpften Issue prüfen; keine Produktänderung in #151.",
@@ -3393,7 +3189,6 @@
         "src/io/output.rs",
         "src/io/output_guard.rs",
         "src/own_group.rs",
-        "src/hardening/sandbox/syscalls.rs",
         "src/fsutil.rs",
         "src/fs_identity.rs",
         "src/error.rs",
@@ -3409,8 +3204,8 @@
         "en": "Creating/replacing is refused with `shared_directory` before the affected file is staged or replaced (an in-place rekey may already have written its backup); the substituted file is neither used nor removed. An access ACL whose mask grants write counts as foreign-writable. Own directories with a private group (umask 0002) without a write-mask ACL and root's sticky directories stay usable."
       },
       "boundary": {
-        "de": "Angreifer ist ein anderes Konto; Prozesse des eigenen Kontos und root sind außerhalb des Bedrohungsmodells. Andere Konten mit derselben primären Gruppe (gleiche GID) werden nicht erkannt. Die CLI-Seccomp-Liste erlaubt `fgetxattr` (nur Metadaten geöffneter Dateien).",
-        "en": "The attacker is another account; processes of our own account and root are out of scope. Other accounts sharing the primary group (same GID) are not detected. The CLI seccomp list allows `fgetxattr` (metadata of opened files only)."
+        "de": "Angreifer ist ein anderes Konto; Prozesse des eigenen Kontos und root sind außerhalb des Bedrohungsmodells. Andere Konten mit derselben primären Gruppe (gleiche GID) werden nicht erkannt.",
+        "en": "The attacker is another account; processes of our own account and root are out of scope. Other accounts sharing the primary group (same GID) are not detected."
       },
       "implementation_state": "implemented",
       "coverage_status": "partial",
@@ -3454,12 +3249,6 @@
           "kind": "rust-unit",
           "path": "src/envelope/io_race_338_tests.rs",
           "symbol": "race_338_acl_is_detected_regardless_of_the_runner_group",
-          "stage": "existing"
-        },
-        {
-          "kind": "rust-integration",
-          "path": "tests/sandbox_cli.rs",
-          "symbol": "extended_attributes_only_inside_permitted_paths",
           "stage": "existing"
         },
         {

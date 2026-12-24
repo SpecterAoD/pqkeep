@@ -30,8 +30,7 @@ Public-Key-Verschlüsselung brechen können („jetzt sammeln, später entschlü
 - Dokumente signieren und Signaturen prüfen (OpenPGP).
 - Private Schlüssel liegen nie ungeschützt auf der Platte, sondern in einer passphrasengeschützten
   Schlüsseldatei.
-- Während der Arbeit bleiben Geheimnisse in gesperrtem Speicher, der danach überschrieben wird; der Prozess
-  läuft in einer Sandbox.
+- Während der Arbeit bleiben Geheimnisse in gesperrtem Speicher, der danach überschrieben wird.
 - Läuft **lokal** unter Linux (x86_64, ARM64): keine Cloud, kein Konto, keine Telemetrie, keine
   Netzwerkverbindungen.
 
@@ -79,15 +78,15 @@ Public-Key-Verschlüsselung brechen können („jetzt sammeln, später entschlü
 - **Bedienung:** Kommandozeile mit Hilfe auf Deutsch und Englisch, unbeaufsichtigter Betrieb, keine
   halbfertigen Ausgaben.
 - **Härtung:** Geheimnisse in gesperrtem Speicher, Geheimstack und -Heap in `memfd_secret` (#480),
-  Überschreiben nach Gebrauch, Landlock und seccomp. Fehlt ein Schutz, bricht PQKeep ab
+  Überschreiben nach Gebrauch, keine Core-Dumps. Fehlt ein Schutz, bricht PQKeep ab
   ([`docs/en/reference/MEMORY_HARDENING.md`](docs/en/reference/MEMORY_HARDENING.md)). Das Sperren braucht bis
   zu 1 GiB; das Debian-Paket gibt `/usr/bin/pqkeep` dafür `CAP_IPC_LOCK`, Limits und Vorlagen:
   [`docs/en/user/INSTALL.md`](docs/en/user/INSTALL.md#locked-memory-memlock).
 
 ### Befehlsübersicht
 
-Linux braucht Kernel ≥ 6.12 (volle Landlock-Sandbox; ältere Kernel verarbeiten keine Geheimnisse) und glibc ≥ 2.35,
-z. B. Debian 13+, oder Ubuntu 24.04 / Linux Mint 22 mit HWE-Kernel (`linux-generic-hwe-24.04`); Releases
+Linux braucht `memfd_secret` (seit Kernel 6.5 standardmäßig an) und glibc ≥ 2.35, z. B. Debian 13+, Ubuntu 24.04 oder
+Linux Mint 22; ohne `memfd_secret` verarbeitet PQKeep keine Geheimnisse ([Details](docs/en/user/INSTALL.md#locked-memory-memlock)); Releases
 enthalten Linux-Archive für x86_64 und ARM64 sowie Debian-Pakete (amd64, arm64).
 Bau aus dem Quelltext (Rust ≥ 1.89): `cargo build --release --locked` (Programm:
 `target/release/pqkeep`).
@@ -127,8 +126,8 @@ verwenden; `--passphrase-file` wird nicht unterstützt. Siehe [`docs/en/user/REK
 - Geheime Ausgaben (entschlüsselte Dateien, Schlüsseldateien) kann nur das eigene Konto lesen. Ziele ohne
   wirksame Rechte (z. B. FAT) werden mit Exit-Code 8 abgelehnt, außer du bestätigst ausdrücklich oder gibst
   `--allow-unprotected-target` an ([`docs/en/security/FILE_IO_RACES.md`](docs/en/security/FILE_IO_RACES.md)).
-- Bedrohungsmodell: [`docs/en/reference/THREAT_MODEL.md`](docs/en/reference/THREAT_MODEL.md) · Sandbox:
-  [`docs/en/user/SANDBOX.md`](docs/en/user/SANDBOX.md) · Sicherheitslücke melden: [`SECURITY.md`](SECURITY.md)
+- Bedrohungsmodell: [`docs/en/reference/THREAT_MODEL.md`](docs/en/reference/THREAT_MODEL.md) · Grenzen per systemd auf Servern:
+  [`docs/en/user/SERVER.md`](docs/en/user/SERVER.md) · Sicherheitslücke melden: [`SECURITY.md`](SECURITY.md)
 
 ### Stand und Grenzen
 

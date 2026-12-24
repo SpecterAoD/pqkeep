@@ -3,7 +3,7 @@
 
 Runs the main paths with the real binary: version, generate a passphrase, create an age and an
 OpenPGP key, encrypt and decrypt a file with each and compare it with the original, sign and verify.
-`--verbose` must report an active seccomp sandbox. Passphrases are created at run time. Exit 1 on
+Passphrases are created at run time. Exit 1 on
 failure.
 
 Usage:  python3 scripts/release_smoke.py <binary> [--dry-run]
@@ -15,34 +15,18 @@ import subprocess
 import sys
 import tempfile
 
-import release_sandbox
-
 STEPS = [
     "--version",
     "passphrase",
     "age keygen + recipient + encrypt/decrypt",
     "pgp keygen + export + encrypt/decrypt",
     "pgp sign + verify",
-    "sandbox status (Linux)",
 ]
-
-
-EXTRA: list = []
-
-
-def probe(binary: str, cwd: str) -> list:
-    """DE/EN: Sandbox-Modus einmal bestimmen / determine the sandbox mode once (release_sandbox)."""
-    def call(extra: list) -> tuple:
-        res = subprocess.run([binary, "--lang", "en", *extra, "passphrase"], cwd=cwd,
-                             capture_output=True, text=True, encoding="utf-8", errors="replace",
-                             timeout=600)
-        return res.returncode, res.stderr
-    return release_sandbox.extra_args(call)
 
 
 def run(binary: str, args: list, cwd: str, stdin: str = "") -> subprocess.CompletedProcess:
     """DE/EN: Startet pqkeep, bricht bei Exit ≠ 0 ab / runs pqkeep, aborts on exit ≠ 0."""
-    cmd = [binary, "--lang", "en", *EXTRA] + args
+    cmd = [binary, "--lang", "en"] + args
     res = subprocess.run(
         cmd, cwd=cwd, input=stdin, capture_output=True, text=True,
         encoding="utf-8", errors="replace", timeout=600,
@@ -53,7 +37,6 @@ def run(binary: str, args: list, cwd: str, stdin: str = "") -> subprocess.Comple
 
 
 def smoke(binary: str, tmp: str) -> None:
-    EXTRA[:] = probe(binary, tmp)
     print(run(binary, ["--version"], tmp).stdout.strip())
     pw = run(binary, ["passphrase"], tmp).stdout.strip()
     line = pw + "\n"
@@ -75,10 +58,6 @@ def smoke(binary: str, tmp: str) -> None:
         with open(os.path.join(tmp, name), "rb") as f:
             if f.read() != original:
                 raise RuntimeError(f"{name}: content differs")
-    if not EXTRA:
-        err = run(binary, ["--verbose", "validate", "--passphrase-stdin"], tmp, line).stderr
-        if "seccomp=full" not in err:
-            raise RuntimeError(f"Sandbox nicht aktiv / sandbox not active: {err.strip()[:300]}")
 
 
 def main(argv: list) -> int:
