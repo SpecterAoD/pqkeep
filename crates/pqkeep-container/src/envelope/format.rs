@@ -1,8 +1,4 @@
-//! DE: JSON-Darstellung des Containers (serde, `deny_unknown_fields`) und die
-//! eindeutige Binärkodierung des Headers für die AAD. Die AAD wird bewusst nicht
-//! aus den JSON-Bytes gebildet, da JSON mehrdeutig formatierbar ist.
-//!
-//! EN: JSON representation of the container (serde, `deny_unknown_fields`) and
+//! JSON representation of the container (serde, `deny_unknown_fields`) and
 //! the unambiguous binary encoding of the header for the AAD. The AAD is
 //! deliberately not built from the JSON bytes since JSON can be formatted ambiguously.
 
@@ -10,18 +6,18 @@ use serde::{Deserialize, Serialize};
 
 use super::Metadata;
 
-/// DE: Kennung des Dateityps. EN: File type identifier.
+/// File type identifier.
 pub const MAGIC: &str = "PQKEEP-KEY";
 /// Format version.
 pub const FORMAT_VERSION: u32 = 1;
-/// DE: KDF-Bezeichner. EN: KDF identifier.
+/// KDF identifier.
 pub const KDF_ALGORITHM: &str = "argon2id";
-/// DE: Argon2-Version 1.3. EN: Argon2 version 1.3.
+/// Argon2 version 1.3.
 pub const KDF_VERSION: u32 = 0x13;
-/// DE: Verschlüsselungsverfahren. EN: Cipher identifier.
+/// Cipher identifier.
 pub const CIPHER_ALGORITHM: &str = "aes-256-gcm";
 
-/// DE: Oberste Ebene der Datei. EN: Top level of the file.
+/// Top level of the file.
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct KeyFileJson {
@@ -36,7 +32,7 @@ pub(crate) struct KeyFileJson {
     pub cipher: CipherJson,
 }
 
-/// DE: Metadaten im JSON. EN: Metadata in JSON.
+/// Metadata in JSON.
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct MetadataJson {
@@ -51,7 +47,7 @@ pub(crate) struct MetadataJson {
     pub account_type: Option<String>,
 }
 
-/// DE: KDF-Parameter im JSON. EN: KDF parameters in JSON.
+/// KDF parameters in JSON.
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct KdfJson {
@@ -63,7 +59,7 @@ pub(crate) struct KdfJson {
     pub salt: String,
 }
 
-/// DE: Verschlüsselter Teil im JSON. EN: Encrypted part in JSON.
+/// Encrypted part in JSON.
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct CipherJson {
@@ -105,8 +101,7 @@ pub(crate) struct Header<'a> {
 }
 
 impl Header<'_> {
-    /// DE: Eindeutige Kodierung: Längenpräfixe, feste Reihenfolge, Präsenzbyte für
-    /// optionale Felder. EN: Unambiguous encoding: length prefixes, fixed order,
+    /// Unambiguous encoding: length prefixes, fixed order,
     /// presence byte for optional fields.
     pub fn encode(&self) -> Vec<u8> {
         let mut out = Vec::with_capacity(256 + self.public_key.len());

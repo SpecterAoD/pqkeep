@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""DE/EN: Run every platform-relevant expected-failure test from the matrix."""
+"""Run every platform-relevant expected-failure test from the matrix."""
 
 import argparse
 import platform

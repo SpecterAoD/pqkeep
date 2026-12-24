@@ -1,5 +1,5 @@
-"""DE: Feste Mutationsbereiche ohne freie Argumente (#413). EN: Fixed mutation areas without free arguments."""
-import script_path  # noqa: F401  (DE: scripts/ importierbar. EN: makes scripts/ importable.)
+"""Fixed mutation areas without free arguments."""
+import script_path  # noqa: F401  (makes scripts/ importable)
 import json
 import os
 import pathlib
@@ -75,7 +75,7 @@ class MutantsRunTests(unittest.TestCase):
 
 
     def test_root_areas_mutate_the_platform_with_root_tests(self):
-        # DE: Plattform-Code gegen die Haupt-Crate-Tests (#425). EN: Platform code vs. root tests (#425).
+        # Platform code vs. root tests (#425).
         for area, (os_name, base, tests) in runner.ROOT_TESTS.items():
             with self.subTest(area=area):
                 self.assertEqual(runner.AREAS[area][0], os_name)
@@ -123,8 +123,7 @@ class MutantsRunTests(unittest.TestCase):
                     self.assertIn(owner, packages)
 
     def test_red_baseline_refuses_the_run_and_leaves_it_incomplete(self):
-        # DE: Ohne Basislauf würde ein schon roter Test jede Mutante „erkennen“.
-        # EN: Without a baseline an already red test would "catch" every mutant.
+        # Without a baseline an already red test would "catch" every mutant.
         with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {}, clear=True), \
                 patch.object(runner.sys, 'argv', ['x', 'platform-linux-root', '0/1', tmp]), \
                 patch.object(runner.sys, 'platform', 'linux'), \

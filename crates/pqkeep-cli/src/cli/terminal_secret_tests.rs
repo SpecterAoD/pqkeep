@@ -1,4 +1,4 @@
-//! DE: Grenzen und ganzes UTF8-Backspace. EN: Bounds and whole UTF8 backspace.
+//! Bounds and whole UTF8 backspace.
 #![allow(clippy::unwrap_used)]
 
 use super::*;

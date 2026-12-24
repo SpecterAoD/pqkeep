@@ -1,5 +1,4 @@
-//! DE: Zertifikate, Selbstsignaturen und Widerrufe mit beliebigen Zeitpunkten, zur Laufzeit mit rPGP gebaut (#499).
-//! EN: Certificates, self-signatures and revocations with arbitrary times, built with rPGP at runtime (#499).
+//! Certificates, self-signatures and revocations with arbitrary times, built with rPGP at runtime (#499).
 #![allow(clippy::unwrap_used)]
 
 use std::num::NonZero;
@@ -19,13 +18,12 @@ fn rng() -> rand::rand_core::UnwrapErr<rand::rngs::SysRng> {
     rand::rand_core::UnwrapErr(rand::rngs::SysRng)
 }
 
-/// DE/EN: Zeitpunkt vor `days` Tagen / the time `days` days ago.
+/// The time `days` days ago.
 pub fn ago(days: u32) -> u32 {
     Timestamp::now().as_secs() - days * DAY
 }
 
-/// DE: 100 Tage alter Schlüssel: Primärschlüssel und Unterschlüssel 0 signieren, Unterschlüssel 1 verschlüsselt.
-/// EN: 100-day-old key: primary and subkey 0 sign, subkey 1 encrypts.
+/// 100-day-old key: primary and subkey 0 sign, subkey 1 encrypts.
 pub fn key() -> SignedSecretKey {
     let created = Timestamp::from_secs(ago(100));
     let sub = |key_type, sign, encrypt| {
@@ -80,7 +78,7 @@ pub fn config(
     config
 }
 
-/// DE/EN: Selbstsignatur des Primärschlüssels / self-signature of the primary key.
+/// Self-signature of the primary key.
 pub fn direct(key: &SignedSecretKey, at: u32, mut extra: Vec<SubpacketData>) -> Signature {
     let mut flags = KeyFlags::default();
     flags.set_certify(true);
@@ -109,7 +107,7 @@ pub fn revoked(key: &SignedSecretKey, at: u32, code: Option<RevocationCode>) -> 
     public
 }
 
-/// DE/EN: Bindung bzw. Widerruf eines Unterschlüssels / binding or revocation of a subkey.
+/// Binding or revocation of a subkey.
 pub fn on_subkey(
     key: &SignedSecretKey,
     index: usize,
@@ -145,7 +143,7 @@ pub fn on_subkey(
         .unwrap()
 }
 
-/// DE/EN: Zertifikat mit genau diesen Selbstsignaturen / certificate with exactly these self-signatures.
+/// Certificate with exactly these self-signatures.
 pub fn with_direct(key: &SignedSecretKey, signatures: Vec<Signature>) -> SignedPublicKey {
     let mut public = key.to_public_key();
     public.details.direct_signatures = signatures;

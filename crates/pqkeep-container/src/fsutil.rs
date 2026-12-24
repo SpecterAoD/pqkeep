@@ -24,7 +24,7 @@ pub use crate::test_support::writer::OutputFile;
 /// Temporary name `.<name>.tmp-<random>` next to `path`.
 ///
 /// # Errors
-/// DE/EN: [`Error::InvalidInput`] (`path` ohne Dateinamen / without file name), [`Error::Rng`].
+/// [`Error::InvalidInput`] (`path` without file name), [`Error::Rng`].
 pub(crate) fn temp_path(path: &Path) -> Result<PathBuf> {
     let name = path
         .file_name()
@@ -36,7 +36,7 @@ pub(crate) fn temp_path(path: &Path) -> Result<PathBuf> {
     Ok(path.with_file_name(temp))
 }
 
-/// DE: Neue Datei, darf nicht existieren (Linux 0600). EN: New file, must not exist (Linux 0600).
+/// New file, must not exist (Linux 0600).
 pub(crate) fn open_new(path: &Path) -> std::io::Result<OutputFile> {
     #[cfg(any(test, feature = "test-support"))]
     checkpoint(path, Point::BeforeOpen)?;
@@ -56,7 +56,7 @@ pub(crate) fn open_new(path: &Path) -> std::io::Result<OutputFile> {
 ///
 /// # Errors
 /// The error of the failed system call.
-#[allow(clippy::unnecessary_wraps)] // DE/EN: Fehler nur über Test-Haltepunkte / errors only via test checkpoints
+#[allow(clippy::unnecessary_wraps)] // errors only via test checkpoints
 pub fn open_unnamed(pseudo: &Path) -> std::io::Result<Option<OutputFile>> {
     use rustix::fs::{CWD, Mode, OFlags, openat};
     #[cfg(any(test, feature = "test-support"))]
@@ -87,8 +87,7 @@ thread_local! {
     static NAMED_ONLY: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
-/// DE: Nur Tests: benannte Temporärdateien erzwingen (wie auf Dateisystemen ohne `O_TMPFILE`),
-/// solange der Rückgabewert lebt. EN: Tests only: force named temporary files (as on file systems
+/// Tests only: force named temporary files (as on file systems
 /// without `O_TMPFILE`) while the returned value lives.
 #[cfg(any(test, feature = "test-support"))]
 #[must_use]
@@ -103,8 +102,7 @@ pub fn named_temps_only() -> impl Drop {
     Reset
 }
 
-/// DE: Zweites Handle auf die geschriebene Datei, um sie unabhängig vom Namen zu veröffentlichen
-/// und zu prüfen (#338). EN: Second handle to the written file to publish and verify it
+/// Second handle to the written file to publish and verify it
 /// independent of its name (#338).
 pub(crate) fn handle_of(file: &OutputFile) -> std::io::Result<fs::File> {
     #[cfg(not(any(test, feature = "test-support")))]
@@ -113,8 +111,7 @@ pub(crate) fn handle_of(file: &OutputFile) -> std::io::Result<fs::File> {
     file.try_clone_file()
 }
 
-/// DE: Veröffentlicht die über `handle` offene Datei `temp` als `path`, ohne zu überschreiben.
-/// EN: Publishes the file `temp`, open via `handle`, as `path` without overwriting.
+/// Publishes the file `temp`, open via `handle`, as `path` without overwriting.
 pub(crate) fn publish_no_overwrite(
     temp: &Path,
     handle: &fs::File,
@@ -123,7 +120,7 @@ pub(crate) fn publish_no_overwrite(
     publish(temp, handle, path, true)
 }
 
-/// DE: Rekey: ohne Hardlinks kein unsicherer Fallback. EN: Rekey: no weak fallback without links.
+/// Rekey: no weak fallback without links.
 pub(crate) fn publish_no_overwrite_strict(
     temp: &Path,
     handle: &fs::File,
@@ -132,7 +129,7 @@ pub(crate) fn publish_no_overwrite_strict(
     publish(temp, handle, path, false)
 }
 
-/// DE: Linux: über den Deskriptor verlinken, sonst über den Namen. EN: Link via descriptor or name.
+/// Link via descriptor or name.
 fn link(temp: &Path, handle: &fs::File, path: &Path) -> std::io::Result<()> {
     #[cfg(any(test, feature = "test-support"))]
     if crate::test_support::switches::no_hard_links() {
@@ -166,21 +163,18 @@ fn publish(
         Ok(()) => {
             #[cfg(any(test, feature = "test-support"))]
             checkpoint(temp, Point::AfterPublish)?;
-            // DE: FAT kann die ID beim Rename ändern: aktuelle Handle-ID prüfen. Bei Abweichung
-            //     Fehler melden, aber nichts unter dem Zielnamen entfernen (#358).
-            // EN: FAT may change the ID on rename: check the current handle ID. On mismatch,
-            //     report an error but remove nothing under the target name (#358).
+            // FAT may change the ID on rename: check the current handle ID. On mismatch,
+            // report an error but remove nothing under the target name (#358).
             verify(path, Identity::of(handle)?)?;
             #[cfg(any(test, feature = "test-support"))]
             checkpoint(temp, Point::BeforeRemoveFile)?;
-            // DE: Nur den eigenen Temporärnamen entfernen. EN: Only remove our own temporary name.
+            // Only remove our own temporary name.
             if is_own(temp, id) {
                 release_name(temp)?;
             }
             Ok(())
         }
-        // DE: Dateisysteme ohne Hardlinks (z. B. FAT): Umbenennen ohne Ersetzen, danach prüfen.
-        // EN: File systems without hard links (e.g. FAT): rename without replacing, then verify.
+        // File systems without hard links (e.g. FAT): rename without replacing, then verify.
         Err(e) if allow_fallback && no_hard_links(&e) => {
             if path.exists() {
                 return Err(ErrorKind::AlreadyExists.into());
@@ -199,7 +193,7 @@ fn publish(
     }
 }
 
-/// DE: fsync des Elternordners (best effort). EN: fsync of the parent directory (best effort).
+/// fsync of the parent directory (best effort).
 pub(crate) fn sync_dir(path: &Path) {
     #[cfg(any(test, feature = "test-support"))]
     if checkpoint(path, Point::BeforeDirSync).is_err() {
@@ -209,7 +203,7 @@ pub(crate) fn sync_dir(path: &Path) {
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
         .unwrap_or(Path::new("."));
-    // DE: Best effort: Ordnereintrag dauerhaft machen. EN: Best effort: persist the dir entry.
+    // Best effort: persist the dir entry.
     if let Ok(d) = fs::File::open(dir) {
         let _ = d.sync_all();
     }

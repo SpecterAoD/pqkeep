@@ -1,8 +1,8 @@
-//! DE: Englische Texte der CLI. EN: English CLI texts.
+//! English CLI texts.
 
 use super::text::Texts;
 
-/// DE: Englisch. EN: English.
+/// English.
 pub static EN: Texts = Texts {
     app_about: "PQKeep – encrypt files with post-quantum hybrid algorithms in the age and OpenPGP formats; keys live passphrase-protected in the PQKeep container.",
     app_after: "Example:\n  pqkeep age keygen --name \"Jane Doe\" --out jane.key.json\n\nPassphrases are never passed as arguments, only hidden in the terminal or via --passphrase-stdin.",

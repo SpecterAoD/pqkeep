@@ -1,18 +1,12 @@
 #!/usr/bin/env python3
-"""DE: Interop von `pqkeep pgp` mit Sequoia `sq` (#479), RFC 9980, beide Richtungen.
-EN: Interop of `pqkeep pgp` with Sequoia `sq` (#479), RFC 9980, both directions.
+"""Interop of `pqkeep pgp` with Sequoia `sq` (#479), RFC 9980, both directions.
 
-DE: `sq` erzeugt einen eigenen ML-DSA-65+Ed25519/ML-KEM-768+X25519-Schlüssel (Profil RFC 9580),
-    PQKeep einen im Schlüsselcontainer. Geprüft werden: PQKeep -> sq und sq -> PQKeep für
-    Verschlüsselung (mehrere Größen) und abgetrennte Signaturen, dazu Manipulation (Exit 3)
-    sowie Ablauf und Widerruf durch `sq` (#499).
-    `sq` ist nur ein externes Testwerkzeug (nicht gelinkt). Passphrasen entstehen zur Laufzeit.
-EN: `sq` creates its own ML-DSA-65+Ed25519/ML-KEM-768+X25519 key (RFC 9580 profile), PQKeep one
+`sq` creates its own ML-DSA-65+Ed25519/ML-KEM-768+X25519 key (RFC 9580 profile), PQKeep one
     in its key container. Checked: PQKeep -> sq and sq -> PQKeep for encryption (several sizes) and
     detached signatures, plus tampering (exit 3) and expiry and revocation made by `sq` (#499).
     `sq` is an external test tool only (not linked).
 
-Aufruf / usage: python3 scripts/pgp_interop_sq.py PQKEEP_BINARY SQ_BINARY
+Usage: python3 scripts/pgp_interop_sq.py PQKEEP_BINARY SQ_BINARY
 """
 import os
 import shutil
@@ -24,13 +18,12 @@ import time
 
 SQ_VERSION = "1.5.1"
 SIZES = [0, 1, 70_000, 2 * 1024 * 1024, 8 * 1024 * 1024]
-# DE: Große sq-Nachricht: bytegleich oder (dokumentierte Grenze, PGP.md) Abbruch „out of memory“ ohne Ausgabe.
-# EN: Large sq message: byte-identical or (documented limit, PGP.md) "out of memory" stop without output.
+# Large sq message: byte-identical or (documented limit, PGP.md) "out of memory" stop without output.
 LARGE = 64 * 1024 * 1024
 
 
 def run(command, stdin=None, check=True):
-    # DE/EN: Meldungen unabhängig vom Rechner auf Englisch / messages in English on every machine.
+    # Messages in English on every machine.
     env = {**os.environ, "LANG": "en_US.UTF-8", "LC_ALL": "en_US.UTF-8"}
     result = subprocess.run([str(c) for c in command], input=stdin, capture_output=True, check=False, env=env)
     if check and result.returncode != 0:
@@ -44,7 +37,7 @@ class Tools:
         self.sq = self.fresh_sq()
 
     def fresh_sq(self):
-        """DE/EN: `sq` mit eigenem, leerem Speicher / `sq` with its own empty store."""
+        """`sq` with its own empty store."""
         home = self.work / f"sq-home-{self.homes}"
         self.homes += 1
         home.mkdir()
@@ -55,7 +48,7 @@ class Tools:
         run([*self.sq, *time, "key", "generate", "--own-key", "--name", "SQ", "--email", "sq@example.org",
              "--cipher-suite", "mldsa65-ed25519", "--profile", "rfc9580", "--without-password",
              "--output", key, "--rev-cert", self.work / f"{name}.rev"])
-        # DE/EN: Öffentliches Zertifikat = Kopie ohne Geheimmaterial / public cert = copy without secrets.
+        # Public certificate = copy without secret material.
         self.public(key, cert)
         return key, cert
 
@@ -63,8 +56,7 @@ class Tools:
         run([*self.sq, "key", "delete", "--cert-file", key, "--output", cert])
 
     def merged(self, key, parts, target):
-        """DE: Zertifikatsteile in frischem Speicher zusammenführen, damit keine früheren Widerrufe hineingeraten.
-        EN: Merge certificate parts in a fresh store so that no earlier revocations get in."""
+        """Merge certificate parts in a fresh store so that no earlier revocations get in."""
         info = run([*self.sq, "inspect", "--cert-file", key]).stdout.decode()
         sq = self.fresh_sq()
         for part in parts:
@@ -73,14 +65,14 @@ class Tools:
         return target
 
     def revoked_primary(self, key, cert, reason):
-        """DE/EN: Ganzes Zertifikat widerrufen / revoke the whole certificate."""
+        """Revoke the whole certificate."""
         revocation = self.work / f"sq-primary-{reason}.rev"
         run([*self.sq, "key", "revoke", "--cert-file", cert, "--revoker-file", key, "--reason", reason,
              "--message", "test", "--output", revocation])
         return self.merged(key, [cert, revocation], self.work / f"sq-primary-{reason}.cert")
 
     def revoked_cert(self, key, cert, flags):
-        """DE/EN: Zertifikat mit widerrufenem Unterschlüssel (`flags` laut sq inspect) / cert with a revoked subkey."""
+        """Certificate with a revoked subkey (`flags` as shown by sq inspect)."""
         info = run([*self.sq, "inspect", "--cert-file", key]).stdout.decode()
         blocks = info.split("Subkey: ")[1:]
         signing = [b.split()[0] for b in blocks if f"Key flags: {flags}" in b]
@@ -125,7 +117,7 @@ def check_encryption(t: Tools, sq_key, sq_cert, pq_key, pq_cert, passphrase):
 
 
 def check_recipient(t: Tools, cert, reason: bytes):
-    """DE/EN: Ungültiger Empfänger: Exit 1, Grund genannt, keine Ausgabe / invalid recipient: exit 1, reason, no output."""
+    """Invalid recipient: exit 1, reason, no output."""
     plain, out = t.work / "plain-1", t.work / "to-invalid.pgp"
     result = run([t.pqkeep, "pgp", "encrypt", plain, "-r", cert, "-o", out], check=False)
     assert result.returncode == 1 and reason in result.stderr and not out.exists(), (
@@ -133,7 +125,7 @@ def check_recipient(t: Tools, cert, reason: bytes):
 
 
 def check_verdict(t: Tools, data, sig, cert, codes, reason: bytes):
-    """DE/EN: Erwartete Exit-Codes ohne und mit `--strict` / expected exit codes without and with `--strict`."""
+    """Expected exit codes without and with `--strict`."""
     for code, extra in zip(codes, ([], ["--strict"])):
         result = run([t.pqkeep, "pgp", "verify", data, "-s", sig, "-c", cert, *extra], check=False)
         assert result.returncode == code and (code == 0 or reason in result.stderr), (
@@ -141,12 +133,12 @@ def check_verdict(t: Tools, data, sig, cert, codes, reason: bytes):
 
 
 def check_validity(t: Tools, sq_key, sq_cert):
-    """DE: Von `sq` erzeugter Ablauf und Widerruf (#499). EN: Expiry and revocation made by `sq` (#499)."""
+    """Expiry and revocation made by `sq` (#499)."""
     data, sig = t.work / "validity", t.work / "validity.sig"
     data.write_bytes(b"signed before\n")
     run([*t.sq, "sign", "--signer-file", sq_key, "--signature-file", sig, data])
     check_verdict(t, data, sig, sq_cert, (0, 0), b"")
-    # DE/EN: Der Widerruf muss nach der Signatur liegen (Sekundenauflösung) / the revocation must be later (seconds).
+    # The revocation must be later than the signature (resolution of seconds).
     time.sleep(2)
     check_verdict(t, data, sig, t.revoked_cert(sq_key, sq_cert, "signing"), (0, 7), b"revoked")
     check_recipient(t, t.revoked_cert(sq_key, sq_cert, "transport encryption"), b"revoked")
@@ -154,7 +146,7 @@ def check_validity(t: Tools, sq_key, sq_cert):
         cert = t.revoked_primary(sq_key, sq_cert, reason)
         check_verdict(t, data, sig, cert, codes, b"revoked")
         check_recipient(t, cert, b"revoked")
-    # DE/EN: Schlüssel vom Januar, Signatur im Februar, Ablauf im März / key January, signature February, end March.
+    # Key from January, signature in February, expiry in March.
     key, _ = t.sq_key("old", ("--time", "2026-01-01"))
     early, late, short, cert = (t.work / f"old-{n}" for n in ("early.sig", "late.sig", "short.key", "short.cert"))
     run([*t.sq, "--time", "2026-02-01", "sign", "--signer-file", key, "--signature-file", early, data])
@@ -195,7 +187,7 @@ def check_signatures(t: Tools, sq_key, sq_cert, pq_key, pq_cert, passphrase):
 
 
 def sq_binary(name: str) -> str:
-    """DE: `sq` aus dem Pfad oder als Datei, nur in der gepinnten Version. EN: `sq` from PATH or a file, pinned version only."""
+    """`sq` from PATH or a file, pinned version only."""
     found = shutil.which(name) or str(Path(name).resolve())
     version = run([found, "version"]).stdout + run([found, "version"]).stderr
     if f"sq {SQ_VERSION}".encode() not in version:

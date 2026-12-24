@@ -1,5 +1,4 @@
-//! DE: Abgetrennte `OpenPGP`-Signaturen prüfen (#479) und dabei Ablauf und Widerruf auswerten (#499).
-//! EN: Verify detached `OpenPGP` signatures (#479) and evaluate expiry and revocation (#499).
+//! Verify detached `OpenPGP` signatures (#479) and evaluate expiry and revocation (#499).
 
 use std::path::Path;
 
@@ -22,24 +21,21 @@ fn problem(problem: Problem) -> Error {
     }
 }
 
-/// DE: Prüft eine abgetrennte Signatur über `source` mit dem Zertifikat. Maßgeblich ist, ob der Schlüssel galt,
-///     als die Signatur entstand; ein Widerruf als kompromittiert oder ohne Grund entwertet auch ältere.
-/// EN: Verifies a detached signature over `source` with the certificate. What counts is whether the key was valid
-///     when the signature was made; a revocation as compromised or without a reason invalidates older ones too.
+/// Verifies a detached signature over `source` with the certificate. What counts is whether the key was valid
+/// when the signature was made; a revocation as compromised or without a reason invalidates older ones too.
 ///
 /// # Errors
-/// DE/EN: Nicht zugelassen, kaputt oder ungültig ([`Error::InvalidSignature`]); abgelaufen, widerrufen oder
-/// unplausible Zeit / expired, revoked or implausible time ([`Error::InvalidInput`]: `signer_expired`,
+/// Not allowed, broken or invalid ([`Error::InvalidSignature`]); expired, revoked or
+/// implausible time ([`Error::InvalidInput`]: `signer_expired`,
 /// `signer_revoked`, `signature_expired`, `signature_time`).
 pub fn pgp_verify_file(source: &Path, signature: &Path, certificate: &Path) -> Result<String> {
     verify(source, signature, certificate, false)
 }
 
-/// DE: Wie [`pgp_verify_file`], der Schlüssel muss aber auch jetzt noch gültig sein.
-/// EN: Like [`pgp_verify_file`], but the key must also still be valid now.
+/// Like [`pgp_verify_file`], but the key must also still be valid now.
 ///
 /// # Errors
-/// DE/EN: Wie / as [`pgp_verify_file`].
+/// Like [`pgp_verify_file`].
 pub fn pgp_verify_file_strict(
     source: &Path,
     signature: &Path,
@@ -59,7 +55,7 @@ fn verify(source: &Path, signature: &Path, certificate: &Path, strict: bool) -> 
     let source = std::io::BufReader::new(source);
     let now = Timestamp::now().as_secs().into();
     let primary = validity::primary(&key, now).ok_or(Error::InvalidSignature)?;
-    // DE/EN: Erst die Signatur selbst, dann die Zeiten / the signature itself first, then the times.
+    // The signature itself first, then the times.
     let (verified, sub) = if names(&sig, &key.primary_key.fingerprint()) && primary.flags.sign() {
         (sig.verify(&key.primary_key, source), None)
     } else {
@@ -89,9 +85,7 @@ fn names(signature: &Signature, fingerprint: &Fingerprint) -> bool {
     signature.issuer_fingerprint().contains(&fingerprint)
 }
 
-/// DE: Signier-Unterschlüssel, den die Signatur als Aussteller nennt: RFC-9980-Verfahren, neueste Bindung mit
-/// Signier-Flag (Rückbindung prüft `verify_bindings` beim Laden).
-/// EN: Signing subkey named as issuer: RFC 9980 algorithm, newest binding with the sign flag (back signature
+/// Signing subkey named as issuer: RFC 9980 algorithm, newest binding with the sign flag (back signature
 /// checked by `verify_bindings` on load).
 fn signing_subkey<'a>(
     key: &'a SignedPublicKey,

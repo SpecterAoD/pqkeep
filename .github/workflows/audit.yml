@@ -1,7 +1,5 @@
-# DE: Wöchentliche Prüfung auf neue Sicherheitsmeldungen (RustSec), auch ohne Codeänderung.
-#     cargo-deny nutzt dieselbe Datenbank wie cargo-audit. Manuell startbar.
-# EN: Weekly check for new security advisories (RustSec), even without code changes.
-#     cargo-deny uses the same database as cargo-audit. Can be started manually.
+# Weekly check for new security advisories (RustSec), even without code changes.
+# cargo-deny uses the same database as cargo-audit. Can be started manually.
 name: Wöchentliches Audit / weekly audit
 
 on:

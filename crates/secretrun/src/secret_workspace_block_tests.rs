@@ -43,8 +43,7 @@ fn aligned_block_descriptor_and_payload_stay_locked_through_moves() {
     assert!(std::ptr::eq(moved.expose().as_ptr(), payload));
     moved.assert_metadata_locked();
     assert!(moved.expose().iter().all(|b| b.0.iter().all(|x| *x == 17)));
-    // DE: Nur lebende Blockwerte prüfen; nach Freigabe keinen Speicher lesen.
-    // EN: Inspect only live Block values; never read storage after release.
+    // Inspect only live Block values; never read storage after release.
     moved.expose_mut().iter_mut().for_each(Zeroize::zeroize);
     assert!(moved.expose().iter().all(|b| b.0.iter().all(|x| *x == 0)));
     moved.zeroize();

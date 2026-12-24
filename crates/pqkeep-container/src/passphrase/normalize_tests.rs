@@ -1,5 +1,4 @@
-//! DE: Byte-Gegenproben zur gepinnten Normalisierung und lebende Workspace-Sperren.
-//! EN: Byte differential checks against pinned normalization and live workspace locks.
+//! Byte differential checks against pinned normalization and live workspace locks.
 #![allow(clippy::unwrap_used)]
 
 use super::*;
@@ -7,8 +6,7 @@ use secretrun::memlock;
 use unicode_normalization::UnicodeNormalization;
 
 fn compare(input: &str) {
-    // DE: Ausschließlich generierte öffentliche Testdaten, keine echten Passphrasen.
-    // EN: Generated public test data only, never real passphrases.
+    // Generated public test data only, never real passphrases.
     let expected: String = input.nfkc().collect();
     let (actual, count) = nfkc(input).unwrap();
     assert_eq!(actual.expose(), expected.as_bytes());

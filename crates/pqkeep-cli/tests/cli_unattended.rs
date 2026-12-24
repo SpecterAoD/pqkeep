@@ -17,7 +17,7 @@ fn run(dir: &Path, args: &[&str]) -> (i32, String, String) {
     common::pqkeep(&full, "", dir)
 }
 
-/// DE: Passphrase-Datei in eigenem Ordner. EN: Passphrase file in its own folder.
+/// Passphrase file in its own folder.
 fn pass_file(root: &Path, mode: u32) -> PathBuf {
     let secrets = root.join("secrets");
     fs::create_dir_all(&secrets).unwrap();

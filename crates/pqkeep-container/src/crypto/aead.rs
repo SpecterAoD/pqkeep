@@ -1,14 +1,8 @@
-//! DE: AES-256-GCM (authentifizierte Verschlüsselung) und Erzeugung von
-//! AES-256-Schlüsseln. Nonce: 96 Bit, pro Verschlüsselung neu aus dem OS-CSPRNG.
-//! Der Tag-Vergleich erfolgt in der Crate in konstanter Zeit.
-//!
-//! EN: AES-256-GCM (authenticated encryption) and generation of AES-256 keys.
+//! AES-256-GCM (authenticated encryption) and generation of AES-256 keys.
 //! Nonce: 96 bits, freshly drawn from the OS CSPRNG for every encryption.
 //! The tag comparison is constant-time inside the crate.
 //!
-//! DE: Schlüsselaufbau, Ver- und Entschlüsseln laufen in `secretrun::hardened::run` (Geheimstack, gesperrter
-//! Heap-Bereich, Registerlöschung; #386). Puffer und Zustand sind vorher gesperrt angelegt, innen läuft nur die Rechnung.
-//! EN: Key schedule, encryption and decryption run in `secretrun::hardened::run` (secret stack, locked heap
+//! Key schedule, encryption and decryption run in `secretrun::hardened::run` (secret stack, locked heap
 //! region, register clearing; #386). Buffers and state are locked beforehand, only the computation runs inside.
 
 use aes_gcm::ProtectedAes256Gcm as Aes256Gcm;
@@ -18,20 +12,19 @@ use secretrun::SecretState;
 use crate::crypto::{SecretBytes, guarded, rng};
 use crate::{Error, Result};
 
-/// DE: Schlüssellänge (256 Bit). EN: Key length (256 bits).
+/// Key length (256 bits).
 pub const KEY_LEN: usize = 32;
-/// DE: Nonce-Länge (96 Bit). EN: Nonce length (96 bits).
+/// Nonce length (96 bits).
 pub const NONCE_LEN: usize = 12;
-/// DE: Länge des Authentifizierungs-Tags. EN: Authentication tag length.
+/// Authentication tag length.
 pub const TAG_LEN: usize = 16;
 
-/// DE: Ergebnis einer Verschlüsselung (beide Teile sind öffentlich).
-/// EN: Result of an encryption (both parts are public).
+/// Result of an encryption (both parts are public).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Sealed {
-    /// DE: Zufällige Nonce. EN: Random nonce.
+    /// Random nonce.
     pub nonce: [u8; NONCE_LEN],
-    /// DE: Chiffrat inklusive 16-Byte-Tag am Ende. EN: Ciphertext incl. trailing 16-byte tag.
+    /// Ciphertext incl. trailing 16-byte tag.
     pub ciphertext: Vec<u8>,
 }
 
@@ -39,8 +32,7 @@ pub(crate) fn cipher(key: &[u8]) -> Result<SecretState<Aes256Gcm>> {
     let key: &[u8; KEY_LEN] = key
         .try_into()
         .map_err(|_| Error::InvalidInput { field: "key" })?;
-    // DE: Vollständigen öffentlichen Anfangszustand vor privatem Key-Schedule sperren.
-    // EN: Prelock complete public initial state before private key scheduling.
+    // Prelock complete public initial state before private key scheduling.
     let mut state = SecretState::new(Aes256Gcm::default())?;
     let gcm = state.get_mut();
     if !guarded::run(guarded::AEAD, || gcm.initialize(key).is_ok())? {
@@ -49,8 +41,7 @@ pub(crate) fn cipher(key: &[u8]) -> Result<SecretState<Aes256Gcm>> {
     Ok(state)
 }
 
-/// DE: Entschlüsselt `work` an Ort und Stelle gehärtet; falscher Tag ergibt [`Error::Decrypt`].
-/// EN: Decrypts `work` in place, hardened; a wrong tag yields [`Error::Decrypt`].
+/// Decrypts `work` in place, hardened; a wrong tag yields [`Error::Decrypt`].
 pub(crate) fn decrypt_in_place(
     cipher: &Aes256Gcm,
     nonce: [u8; NONCE_LEN],
@@ -71,11 +62,10 @@ pub(crate) fn decrypt_in_place(
     if ok { Ok(()) } else { Err(Error::Decrypt) }
 }
 
-/// DE: Verschlüsselt `plaintext` und authentifiziert zusätzlich `aad`.
-/// EN: Encrypts `plaintext` and additionally authenticates `aad`.
+/// Encrypts `plaintext` and additionally authenticates `aad`.
 ///
 /// # Errors
-/// DE/EN: [`Error::InvalidInput`] (Schlüssellänge / key length), [`Error::Rng`], [`Error::Crypto`].
+/// [`Error::InvalidInput`] (key length), [`Error::Rng`], [`Error::Crypto`].
 pub fn seal(key: &[u8], plaintext: &[u8], aad: &[u8]) -> Result<Sealed> {
     let cipher = cipher(key)?;
     let nonce = rng::array::<NONCE_LEN>()?;
@@ -83,8 +73,7 @@ pub fn seal(key: &[u8], plaintext: &[u8], aad: &[u8]) -> Result<Sealed> {
     Ok(Sealed { nonce, ciphertext })
 }
 
-// DE: Keine ungesperrte Klartextkopie im allokierenden AEAD-Komfortadapter.
-// EN: Never pass plaintext through the allocating AEAD convenience adapter.
+// Never pass plaintext through the allocating AEAD convenience adapter.
 pub(crate) fn seal_locked<C>(
     cipher: &C,
     nonce: [u8; NONCE_LEN],
@@ -105,8 +94,7 @@ where
     if !ok {
         return Err(Error::Crypto);
     }
-    // DE: Erst nach erfolgreicher Verschlüsselung in öffentlichen Speicher kopieren.
-    // EN: Copy to public storage only after successful encryption.
+    // Copy to public storage only after successful encryption.
     let mut ciphertext = Vec::new();
     ciphertext
         .try_reserve_exact(work.len().checked_add(TAG_LEN).ok_or(Error::Crypto)?)
@@ -116,13 +104,11 @@ where
     Ok(ciphertext)
 }
 
-/// DE: Entschlüsselt und prüft den Tag. Jede Abweichung (Schlüssel, Nonce,
-/// Chiffrat, Tag, AAD, Länge) führt zu [`Error::Decrypt`] ohne Klartext.
-/// EN: Decrypts and verifies the tag. Any mismatch (key, nonce, ciphertext,
+/// Decrypts and verifies the tag. Any mismatch (key, nonce, ciphertext,
 /// tag, AAD, length) results in [`Error::Decrypt`] without plaintext.
 ///
 /// # Errors
-/// DE/EN: [`Error::InvalidInput`], [`Error::Decrypt`].
+/// [`Error::InvalidInput`], [`Error::Decrypt`].
 pub fn open(key: &[u8], nonce: &[u8], ciphertext: &[u8], aad: &[u8]) -> Result<SecretBytes> {
     let cipher = cipher(key)?;
     let nonce = <[u8; NONCE_LEN]>::try_from(nonce).map_err(|_| Error::Decrypt)?;

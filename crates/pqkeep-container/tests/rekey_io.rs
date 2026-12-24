@@ -1,7 +1,5 @@
-//! DE: RKEY-004–007/012: atomare Ausgabe, Sicherung, Pfade, Wiederherstellung.
-//! EN: RKEY-004–007/012: atomic output, backup, paths and recovery.
-// DE: Boolean-Vergleiche verhindern Secret-/Container-Dumps bei Fehlern.
-// EN: Boolean comparisons avoid secret/container dumps on assertion failures.
+//! RKEY-004–007/012: atomic output, backup, paths and recovery.
+// Boolean comparisons avoid secret/container dumps on assertion failures.
 #![allow(clippy::unwrap_used, clippy::manual_assert_eq)]
 
 mod common;
@@ -31,7 +29,7 @@ fn rkey004_005_new_output_and_in_place_keep_exact_old_backup() {
             backup.unlock(f.new.passphrase()),
             Err(Error::Decrypt)
         ));
-        // DE: Exakte Wiederherstellung in eigenem Temp-Verzeichnis. EN: Exact private restore.
+        // Exact private restore.
         let restore = f.root.path().join("restored.json");
         fs::copy(&f.backup, &restore).unwrap();
         assert!(fs::read(&restore).unwrap() == before);
@@ -127,7 +125,7 @@ fn rkey007_unix_links_rejected_and_published_files_are_private() {
     let hard = f.root.path().join("hard");
     fs::hard_link(&f.source, &hard).unwrap();
     assert!(loaded.check(&options).is_err());
-    // DE: Neuausgabe erhält vorhandene Links; kein In-place-Austausch. EN: New output retains links.
+    // New output retains links.
     options = f.options(false);
     loaded.write(&options, f.old.passphrase(), &f.new).unwrap();
     for path in [&f.output, &f.backup] {

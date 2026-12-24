@@ -1,9 +1,7 @@
 #!/usr/bin/env bash
-# DE: Negativtest für check_limits.sh: baut ein Wegwerf-Repo mit Verstößen und
-#     erwartet Exit 1 sowie je eine Meldung pro Verstoß; ein sauberes Repo muss Exit 0 liefern.
-# EN: Negative test for check_limits.sh: builds a throwaway repo with violations and
-#     expects exit 1 and one message per violation; a clean repo must exit 0.
-# Usage: tests/test_check_limits.sh   (aus dem Repo-Root / from the repo root)
+# Negative test for check_limits.sh: builds a throwaway repo with violations and
+# expects exit 1 and one message per violation; a clean repo must exit 0.
+# Usage: tests/test_check_limits.sh   (from the repo root)
 set -euo pipefail
 
 SCRIPT="$(cd "$(dirname "$0")/../scripts" && pwd)/check_limits.sh"
@@ -14,7 +12,7 @@ cd "$work"
 git init -q
 mkdir -p crates/x/src crates/x/tests
 printf 'pub fn ok() {}\n' > crates/x/src/lib.rs
-# DE: Zulässiges Bild (PNG-Signatur, klein). EN: Allowed image (PNG signature, small).
+# Allowed image (PNG signature, small).
 mkdir -p docs/images
 printf '\x89PNG\r\n\x1a\n\0\0\0' > docs/images/ok.png
 git add -A

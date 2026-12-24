@@ -1,11 +1,9 @@
-//! DE: Alle Texte der CLI als Struktur; je eine vollständige Instanz für Deutsch
-//! und Englisch (`text_de.rs`, `text_en.rs`). Fehlt ein Text, kompiliert es nicht.
-//! EN: All CLI texts as a struct; one complete instance each for German and
+//! All CLI texts as a struct; one complete instance each for German and
 //! English (`text_de.rs`, `text_en.rs`). A missing text fails to compile.
 
 use pqkeep::security::Lang;
 
-/// DE: Texte einer Sprache. EN: Texts of one language.
+/// Texts of one language.
 #[allow(missing_docs)]
 pub struct Texts {
     pub app_about: &'static str,
@@ -87,7 +85,7 @@ pub struct Texts {
     pub msg_pass_too_short: &'static str,
 }
 
-/// DE: Texte der gewählten Sprache. EN: Texts of the chosen language.
+/// Texts of the chosen language.
 pub fn texts(lang: Lang) -> &'static Texts {
     match lang {
         Lang::De => &super::text_de::DE,
@@ -95,7 +93,7 @@ pub fn texts(lang: Lang) -> &'static Texts {
     }
 }
 
-/// DE: Gemeinsamer Abschnitt Exit-Codes. EN: Shared exit code section.
+/// Shared exit code section.
 pub fn exit_codes(lang: Lang) -> &'static str {
     match lang {
         Lang::De => {

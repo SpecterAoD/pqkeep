@@ -1,10 +1,7 @@
-//! DE: Verständliche Meldung, wenn gesperrter Speicher nicht reicht (#325): erlaubtes Limit,
-//! Bedarf der Passphrase-Ableitung und Abhilfe. Die Sperrpflicht bleibt unverändert.
-//! EN: Clear message when locked memory is insufficient (#325): allowed limit, need of the
+//! Clear message when locked memory is insufficient (#325): allowed limit, need of the
 //! passphrase derivation and remedy. Mandatory locking stays unchanged.
 
-/// DE: Zweisprachiger Text „Deutsch / English“ (genau ein ` / `) für `localize`.
-/// EN: Bilingual text "German / English" (exactly one ` / `) for `localize`.
+/// Bilingual text "German / English" (exactly one ` / `) for `localize`.
 pub fn message() -> String {
     let allowed = secretrun::memlock::lock_limit().map(|bytes| bytes / (1024 * 1024));
     let (de, en) = match allowed {

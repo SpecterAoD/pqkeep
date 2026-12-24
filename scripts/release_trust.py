@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""DE: Vollständige Release-Verifikation ohne Schreibrechte oder OIDC.
-EN: Complete release verification without write permissions or OIDC."""
+"""Complete release verification without write permissions or OIDC."""
 import os
 import sys
 from pathlib import Path
@@ -11,7 +10,7 @@ import release_manifest as manifest
 
 
 def validate(repo, ref, commit, workflow, version):
-    """DE: Erwartungen kommen vom Aufrufer, nie aus Artefakten. EN: Independent expectations."""
+    """Expectations come from the caller, never from artifacts."""
     if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9_.-]*', repo):
         raise ValueError('Invalid expected repository')
     if not re.fullmatch(r'[0-9a-f]{40}', commit):
@@ -26,12 +25,12 @@ def validate(repo, ref, commit, workflow, version):
 
 
 def execute(args, cwd):
-    """DE: Keine Shell, Fehler/Timeout abbrechen. EN: No shell; fail on error/timeout."""
+    """No shell; fail on error/timeout."""
     subprocess.run(args, cwd=cwd, check=True, timeout=180)
 
 
 def verify(dist, version, repo, ref, commit, workflow='release'):
-    """DE: Inventar, Hashes, Signaturen und Herkunft prüfen. EN: Verify complete trust chain."""
+    """Verify inventory, hashes, signatures and provenance."""
     validate(repo, ref, commit, workflow, version)
     manifest.verify(dist, version)
     workflow_path = f'{repo}/.github/workflows/{workflow}.yml'
@@ -41,8 +40,7 @@ def verify(dist, version, repo, ref, commit, workflow='release'):
         execute(['cosign', 'verify-blob', '--bundle', name + '.sigstore.json',
                  '--certificate-identity', identity, '--certificate-oidc-issuer',
                  'https://token.actions.githubusercontent.com', name], dist)
-    # DE: Auch SBOM-Attestationen müssen zu exakt diesem Commit/Ref/Workflow gehören.
-    # EN: SBOM attestations must also bind the exact commit/ref/workflow.
+    # SBOM attestations must also bind the exact commit/ref/workflow.
     flags = ['--repo', repo, '--source-ref', ref, '--source-digest', commit, '--signer-digest', commit,
              '--cert-identity', identity, '--cert-oidc-issuer',
              'https://token.actions.githubusercontent.com', '--deny-self-hosted-runners']
@@ -55,8 +53,7 @@ def verify(dist, version, repo, ref, commit, workflow='release'):
 
 
 def main():
-    # DE: Nur Workflow-Kontext, keine frei weitergereichten CLI-Argumente.
-    # EN: Use workflow context only; never forward arbitrary CLI arguments.
+    # Use workflow context only; never forward arbitrary CLI arguments.
     if len(sys.argv) != 1:
         raise ValueError('No command-line arguments accepted')
     verify(Path(os.environ['RELEASE_DIST']), os.environ['VERSION'],

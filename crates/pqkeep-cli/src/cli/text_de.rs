@@ -1,8 +1,8 @@
-//! DE: Deutsche Texte der CLI. EN: German CLI texts.
+//! German CLI texts.
 
 use super::text::Texts;
 
-/// DE: Deutsch. EN: German.
+/// German.
 pub static DE: Texts = Texts {
     app_about: "PQKeep – Dateien mit Post-Quanten-Hybridverfahren in den Formaten age und OpenPGP verschlüsseln; Schlüssel liegen passphrasengeschützt im PQKeep-Container.",
     app_after: "Beispiel:\n  pqkeep age keygen --name \"Max Muster\" --out max.key.json\n\nPassphrasen werden nie als Argument übergeben, nur verdeckt im Terminal oder über --passphrase-stdin.",

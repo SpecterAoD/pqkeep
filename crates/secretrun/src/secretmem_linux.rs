@@ -1,22 +1,16 @@
-//! DE: Geheimbereiche aus `memfd_secret` (#480): Seiten außerhalb der Kernel-Direktabbildung, nicht auslagerbar,
-//!     nicht in Speicherabzügen (`MADV_DONTDUMP`) und nicht in Kindprozessen (`MADV_DONTFORK`). `mlock` entfällt
-//!     (die Seiten sind ohnehin gesperrt); das Kontingent zählt der Kernel je Benutzer gegen `RLIMIT_MEMLOCK`.
-//! EN: Secret regions from `memfd_secret` (#480): pages outside the kernel direct map, unswappable, excluded from
-//!     dumps (`MADV_DONTDUMP`) and absent in child processes (`MADV_DONTFORK`). No `mlock` (pages are locked
-//!     anyway); the kernel accounts the quota per user against `RLIMIT_MEMLOCK`.
+//! Secret regions from `memfd_secret` (#480): pages outside the kernel direct map, unswappable, excluded from
+//! dumps (`MADV_DONTDUMP`) and absent in child processes (`MADV_DONTFORK`). No `mlock` (pages are locked
+//! anyway); the kernel accounts the quota per user against `RLIMIT_MEMLOCK`.
 
 use std::io;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-/// DE/EN: Ausdrücklich erlaubter Rückfall auf `mlock` / explicitly permitted fallback to `mlock`.
+/// Explicitly permitted fallback to `mlock`.
 static FALLBACK: AtomicBool = AtomicBool::new(false);
 
-/// DE: Erlaubt prozessweit den schwächeren Speicher (`mmap` + `mlock`), falls `memfd_secret` fehlt oder sein
-///     Kontingent nicht reicht. Standard: aus (Abbruch). Der Speicher ist dann weiter gesperrt und nicht in Dumps,
-///     aber für root und Kernel-Lesefehler über die Direktabbildung erreichbar.
-/// EN: Permits, process-wide, the weaker memory (`mmap` + `mlock`) if `memfd_secret` is missing or its quota is
-///     insufficient. Default: off (refuse). That memory is still locked and excluded from dumps, but reachable
-///     through the direct map for root and kernel read bugs.
+/// Permits, process-wide, the weaker memory (`mmap` + `mlock`) if `memfd_secret` is missing or its quota is
+/// insufficient. Default: off (refuse). That memory is still locked and excluded from dumps, but reachable
+/// through the direct map for root and kernel read bugs.
 pub fn allow_without_secretmem(allow: bool) {
     FALLBACK.store(allow, Ordering::SeqCst);
 }
@@ -30,9 +24,9 @@ fn quota_exhausted() -> io::Error {
 
 #[cfg(test)]
 std::thread_local! {
-    /// DE/EN: Test: diesen `madvise`-Hinweis ablehnen / test: deny this `madvise` advice.
+    /// Test: deny this `madvise` advice.
     pub(crate) static DENY_ADVICE: std::cell::Cell<Option<i32>> = const { std::cell::Cell::new(None) };
-    /// DE/EN: Test: Adresse der abgelehnten Abbildung / test: address of the denied mapping.
+    /// Test: address of the denied mapping.
     pub(crate) static ADVICE_ADDRESS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
@@ -44,43 +38,38 @@ fn advise(base: *mut libc::c_void, len: usize, advice: i32) -> bool {
         unsafe { *libc::__errno_location() = libc::EINVAL };
         return false;
     }
-    // SAFETY: Der Aufrufer besitzt die seitenausgerichtete Abbildung von `len` Bytes.
+    // SAFETY: The caller owns the page-aligned mapping of `len` bytes.
     unsafe { libc::madvise(base, len, advice) == 0 }
 }
 
-/// DE: Legt eine les- und schreibbare Abbildung von `len` Bytes (Vielfaches der Seitengröße) an; mit `at`
-///     ersetzt sie genau diesen eigenen, reservierten Bereich (`MAP_FIXED`).
-/// EN: Creates a readable and writable mapping of `len` bytes (multiple of the page size); with `at` it replaces
-///     exactly that own reserved range (`MAP_FIXED`).
+/// Creates a readable and writable mapping of `len` bytes (multiple of the page size); with `at` it replaces
+/// exactly that own reserved range (`MAP_FIXED`).
 ///
 /// # Errors
-/// DE/EN: `memfd_secret` fehlt oder ein Schritt scheitert; nichts bleibt zurück (bei `at` bleibt die Reservierung
-/// des Aufrufers) / nothing is left behind (with `at` the caller's reservation stays).
+/// `memfd_secret` is missing or a step fails; nothing is left behind (with `at` the caller's
+/// reservation stays).
 pub(crate) fn map(len: usize, at: Option<*mut u8>) -> io::Result<*mut u8> {
     map_graded(len, at).map(|(base, _)| base)
 }
 
-/// DE: Wie [`map`]; `true` heißt: schwächerer Speicher aus dem Rückfall. Wer die Abbildung aufbewahrt, prüft vor
-///     jeder weiteren Nutzung [`fallback_allowed`].
-/// EN: Like [`map`]; `true` means: weaker memory from the fallback. Whoever keeps the mapping checks
-///     [`fallback_allowed`] before every further use.
+/// Like [`map`]; `true` means: weaker memory from the fallback. Whoever keeps the mapping checks
+/// [`fallback_allowed`] before every further use.
 pub(crate) fn map_graded(len: usize, at: Option<*mut u8>) -> io::Result<(*mut u8, bool)> {
     match map_secret(len, at) {
-        // DE/EN: Nur nach ausdrücklicher Erlaubnis / only after explicit permission.
+        // Only after explicit permission.
         Err(_) if fallback_allowed() => map_locked(len, at).map(|base| (base, true)),
         result => result.map(|base| (base, false)),
     }
 }
 
-/// DE/EN: Ist der schwächere Speicher derzeit erlaubt? / Is the weaker memory currently permitted?
+/// Is the weaker memory currently permitted?
 pub(crate) fn fallback_allowed() -> bool {
     FALLBACK.load(Ordering::SeqCst)
 }
 
-/// DE: Schwächerer Ersatz: anonymer Speicher, gesperrt mit `mlock`; scheitert die Sperre, gibt es keinen Speicher.
-/// EN: Weaker replacement: anonymous memory locked with `mlock`; if locking fails there is no memory.
+/// Weaker replacement: anonymous memory locked with `mlock`; if locking fails there is no memory.
 fn map_locked(len: usize, at: Option<*mut u8>) -> io::Result<*mut u8> {
-    // SAFETY: Neue anonyme Abbildung oder genau der eigene Bereich `at`; Prüfung auf MAP_FAILED.
+    // SAFETY: New anonymous mapping or exactly our own region `at`; checked for MAP_FAILED.
     let map = unsafe {
         libc::mmap(
             at.map_or(core::ptr::null_mut(), <*mut u8>::cast),
@@ -96,7 +85,7 @@ fn map_locked(len: usize, at: Option<*mut u8>) -> io::Result<*mut u8> {
     if map == libc::MAP_FAILED {
         return Err(io::Error::last_os_error());
     }
-    // SAFETY: Die eben angelegte Abbildung von `len` Bytes gehört uns.
+    // SAFETY: The mapping of `len` bytes just created is ours.
     let result = if unsafe { libc::mlock(map, len) } == 0 {
         seal_advice(map, len)
     } else {
@@ -105,7 +94,7 @@ fn map_locked(len: usize, at: Option<*mut u8>) -> io::Result<*mut u8> {
     finish(map.cast(), len, at, result)
 }
 
-/// DE: Beide Hinweise müssen gelingen, sonst kein Lauf. EN: Both hints must succeed, else nothing runs.
+/// Both hints must succeed, else nothing runs.
 fn seal_advice(map: *mut libc::c_void, len: usize) -> io::Result<()> {
     if advise(map, len, libc::MADV_DONTDUMP) && advise(map, len, libc::MADV_DONTFORK) {
         Ok(())
@@ -114,8 +103,7 @@ fn seal_advice(map: *mut libc::c_void, len: usize) -> io::Result<()> {
     }
 }
 
-/// DE: Bei einem Fehler die eigene Abbildung verwerfen (mit `at` gibt sie der Aufrufer frei).
-/// EN: On failure discard the own mapping (with `at` the caller releases it).
+/// On failure discard the own mapping (with `at` the caller releases it).
 fn finish(
     base: *mut u8,
     len: usize,
@@ -132,13 +120,13 @@ fn map_secret(len: usize, at: Option<*mut u8>) -> io::Result<*mut u8> {
     within_limit(len)?;
     let size =
         libc::off_t::try_from(len).map_err(|_| io::Error::from(io::ErrorKind::InvalidInput))?;
-    // SAFETY: Systemaufruf ohne Zeiger; das Ergebnis wird auf einen Fehler geprüft.
+    // SAFETY: System call without pointers; the result is checked for an error.
     let fd = unsafe { libc::syscall(libc::SYS_memfd_secret, libc::O_CLOEXEC) };
     let fd = libc::c_int::try_from(fd).map_err(|_| io::Error::last_os_error())?;
     if fd < 0 {
         return Err(io::Error::last_os_error());
     }
-    // SAFETY: `fd` ist eben geöffnet und gehört uns; die Abbildung wird auf MAP_FAILED geprüft.
+    // SAFETY: `fd` was just opened and is ours; the mapping is checked for MAP_FAILED.
     let map = unsafe {
         if libc::ftruncate(fd, size) == 0 {
             libc::mmap(
@@ -154,7 +142,7 @@ fn map_secret(len: usize, at: Option<*mut u8>) -> io::Result<*mut u8> {
         }
     };
     let error = io::Error::last_os_error();
-    // SAFETY: `fd` gehört uns; die Abbildung hält die Datei selbst offen.
+    // SAFETY: `fd` is ours; the mapping itself keeps the file open.
     unsafe { libc::close(fd) };
     if map == libc::MAP_FAILED {
         return Err(error);
@@ -163,14 +151,13 @@ fn map_secret(len: usize, at: Option<*mut u8>) -> io::Result<*mut u8> {
     finish(map.cast(), len, at, result)
 }
 
-/// DE: Bereich größer als das weiche memlock-Limit → Fehler (wird nie angehoben).
-/// EN: Region larger than the soft memlock limit → error (it is never raised).
+/// Region larger than the soft memlock limit → error (it is never raised).
 fn within_limit(len: usize) -> io::Result<()> {
     let mut limit = libc::rlimit {
         rlim_cur: 0,
         rlim_max: 0,
     };
-    // SAFETY: Gültiger Zeiger auf eine eigene Struktur.
+    // SAFETY: Valid pointer to our own structure.
     if unsafe { libc::getrlimit(libc::RLIMIT_MEMLOCK, &raw mut limit) } != 0 {
         return Err(io::Error::last_os_error());
     }
@@ -179,19 +166,16 @@ fn within_limit(len: usize) -> io::Result<()> {
     if fits { Ok(()) } else { Err(quota_exhausted()) }
 }
 
-/// DE: Belegt jede Seite durch einen Schreibzugriff des Kernels (alte Signalmaske, 8 Bytes, danach genullt): Ein
-///     erschöpftes Kontingent ergibt dort `EFAULT`; ein eigener Zugriff bekäme SIGBUS. So bleiben Signalmaske und
-///     Handler des Aufrufers unberührt.
-/// EN: Populates every page through a write by the kernel (old signal mask, 8 bytes, zeroed afterwards): an
-///     exhausted quota yields `EFAULT` there; an own access would get SIGBUS. The caller's signal mask and handlers
-///     thus stay untouched.
+/// Populates every page through a write by the kernel (old signal mask, 8 bytes, zeroed afterwards): an
+/// exhausted quota yields `EFAULT` there; an own access would get SIGBUS. The caller's signal mask and handlers
+/// thus stay untouched.
 fn probe(base: *mut u8, len: usize) -> io::Result<()> {
     const MASK_BYTES: usize = 8;
-    // SAFETY: `sysconf` mit gültigem Namen.
+    // SAFETY: `sysconf` with a valid name.
     let page = usize::try_from(unsafe { libc::sysconf(libc::_SC_PAGESIZE) }).unwrap_or(4096);
     for offset in (0..len).step_by(page) {
-        // SAFETY: `offset + 8 <= len` (Vielfaches der Seitengröße) im eigenen Bereich; ohne neue Maske nur Abfrage.
-        //     Genullt wird erst, wenn der Kernel die Seite belegt hat.
+        // SAFETY: `offset + 8 <= len` (a multiple of the page size) in our own region; without a new mask only a query.
+        //     Zeroing happens only after the kernel has populated the page.
         unsafe {
             let target = base.add(offset);
             let query = core::ptr::null::<libc::c_void>();
@@ -216,9 +200,9 @@ fn probe(base: *mut u8, len: usize) -> io::Result<()> {
     Ok(())
 }
 
-/// DE: Gibt eine Abbildung frei; scheitert das, endet der Prozess. EN: Unmaps; aborts if that fails.
+/// Unmaps; aborts if that fails.
 pub(crate) fn unmap(base: *mut u8, len: usize) {
-    // SAFETY: Der Aufrufer besitzt die Abbildung, und nichts benutzt sie mehr.
+    // SAFETY: The caller owns the mapping, and nothing uses it any more.
     if unsafe { libc::munmap(base.cast(), len) } != 0 {
         std::process::abort();
     }

@@ -1,4 +1,4 @@
-"""DE/EN: Schema-v2-, Generator- und Expected-Failure-Grenzfälle."""
+"""Schema v2, generator and expected-failure edge cases."""
 
 import copy
 import subprocess
@@ -99,8 +99,7 @@ class EvidenceMatrixTests(unittest.TestCase):
     def test_generator_is_deterministic_and_check_detects_stale(self):
         one = evidence_matrix.render(self.matrix)
         self.assertEqual(one, evidence_matrix.render(self.matrix))
-        # DE/EN: Leerfall an einer Kopie nur mit Angriffsfällen, unabhängig von echten Einträgen /
-        # empty case on a copy with attack cases only, independent of real entries.
+        # Empty case on a copy with attack cases only, independent of real entries.
         attacks = copy.deepcopy(self.matrix)
         attacks['cases'] = [c for c in attacks['cases'] if c['kind'] == 'attack']
         self.assertIn('No claims or findings', evidence_matrix.render(attacks))

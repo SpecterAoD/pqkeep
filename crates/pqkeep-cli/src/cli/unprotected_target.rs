@@ -1,5 +1,4 @@
-//! DE: Bewusste Freigabe geheimer Ausgaben auf Dateisystemen ohne private Rechte (#412).
-//! EN: Explicit consent for secret outputs on file systems without private permissions (#412).
+//! Explicit consent for secret outputs on file systems without private permissions (#412).
 
 use clap::ArgMatches;
 use dialoguer::Confirm;
@@ -90,8 +89,7 @@ fn run_with_preflight(
 ) -> CliResult {
     if !explicit && can_prompt {
         match preflight() {
-            // DE: Nach einer Probe nie neu starten: ein späterer Schutzwechsel muss abbrechen.
-            // EN: Never restart after a probe: a later protection change must abort.
+            // Never restart after a probe: a later protection change must abort.
             Some(Ok(())) => return call(&mut action, false),
             Some(Err(failure)) if failure.code == code::UNPROTECTED_TARGET => {
                 return if prompt() {

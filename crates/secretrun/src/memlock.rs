@@ -18,8 +18,7 @@ mod memlock_tests;
 #[path = "memlock_denial_tests.rs"]
 mod denial_tests;
 
-/// DE: Gesperrte Seiten: Seitenadresse → (Anzahl Nutzer, Sperre).
-/// EN: Locked pages: page address → (number of users, lock).
+/// Locked pages: page address → (number of users, lock).
 type Registry = BTreeMap<usize, (usize, LockGuard)>;
 
 fn registry() -> MutexGuard<'static, Registry> {
@@ -44,16 +43,16 @@ impl std::fmt::Display for LockError {
 
 impl std::error::Error for LockError {}
 
-/// DE: Momentaufnahme des Sperrstatus. EN: Snapshot of the lock status.
+/// Snapshot of the lock status.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct LockStats {
-    /// DE: Aktuell gesperrte Seiten. EN: Currently locked pages.
+    /// Currently locked pages.
     pub locked_pages: usize,
-    /// DE: Fehlgeschlagene Sperrversuche seit Start. EN: Failed lock attempts since start.
+    /// Failed lock attempts since start.
     pub failed_attempts: usize,
 }
 
-/// DE: Aktueller Sperrstatus. EN: Current lock status.
+/// Current lock status.
 #[must_use]
 pub fn stats() -> LockStats {
     LockStats {
@@ -62,17 +61,14 @@ pub fn stats() -> LockStats {
     }
 }
 
-/// DE: Bereich, dessen Seiten (teilweise) gesperrt sind; gibt beim Drop frei.
-/// EN: Range whose pages are (partly) locked; releases on drop.
+/// Range whose pages are (partly) locked; releases on drop.
 pub(crate) struct LockedRange {
-    // DE: Nur der erfolgreiche zusammenhängende Präfix, keine eigene Adressliste.
-    // EN: Only the successful contiguous prefix, with no separate address allocation.
+    // Only the successful contiguous prefix, with no separate address allocation.
     pages: Range<usize>,
 }
 
 impl LockedRange {
-    /// DE: `true`, wenn alle Seiten gesperrt werden konnten.
-    /// EN: `true` if all pages could be locked.
+    /// `true` if all pages could be locked.
     pub fn complete(&self, addr: usize, len: usize) -> bool {
         len == 0 || page_span(addr, len).is_some_and(|span| self.pages == span)
     }
@@ -85,13 +81,11 @@ impl LockedRange {
                 entry.0 == 0
             });
             if remove {
-                // DE: Entfernen gibt die Sperre frei (Drop von LockGuard).
-                // EN: Removing releases the lock (drop of LockGuard).
+                // Removing releases the lock (drop of LockGuard).
                 reg.remove(&page);
             }
         }
-        // DE: Eigenen Record löschen; temporäre Compiler-/Stackkopien bleiben offen.
-        // EN: Wipe the owned record; temporary compiler/stack copies remain open.
+        // Wipe the owned record; temporary compiler/stack copies remain open.
         self.pages.start.zeroize();
         self.pages.end.zeroize();
     }
@@ -123,7 +117,7 @@ fn acquire_page(reg: &mut Registry, page: usize, size: usize) -> bool {
     }
 }
 
-/// DE: Sperrkapazität für `bytes` vorbereiten. EN: Prepare lock capacity for `bytes`.
+/// Prepare lock capacity for `bytes`.
 fn prepare_capacity(bytes: usize) -> bool {
     region::prepare_lock_capacity(bytes).is_ok()
 }
@@ -134,8 +128,7 @@ fn lock_capacity(pages: usize, span: &Range<usize>) -> Option<usize> {
         .checked_add(span.len())
 }
 
-/// DE: Sperrt alle Seiten von `[addr, addr + len)`; leere Bereiche werden ignoriert.
-/// EN: Locks all pages of `[addr, addr + len)`; empty ranges are ignored.
+/// Locks all pages of `[addr, addr + len)`; empty ranges are ignored.
 pub(crate) fn lock_range(addr: usize, len: usize) -> LockedRange {
     let mut locked = LockedRange::empty();
     locked.acquire(addr, len);
@@ -143,14 +136,12 @@ pub(crate) fn lock_range(addr: usize, len: usize) -> LockedRange {
 }
 
 impl LockedRange {
-    // DE: Nur öffentliche Anfangswerte vor einer optionalen Metadatensperre.
-    // EN: Only public initial values before an optional metadata lock.
+    // Only public initial values before an optional metadata lock.
     pub(crate) fn empty() -> Self {
         Self { pages: 0..0 }
     }
 
-    // DE: Record direkt befüllen; bestehende vollständige/partielle Sperren behalten.
-    // EN: Populate in place; preserve existing complete or partial lock ownership.
+    // Populate in place; preserve existing complete or partial lock ownership.
     pub(crate) fn acquire(&mut self, addr: usize, len: usize) -> bool {
         if self.pages != (0..0) {
             return false;
@@ -175,16 +166,14 @@ impl LockedRange {
                 FAILED.fetch_add(1, Ordering::Relaxed);
                 break;
             }
-            // DE: Die geprüfte Spanne umfasst bereits jede volle Seite ohne Überlauf.
-            // EN: The checked span already contains each full page without overflow.
+            // The checked span already contains each full page without overflow.
             self.pages.end = page + size;
         }
         self.complete(addr, len)
     }
 }
 
-// DE: Der konkrete Drop löscht beide Felder nach Freigabe des Seitenzählers.
-// EN: The concrete destructor wipes both fields after releasing page references.
+// The concrete destructor wipes both fields after releasing page references.
 impl zeroize::ZeroizeOnDrop for LockedRange {}
 
 impl Default for LockedRange {
@@ -205,7 +194,7 @@ impl Drop for LockedRange {
     }
 }
 
-/// DE: Ist die Seite der Adresse gesperrt (laut Zähler)? EN: Is the address' page locked?
+/// Is the address' page locked?
 #[must_use]
 pub fn is_locked(addr: usize) -> bool {
     let size = region::page::size();

@@ -1,20 +1,15 @@
 #!/usr/bin/env python3
-"""Artefaktmanifest des Releases prüfen / check the release artifact manifest.
+"""Check the release artifact manifest.
 
-DE: Das Manifest ist fest im Skript hinterlegt: vier Nutzartefakte (Linux-Archiv AMD64 und
-    ARM64, Debian-Paket amd64 und arm64) und je eine CycloneDX-SBOM. Fehlende,
-    zusätzliche, doppelte oder falsch zugeordnete Dateien führen zum Abbruch.
-EN: The manifest is fixed in this script: four user artifacts (Linux archive AMD64 and ARM64,
+The manifest is fixed in this script: four user artifacts (Linux archive AMD64 and ARM64,
     Debian package amd64 and arm64) and one CycloneDX SBOM each. Missing,
     additional, duplicate or wrongly assigned files abort the run.
 
-Aufruf / usage:
+Usage:
     python3 scripts/release_manifest.py collect <downloads> <dist> <version> <commit>
-        DE: Build-Artefakte (ein Ordner je Ziel) prüfen und nach <dist> übernehmen.
-        EN: check the build artifacts (one directory per target) and copy them to <dist>.
+        check the build artifacts (one directory per target) and copy them to <dist>.
     python3 scripts/release_manifest.py verify <dist> <version>
-        DE: fertiges Bündel mit SHA256SUMS, Sigstore-Bundles und Provenance-Datei prüfen.
-        EN: check the finished bundle with SHA256SUMS, Sigstore bundles and provenance file.
+        check the finished bundle with SHA256SUMS, Sigstore bundles and provenance file.
 """
 
 import hashlib
@@ -32,8 +27,7 @@ SUMS = "SHA256SUMS"
 
 
 def provenance(version: str) -> str:
-    """DE: Build-Provenance aller Artefakte als Release-Anhang (Sigstore-Bundle, für Scorecard u. a.).
-    EN: Build provenance of all artifacts as a release asset (Sigstore bundle, e.g. for Scorecard)."""
+    """Build provenance of all artifacts as a release asset (Sigstore bundle, e.g. for Scorecard)."""
     return f"pqkeep-{version}.intoto.jsonl"
 
 
@@ -53,7 +47,7 @@ def names(version: str, kinds: tuple[str, ...]) -> set[str]:
 
 
 def listing(directory: Path, expected: set[str], what: str) -> None:
-    """Genau die erwarteten Einträge; keine Links, Sonderdateien oder leeren Dateien."""
+    """Exactly the expected entries; no links, special files or empty files."""
     found = {p.name for p in directory.iterdir()}
     if found != expected:
         raise ValueError(f"{what}: fehlend {sorted(expected - found)}, zusätzlich {sorted(found - expected)}")
@@ -69,13 +63,13 @@ def regular(path: Path) -> bytes:
 
 
 def deb_identity(package: Path, arch: str, binary_sha256: str) -> str:
-    """Paketinhalt und -architektur prüfen; liefert die Debian-Version."""
+    """Check package content and architecture; returns the Debian version."""
     check_package(package, arch, binary_sha256)
     return subprocess.check_output(["dpkg-deb", "-f", str(package), "Version"], text=True).strip()
 
 
 def archive_binary(path: Path, version: str, target: str) -> str:
-    """SHA-256 des Programms im Linux-Archiv."""
+    """SHA-256 of the program in the Linux archive."""
     with tarfile.open(path, mode="r:gz") as archive:
         member = archive.extractfile(f"pqkeep-{version}-{target}/pqkeep")
         if member is None:
@@ -84,7 +78,7 @@ def archive_binary(path: Path, version: str, target: str) -> str:
 
 
 def check_target(directory: Path, version: str, target: str, commit: str) -> None:
-    """Zuordnung: SBOM ↔ Ziel und Commit, Paket ↔ Architektur und Programm des Archivs."""
+    """Assignment: SBOM ↔ target and commit, package ↔ architecture and program of the archive."""
     base = f"pqkeep-{version}-"
     sbom = json.loads(regular(directory / f"{base}{target}.cdx.json"))
     if sbom.get("serialNumber") != release_sbom.serial(version, target, commit):
@@ -101,7 +95,7 @@ def check_target(directory: Path, version: str, target: str, commit: str) -> Non
 
 
 def collect(downloads: Path, dist: Path, version: str, commit: str) -> None:
-    """Jedes Build-Artefakt einzeln prüfen, erst danach gemeinsam bereitstellen."""
+    """Check every build artifact on its own, only then provide them together."""
     expected = manifest(version)
     listing(downloads, set(expected), "Build-Artefakte")
     digests = {}
@@ -123,7 +117,7 @@ def collect(downloads: Path, dist: Path, version: str, commit: str) -> None:
 
 
 def verify(dist: Path, version: str) -> None:
-    """Fertiges Bündel: genau Manifest, SHA256SUMS, je ein Sigstore-Bundle und die Provenance."""
+    """Finished bundle: exactly the manifest, SHA256SUMS, one Sigstore bundle each and the provenance."""
     artifacts, listed = names(version, ("archive", "deb")), names(version, ("archive", "deb", "sbom", "deb-sbom"))
     bundles = {n + ".sigstore.json" for n in artifacts | {SUMS}}
     listing(dist, listed | bundles | {SUMS, provenance(version)}, "Release-Bündel")

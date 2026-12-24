@@ -1,5 +1,4 @@
-//! DE: Lebende gesperrte Metadaten und Wörterbuchgrenzen mit öffentlichen Testdaten.
-//! EN: Live locked metadata and dictionary boundaries using public test data.
+//! Live locked metadata and dictionary boundaries using public test data.
 #![allow(clippy::unwrap_used)]
 
 use super::*;

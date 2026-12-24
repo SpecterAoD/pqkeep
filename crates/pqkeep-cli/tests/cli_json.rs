@@ -2,8 +2,7 @@
 //! `exit_code` equal to the real exit code, valid JSON even on errors, no secrets, help in both
 //! languages with all exit codes.
 
-// DE: Tests dürfen unwrap/expect nutzen (auch in Hilfsfunktionen); Produktionscode nicht.
-// EN: Tests may use unwrap/expect (also in helpers); production code may not.
+// Tests may use unwrap/expect (also in helpers); production code may not.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 mod common;
@@ -13,8 +12,7 @@ use std::path::Path;
 use pqkeep::envelope::{self, Overwrite};
 use serde_json::Value;
 
-/// DE: Führt pqkeep aus und liest stdout als JSON; prüft Hülle und Exit-Code.
-/// EN: Runs pqkeep and parses stdout as JSON; checks envelope and exit code.
+/// Runs pqkeep and parses stdout as JSON; checks envelope and exit code.
 fn json(dir: &Path, args: &[&str], stdin: &str) -> (i32, Value, String) {
     let mut full = vec!["--lang", "en"];
     full.extend_from_slice(args);

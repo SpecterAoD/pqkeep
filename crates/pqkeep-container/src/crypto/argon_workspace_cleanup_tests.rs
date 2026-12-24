@@ -1,5 +1,4 @@
-//! DE: Tatsächliche Hash-/Workerflächen bei Error/Unwind unter Sperre löschen.
-//! EN: Wipe actual hash/worker storage under lock on errors and unwind.
+//! Wipe actual hash/worker storage under lock on errors and unwind.
 #![allow(clippy::unwrap_used)]
 
 use super::*;

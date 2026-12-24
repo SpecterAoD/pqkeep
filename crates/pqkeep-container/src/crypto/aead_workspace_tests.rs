@@ -1,5 +1,4 @@
-//! DE: Unabhängige GCM-Vektoren und reale AES-Workspace-Owner prüfen.
-//! EN: Check independent GCM vectors and actual AES workspace owners.
+//! Check independent GCM vectors and actual AES workspace owners.
 #![allow(clippy::unwrap_used)]
 
 use super::*;
@@ -102,7 +101,7 @@ fn borrowed_aes_native_batches_match_original_and_reject_bad_geometry_before_wri
     protected
         .get_mut()
         .initialize(key.expose().try_into().unwrap());
-    // DE/EN: Nur Referenzpfad im Test / reference path in tests only.
+    // Reference path in tests only.
     let reference = Aes256::new_from_slice(key.expose()).unwrap();
     let mut actual = SecretState::new(Blocks::default()).unwrap();
     let mut expected = SecretState::new(Blocks::default()).unwrap();

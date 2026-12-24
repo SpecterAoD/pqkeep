@@ -1,5 +1,4 @@
-//! DE: Typvertrag für die tatsächlichen privaten Argon2-Hashprovider.
-//! EN: Destruction contract for the actual private Argon2 hash providers.
+//! Destruction contract for the actual private Argon2 hash providers.
 
 fn requires_wiping_drop<T: zeroize::ZeroizeOnDrop>() {}
 

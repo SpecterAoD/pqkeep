@@ -1,5 +1,4 @@
-//! DE: Nur im Lib-Testbinary: isolierte, explizit verbrauchte I/O-Pläne ohne Inhaltsprotokolle.
-//! EN: Lib test binary only: isolated, explicitly consumed I/O plans without content logging.
+//! Lib test binary only: isolated, explicitly consumed I/O plans without content logging.
 #![allow(clippy::unwrap_used, clippy::panic)]
 
 use serde::{Deserialize, Serialize};
@@ -22,9 +21,9 @@ pub enum Point {
     BeforeDirSync,
     BeforeRemoveFile,
     AfterFirstOperation,
-    /// DE: Nach der Erfassung einer Quelle beim Durchlauf (#338 Teil 3). EN: After observing a source.
+    /// After observing a source.
     AfterSourceObserve,
-    /// DE: Quelldatei geöffnet, noch nichts gelesen (#397). EN: Source file open, nothing read yet.
+    /// Source file open, nothing read yet.
     AfterSourceOpen,
 }
 
@@ -55,8 +54,7 @@ pub enum Action {
     Zero,
     Pause,
     PauseAfter(usize),
-    /// DE: Führt am Haltepunkt eine Aktion mit dessen Pfad aus (Race-Tests, #338).
-    /// EN: Runs an action with the checkpoint's path (race tests, #338).
+    /// Runs an action with the checkpoint's path (race tests, #338).
     Run(fn(&Path)),
 }
 
@@ -141,7 +139,7 @@ impl Drop for Scope {
                 *slot = None;
             }
         });
-        // DE: Beim Unwinding keine zweite Panik. EN: No second panic during unwinding.
+        // No second panic during unwinding.
         assert!(
             self.0.borrow().index == self.0.borrow().plans.len() || std::thread::panicking(),
             "Unused fault / Unverbrauchter Fehler"
@@ -168,7 +166,7 @@ pub fn action(state: &Shared, point: Point) -> Option<Action> {
     if !state.active {
         return None;
     }
-    // DE/EN: Der öffentliche Test-Trace kann den Secret-Heap-Bereich überleben.
+    // The public test trace may outlive the secret heap region.
     secretrun::secret_heap::outside(|| state.trace.push(point));
     let plan = *state.plans.get(state.index)?;
     if plan.point != point {

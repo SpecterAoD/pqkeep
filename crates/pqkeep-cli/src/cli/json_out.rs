@@ -1,9 +1,4 @@
-//! DE: Maschinenlesbare Ausgabe (`--json`, #85): genau ein JSON-Objekt auf stdout mit stabilem,
-//! versioniertem Schema (`pqkeep-json/1`). Feldnamen und `kind` sind englisch und stabil, nur
-//! `message` folgt `--lang`. Auch wenn ein Befehl scheitert, steht ein gültiges Objekt mit
-//! `"ok": false` und `error` da; nur Fehler in den Argumenten selbst (clap) bleiben Text (Exit 2).
-//! Keine Geheimnisse. Beschreibung: `docs/KEYS.md`.
-//! EN: Machine-readable output (`--json`, #85): exactly one JSON object on stdout with a stable,
+//! Machine-readable output (`--json`, #85): exactly one JSON object on stdout with a stable,
 //! versioned schema (`pqkeep-json/1`). Field names and `kind` are English and stable, only
 //! `message` follows `--lang`. Even when a command fails a valid object with `"ok": false` and
 //! `error` is printed; only errors in the arguments themselves (clap) stay text (exit 2). No
@@ -15,11 +10,10 @@ use serde_json::{Map, Value, json};
 
 use super::io::{CliResult, Failure, code};
 
-/// DE: Schema-Kennung; ändert sich nur bei inkompatiblen Änderungen.
-/// EN: Schema identifier; changes only with incompatible changes.
+/// Schema identifier; changes only with incompatible changes.
 pub const SCHEMA: &str = "pqkeep-json/1";
 
-/// DE: Option `--json`. EN: Option `--json`.
+/// Option `--json`.
 pub fn arg(lang: Lang) -> Arg {
     let help = match lang {
         Lang::De => "Ergebnis als JSON auf stdout (Schema pqkeep-json/1, siehe docs/KEYS.md)",
@@ -28,12 +22,12 @@ pub fn arg(lang: Lang) -> Arg {
     super::args::flag("json", help)
 }
 
-/// DE: Ist `--json` gesetzt? (auch für Befehle ohne die Option). EN: Is `--json` set?
+/// Is `--json` set?
 pub fn wanted(m: &ArgMatches) -> bool {
     matches!(m.try_get_one::<bool>("json"), Ok(Some(true)))
 }
 
-/// DE: Stabiler Name je Exit-Code. EN: Stable name per exit code.
+/// Stable name per exit code.
 pub fn kind(exit: u8) -> &'static str {
     match exit {
         code::OK => "ok",
@@ -47,13 +41,12 @@ pub fn kind(exit: u8) -> &'static str {
     }
 }
 
-/// DE: Fehlerobjekt `{code, kind, message}`. EN: Error object `{code, kind, message}`.
+/// Error object `{code, kind, message}`.
 pub fn error(f: &Failure) -> Value {
     json!({ "code": f.code, "kind": kind(f.code), "message": f.message })
 }
 
-/// DE: Gibt das Objekt aus und liefert den Exit-Code (ohne zweite Textmeldung).
-/// EN: Prints the object and returns the exit code (without a second text message).
+/// Prints the object and returns the exit code (without a second text message).
 pub fn emit(command: &str, body: Map<String, Value>, exit: u8) -> CliResult {
     let mut out = Map::new();
     out.insert("schema".into(), SCHEMA.into());
@@ -69,16 +62,14 @@ pub fn emit(command: &str, body: Map<String, Value>, exit: u8) -> CliResult {
     }
 }
 
-/// DE: Scheitert ein Befehl vorzeitig, ein Objekt mit `error` ausgeben.
-/// EN: If a command fails early, print an object with `error`.
+/// If a command fails early, print an object with `error`.
 pub fn failed(command: &str, f: &Failure) -> CliResult {
     let mut body = Map::new();
     body.insert("error".into(), error(f));
     emit(command, body, f.code)
 }
 
-/// DE: Führt `f` im JSON-Modus aus: Erfolg → Daten, Fehler → Fehlerobjekt.
-/// EN: Runs `f` in JSON mode: success → data, failure → error object.
+/// Runs `f` in JSON mode: success → data, failure → error object.
 pub fn run(command: &str, f: impl FnOnce() -> CliResult<(Map<String, Value>, u8)>) -> CliResult {
     match f() {
         Ok((body, exit)) => emit(command, body, exit),
@@ -86,8 +77,7 @@ pub fn run(command: &str, f: impl FnOnce() -> CliResult<(Map<String, Value>, u8)
     }
 }
 
-/// DE: Bei `--json` einen frühen Fehler (z. B. „nicht gefunden“) als JSON melden.
-/// EN: With `--json` report an early error (e.g. "not found") as JSON.
+/// With `--json` report an early error (e.g. "not found") as JSON.
 pub fn early(command: &str, m: &ArgMatches, f: Failure) -> Failure {
     if wanted(m) {
         return failed(command, &f).err().unwrap_or(f);

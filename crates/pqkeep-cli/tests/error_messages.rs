@@ -1,8 +1,6 @@
-//! DE: Tests der Fehlertexte: zweisprachig, nicht leer, ohne Eingabedaten.
-//! EN: Tests of error messages: bilingual, non-empty, without input data.
+//! Tests of error messages: bilingual, non-empty, without input data.
 
-// DE: Tests dürfen unwrap/expect nutzen (auch in Hilfsfunktionen); Produktionscode nicht.
-// EN: Tests may use unwrap/expect (also in helpers); production code may not.
+// Tests may use unwrap/expect (also in helpers); production code may not.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use pqkeep::Error;
@@ -44,8 +42,7 @@ fn invalid_input_shows_field_name_only() {
 
 #[test]
 fn io_error_does_not_leak_path() {
-    // DE: Der Pfad wird zur Laufzeit erzeugt und darf nicht in der Meldung stehen.
-    // EN: The path is generated at runtime and must not appear in the message.
+    // The path is generated at runtime and must not appear in the message.
     let dir = std::env::temp_dir().join(format!("pqkeep-missing-{}", std::process::id()));
     let io_err = std::fs::read(&dir).unwrap_err();
     let msg = Error::from(io_err).to_string();

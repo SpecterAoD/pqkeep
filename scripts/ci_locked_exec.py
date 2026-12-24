@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""DE: Freigegebene CI-Testprofile. EN: Approved fixed CI test profiles and lock budget."""
+"""Approved fixed CI test profiles and lock budget."""
 import os
 import re
 import subprocess
@@ -7,15 +7,14 @@ import sys
 
 BUDGET = 2 * 1024**3
 NIGHTLY = 'nightly-2026-11-01'
-# DE: Belegfälle (Testdatei, Testname): laufen nur in eigenen Profilen; dort muss genau dieser Test bestehen.
-# EN: Evidence cases (test file, test name): run only in their own profiles, where exactly this test must pass.
+# Evidence cases (test file, test name): run only in their own profiles, where exactly this test must pass.
 EVIDENCE = (
     ('secret_stack', 'no_key_copy_stays_on_the_callers_stack'),
     ('secret_heap', 'copies_stay_in_the_locked_region_and_are_gone_afterwards'),
     ('memory_residue', 'no_secret_outside_locked_memory'),
     ('memory_residue_aead_stack', 'aead_leaves_no_key_or_plaintext_outside_locked_memory'),
 )
-# DE/EN: Prozessweite Scanner einzeln ausführen; andere Tests können während einer Messung mmap/munmap auslösen.
+# Run process-wide scanners one at a time; other tests may cause mmap/munmap during a measurement.
 RESIDUE_SKIP = ('--',) + tuple(arg for _, name in EVIDENCE for arg in ('--skip', name))
 PROFILES = (
     ('test-secret-stack', ('cargo', 'test', '--locked', '--all-features', '-p', 'secretrun', '--test', 'secret_stack',
@@ -48,7 +47,7 @@ FUZZ_PROFILES = (
 
 
 def command_for(profile):
-    """DE: Nur konstante Befehle/Argumente. EN: Select constant commands/arguments only."""
+    """Select constant commands/arguments only."""
     for expected, command in PROFILES:
         if profile == expected:
             return list(command)
@@ -63,7 +62,7 @@ def command_for(profile):
 
 
 def evidence_for(profile):
-    """DE: Name des Belegtests eines Profils oder None. EN: Evidence test name of a profile or None."""
+    """Evidence test name of a profile or None."""
     for case, name in EVIDENCE:
         suffix = case.replace('_', '-')
         if profile == 'test-' + suffix:
@@ -72,8 +71,7 @@ def evidence_for(profile):
 
 
 def run_with_evidence(command, name):
-    """DE: Führt aus, spiegelt die Ausgabe und scheitert, wenn `name` nicht bestanden hat.
-    EN: Runs, mirrors the output and fails unless `name` passed."""
+    """Runs, mirrors the output and fails unless `name` passed."""
     passed = re.compile(r'^test (?:\S+::)?' + re.escape(name) + r' \.\.\. ok$')
     process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                text=True, errors='replace')
@@ -89,8 +87,7 @@ def run_with_evidence(command, name):
 
 
 def apply_linux_ci_budget():
-    """DE: Nur in der Linux-CI: Sperrbudget des eigenen Prozesses anheben, nie als root.
-    EN: Linux CI only: raise the own process's lock budget, never as root."""
+    """Linux CI only: raise the own process's lock budget, never as root."""
     if sys.platform != 'linux' or os.environ.get('GITHUB_ACTIONS') != 'true':
         return
     import resource
@@ -109,12 +106,12 @@ def apply_linux_ci_budget():
 
 
 def main():
-    """DE/EN: Nur eigenes Linux-CI-Prozesslimit / only own Linux CI process limit."""
+    """Only own Linux CI process limit."""
     if len(sys.argv) != 2:
         raise SystemExit('Usage: ci_locked_exec.py PROFILE')
     command = command_for(sys.argv[1])
     apply_linux_ci_budget()
-    # DE: Keine Shell, keine Tests mit sudo. EN: No shell, no tests under sudo.
+    # No shell, no tests under sudo.
     name = evidence_for(sys.argv[1])
     if name is not None:
         run_with_evidence(command, name)

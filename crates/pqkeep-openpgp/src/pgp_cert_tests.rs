@@ -1,5 +1,4 @@
-//! DE: `OpenPGP`-Zertifikate: Armor, Größengrenze, Hex (Mutationslauf PR #498).
-//! EN: `OpenPGP` certificates: armor, size limit, hex (mutation run PR #498).
+//! `OpenPGP` certificates: armor, size limit, hex (mutation run PR #498).
 #![allow(clippy::unwrap_used)]
 
 use super::pgp_cert::{MAX_SMALL, dearmor, hex, small_file};
@@ -28,8 +27,7 @@ fn armor_with_and_without_headers_decodes_every_body_line() {
     );
 }
 
-/// DE: Fehlt die Leerzeile nach der Kopfzeile, gehen keine Datenzeilen als vermeintliche Kopffelder verloren.
-/// EN: Without the blank line after the begin line, no body line is lost as a supposed header.
+/// Without the blank line after the begin line, no body line is lost as a supposed header.
 #[test]
 fn armor_without_a_blank_line_keeps_every_body_line() {
     let text =

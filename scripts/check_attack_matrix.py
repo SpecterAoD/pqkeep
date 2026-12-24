@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""DE: Offline-Referenzprüfung, kein Testlauf. EN: Offline reference validation, not execution."""
+"""Offline reference validation, not execution."""
 
 import argparse
 from collections import Counter
@@ -30,7 +30,7 @@ def validate(root, matrix):
 
 
 def pairs(items):
-    # DE: JSON-Duplikate nicht still überschreiben. EN: Never silently overwrite duplicate JSON keys.
+    # Never silently overwrite duplicate JSON keys.
     result = {}
     for key, value in items:
         require(key not in result, 'Doppelter JSON-Schlüssel / duplicate JSON key')

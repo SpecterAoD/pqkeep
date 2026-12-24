@@ -2,8 +2,7 @@
 //! passphrase, existing target, missing file; overwriting only with --force --yes. Passphrases come
 //! via stdin (never as an argument).
 
-// DE: Tests dürfen unwrap/expect nutzen (auch in Hilfsfunktionen); Produktionscode nicht.
-// EN: Tests may use unwrap/expect (also in helpers); production code may not.
+// Tests may use unwrap/expect (also in helpers); production code may not.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 mod common;
@@ -131,7 +130,7 @@ fn existing_target_exit_5_and_force_yes() {
     assert!(err.contains("existiert bereits"));
     assert_eq!(std::fs::read(dir.path().join("k.json")).unwrap(), b"alt");
 
-    // DE: --force ohne Terminal und ohne --yes wird verweigert. EN: --force without TTY/--yes refused.
+    // --force without TTY/--yes refused.
     let mut forced = base.to_vec();
     forced.push("--force");
     let (code, _, _) = common::pqkeep(&forced, &pass, dir.path());

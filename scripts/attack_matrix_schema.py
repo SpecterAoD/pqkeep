@@ -1,4 +1,4 @@
-"""DE/EN: Offline matrix case and reference validation."""
+"""Offline matrix case and reference validation."""
 
 import json
 from pathlib import PurePosixPath
@@ -96,7 +96,7 @@ def reference(root, ref):
     if ref['stage'] == 'planned' or ref['kind'] == 'manual':
         return
     text = path.read_text(encoding='utf-8')
-    # DE: Nur Symbol-Präsenz, kein Rust-/Python-Parser. EN: Symbol presence, not a language parser.
+    # Symbol presence, not a language parser.
     symbol = re.escape(ref['symbol'].split('::')[-1])
     if ref['kind'] == 'fuzz':
         found = ref['symbol'] == 'fuzz_target!' and 'fuzz_target!(' in text
@@ -120,7 +120,7 @@ def ci_reference(root, ref):
     if ref['stage'] == 'planned':
         return
     text = path.read_text(encoding='utf-8')
-    # DE: Bekannte Repo-Form, kein allgemeiner YAML-Parser. EN: Known repository form, not YAML parsing.
+    # Known repository form, not YAML parsing.
     match = re.search(r'^  ' + re.escape(ref['job']) + r':\s*\n(.*?)(?=^  [\w-]+:|\Z)', text, re.M | re.S)
     require(match, 'CI-Job fehlt / missing CI job')
     for runner in ref['matrix_filter']:

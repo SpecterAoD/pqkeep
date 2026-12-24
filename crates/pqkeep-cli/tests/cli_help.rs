@@ -1,10 +1,7 @@
-//! DE: Hilfe: alle Befehle und Themen in DE und EN (mit Beispiel), deutsche
-//! Überschriften, keine Beispielgeheimnisse, Completions für alle Shells, Manpage.
-//! EN: Help: all commands and topics in DE and EN (with example), German
+//! Help: all commands and topics in DE and EN (with example), German
 //! headings, no example secrets, completions for all shells, man page.
 
-// DE: Tests dürfen unwrap/expect nutzen (auch in Hilfsfunktionen); Produktionscode nicht.
-// EN: Tests may use unwrap/expect (also in helpers); production code may not.
+// Tests may use unwrap/expect (also in helpers); production code may not.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 mod common;
@@ -117,10 +114,8 @@ fn command_list_matches_root_help() {
     for lang in ["de", "en"] {
         let (code, out, _) = run(&["--lang", lang, "--help"]);
         assert_eq!(code, 0, "{lang}");
-        // DE: Clap nennt diesen Abschnitt in beiden Sprachen "Commands:". Nur Namen
-        //     vergleichen, unabhängig von Beschreibungen, Reihenfolge und Spaltenbreite.
-        // EN: Clap calls this section "Commands:" in both languages. Compare names
-        //     only, independently of descriptions, order and column width.
+        // Clap calls this section "Commands:" in both languages. Compare names
+        // only, independently of descriptions, order and column width.
         let mut lines = out.lines().skip_while(|line| *line != "Commands:");
         assert_eq!(lines.next(), Some("Commands:"), "{lang}");
         let mut actual: Vec<_> = lines

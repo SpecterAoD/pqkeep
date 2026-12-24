@@ -1,12 +1,8 @@
-//! DE: Ablehnung fehlerhafter Container (ohne Passphrase, beim Einlesen):
-//! unbekannte/fehlende Felder, Magic, Version, Algorithmus, Base64, Längen, Größe,
-//! KDF-Grenzen, Schlüssel-ID. Nie eine Panik.
-//! EN: Rejection of malformed containers (without passphrase, when parsing):
+//! Rejection of malformed containers (without passphrase, when parsing):
 //! unknown/missing fields, magic, version, algorithm, Base64, lengths, size,
 //! KDF bounds, key ID. Never a panic.
 
-// DE: Tests dürfen unwrap/expect nutzen (auch in Hilfsfunktionen); Produktionscode nicht.
-// EN: Tests may use unwrap/expect (also in helpers); production code may not.
+// Tests may use unwrap/expect (also in helpers); production code may not.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::unnecessary_wraps)]
 
 mod common;
@@ -99,8 +95,7 @@ fn wrong_types_and_overflow() {
 
 #[test]
 fn base64_must_be_strict() {
-    // DE: Salt (32 Byte) endet auf „=“; daran lassen sich alle Fälle zeigen.
-    // EN: The salt (32 bytes) ends with "="; all cases can be shown with it.
+    // The salt (32 bytes) ends with "="; all cases can be shown with it.
     let v = valid();
     let salt = v["kdf"]["salt"].as_str().unwrap().to_owned();
     assert!(salt.ends_with('='));
@@ -118,8 +113,7 @@ fn base64_must_be_strict() {
         v["kdf"]["salt"] = json!(bad);
         assert_eq!(parse(&v).err(), invalid("salt"), "{bad}");
     }
-    // DE: Nicht-kanonisch: gesetzte Füllbits im letzten Zeichen vor „=“.
-    // EN: Non-canonical: padding bits set in the last character before "=".
+    // Non-canonical: padding bits set in the last character before "=".
     let mut v = valid();
     v["kdf"]["salt"] = json!("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB=");
     assert_eq!(parse(&v).err(), invalid("salt"));

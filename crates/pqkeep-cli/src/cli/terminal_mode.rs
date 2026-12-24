@@ -1,4 +1,4 @@
-//! DE: Raw-Modus über Bestätigung/Retry halten. EN: Hold raw mode through confirmation/retry.
+//! Hold raw mode through confirmation/retry.
 
 use rustix::termios::{OptionalActions, SpecialCodeIndex, Termios, tcgetattr, tcsetattr};
 
@@ -9,8 +9,7 @@ pub(super) struct Mode {
 fn set(actions: OptionalActions, expected: &Termios) -> std::io::Result<()> {
     tcsetattr(std::io::stdin(), actions, expected)?;
     let actual = tcgetattr(std::io::stdin())?;
-    // DE: Sicherheitsrelevante Flags/Read-Timing vor Prompt und nach Restore nachprüfen.
-    // EN: Verify security-relevant flags/read timing before prompt and after restore.
+    // Verify security-relevant flags/read timing before prompt and after restore.
     if actual.input_modes != expected.input_modes
         || actual.local_modes != expected.local_modes
         || actual.control_modes != expected.control_modes
@@ -55,8 +54,7 @@ impl Mode {
 impl Drop for Mode {
     fn drop(&mut self) {
         if let Some(original) = &self.original {
-            // DE: Nur Fehler-/Unwind-Sicherung; wartende private Reste vor Echo verwerfen.
-            // EN: Error/unwind cleanup only; discard queued private suffix before echo.
+            // Error/unwind cleanup only; discard queued private suffix before echo.
             let _ = set(OptionalActions::Flush, original);
         }
     }

@@ -1,6 +1,4 @@
-//! DE: #338: Schlüsseldateien in fremd beschreibbaren Ordnern (Linux). Benannte Zwischendatei und
-//! Ersetzen laufen über Namen – dort wird vor dem Anlegen abgelehnt, nichts verändert.
-//! EN: #338: key files in foreign-writable directories (Linux). Named staging and replacing work by
+//! #338: key files in foreign-writable directories (Linux). Named staging and replacing work by
 //! name – there the operation is refused before anything is created, nothing changes.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 use super::{Overwrite, save};
@@ -59,7 +57,7 @@ fn race_338_sticky_world_writable_directory_stays_usable() {
 
 #[test]
 fn race_338_own_group_writable_directory_follows_the_private_group() {
-    // DE: umask 0002 – Regression von #432. EN: umask 0002 – regression of #432.
+    // umask 0002 – regression of #432.
     let root = tempfile::tempdir().unwrap();
     chmod(root.path(), 0o775);
     let keys = Keys::new(KEY);
@@ -71,8 +69,7 @@ fn race_338_own_group_writable_directory_follows_the_private_group() {
     }
 }
 
-/// DE: Rohe POSIX-ACL: Eigentümer rwx, Konto 65534 rwx, Gruppe r-x, Maske rwx, andere r-x.
-/// EN: Raw POSIX ACL: owner rwx, account 65534 rwx, group r-x, mask rwx, others r-x.
+/// Raw POSIX ACL: owner rwx, account 65534 rwx, group r-x, mask rwx, others r-x.
 fn acl_granting_another_account_write() -> Vec<u8> {
     let mut acl = 2u32.to_le_bytes().to_vec();
     for (tag, perm, id) in [
@@ -101,8 +98,7 @@ fn set_acl(dir: &Path) {
 
 #[test]
 fn race_338_acl_is_detected_regardless_of_the_runner_group() {
-    // DE: Deterministisch: „private Gruppe“ wird vorgegeben, ACL und Rechte am echten Ordner gemessen.
-    // EN: Deterministic: "private group" is given, ACL and mode are measured on the real directory.
+    // Deterministic: "private group" is given, ACL and mode are measured on the real directory.
     use crate::fs_policy::{Me, facts_of, foreign_writable};
     let root = tempfile::tempdir().unwrap();
     chmod(root.path(), 0o775);

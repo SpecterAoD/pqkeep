@@ -1,5 +1,5 @@
-"""DE: Keine lokale Rechteerhöhung, begrenzter CI-Aufruf. EN: Scoped CI elevation tests."""
-import script_path  # noqa: F401  (DE: scripts/ importierbar. EN: makes scripts/ importable.)
+"""Scoped CI elevation tests."""
+import script_path  # noqa: F401  (makes scripts/ importable)
 import os
 import unittest
 from unittest.mock import patch
@@ -110,7 +110,7 @@ class LockedRunnerTests(unittest.TestCase):
 
 
 class FakeProcess:
-    """DE/EN: Ersatz für `subprocess.Popen` mit fester Ausgabe / Popen stand-in with fixed output."""
+    """Popen stand-in with fixed output."""
 
     def __init__(self, lines, code=0):
         self.stdout = iter(lines)
@@ -121,7 +121,7 @@ class FakeProcess:
 
 
 def run_profile(profile, lines, code=0):
-    """DE/EN: Führt ein Profil lokal mit fester Testausgabe aus / runs a profile with fixed output."""
+    """Runs a profile with fixed output."""
     with patch.dict(os.environ, {}, clear=True), patch.object(runner.sys, 'platform', 'linux'), \
             patch.object(runner.sys, 'argv', ['runner', profile]), \
             patch.object(runner.subprocess, 'Popen', return_value=FakeProcess(lines, code)) as start, \
@@ -132,8 +132,7 @@ def run_profile(profile, lines, code=0):
 
 
 class EvidenceProfileTests(unittest.TestCase):
-    """DE: Belegprofile scheitern, wenn ihr benannter Test nicht lief (SPEC 8a Regel 7).
-    EN: Evidence profiles fail when their named test did not run (SPEC 8a rule 7)."""
+    """Evidence profiles fail when their named test did not run (SPEC 8a rule 7)."""
 
     def test_zero_tests_run_is_a_failure(self):
         lines = ['running 0 tests\n', 'test result: ok. 0 passed; 0 failed\n']

@@ -1,8 +1,6 @@
-//! DE: Rückfall ohne `memfd_secret` (#480): Ist das Kontingent (je Benutzer) belegt, bricht PQKeep ab; nur mit
-//! `--allow-without-secretmem` läuft es mit gesperrtem Speicher (`mlock`) weiter und warnt.
-//! EN: Fallback without `memfd_secret` (#480): if the (per-user) quota is taken PQKeep refuses; only with
+//! Fallback without `memfd_secret` (#480): if the (per-user) quota is taken PQKeep refuses; only with
 //! `--allow-without-secretmem` it continues with locked memory (`mlock`) and warns.
-// DE: Tests dürfen unwrap/expect nutzen. EN: Tests may use unwrap/expect.
+// Tests may use unwrap/expect.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 mod common;
@@ -11,7 +9,6 @@ use std::io::Write;
 use std::process::{Command, Output, Stdio};
 use std::sync::mpsc;
 
-/// DE/EN: Vom Test belegtes Kontingent; reicht dem Kind als `mlock`-Limit für Argon2id (256 MiB).
 /// Quota held by the test; as an `mlock` limit it is enough for the child's Argon2id (256 MiB).
 const HELD_KIB: usize = 280 * 1024;
 const LIMIT: usize = HELD_KIB * 1024;
@@ -44,12 +41,12 @@ fn the_fallback_is_refused_by_default_and_warns_when_allowed() {
     let pass = common::random_passphrase();
     let pass = pass.as_ref().expose_str();
 
-    // DE: Der Halter belegt das Kontingent in einem eigenen Thread. EN: The holder takes the quota in its own thread.
+    // The holder takes the quota in its own thread.
     let (ready, wait_ready) = mpsc::sync_channel::<()>(1);
     let (done, wait_done) = mpsc::sync_channel::<()>(1);
     let holder = std::thread::spawn(move || {
         secretrun::secret_heap::scope(HELD_KIB, move || {
-            // DE/EN: Kanalspeicher darf nicht im Bereich liegen / channel memory must not live in the region.
+            // Channel memory must not live in the region.
             secretrun::secret_heap::outside(move || {
                 ready.send(()).unwrap();
                 let _ = wait_done.recv();

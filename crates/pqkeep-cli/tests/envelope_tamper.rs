@@ -1,10 +1,7 @@
-//! DE: Manipulation gültig aussehender Container: Jedes Header-Feld wird so
-//! geändert, dass das Einlesen noch gelingt – dann muss das Entsperren scheitern.
-//! EN: Tampering with valid-looking containers: each header field is changed so
+//! Tampering with valid-looking containers: each header field is changed so
 //! that parsing still succeeds – unlocking must then fail.
 
-// DE: Tests dürfen unwrap/expect nutzen (auch in Hilfsfunktionen); Produktionscode nicht.
-// EN: Tests may use unwrap/expect (also in helpers); production code may not.
+// Tests may use unwrap/expect (also in helpers); production code may not.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 mod common;
@@ -67,8 +64,7 @@ fn metadata_and_time_are_authenticated() {
 
 #[test]
 fn swapped_public_key_with_matching_key_id_detected() {
-    // DE: Angreifer ersetzt öffentlichen Schlüssel und passt die Schlüssel-ID an.
-    // EN: Attacker replaces the public key and adjusts the key ID.
+    // Attacker replaces the public key and adjusts the key ID.
     let (mut v, pass) = setup(pqkeep::AGE_HYBRID);
     let (_, other) = age_key::generate().unwrap();
     v["public_key"] = json!(<base64ct::Base64 as base64ct::Encoding>::encode_string(
@@ -101,8 +97,7 @@ fn crypto_fields_are_authenticated() {
 
 #[test]
 fn algorithm_swap_rejected() {
-    // DE: Anderer Algorithmus → falsche Länge des öffentlichen Schlüssels beim Einlesen.
-    // EN: Other algorithm → wrong public key length when parsing.
+    // Other algorithm → wrong public key length when parsing.
     let (mut v, _pass) = setup(pqkeep::AGE_HYBRID);
     v["algorithm"] = json!(pqkeep::PGP_HYBRID.id());
     let err =

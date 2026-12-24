@@ -1,7 +1,6 @@
-//! DE: Meldungen zu Ablauf und Widerruf von `OpenPGP`-Schlüsseln (#499).
-//! EN: Messages for expiry and revocation of `OpenPGP` keys (#499).
+//! Messages for expiry and revocation of `OpenPGP` keys (#499).
 
-/// DE/EN: Felder, bei denen `verify` „Signatur ungültig“ meldet / fields that mean "signature invalid".
+/// Fields that mean "signature invalid".
 pub(super) fn invalid_signature(field: &str) -> bool {
     matches!(
         field,

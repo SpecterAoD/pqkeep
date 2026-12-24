@@ -1,17 +1,12 @@
 #!/usr/bin/env python3
-"""DE: Entfernt die Upstream-Testmodule (`#[cfg(test)] mod …`) aus der vendorten age-Kopie (#478).
-EN: Removes the upstream test modules (`#[cfg(test)] mod …`) from the vendored age copy (#478).
+"""Removes the upstream test modules (`#[cfg(test)] mod …`) from the vendored age copy (#478).
 
-DE: Die Testmodule enthalten feste Testvektoren und veröffentlichte Testschlüssel, die als
-    Code-Scanning-Funde erscheinen würden. `vendor_age_tests.py` wendet diesen Schritt in der CI auf
-    Original + Funktionspatch an und verlangt Bytegleichheit mit `vendor/age-0.13.0`; die
-    vollständigen Upstream-Tests laufen auf dem Funktionsstand mit Tests.
-EN: The test modules contain fixed test vectors and published test keys that would show up as
+The test modules contain fixed test vectors and published test keys that would show up as
     code-scanning findings. `vendor_age_tests.py` applies this step in CI to original + functional
     patch and requires byte equality with `vendor/age-0.13.0`; the full upstream tests run on the
     functional tree with tests.
 
-Aufruf / usage: python3 scripts/age_strip_tests.py PAKETORDNER [--dry-run]
+Usage: python3 scripts/age_strip_tests.py PAKETORDNER [--dry-run]
 """
 import re
 import sys
@@ -22,7 +17,7 @@ MOD = re.compile(r'^\s*(pub(\(crate\))?\s+)?mod\s+(\w+)\s*([{;])')
 
 
 def block_end(text: str, start: int) -> int:
-    """DE/EN: Index nach der schließenden Klammer des Blocks, der bei text[start] == '{' beginnt."""
+    """Index after the closing brace of the block starting at text[start] == '{'."""
     depth, i, n = 0, start, len(text)
     while i < n:
         c = text[i]
@@ -66,7 +61,7 @@ def strip(path: Path) -> list:
         if not ATTR.match(lines[i]):
             i += 1
             continue
-        # DE/EN: weitere Attribute zwischen cfg(test) und mod / further attributes in between.
+        # Further attributes between cfg(test) and mod.
         j = i + 1
         while j < len(lines) and lines[j].lstrip().startswith('#['):
             j += 1
@@ -84,7 +79,7 @@ def strip(path: Path) -> list:
         end_line = text.count('\n', 0, end)
         removed.append(m.group(3))
         del lines[i:end_line + 1]
-        # DE/EN: eine Leerzeile vor dem entfernten Block entfällt mit / drop one preceding blank line.
+        # Also drop one blank line before the removed block.
         if i > 0 and lines[i - 1].strip() == '' and (i >= len(lines) or lines[i].strip() == ''):
             del lines[i - 1]
             i -= 1
@@ -93,7 +88,7 @@ def strip(path: Path) -> list:
 
 
 def strip_package(root: Path, dry_run: bool = False) -> list:
-    """DE/EN: Alle Testmodule eines Pakets entfernen / strip all test modules of a package."""
+    """Strip all test modules of a package."""
     changed = []
     for rs in sorted((root / 'src').rglob('*.rs')):
         if rs.name == 'tagged_tests.rs':

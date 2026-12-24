@@ -2,10 +2,10 @@
 //! memory access by other processes of the user. Memory protection is in `secretrun`. CLI startup calls
 //! [`harden_process`]; library embedders explicitly choose their own host policy.
 
-/// DE: Ergebnis der Prozesshärtung. EN: Result of process hardening.
+/// Result of process hardening.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct HardeningReport {
-    /// DE: Core-Dump-Größe auf 0 gesetzt. EN: Core dump size set to 0.
+    /// Core dump size set to 0.
     pub core_dumps_disabled: bool,
     /// Process not dumpable: no ptrace/memory reads by the same user (`PR_SET_DUMPABLE`).
     pub not_dumpable: bool,
@@ -26,10 +26,7 @@ pub fn harden_process() -> HardeningReport {
     platform::harden()
 }
 
-/// DE: Liest aktuelle Prozessfähigkeiten ohne Änderung der Host-Policy.
-/// Unbekannte/fehlgeschlagene Abfragen liefern keine bestätigte Fähigkeit.
-/// Kein vollständiger Schutz gegen privilegierten Zugriff oder externe Dumps.
-/// EN: Read current process capabilities without changing host policy.
+/// Read current process capabilities without changing host policy.
 /// Unknown/failed queries never confirm a capability. This is not complete
 /// protection against privileged access or external dumps.
 #[must_use]
@@ -70,11 +67,7 @@ mod platform {
         }
     }
 
-    /// DE: Das Debian-Paket gibt `CAP_IPC_LOCK` nur als „permitted“ (#325): so startet das
-    /// Programm auch dort, wo die Fähigkeit fehlt (Container), statt mit `EPERM` abzubrechen. Hier
-    /// wird sie – falls erlaubt – für diesen Thread wirksam gemacht, vor allen weiteren Threads.
-    /// Nichts sonst ändert sich; ohne sie gilt `RLIMIT_MEMLOCK` wie bisher.
-    /// EN: The Debian package grants `CAP_IPC_LOCK` as "permitted" only (#325) so the program also
+    /// The Debian package grants `CAP_IPC_LOCK` as "permitted" only (#325) so the program also
     /// starts where the capability is missing (containers) instead of failing with `EPERM`. Here it
     /// is made effective for this thread – if permitted – before any further threads. Nothing else
     /// changes; without it `RLIMIT_MEMLOCK` applies as before.

@@ -1,11 +1,4 @@
-//! DE: Schutz eines privaten Schlüssels (Seed) mit Passphrase:
-//! Argon2id → AES-256-GCM. Pro Vorgang neuer Salt, neuer Schlüssel und neue Nonce.
-//! Algorithmus, KDF-Parameter, Salt und die Metadaten des Aufrufers werden als
-//! AAD mitauthentifiziert; die Nonce ist über GCM selbst gebunden.
-//! Schützen verlangt eine `NewPassphrase` (geprüft oder sichtbar ungeprüft), Öffnen nur eine normalisierte
-//! `Passphrase` (vorhandene Daten bleiben lesbar).
-//!
-//! EN: Protection of a private key (seed) with a passphrase:
+//! Protection of a private key (seed) with a passphrase:
 //! Argon2id → AES-256-GCM. Fresh salt, fresh key and fresh nonce every time.
 //! Algorithm, KDF parameters, salt and the caller's metadata are authenticated
 //! as AAD; the nonce is bound by GCM itself.
@@ -18,27 +11,25 @@ use crate::crypto::{KeyAlgorithm, SecretBytes, rng};
 use crate::passphrase::{NewPassphrase, Passphrase};
 use crate::{Error, Result};
 
-/// DE: Domänen-Tag der AAD (Version 1). EN: AAD domain tag (version 1).
+/// AAD domain tag (version 1).
 pub const AAD_DOMAIN: &[u8] = b"PQKeep/protect/v1\0";
 
-/// DE: Geschützter Schlüssel; alle Felder sind öffentlich speicherbar.
-/// EN: Protected key; all fields are safe to store publicly.
+/// Protected key; all fields are safe to store publicly.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ProtectedKey {
-    /// DE: Algorithmus des Geheimnisses. EN: Algorithm of the secret.
+    /// Algorithm of the secret.
     pub algorithm: KeyAlgorithm,
-    /// DE: Argon2id-Parameter. EN: Argon2id parameters.
+    /// Argon2id parameters.
     pub kdf: KdfParams,
-    /// DE: Salt der Ableitung. EN: Derivation salt.
+    /// Derivation salt.
     pub salt: Vec<u8>,
-    /// DE: AES-GCM-Nonce. EN: AES-GCM nonce.
+    /// AES-GCM nonce.
     pub nonce: [u8; NONCE_LEN],
-    /// DE: Chiffrat inkl. Tag. EN: Ciphertext incl. tag.
+    /// Ciphertext incl. tag.
     pub ciphertext: Vec<u8>,
 }
 
-/// DE: Baut die AAD eindeutig (Längenpräfixe, feste Reihenfolge).
-/// EN: Builds the AAD unambiguously (length prefixes, fixed order).
+/// Builds the AAD unambiguously (length prefixes, fixed order).
 #[must_use]
 pub fn associated_data(
     algorithm: KeyAlgorithm,
@@ -58,7 +49,7 @@ pub fn associated_data(
 }
 
 fn push_field(out: &mut Vec<u8>, field: &[u8]) {
-    // DE: u64-Längenpräfix: kein Überlauf möglich. EN: u64 length prefix: cannot overflow.
+    // u64 length prefix: cannot overflow.
     out.extend_from_slice(&(field.len() as u64).to_le_bytes());
     out.extend_from_slice(field);
 }
@@ -66,7 +57,7 @@ fn push_field(out: &mut Vec<u8>, field: &[u8]) {
 /// Encrypts `secret` with the passphrase.
 ///
 /// # Errors
-/// DE/EN: [`Error::InvalidInput`], [`Error::KdfParams`], [`Error::Rng`], [`Error::Crypto`].
+/// [`Error::InvalidInput`], [`Error::KdfParams`], [`Error::Rng`], [`Error::Crypto`].
 pub fn protect(
     passphrase: &impl NewPassphrase,
     algorithm: KeyAlgorithm,
@@ -81,8 +72,7 @@ pub fn protect(
     let key = kdf::derive(passphrase.passphrase().expose(), &salt, params)?;
     let aad = associated_data(algorithm, params, &salt, metadata);
     let sealed = aead::seal(key.expose(), secret, &aad);
-    // DE: Abgeleiteten Schlüssel sofort nach der Nutzung freigeben (nullen + entsperren).
-    // EN: Release the derived key right after use (zero + unlock).
+    // Release the derived key right after use (zero + unlock).
     drop(key);
     let sealed = sealed?;
     Ok(ProtectedKey {
@@ -94,15 +84,12 @@ pub fn protect(
     })
 }
 
-/// DE: Entschlüsselt den geschützten Schlüssel. Falsche Passphrase oder jede
-/// Manipulation ergibt [`Error::Decrypt`]; unzulässige Parameter [`Error::KdfParams`]
-/// (geprüft **vor** der teuren Ableitung).
-/// EN: Decrypts the protected key. A wrong passphrase or any tampering yields
+/// Decrypts the protected key. A wrong passphrase or any tampering yields
 /// [`Error::Decrypt`]; inadmissible parameters [`Error::KdfParams`]
 /// (checked **before** the expensive derivation).
 ///
 /// # Errors
-/// DE/EN: [`Error::KdfParams`], [`Error::InvalidInput`], [`Error::Decrypt`].
+/// [`Error::KdfParams`], [`Error::InvalidInput`], [`Error::Decrypt`].
 pub fn unprotect(
     passphrase: &Passphrase,
     protected: &ProtectedKey,

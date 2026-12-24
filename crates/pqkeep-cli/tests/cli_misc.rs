@@ -1,10 +1,7 @@
-//! DE: CLI: validate, passphrase, Sprache, Hilfe je Befehl in DE/EN mit Beispiel und
-//! Exit-Codes, keine Passphrase per Argument möglich.
-//! EN: CLI: validate, passphrase, language, help per command in DE/EN with example
+//! CLI: validate, passphrase, language, help per command in DE/EN with example
 //! and exit codes, no passphrase possible via argument.
 
-// DE: Tests dürfen unwrap/expect nutzen (auch in Hilfsfunktionen); Produktionscode nicht.
-// EN: Tests may use unwrap/expect (also in helpers); production code may not.
+// Tests may use unwrap/expect (also in helpers); production code may not.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 mod common;

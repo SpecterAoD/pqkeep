@@ -30,8 +30,7 @@ pub fn run<R: Plain>(sizes: Sizes, f: impl FnOnce() -> R) -> Result<R> {
     })
 }
 
-/// DE: Ergebnis aus dem gesperrten Bereich, zeigerfrei kodiert: 0 ok, 1 Krypto, ab 2 E/A-Art.
-/// EN: Result leaving the locked scope, pointer-free: 0 ok, 1 crypto, 2+ I/O kind.
+/// Result leaving the locked scope, pointer-free: 0 ok, 1 crypto, 2+ I/O kind.
 pub type Outcome = u8;
 /// Success.
 pub const OK: Outcome = 0;
@@ -39,7 +38,7 @@ pub const OK: Outcome = 0;
 pub const CRYPTO: Outcome = 1;
 const KINDS: [ErrorKind; 10] = [
     ErrorKind::Other,
-    // DE: Gesperrter Bereich voll (Anbieter mit `try_reserve`). EN: Locked region full (provider using `try_reserve`).
+    // Locked region full (provider using `try_reserve`).
     ErrorKind::OutOfMemory,
     ErrorKind::StorageFull,
     ErrorKind::QuotaExceeded,

@@ -1,5 +1,4 @@
-//! DE: `OpenPGP` nach RFC 9980 mit PQKeep-Schlüsselcontainer (#479).
-//! EN: RFC 9980 `OpenPGP` with the PQKeep key container (#479).
+//! RFC 9980 `OpenPGP` with the PQKeep key container (#479).
 #![allow(clippy::unwrap_used)]
 
 #[path = "../../secretrun/tests/common/allocator.rs"]
@@ -132,8 +131,7 @@ fn classic_certificates_are_refused_before_use() {
     assert!(!target.exists());
 }
 
-/// DE: Zertifikat + abgetrennte Signatur eines rPGP-Schlüssels, dessen Primärschlüssel signiert.
-/// EN: Certificate + detached signature of an rPGP key whose primary key signs.
+/// Certificate + detached signature of an rPGP key whose primary key signs.
 fn primary_signature(dir: &Path, can_sign: bool) -> (PathBuf, PathBuf, PathBuf) {
     use pgp::composed::{
         ArmorOptions, DetachedSignature, EncryptionCaps, KeyType, SecretKeyParamsBuilder,
@@ -178,8 +176,7 @@ fn primary_signature(dir: &Path, can_sign: bool) -> (PathBuf, PathBuf, PathBuf) 
     (data, sig, cert)
 }
 
-/// DE: Ein Primärschlüssel ohne Signier-Flag (nur Zertifizierung) gilt nicht für Datensignaturen (RFC 9580).
-/// EN: A primary key without the sign flag (certification only) is not valid for data signatures (RFC 9580).
+/// A primary key without the sign flag (certification only) is not valid for data signatures (RFC 9580).
 #[test]
 fn a_certification_only_primary_key_is_not_accepted_for_data_signatures() {
     let dir = tempdir().unwrap();

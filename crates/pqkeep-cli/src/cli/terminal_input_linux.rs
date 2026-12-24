@@ -1,4 +1,4 @@
-//! DE: Ungepufferte Reads in gesperrte Bytes. EN: Unbuffered reads into locked bytes.
+//! Unbuffered reads into locked bytes.
 
 use super::terminal_input::Action;
 use rustix::event::{PollFd, PollFlags, Timespec, poll};
@@ -15,8 +15,7 @@ fn byte(scratch: &mut [u8]) -> io::Result<()> {
 fn ready() -> io::Result<bool> {
     let input = std::io::stdin();
     let mut fds = [PollFd::new(&input, PollFlags::IN)];
-    // DE: Begrenztes Escape-Fenster, keine privaten Bytes im Poll-Array.
-    // EN: Bounded escape window; the poll array contains no private bytes.
+    // Bounded escape window; the poll array contains no private bytes.
     poll(
         &mut fds,
         Some(&Timespec {

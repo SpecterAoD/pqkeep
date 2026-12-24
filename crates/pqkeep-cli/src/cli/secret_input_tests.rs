@@ -1,4 +1,4 @@
-//! DE: Grenzen, Mehrzeilen-Pipes und Lesefehler. EN: Bounds, multi-line pipes and read errors.
+//! Bounds, multi-line pipes and read errors.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use std::io::{self, Cursor, Read};

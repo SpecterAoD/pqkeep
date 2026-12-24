@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""DE: Release-Ref, Commit und Tag gegen geschützten main-Vertrauensanker prüfen.
-EN: Validate release ref, commit and signed tag against protected main trust anchors."""
+"""Validate release ref, commit and signed tag against protected main trust anchors."""
 import os
 from pathlib import Path
 import re
@@ -9,12 +8,12 @@ import tempfile
 
 
 def git(*args):
-    """DE/EN: Keine Shell / no shell."""
+    """No shell."""
     return subprocess.check_output(['git', *args], text=True, timeout=30).strip()
 
 
 def metadata(event, ref, commit, version):
-    """DE: Keine Artefakt-/Tag-eigenen Trust Roots. EN: No artifact/tag-controlled trust roots."""
+    """No artifact/tag-controlled trust roots."""
     if not re.fullmatch(r'[0-9a-f]{40}', commit) or git('rev-parse', 'HEAD') != commit:
         raise ValueError('Unexpected checked-out commit')
     if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+(?:[-+][A-Za-z0-9.+-]+)?', version):
@@ -31,8 +30,7 @@ def metadata(event, ref, commit, version):
     tag = ref.removeprefix('refs/tags/')
     if git('rev-parse', ref + '^{commit}') != commit:
         raise ValueError('Tag no longer points to expected source commit')
-    # DE: Ein Tag darf nicht seinen eigenen Signaturschlüssel legitimieren.
-    # EN: A tag must not authorize its own signing key.
+    # A tag must not authorize its own signing key.
     signers = git('show', 'refs/remotes/origin/main:.github/allowed_signers')
     with tempfile.TemporaryDirectory(prefix='pqkeep-tag-') as tmp:
         trust = Path(tmp) / 'allowed_signers'
@@ -44,7 +42,7 @@ def metadata(event, ref, commit, version):
 
 
 def values(version, epoch, is_tag):
-    """DE/EN: Nur validierte skalare Job-Ausgaben / validated scalar job outputs only."""
+    """Validated scalar job outputs only."""
     return dict(version=version, epoch=epoch, is_tag=str(is_tag).lower(),
                 prerelease=str('-' in version).lower())
 

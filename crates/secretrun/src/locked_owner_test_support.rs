@@ -1,5 +1,4 @@
-//! DE: Gemeinsame lebende Ownerprüfung ohne Secret- oder Adressausgabe.
-//! EN: Shared live owner checks without secret or address output.
+//! Shared live owner checks without secret or address output.
 #![allow(clippy::unwrap_used, clippy::missing_panics_doc)]
 
 use crate::memlock;
@@ -7,7 +6,7 @@ use crate::memlock;
 /// Asserts that the first and last byte of `value` lie in locked pages, by our counter and by the kernel.
 pub fn locked<T: ?Sized>(value: &T) {
     let len = size_of_val(value);
-    // DE/EN: Leere Bereiche enthalten keine privaten Bytes / empty ranges contain no private bytes.
+    // Empty ranges contain no private bytes.
     if len == 0 {
         return;
     }
@@ -18,8 +17,7 @@ pub fn locked<T: ?Sized>(value: &T) {
     assert!(own_mapping_locked(base + len - 1));
 }
 
-// DE: Exakte globale Zähler brauchen einen eigenen Prozess ohne parallele KDFs.
-// EN: Exact global counters require a separate process without concurrent KDFs.
+// Exact global counters require a separate process without concurrent KDFs.
 /// Runs the ignored test `name` alone in a child process with `marker` set.
 pub fn isolated_test(name: &str, marker: &str) {
     use std::time::{Duration, Instant};

@@ -1,11 +1,7 @@
-# DE: Dependency Review (#185): zeigt je Pull Request neue oder geänderte Abhängigkeiten
-#     (Cargo.lock, Actions) mit bekannten Schwachstellen und bricht ab Schweregrad „moderate“ ab.
-#     Ergänzt cargo-deny (Lizenzen, Quellen, Advisories des ganzen Baums), ersetzt es nicht.
-#     Nur Leserechte, kein Checkout, keine Secrets.
-# EN: Dependency Review (#185): shows new or changed dependencies per pull request (Cargo.lock,
-#     actions) with known vulnerabilities and fails from severity "moderate". Complements
-#     cargo-deny (licences, sources, advisories of the whole tree), does not replace it. Read
-#     permissions only, no checkout, no secrets.
+# Dependency Review (#185): shows new or changed dependencies per pull request (Cargo.lock,
+# actions) with known vulnerabilities and fails from severity "moderate". Complements
+# cargo-deny (licences, sources, advisories of the whole tree), does not replace it. Read
+# permissions only, no checkout, no secrets.
 name: Abhängigkeits-Prüfung / dependency review
 
 on:

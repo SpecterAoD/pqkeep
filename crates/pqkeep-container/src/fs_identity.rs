@@ -16,7 +16,7 @@ pub(crate) struct Identity {
 }
 
 impl Identity {
-    /// DE: Identität eines offenen Objekts. EN: Identity of an open object.
+    /// Identity of an open object.
     pub(crate) fn of(file: &File) -> io::Result<Self> {
         Ok(from(&file.metadata()?))
     }
@@ -36,17 +36,17 @@ pub(crate) fn from(meta: &fs::Metadata) -> Identity {
     }
 }
 
-/// DE: Fehler „Ausgabe wurde ausgetauscht“. EN: Error "output was replaced".
+/// Error "output was replaced".
 pub(crate) fn replaced() -> io::Error {
     io::Error::new(ErrorKind::InvalidData, "output replaced")
 }
 
-/// DE: Liegt unter `path` (ohne Symlink-Folgen) das Objekt `id`? EN: Does `path` hold object `id`?
+/// Does `path` hold object `id`?
 pub(crate) fn is_own(path: &Path, id: Identity) -> bool {
     Identity::at(path).is_ok_and(|found| found == id)
 }
 
-/// DE: Nach dem Veröffentlichen: Ziel muss das eigene Objekt sein. EN: After publishing: own object.
+/// After publishing: own object.
 pub(crate) fn verify(path: &Path, id: Identity) -> io::Result<()> {
     if is_own(path, id) {
         Ok(())
@@ -70,11 +70,7 @@ pub(crate) fn handle_path(file: &File) -> Option<PathBuf> {
         .then_some(path)
 }
 
-/// DE: Verlinkt das offene Objekt als `target` (scheitert, wenn `target` existiert). `Ok(false)`:
-/// über den Deskriptor nicht möglich (kein `/proc`) – der Aufrufer nimmt den Namen und
-/// prüft danach. Ursachen, an denen auch der Name nichts ändert (voll, Kontingent, E/A-Fehler, nur
-/// lesbar, zu viele Links, Name zu lang), werden gemeldet statt verdeckt (#397).
-/// EN: Links the open object as `target` (fails if it exists). `Ok(false)`: not possible via the
+/// Links the open object as `target` (fails if it exists). `Ok(false)`: not possible via the
 /// descriptor (no `/proc`) – the caller uses the name and verifies. Causes that the name
 /// cannot change either (full, quota, I/O error, read-only, too many links, name too long) are
 /// reported instead of hidden (#397).

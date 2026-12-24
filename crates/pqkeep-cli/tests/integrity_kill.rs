@@ -45,22 +45,19 @@ fn fixture(d: &Path) -> String {
     format!("{}\n", pass.as_ref().expose_str())
 }
 
-/// DE: Freie Bytes im Dateisystem von `d`. EN: Free bytes in the file system of `d`.
+/// Free bytes in the file system of `d`.
 fn free_bytes(d: &Path) -> u64 {
     let st = rustix::fs::statvfs(d).unwrap();
     st.f_bavail * st.f_frsize
 }
 
-/// DE: Schreibt PQKeep schon (mindestens 16 MiB belegt)? PQKeep ist nicht „dumpable“, seine
-/// offenen Dateien sind daher nicht einsehbar; eine namenlose Datei belegt aber Platz.
-/// EN: Is PQKeep already writing (at least 16 MiB used)? PQKeep is not "dumpable", so its open
+/// Is PQKeep already writing (at least 16 MiB used)? PQKeep is not "dumpable", so its open
 /// files are not visible; an unnamed file still uses space.
 fn writing(d: &Path, before: u64) -> bool {
     before.saturating_sub(free_bytes(d)) >= 16 * 1024 * 1024
 }
 
-/// DE: Startet `decrypt`, wartet, bis die Ausgabe wächst, und beendet per SIGKILL.
-/// EN: Starts `decrypt`, waits until the output grows and kills with SIGKILL.
+/// Starts `decrypt`, waits until the output grows and kills with SIGKILL.
 fn start_and_kill(d: &Path, line: &str) {
     let mut child = Command::new(env!("CARGO_BIN_EXE_pqkeep"))
         .args(ARGS)

@@ -10,20 +10,19 @@ use std::io;
 #[path = "secret_stack_linux.rs"]
 mod imp;
 
-/// DE: Kleinste und größte zulässige Stackgröße in KiB. EN: Smallest and largest permitted stack size in KiB.
+/// Smallest and largest permitted stack size in KiB.
 pub const MIN_KIB: usize = 16;
-/// DE: Größte zulässige Stackgröße in KiB. EN: Largest permitted stack size in KiB.
+/// Largest permitted stack size in KiB.
 pub const MAX_KIB: usize = 8 * 1024;
 
-/// DE: Fehler beim Bereitstellen des Geheimstacks; der Aufruf wurde dann nicht ausgeführt.
-/// EN: Failure to provide the secret stack; the call was not executed then.
+/// Failure to provide the secret stack; the call was not executed then.
 #[derive(Debug)]
 pub enum SecretStackError {
-    /// DE: Größe außerhalb von [`MIN_KIB`]..=[`MAX_KIB`]. EN: Size outside [`MIN_KIB`]..=[`MAX_KIB`].
+    /// Size outside [`MIN_KIB`]..=[`MAX_KIB`].
     Size,
-    /// DE: Speicher konnte nicht bereitgestellt werden. EN: Memory could not be provided.
+    /// Memory could not be provided.
     Map(io::Error),
-    /// DE: Speicher konnte nicht gesperrt werden (kein Lauf ohne Sperre). EN: Memory could not be locked (no run unlocked).
+    /// Memory could not be locked (no run unlocked).
     Lock(io::Error),
     /// Not possible on this thread.
     Unsupported,
@@ -42,21 +41,20 @@ impl fmt::Display for SecretStackError {
 
 impl std::error::Error for SecretStackError {}
 
-/// DE: Messwerte eines Laufs (nur für Tests): benutzte Tiefe, vollständig überschrieben, neuer Stack angelegt.
-/// EN: Measurements of a run (tests only): depth used, completely overwritten, fresh stack created.
+/// Measurements of a run (tests only): depth used, completely overwritten, fresh stack created.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Probe {
-    /// DE: Benutzte Stacktiefe in Bytes (mit Muster gemessen). EN: Stack depth used in bytes (measured with a pattern).
+    /// Stack depth used in bytes (measured with a pattern).
     pub high_water: usize,
-    /// DE: Nach dem Überschreiben war der ganze Stack Null. EN: The whole stack was zero after wiping.
+    /// The whole stack was zero after wiping.
     pub clean: bool,
-    /// DE: Stackgröße in KiB. EN: Stack size in KiB.
+    /// Stack size in KiB.
     pub stack_kib: usize,
-    /// DE: Für diesen Lauf wurde ein neuer Stack angelegt (sonst aus dem Pool). EN: A fresh stack was created.
+    /// A fresh stack was created.
     pub fresh: bool,
 }
 
-/// DE: Prüft die Größe und liefert Bytes (auf Seiten gerundet). EN: Checks the size and returns bytes (page rounded).
+/// Checks the size and returns bytes (page rounded).
 pub(crate) fn size_bytes(size_kib: usize, page: usize) -> Result<usize, SecretStackError> {
     if !(MIN_KIB..=MAX_KIB).contains(&size_kib) {
         return Err(SecretStackError::Size);
@@ -64,24 +62,23 @@ pub(crate) fn size_bytes(size_kib: usize, page: usize) -> Result<usize, SecretSt
     Ok((size_kib * 1024).div_ceil(page) * page)
 }
 
-/// DE: Überschreibt den Bereich vollständig (flüchtig, wird nicht wegoptimiert).
-/// EN: Overwrites the range completely (volatile, not optimised away).
+/// Overwrites the range completely (volatile, not optimised away).
 ///
 /// # Safety
-/// DE/EN: `start..start + len` must be writable memory owned by the caller; `start` is 8-byte aligned and `len` a
+/// `start..start + len` must be writable memory owned by the caller; `start` is 8-byte aligned and `len` a
 /// multiple of 8.
 pub(crate) unsafe fn wipe(start: *mut u8, len: usize) {
-    // DE: Die Vorbedingung garantiert 8-Byte-Ausrichtung. EN: The precondition guarantees 8-byte alignment.
+    // The precondition guarantees 8-byte alignment.
     #[allow(clippy::cast_ptr_alignment)]
     let words = start.cast::<u64>();
     for i in 0..len / 8 {
-        // SAFETY: Nach der Vorbedingung liegt Wort `i` im beschreibbaren, ausgerichteten Bereich.
+        // SAFETY: By precondition, word `i` lies in the writable, aligned region.
         unsafe { core::ptr::write_volatile(words.add(i), 0) };
     }
     core::sync::atomic::compiler_fence(core::sync::atomic::Ordering::SeqCst);
 }
 
-/// DE: Löscht beim Verlassen (auch bei Panic) die Vektorregister (#384). EN: Clears the vector registers on exit (also on panic).
+/// Clears the vector registers on exit (also on panic).
 struct ClearRegisters;
 
 impl Drop for ClearRegisters {
@@ -90,21 +87,19 @@ impl Drop for ClearRegisters {
     }
 }
 
-/// DE: Führt `f` auf dem Geheimstack aus. Ein Panic in `f` wird weitergereicht.
-/// EN: Runs `f` on the secret stack. A panic in `f` is re-raised.
+/// Runs `f` on the secret stack. A panic in `f` is re-raised.
 ///
 /// # Errors
-/// DE/EN: [`SecretStackError`], without running `f`.
+/// [`SecretStackError`], without running `f`.
 pub fn run<R>(size_kib: usize, f: impl FnOnce() -> R) -> Result<R, SecretStackError> {
     let _regs = ClearRegisters;
     imp::run(size_kib, f, false).map(|(value, _)| value)
 }
 
-/// DE: Wie [`run`], liefert zusätzlich Messwerte (nur für Tests; füllt den Stack vorher mit einem Muster).
-/// EN: Like [`run`] plus measurements (tests only; pre-fills the stack with a pattern).
+/// Like [`run`] plus measurements (tests only; pre-fills the stack with a pattern).
 ///
 /// # Errors
-/// DE/EN: [`SecretStackError`], without running `f`.
+/// [`SecretStackError`], without running `f`.
 pub fn run_probed<R>(
     size_kib: usize,
     f: impl FnOnce() -> R,

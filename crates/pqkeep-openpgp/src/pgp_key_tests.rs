@@ -1,4 +1,4 @@
-//! DE: `OpenPGP`-Schlüssel aus Rohmaterial (#479). EN: `OpenPGP` key from raw material (#479).
+//! `OpenPGP` key from raw material (#479).
 #![allow(clippy::unwrap_used)]
 
 use pgp::ser::Serialize;
@@ -42,8 +42,7 @@ fn rebuilt_certificate_keeps_its_fingerprint_and_passes_the_pre_filter() {
     assert_eq!(check(&certificate, Kind::Certificate), Ok(()));
 }
 
-/// DE: Festes Containerlayout (160 Byte Geheimnis, 3200 Byte öffentlicher Teil) – Formatvertrag.
-/// EN: Fixed container layout (160-byte secret, 3200-byte public part) – format contract.
+/// Fixed container layout (160-byte secret, 3200-byte public part) – format contract.
 #[test]
 fn key_material_layout_is_fixed() {
     assert_eq!(SECRET_LEN, 160);

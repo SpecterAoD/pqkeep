@@ -1,5 +1,4 @@
-//! DE: Linux-first-Dateiadapter für das hybride age-Profil `mlkem768x25519`.
-//! EN: Linux-first file adapter for the hybrid age profile `mlkem768x25519`.
+//! Linux-first file adapter for the hybrid age profile `mlkem768x25519`.
 
 use std::fs::File;
 use std::io::{ErrorKind, Read, Write};
@@ -51,7 +50,7 @@ fn encrypt_inner(
     else {
         return CRYPTO;
     };
-    // DE/EN: Ab hier sind alle Fehler Lese-/Schreibfehler / from here on all failures are I/O.
+    // From here on all failures are I/O.
     let written = encryptor
         .wrap_output(WholeWrites(target))
         .and_then(|mut writer| {
@@ -61,11 +60,10 @@ fn encrypt_inner(
     written.map_or_else(|error| io(&error), |()| OK)
 }
 
-/// DE: Verschlüsselt eine reguläre Datei für mindestens einen hybriden age-Empfänger.
-/// EN: Encrypts a regular file for at least one hybrid age recipient.
+/// Encrypts a regular file for at least one hybrid age recipient.
 ///
 /// # Errors
-/// DE/EN: Ungültige Empfänger, Quell-/Zielfehler oder gescheiterte Kryptooperation.
+/// Invalid recipients, source/target errors or a failed crypto operation.
 pub fn age_encrypt_file(source: &Path, target: &Path, recipients: &[&str]) -> Result<()> {
     if recipients.is_empty() || recipients.len() > 64 {
         return Err(Error::InvalidInput {
@@ -89,8 +87,7 @@ pub fn age_encrypt_file(source: &Path, target: &Path, recipients: &[&str]) -> Re
 
 fn age_error(error: age::DecryptError) -> Outcome {
     match error {
-        // DE: Gekürzter Kopf/Nonce ist eine beschädigte Datei (Exit 3), kein Dateisystemfehler.
-        // EN: A truncated header/nonce is a damaged file (exit 3), not a file-system failure.
+        // A truncated header/nonce is a damaged file (exit 3), not a file-system failure.
         age::DecryptError::Io(error) if error.kind() == ErrorKind::UnexpectedEof => CRYPTO,
         age::DecryptError::Io(error) => io(&error),
         _ => CRYPTO,
@@ -105,10 +102,8 @@ fn decrypt_inner(decryptor: Decryptor<File>, target: &mut OutputFile, seed: &[u8
         Ok(reader) => reader,
         Err(error) => return age_error(error),
     };
-    // DE: InvalidData (Authentifizierung) und UnexpectedEof (fehlender Chunk) kommen nur aus dem
-    //     age-Strom und bedeuten eine beschädigte Datei; Schreibfehler sind E/A (z. B. WriteZero).
-    // EN: InvalidData (authentication) and UnexpectedEof (missing chunk) only come from the age
-    //     stream and mean a damaged file; write failures are I/O (e.g. WriteZero).
+    // InvalidData (authentication) and UnexpectedEof (missing chunk) only come from the age
+    // stream and mean a damaged file; write failures are I/O (e.g. WriteZero).
     match copy_bounded(reader, &mut *target).and_then(|()| target.sync_all()) {
         Ok(()) => OK,
         Err(error)
@@ -123,20 +118,17 @@ fn decrypt_inner(decryptor: Decryptor<File>, target: &mut OutputFile, seed: &[u8
     }
 }
 
-/// DE: Entschlüsselt erst vollständig authentifiziert und veröffentlicht dann atomar.
-/// EN: Decrypts through authenticated EOF before publishing atomically.
+/// Decrypts through authenticated EOF before publishing atomically.
 ///
 /// # Errors
-/// DE/EN: Quell-/Zielfehler, ungültiger Schlüssel oder fehlgeschlagene Authentifizierung.
+/// Source/target errors, invalid key or failed authentication.
 pub fn age_decrypt_file(source: &Path, target: &Path, key: &UnlockedKey) -> Result<()> {
     if key.algorithm != crate::AGE_HYBRID {
         return Err(Error::InvalidInput { field: "key" });
     }
     let (source, _) = regular_file(source)?;
-    // DE: Der Kopf ist öffentlich und wird vor dem gesperrten Bereich gelesen; dessen Arena gibt
-    //     Freigaben erst am Ende zurück (wiederholtes Parsen bei vielen Empfängern).
-    // EN: The header is public and parsed before the locked scope, whose arena only reclaims at
-    //     the end (repeated parsing with many recipients).
+    // The header is public and parsed before the locked scope, whose arena only reclaims at
+    // the end (repeated parsing with many recipients).
     let decryptor = match Decryptor::new(source) {
         Ok(decryptor) => decryptor,
         Err(error) => return outcome(age_error(error), Error::Decrypt),
@@ -150,13 +142,11 @@ pub fn age_decrypt_file(source: &Path, target: &Path, key: &UnlockedKey) -> Resu
     output.publish()
 }
 
-/// DE: Liest eine vorhandene Klartext-age-Identität einmalig in gesperrten Speicher und gibt den
-///     Seed für einen PQKeep-Schlüsselcontainer zurück (Umstieg; die Datei danach löschen).
-/// EN: Reads an existing plaintext age identity once into locked memory and returns the seed for
-///     a PQKeep key container (migration; delete the file afterwards).
+/// Reads an existing plaintext age identity once into locked memory and returns the seed for
+/// a PQKeep key container (migration; delete the file afterwards).
 ///
 /// # Errors
-/// DE/EN: Quelle, Rechte, Größe oder ungültige Identität / source, permissions, size, invalid.
+/// Source, permissions, size or invalid identity.
 pub fn age_import_identity(identity_file: &Path) -> Result<SecretBytes> {
     let (mut file, size) = regular_file(identity_file)?;
     pqkeep_container::io::ensure_private(&file.metadata()?)?;

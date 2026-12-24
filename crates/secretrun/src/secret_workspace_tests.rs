@@ -1,5 +1,4 @@
-//! DE: Tatsächliche typisierte Descriptoren vor Befüllung und nach Bewegungen.
-//! EN: Actual typed descriptors before population and after owner moves.
+//! Actual typed descriptors before population and after owner moves.
 #![allow(clippy::unwrap_used)]
 
 use super::*;

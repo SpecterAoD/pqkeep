@@ -1,9 +1,6 @@
-//! DE: `OpenPGP`-Dateien nach RFC 9980 (#479): Export, Ver-/Entschlüsseln, Signieren. Geheime
-//!     Arbeit läuft auf gesperrtem Stack/Heap; Ausgaben erst nach Abschluss, ohne Überschreiben.
-//!     Fremde Daten gehen erst nach der Vorprüfung an rPGP.
-//! EN: RFC 9980 `OpenPGP` files (#479): export, encrypt/decrypt, sign. Secret work runs on a locked
-//!     stack/heap; outputs only after completion, never overwriting. Foreign data reaches rPGP only
-//!     after the pre-filter.
+//! RFC 9980 `OpenPGP` files (#479): export, encrypt/decrypt, sign. Secret work runs on a locked
+//! stack/heap; outputs only after completion, never overwriting. Foreign data reaches rPGP only
+//! after the pre-filter.
 
 use std::fs::File;
 use std::io::{BufReader, ErrorKind, Read, Seek, Write};
@@ -23,7 +20,7 @@ use pqkeep_container::io::TempOutput;
 use pqkeep_container::io::{regular_file, stamped_file};
 use pqkeep_container::{Error, Result};
 
-/// DE/EN: Vorprüfung liest höchstens so viel vom Dateianfang / pre-filter reads at most this prefix.
+/// Pre-filter reads at most this prefix.
 const PREFIX: usize = 1024 * 1024;
 
 fn pgp_key(key: &UnlockedKey) -> Result<&[u8]> {
@@ -34,11 +31,10 @@ fn pgp_key(key: &UnlockedKey) -> Result<&[u8]> {
     }
 }
 
-/// DE: Sekunden seit 1970 aus `created_utc` (`YYYY-MM-DDThh:mm:ssZ`).
-/// EN: Seconds since 1970 from `created_utc` (`YYYY-MM-DDThh:mm:ssZ`).
+/// Seconds since 1970 from `created_utc` (`YYYY-MM-DDThh:mm:ssZ`).
 ///
 /// # Errors
-/// DE/EN: Ungültige Zeit / invalid time.
+/// Invalid time.
 pub fn created_secs(created_utc: &str) -> Result<u32> {
     let secs = pqkeep_container::envelope::time::parse_rfc3339(created_utc)?;
     u32::try_from(secs).map_err(|_| Error::InvalidInput {
@@ -46,11 +42,10 @@ pub fn created_secs(created_utc: &str) -> Result<u32> {
     })
 }
 
-/// DE: Öffentliches Zertifikat (ASCII-Armor) aus dem Container exportieren.
-/// EN: Export the public certificate (ASCII armor) from the container.
+/// Export the public certificate (ASCII armor) from the container.
 ///
 /// # Errors
-/// DE/EN: Falscher Schlüsseltyp, Ziel existiert, Speichersperre.
+/// Wrong key type, target exists, memory lock.
 pub fn pgp_export(key: &UnlockedKey, created: u32, user_id: &str, target: &Path) -> Result<()> {
     let secret = pgp_key(key)?;
     let (output, mut file) = TempOutput::file(target)?;
@@ -100,11 +95,10 @@ fn encrypt_inner(
     }
 }
 
-/// DE: Verschlüsselt eine reguläre Datei für 1–64 RFC-9980-Zertifikate (binär, SEIPD v2).
-/// EN: Encrypts a regular file for 1–64 RFC 9980 certificates (binary, SEIPD v2).
+/// Encrypts a regular file for 1–64 RFC 9980 certificates (binary, SEIPD v2).
 ///
 /// # Errors
-/// DE/EN: Zertifikat nicht zugelassen/ungültig, Quell-/Zielfehler, Speichersperre.
+/// Certificate not allowed or invalid, source/target errors, memory lock.
 pub fn pgp_encrypt_file(source: &Path, target: &Path, certificates: &[&Path]) -> Result<()> {
     if certificates.is_empty() || certificates.len() > 64 {
         return Err(Error::InvalidInput {
@@ -115,7 +109,7 @@ pub fn pgp_encrypt_file(source: &Path, target: &Path, certificates: &[&Path]) ->
         .iter()
         .map(|path| load_certificate(path))
         .collect::<Result<Vec<_>>>()?;
-    // DE/EN: Jeder Empfänger braucht vorab einen nutzbaren Unterschlüssel / every recipient needs a usable subkey.
+    // Every recipient needs a usable subkey.
     let recipients = certificates
         .iter()
         .map(encryption_subkey)
@@ -140,7 +134,7 @@ fn decrypt_inner(source: File, target: &mut OutputFile, secret: &[u8], created: 
     let Ok(mut message) = message.decrypt(&Password::empty(), &key) else {
         return CRYPTO;
     };
-    // DE/EN: Keine Kompression (Entpackbomben) / no compression (decompression bombs).
+    // No compression (decompression bombs).
     if message.is_compressed() {
         return CRYPTO;
     }
@@ -158,9 +152,7 @@ fn decrypt_inner(source: File, target: &mut OutputFile, secret: &[u8], created: 
     target.sync_all().map_or_else(|e| io(&e), |()| OK)
 }
 
-/// DE: rPGP meldet Authentifizierungs- und Rahmenfehler als Lesefehler (`Other`/`InvalidInput`/`InvalidData`/
-///     `UnexpectedEof`, z. B. OCB-Tag): beschädigte Datei. Andere Lesefehler (etwa voller Bereich): E/A.
-/// EN: rPGP reports authentication and framing failures as read errors: damaged file. Others: I/O.
+/// rPGP reports authentication and framing failures as read errors: damaged file. Others: I/O.
 pub(super) fn read_failure(error: &std::io::Error) -> Outcome {
     if is_damage(error) { CRYPTO } else { io(error) }
 }
@@ -175,11 +167,10 @@ fn is_damage(error: &std::io::Error) -> bool {
     )
 }
 
-/// DE: Entschlüsselt nach Vorprüfung; veröffentlicht erst nach authentifiziertem Ende.
-/// EN: Decrypts after the pre-filter; publishes only after the authenticated end.
+/// Decrypts after the pre-filter; publishes only after the authenticated end.
 ///
 /// # Errors
-/// DE/EN: Nicht zugelassen, falscher Schlüssel/Manipulation ([`Error::Decrypt`]), E/A-Fehler.
+/// Not allowed, wrong key or tampering ([`Error::Decrypt`]), I/O errors.
 pub fn pgp_decrypt_file(
     source: &Path,
     target: &Path,
@@ -191,8 +182,7 @@ pub fn pgp_decrypt_file(
     let mut prefix = Vec::new();
     (&mut file).take(PREFIX as u64).read_to_end(&mut prefix)?;
     pgp_filter::check_message_prefix(&prefix, size).map_err(refused)?;
-    // DE: Dasselbe Handle, kein zweites Öffnen per Namen (sonst erreicht ungeprüfte Ersatzdatei rPGP).
-    // EN: Same handle, no second open by name (otherwise an unchecked replacement would reach rPGP).
+    // Same handle, no second open by name (otherwise an unchecked replacement would reach rPGP).
     file.rewind()?;
     let (output, mut target_file) = TempOutput::secret_file(target)?;
     protected(
@@ -202,10 +192,10 @@ pub fn pgp_decrypt_file(
     output.publish()
 }
 
-/// DE: Abgetrennte Signatur (ASCII-Armor) über eine Datei. EN: Detached signature over a file.
+/// Detached signature over a file.
 ///
 /// # Errors
-/// DE/EN: Falscher Schlüsseltyp, Quell-/Zielfehler, Speichersperre.
+/// Wrong key type, source/target errors, memory lock.
 pub fn pgp_sign_file(source: &Path, target: &Path, key: &UnlockedKey, created: u32) -> Result<()> {
     let secret = pgp_key(key)?;
     let (source, stamp) = stamped_file(source)?;

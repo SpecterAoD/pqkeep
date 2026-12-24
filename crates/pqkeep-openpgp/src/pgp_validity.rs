@@ -1,10 +1,6 @@
-//! DE: Ablauf und Widerruf von `OpenPGP`-Schlüsseln (#499). rPGP prüft die Selbstsignaturen nur kryptografisch;
-//!     hier zählt die neueste gültige Selbstsignatur (nicht aus der Zukunft, eigene Laufzeit nicht abgelaufen),
-//!     unabhängig von der Reihenfolge in der Datei. Reine Funktionen mit übergebener Zeit. Der Widerruf
-//!     einzelner Benutzerkennungen wird nicht ausgewertet.
-//! EN: Expiry and revocation of `OpenPGP` keys (#499). rPGP checks self-signatures only cryptographically; here
-//!     the newest valid self-signature counts (not from the future, own lifetime not over), whatever the order in
-//!     the file. Pure functions taking the time as an argument. Revocations of single user IDs are not evaluated.
+//! Expiry and revocation of `OpenPGP` keys (#499). rPGP checks self-signatures only cryptographically; here
+//! the newest valid self-signature counts (not from the future, own lifetime not over), whatever the order in
+//! the file. Pure functions taking the time as an argument. Revocations of single user IDs are not evaluated.
 
 use std::cmp::Reverse;
 
@@ -12,33 +8,32 @@ use pgp::composed::{SignedPublicKey, SignedPublicSubKey};
 use pgp::packet::{KeyFlags, RevocationCode, Signature, SignatureType};
 use pgp::types::{ExpirationDuration, KeyDetails};
 
-/// DE/EN: Zulässige Uhrabweichung für Zeitpunkte in der Zukunft / accepted clock skew for future times.
+/// Accepted clock skew for future times.
 pub(super) const SKEW: u64 = 300;
 
-/// DE/EN: Warum ein Schlüssel zu einem Zeitpunkt nicht gilt / why a key is not valid at a time.
+/// Why a key is not valid at a time.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Problem {
     Revoked,
     Expired,
-    /// DE/EN: Noch nicht gültig / not valid yet.
+    /// Not valid yet.
     Early,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Revocation {
     No,
-    /// DE/EN: Ersetzt oder stillgelegt: ältere Signaturen gelten weiter / superseded or retired: older signatures stay.
+    /// Superseded or retired: older signatures stay.
     From(u64),
-    /// DE/EN: Kompromittiert, ohne oder mit unbekanntem Grund / compromised, no or unknown reason.
+    /// Compromised, or no or an unknown reason given.
     Always,
 }
 
-/// DE: Gültigkeit eines Primär- oder Unterschlüssels laut neuester Selbstsignatur.
-/// EN: Validity of a primary key or subkey per its newest self-signature.
+/// Validity of a primary key or subkey per its newest self-signature.
 #[derive(Clone, Debug)]
 pub(super) struct Validity {
     pub(super) created: u64,
-    /// DE/EN: Zeitpunkt der neuesten Selbstsignatur / time of the newest self-signature.
+    /// Time of the newest self-signature.
     pub(super) bound: u64,
     pub(super) end: Option<u64>,
     pub(super) revocation: Revocation,
@@ -68,8 +63,7 @@ fn revocation(signature: &Signature) -> Revocation {
     }
 }
 
-/// DE: Der strengste Widerruf gewinnt; eine spätere Selbstsignatur hebt ihn nicht auf.
-/// EN: The strictest revocation wins; a later self-signature does not undo it.
+/// The strictest revocation wins; a later self-signature does not undo it.
 pub(super) fn strictest(a: Revocation, b: Revocation) -> Revocation {
     match (a, b) {
         (Revocation::Always, _) | (_, Revocation::Always) => Revocation::Always,
@@ -86,11 +80,8 @@ fn of<'a>(
     now: u64,
 ) -> Option<Validity> {
     let of_type = |typ| signatures.clone().filter(move |s| s.typ() == Some(typ));
-    // DE: Reihenfolge: gültig, dann eigene Laufzeit abgelaufen (`expired` lehnt ab), dann aus der Zukunft (`known`
-    //     lehnt ab). Ein abgelaufener Schlüssel fällt nicht auf ältere Angaben zurück (RFC 9580, 5.2.3.10); bei
-    //     gleicher Zeit zählt das frühere Ende.
-    // EN: Order: valid, then own lifetime over (`expired` refuses), then from the future (`known` refuses). An
-    //     expired key does not fall back to older settings (RFC 9580, 5.2.3.10); on equal times the earlier end counts.
+    // Order: valid, then own lifetime over (`expired` refuses), then from the future (`known` refuses). An
+    // expired key does not fall back to older settings (RFC 9580, 5.2.3.10); on equal times the earlier end counts.
     let (newest, _, bound, end) = of_type(binding)
         .filter_map(|s| {
             let bound = secs(s)?;
@@ -115,8 +106,7 @@ fn of<'a>(
     })
 }
 
-/// DE: Primärschlüssel; bei v6 stehen Ablauf und Flags in der direkten Schlüsselsignatur (RFC 9580, 5.2.3.10).
-/// EN: Primary key; for v6 expiry and flags are on the direct key signature (RFC 9580, 5.2.3.10).
+/// Primary key; for v6 expiry and flags are on the direct key signature (RFC 9580, 5.2.3.10).
 pub(super) fn primary(key: &SignedPublicKey, now: u64) -> Option<Validity> {
     of(
         key.primary_key.created_at().as_secs().into(),
@@ -141,7 +131,7 @@ pub(super) fn subkey(sub: &SignedPublicSubKey, now: u64) -> Option<Validity> {
 }
 
 impl Validity {
-    /// DE/EN: Jetzt nutzbar (Verschlüsseln, strenge Prüfung) / usable now (encryption, strict check).
+    /// Usable now (encryption, strict check).
     pub(super) fn now(&self, now: u64) -> Result<(), Problem> {
         if self.revocation != Revocation::No {
             return Err(Problem::Revoked);
@@ -150,7 +140,7 @@ impl Validity {
         self.expired(now)
     }
 
-    /// DE/EN: Gültig, als die Signatur zum Zeitpunkt `made` entstand / valid when the signature was made at `made`.
+    /// Valid when the signature was made at `made`.
     pub(super) fn at(&self, made: u64, now: u64) -> Result<(), Problem> {
         match self.revocation {
             Revocation::Always => return Err(Problem::Revoked),
@@ -164,7 +154,7 @@ impl Validity {
         self.expired(made)
     }
 
-    /// DE/EN: Schlüssel und Selbstsignatur nicht aus der Zukunft / key and self-signature not from the future.
+    /// Key and self-signature not from the future.
     fn known(&self, now: u64) -> Result<(), Problem> {
         if self.created.max(self.bound) > now + SKEW {
             return Err(Problem::Early);
@@ -180,12 +170,12 @@ impl Validity {
     }
 }
 
-/// DE/EN: Ergebnis der Zeitprüfung einer Dokumentsignatur / outcome of the time check of a document signature.
+/// Outcome of the time check of a document signature.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Made {
     At(u64),
     Expired,
-    /// DE/EN: Ohne Zeit oder aus der Zukunft / without a time or from the future.
+    /// Without a time or from the future.
     Implausible,
 }
 

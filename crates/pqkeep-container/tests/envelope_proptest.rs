@@ -1,13 +1,8 @@
-//! DE: Property-Tests für den Parser: beliebige Eingaben und zufällig veränderte
-//! gültige Container führen nie zu einer Panik. Entsperren wird für veränderte,
-//! aber einlesbare Container nicht versucht (Argon2 wäre zu langsam); das deckt
-//! `envelope_tamper.rs` gezielt ab.
-//! EN: Property tests for the parser: arbitrary input and randomly mutated valid
+//! Property tests for the parser: arbitrary input and randomly mutated valid
 //! containers never cause a panic. Unlocking is not attempted for mutated but
 //! parseable containers (Argon2 would be too slow); `envelope_tamper.rs` covers that.
 
-// DE: Tests dürfen unwrap/expect nutzen (auch in Hilfsfunktionen); Produktionscode nicht.
-// EN: Tests may use unwrap/expect (also in helpers); production code may not.
+// Tests may use unwrap/expect (also in helpers); production code may not.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 mod common;
@@ -58,8 +53,7 @@ proptest! {
         }
         let text = String::from_utf8_lossy(&bytes);
         if let Ok(file) = KeyFile::from_json(&text, &[KEY]) {
-            // DE: Was eingelesen wird, muss sich wieder ausgeben und einlesen lassen.
-            // EN: Whatever parses must serialise and parse again.
+            // Whatever parses must serialise and parse again.
             let again = KeyFile::from_json(&file.to_json().unwrap(), &[KEY]).unwrap();
             prop_assert_eq!(again, file);
         }

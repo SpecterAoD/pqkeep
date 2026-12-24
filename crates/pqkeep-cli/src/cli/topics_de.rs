@@ -1,6 +1,6 @@
-//! DE: Hilfethemen auf Deutsch. EN: Help topics in German.
+//! Help topics in German.
 
-/// DE: (Name, Text). EN: (name, text).
+/// (name, text).
 pub const TOPICS: [(&str, &str); 6] = [
     (
         "passphrase",

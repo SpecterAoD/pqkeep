@@ -1,7 +1,6 @@
-//! DE: Tests des Eintrittspunkts; der Allokator steht in `secret_heap_tests.rs` (gleiches Testprogramm).
-//! EN: Tests of the entry point; the allocator is set in `secret_heap_tests.rs` (same test program).
+//! Tests of the entry point; the allocator is set in `secret_heap_tests.rs` (same test program).
 
-// DE: Tests dürfen unwrap/expect/panic nutzen. EN: Tests may use unwrap/expect/panic.
+// Tests may use unwrap/expect/panic.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 use super::{HardenedError, Sizes, run};

@@ -1,5 +1,5 @@
-"""DE: sq-Interop nur mit gepinnter Version, Größen und großer Fall (#479). EN: sq interop pinned, sizes and large case."""
-import script_path  # noqa: F401  (DE: scripts/ importierbar. EN: makes scripts/ importable.)
+"""sq interop pinned, sizes and large case."""
+import script_path  # noqa: F401  (makes scripts/ importable)
 import os
 from pathlib import Path
 import stat

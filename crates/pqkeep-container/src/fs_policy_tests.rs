@@ -1,4 +1,4 @@
-//! DE: Entscheidung „fremd beschreibbar“ (#338). EN: "Foreign-writable" decision (#338).
+//! "Foreign-writable" decision (#338).
 use super::{DirFacts, Me, foreign_creatable, foreign_writable};
 
 const ME: Me = Me {
@@ -20,7 +20,7 @@ fn dir(owner: u32, group: u32, mode: u32) -> DirFacts {
 fn own_private_directories_are_not_foreign_writable() {
     assert!(!foreign_writable(dir(1000, 1000, 0o700), ME));
     assert!(!foreign_writable(dir(1000, 1000, 0o755), ME));
-    // DE: umask 0002 mit eigener privater Gruppe (#432-Regression). EN: umask 0002, own private group.
+    // umask 0002, own private group.
     assert!(!foreign_writable(dir(1000, 1000, 0o775), ME));
 }
 
@@ -48,8 +48,7 @@ fn sticky_directories_of_root_or_us_are_not_foreign_writable() {
 
 #[test]
 fn sticky_directories_still_let_others_create_names() {
-    // DE: Für „prüfen, dann umbenennen“ zählt das Sticky-Bit nicht (CodeRabbit #440).
-    // EN: For "check, then rename" the sticky bit does not count (CodeRabbit #440).
+    // For "check, then rename" the sticky bit does not count (CodeRabbit #440).
     assert!(foreign_creatable(dir(0, 0, 0o1777), ME));
     assert!(foreign_creatable(dir(1000, 1000, 0o1777), ME));
     assert!(foreign_creatable(dir(1000, 100, 0o1770), ME));
@@ -61,7 +60,7 @@ fn sticky_directories_still_let_others_create_names() {
 
 #[test]
 fn directories_of_other_accounts_are_foreign_writable() {
-    // DE: Der Eigentümer kann Einträge umbenennen, auch mit Sticky-Bit. EN: The owner can rename entries.
+    // The owner can rename entries.
     assert!(foreign_writable(dir(1001, 1001, 0o1777), ME));
     assert!(foreign_writable(dir(1001, 1001, 0o755), ME));
 }
@@ -92,7 +91,7 @@ fn unprotected_target_policy_requires_an_explicit_thread_local_choice() {
 
 #[test]
 fn a_fifo_as_parent_does_not_block() {
-    // DE: Ohne O_DIRECTORY hinge das Öffnen ohne Schreiber (#434-Review). EN: Without O_DIRECTORY it hangs.
+    // Without O_DIRECTORY it hangs.
     let root = tempfile::tempdir().unwrap();
     let fifo = root.path().join("fifo");
     rustix::fs::mknodat(

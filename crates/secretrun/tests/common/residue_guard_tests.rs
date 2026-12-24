@@ -1,4 +1,4 @@
-//! DE: Nur echte Linux-Guard-Marker werden ausgeschlossen. EN: Only true Linux guard markers are excluded.
+//! Only true Linux guard markers are excluded.
 
 use super::super::Region;
 use super::{GUARD_BIT, without_guard_pages};

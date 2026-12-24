@@ -1,12 +1,8 @@
-//! DE: Speichersperre: Geheimnisse liegen in gesperrten Seiten; beim Freigeben
-//! sinkt die Zahl gesperrter Seiten wieder. Unter Linux zusätzlich über `VmLck`
-//! in /proc/self/status geprüft. Ein Test pro Datei, da der Status prozessweit ist.
-//! EN: Memory locking: secrets live in locked pages; releasing them lowers the
+//! Memory locking: secrets live in locked pages; releasing them lowers the
 //! number of locked pages again. On Linux additionally checked via `VmLck` in
 //! /proc/self/status. One test per file because the status is process-wide.
 
-// DE: Tests dürfen unwrap/expect nutzen (auch in Hilfsfunktionen); Produktionscode nicht.
-// EN: Tests may use unwrap/expect (also in helpers); production code may not.
+// Tests may use unwrap/expect (also in helpers); production code may not.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use secretrun::{SecretBytes, memlock};
@@ -25,7 +21,7 @@ fn secrets_are_locked_and_released() {
     let before = memlock::stats();
     let kib_before = vm_lck_kib();
 
-    // DE: 3 Seiten großes Geheimnis. EN: Secret spanning 3 pages.
+    // Secret spanning 3 pages.
     let size = 3 * region::page::size();
     let secret = SecretBytes::new(vec![0x5A; size]).unwrap();
     let during = memlock::stats();

@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""DE: Reale Gegenproben an einem signierten Bündel; nur temporäre Kopien verändern.
-EN: Real verification probes against a signed bundle; modify temporary copies only."""
+"""Real verification probes against a signed bundle; modify temporary copies only."""
 import os
 import sys
 import hashlib
@@ -14,7 +13,7 @@ from release_trust import verify
 
 
 def expect_failure(label, operation):
-    """DE/EN: Unerwartete Annahme ist ein Testfehler / unexpected acceptance fails the test."""
+    """Unexpected acceptance fails the test."""
     try:
         operation()
     except (OSError, ValueError, subprocess.SubprocessError):

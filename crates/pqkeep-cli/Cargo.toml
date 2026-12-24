@@ -11,11 +11,9 @@ documentation = "https://docs.rs/pqkeep"
 readme = "../../README.md"
 keywords = ["post-quantum", "age", "openpgp", "encryption", "cli"]
 categories = ["cryptography", "command-line-utilities"]
-# DE: Nur was zum Bauen und für die Lizenz nötig ist (keine Tests, Skripte, Workflows).
-# EN: Only what is needed to build and for the licence (no tests, scripts, workflows).
+# Only what is needed to build and for the licence (no tests, scripts, workflows).
 include = ["src/**/*.rs", "data/wordlists/**", "Cargo.toml", "LICENSE"]
-# DE: Veröffentlichung auf crates.io erst nach ausdrücklicher Entscheidung (#71).
-# EN: Publishing to crates.io only after an explicit decision (#71).
+# Publishing to crates.io only after an explicit decision (#71).
 publish = false
 
 [lib]
@@ -30,8 +28,7 @@ path = "src/main.rs"
 pqkeep-age = { version = "0.1.0", path = "../pqkeep-age" }
 pqkeep-container = { version = "0.1.0", path = "../pqkeep-container" }
 pqkeep-openpgp = { version = "0.1.0", path = "../pqkeep-openpgp" }
-# DE: `hardened` = Geheimstack + gesperrter Heap-Bereich für AEAD (#386).
-# EN: `hardened` = secret stack + locked heap region for AEAD (#386).
+# `hardened` = secret stack + locked heap region for AEAD (#386).
 secretrun = { version = "0.1.0", path = "../secretrun", features = ["hardened"] }
 clap = { version = "4.6.7", default-features = false, features = ["std", "help", "usage", "error-context", "suggestions", "color"] }
 clap_complete = "4.6.11"

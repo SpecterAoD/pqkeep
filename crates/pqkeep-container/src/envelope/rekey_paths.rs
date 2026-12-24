@@ -1,5 +1,4 @@
-//! DE: Enge Pfad-/Handleprüfungen für Rekey, keine Zusage gegen fremde Verzeichnisschreiber.
-//! EN: Narrow rekey path/handle checks; no guarantee against hostile directory writers.
+//! Narrow rekey path/handle checks; no guarantee against hostile directory writers.
 
 use std::fs::{self, OpenOptions};
 use std::io::{ErrorKind, Read};

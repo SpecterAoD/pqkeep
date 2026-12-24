@@ -9,7 +9,7 @@ use std::path::Path;
 use crate::fs_identity::Identity;
 use crate::{Error, Result};
 
-/// DE: Fehler „Quelle hat sich geändert“. EN: Error "source changed".
+/// Error "source changed".
 pub(crate) fn changed() -> Error {
     Error::InvalidInput {
         field: "source_changed",
@@ -76,7 +76,7 @@ impl Stamp {
         Ok(Self(times, meta.len()))
     }
 
-    /// DE: Nach dem Lesen aufrufen. EN: Call after reading.
+    /// Call after reading.
     ///
     /// # Errors
     /// `source_changed` if the file changed since it was opened.
@@ -112,7 +112,7 @@ pub fn regular_file(path: &Path) -> Result<(File, u64)> {
         return Err(changed());
     }
     let file = open_file(path, identity, size)?;
-    // DE/EN: Race-Tests tauschen die Quelle nach dem Öffnen / race tests swap the source after opening.
+    // Race tests swap the source after opening.
     #[cfg(any(test, feature = "test-support"))]
     crate::test_support::faults::checkpoint(
         path,

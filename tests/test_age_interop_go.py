@@ -1,5 +1,5 @@
-"""DE: Go-age wird nur mit fester Prüfsumme genutzt (#478). EN: Go age only with a pinned checksum."""
-import script_path  # noqa: F401  (DE: scripts/ importierbar. EN: makes scripts/ importable.)
+"""Go age only with a pinned checksum."""
+import script_path  # noqa: F401  (makes scripts/ importable)
 import hashlib
 import unittest
 

@@ -1,5 +1,4 @@
-//! DE: RKEY-007/008: Cleanup darf niemals fremde Dateien am Temp-Pfad löschen.
-//! EN: RKEY-007/008: cleanup must never delete another file at the temporary path.
+//! RKEY-007/008: cleanup must never delete another file at the temporary path.
 #![allow(clippy::unwrap_used)]
 use super::{Overwrite, save, write_temp};
 use crate::Error;

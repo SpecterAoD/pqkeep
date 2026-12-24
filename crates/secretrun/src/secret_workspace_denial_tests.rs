@@ -1,5 +1,4 @@
-//! DE: Nur eigene kurzlebige Kindprozesse mit reduziertem Memlock-Limit.
-//! EN: Only our own short-lived children with a reduced memlock limit.
+//! Only our own short-lived children with a reduced memlock limit.
 #![allow(clippy::unwrap_used)]
 
 use super::*;

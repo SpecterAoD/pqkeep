@@ -1,5 +1,5 @@
-"""DE: Auswertung der Mutationsläufe (#413). EN: Report of the mutation runs (#413)."""
-import script_path  # noqa: F401  (DE: scripts/ importierbar. EN: makes scripts/ importable.)
+"""Report of the mutation runs (#413)."""
+import script_path  # noqa: F401  (makes scripts/ importable)
 import json
 import pathlib
 import tempfile

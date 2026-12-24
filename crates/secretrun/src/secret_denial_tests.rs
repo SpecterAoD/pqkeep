@@ -1,5 +1,4 @@
-//! DE: Sperrverweigerung ausschließlich in eigenen kurzlebigen Testkindern.
-//! EN: Lock denial only in our own short-lived test children.
+//! Lock denial only in our own short-lived test children.
 #![allow(clippy::unwrap_used)]
 
 use super::*;

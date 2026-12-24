@@ -1,6 +1,5 @@
 //! RKEY-001–003: identity, authentication and KDF.
-// DE: Boolean-Vergleiche verhindern Secret-/Container-Dumps bei Fehlern.
-// EN: Boolean comparisons avoid secret/container dumps on assertion failures.
+// Boolean comparisons avoid secret/container dumps on assertion failures.
 #![allow(clippy::unwrap_used, clippy::manual_assert_eq)]
 
 mod common;

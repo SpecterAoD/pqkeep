@@ -1,5 +1,4 @@
-//! DE: Tatsächliche Linux-Teilsperre nur im eigenen kurzlebigen Kindprozess.
-//! EN: Actual Linux partial lock only in our own short-lived child process.
+//! Actual Linux partial lock only in our own short-lived child process.
 #![allow(clippy::unwrap_used)]
 
 use super::{is_locked, lock_range, registry};

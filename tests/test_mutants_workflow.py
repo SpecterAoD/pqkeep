@@ -1,6 +1,5 @@
-"""DE: Matrix, Bereiche und Erwartungen des Mutations-Workflows passen zueinander (#413).
-EN: Matrix, areas and expectations of the mutation workflow agree (#413)."""
-import script_path  # noqa: F401  (DE: scripts/ importierbar. EN: makes scripts/ importable.)
+"""Matrix, areas and expectations of the mutation workflow agree (#413)."""
+import script_path  # noqa: F401  (makes scripts/ importable)
 import collections
 import pathlib
 import re
@@ -15,7 +14,7 @@ EXPECT = re.compile(r'--expect ([a-z-]+):([a-z0-9_-]+):(\d+)')
 
 
 def parse(text):
-    """DE/EN: Matrixeinträge und Erwartungen ohne Kommentarzeilen / entries and expectations without comments."""
+    """Entries and expectations without comments."""
     text = '\n'.join(line for line in text.splitlines() if not line.lstrip().startswith('#'))
     entries = [(a, o, int(k), int(n)) for a, o, k, n in ENTRY.findall(text)]
     expects = {(a, p): int(n) for a, p, n in EXPECT.findall(text)}

@@ -1,7 +1,4 @@
-//! DE: secretmem-Kontingent (#480): ein zu kleines `RLIMIT_MEMLOCK` oder ein von anderen Bereichen belegtes
-//! Kontingent ergibt einen Fehler, keinen Absturz (SIGBUS). Läuft je Fall in einem Kindprozess mit herabgesetztem
-//! Limit (Herabsetzen darf jeder Prozess; angehoben wird nie).
-//! EN: secretmem quota (#480): a too small `RLIMIT_MEMLOCK` or a quota taken by other regions gives an error,
+//! secretmem quota (#480): a too small `RLIMIT_MEMLOCK` or a quota taken by other regions gives an error,
 //! not a crash (SIGBUS). Each case runs in a child process with a lowered limit.
 #![allow(clippy::unwrap_used)]
 
@@ -20,7 +17,7 @@ fn lower_limits(memlock: usize) {
         rlim_cur: 0,
         rlim_max: 0,
     };
-    // SAFETY: Gültige Strukturen; nur Absenken der eigenen Grenzen in diesem Kindprozess.
+    // SAFETY: Valid structures; only lowers the own limits in this child process.
     unsafe {
         assert_eq!(libc::setrlimit(libc::RLIMIT_CORE, &raw const core), 0);
         let mut current = std::mem::zeroed::<libc::rlimit>();
@@ -33,13 +30,10 @@ fn lower_limits(memlock: usize) {
     }
 }
 
-/// DE/EN: Kontingent gerade von anderen Prozessen desselben Benutzers belegt / quota currently taken by others.
+/// Quota currently taken by other processes of the same user.
 const BUSY: i32 = 75;
 
-/// DE: Führt `case` in einem Kindprozess aus; das Kind meldet über den Exit-Code, ob das Ergebnis stimmt. Das
-/// Kontingent zählt je Benutzer: Belegen es andere Prozesse ([`BUSY`]), wird bis zur Frist wiederholt, dann
-/// schlägt der Test fehl. Eigene Fälle laufen nacheinander.
-/// EN: Runs `case` in a child; the child reports through its exit code whether the result is right. The quota is
+/// Runs `case` in a child; the child reports through its exit code whether the result is right. The quota is
 /// per user: if other processes hold it ([`BUSY`]) the case is retried until the deadline, then the test fails.
 /// Own cases run one after another.
 fn in_child(name: &str, case: fn() -> bool) -> Option<i32> {
@@ -69,7 +63,7 @@ fn in_child(name: &str, case: fn() -> bool) -> Option<i32> {
     }
 }
 
-/// DE/EN: Bereich, der ins Limit passt; sonst ist das Kontingent fremdbelegt / a region that fits, else busy.
+/// A region that fits into the limit; otherwise others hold the quota.
 fn take(len: usize) -> *mut u8 {
     super::map(len, None).unwrap_or_else(|_| std::process::exit(BUSY))
 }
@@ -116,14 +110,12 @@ fn a_quota_taken_by_other_regions_is_refused_without_a_crash() {
     assert_eq!(code, Some(0), "crash (None) or region accepted (1)");
 }
 
-/// DE: Blockiert der Aufrufer SIGBUS, ergibt ein belegtes Kontingent trotzdem einen Fehler; seine Signalmaske und
-/// sein SIGBUS-Handler bleiben unverändert (Codex #502).
-/// EN: If the caller blocks SIGBUS, a taken quota still gives an error; its signal mask and SIGBUS handler stay
+/// If the caller blocks SIGBUS, a taken quota still gives an error; its signal mask and SIGBUS handler stay
 /// unchanged (Codex #502).
 #[test]
 fn a_taken_quota_is_refused_while_the_caller_blocks_sigbus() {
     fn sigbus_state() -> (bool, usize) {
-        // SAFETY: Nur Abfragen in eigene, gültige Strukturen.
+        // SAFETY: Only queries into our own, valid structures.
         unsafe {
             let mut mask = std::mem::zeroed::<libc::sigset_t>();
             let mut action = std::mem::zeroed::<libc::sigaction>();
@@ -147,7 +139,7 @@ fn a_taken_quota_is_refused_while_the_caller_blocks_sigbus() {
         || {
             lower_limits(8 * MIB);
             let held = take(6 * MIB);
-            // SAFETY: Eigene, gültige Signalmenge; betrifft nur diesen Thread des Kindprozesses.
+            // SAFETY: Our own, valid signal set; affects only this thread of the child process.
             unsafe {
                 let mut set = std::mem::zeroed::<libc::sigset_t>();
                 libc::sigemptyset(&raw mut set);
@@ -162,9 +154,9 @@ fn a_taken_quota_is_refused_while_the_caller_blocks_sigbus() {
             assert!(before.0, "positive control: SIGBUS is blocked");
             let result = refused(4 * MIB) && sigbus_state() == before;
             super::unmap(held, 6 * MIB);
-            // DE/EN: Die Probe hinterlässt keine Maske im Speicher / the probe leaves no mask in the memory.
+            // The probe leaves no mask in the memory.
             let base = take(4 * MIB);
-            // SAFETY: Eigene Abbildung von 4 MiB, bis `unmap` gültig.
+            // SAFETY: Our own mapping of 4 MiB, valid until `unmap`.
             let zero = unsafe { std::slice::from_raw_parts(base, 4 * MIB) }
                 .iter()
                 .all(|b| *b == 0);
@@ -175,14 +167,14 @@ fn a_taken_quota_is_refused_while_the_caller_blocks_sigbus() {
     assert_eq!(code, Some(0), "crash (None) or wrong result (1)");
 }
 
-/// DE/EN: Liest das erste Byte über `/proc/self/mem` / reads the first byte through `/proc/self/mem`.
+/// Reads the first byte through `/proc/self/mem`.
 fn readable(base: *mut u8) -> bool {
     use std::os::unix::fs::FileExt;
     let mem = std::fs::File::open("/proc/self/mem").unwrap();
     mem.read_at(&mut [0u8; 1], base.addr() as u64).is_ok()
 }
 
-/// DE/EN: `VmFlags` der Abbildung aus smaps / `VmFlags` of the mapping from smaps.
+/// `VmFlags` of the mapping from smaps.
 fn vm_flags(base: *mut u8) -> String {
     let smaps = std::fs::read_to_string("/proc/self/smaps").unwrap();
     let start = format!("{:x}-", base.addr());
@@ -194,9 +186,7 @@ fn vm_flags(base: *mut u8) -> String {
         .to_owned()
 }
 
-/// DE: Der Rückfall greift nur nach ausdrücklicher Erlaubnis und nur, wenn secretmem scheitert; der Ersatz ist
-/// gesperrt (`lo`), nicht in Dumps (`dd`) und nicht in Kindprozessen (`dc`).
-/// EN: The fallback applies only after explicit permission and only when secretmem fails; the replacement is
+/// The fallback applies only after explicit permission and only when secretmem fails; the replacement is
 /// locked (`lo`), excluded from dumps (`dd`) and absent in children (`dc`).
 #[test]
 fn the_locked_fallback_needs_explicit_permission() {
@@ -205,7 +195,7 @@ fn the_locked_fallback_needs_explicit_permission() {
         let held = take(6 * MIB);
         assert!(refused(4 * MIB), "default must refuse");
         super::allow_without_secretmem(true);
-        // DE/EN: Passt secretmem, bleibt es dabei (sonst fremdbelegt) / secretmem stays preferred when it fits.
+        // Secretmem stays preferred when it fits.
         let small = take(MIB);
         if readable(small) {
             std::process::exit(BUSY);
@@ -226,14 +216,13 @@ fn the_locked_fallback_needs_explicit_permission() {
     assert_eq!(code, Some(0));
 }
 
-/// DE: Auch der Rückfall sperrt oder scheitert: über dem Limit gibt es keinen ungesperrten Speicher.
-/// EN: The fallback locks or fails too: beyond the limit there is no unlocked memory.
+/// The fallback locks or fails too: beyond the limit there is no unlocked memory.
 #[test]
 fn the_fallback_never_returns_unlocked_memory() {
     let code = in_child("the_fallback_never_returns_unlocked_memory", || {
         lower_limits(8 * MIB);
         super::allow_without_secretmem(true);
-        // DE/EN: Mit CAP_IPC_LOCK (root) gelingt es, dann aber gesperrt / succeeds with the capability, but locked.
+        // With CAP_IPC_LOCK (root) it succeeds, but locked.
         let beyond = match super::map(16 * MIB, None) {
             Ok(base) => {
                 let locked = vm_flags(base).contains(" lo");
@@ -247,8 +236,7 @@ fn the_fallback_never_returns_unlocked_memory() {
     assert_eq!(code, Some(0));
 }
 
-/// DE: Mit fester Adresse ersetzt der Rückfall genau die Reservierung (Geheimstack).
-/// EN: With a fixed address the fallback replaces exactly the reservation (secret stack).
+/// With a fixed address the fallback replaces exactly the reservation (secret stack).
 #[test]
 fn the_fallback_keeps_the_reserved_address() {
     let code = in_child("the_fallback_keeps_the_reserved_address", || {
@@ -265,9 +253,7 @@ fn the_fallback_keeps_the_reserved_address() {
     assert_eq!(code, Some(0));
 }
 
-/// DE: Ein im Rückfall angelegter Geheimstack wird nach dem Entzug der Erlaubnis nicht aus dem Pool weiterbenutzt;
-/// solange sie gilt, schon (Positivkontrolle).
-/// EN: A secret stack created in fallback mode is not reused from the pool once the permission is withdrawn; while
+/// A secret stack created in fallback mode is not reused from the pool once the permission is withdrawn; while
 /// it holds, it is (positive control).
 #[test]
 fn a_pooled_fallback_stack_is_not_reused_without_permission() {
@@ -291,8 +277,7 @@ fn a_pooled_fallback_stack_is_not_reused_without_permission() {
     assert_eq!(code, Some(0));
 }
 
-/// DE: Die Limitprüfung selbst greift, bevor die Probe Kontingent belegt; genau am Limit passt es noch.
-/// EN: The limit check itself applies before the probe takes quota; exactly at the limit it still fits.
+/// The limit check itself applies before the probe takes quota; exactly at the limit it still fits.
 #[test]
 fn the_limit_check_refuses_before_any_quota_is_taken() {
     let code = in_child("the_limit_check_refuses_before_any_quota_is_taken", || {
@@ -304,9 +289,7 @@ fn the_limit_check_refuses_before_any_quota_is_taken() {
     assert_eq!(code, Some(0));
 }
 
-/// DE: Scheitert `memfd_secret`, wird dessen Ursache gemeldet (hier: keine freien Deskriptoren); Deskriptor 0
-/// (geschlossene Standardeingabe) ist gültig.
-/// EN: If `memfd_secret` fails, its cause is reported (here: no free descriptors); descriptor 0 (closed standard
+/// If `memfd_secret` fails, its cause is reported (here: no free descriptors); descriptor 0 (closed standard
 /// input) is valid.
 #[test]
 fn a_failed_descriptor_is_reported_and_descriptor_zero_works() {
@@ -314,7 +297,7 @@ fn a_failed_descriptor_is_reported_and_descriptor_zero_works() {
         "a_failed_descriptor_is_reported_and_descriptor_zero_works",
         || {
             lower_limits(8 * MIB);
-            // SAFETY: Schließt nur die Standardeingabe dieses Kindprozesses.
+            // SAFETY: Closes only the standard input of this child process.
             assert_eq!(unsafe { libc::close(0) }, 0);
             match super::map_secret(MIB, None) {
                 Ok(base) => super::unmap(base, MIB),
@@ -323,13 +306,13 @@ fn a_failed_descriptor_is_reported_and_descriptor_zero_works() {
                 }
                 Err(_) => return false,
             }
-            // SAFETY: Fragt nur ab, ob Deskriptor 0 wieder frei ist.
+            // SAFETY: Only queries whether descriptor 0 is free again.
             assert_eq!(unsafe { libc::fcntl(0, libc::F_GETFD) }, -1, "leaked");
             let none = libc::rlimit {
                 rlim_cur: 0,
                 rlim_max: 0,
             };
-            // SAFETY: Gültige Struktur; senkt nur die Grenze dieses Kindprozesses.
+            // SAFETY: Valid structure; lowers only the limit of this child process.
             let lowered = unsafe { libc::setrlimit(libc::RLIMIT_NOFILE, &raw const none) };
             assert_eq!(lowered, 0);
             super::map_secret(MIB, None)

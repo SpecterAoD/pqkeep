@@ -1,8 +1,4 @@
-//! DE: Klartext-Metadaten eines Schlüssels. Sie sind **nicht verschlüsselt**, aber
-//! über die AAD gegen Änderung geschützt. Achtung: personenbezogene Daten!
-//! Regeln: NFC-normalisiert, keine Steuerzeichen, Längengrenzen, Name Pflicht.
-//!
-//! EN: Plaintext metadata of a key. They are **not encrypted** but protected
+//! Plaintext metadata of a key. They are **not encrypted** but protected
 //! against modification via the AAD. Caution: personal data!
 //! Rules: NFC-normalised, no control characters, length limits, name required.
 
@@ -10,32 +6,31 @@ use unicode_normalization::{UnicodeNormalization, is_nfc};
 
 use crate::{Error, Result};
 
-/// DE: Höchstlänge für Textfelder in Zeichen. EN: Maximum length of text fields in characters.
+/// Maximum length of text fields in characters.
 pub const MAX_FIELD_CHARS: usize = 128;
-/// DE: Höchstlänge für den Account-Typ. EN: Maximum length of the account type.
+/// Maximum length of the account type.
 pub const MAX_ACCOUNT_TYPE_CHARS: usize = 64;
 
-/// DE: Metadaten (Name Pflicht, Rest optional). EN: Metadata (name required, rest optional).
+/// Metadata (name required, rest optional).
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Metadata {
-    /// DE: Name. EN: Name.
+    /// Name.
     pub name: String,
-    /// DE: Organisation. EN: Organisation.
+    /// Organisation.
     pub organization: Option<String>,
-    /// DE: Firma. EN: Company.
+    /// Company.
     pub company: Option<String>,
-    /// DE: Abteilung. EN: Department.
+    /// Department.
     pub department: Option<String>,
-    /// DE: Account-Typ. EN: Account type.
+    /// Account type.
     pub account_type: Option<String>,
 }
 
 impl Metadata {
-    /// DE: Normalisiert alle Felder (NFC) und prüft sie. Für neue Schlüssel.
-    /// EN: Normalises all fields (NFC) and validates them. For new keys.
+    /// Normalises all fields (NFC) and validates them. For new keys.
     ///
     /// # Errors
-    /// DE/EN: [`Error::InvalidInput`] mit dem Feldnamen / with the field name.
+    /// [`Error::InvalidInput`] with the field name.
     pub fn normalized(&self) -> Result<Self> {
         let nfc = |s: &String| s.nfc().collect::<String>();
         let out = Self {
@@ -49,11 +44,10 @@ impl Metadata {
         Ok(out)
     }
 
-    /// DE: Prüft die Regeln (beim Laden: Text muss bereits NFC sein).
-    /// EN: Validates the rules (when loading: text must already be NFC).
+    /// Validates the rules (when loading: text must already be NFC).
     ///
     /// # Errors
-    /// DE/EN: [`Error::InvalidInput`] mit dem Feldnamen / with the field name.
+    /// [`Error::InvalidInput`] with the field name.
     pub fn validate(&self) -> Result<()> {
         check(&self.name, "name", MAX_FIELD_CHARS)?;
         let optional = [
@@ -70,7 +64,7 @@ impl Metadata {
         Ok(())
     }
 
-    /// DE: Felder in fester Reihenfolge (für die AAD). EN: Fields in fixed order (for the AAD).
+    /// Fields in fixed order (for the AAD).
     pub(crate) fn fields(&self) -> [(&'static str, Option<&str>); 5] {
         [
             ("name", Some(self.name.as_str())),

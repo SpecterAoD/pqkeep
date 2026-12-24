@@ -1,5 +1,4 @@
-//! DE: Fester, typisierter Secret-Puffer; Sperre vor Benutzung, Löschen vor Entsperren.
-//! EN: Fixed typed secret buffer; lock before use, wipe before unlocking.
+//! Fixed typed secret buffer; lock before use, wipe before unlocking.
 
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
@@ -71,8 +70,7 @@ impl<T: Zeroize> SecretBuffer<T> {
         }
     }
 
-    // DE: Der Aufrufer hält den Descriptor bereits im gesperrten SecretState.
-    // EN: The caller already holds the descriptor in a locked SecretState.
+    // The caller already holds the descriptor in a locked SecretState.
     pub(super) fn reserve_empty(&mut self, len: usize) -> Result<(), LockError> {
         if self.inner.capacity() != 0 {
             return Err(LockError);
@@ -81,8 +79,7 @@ impl<T: Zeroize> SecretBuffer<T> {
         match Self::lock_allocation(&mut self.inner) {
             Ok(lock) => self.lock = Some(lock),
             Err(error) => {
-                // DE: Helper hat vor Unlock gelöscht; erst danach Allokation freigeben.
-                // EN: Helper wiped before unlocking; only now release the allocation.
+                // Helper wiped before unlocking; only now release the allocation.
                 self.inner = Vec::new();
                 return Err(error);
             }
@@ -116,8 +113,7 @@ impl<T: Zeroize> SecretBuffer<T> {
         SecretState::new(Self::new(Vec::new())?)
     }
 
-    // DE: Quelle nur ausleihen; keinen zusätzlichen privaten Vec-Descriptor bewegen.
-    // EN: Borrow the source; do not move another private Vec descriptor.
+    // Borrow the source; do not move another private Vec descriptor.
     pub(super) fn prepare_state_or_wipe(
         source: &mut Vec<T>,
     ) -> Result<SecretState<Self>, LockError> {
@@ -142,8 +138,7 @@ impl<T: Zeroize> ZeroizeOnDrop for SecretBuffer<T> {}
 impl<T: Zeroize> Zeroize for SecretBuffer<T> {
     fn zeroize(&mut self) {
         self.inner.zeroize();
-        // DE: Erst Owner zerstören, dann sämtliche früheren Datensatzbytes löschen.
-        // EN: Destroy owners first, then wipe all previously occupied record bytes.
+        // Destroy owners first, then wipe all previously occupied record bytes.
         self.inner.spare_capacity_mut().zeroize();
     }
 }

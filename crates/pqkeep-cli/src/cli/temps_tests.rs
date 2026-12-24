@@ -1,4 +1,4 @@
-//! DE: Tests für die Reste-Erkennung (#338 PR 5). EN: Tests for leftover detection (#338 PR 5).
+//! Tests for leftover detection (#338 PR 5).
 #![allow(clippy::unwrap_used)]
 
 use std::fs::{self, File};
@@ -17,7 +17,7 @@ fn age(path: &Path, secs: u64) {
     file.set_modified(when).unwrap();
 }
 
-/// DE: Pfade der gefundenen Reste. EN: Paths of the found leftovers.
+/// Paths of the found leftovers.
 fn paths(found: &[pqkeep::io::Leftover]) -> Vec<std::path::PathBuf> {
     found.iter().map(|l| l.path().to_path_buf()).collect()
 }
@@ -45,7 +45,7 @@ fn finds_only_old_matching_leftovers() {
     let dir = tempfile::tempdir().unwrap();
     let target = dir.path().join("a.txt");
     let old = old_file(dir.path(), &format!(".a.txt.tmp-{HEX16}"));
-    // DE/EN: zu jung, fremder Name / too young, other name
+    // Too young, other name
     fs::write(
         dir.path().join(format!(".a.txt.tmp-{}", "f".repeat(16))),
         b"x",

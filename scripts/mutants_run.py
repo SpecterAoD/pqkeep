@@ -1,9 +1,5 @@
 #!/usr/bin/env python3
-"""DE: Feste Bereiche für Mutationstests (#413, SPEC 8a Regel 7). Jeder Bereich legt Paket, Dateien,
-Plattform und die gebauten Testziele fest; freie Argumente gibt es nicht. Aufruf:
-`python3 scripts/mutants_run.py BEREICH TEIL/ANZAHL AUSGABEORDNER` (Teil ab 0). Ergebnis: der
-Ausgabeordner von cargo-mutants plus `run.json` für die Auswertung (`mutants_report.py`).
-EN: Fixed mutation-testing areas (#413, SPEC 8a rule 7). Each area fixes package, files, platform
+"""Fixed mutation-testing areas (#413, SPEC 8a rule 7). Each area fixes package, files, platform
 and the built test targets; there are no free arguments. Usage:
 `python3 scripts/mutants_run.py AREA SHARD/COUNT OUTDIR` (shard from 0). Output: the cargo-mutants
 output directory plus `run.json` for the report (`mutants_report.py`).
@@ -23,7 +19,7 @@ G = 'crates/pqkeep-age/src/'
 O = 'crates/pqkeep-openpgp/src/'
 PLATFORM_SHARED = (P + 'secret_stack.rs', P + 'secret_heap.rs', P + 'secret_heap/*.rs',
                    P + 'hardened.rs', P + 'clear_regs.rs')
-# DE/EN: Bereich: (Plattform, Paket, Feature-Argumente, Dateien, zusätzliche Cargo-Argumente).
+# Area: (platform, package, feature arguments, files, additional Cargo arguments).
 AREAS = {
     'platform-linux': ('linux', 'secretrun', ('--all-features',),
                        PLATFORM_SHARED + (P + 'secret_stack_linux.rs', P + 'secret_heap_linux.rs',
@@ -75,15 +71,13 @@ CONTAINER_AREAS = ('main-crypto', 'main-files')
 CONTAINER_PACKAGES = ('pqkeep', 'pqkeep-container', 'pqkeep-age', 'pqkeep-openpgp')
 ROOT_TIMEOUT = '600'
 SHARD = re.compile(r'^(0|[1-9][0-9]?)/([1-9][0-9]?)$')
-# DE: cargo-mutants: 0 alles erkannt, 2 überlebte Mutanten, 3 Zeitüberschreitungen – der Lauf ist
-#     vollständig und wird ausgewertet. Alles andere (z. B. 4 = Grundlauf rot) ist ein Fehler.
-# EN: cargo-mutants: 0 all caught, 2 missed mutants, 3 timeouts – the run is complete and gets
-#     reported. Anything else (e.g. 4 = baseline failed) is an error.
+# cargo-mutants: 0 all caught, 2 missed mutants, 3 timeouts – the run is complete and gets
+# reported. Anything else (e.g. 4 = baseline failed) is an error.
 COMPLETE = {0, 2, 3}
 
 
 def command_for(area, shard, outdir):
-    """DE: Fester Befehl für Bereich und Teil. EN: Fixed command for area and shard."""
+    """Fixed command for area and shard."""
     if area not in AREAS:
         raise SystemExit('Unknown mutation area')
     match = SHARD.match(shard)
@@ -105,7 +99,7 @@ def command_for(area, shard, outdir):
     for arg in cargo_args:
         command += ['-C', arg]
     if area in ROOT_TESTS:
-        # DE: Prozessweite Scanner einzeln. EN: Process-wide scanners one at a time.
+        # Process-wide scanners one at a time.
         command += ['--', '--', '--test-threads=1']
     elif package == 'secretrun':
         # The scanners cannot run beside other tests; the area above covers them.
@@ -114,8 +108,7 @@ def command_for(area, shard, outdir):
 
 
 def baseline_for(area):
-    """DE: Ersatz für den übersprungenen Basislauf: dieselben Tests ohne Mutation, sonst `None`.
-    EN: Replacement for the skipped baseline: the same tests without a mutant, else `None`."""
+    """Replacement for the skipped baseline: the same tests without a mutant, else `None`."""
     if area in CONTAINER_AREAS:
         packages = [arg for x in CONTAINER_PACKAGES for arg in ('-p', x)]
         return ['cargo', 'test', '--locked', *packages, *AREAS[area][4]]
@@ -132,7 +125,7 @@ def platform_label():
 
 
 def main():
-    """DE/EN: Läuft nur auf der Plattform des Bereichs / runs only on the area's platform."""
+    """Runs only on the area's platform."""
     if len(sys.argv) != 4:
         raise SystemExit('Usage: mutants_run.py AREA SHARD/COUNT OUTDIR')
     area, shard, outdir = sys.argv[1], sys.argv[2], pathlib.Path(sys.argv[3])
@@ -144,12 +137,11 @@ def main():
     record = outdir / 'run.json'
     run = {'area': area, 'shard': shard, 'platform': platform_label(), 'exit_code': None,
            'complete': False}
-    # DE/EN: Erst unvollständig festhalten; nur ein zu Ende gelaufener Lauf überschreibt das /
-    # record as incomplete first; only a finished run overwrites it.
+    # Record as incomplete first; only a finished run overwrites it.
     record.write_text(json.dumps(run, indent=2) + '\n', encoding='utf-8')
     baseline = baseline_for(area)
     if baseline is not None and subprocess.run(baseline, check=False).returncode != 0:
-        # DE: Rote Basis würde jede Mutante „erkennen“. EN: A red baseline would "catch" every mutant.
+        # A red baseline would "catch" every mutant.
         raise SystemExit('Baseline tests failed without a mutant')
     code = subprocess.run(command, check=False).returncode
     run.update(exit_code=code, complete=code in COMPLETE)

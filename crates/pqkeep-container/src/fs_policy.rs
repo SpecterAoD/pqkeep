@@ -13,10 +13,7 @@ thread_local! {
     static ALLOW_UNPROTECTED_TARGET: Cell<bool> = const { Cell::new(false) };
 }
 
-/// DE: Erlaubt nur im aktuellen Thread ausdrücklich Ausgaben ohne wirksame Dateirechte (#412).
-/// Der Rückgabewert ist der vorherige Zustand und kann zum Wiederherstellen benutzt werden.
-/// Jedes Konto am Rechner und jeder mit dem Datenträger kann die Ausgabe dann lesen.
-/// EN: Explicitly permits outputs without effective file permissions on this thread only (#412).
+/// Explicitly permits outputs without effective file permissions on this thread only (#412).
 /// The returned previous state can be restored by the caller. Every local account and anyone
 /// holding the medium may then read the output.
 #[must_use]
@@ -43,23 +40,22 @@ fn me() -> Me {
     *ME.get_or_init(|| Me {
         uid: rustix::process::geteuid().as_raw(),
         gid: rustix::process::getegid().as_raw(),
-        // DE: Nicht ermittelbar → nicht privat (lehnt eher ab). EN: Unknown → not private (fail closed).
+        // Unknown → not private (fail closed).
         group_private: crate::own_group::own_group_is_private().unwrap_or(false),
     })
 }
 
-/// DE: Rechte und Besitz eines Ordners. EN: Permissions and ownership of a directory.
+/// Permissions and ownership of a directory.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct DirFacts {
     pub owner: u32,
     pub group: u32,
     pub mode: u32,
-    /// DE: Erweiterte Zugriffs-ACL vorhanden (die Gruppenbits zeigen dann nur die Maske).
-    /// EN: Extended access ACL present (the group bits then only show the mask).
+    /// Extended access ACL present (the group bits then only show the mask).
     pub acl: bool,
 }
 
-/// DE: Das eigene Konto. EN: Our own account.
+/// Our own account.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Me {
     pub uid: u32,
@@ -67,28 +63,20 @@ pub(crate) struct Me {
     pub group_private: bool,
 }
 
-/// DE: Können fremde Konten im Ordner Einträge anlegen, umbenennen oder ersetzen? Eigentümer muss
-/// das eigene Konto oder root sein; ohne Sticky-Bit darf weder „andere“ noch eine nicht private
-/// Gruppe schreiben. Mit Sticky-Bit können Fremde eigene Einträge weder umbenennen noch ersetzen.
-/// EN: Can other accounts create, rename or replace entries in the directory? The owner must be our
+/// Can other accounts create, rename or replace entries in the directory? The owner must be our
 /// account or root; without the sticky bit neither "others" nor a non-private group may write. With
 /// the sticky bit others can neither rename nor replace our entries.
 pub(crate) fn foreign_writable(dir: DirFacts, me: Me) -> bool {
     let trusted_owner = dir.owner == me.uid || dir.owner == 0;
     let sticky = dir.mode & 0o1000 != 0;
     let others = dir.mode & 0o002 != 0;
-    // DE: Mit ACL kann die Maske benannten Konten Schreibrecht geben → keine Ausnahme für die
-    //     private Gruppe. EN: With an ACL the mask may grant named accounts write access → no
-    //     private-group exception.
+    // With an ACL the mask may grant named accounts write access → no
+    // private-group exception.
     let group = dir.mode & 0o020 != 0 && !(dir.group == me.gid && me.group_private && !dir.acl);
     !trusted_owner || (!sticky && (others || group))
 }
 
-/// DE: Können fremde Konten im Ordner neue Einträge anlegen? Wie [`foreign_writable`], aber ohne
-/// Ausnahme für das Sticky-Bit: Es schützt vorhandene Einträge, nicht freie Namen. Nötig für
-/// „prüfen, dann umbenennen“ – im eigenen Sticky-Ordner würde ein fremd angelegtes Ziel ersetzt
-/// (Review #440).
-/// EN: Can other accounts create new entries in the directory? Like [`foreign_writable`], but
+/// Can other accounts create new entries in the directory? Like [`foreign_writable`], but
 /// without the sticky-bit exception: it protects existing entries, not free names. Needed for
 /// "check, then rename" – in our own sticky directory a target created by others would be
 /// replaced (review #440).
@@ -100,8 +88,7 @@ pub(crate) fn foreign_creatable(dir: DirFacts, me: Me) -> bool {
     foreign_writable(without_sticky, me)
 }
 
-/// DE: Marker für I/O-Hilfen, die nur `io::Result` liefern; wird zu `shared_directory`.
-/// EN: Marker for I/O helpers that only return `io::Result`; becomes `shared_directory`.
+/// Marker for I/O helpers that only return `io::Result`; becomes `shared_directory`.
 #[derive(Debug)]
 pub(crate) struct SharedDirectory;
 
@@ -113,9 +100,7 @@ impl std::fmt::Display for SharedDirectory {
 
 impl std::error::Error for SharedDirectory {}
 
-/// DE: Linux: Im Ordner von `path` dürfen fremde Konten keine Einträge anlegen (auch nicht mit
-/// Sticky-Bit), sonst ein `PermissionDenied` mit [`SharedDirectory`]. Für Hilfen mit `io::Result`.
-/// EN: Linux: other accounts must not be able to create entries in the directory of `path` (not
+/// Linux: other accounts must not be able to create entries in the directory of `path` (not
 /// even with the sticky bit), else `PermissionDenied` with [`SharedDirectory`]. For `io::Result`
 /// helpers.
 pub(crate) fn ensure_no_foreign_names_io(path: &Path) -> std::io::Result<()> {
@@ -159,7 +144,7 @@ pub(crate) fn ensure_unshared_parent(path: &Path) -> Result<()> {
     Ok(())
 }
 
-/// DE: Linux: Rechte, Besitz und ACL eines Ordners. EN: Linux: mode, ownership and ACL of a directory.
+/// Linux: mode, ownership and ACL of a directory.
 pub(crate) fn facts_of(dir: &Path) -> std::io::Result<DirFacts> {
     let meta = std::fs::metadata(dir)?;
     if !meta.is_dir() {
@@ -173,12 +158,10 @@ pub(crate) fn facts_of(dir: &Path) -> std::io::Result<DirFacts> {
     })
 }
 
-/// DE: Linux: hat der Ordner eine Zugriffs-ACL? Unklare Fehler zählen als „ja“ (lehnt eher ab).
-/// EN: Linux: does the directory have an access ACL? Unclear errors count as "yes" (fail closed).
+/// Linux: does the directory have an access ACL? Unclear errors count as "yes" (fail closed).
 fn has_access_acl(dir: &Path) -> bool {
     use std::os::unix::fs::OpenOptionsExt;
-    // DE: O_DIRECTORY: eine FIFO an dieser Stelle blockiert das Öffnen nicht (#434).
-    // EN: O_DIRECTORY: a FIFO at this place does not block the open (#434).
+    // O_DIRECTORY: a FIFO at this place does not block the open (#434).
     let Ok(handle) = std::fs::OpenOptions::new()
         .read(true)
         .custom_flags(libc::O_DIRECTORY | libc::O_CLOEXEC)

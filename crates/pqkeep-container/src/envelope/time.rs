@@ -1,8 +1,4 @@
-//! DE: Zeitstempel im strengen RFC-3339-Format `JJJJ-MM-TTThh:mm:ssZ` (nur UTC,
-//! keine Sekundenbruchteile), ohne zusätzliche Crate. Umrechnung nach dem
-//! bekannten „days from civil“-Verfahren (proleptischer gregorianischer Kalender).
-//!
-//! EN: Timestamps in strict RFC 3339 form `YYYY-MM-DDThh:mm:ssZ` (UTC only, no
+//! Timestamps in strict RFC 3339 form `YYYY-MM-DDThh:mm:ssZ` (UTC only, no
 //! fractional seconds), without an extra crate. Conversion uses the well-known
 //! "days from civil" algorithm (proleptic Gregorian calendar).
 
@@ -19,7 +15,7 @@ fn invalid() -> Error {
     }
 }
 
-/// DE: Aktuelle Zeit als RFC 3339. EN: Current time as RFC 3339.
+/// Current time as RFC 3339.
 #[must_use]
 pub fn now_rfc3339() -> String {
     let secs = SystemTime::now()
@@ -28,7 +24,7 @@ pub fn now_rfc3339() -> String {
     format_unix(i64::try_from(secs).unwrap_or(0))
 }
 
-/// DE: Unix-Sekunden → RFC 3339 (UTC). EN: Unix seconds → RFC 3339 (UTC).
+/// Unix seconds → RFC 3339 (UTC).
 #[must_use]
 pub fn format_unix(secs: i64) -> String {
     let days = secs.div_euclid(DAY);
@@ -42,11 +38,10 @@ pub fn format_unix(secs: i64) -> String {
     )
 }
 
-/// DE: RFC 3339 (streng, s. o.) → Unix-Sekunden.
-/// EN: RFC 3339 (strict, see above) → Unix seconds.
+/// RFC 3339 (strict, see above) → Unix seconds.
 ///
 /// # Errors
-/// DE/EN: [`Error::InvalidInput`] mit Feld `created_utc` / with field `created_utc`.
+/// [`Error::InvalidInput`] with field `created_utc`.
 pub fn parse_rfc3339(text: &str) -> Result<i64> {
     let bytes = text.as_bytes();
     let shape_ok = bytes.len() == 20
@@ -95,7 +90,7 @@ fn days_in_month(y: i64, m: i64) -> i64 {
     }
 }
 
-/// DE: Tage seit 1970-01-01 für ein Datum. EN: Days since 1970-01-01 for a date.
+/// Days since 1970-01-01 for a date.
 fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
     let y = if m <= 2 { y - 1 } else { y };
     let era = y.div_euclid(400);
@@ -106,7 +101,7 @@ fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
     era * 146_097 + doe - 719_468
 }
 
-/// DE: Datum für Tage seit 1970-01-01. EN: Date for days since 1970-01-01.
+/// Date for days since 1970-01-01.
 fn civil_from_days(z: i64) -> (i64, i64, i64) {
     let z = z + 719_468;
     let era = z.div_euclid(146_097);

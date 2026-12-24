@@ -39,7 +39,7 @@ fn key(path: &Path, lang: Lang) -> pqkeep::Result<Map<String, Value>> {
     Ok(body)
 }
 
-/// DE: `pqkeep inspect --json`. EN: `pqkeep inspect --json`.
+/// `pqkeep inspect --json`.
 pub fn run(lang: Lang, m: &ArgMatches) -> CliResult<(Map<String, Value>, u8)> {
     let path = m.get_one::<PathBuf>("file").cloned().unwrap_or_default();
     let mut body = key(&path, lang).map_err(|e| Failure::from_error(&e, lang))?;

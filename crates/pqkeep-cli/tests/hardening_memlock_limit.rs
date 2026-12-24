@@ -1,10 +1,7 @@
-//! DE: Ohne Speichersperre wird die Secret-Verarbeitung verweigert.
-//! Eigene Testdatei, da die Grenze den ganzen Testprozess betrifft (nur Linux).
-//! EN: Secret processing is refused when memory locking is unavailable.
+//! Secret processing is refused when memory locking is unavailable.
 //! Own test file because the limit affects the whole test process (Linux only).
 
-// DE: Tests dürfen unwrap/expect nutzen (auch in Hilfsfunktionen); Produktionscode nicht.
-// EN: Tests may use unwrap/expect (also in helpers); production code may not.
+// Tests may use unwrap/expect (also in helpers); production code may not.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 #[path = "../../secretrun/tests/common/allocator.rs"]

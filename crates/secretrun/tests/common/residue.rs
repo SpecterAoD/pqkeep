@@ -1,11 +1,8 @@
-//! DE: Rückstandssuche im eigenen Prozessspeicher: zählt Treffer eines Musters in gesperrten Seiten, in allen
-//! übrigen Seiten und im Stack des aufrufenden Threads. Das Muster wird nur invertiert übergeben, damit es selbst
-//! nirgends im Speicher steht. Lesepuffer werden nach jedem Abschnitt überschrieben.
-//! EN: Residue search in the own process memory: counts hits of a pattern in locked pages, in all other pages and in
+//! Residue search in the own process memory: counts hits of a pattern in locked pages, in all other pages and in
 //! the stack of the calling thread. The pattern is only passed inverted so that it never appears in memory itself.
 //! Read buffers are overwritten after each chunk.
 
-// DE: Test-Hilfe: unwrap bewusst erlaubt. EN: Test helper: unwrap deliberately allowed.
+// Test helper: unwrap deliberately allowed.
 #![allow(
     dead_code,
     clippy::unwrap_used,
@@ -14,23 +11,22 @@
     clippy::cast_possible_truncation
 )]
 
-/// DE: Treffer je Kategorie. EN: Hits per category.
+/// Hits per category.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct Hits {
-    /// DE: In gesperrten Seiten (erlaubt). EN: In locked pages (allowed).
+    /// In locked pages (allowed).
     pub locked: usize,
-    /// DE: Außerhalb gesperrter Seiten (Fund). EN: Outside locked pages (finding).
+    /// Outside locked pages (finding).
     pub open: usize,
-    /// DE: Im Stack des aufrufenden Threads (nicht bewertet). EN: In the calling thread's stack (not judged).
+    /// In the calling thread's stack (not judged).
     pub stack: usize,
-    /// DE: Fundorte außerhalb gesperrter Seiten. EN: Where hits outside locked pages were found.
+    /// Where hits outside locked pages were found.
     pub places: Vec<String>,
-    /// DE: `memfd_secret`-Bereiche, die nachweislich nicht lesbar sind (#480; nicht durchsucht, versiegelt).
-    /// EN: `memfd_secret` regions proven unreadable (#480; not scanned, sealed).
+    /// `memfd_secret` regions proven unreadable (#480; not scanned, sealed).
     pub sealed: usize,
 }
 
-/// DE: Liegt `address` in einem `memfd_secret`-Bereich (/proc/self/maps)? EN: Is `address` in a `memfd_secret` region?
+/// Is `address` in a `memfd_secret` region?
 pub fn sealed_contains(address: usize) -> bool {
     let maps = std::fs::read_to_string("/proc/self/maps").expect("read own maps");
     let address = address as u64;
@@ -44,10 +40,10 @@ pub fn sealed_contains(address: usize) -> bool {
         })
 }
 
-/// DE/EN: Name von `memfd_secret`-Abbildungen in maps/smaps / name of `memfd_secret` mappings.
+/// Name of `memfd_secret` mappings.
 const SECRETMEM: &str = "/secretmem";
 
-/// DE: Invertiert die Bytes (so liegt das echte Muster nie im Speicher). EN: Inverts the bytes.
+/// Inverts the bytes.
 pub fn inverted(bytes: &[u8]) -> Vec<u8> {
     bytes.iter().map(|b| !b).collect()
 }
@@ -63,8 +59,7 @@ pub(crate) struct Region {
     locked_kb: u64,
 }
 
-/// DE: Beschreibbare Speicherbereiche samt Gesperrt-Größe aus /proc/self/smaps.
-/// EN: Writable memory regions with their locked size from /proc/self/smaps.
+/// Writable memory regions with their locked size from /proc/self/smaps.
 fn regions() -> (Vec<Region>, String) {
     let text = linux_read::stable_smaps();
     let mut regions: Vec<Region> = Vec::new();
@@ -98,7 +93,7 @@ fn regions() -> (Vec<Region>, String) {
                 line.split_whitespace().nth(1).unwrap().parse().unwrap();
         }
     }
-    // DE/EN: Der smaps-String ist selbst Teil der Momentaufnahme und muss bis nach dem Scan leben.
+    // The smaps string is itself part of the snapshot and must live until after the scan.
     (regions, text)
 }
 
@@ -107,14 +102,12 @@ mod guard;
 
 #[path = "residue_linux_read.rs"]
 mod linux_read;
-/// DE: Durchsucht den Prozess in einem Durchgang nach allen invertierten Mustern.
-/// EN: Scans the process in one pass for all inverted patterns.
+/// Scans the process in one pass for all inverted patterns.
 pub fn scan(needles: &[&[u8]]) -> Vec<Hits> {
     linux_read::scan(needles)
 }
 
-/// DE: Testbare Lesenaht; jeder fehlende Bytewert macht die ganze Messung ungültig.
-/// EN: Injectable read seam; any missing byte invalidates the entire measurement.
+/// Injectable read seam; any missing byte invalidates the entire measurement.
 struct Window<'a> {
     start: u64,
     regions: &'a [Region],
@@ -135,8 +128,7 @@ fn classify_matches(
             }
             let start = window.start + at as u64;
             let end = start + needle.len() as u64;
-            // DE/EN: Bereiche sind nach Adresse sortiert: erst den ersten betroffenen suchen, dann nur bis `end` laufen /
-            // regions are sorted by address: find the first covered one, then walk only up to `end`.
+            // Regions are sorted by address: find the first covered one, then walk only up to `end`.
             let first_index = window.regions.partition_point(|r| r.end <= start);
             let mut covered = window.regions[first_index..]
                 .iter()
@@ -156,8 +148,8 @@ fn classify_matches(
             }
             if let Some(open) = first_open {
                 hits.open += 1;
-                // DE/EN: Jeden Treffer zählen, den Ort aber nur einmal je Bereich festhalten / count every hit, record
-                // each region once.
+                // Count every hit, but record
+                // each region only once.
                 let place = format!("{} @{:#x}", open.name, open.start);
                 if hits.places.last() != Some(&place) {
                     hits.places.push(place);
@@ -216,7 +208,7 @@ pub(crate) fn scan_regions(
     let mut all = vec![Hits::default(); needles.len()];
     let width = needles.iter().map(|n| n.len()).max().unwrap_or(1);
     assert!(needles.iter().all(|n| !n.is_empty()));
-    // DE/EN: Die Bereichssuche setzt sortierte, getrennte Bereiche voraus / lookup needs sorted, disjoint regions.
+    // Lookup needs sorted, disjoint regions.
     assert!(
         regions.windows(2).all(|w| w[0].end <= w[1].start),
         "regions not sorted"
@@ -262,9 +254,7 @@ pub(crate) fn scan_regions(
     Ok(all)
 }
 
-/// DE: Sucht gezielt im Stack des aufrufenden Threads (auch unterhalb des Stackzeigers). Bereichsgrenzen und Puffer
-/// werden früh angelegt, damit die Suche selbst den Stack kaum benutzt.
-/// EN: Searches the calling thread's stack (also below the stack pointer). Bounds and buffer are set up early so the
+/// Searches the calling thread's stack (also below the stack pointer). Bounds and buffer are set up early so the
 /// search itself barely uses the stack.
 pub struct StackProbe {
     start: u64,
@@ -304,8 +294,7 @@ impl StackProbe {
             let mut at = start;
             while at < end {
                 let n = ((end - at) as usize).min(self.buf.len());
-                // DE: Unvollständige Messung ist ein Fehler, niemals ein Nulltreffer.
-                // EN: An incomplete measurement is an error, never a zero match.
+                // An incomplete measurement is an error, never a zero match.
                 self.mem
                     .read_exact_at(&mut self.buf[..n], at)
                     .expect("read actual own stack mapping");
@@ -328,9 +317,7 @@ impl StackProbe {
 #[path = "residue_tests.rs"]
 mod tests;
 
-// DE: Nur aktuelle lesbare Stackteile; benachbarte VMA-Teile zusammenführen, damit
-// ein Muster über eine Sperr-/VMA-Grenze hinweg nicht verloren geht.
-// EN: Current readable stack parts only; merge adjacent VMAs so patterns spanning
+// Current readable stack parts only; merge adjacent VMAs so patterns spanning
 // a lock/VMA boundary are not lost. Never include a neighboring heap allocation.
 fn stack_mappings(low: u64, high: u64) -> Vec<(u64, u64)> {
     let mut ranges: Vec<(u64, u64)> = Vec::new();

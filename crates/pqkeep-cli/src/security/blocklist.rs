@@ -1,13 +1,8 @@
-//! DE: Kleine, selbst erstellte Liste häufiger Passwörter, Wörter und Tastatur-
-//! reihen (DE/EN, Kleinbuchstaben, ≥ 4 Zeichen). Bewusst kurz: Sie fängt die
-//! häufigsten Fehler ab, ersetzt aber keine große Wörterbuchprüfung.
-//!
-//! EN: Small, self-made list of common passwords, words and keyboard rows
+//! Small, self-made list of common passwords, words and keyboard rows
 //! (DE/EN, lowercase, ≥ 4 characters). Deliberately short: it catches the most
 //! common mistakes but does not replace a large dictionary check.
 
-/// DE: Tastaturreihen (QWERTZ und QWERTY); Teilstücke ≥ 4 und Umkehrungen zählen.
-/// EN: Keyboard rows (QWERTZ and QWERTY); fragments ≥ 4 and reversals count.
+/// Keyboard rows (QWERTZ and QWERTY); fragments ≥ 4 and reversals count.
 pub(super) const KEYBOARD_ROWS: &[&str] = &[
     "1234567890ß",
     "qwertzuiopü",
@@ -20,10 +15,9 @@ pub(super) const KEYBOARD_ROWS: &[&str] = &[
     "qazwsxedcrfvtgbyhnujmikolp",
 ];
 
-/// DE: Häufige Passwörter und Wörter (vollständige Treffer als Teilstring).
-/// EN: Common passwords and words (full matches as substring).
+/// Common passwords and words (full matches as substring).
 pub(super) const BLOCKLIST: &[&str] = &[
-    // DE/EN: Klassiker / classics
+    // Classics
     "password",
     "passwort",
     "passw0rd",
@@ -73,7 +67,7 @@ pub(super) const BLOCKLIST: &[&str] = &[
     "benutzer",
     "computer",
     "internet",
-    // DE: Jahreszeiten, Monate, Alltagswörter / EN: seasons, months, everyday words
+    // seasons, months, everyday words
     "sommer",
     "summer",
     "winter",
@@ -123,7 +117,7 @@ pub(super) const BLOCKLIST: &[&str] = &[
     "borussia",
     "werder",
     "eintracht",
-    // DE/EN: Projekt und Kontext (auch der frühere Name) / project and context (incl. former name)
+    // Project and context (including the former name)
     "pqkeep",
     "keyforge",
     "pqckey",

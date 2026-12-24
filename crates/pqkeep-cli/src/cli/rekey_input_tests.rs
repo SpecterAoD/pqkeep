@@ -1,4 +1,4 @@
-//! DE: Rekey-Framing und gesperrte Leseziele. EN: Rekey framing and locked read targets.
+//! Rekey framing and locked read targets.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use pqkeep::security::Lang;

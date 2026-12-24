@@ -1,8 +1,4 @@
-//! DE: Erkennung schwacher Muster: Wiederholungen, Folgen, Tastaturreihen und
-//! Wörter aus der Blocklist (auch in Leetspeak). Erkannte Zeichen werden markiert
-//! und zählen bei der Entropieschätzung nicht mit.
-//!
-//! EN: Detection of weak patterns: repetitions, sequences, keyboard rows and
+//! Detection of weak patterns: repetitions, sequences, keyboard rows and
 //! blocklisted words (also in leetspeak). Matched characters are marked and do
 //! not count towards the entropy estimate.
 
@@ -16,24 +12,23 @@ mod tests;
 use super::Reason;
 use super::blocklist::{BLOCKLIST, KEYBOARD_ROWS};
 
-/// DE: Mindestlänge eines Musters. EN: Minimum length of a pattern.
+/// Minimum length of a pattern.
 pub(super) const MIN_RUN: usize = 4;
 
-/// DE: Gefundene Muster. EN: Patterns found.
+/// Patterns found.
 pub(super) struct Found {
-    /// DE: Pro Zeichen: Teil eines Musters? EN: Per character: part of a pattern?
+    /// Per character: part of a pattern?
     pub marked: SecretWorkspace<bool>,
-    /// DE: Gründe in fester Reihenfolge. EN: Reasons in fixed order.
+    /// Reasons in fixed order.
     pub reasons: Vec<Reason>,
 }
 
-/// DE: Kleinbuchstabe (erstes Zeichen von `to_lowercase`, damit Indizes passen).
-/// EN: Lowercase (first char of `to_lowercase`, so that indices line up).
+/// Lowercase (first char of `to_lowercase`, so that indices line up).
 pub(super) fn lower(c: char) -> char {
     c.to_lowercase().next().unwrap_or(c)
 }
 
-/// DE: Leetspeak zurückwandeln. EN: Undo leetspeak.
+/// Undo leetspeak.
 fn unleet(c: char) -> char {
     match c {
         '0' => 'o',
@@ -48,10 +43,9 @@ fn unleet(c: char) -> char {
     }
 }
 
-/// DE: Sucht alle Muster. EN: Searches all patterns.
+/// Searches all patterns.
 pub(super) fn find(chars: &[char]) -> Result<Found> {
-    // DE: Abgeleitete Kopien der Passphrase – werden beim Verlassen genullt.
-    // EN: Derived copies of the passphrase – zeroed when leaving scope.
+    // Derived copies of the passphrase – zeroed when leaving scope.
     let low = super::locked::chars(chars.iter().map(|&c| lower(c)))?;
     let low = low.expose();
     let leet = super::locked::chars(low.iter().map(|&c| unleet(c)))?;
@@ -62,10 +56,8 @@ pub(super) fn find(chars: &[char]) -> Result<Found> {
         a.is_alphanumeric() && b.is_alphanumeric() && (a as u32).abs_diff(b as u32) == 1
     });
     let keyboard = mark_substrings(low, KEYBOARD_ROWS, true, marked.expose_mut());
-    // DE: Blocklist-Wörter mindern immer die Entropie; abgelehnt wird erst, wenn sie
-    //     mindestens ein Drittel ausmachen (sonst träfe es normale Sätze wie „… Test …“).
-    // EN: Blocklisted words always reduce entropy; rejection only if they make up at
-    //     least a third (otherwise ordinary sentences such as "... test ..." would fail).
+    // Blocklisted words always reduce entropy; rejection only if they make up at
+    // least a third (otherwise ordinary sentences such as "... test ..." would fail).
     let mut words = mask(chars.len())?;
     mark_substrings(low, BLOCKLIST, false, words.expose_mut());
     mark_substrings(leet, BLOCKLIST, false, words.expose_mut());
@@ -92,8 +84,7 @@ fn mask(len: usize) -> Result<SecretWorkspace<bool>> {
     Ok(SecretWorkspace::zeroed(len)?)
 }
 
-/// DE: Markiert Läufe ≥ `MIN_RUN`, in denen benachbarte Zeichen `rel` erfüllen.
-/// EN: Marks runs ≥ `MIN_RUN` where adjacent characters satisfy `rel`.
+/// Marks runs ≥ `MIN_RUN` where adjacent characters satisfy `rel`.
 fn mark_runs(s: &[char], marked: &mut [bool], rel: impl Fn(char, char) -> bool) -> bool {
     let mut hit = false;
     let mut start = 0;
@@ -110,8 +101,7 @@ fn mark_runs(s: &[char], marked: &mut [bool], rel: impl Fn(char, char) -> bool) 
     hit
 }
 
-/// DE: Folgen müssen in eine Richtung laufen (abc, nicht aba).
-/// EN: Sequences must run in one direction (abc, not aba).
+/// Sequences must run in one direction (abc, not aba).
 fn same_direction(s: &[char], start: usize, i: usize) -> bool {
     if i < start + 2 {
         return true;
@@ -120,9 +110,7 @@ fn same_direction(s: &[char], start: usize, i: usize) -> bool {
     step(s[i - 2], s[i - 1]) == step(s[i - 1], s[i])
 }
 
-/// DE: Markiert Vorkommen von Teilstücken (≥ `MIN_RUN`) der Muster; bei
-/// `fragments` auch Teilstücke und Umkehrungen (Tastaturreihen).
-/// EN: Marks occurrences of the patterns (≥ `MIN_RUN`); with `fragments` also
+/// Marks occurrences of the patterns (≥ `MIN_RUN`); with `fragments` also
 /// sub-slices and reversals (keyboard rows).
 fn mark_substrings(s: &[char], list: &[&str], fragments: bool, marked: &mut [bool]) -> bool {
     let mut hit = false;

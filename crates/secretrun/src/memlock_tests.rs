@@ -1,5 +1,4 @@
-//! DE: Interne Tests des Seitenzählers: zwei Bereiche auf derselben Seite.
-//! EN: Internal tests of the page counter: two ranges on the same page.
+//! Internal tests of the page counter: two ranges on the same page.
 
 #![allow(clippy::unwrap_used)]
 
@@ -111,7 +110,7 @@ fn completion_requires_the_same_pages_and_release_wipes_live_record() {
     assert_eq!(locked.pages.start, 0);
     assert_eq!(locked.pages.end, 0);
     assert!(!is_locked(first));
-    // DE: Drop nach expliziter Freigabe bleibt leer. EN: Drop after release remains empty.
+    // Drop after release remains empty.
     drop(locked);
 }
 
@@ -168,8 +167,7 @@ fn concurrent_shared_owner_keeps_page_locked() {
     assert!(original.complete(first, size));
     let (ready_tx, ready_rx) = mpsc::channel();
     let (release_tx, release_rx) = mpsc::channel();
-    // DE: Auch bei Eltern-Timeout Speicher bis nach dem Worker-Guard behalten.
-    // EN: Retain storage through worker guard destruction even on parent timeout.
+    // Retain storage through worker guard destruction even on parent timeout.
     let worker_buffer = Arc::clone(&buffer);
     let worker = std::thread::spawn(move || {
         let first = interior_page(&worker_buffer);

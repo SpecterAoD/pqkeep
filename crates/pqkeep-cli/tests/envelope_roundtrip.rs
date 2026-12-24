@@ -1,9 +1,7 @@
-//! DE: Roundtrip aller Algorithmen: erzeugen → JSON → einlesen → entsperren →
-//! Schlüssel funktioniert. EN: Round trip for all algorithms: generate → JSON →
+//! Round trip for all algorithms: generate → JSON →
 //! parse → unlock → key works.
 
-// DE: Tests dürfen unwrap/expect nutzen (auch in Hilfsfunktionen); Produktionscode nicht.
-// EN: Tests may use unwrap/expect (also in helpers); production code may not.
+// Tests may use unwrap/expect (also in helpers); production code may not.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 mod common;

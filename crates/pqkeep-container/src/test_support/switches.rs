@@ -1,6 +1,4 @@
-//! DE: Nur Tests (Linux): Schalter, die Dateisystemgrenzen nachbilden (#338) – kein `/proc/self/fd`,
-//! kein `renameat2(RENAME_NOREPLACE)`, Hardlinks wie auf vfat, FAT-Mount-Masken. Gelten für den Thread, solange der
-//! Rückgabewert lebt. EN: Tests only (Linux): switches emulating file-system limits (#338) – no
+//! Tests only (Linux): switches emulating file-system limits (#338) – no
 //! `/proc/self/fd`, no `renameat2(RENAME_NOREPLACE)`, hard links like vfat, FAT mount masks. Per
 //! thread while the returned value lives.
 use std::cell::Cell;
@@ -38,23 +36,22 @@ pub fn no_hard_links() -> bool {
     NO_HARD_LINKS.with(Cell::get)
 }
 
-/// DE: `/proc/self/fd` als nicht verfügbar behandeln. EN: Treat `/proc/self/fd` as unavailable.
+/// Treat `/proc/self/fd` as unavailable.
 pub fn without_proc() -> impl Drop {
     set(&NO_PROC)
 }
 
-/// DE: `renameat2(RENAME_NOREPLACE)` wie auf FAT. EN: `renameat2(RENAME_NOREPLACE)` as on FAT.
+/// `renameat2(RENAME_NOREPLACE)` as on FAT.
 pub fn without_rename_noreplace() -> impl Drop {
     set(&NO_RENAME_NOREPLACE)
 }
 
-/// DE: Hardlinks scheitern mit `EPERM` wie auf vfat. EN: Hard links fail with `EPERM` like vfat.
+/// Hard links fail with `EPERM` like vfat.
 pub fn hard_links_like_vfat() -> impl Drop {
     set(&NO_HARD_LINKS)
 }
 
-/// DE: Rechte wie auf FAT mit `fmask`/`dmask`: der angefragte Modus zählt nicht.
-/// EN: Permissions as on FAT with `fmask`/`dmask`: the requested mode does not count.
+/// Permissions as on FAT with `fmask`/`dmask`: the requested mode does not count.
 pub fn fat_masks(fmask: u32, dmask: u32) -> impl Drop {
     struct Clear;
     impl Drop for Clear {
@@ -66,8 +63,7 @@ pub fn fat_masks(fmask: u32, dmask: u32) -> impl Drop {
     Clear
 }
 
-/// DE: Modus, wie ihn ein FAT-Mount mit den gesetzten Masken zeigen würde.
-/// EN: Mode as a FAT mount with the set masks would show it.
+/// Mode as a FAT mount with the set masks would show it.
 pub fn masked(mode: u32, is_dir: bool) -> u32 {
     match MOUNT_MASKS.with(Cell::get) {
         Some((fmask, dmask)) => (mode & !0o7777) | (0o777 & !if is_dir { dmask } else { fmask }),

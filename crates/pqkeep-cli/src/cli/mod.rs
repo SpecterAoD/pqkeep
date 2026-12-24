@@ -45,7 +45,7 @@ use secretrun::memlock;
 use self::io::{CliResult, Failure, code, finish};
 use self::text::{Texts, texts};
 
-/// DE: Einstiegspunkt der CLI. EN: CLI entry point.
+/// CLI entry point.
 pub fn run() -> ExitCode {
     let report = hardening::harden_process();
     if !report.complete() {
@@ -73,7 +73,7 @@ fn print_hardening(t: &Texts, report: HardeningReport) {
     );
 }
 
-/// DE: Befehle mit `--json` (#85, `docs/KEYS.md`). EN: Commands with `--json`.
+/// Commands with `--json`.
 fn dispatch_json(lang: Lang, name: &str, m: &ArgMatches) -> CliResult {
     match name {
         "inspect" => json_out::run(name, || inspect_json::run(lang, m)),
@@ -81,7 +81,7 @@ fn dispatch_json(lang: Lang, name: &str, m: &ArgMatches) -> CliResult {
     }
 }
 
-/// DE: Führt den geparsten Befehl aus. EN: Runs the parsed command.
+/// Runs the parsed command.
 fn dispatch(t: &Texts, lang: Lang, matches: &ArgMatches) -> CliResult {
     if let Some((name, m)) = matches.subcommand()
         && json_out::wanted(m)
@@ -105,7 +105,7 @@ fn dispatch(t: &Texts, lang: Lang, matches: &ArgMatches) -> CliResult {
     }
 }
 
-/// DE: Parst und führt einen Befehl aus. EN: Parses and runs a command.
+/// Parses and runs a command.
 fn execute(argv: &[String], lang: Lang, report: HardeningReport) -> CliResult {
     let t = texts(lang);
     let matches = match args::build(lang).try_get_matches_from(argv) {
@@ -126,7 +126,7 @@ fn execute(argv: &[String], lang: Lang, report: HardeningReport) -> CliResult {
         print_hardening(t, report);
     }
     if let Some((name, m)) = matches.subcommand() {
-        // DE: Mit `--json` auch frühe Fehler als JSON. EN: With `--json` early errors as JSON too.
+        // With `--json` early errors as JSON too.
         paths::check(name, m, lang).map_err(|f| json_out::early(name, m, f))?;
     }
     let interactive = std::io::stdin().is_terminal() && std::io::stdout().is_terminal();

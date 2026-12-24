@@ -20,10 +20,10 @@ fn field(field: &'static str) -> Error {
 }
 
 impl KeyFile {
-    /// DE: JSON-Darstellung (eingerückt). EN: JSON representation (pretty-printed).
+    /// JSON representation (pretty-printed).
     ///
     /// # Errors
-    /// DE/EN: [`Error::InvalidInput`] (praktisch nie / practically never).
+    /// [`Error::InvalidInput`] (practically never).
     pub fn to_json(&self) -> Result<String> {
         let p = &self.protected;
         let json = KeyFileJson {
@@ -53,11 +53,10 @@ impl KeyFile {
         Ok(text)
     }
 
-    /// DE: Liest und prüft JSON streng (Größe, Felder, Version, Längen, Grenzen).
-    /// EN: Parses and validates JSON strictly (size, fields, version, lengths, bounds).
+    /// Parses and validates JSON strictly (size, fields, version, lengths, bounds).
     ///
     /// # Errors
-    /// DE/EN: [`Error::InvalidInput`] mit Feldnamen / with field name, [`Error::Unsupported`],
+    /// [`Error::InvalidInput`] with the field name, [`Error::Unsupported`],
     /// [`Error::KdfParams`].
     pub fn from_json(text: &str, known: &[KeyAlgorithm]) -> Result<Self> {
         if text.len() > MAX_FILE_BYTES {
@@ -68,7 +67,7 @@ impl KeyFile {
     }
 }
 
-/// DE: Wandelt geprüftes JSON in eine [`KeyFile`]. EN: Turns validated JSON into a [`KeyFile`].
+/// Turns validated JSON into a [`KeyFile`].
 fn from_parsed(json: KeyFileJson, known: &[KeyAlgorithm]) -> Result<KeyFile> {
     let algorithm = check_identifiers(&json, known)?;
     time::parse_rfc3339(&json.created_utc)?;
@@ -112,8 +111,7 @@ fn check_identifiers(json: &KeyFileJson, known: &[KeyAlgorithm]) -> Result<KeyAl
     }
 }
 
-/// DE: KDF-Parameter (Grenzen), Salt, Nonce und Chiffrat mit exakten Längen.
-/// EN: KDF parameters (bounds), salt, nonce and ciphertext with exact lengths.
+/// KDF parameters (bounds), salt, nonce and ciphertext with exact lengths.
 fn decode_protected(algorithm: KeyAlgorithm, json: &KeyFileJson) -> Result<ProtectedKey> {
     let kdf = KdfParams {
         memory_kib: json.kdf.memory_kib,

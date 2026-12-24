@@ -1,5 +1,4 @@
-//! DE: Verdeckte Terminaleingabe direkt in einen begrenzten SecretBytes-Puffer.
-//! EN: Hidden terminal input directly into a bounded `SecretBytes` buffer.
+//! Hidden terminal input directly into a bounded `SecretBytes` buffer.
 
 use dialoguer::console::Term;
 use pqkeep::Error;

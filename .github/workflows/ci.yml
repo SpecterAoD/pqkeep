@@ -1,13 +1,9 @@
-# DE: CI: Format, Lints, Tests auf Linux (aktuell und Ubuntu 22.04 = Basis der Release-Builds)
-#     (x86_64 und ARM64), MSRV, Zeilenlimits, Binär-Härtung, cargo-deny, gitleaks (ganze Historie).
-#     Releases: release.yml. CodeQL: codeql.yml.
-# EN: CI: format, lints, tests on Linux (current and Ubuntu 22.04 = base of release builds)
-#     (x86_64 and ARM64), MSRV, line limits, binary hardening, cargo-deny, gitleaks (full history).
-#     Releases: release.yml. CodeQL: codeql.yml.
+# CI: format, lints, tests on Linux (current and Ubuntu 22.04 = base of release builds)
+# (x86_64 and ARM64), MSRV, line limits, binary hardening, cargo-deny, gitleaks (full history).
+# Releases: release.yml. CodeQL: codeql.yml.
 name: CI
 
-# DE: Push nur auf main; Branches laufen über den Pull Request (keine Doppelläufe).
-# EN: Push on main only; branches run via the pull request (no duplicate runs).
+# Push on main only; branches run via the pull request (no duplicate runs).
 on:
   push:
     branches: [main]
@@ -23,7 +19,7 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   MSRV: "1.89"
-  # DE/EN: Begrenzte gleichzeitige KDF-Arbeitspuffer / bound concurrent locked KDF workspaces.
+  # Bound concurrent locked KDF workspaces.
   RUST_TEST_THREADS: "2"
 
 jobs:
@@ -39,8 +35,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # DE: Toolchain laut rust-toolchain.toml über das vorinstallierte rustup.
-      # EN: Toolchain per rust-toolchain.toml via the preinstalled rustup.
+      # Toolchain per rust-toolchain.toml via the preinstalled rustup.
       - run: rustup show active-toolchain || rustup toolchain install
       - name: Native ARM64-Umgebung
         if: matrix.os == 'ubuntu-22.04-arm'
@@ -52,8 +47,7 @@ jobs:
           getconf GNU_LIBC_VERSION
           rustc -vV
       - run: cargo fmt --check
-      # DE/EN: Isolierte Plattform-FFI nativ mit denselben strengen Regeln prüfen.
-      # EN: Check isolated platform FFI natively under the same strict rules.
+      # Check isolated platform FFI natively under the same strict rules.
       - run: cargo fmt --check -p secretrun
       - run: cargo clippy --all-targets --all-features --locked -p secretrun -- -D warnings
       - run: cargo fmt --check -p pqkeep-container
@@ -63,7 +57,7 @@ jobs:
       - run: cargo fmt --check -p pqkeep-openpgp
       - run: cargo clippy --all-targets --locked -p pqkeep-openpgp -- -D warnings
       - run: cargo clippy --all-targets --locked -- -D warnings
-      # DE/EN: Stackregression früh und ohne konkurrierende Mess-Threads prüfen.
+      # Check the stack regression early and without competing measuring threads.
       - name: Geheimstack-Regression / secret stack regression
         shell: bash
         run: |
@@ -72,7 +66,7 @@ jobs:
         shell: bash
         run: |
           python3 scripts/ci_locked_exec.py test-secret-heap
-      # DE/EN: Prozessweite Scanner einzeln messen; parallele Test-Threads ändern die VMAs während des Scans.
+      # Measure process-wide scanners one at a time; parallel test threads change the VMAs during the scan.
       - name: Rückstandsbelege / residue evidence
         shell: bash
         run: |
@@ -114,8 +108,7 @@ jobs:
         run: |
           cargo build --locked
           python3 scripts/ci_locked_exec.py age-interop
-      # DE: Sequoia `sq` nur als externes Testwerkzeug (nicht gelinkt), gepinnte Version, reines RustCrypto-Backend.
-      # EN: Sequoia `sq` only as an external test tool (not linked), pinned version, pure RustCrypto backend.
+      # Sequoia `sq` only as an external test tool (not linked), pinned version, pure RustCrypto backend.
       - name: Interop mit Sequoia sq (OpenPGP RFC 9980) / interop with Sequoia sq
         if: matrix.os == 'ubuntu-latest'
         shell: bash
@@ -193,7 +186,7 @@ jobs:
           persist-credentials: false
       - run: rustup show active-toolchain || rustup toolchain install
       - run: cargo build --release --locked
-      # DE: Linux: PIE, Full RELRO, NX. EN: Linux: PIE, full RELRO, NX.
+      # Linux: PIE, full RELRO, NX.
       - run: python3 scripts/check_binary.py target/release/pqkeep
 
   deny:
@@ -211,10 +204,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GITLEAKS_VERSION: "8.30.1"
-      # DE: SHA-256 des offiziellen Release-Archivs (Prüfsummendatei, GitHub-Digest und eigener
-      #     Hash am 07.11.2026 übereinstimmend). Kein Drittanbieter-Action-Code.
-      # EN: SHA-256 of the official release archive (checksum file, GitHub digest and own hash
-      #     matched on 2026-11-07). No third-party action code.
+      # SHA-256 of the official release archive (checksum file, GitHub digest and own hash
+      # matched on 2026-11-07). No third-party action code.
       GITLEAKS_SHA256: "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Debian-Paket (CI-Kandidat oder Release) aus einem nativ geprüften GNU-Release-Binary erzeugen.
+"""Build a Debian package (CI candidate or release) from a natively checked GNU release binary.
 
-Keine Installation und keine Änderungen an Nutzerdateien. Einziges Maintainerskript ist
-`postinst`: es setzt nur `CAP_IPC_LOCK` auf `/usr/bin/pqkeep` (#325, gesperrter Speicher).
-Gemeinsame Paketlogik für amd64 und arm64; jede Architektur wird nativ gebaut und geprüft.
-`--release` ergibt die Paketversion ohne CI-Suffix (nur für signierte Tags), `--successor`
-ein höher sortierendes Testpaket für Upgrade-/Downgrade-Prüfungen, das nie veröffentlicht wird.
+No installation and no changes to user files. The only maintainer script is
+`postinst`: it only sets `CAP_IPC_LOCK` on `/usr/bin/pqkeep` (#325, locked memory).
+Shared package logic for amd64 and arm64; each architecture is built and checked natively.
+`--release` yields the package version without CI suffix (signed tags only), `--successor`
+a higher-sorting test package for upgrade/downgrade checks that is never published.
 """
 
 import argparse
@@ -32,7 +32,7 @@ CAP_DEPENDENCY = "libcap2-bin"
 
 
 def regular(path: Path) -> Path:
-    """Keine Symlinks, Sonderdateien oder fremd beschreibbaren Eingaben übernehmen."""
+    """Accept no symlinks, special files or inputs writable by others."""
     path = path.absolute()
     if any(p.is_symlink() for p in (path, *path.parents)) or not path.is_file():
         raise ValueError(f"Reguläre Datei ohne Symlink erwartet: {path}")
@@ -43,7 +43,7 @@ def regular(path: Path) -> Path:
 
 def deb_version(upstream: str, revision: str, stamp: int, sha: str,
                 release: bool = False, successor: bool = False) -> str:
-    """SemVer-Prerelease vor finaler Version; CI vor der Paketrevision, Testnachfolger danach."""
+    """SemVer prerelease before the final version; CI before the package revision, test successor after it."""
     pattern = r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z.-]+))?"
     match = re.fullmatch(pattern, upstream)
     if not match or not re.fullmatch(r"[1-9]\d*", revision):
@@ -75,13 +75,13 @@ def put(stage: Path, name: str, data: bytes, mode: int = 0o644) -> None:
 
 def docs(stage: Path, root: Path, binary: Path, version: str,
          metadata: dict, stamp: int, release: bool) -> None:
-    """Vorhandene Texte und CLI-Generatoren wiederverwenden, gzip ohne Zeitstempel."""
+    """Reuse existing texts and CLI generators, gzip without a timestamp."""
     for name, source in EXTRA_FILES:
         data = regular(root / source).read_bytes()
         if name == "README.md":
             name, data = name + ".gz", gzip.compress(data, compresslevel=9, mtime=0)
         put(stage, f"{DOC}/{name}", data)
-    # DE: Bauzeit-Generatoren ohne Geheimnisse. EN: Build-time generators without secrets.
+    # Build-time generators without secrets.
     for lang, directory in (("en", "man1"), ("de", "de/man1")):
         data = subprocess.check_output([str(binary), "--lang", lang, "man"])
         if b".TH" not in data:
@@ -108,7 +108,7 @@ def docs(stage: Path, root: Path, binary: Path, version: str,
 
 
 def dependencies(stage: Path, work: Path) -> str:
-    """Symbolabhängigkeiten mit der nativen dpkg-Datenbank bestimmen; Fehler sind fatal."""
+    """Determine symbol dependencies with the native dpkg database; errors are fatal."""
     (work / "debian").mkdir(exist_ok=True)
     (stage / "DEBIAN").mkdir(exist_ok=True)
     (work / "debian/control").write_text("Source: pqkeep\n\nPackage: pqkeep\nArchitecture: any\n")
@@ -123,12 +123,12 @@ def dependencies(stage: Path, work: Path) -> str:
         for p in parts
     ):
         raise ValueError("Ungültige oder unvollständige Paketabhängigkeiten")
-    # DE/EN: `setcap` für postinst (#325) / `setcap` for postinst (#325).
+    # `setcap` for postinst (#325).
     return depends + ", " + CAP_DEPENDENCY
 
 
 def control(stage: Path, arch: str, version: str, depends: str, metadata: dict) -> None:
-    """Metadaten und Dateiprüfsummen; keine Conffiles (postinst folgt danach, ohne Prüfsumme)."""
+    """Metadata and file checksums; no conffiles (postinst follows later, without a checksum)."""
     files = sorted(p for p in stage.rglob("*") if p.is_file())
     size = sum((p.stat().st_size + 1023) // 1024 for p in files)
     text = (f"Package: pqkeep\nVersion: {version}\nArchitecture: {arch}\n"
@@ -142,7 +142,7 @@ def control(stage: Path, arch: str, version: str, depends: str, metadata: dict) 
 
 
 def normalize(stage: Path, stamp: int) -> None:
-    """Einheitliche Rechte und Zeiten; keine Set-ID-Bits oder symbolischen Links."""
+    """Uniform permissions and times; no set-ID bits or symbolic links."""
     for path in [stage, *stage.rglob("*")]:
         if path.is_symlink() or not (path.is_file() or path.is_dir()):
             raise ValueError("Unerwarteter Eintrag im Paketbaum")
@@ -153,7 +153,7 @@ def normalize(stage: Path, stamp: int) -> None:
 
 def build(binary: Path, target: str, out: Path, sha: str, root: Path,
           release: bool = False, successor: bool = False) -> Path:
-    """Isoliert bauen und erst nach Erfolg atomar ohne Überschreiben bereitstellen."""
+    """Build in isolation; provide the result atomically, without overwriting, only on success."""
     if os.geteuid() == 0:
         raise ValueError("Paketbau muss ohne Root-Rechte erfolgen")
     binary = regular(binary)

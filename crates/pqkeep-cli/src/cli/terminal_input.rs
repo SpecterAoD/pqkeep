@@ -1,4 +1,4 @@
-//! DE: Eingabe-Scratch vor erstem Read sperren. EN: Lock input scratch before reading.
+//! Lock input scratch before reading.
 
 use pqkeep::crypto::SecretBytes;
 use std::io;

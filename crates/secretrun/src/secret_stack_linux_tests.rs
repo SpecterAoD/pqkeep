@@ -1,4 +1,4 @@
-//! DE: Deterministische Advice-Ablehnung und Ressourcenfreigabe. EN: Deterministic advice denial and resource release.
+//! Deterministic advice denial and resource release.
 #![allow(clippy::unwrap_used, clippy::panic)]
 
 use crate::secret_stack::{SecretStackError, run, run_probed};
@@ -99,9 +99,7 @@ fn a_forked_child_never_reuses_the_parents_unlocked_pool() {
     );
 }
 
-/// DE: Im Kind ist der Nutzteil eine Lücke. Eine fremde Abbildung, die dort landet, überlebt das Verwerfen des
-/// geerbten Pools (nur die geerbte Guard-Page wird freigegeben).
-/// EN: In the child the usable part is a hole. An unrelated mapping landing there survives discarding the inherited
+/// In the child the usable part is a hole. An unrelated mapping landing there survives discarding the inherited
 /// pool (only the inherited guard page is released).
 #[test]
 fn discarding_an_inherited_pool_keeps_a_mapping_in_the_childs_hole() {
@@ -144,7 +142,7 @@ fn discarding_an_inherited_pool_keeps_a_mapping_in_the_childs_hole() {
     assert!(child.status.success(), "fork hole test failed: {child:?}");
 }
 
-/// DE/EN: Läuft im Kind; Rückgabe = Exit-Code / runs in the child; returns the exit code.
+/// Runs in the child; returns the exit code.
 unsafe fn check_hole(guard: *mut u8, usable: *mut u8, len: usize) -> i32 {
     let is_mapped = |at: *mut u8| {
         let mut resident = 0u8;
@@ -167,7 +165,7 @@ unsafe fn check_hole(guard: *mut u8, usable: *mut u8, len: usize) -> i32 {
     }
     // SAFETY: The mapping was just created here and is writable.
     unsafe { usable.write_volatile(0x42) };
-    // DE/EN: Vor jeder neuen Abbildung prüfen, sonst könnte sie die Guard-Adresse belegen / check before any new
+    // Check before any new
     // mapping, which could take the guard's address.
     drop(super::POOL.with(|pool| pool.borrow_mut().take()));
     if is_mapped(guard) {
@@ -187,9 +185,7 @@ unsafe fn check_hole(guard: *mut u8, usable: *mut u8, len: usize) -> i32 {
     }
 }
 
-/// DE: Der Geheimstack liegt außerhalb der Kernel-Direktabbildung (`memfd_secret`, #480): eine lokale Variable
-/// ist über `/proc/self/mem` nicht lesbar; außerhalb des Geheimstacks schon (Positivkontrolle).
-/// EN: The secret stack is outside the kernel direct map (`memfd_secret`, #480): a local is not readable through
+/// The secret stack is outside the kernel direct map (`memfd_secret`, #480): a local is not readable through
 /// `/proc/self/mem`; outside the secret stack it is (positive control).
 #[test]
 fn the_secret_stack_cannot_be_read_through_proc_self_mem() {

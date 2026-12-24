@@ -11,7 +11,7 @@ import subprocess
 import sys
 
 def elf_features(dynamic: str, headers: str, file_header: str) -> dict:
-    """DE/EN: Merkmale aus `readelf -d`, `-lW` und `-h` / features from readelf output."""
+    """Features from readelf output."""
     stack = [line for line in headers.splitlines() if "GNU_STACK" in line]
     return {
         "PIE": "DYN" in file_header and "PIE" in dynamic,

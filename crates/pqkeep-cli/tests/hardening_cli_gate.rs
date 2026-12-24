@@ -1,5 +1,4 @@
-//! DE: Eigene begrenzte CLI-Prozesse bei echter Syscall-Verweigerung prüfen.
-//! EN: Test bounded own CLI processes under actual syscall refusal.
+//! Test bounded own CLI processes under actual syscall refusal.
 #![allow(clippy::unwrap_used)]
 
 use seccompiler::{
@@ -38,7 +37,7 @@ fn actual_cli_refuses_before_input_or_output_on_missing_linux_capability() {
         );
         assert!(!stderr.contains("panicked"));
         assert!(!root.path().join("must-not-exist.json").exists());
-        // DE/EN: libtest schreibt vor exec öffentliche Startzeilen / public libtest startup before exec.
+        // libtest writes public startup lines before exec.
         assert!(!stdout.contains("key") && !stdout.contains("Schlüssel"));
     }
     assert_eq!((getrlimit(Resource::Core), dumpable_behavior()), before);
@@ -137,8 +136,7 @@ fn denied_cli_entry() {
     let mode = std::env::var("PQKEEP_GATE_DENIAL").unwrap();
     let root = std::env::var_os("PQKEEP_GATE_ROOT").unwrap();
     seccompiler::apply_filter(&denial(&mode)).unwrap();
-    // DE: exec ersetzt nur diesen eigenen Prozess; kein Enkel bleibt bei Timeout zurück.
-    // EN: exec replaces only this own process; timeout leaves no grandchild behind.
+    // exec replaces only this own process; timeout leaves no grandchild behind.
     let error = Command::new(env!("CARGO_BIN_EXE_pqkeep"))
         .args([
             "age",

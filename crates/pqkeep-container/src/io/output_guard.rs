@@ -18,14 +18,14 @@ pub(super) fn new_file(temp: &Path) -> Result<OutputFile> {
     Ok(open_new(temp)?)
 }
 
-/// DE: Offenes eigenes Objekt. EN: Open own object.
+/// Open own object.
 pub(crate) struct Guard {
     pub handle: File,
     pub id: Identity,
 }
 
 impl Guard {
-    /// DE: Für eine Temporärdatei. EN: For a temporary file.
+    /// For a temporary file.
     pub(super) fn file(file: &OutputFile) -> Result<Self> {
         let handle = handle_of(file)?;
         let id = Identity::of(&handle)?;

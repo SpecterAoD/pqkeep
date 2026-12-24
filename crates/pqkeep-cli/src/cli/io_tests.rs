@@ -4,8 +4,7 @@ use dialoguer::theme::Theme;
 
 use super::LocalTheme;
 
-/// DE: Fehler bei der Passphrase-Wiederholung mit lokalisiertem Präfix statt „error:“ (#256).
-/// EN: Passphrase confirmation error with a localised prefix instead of "error:" (#256).
+/// Passphrase confirmation error with a localised prefix instead of "error:" (#256).
 #[test]
 fn local_theme_uses_the_given_error_label() {
     let mut out = String::new();
@@ -16,7 +15,7 @@ fn local_theme_uses_the_given_error_label() {
     assert!(!out.contains("error:"));
 }
 
-/// DE: Review #440: klare Meldung statt „ungültige Eingabe“. EN: Clear message instead of "invalid input".
+/// Clear message instead of "invalid input".
 #[test]
 fn readable_by_others_has_a_clear_message() {
     let err = pqkeep::Error::InvalidInput {

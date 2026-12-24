@@ -1,9 +1,4 @@
-//! DE: Aufbau der Kommandozeile (clap-Builder), damit alle Hilfetexte zur Laufzeit
-//! in der gewählten Sprache erscheinen – inklusive Überschriften (eigenes Template),
-//! Hilfe-/Versionsoption und ohne englische „[default: …]“-Zusätze (Standardwerte
-//! stehen im Hilfetext). Eine Passphrase ist nie ein Argument.
-//!
-//! EN: Command line definition (clap builder) so that all help texts appear in the
+//! Command line definition (clap builder) so that all help texts appear in the
 //! chosen language at runtime – including headings (own template), help/version
 //! flags and without English "[default: …]" suffixes (defaults are in the help
 //! text). A passphrase is never an argument.
@@ -15,7 +10,7 @@ use pqkeep::security::Lang;
 
 use super::text::{exit_codes, texts};
 
-/// DE: Hilfethemen. EN: Help topics.
+/// Help topics.
 pub const TOPICS: [&str; 6] = [
     "passphrase",
     "algorithms",
@@ -25,7 +20,7 @@ pub const TOPICS: [&str; 6] = [
     "verify",
 ];
 
-/// DE: Shells für Completions. EN: Shells for completions.
+/// Shells for completions.
 pub const SHELLS: [&str; 3] = ["bash", "zsh", "fish"];
 
 fn after(lang: Lang, text: &str) -> String {
@@ -63,8 +58,7 @@ pub(super) fn example(lang: Lang, line: &str) -> String {
     format!("{title}:\n  pqkeep {line}")
 }
 
-/// DE: Gemeinsame Grundlage jedes Befehls: Sprache der Überschriften, eigene Hilfeoption.
-/// EN: Common base of every command: heading language, own help flag.
+/// Common base of every command: heading language, own help flag.
 pub(super) fn base(
     name: &'static str,
     about: &'static str,
@@ -108,7 +102,7 @@ pub(super) fn profile(lang: Lang) -> Arg {
         .value_parser(["standard", "hardened"])
 }
 
-/// DE: `--min-bits` (128–256) für neue Passphrasen. EN: `--min-bits` (128–256) for new passphrases.
+/// `--min-bits` (128–256) for new passphrases.
 pub(super) fn min_bits(lang: Lang) -> Arg {
     opt("min-bits", texts(lang).arg_min_bits).value_parser(value_parser!(u32).range(128..=256))
 }
@@ -133,7 +127,7 @@ fn help_commands(lang: Lang) -> [Command; 3] {
     ]
 }
 
-/// DE: Vollständige Kommandozeile in der Sprache `lang`. EN: Full command line in language `lang`.
+/// Full command line in language `lang`.
 pub fn build(lang: Lang) -> Command {
     let t = texts(lang);
     base("pqkeep", t.app_about, t.app_after, lang)
@@ -167,7 +161,7 @@ pub fn build(lang: Lang) -> Command {
         .subcommands(help_commands(lang))
 }
 
-/// DE: Passphrase-Befehle `validate` und `passphrase`. EN: Passphrase commands.
+/// Passphrase commands.
 fn pass_commands(lang: Lang) -> [Command; 2] {
     let t = texts(lang);
     [
@@ -191,7 +185,7 @@ fn pass_commands(lang: Lang) -> [Command; 2] {
     ]
 }
 
-/// DE: Globale Schalter (gelten für alle Befehle). EN: Global switches (apply to all commands).
+/// Global switches (apply to all commands).
 fn global_args(lang: Lang) -> [Arg; 5] {
     let t = texts(lang);
     [
@@ -209,8 +203,7 @@ fn global_args(lang: Lang) -> [Arg; 5] {
     ]
 }
 
-/// DE: Sprache aus `--lang` (vor dem eigentlichen Parsen) oder dem System.
-/// EN: Language from `--lang` (before actual parsing) or the system.
+/// Language from `--lang` (before actual parsing) or the system.
 pub fn detect_lang(args: &[String]) -> Lang {
     let explicit = args.iter().enumerate().find_map(|(i, a)| {
         a.strip_prefix("--lang=")

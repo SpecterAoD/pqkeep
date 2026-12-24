@@ -3,7 +3,7 @@
 //! live nor after release. Search by 16-byte patterns stored inverted only, with a positive control. The test thread's
 //! stack is not judged. One test per file because memory is process-wide.
 
-// DE: Tests dürfen unwrap/expect nutzen. EN: Tests may use unwrap/expect.
+// Tests may use unwrap/expect.
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,
@@ -20,7 +20,7 @@ use std::any::Any;
 
 const PATTERN: usize = 16;
 
-/// DE: Ein Fall: Muster (invertiert, mit Namen) und die lebenden Objekte. EN: One case: patterns and live objects.
+/// One case: patterns and live objects.
 struct Case {
     name: &'static str,
     needles: Vec<(&'static str, Vec<u8>)>,
@@ -114,8 +114,7 @@ fn check(phase: &str, case: &Case) -> Vec<String> {
 
 #[test]
 fn no_secret_outside_locked_memory() {
-    // DE: Positivkontrolle: eine absichtliche Heap-Kopie muss gefunden werden, sonst taugt der Scanner nicht.
-    // EN: Positive control: a deliberate heap copy must be found, otherwise the scanner is useless.
+    // Positive control: a deliberate heap copy must be found, otherwise the scanner is useless.
     let control = std::hint::black_box(vec![0x77u8; PATTERN]);
     assert!(
         scan(&[&inverted(&control)])[0].open >= 1,
@@ -123,8 +122,7 @@ fn no_secret_outside_locked_memory() {
     );
     drop(control);
 
-    // DE: Zweite Kontrolle: Kopien, die Seitengrenzen überspannen (Schrittweite 4093 teilt 4096 nicht).
-    // EN: Second control: copies spanning page boundaries (stride 4093 does not divide 4096).
+    // Second control: copies spanning page boundaries (stride 4093 does not divide 4096).
     let spanning = [0x5Du8; PATTERN];
     let mut block = std::hint::black_box(vec![0u8; 1 << 20]);
     let copies = block.len() / 4093 - 1;

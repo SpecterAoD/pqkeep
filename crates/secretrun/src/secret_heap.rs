@@ -34,26 +34,25 @@ pub use alloc::SecretAlloc;
 use alloc::{Active, active, set_active};
 pub use plain::Plain;
 
-/// DE: Kleinste zulässige Größe in KiB. EN: Smallest permitted size in KiB.
+/// Smallest permitted size in KiB.
 pub const MIN_KIB: usize = 64;
-/// DE: Größte zulässige Größe in KiB. EN: Largest permitted size in KiB.
+/// Largest permitted size in KiB.
 pub const MAX_KIB: usize = 512 * 1024;
 
-/// DE: Fehler beim Bereitstellen des Bereichs; der Aufruf wurde dann nicht ausgeführt.
-/// EN: Failure to provide the region; the call was not executed then.
+/// Failure to provide the region; the call was not executed then.
 #[derive(Debug)]
 pub enum SecretHeapError {
-    /// DE: Größe außerhalb von [`MIN_KIB`]..=[`MAX_KIB`]. EN: Size outside [`MIN_KIB`]..=[`MAX_KIB`].
+    /// Size outside [`MIN_KIB`]..=[`MAX_KIB`].
     Size,
-    /// DE: Dieser Thread hat schon einen Bereich. EN: This thread already has a region.
+    /// This thread already has a region.
     Nested,
-    /// DE: Zu viele gleichzeitige Bereiche im Prozess. EN: Too many concurrent regions in the process.
+    /// Too many concurrent regions in the process.
     Busy,
-    /// DE: `SecretAlloc` ist nicht als globaler Allokator gesetzt. EN: `SecretAlloc` is not the global allocator.
+    /// `SecretAlloc` is not the global allocator.
     NotInstalled,
-    /// DE: Speicher konnte nicht bereitgestellt werden. EN: Memory could not be provided.
+    /// Memory could not be provided.
     Map(io::Error),
-    /// DE: Speicher konnte nicht gesperrt werden (kein Lauf ohne Sperre). EN: Memory could not be locked (no run unlocked).
+    /// Memory could not be locked (no run unlocked).
     Lock(io::Error),
 }
 
@@ -72,21 +71,20 @@ impl fmt::Display for SecretHeapError {
 
 impl std::error::Error for SecretHeapError {}
 
-/// DE: Messwerte eines Laufs (nur für Tests). EN: Measurements of a run (tests only).
+/// Measurements of a run (tests only).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Probe {
-    /// DE: Zahl der Zuweisungen aus dem Bereich. EN: Number of allocations from the region.
+    /// Number of allocations from the region.
     pub allocations: usize,
-    /// DE: Belegte Bytes (inklusive Ausrichtung). EN: Bytes used (including alignment).
+    /// Bytes used (including alignment).
     pub high_water: usize,
-    /// DE: Größe des Bereichs in KiB. EN: Region size in KiB.
+    /// Region size in KiB.
     pub arena_kib: usize,
-    /// DE: Nach dem Überschreiben waren alle benutzten Bytes Null (der Rest wurde nie beschrieben).
-    /// EN: All used bytes were zero after wiping (the rest was never written).
+    /// All used bytes were zero after wiping (the rest was never written).
     pub clean: bool,
 }
 
-/// DE: Prüft die Größe und liefert Bytes (auf Seiten gerundet). EN: Checks the size and returns bytes (page rounded).
+/// Checks the size and returns bytes (page rounded).
 fn size_bytes(size_kib: usize, page: usize) -> Result<usize, SecretHeapError> {
     if !(MIN_KIB..=MAX_KIB).contains(&size_kib) {
         return Err(SecretHeapError::Size);
@@ -94,21 +92,19 @@ fn size_bytes(size_kib: usize, page: usize) -> Result<usize, SecretHeapError> {
     Ok((size_kib * 1024).div_ceil(page) * page)
 }
 
-/// DE: Führt `f` mit gesperrtem Heap-Bereich aus; der Rückgabewert darf keine Zeiger enthalten ([`Plain`]). Ein Panic in
-/// `f` wird mit fester Meldung weitergereicht (die Nutzlast wird im Bereich verworfen).
-/// EN: Runs `f` with a locked heap region; the return value must contain no pointers ([`Plain`]). A panic in `f` is
+/// Runs `f` with a locked heap region; the return value must contain no pointers ([`Plain`]). A panic in `f` is
 /// re-raised with a fixed message (the payload is dropped inside the region).
 ///
 /// # Errors
-/// DE/EN: [`SecretHeapError`], without running `f`.
+/// [`SecretHeapError`], without running `f`.
 pub fn scope<R: Plain>(size_kib: usize, f: impl FnOnce() -> R) -> Result<R, SecretHeapError> {
     run(size_kib, f).map(|(value, _)| value)
 }
 
-/// DE: Wie [`scope`] plus Messwerte (nur für Tests). EN: Like [`scope`] plus measurements (tests only).
+/// Like [`scope`] plus measurements (tests only).
 ///
 /// # Errors
-/// DE/EN: [`SecretHeapError`], without running `f`.
+/// [`SecretHeapError`], without running `f`.
 pub fn scope_probed<R: Plain>(
     size_kib: usize,
     f: impl FnOnce() -> R,
@@ -116,7 +112,7 @@ pub fn scope_probed<R: Plain>(
     run(size_kib, f)
 }
 
-/// DE: Stellt `bypass` bei jedem Verlassen (auch bei Panic) zurück. EN: Restores `bypass` on every exit (also on panic).
+/// Restores `bypass` on every exit (also on panic).
 struct Outside<'a>(&'a Active, bool);
 
 impl Drop for Outside<'_> {
@@ -125,11 +121,7 @@ impl Drop for Outside<'_> {
     }
 }
 
-/// DE: Führt `f` aus, wobei Zuweisungen dieses Threads ans System gehen, auch innerhalb eines Bereichs. Für Puffer, die
-/// sich selbst sperren und überschreiben (`SecretBytes` und Verwandte): Sie bleiben außerhalb, nur die Zwischenspeicher
-/// des Anbieters landen im Bereich. Außerhalb eines Bereichs ruft es nur `f` auf. Ein im Aufruf zugewiesener Block darf den
-/// Bereich überleben; ein Block aus dem Bereich kann dort nicht vergrößert werden (null).
-/// EN: Runs `f` with allocations of this thread going to the system, also inside a region. For buffers that lock and
+/// Runs `f` with allocations of this thread going to the system, also inside a region. For buffers that lock and
 /// overwrite themselves (`SecretBytes` and relatives): they stay outside, only the provider's temporaries land in the
 /// region. Outside a region it just calls `f`. A block allocated in the call may outlive the region; a block from the
 /// region cannot be grown there (null).
@@ -138,40 +130,36 @@ pub fn outside<R>(f: impl FnOnce() -> R) -> R {
     if current.is_null() {
         return f();
     }
-    // SAFETY: `ACTIVE` zeigt nur während `run` auf ein lebendes `Active` dieses Threads.
+    // SAFETY: `ACTIVE` points to a live `Active` of this thread, and only during `run`.
     let region = unsafe { &*current };
     let _restore = Outside(region, region.bypass.replace(true));
     f()
 }
 
-/// DE: Meldet und bricht ab, ohne zu blockieren und ohne den Bereich zu berühren. EN: Reports and aborts without blocking
+/// Reports and aborts without blocking
 /// and without touching the region.
 fn abort_with(message: &[u8]) -> ! {
     imp::report(message);
     std::process::abort();
 }
 
-/// DE: Prüft mit einer Probe-Zuweisung, ob `SecretAlloc` der globale Allokator ist; setzt den Bereich danach zurück.
-/// EN: Checks with a probe allocation that `SecretAlloc` is the global allocator; resets the region afterwards.
+/// Checks with a probe allocation that `SecretAlloc` is the global allocator; resets the region afterwards.
 fn installed(region: &Active) -> bool {
     drop(black_box(Box::new(0u8)));
     let seen = region.allocations.get() > 0;
     region.used.set(0);
     region.allocations.set(0);
-    // DE: Auch der Probe-Block liegt in einer Freiliste; der Stapel beginnt neu, also Listen leeren.
-    // EN: The probe block sits on a free list too; the stack starts over, so empty the lists.
+    // The probe block sits on a free list too; the stack starts over, so empty the lists.
     region.free.iter().for_each(|head| head.set(0));
     seen
 }
 
-/// DE: Führt `f` aus; die Nutzlast eines Panics wird im Bereich verworfen, ein Panic dabei beendet den Prozess.
-/// EN: Runs `f`; a panic payload is dropped inside the region, a panic while doing so aborts the process.
+/// Runs `f`; a panic payload is dropped inside the region, a panic while doing so aborts the process.
 fn call<R>(f: impl FnOnce() -> R) -> Option<R> {
     match catch_unwind(AssertUnwindSafe(f)) {
         Ok(value) => Some(value),
         Err(payload) => {
-            // DE: Ergebnis bis zum Abbruch behalten: auch ein zweites Nutzlast-Drop kann panicken.
-            // EN: Keep the result until the abort: dropping a second payload can panic as well.
+            // Keep the result until the abort: dropping a second payload can panic as well.
             let result = catch_unwind(AssertUnwindSafe(|| drop(payload)));
             if result.is_err() {
                 abort_with(b"secretrun heap: panic payload destructor panicked, aborting\n");
@@ -181,15 +169,14 @@ fn call<R>(f: impl FnOnce() -> R) -> Option<R> {
     }
 }
 
-/// DE: Beendet den Bereich: lebt noch etwas, Abbruch ohne Zugriff; sonst überschreiben und austragen.
-/// EN: Ends the region: if anything is alive, abort without access; otherwise wipe and unregister.
+/// Ends the region: if anything is alive, abort without access; otherwise wipe and unregister.
 fn release(region: &Active, arena: &imp::Arena, len: usize) -> Probe {
     if registry::live(region.slot) != 0 {
         abort_with(b"secretrun heap: allocation still alive after the scope, aborting\n");
     }
     let used = region.used.get();
-    // SAFETY: Der Bereich gehört uns, `used` liegt darin und ist nach Aufrunden ein Vielfaches von 8, nichts lebt mehr
-    // (`live == 0`, mit Acquire gelesen) und kein Aufruf läuft mehr in ihm.
+    // SAFETY: The region is ours, `used` lies within it and is a multiple of 8 after rounding up, nothing is alive any more
+    // (`live == 0`, read with Acquire) and no call is still running in it.
     unsafe { wipe(arena.base(), used.div_ceil(8) * 8) };
     let probe = Probe {
         allocations: region.allocations.get(),
@@ -218,7 +205,7 @@ fn run<R: Plain>(size_kib: usize, f: impl FnOnce() -> R) -> Result<(R, Probe), S
         bypass: Cell::new(false),
         free: reuse::empty(),
     };
-    // DE: `ACTIVE` zeigt nur bis zum Zurücksetzen unten auf `region`. EN: `ACTIVE` points to `region` only until reset below.
+    // `ACTIVE` points to `region` only until reset below.
     set_active(&raw const region);
     if !installed(&region) {
         set_active(ptr::null());

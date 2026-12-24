@@ -1,5 +1,4 @@
-//! DE: Alle parallelen Worker und komplette Argon2-Operation gegen unabhängige C-Vektoren.
-//! EN: Check every parallel worker and complete Argon2 operations against independent C vectors.
+//! Check every parallel worker and complete Argon2 operations against independent C vectors.
 #![allow(clippy::unwrap_used)]
 
 use super::*;
@@ -65,7 +64,7 @@ fn report_runtime_backend() {
     let avx2 = argon.protected_compression_uses_avx2();
     #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
     assert_eq!(avx2, std::is_x86_feature_detected!("avx2"));
-    // DE/EN: Nur öffentlicher Backendnachweis; keine Inhalte/Adressen / public backend proof only.
+    // Public backend evidence only; no contents or addresses.
     writeln!(
         std::io::stdout().lock(),
         "Argon2 workspace runtime AVX2={avx2}"

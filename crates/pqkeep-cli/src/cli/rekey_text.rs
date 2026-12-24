@@ -1,4 +1,4 @@
-//! DE: Texte des Rekey-Befehls. EN: Rekey command texts.
+//! Rekey command texts.
 use pqkeep::security::Lang;
 
 pub(super) struct Texts {

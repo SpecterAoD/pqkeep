@@ -1,7 +1,4 @@
-//! DE: Auswahl der `OpenPGP`-Unterschlüssel (#479, Mutationslauf PR #498): Signieren nur mit Signier-Flag und
-//! ohne Widerruf, Verschlüsseln nur an nicht widerrufene Verschlüsselungs-Unterschlüssel. Schlüssel und Widerrufe
-//! baut rPGP zur Laufzeit (ohne externes Werkzeug).
-//! EN: `OpenPGP` subkey selection (#479, mutation run PR #498): signing only with the sign flag and no revocation,
+//! `OpenPGP` subkey selection (#479, mutation run PR #498): signing only with the sign flag and no revocation,
 //! encryption only to non-revoked encryption subkeys. rPGP builds keys and revocations at runtime.
 #![allow(clippy::unwrap_used)]
 
@@ -45,7 +42,7 @@ fn encryption(caps: EncryptionCaps) -> SubkeyParams {
     sub(KeyType::MlKem768X25519, false, false, caps)
 }
 
-/// DE/EN: Primärschlüssel nur zur Zertifizierung, dazu die Unterschlüssel / certification-only primary.
+/// Certification-only primary key plus the subkeys.
 fn key(subkeys: Vec<SubkeyParams>) -> SignedSecretKey {
     SecretKeyParamsBuilder::default()
         .version(KeyVersion::V6)
@@ -59,7 +56,7 @@ fn key(subkeys: Vec<SubkeyParams>) -> SignedSecretKey {
         .unwrap()
 }
 
-/// DE/EN: Widerruf des Unterschlüssels `index` durch den Primärschlüssel / revoke subkey `index`.
+/// Revocation of subkey `index` by the primary key.
 fn revoke(key: &SignedSecretKey, public: &mut SignedPublicKey, index: usize) {
     let primary = &key.primary_key;
     let mut config =
@@ -85,7 +82,7 @@ fn write_cert(dir: &Path, public: &SignedPublicKey) -> PathBuf {
     path
 }
 
-/// DE: Signatur mit Unterschlüssel `index` gegen ein Zertifikat prüfen. EN: Verify a signature by subkey `index`.
+/// Verify a signature by subkey `index`.
 fn verify(
     key: &SignedSecretKey,
     public: &SignedPublicKey,
@@ -144,9 +141,7 @@ fn revoked_or_authentication_only_subkeys_do_not_sign() {
     );
 }
 
-/// DE: Widerrufener Verschlüsselungs-Unterschlüssel vor seinem Nachfolger (nur Kommunikation): verschlüsselt
-/// wird an den Nachfolger; ohne nutzbaren Unterschlüssel gar nicht.
-/// EN: Revoked encryption subkey before its replacement (communication only): the replacement is used; with no
+/// Revoked encryption subkey before its replacement (communication only): the replacement is used; with no
 /// usable subkey nothing is encrypted.
 #[test]
 fn encryption_skips_revoked_subkeys_and_accepts_either_encryption_flag() {

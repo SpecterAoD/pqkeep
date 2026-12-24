@@ -1,6 +1,4 @@
-//! DE: Ein-/Ausgabe der CLI: Passphrase verdeckt oder aus Stdin (nie Argument/
-//! Umgebungsvariable), Bestätigungen, Fehlercodes, lokalisierte Fehlermeldungen.
-//! EN: CLI input/output: passphrase hidden or from stdin (never argument/
+//! CLI input/output: passphrase hidden or from stdin (never argument/
 //! environment variable), confirmations, exit codes, localised error messages.
 
 use std::io::IsTerminal;
@@ -17,9 +15,7 @@ use zeroize::Zeroize;
 
 use super::text::Texts;
 
-/// DE: Wie das Standard-Design von dialoguer, aber mit lokalisiertem „Fehler:“ statt festem
-/// englischem „error:“ (#256).
-/// EN: Like dialoguer's default theme, but with a localised "Error:" instead of a fixed
+/// Like dialoguer's default theme, but with a localised "Error:" instead of a fixed
 /// English "error:" (#256).
 struct LocalTheme(&'static str);
 
@@ -35,27 +31,27 @@ pub(super) fn confirmation_error(t: &Texts) -> String {
     out
 }
 
-/// DE: Exit-Codes (siehe Hilfe). EN: Exit codes (see help).
+/// Exit codes (see help).
 pub mod code {
-    /// DE/EN: Erfolg / success.
+    /// Success.
     pub const OK: u8 = 0;
-    /// DE/EN: Fehler / error.
+    /// Error.
     pub const ERROR: u8 = 1;
-    /// DE/EN: Bedienfehler / usage error.
+    /// Usage error.
     pub const USAGE: u8 = 2;
-    /// DE/EN: Entschlüsselung fehlgeschlagen / decryption failed.
+    /// Decryption failed.
     pub const DECRYPT: u8 = 3;
-    /// DE/EN: Passphrase zu schwach / passphrase too weak.
+    /// Passphrase too weak.
     pub const WEAK: u8 = 4;
-    /// DE/EN: Ziel existiert / target exists.
+    /// Target exists.
     pub const EXISTS: u8 = 5;
-    /// DE/EN: Signatur ungültig / signature invalid (`verify`).
+    /// Signature invalid (`verify`).
     pub const INVALID: u8 = 7;
-    /// DE/EN: Ziel ohne wirksame private Rechte / unprotected target.
+    /// Target without effective private permissions.
     pub const UNPROTECTED_TARGET: u8 = 8;
 }
 
-/// DE: Fehler der CLI mit Exit-Code. EN: CLI error with exit code.
+/// CLI error with exit code.
 pub struct Failure {
     pub code: u8,
     pub message: String,
@@ -69,8 +65,7 @@ impl Failure {
         }
     }
 
-    /// DE: Aus Bibliotheksfehler, Meldung in der gewählten Sprache.
-    /// EN: From a library error, message in the chosen language.
+    /// From a library error, message in the chosen language.
     pub fn from_error(err: &Error, lang: Lang) -> Self {
         use std::io::ErrorKind;
         let code = match err {
@@ -128,7 +123,7 @@ fn source_message(field: &str) -> Option<&'static str> {
     }
 }
 
-/// DE: Wählt aus „Deutsch / English“ den passenden Teil. EN: Picks the matching part.
+/// Picks the matching part.
 pub fn localize(text: &str, lang: Lang) -> String {
     match (text.split_once(" / "), lang) {
         (Some((de, _)), Lang::De) => de.to_owned(),
@@ -139,8 +134,7 @@ pub fn localize(text: &str, lang: Lang) -> String {
 
 pub type CliResult<T = ()> = Result<T, Failure>;
 
-/// DE: Liest eine Passphrase (verdeckt oder Stdin); `confirm` fragt zweimal.
-/// EN: Reads a passphrase (hidden or stdin); `confirm` asks twice.
+/// Reads a passphrase (hidden or stdin); `confirm` asks twice.
 pub fn read_passphrase(
     t: &Texts,
     lang: Lang,
@@ -155,7 +149,7 @@ pub fn read_passphrase(
     read_passphrase_as(t, lang, from_stdin, confirm, prompt)
 }
 
-/// DE: Wie [`read_passphrase`], mit eigenem Eingabetext. EN: Like [`read_passphrase`] with own prompt.
+/// Like [`read_passphrase`] with own prompt.
 pub fn read_passphrase_as(
     t: &Texts,
     lang: Lang,
@@ -180,7 +174,7 @@ pub fn read_passphrase_as(
     }
 }
 
-/// DE: Klärt, ob ein vorhandenes Ziel ersetzt werden darf. EN: Decides whether an existing target may be replaced.
+/// Decides whether an existing target may be replaced.
 pub fn allow_overwrite(
     t: &Texts,
     lang: Lang,
@@ -212,7 +206,7 @@ pub fn allow_overwrite(
     }
 }
 
-/// DE: Fingerabdruck lesbar in Vierergruppen. EN: Fingerprint readable in groups of four.
+/// Fingerprint readable in groups of four.
 pub fn fingerprint(hex: &str) -> String {
     let mut out = String::with_capacity(hex.len() + hex.len() / 4);
     for (i, c) in hex.chars().enumerate() {
@@ -224,13 +218,12 @@ pub fn fingerprint(hex: &str) -> String {
     out
 }
 
-/// DE: Beendet mit Code; Fehlermeldung auf Stderr. EN: Exits with code; error message on stderr.
+/// Exits with code; error message on stderr.
 pub fn finish(result: CliResult, t: &Texts) -> ExitCode {
     match result {
         Ok(()) => ExitCode::from(code::OK),
         Err(mut f) => {
-            // DE: Leere Meldung = Details wurden bereits ausgegeben.
-            // EN: Empty message = details have already been printed.
+            // Empty message = details have already been printed.
             if !f.message.is_empty() {
                 eprintln!("{}: {}", t.msg_error, f.message);
             }

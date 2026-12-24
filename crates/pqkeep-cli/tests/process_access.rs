@@ -20,8 +20,7 @@ fn waiting_pqkeep(dir: &std::path::Path) -> Child {
         .unwrap()
 }
 
-/// DE: Wartet, bis `exposed` leer ist (Härtung angekommen), höchstens 20 s; liefert den letzten Stand.
-/// EN: Waits until `exposed` is empty (hardening in place), at most 20 s; returns the last state.
+/// Waits until `exposed` is empty (hardening in place), at most 20 s; returns the last state.
 fn settle(mut exposed: impl FnMut() -> Vec<&'static str>) -> Vec<&'static str> {
     let start = Instant::now();
     loop {
@@ -39,13 +38,12 @@ fn stop(mut child: Child) {
 }
 
 fn exposed(pid: u32) -> Vec<&'static str> {
-    // DE: `/proc/<pid>/mem` verlangt dieselbe Prüfung wie ptrace (PTRACE_MODE_ATTACH).
-    // EN: `/proc/<pid>/mem` requires the same check as ptrace (PTRACE_MODE_ATTACH).
+    // `/proc/<pid>/mem` requires the same check as ptrace (PTRACE_MODE_ATTACH).
     let opened = std::fs::File::open(format!("/proc/{pid}/mem"));
     if matches!(&opened, Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied) {
         return Vec::new();
     }
-    // DE: Jeder andere Fehler ist ein Messfehler. EN: Any other error is a measurement error.
+    // Any other error is a measurement error.
     opened.expect("probe measurement");
     vec!["proc_mem"]
 }

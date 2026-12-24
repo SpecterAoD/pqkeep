@@ -1,7 +1,5 @@
-# DE: Fuzzing mit cargo-fuzz (libFuzzer). Eigenes Cargo-Projekt außerhalb des Haupt-Builds;
-#     nichts davon gelangt in das ausgelieferte Programm. Läuft per .github/workflows/fuzz.yml.
-# EN: Fuzzing with cargo-fuzz (libFuzzer). Separate Cargo project outside the main build;
-#     nothing of it ends up in the shipped program. Runs via .github/workflows/fuzz.yml.
+# Fuzzing with cargo-fuzz (libFuzzer). Separate Cargo project outside the main build;
+# nothing of it ends up in the shipped program. Runs via .github/workflows/fuzz.yml.
 [package]
 name = "pqkeep-fuzz"
 version = "0.0.0"
@@ -16,7 +14,7 @@ cargo-fuzz = true
 libfuzzer-sys = "0.4.13"
 pqkeep = { path = "../crates/pqkeep-cli" }
 
-# DE: Eigenständiger Workspace. EN: Standalone workspace.
+# Standalone workspace.
 [workspace]
 members = ["."]
 
