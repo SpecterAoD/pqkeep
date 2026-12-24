@@ -9,11 +9,11 @@
 mod allocator;
 
 use pqkeep::Error;
-use pqkeep::crypto::aead;
+use pqkeep::crypto::{aead, rng};
 
 #[test]
 fn roundtrip_with_aad() {
-    let key = aead::generate_key().unwrap();
+    let key = rng::secret(aead::KEY_LEN).unwrap();
     for len in [0usize, 1, 32, 64, 1000] {
         let plaintext = vec![0x42u8; len];
         let sealed = aead::seal(key.expose(), &plaintext, b"header").unwrap();
@@ -26,7 +26,7 @@ fn roundtrip_with_aad() {
 
 #[test]
 fn ciphertext_differs_from_plaintext() {
-    let key = aead::generate_key().unwrap();
+    let key = rng::secret(aead::KEY_LEN).unwrap();
     let plaintext = [0u8; 64];
     let sealed = aead::seal(key.expose(), &plaintext, b"").unwrap();
     assert_ne!(&sealed.ciphertext[..64], &plaintext[..]);
@@ -34,8 +34,8 @@ fn ciphertext_differs_from_plaintext() {
 
 #[test]
 fn generated_keys_are_256_bit_and_distinct() {
-    let a = aead::generate_key().unwrap();
-    let b = aead::generate_key().unwrap();
+    let a = rng::secret(aead::KEY_LEN).unwrap();
+    let b = rng::secret(aead::KEY_LEN).unwrap();
     assert_eq!(a.len(), aead::KEY_LEN);
     assert_eq!(b.len(), 32);
     assert_ne!(a.expose(), b.expose());
@@ -58,8 +58,8 @@ fn wrong_key_length_rejected() {
 
 #[test]
 fn wrong_key_fails() {
-    let key = aead::generate_key().unwrap();
-    let other = aead::generate_key().unwrap();
+    let key = rng::secret(aead::KEY_LEN).unwrap();
+    let other = rng::secret(aead::KEY_LEN).unwrap();
     let sealed = aead::seal(key.expose(), b"secret", b"").unwrap();
     let err = aead::open(other.expose(), &sealed.nonce, &sealed.ciphertext, b"").err();
     assert_eq!(err, Some(Error::Decrypt));

@@ -29,23 +29,12 @@ fn composed_and_decomposed_are_equal() {
 }
 
 #[test]
-fn characters_not_bytes_are_counted() {
-    let p = common::passphrase("äöüß");
-    assert_eq!(p.char_count(), 4);
-    assert_eq!(p.expose().len(), 8);
-    assert_eq!(common::passphrase("👍").char_count(), 1);
-    // DE: Emoji-Familie aus 5 Unicode-Zeichen (3 Personen + 2 Verbinder).
-    // EN: Emoji family of 5 Unicode characters (3 people + 2 joiners).
-    assert_eq!(common::passphrase("👨\u{200d}👩\u{200d}👧").char_count(), 5);
-}
-
-#[test]
 fn unicode_characters_count_as_characters_not_bytes() {
     // DE: 16 Zeichen (mehr Bytes) gelten nicht als „zu kurz“, erreichen aber keine 128 Bit;
     //     24 Zeichen reichen. EN: 16 characters (more bytes) are not "too short" but stay below
     //     128 bits; 24 characters suffice.
     let short = common::passphrase("Ä7#qL!xÖ2pV$kÜ9d");
-    assert_eq!(short.char_count(), 16);
+    assert_eq!(short.expose_str().chars().count(), 16);
     assert!(short.expose().len() > 16);
     let a = pqkeep::security::assess(&short).unwrap();
     assert!(
@@ -91,10 +80,4 @@ fn space_counts_as_special() {
 fn fullwidth_sequence_detected_after_normalisation() {
     let a = pqkeep::security::assess(&common::passphrase("Bm7#qLx2!Vp9$Kd4１２３４")).unwrap();
     assert!(a.reasons.contains(&Reason::Sequence), "{:?}", a.reasons);
-}
-
-#[test]
-fn from_string_normalises_like_new() {
-    let p = pqkeep::passphrase::Passphrase::from_string("Ａｂｃ１".to_owned()).unwrap();
-    assert_eq!(p.expose(), b"Abc1");
 }

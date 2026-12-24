@@ -77,8 +77,8 @@ pub enum Error {
     InvalidSignature,
 }
 
-impl From<crate::hardening::memlock::LockError> for Error {
-    fn from(_: crate::hardening::memlock::LockError) -> Self {
+impl From<secretrun::memlock::LockError> for Error {
+    fn from(_: secretrun::memlock::LockError) -> Self {
         Self::MemoryLock
     }
 }

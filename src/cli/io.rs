@@ -10,6 +10,7 @@ use std::process::ExitCode;
 use dialoguer::Confirm;
 use dialoguer::theme::Theme;
 use pqkeep::Error;
+use pqkeep::envelope::FileWarning;
 use pqkeep::passphrase::Passphrase;
 use pqkeep::security::Lang;
 use zeroize::Zeroize;
@@ -236,6 +237,16 @@ pub fn finish(result: CliResult, t: &Texts) -> ExitCode {
             f.message.zeroize();
             ExitCode::from(f.code)
         }
+    }
+}
+
+/// Text for a warning from loading a key file.
+pub(super) fn file_warning(warning: FileWarning, lang: Lang) -> String {
+    let FileWarning::PermissiveMode { mode } = warning;
+    if lang == Lang::De {
+        format!("Datei ist für andere lesbar (Rechte {mode:o}); empfohlen: chmod 600")
+    } else {
+        format!("file is readable by others (mode {mode:o}); recommended: chmod 600")
     }
 }
 

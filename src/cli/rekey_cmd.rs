@@ -49,7 +49,7 @@ pub(super) fn run(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult {
     }
     loaded.check(&options).map_err(fail)?;
     for warning in loaded.warnings() {
-        eprintln!("{}", warning.message(lang));
+        eprintln!("{}", io::file_warning(*warning, lang));
     }
     if options.overwrite == Overwrite::Yes
         && out.exists()

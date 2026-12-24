@@ -54,3 +54,13 @@ fn explicit_unprotected_target_flag_is_parsed_for_batch_commands() {
         .unwrap();
     assert!(matches.get_flag("allow-unprotected-target"));
 }
+
+#[test]
+fn permission_warning_names_the_mode_and_the_remedy() {
+    use pqkeep::security::Lang;
+    let warning = pqkeep::envelope::FileWarning::PermissiveMode { mode: 0o644 };
+    for lang in [Lang::De, Lang::En] {
+        let text = super::file_warning(warning, lang);
+        assert!(text.contains("644") && text.contains("chmod 600"), "{text}");
+    }
+}

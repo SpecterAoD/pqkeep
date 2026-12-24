@@ -31,15 +31,6 @@ pub struct Metadata {
 }
 
 impl Metadata {
-    /// DE: Nur mit Namen. EN: With name only.
-    #[must_use]
-    pub fn with_name(name: &str) -> Self {
-        Self {
-            name: name.to_owned(),
-            ..Self::default()
-        }
-    }
-
     /// DE: Normalisiert alle Felder (NFC) und prüft sie. Für neue Schlüssel.
     /// EN: Normalises all fields (NFC) and validates them. For new keys.
     ///

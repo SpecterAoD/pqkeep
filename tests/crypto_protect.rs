@@ -9,7 +9,7 @@ mod common;
 use pqkeep::Error;
 use pqkeep::age::age_key;
 use pqkeep::crypto::protect::{self, AAD_DOMAIN};
-use pqkeep::crypto::{KeyAlgorithm, SecretBytes, aead};
+use pqkeep::crypto::{KeyAlgorithm, SecretBytes, aead, rng};
 use pqkeep::openpgp::pgp_key;
 
 const META: &[u8] = b"name=Test;org=Example";
@@ -40,7 +40,7 @@ fn pgp_key_survives_protection() {
 #[test]
 fn fresh_salt_nonce_and_ciphertext_each_time() {
     let pass = common::random_passphrase();
-    let key = aead::generate_key().unwrap();
+    let key = rng::secret(aead::KEY_LEN).unwrap();
     let params = common::min_params();
     let a = protect::protect(&pass, pqkeep::AGE_HYBRID, key.expose(), &params, META).unwrap();
     let b = protect::protect(&pass, pqkeep::AGE_HYBRID, key.expose(), &params, META).unwrap();
@@ -67,7 +67,7 @@ fn secret_length_must_match_algorithm() {
 #[test]
 fn weak_parameters_rejected_on_protect() {
     let pass = common::random_passphrase();
-    let key = aead::generate_key().unwrap();
+    let key = rng::secret(aead::KEY_LEN).unwrap();
     let mut weak = common::min_params();
     weak.iterations = 1;
     let err = protect::protect(&pass, pqkeep::AGE_HYBRID, key.expose(), &weak, META).err();

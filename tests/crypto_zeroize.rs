@@ -8,7 +8,7 @@
 // EN: Tests may use unwrap/expect (also in helpers); production code may not.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
-use pqkeep::crypto::{SecretBytes, aead};
+use pqkeep::crypto::{SecretBytes, aead, rng};
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 fn assert_zeroize_on_drop<T: ZeroizeOnDrop>() {}
@@ -32,7 +32,7 @@ fn zeroize_clears_slice() {
 
 #[test]
 fn secret_bytes_zeroize_empties_content() {
-    let mut s = aead::generate_key().unwrap();
+    let mut s = rng::secret(aead::KEY_LEN).unwrap();
     assert_eq!(s.len(), 32);
     s.zeroize();
     // DE: `Vec::zeroize` nullt den Speicher und setzt die Länge auf 0.

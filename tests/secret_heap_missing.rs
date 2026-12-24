@@ -6,7 +6,7 @@
 
 use pqkeep::Error;
 use pqkeep::age::age_key;
-use pqkeep::crypto::aead;
+use pqkeep::crypto::{aead, rng};
 use secretrun::secret_heap::{self, SecretHeapError};
 
 #[test]
@@ -24,7 +24,7 @@ fn a_missing_global_allocator_is_reported_and_nothing_runs() {
 
 #[test]
 fn the_library_refuses_and_names_the_fix() {
-    let key = aead::generate_key().unwrap();
+    let key = rng::secret(aead::KEY_LEN).unwrap();
     assert_eq!(
         aead::seal(key.expose(), b"plaintext", b"aad").unwrap_err(),
         Error::AllocatorMissing

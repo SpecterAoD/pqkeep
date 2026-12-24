@@ -20,7 +20,7 @@ use pgp::types::{
 };
 use rand::{CryptoRng, rngs::SysRng};
 
-use crate::crypto::{KeyAlgorithm, SecretBytes, rng};
+use crate::crypto::{KeyAlgorithm, SecretBytes, guarded, rng};
 use crate::{Error, Result};
 
 /// DE/EN: Ed25519 | ML-DSA-65-Seed | X25519 | ML-KEM-768-Seed.
@@ -79,7 +79,7 @@ pub fn public_from_secret(secret: &[u8]) -> Result<Vec<u8>> {
     }
     // DE: Ableitung nur auf gesperrtem Stack/Heap (Kopien der Seeds entstehen dort).
     // EN: Derivation only on the locked stack/heap (seed copies are made there).
-    let (ok, public) = crate::age::age_key::locked(|| {
+    let (ok, public) = guarded::run(guarded::FORMAT, || {
         let mut out = [0u8; PUBLIC_LEN];
         let ok = derive_public(secret, &mut out).is_ok();
         (ok, out)

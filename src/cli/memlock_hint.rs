@@ -6,7 +6,7 @@
 /// DE: Zweisprachiger Text „Deutsch / English“ (genau ein ` / `) für `localize`.
 /// EN: Bilingual text "German / English" (exactly one ` / `) for `localize`.
 pub fn message() -> String {
-    let allowed = pqkeep::hardening::memlock::lock_limit().map(|bytes| bytes / (1024 * 1024));
+    let allowed = secretrun::memlock::lock_limit().map(|bytes| bytes / (1024 * 1024));
     let (de, en) = match allowed {
         Some(mib) => (
             format!("erlaubt: {mib} MiB je Benutzer"),

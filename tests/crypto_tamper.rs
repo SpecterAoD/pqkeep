@@ -14,8 +14,8 @@ mod common;
 
 use pqkeep::Error;
 use pqkeep::age::age_key;
-use pqkeep::crypto::aead;
 use pqkeep::crypto::protect::{self, ProtectedKey};
+use pqkeep::crypto::{aead, rng};
 use pqkeep::passphrase::Passphrase;
 use pqkeep::security::StrongPassphrase;
 
@@ -23,7 +23,7 @@ const AAD: &[u8] = b"PQKeep test header with metadata";
 
 #[test]
 fn every_ciphertext_and_tag_byte() {
-    let key = aead::generate_key().unwrap();
+    let key = rng::secret(aead::KEY_LEN).unwrap();
     let sealed = aead::seal(key.expose(), &[7u8; 64], AAD).unwrap();
     for i in 0..sealed.ciphertext.len() {
         let bad = common::flip(&sealed.ciphertext, i);
@@ -34,7 +34,7 @@ fn every_ciphertext_and_tag_byte() {
 
 #[test]
 fn every_nonce_byte() {
-    let key = aead::generate_key().unwrap();
+    let key = rng::secret(aead::KEY_LEN).unwrap();
     let sealed = aead::seal(key.expose(), &[7u8; 64], AAD).unwrap();
     for i in 0..sealed.nonce.len() {
         let bad = common::flip(&sealed.nonce, i);
@@ -45,7 +45,7 @@ fn every_nonce_byte() {
 
 #[test]
 fn every_aad_byte() {
-    let key = aead::generate_key().unwrap();
+    let key = rng::secret(aead::KEY_LEN).unwrap();
     let sealed = aead::seal(key.expose(), &[7u8; 64], AAD).unwrap();
     for i in 0..AAD.len() {
         let bad = common::flip(AAD, i);
@@ -58,7 +58,7 @@ fn every_aad_byte() {
 
 #[test]
 fn truncated_and_extended_data() {
-    let key = aead::generate_key().unwrap();
+    let key = rng::secret(aead::KEY_LEN).unwrap();
     let sealed = aead::seal(key.expose(), &[7u8; 64], AAD).unwrap();
     for len in 0..sealed.ciphertext.len() {
         let err = aead::open(key.expose(), &sealed.nonce, &sealed.ciphertext[..len], AAD).err();

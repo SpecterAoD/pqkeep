@@ -6,7 +6,7 @@ use clap::ArgMatches;
 use pqkeep::envelope::{self, KeyFile, UnlockedKey};
 use pqkeep::security::Lang;
 
-use super::io::{CliResult, Failure, read_passphrase_as};
+use super::io::{CliResult, Failure, file_warning, read_passphrase_as};
 use super::text::Texts;
 
 /// Load a key file (print warnings) and unlock it with its passphrase.
@@ -19,7 +19,7 @@ pub(super) fn load_key(
     let fail = |e: pqkeep::Error| Failure::from_error(&e, lang);
     let (key, warnings) = envelope::load(path, &pqkeep::KEY_ALGORITHMS).map_err(fail)?;
     for w in warnings {
-        eprintln!("{}: {}", t.msg_warning, w.message(lang));
+        eprintln!("{}: {}", t.msg_warning, file_warning(w, lang));
     }
     open_key(t, lang, m, &key)
 }

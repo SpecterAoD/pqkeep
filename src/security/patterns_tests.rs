@@ -3,7 +3,7 @@
 #![allow(clippy::unwrap_used)]
 
 use super::*;
-use crate::hardening::memlock;
+use secretrun::memlock;
 
 #[test]
 fn fresh_mask_is_locked_before_marking_and_keeps_its_address() {

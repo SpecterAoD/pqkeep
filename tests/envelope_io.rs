@@ -112,6 +112,4 @@ fn mode_0600_and_permission_warning() {
         warnings,
         vec![envelope::FileWarning::PermissiveMode { mode: 0o644 }]
     );
-    let text = warnings[0].message(pqkeep::security::Lang::De);
-    assert!(text.contains("chmod 600"));
 }

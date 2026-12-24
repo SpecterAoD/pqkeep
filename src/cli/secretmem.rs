@@ -1,7 +1,6 @@
 //! DE: `--allow-without-secretmem` (#480): schwächerer Geheimspeicher nur nach ausdrücklicher Wahl, mit Warnung.
 //! EN: `--allow-without-secretmem` (#480): weaker secret memory only by explicit choice, with a warning.
 
-use pqkeep::hardening;
 use pqkeep::security::Lang;
 
 /// DE: Hilfetext der Option. EN: Help text of the option.
@@ -26,5 +25,5 @@ pub fn configure(allow: bool, lang: Lang) {
     if allow {
         eprintln!("{}", warning(lang));
     }
-    hardening::allow_without_secretmem(allow);
+    secretrun::allow_without_secretmem(allow);
 }
