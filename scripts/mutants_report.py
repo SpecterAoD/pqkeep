@@ -1,10 +1,5 @@
 #!/usr/bin/env python3
-"""DE: Fasst die Läufe von `mutants_run.py` zusammen (#413). Eine Mutante gilt nur als überlebt, wenn sie
-in **jedem** Lauf, der sie enthielt, überlebt hat: Code in einem `cfg`-Zweig einer anderen Plattform
-wird dort nicht übersetzt und „überlebt“ scheinbar. Erkannt (Test rot) oder Zeitüberschreitung gilt
-als bemerkt; irgendwo nicht übersetzbar und nirgends erkannt gilt als nicht übersetzbar. Fehlt ein erwarteter Teil oder ist ein Lauf unvollständig, scheitert die Auswertung
-(SPEC 8a Regel 7). Aufruf: `mutants_report.py --expect BEREICH:PLATTFORM:ANZAHL ... --out DATEI ORDNER...`.
-EN: Summarises `mutants_run.py` runs (#413). A mutant counts as missed only if it survived in **every**
+"""Summarises `mutants_run.py` runs (#413). A mutant counts as missed only if it survived in **every**
 run that contained it: code in another platform's `cfg` branch is not compiled there and survives
 spuriously. Caught (test red) or timeout counts as detected; unviable somewhere and caught nowhere
 counts as unviable (code not compiled where it was "missed"). A missing expected shard or an incomplete
@@ -16,12 +11,12 @@ import pathlib
 import sys
 
 OUTCOMES = ('caught', 'timeout', 'missed', 'unviable')
-# DE/EN: Wie `mutants_run.COMPLETE`: Exit-Codes eines vollständigen Laufs / exit codes of a complete run.
+# As `mutants_run.COMPLETE`: exit codes of a complete run.
 COMPLETE_CODES = {0, 2, 3}
 
 
 def load_run(directory):
-    """DE: Ein Lauf: Metadaten und Mutanten je Ergebnis. EN: One run: metadata and mutants per outcome."""
+    """One run: metadata and mutants per outcome."""
     meta = json.loads((directory / 'run.json').read_text(encoding='utf-8'))
     if not isinstance(meta, dict) or not {'area', 'platform', 'shard', 'complete'} <= meta.keys():
         raise ValueError('run record lacks required fields')
@@ -47,7 +42,7 @@ def load_run(directory):
 
 
 def check_complete(runs, expected):
-    """DE: Fehlende oder unvollständige Teile als Liste. EN: Missing or incomplete shards as a list."""
+    """Missing or incomplete shards as a list."""
     problems = []
     seen = {(m['area'], m['platform'], m['shard']) for m, _ in runs}
     for area, platform, count in expected:
@@ -64,7 +59,7 @@ def check_complete(runs, expected):
 
 
 def combine(runs):
-    """DE: Ergebnis je Mutante über alle Läufe. EN: Outcome per mutant across all runs."""
+    """Outcome per mutant across all runs."""
     states = {}
     for meta, lists in runs:
         for outcome in OUTCOMES:
@@ -84,7 +79,7 @@ def combine(runs):
 
 
 def render(states, result, problems):
-    """DE/EN: Markdown-Bericht."""
+    """Markdown report."""
     counts = {k: sum(1 for v in result.values() if v == k) for k in ('detected', 'missed', 'unviable')}
     lines = ['## Mutationstest / mutation test', '',
              f"Erkannt / detected: {counts['detected']} · Überlebt / missed: {counts['missed']} · "

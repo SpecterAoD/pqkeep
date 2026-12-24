@@ -19,39 +19,37 @@ use crate::{Error, Result};
 #[cfg(any(test, feature = "test-support"))]
 use crate::test_support::faults::{Point, checkpoint};
 
-/// DE: Hinweis beim Laden (kein Fehler). EN: Warning when loading (not an error).
+/// Warning when loading (not an error).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FileWarning {
-    /// DE: Datei ist für Gruppe/andere lesbar (Linux). EN: File readable by group/others (Linux).
+    /// File readable by group/others (Linux).
     PermissiveMode {
-        /// DE: Rechtebits. EN: Permission bits.
+        /// Permission bits.
         mode: u32,
     },
 }
 
-/// DE: Schreiben ohne/mit Überschreiben. EN: Write without/with overwriting.
+/// Write without/with overwriting.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Overwrite {
-    /// DE: Vorhandenes Ziel → Fehler. EN: Existing target → error.
+    /// Existing target → error.
     No,
-    /// DE: Vorhandenes Ziel wird ersetzt (nach Bestätigung durch den Nutzer).
-    /// EN: Existing target is replaced (after user confirmation).
+    /// Existing target is replaced (after user confirmation).
     Yes,
 }
 
-/// DE: Speichert die Schlüsseldatei atomar. EN: Saves the key file atomically.
+/// Saves the key file atomically.
 ///
 /// # Errors
-/// DE/EN: [`Error::Io`] (u. a. `AlreadyExists`), [`Error::Rng`].
+/// [`Error::Io`] (u. a. `AlreadyExists`), [`Error::Rng`].
 pub fn save(key: &KeyFile, path: &Path, overwrite: Overwrite) -> Result<()> {
     write_secret(path, key.to_json()?.as_bytes(), overwrite)
 }
 
-/// DE: Lädt und prüft eine Schlüsseldatei; liefert Hinweise (z. B. zu offene Rechte).
-/// EN: Loads and validates a key file; returns warnings (e.g. permissive mode).
+/// Loads and validates a key file; returns warnings (e.g. permissive mode).
 ///
 /// # Errors
-/// DE/EN: [`Error::Io`], [`Error::InvalidInput`], [`Error::Unsupported`], [`Error::KdfParams`].
+/// [`Error::Io`], [`Error::InvalidInput`], [`Error::Unsupported`], [`Error::KdfParams`].
 pub fn load(path: &Path, known: &[KeyAlgorithm]) -> Result<(KeyFile, Vec<FileWarning>)> {
     let file = open_regular(path)?;
     let warnings = permission_warnings(&file)?;
@@ -59,10 +57,10 @@ pub fn load(path: &Path, known: &[KeyAlgorithm]) -> Result<(KeyFile, Vec<FileWar
     Ok((KeyFile::from_json(&text, known)?, warnings))
 }
 
-/// DE: Liest höchstens 64 KiB + 1 als Text. EN: Reads at most 64 KiB + 1 as text.
+/// Reads at most 64 KiB + 1 as text.
 ///
 /// # Errors
-/// DE/EN: [`Error::Io`], [`Error::InvalidInput`] (`file`).
+/// [`Error::Io`], [`Error::InvalidInput`] (`file`).
 pub fn read_limited(path: &Path) -> Result<String> {
     read_bounded(open_regular(path)?)
 }
@@ -80,7 +78,7 @@ fn read_bounded(file: File) -> Result<String> {
 pub(super) fn permission_warnings(file: &File) -> Result<Vec<FileWarning>> {
     use std::os::unix::fs::PermissionsExt;
     let mode = file.metadata()?.permissions().mode() & 0o777;
-    // DE: Maske ist lesbarer als `trailing_zeros`. EN: The mask is clearer than `trailing_zeros`.
+    // The mask is clearer than `trailing_zeros`.
     #[allow(clippy::verbose_bit_mask)]
     Ok(if mode & 0o077 == 0 {
         Vec::new()
@@ -89,22 +87,21 @@ pub(super) fn permission_warnings(file: &File) -> Result<Vec<FileWarning>> {
     })
 }
 
-/// DE: Schreibt `data` atomar nach `path`. EN: Writes `data` atomically to `path`.
+/// Writes `data` atomically to `path`.
 ///
 /// # Errors
-/// DE/EN: [`Error::Io`] (u. a. `AlreadyExists` ohne Überschreiben / without overwrite).
+/// [`Error::Io`] (e.g. `AlreadyExists` without overwrite).
 pub fn write_atomic(path: &Path, data: &[u8], overwrite: Overwrite) -> Result<()> {
     write_atomic_inner(path, data, overwrite, false, false)
 }
 
-/// DE: Wie [`write_atomic`] für geheime Schlüsseldateien: abgelehnt, wenn andere die Datei lesen
-/// könnten (FAT-Masken, Review #440). EN: Like [`write_atomic`] for secret key files: refused if
+/// Like [`write_atomic`] for secret key files: refused if
 /// others could read the file (FAT masks, review #440).
 pub(super) fn write_secret(path: &Path, data: &[u8], overwrite: Overwrite) -> Result<()> {
     write_atomic_inner(path, data, overwrite, false, true)
 }
 
-/// DE: Neue Rekey-Ausgabe/Sicherung (geheim), ohne FAT-Fallback. EN: New rekey output/backup
+/// New rekey output/backup
 /// (secret), no FAT fallback.
 pub(super) fn write_atomic_strict(path: &Path, data: &[u8]) -> Result<()> {
     write_atomic_inner(path, data, Overwrite::No, true, true)
@@ -128,11 +125,9 @@ fn write_temp(
     overwrite: Overwrite,
     (strict, secret): (bool, bool),
 ) -> Result<()> {
-    // DE: Benannte Zwischendatei und Ersetzen nur in nicht fremd beschreibbaren Ordnern (#338).
-    // EN: Named staging and replacing only in directories that are not foreign-writable (#338).
+    // Named staging and replacing only in directories that are not foreign-writable (#338).
     crate::fs_policy::ensure_unshared_parent(path)?;
-    // DE: Cleanup erst nach erfolgreichem create_new: Kollisionen gehören uns nicht.
-    // EN: Only clean up after successful create_new: collisions are not our files.
+    // Only clean up after successful create_new: collisions are not our files.
     let file = open_new(temp)?;
     let handle = handle_of(&file)?;
     let id = Identity::of(&handle)?;
@@ -146,7 +141,7 @@ fn write_temp(
     let result = private(())
         .and_then(|()| write_and_publish(file, &handle, temp, path, data, overwrite, strict));
     if result.is_err() {
-        // DE: Aufräumen; Fehler hier sind zweitrangig. EN: Clean up; errors here are secondary.
+        // Clean up; errors here are secondary.
         #[cfg(any(test, feature = "test-support"))]
         if checkpoint(temp, Point::BeforeRemoveFile).is_err() {
             return result;
@@ -191,16 +186,14 @@ fn write_and_publish(
             checkpoint(temp, Point::BeforePublish)?;
             #[cfg(any(test, feature = "test-support"))]
             checkpoint(temp, Point::BeforeRename)?;
-            // DE: Nur das eigene Objekt umbenennen und danach prüfen (#338).
-            // EN: Only rename our own object and verify afterwards (#338).
+            // Only rename our own object and verify afterwards (#338).
             if !is_own(temp, id) {
                 return Err(replaced().into());
             }
             fs::rename(temp, path)?;
             #[cfg(any(test, feature = "test-support"))]
             checkpoint(path, Point::AfterPublish)?;
-            // DE: FAT kann die ID beim Rename ändern; aktuelle Handle-ID prüfen.
-            // EN: FAT may change the ID on rename; verify the live handle's current ID.
+            // FAT may change the ID on rename; verify the live handle's current ID.
             verify(path, Identity::of(handle)?)?;
         }
         Overwrite::No if strict => publish_no_overwrite_strict(temp, handle, path)?,

@@ -1,5 +1,4 @@
-//! DE: Zeichenkopien erst nach vollständiger Seitensperre schreiben.
-//! EN: Write character copies only after full page locking.
+//! Write character copies only after full page locking.
 use crate::Result;
 use secretrun::SecretWorkspace;
 

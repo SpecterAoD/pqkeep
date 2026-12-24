@@ -48,7 +48,7 @@ fn key_arg(lang: Lang) -> clap::Arg {
     .value_parser(value_parser!(PathBuf))
 }
 
-/// DE: Gemeinsame Argumente für neue Schlüssel. EN: Shared arguments for new keys.
+/// Shared arguments for new keys.
 fn new_key(cmd: Command, lang: Lang) -> Command {
     let t = texts(lang);
     cmd.arg(opt("name", t.arg_name).short('n'))

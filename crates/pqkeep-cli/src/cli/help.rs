@@ -1,6 +1,4 @@
-//! DE: `pqkeep help [thema]`, `pqkeep completions <shell>`, `pqkeep man`.
-//! Alles wird lokal erzeugt, ohne Netzwerkzugriff.
-//! EN: `pqkeep help [topic]`, `pqkeep completions <shell>`, `pqkeep man`.
+//! `pqkeep help [topic]`, `pqkeep completions <shell>`, `pqkeep man`.
 //! Everything is generated locally, without network access.
 
 use clap::ArgMatches;
@@ -11,7 +9,7 @@ use super::args;
 use super::io::{CliResult, Failure, code};
 use super::text::Texts;
 
-/// DE: Text eines Hilfethemas. EN: Text of a help topic.
+/// Text of a help topic.
 pub fn topic(lang: Lang, name: &str) -> Option<&'static str> {
     let list = match lang {
         Lang::De => super::topics_de::TOPICS,
@@ -20,7 +18,7 @@ pub fn topic(lang: Lang, name: &str) -> Option<&'static str> {
     list.iter().find(|(n, _)| *n == name).map(|(_, text)| *text)
 }
 
-/// DE: `pqkeep help`. EN: `pqkeep help`.
+/// `pqkeep help`.
 pub fn help(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult {
     if let Some(name) = m.get_one::<String>("topic") {
         let text = topic(lang, name)
@@ -35,7 +33,7 @@ pub fn help(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult {
     Ok(())
 }
 
-/// DE: `pqkeep completions`. EN: `pqkeep completions`.
+/// `pqkeep completions`.
 pub fn completions(lang: Lang, m: &ArgMatches) {
     let shell = match m.get_one::<String>("shell").map(String::as_str) {
         Some("zsh") => Shell::Zsh,
@@ -46,7 +44,7 @@ pub fn completions(lang: Lang, m: &ArgMatches) {
     clap_complete::generate(shell, &mut cmd, "pqkeep", &mut std::io::stdout());
 }
 
-/// DE: `pqkeep man` (roff auf Stdout). EN: `pqkeep man` (roff on stdout).
+/// `pqkeep man` (roff on stdout).
 pub fn man(lang: Lang) -> CliResult {
     clap_mangen::Man::new(args::build(lang))
         .render(&mut std::io::stdout())

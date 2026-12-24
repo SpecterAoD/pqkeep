@@ -1,5 +1,4 @@
-//! DE: Befehle zu Passphrasen: validate (prüfen) und passphrase (erzeugen).
-//! EN: Passphrase commands: validate (check) and passphrase (generate).
+//! Passphrase commands: validate (check) and passphrase (generate).
 
 use std::io::Write;
 
@@ -13,7 +12,7 @@ use pqkeep::security::{
 use super::io::{CliResult, Failure, code, read_passphrase};
 use super::text::Texts;
 
-/// DE: Gibt alle Ablehnungsgründe aus. EN: Prints all rejection reasons.
+/// Prints all rejection reasons.
 fn print_rejection(t: &Texts, lang: Lang, rejection: &Rejection) {
     eprintln!("{}", t.msg_rejected);
     for reason in &rejection.reasons {
@@ -22,7 +21,7 @@ fn print_rejection(t: &Texts, lang: Lang, rejection: &Rejection) {
     eprintln!("{}: {}", t.msg_entropy, rejection.entropy_bits.floor());
 }
 
-/// DE: Gewählter Mindestwert (`--min-bits`, sonst 128). EN: Chosen minimum (`--min-bits`, else 128).
+/// Chosen minimum (`--min-bits`, else 128).
 fn min_bits(m: &ArgMatches) -> u32 {
     m.try_get_one::<u32>("min-bits")
         .ok()
@@ -31,7 +30,7 @@ fn min_bits(m: &ArgMatches) -> u32 {
         .unwrap_or(MIN_BITS)
 }
 
-/// DE: Neue Passphrase mit dem gewählten Mindestwert prüfen. EN: Check a new passphrase.
+/// Check a new passphrase.
 pub(super) fn strong(
     t: &Texts,
     lang: Lang,
@@ -47,8 +46,7 @@ pub(super) fn strong(
     })
 }
 
-/// DE: Einstufung: unter 128 zu schwach, ab 128 gut, ab 192 sehr stark.
-/// EN: Rating: below 128 too weak, from 128 good, from 192 very strong.
+/// Rating: below 128 too weak, from 128 good, from 192 very strong.
 pub(super) fn rating(t: &Texts, bits: f64) -> &'static str {
     if bits >= 192.0 {
         t.rate_strong
@@ -59,7 +57,7 @@ pub(super) fn rating(t: &Texts, bits: f64) -> &'static str {
     }
 }
 
-/// DE: `pqkeep validate`. EN: `pqkeep validate`.
+/// `pqkeep validate`.
 pub fn validate(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult {
     let pass = read_passphrase(t, lang, m.get_flag("passphrase-stdin"), false)?;
     let assessment =
@@ -83,8 +81,7 @@ pub fn validate(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult {
     }
 }
 
-/// DE: `pqkeep passphrase`: nur die Passphrase auf Stdout, Hinweise auf Stderr.
-/// EN: `pqkeep passphrase`: only the passphrase on stdout, notes on stderr.
+/// `pqkeep passphrase`: only the passphrase on stdout, notes on stderr.
 pub fn passphrase(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult {
     let options = Options {
         length: m
@@ -105,8 +102,7 @@ pub fn passphrase(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult {
     let generated =
         generator::generate_with(&options, bits).map_err(|e| Failure::from_error(&e, lang))?;
     write_generated(generated.as_ref()).map_err(|e| Failure::from_error(&e.into(), lang))?;
-    // DE: Anzeige wie bei `validate` (vorsichtige Schätzung der Prüfung, nicht der Formelwert).
-    // EN: Shown as `validate` does (the check's conservative estimate, not the formula value).
+    // Shown as `validate` does (the check's conservative estimate, not the formula value).
     let bits = generated.entropy_bits();
     eprintln!("{}: {} – {}", t.msg_entropy, bits.floor(), rating(t, bits));
     eprintln!("{}", t.msg_generated_hint);

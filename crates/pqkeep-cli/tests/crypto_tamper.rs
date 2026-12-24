@@ -1,13 +1,8 @@
-//! DE: Manipulationstests: jedes einzelne Byte von Chiffrat, Tag, Nonce und AAD,
-//! abgeschnittene Daten sowie Salt, Parameter, Algorithmus, Metadaten und
-//! falsche Passphrase beim geschützten Schlüssel. Ergebnis immer Fehler, nie Panik.
-//!
-//! EN: Tampering tests: every single byte of ciphertext, tag, nonce and AAD,
+//! Tampering tests: every single byte of ciphertext, tag, nonce and AAD,
 //! truncated data, plus salt, parameters, algorithm, metadata and wrong
 //! passphrase on the protected key. Always an error, never a panic.
 
-// DE: Tests dürfen unwrap/expect nutzen (auch in Hilfsfunktionen); Produktionscode nicht.
-// EN: Tests may use unwrap/expect (also in helpers); production code may not.
+// Tests may use unwrap/expect (also in helpers); production code may not.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 mod common;
@@ -103,8 +98,7 @@ fn wrong_passphrase() {
     expect_decrypt_error(&common::passphrase(truncated), &key, AAD, "truncated");
     let longer = format!("{text}x");
     expect_decrypt_error(&common::passphrase(&longer), &key, AAD, "extended");
-    // DE: Gegenprobe: dieselbe Passphrase als neu normalisierter Text funktioniert.
-    // EN: Cross-check: the same passphrase as freshly normalised text works.
+    // Cross-check: the same passphrase as freshly normalised text works.
     assert!(protect::unprotect(&common::passphrase(&text), &key, AAD).is_ok());
 }
 

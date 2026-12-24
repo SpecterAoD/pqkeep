@@ -1,5 +1,4 @@
-//! DE: age-Hybridprofil mit Schlüsselcontainer und atomarer Dateiausgabe (#478).
-//! EN: age hybrid profile with key container and atomic file output (#478).
+//! age hybrid profile with key container and atomic file output (#478).
 #![allow(clippy::unwrap_used)]
 
 #[path = "../../secretrun/tests/common/allocator.rs"]
@@ -27,8 +26,7 @@ fn meta() -> Metadata {
     }
 }
 
-/// DE: Klartext-Identität (wie von age-keygen) importieren und im Container entsperren.
-/// EN: Import a plaintext identity (as from age-keygen) and unlock it from the container.
+/// Import a plaintext identity (as from age-keygen) and unlock it from the container.
 fn imported(dir: &Path, name: &str) -> (UnlockedKey, String) {
     let identity = age::pq::Identity::generate();
     let plain = dir.join(format!("{name}.txt"));
@@ -133,7 +131,7 @@ fn roundtrip_case(
     pqkeep_age::age_decrypt_file(&encrypted, &restored, key).unwrap();
     assert_eq!(fs::read(&restored).unwrap(), fs::read(&plain).unwrap());
     assert!(pqkeep_age::age_decrypt_file(&encrypted, &restored, key).is_err());
-    // DE/EN: Falscher Schlüssel = Exit 3 (Decrypt), kein E/A-Fehler / wrong key is Decrypt.
+    // Wrong key = exit 3 (Decrypt), not an I/O error.
     assert_eq!(
         pqkeep_age::age_decrypt_file(&encrypted, &failed, wrong_key),
         Err(Error::Decrypt)
@@ -165,8 +163,7 @@ fn roundtrip_case(
     }
 }
 
-/// DE: Bis zu 64 Empfänger sind erlaubt; unser Schlüssel steht zuletzt (alle Stanzas werden versucht).
-/// EN: Up to 64 recipients are allowed; our key comes last (every stanza is tried).
+/// Up to 64 recipients are allowed; our key comes last (every stanza is tried).
 #[test]
 fn sixty_four_recipients_round_trip_within_the_locked_heap() {
     let dir = tempdir().unwrap();
@@ -185,23 +182,21 @@ fn sixty_four_recipients_round_trip_within_the_locked_heap() {
     assert_eq!(fs::read(&restored).unwrap(), fs::read(&plain).unwrap());
 }
 
-/// DE: Kürzung im Kopf oder in der Nonce ist ein Entschlüsselungsfehler (Exit 3), kein E/A-Fehler.
-/// EN: Truncation inside the header or nonce is a decryption failure (exit 3), not an I/O error.
+/// Truncation inside the header or nonce is a decryption failure (exit 3), not an I/O error.
 #[test]
 fn truncated_header_or_nonce_is_a_decryption_failure() {
     let dir = tempdir().unwrap();
     let (key, recipient) = imported(dir.path(), "own");
     let plain = dir.path().join("plain");
     let encrypted = dir.path().join("encrypted");
-    // DE/EN: Zwei volle Chunks plus Rest / two full chunks plus a tail.
+    // Two full chunks plus a tail.
     fs::write(&plain, vec![0x33; 2 * 65_536 + 10]).unwrap();
     pqkeep_age::age_encrypt_file(&plain, &encrypted, &[&recipient]).unwrap();
     let data = fs::read(&encrypted).unwrap();
     let mac_line = data.windows(4).position(|w| w == b"\n---").unwrap() + 1;
     let header_end = mac_line + data[mac_line..].iter().position(|b| *b == b'\n').unwrap() + 1;
     let payload = header_end + 16;
-    // DE/EN: Kopf, MAC-Zeile, Nonce, ganze Nutzlast weg, Grenze nach erstem Chunk.
-    // EN: header, MAC line, nonce, whole payload missing, boundary after the first chunk.
+    // Header, MAC line, nonce, whole payload missing, boundary after the first chunk.
     for cut in [
         20,
         mac_line + 2,

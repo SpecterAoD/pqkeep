@@ -1,7 +1,4 @@
-//! DE: #338 über die Kommandozeile: Schlüssel in einem fremd beschreibbaren Ordner
-//! werden mit klarer Meldung abgelehnt; ein eigener Ordner mit privater Gruppe (umask 0002) und
-//! ein Sticky-Ordner bleiben nutzbar.
-//! EN: #338 via the command line: keys in a foreign-writable directory are refused
+//! #338 via the command line: keys in a foreign-writable directory are refused
 //! with a clear message; an own directory with a private group (umask 0002) and a sticky directory
 //! stay usable.
 #![allow(clippy::unwrap_used, clippy::expect_used)]

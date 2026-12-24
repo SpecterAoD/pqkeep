@@ -1,7 +1,5 @@
-//! DE: `OpenPGP` nach RFC 9980 (#479). Schlüssel nur im PQKeep-Container; fremde Daten erst nach
-//!     der Vorprüfung an rPGP; nur ML-DSA-65+Ed25519 und ML-KEM-768+X25519.
-//! EN: RFC 9980 `OpenPGP` (#479). Keys only in the PQKeep container; foreign data reaches rPGP only
-//!     after the pre-filter; only ML-DSA-65+Ed25519 and ML-KEM-768+X25519.
+//! RFC 9980 `OpenPGP` (#479). Keys only in the PQKeep container; foreign data reaches rPGP only
+//! after the pre-filter; only ML-DSA-65+Ed25519 and ML-KEM-768+X25519.
 
 use std::path::{Path, PathBuf};
 
@@ -79,7 +77,7 @@ fn source(lang: Lang) -> clap::Arg {
     path("source", de(lang, "Quelldatei", "Source file"))
 }
 
-/// DE/EN: Befehle mit Schlüssel: export, decrypt, sign / commands with a key.
+/// Commands with a key: export, decrypt, sign.
 fn keyed_commands(lang: Lang) -> [Command; 3] {
     let export = de(
         lang,
@@ -128,7 +126,7 @@ fn keyed_commands(lang: Lang) -> [Command; 3] {
     ]
 }
 
-/// DE/EN: Befehle mit Zertifikaten: encrypt, verify / commands with certificates.
+/// Commands with certificates: encrypt, verify.
 fn certificate_commands(lang: Lang) -> [Command; 2] {
     let encrypt = de(
         lang,
@@ -199,8 +197,7 @@ fn path_of<'a>(m: &'a ArgMatches, id: &str) -> CliResult<&'a PathBuf> {
         .ok_or_else(|| Failure::new(code::USAGE, ""))
 }
 
-/// DE: Schlüssel laden, Typ prüfen, entsperren; liefert Erstellzeit und Namen.
-/// EN: Load the key, check its type, unlock; returns creation time and name.
+/// Load the key, check its type, unlock; returns creation time and name.
 fn unlocked(
     t: &Texts,
     lang: Lang,
@@ -218,7 +215,7 @@ fn unlocked(
     Ok((unlocked, created, name))
 }
 
-/// DE/EN: Befehle mit entsperrtem Schlüssel / commands with an unlocked key.
+/// Commands with an unlocked key.
 fn run_keyed(t: &Texts, lang: Lang, name: &str, args: &ArgMatches) -> CliResult {
     let fail = |e: pqkeep::Error| Failure::from_error(&e, lang);
     let (key, created, user) = unlocked(t, lang, args)?;
@@ -240,7 +237,7 @@ fn run_keyed(t: &Texts, lang: Lang, name: &str, args: &ArgMatches) -> CliResult 
     .map_err(fail)
 }
 
-/// DE/EN: OpenPGP-v6-Fingerabdruck ausgeben (ohne Entsperren) / print the v6 fingerprint.
+/// Print the `OpenPGP` v6 fingerprint (without unlocking).
 fn print_fingerprint(lang: Lang, key: &pqkeep::envelope::KeyFile) -> CliResult {
     let fail = |e: pqkeep::Error| Failure::from_error(&e, lang);
     let created = pqkeep::openpgp::created_secs(key.created_utc()).map_err(fail)?;

@@ -1,5 +1,4 @@
-//! DE: Begrenzte Passphrase-Eingabe direkt in vorab gesperrten Speicher.
-//! EN: Bounded password input directly into pre-locked storage.
+//! Bounded password input directly into pre-locked storage.
 
 use std::fs::File;
 use std::io::Read;
@@ -16,8 +15,7 @@ pub(super) fn stdin_file() -> std::io::Result<File> {
     Ok(File::from(std::io::stdin().as_fd().try_clone_to_owned()?))
 }
 
-// DE: Absichtliche Ausgabe direkt ans OS, ohne stdout-Zwischenpuffer.
-// EN: Intentional disclosure directly to the OS, without stdout staging.
+// Intentional disclosure directly to the OS, without stdout staging.
 pub(super) fn stdout_file() -> std::io::Result<impl std::io::Write> {
     pqkeep::security::output::stdout()
 }

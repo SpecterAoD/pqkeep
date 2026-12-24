@@ -1,4 +1,4 @@
-//! DE: Fehlerpfade des hybriden age-Dateiadapters. EN: Hybrid age file adapter failure paths.
+//! Hybrid age file adapter failure paths.
 #![allow(clippy::unwrap_used)]
 
 use std::fs;
@@ -28,7 +28,7 @@ fn age_encrypt_io_failures_leave_no_final_or_temporary_file() {
             root.path(),
             plan(point, Action::Fail(Failure::Kind(ErrorKind::StorageFull))),
         );
-        // DE/EN: Speicher voll ist ein E/A-Fehler, kein Kryptofehler / storage full is I/O, not crypto.
+        // Storage full is an I/O error, not a crypto error.
         assert_eq!(
             crate::age_encrypt_file(&source, &target, &[&recipient]),
             Err(pqkeep_container::Error::Io(ErrorKind::StorageFull))
@@ -80,7 +80,7 @@ fn age_decrypt_io_failures_leave_no_plaintext_file() {
             root.path(),
             plan(point, Action::Fail(Failure::Kind(ErrorKind::StorageFull))),
         );
-        // DE/EN: Kein Exit 3 (falscher Schlüssel/Manipulation) bei vollem Speicher / no exit 3 on full storage.
+        // No exit 3 (wrong key/tampering) on full storage.
         assert_eq!(
             crate::age_decrypt_file(&encrypted, &target, &key),
             Err(pqkeep_container::Error::Io(ErrorKind::StorageFull))
@@ -142,7 +142,7 @@ fn age_decrypt_racing_target_is_never_overwritten() {
 }
 
 fn exit_before_publish(_: &Path) {
-    // DE/EN: process::exit umgeht Drop wie ein harter Abbruch, ohne Core-Datei / bypass Drop without a core file.
+    // `process::exit` bypasses Drop like a hard abort, without a core file.
     std::process::exit(42);
 }
 
@@ -172,7 +172,7 @@ fn crash_child(root: &Path) {
 fn write_crash_fixture(root: &Path) -> String {
     let (pass, recipient) = age_key_file(&root.join("age.key.json"));
     fs::write(root.join("source"), vec![0x5a; 65_537]).unwrap();
-    // DE/EN: Testpassphrase für den Kindprozess, zur Laufzeit erzeugt / runtime test passphrase.
+    // Test passphrase for the child process, generated at runtime.
     fs::write(root.join("pass"), &pass).unwrap();
     fs::write(root.join("recipient"), &recipient).unwrap();
     recipient
@@ -215,7 +215,7 @@ fn age_process_exit_before_publish_leaves_no_output_on_tmpfile_filesystem() {
         return;
     }
     let root = tempfile::tempdir().unwrap();
-    // DE/EN: Dieser Nachweis gilt nur für namenlose Linux-Temporärdateien / require O_TMPFILE.
+    // This evidence only holds for unnamed Linux temporary files (`O_TMPFILE`).
     assert!(
         pqkeep_container::test_support::open_unnamed(&root.path().join(".probe"))
             .unwrap()
@@ -228,8 +228,7 @@ fn age_process_exit_before_publish_leaves_no_output_on_tmpfile_filesystem() {
     }
 }
 
-/// DE: Ein voller gesperrter Bereich (Anbieter meldet `OutOfMemory`) wird als solcher gemeldet, nicht als „other“.
-/// EN: A full locked region (provider reports `OutOfMemory`) is reported as such, not as "other".
+/// A full locked region (provider reports `OutOfMemory`) is reported as such, not as "other".
 #[test]
 fn an_exhausted_region_is_reported_as_out_of_memory() {
     let error = std::io::Error::from(ErrorKind::OutOfMemory);

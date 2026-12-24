@@ -1,8 +1,6 @@
-//! DE: Gemeinsame Test-Hilfen. Passphrasen werden zur Laufzeit erzeugt (keine Secrets im Repo).
-//! EN: Shared test helpers. Passphrases are generated at runtime (no secrets in the repo).
+//! Shared test helpers. Passphrases are generated at runtime (no secrets in the repo).
 
-// DE: Hilfsfunktionen sind keine #[test]-Funktionen, unwrap hier bewusst erlaubt.
-// EN: Helpers are not #[test] functions; unwrap deliberately allowed here.
+// Helpers are not #[test] functions; unwrap deliberately allowed here.
 #![allow(dead_code, clippy::unwrap_used)]
 
 #[path = "../../../secretrun/tests/common/allocator.rs"]
@@ -16,27 +14,24 @@ use pqkeep::passphrase::Passphrase;
 use pqkeep::security::{StrongPassphrase, generator};
 use pqkeep_container::test_support::fixture::min_params;
 
-/// DE: Zufällige starke Passphrase aus dem Generator.
-/// EN: Random strong passphrase from the generator.
+/// Random strong passphrase from the generator.
 pub fn random_passphrase() -> StrongPassphrase {
     generator::generate(&generator::Options::default()).unwrap()
 }
 
-/// DE: Normalisierte Passphrase aus Text (für Varianten in Negativtests).
-/// EN: Normalised passphrase from text (for variants in negative tests).
+/// Normalised passphrase from text (for variants in negative tests).
 pub fn passphrase(text: &str) -> Passphrase {
     Passphrase::new(text).unwrap()
 }
 
-/// DE: Kopie mit einem gekippten Bit an Position `i`. EN: Copy with one flipped bit at `i`.
+/// Copy with one flipped bit at `i`.
 pub fn flip(data: &[u8], i: usize) -> Vec<u8> {
     let mut out = data.to_vec();
     out[i] ^= 0x01;
     out
 }
 
-/// DE: Schlüsseldatei mit Minimalparametern; liefert Datei und Passphrase.
-/// EN: Key file with minimal parameters; returns file and passphrase.
+/// Key file with minimal parameters; returns file and passphrase.
 pub fn key_file(
     algorithm: pqkeep::crypto::KeyAlgorithm,
 ) -> (pqkeep::envelope::KeyFile, StrongPassphrase) {
@@ -57,8 +52,7 @@ pub fn rekey_fixture(algorithm: pqkeep::crypto::KeyAlgorithm) -> rekey::Fixture<
     rekey::Fixture::new(algorithm, random_passphrase(), random_passphrase())
 }
 
-/// DE: Namen aller Einträge eines Ordners (für „keine Reste“-Prüfungen).
-/// EN: Names of all entries of a directory (for "no leftovers" checks).
+/// Names of all entries of a directory (for "no leftovers" checks).
 pub fn dir_names(dir: &std::path::Path) -> Vec<String> {
     let mut names: Vec<String> = std::fs::read_dir(dir)
         .unwrap()
@@ -68,8 +62,8 @@ pub fn dir_names(dir: &std::path::Path) -> Vec<String> {
     names
 }
 
-/// DE: Führt `pqkeep` aus (Stdin als Text). EN: Runs `pqkeep` (stdin as text).
-/// Rückgabe / returns: (Exit-Code, Stdout, Stderr).
+/// Runs `pqkeep` (stdin as text).
+/// Returns (exit code, stdout, stderr).
 pub fn pqkeep(args: &[&str], stdin: &str, cwd: &std::path::Path) -> (i32, String, String) {
     use std::io::Write;
     use std::process::{Command, Stdio};
@@ -81,10 +75,8 @@ pub fn pqkeep(args: &[&str], stdin: &str, cwd: &std::path::Path) -> (i32, String
         .stderr(Stdio::piped())
         .spawn()
         .unwrap();
-    // DE: Beendet sich pqkeep vor dem Lesen (z. B. Ziel existiert), ist die Pipe zu –
-    //     das ist kein Testfehler (früher sporadisch „Broken pipe“).
-    // EN: If pqkeep exits before reading (e.g. target exists), the pipe is closed –
-    //     not a test failure (used to fail sporadically with "broken pipe").
+    // If pqkeep exits before reading (e.g. target exists), the pipe is closed –
+    // not a test failure (used to fail sporadically with "broken pipe").
     if let Err(e) = child.stdin.take().unwrap().write_all(stdin.as_bytes()) {
         assert_eq!(e.kind(), std::io::ErrorKind::BrokenPipe, "{e}");
     }
@@ -96,15 +88,11 @@ pub fn pqkeep(args: &[&str], stdin: &str, cwd: &std::path::Path) -> (i32, String
     )
 }
 
-/// DE: Fachbegriffe aus Hilfetexten, die formal die Passphrase-Regeln erfüllen, aber
-/// keine Geheimnisse sind (zeigt zugleich die Grenze der Heuristik, siehe
-/// `docs/KEYS.md`). Bewusst kurz und sichtbar gehalten.
-/// EN: Technical terms from help texts that formally meet the passphrase rules but
+/// Technical terms from help texts that formally meet the passphrase rules but
 /// are not secrets (also shows the heuristic's limit). Kept short and visible.
 pub const HELP_TERMS: [&str; 1] = ["FIPS-140-validiert"];
 
-/// DE: Prüft, dass kein Wort eines Hilfetexts die Passphrase-Regeln erfüllt.
-/// EN: Checks that no word of a help text meets the passphrase rules.
+/// Checks that no word of a help text meets the passphrase rules.
 pub fn assert_no_secret_like_words(text: &str, context: &str) {
     let edge = |c: char| ".,:;!?()[]\"'„“<>".contains(c);
     for word in text.split_whitespace().map(|w| w.trim_matches(edge)) {

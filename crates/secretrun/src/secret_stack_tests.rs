@@ -1,4 +1,4 @@
-//! DE: Tests des Geheimstacks: Rückgabe, Wipe, Pool, Größenfehler, Panic-Pfad. EN: Secret stack tests.
+//! Secret stack tests.
 #![allow(clippy::panic, clippy::unwrap_used, clippy::expect_used)]
 
 use super::{MAX_KIB, MIN_KIB, SecretStackError, run, run_probed};
@@ -77,7 +77,7 @@ fn nested_runs_are_either_supported_or_refused() {
     }
 }
 
-// DE: Register, die der Aufruf mit Daten füllt, sind nach `run` leer (auch nach Panic). EN: Registers filled by the call are empty after `run`.
+// Registers filled by the call are empty after `run`.
 #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
 #[test]
 fn vector_registers_are_cleared_after_the_run_and_after_a_panic() {
@@ -98,8 +98,7 @@ fn vector_registers_are_cleared_after_the_run_and_after_a_panic() {
         });
     }));
     dump(&mut regs);
-    // DE: Beim Abwickeln schreibt die Laufzeit eigene Werte in Register; das Muster des Aufrufs darf nicht mehr vorkommen.
-    // EN: Unwinding makes the runtime write its own values into registers; the call's pattern must be gone.
+    // Unwinding makes the runtime write its own values into registers; the call's pattern must be gone.
     assert!(
         visible(&regs)
             .iter()
@@ -109,8 +108,7 @@ fn vector_registers_are_cleared_after_the_run_and_after_a_panic() {
     );
 }
 
-// DE: Gleichzeitig gehaltene Sperren dürfen sich das Sperrkontingent nicht gegenseitig wegnehmen (#456).
-// EN: Locks held at the same time must not take the lock quota from each other (#456).
+// Locks held at the same time must not take the lock quota from each other (#456).
 #[test]
 fn concurrent_runs_hold_their_locked_stacks_at_the_same_time() {
     let overlap = crate::overlap_tests::Overlap::default();

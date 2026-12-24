@@ -1,5 +1,4 @@
-//! DE: Stabile gesperrte Adresse für Provider-Zustände mit sicherem Drop.
-//! EN: Stable locked address for provider state with wiping destructors.
+//! Stable locked address for provider state with wiping destructors.
 
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
@@ -60,9 +59,7 @@ impl<T: ZeroizeOnDrop> SecretState<T> {
     }
 
     fn wipe(&mut self) {
-        // DE: Owner zuerst an Ort und Stelle zerstören, danach auch Padding löschen.
-        // Vec::clear setzt die Länge vor Drop; der Guard läuft auch bei dessen Unwind.
-        // EN: Destroy owners in place first, then wipe padding and the full allocation.
+        // Destroy owners in place first, then wipe padding and the full allocation.
         // Vec::clear removes the length before Drop; the guard also runs on its unwind.
         let allocation = WipeAllocation(&mut self.inner);
         allocation.0.clear();
@@ -71,8 +68,7 @@ impl<T: ZeroizeOnDrop> SecretState<T> {
 
 impl<T: ZeroizeOnDrop> Drop for SecretState<T> {
     fn drop(&mut self) {
-        // DE: Speicher bis nach Wipe und Unlock behalten, keinen Ersatzkonstruktor aufrufen.
-        // EN: Retain storage through wiping and unlocking; never invoke a replacement constructor.
+        // Retain storage through wiping and unlocking; never invoke a replacement constructor.
         let lock = self.lock.take();
         self.wipe();
         drop(lock);

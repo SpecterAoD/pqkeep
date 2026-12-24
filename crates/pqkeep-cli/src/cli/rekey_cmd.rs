@@ -1,5 +1,4 @@
-//! DE: Opt-in-Rekey ohne Formatwechsel; Core prüft Sicherung und Veröffentlichung.
-//! EN: Opt-in rekey without format change; core validates backup and publication.
+//! Opt-in rekey without format change; core validates backup and publication.
 use std::path::PathBuf;
 
 use clap::{ArgMatches, Command, value_parser};

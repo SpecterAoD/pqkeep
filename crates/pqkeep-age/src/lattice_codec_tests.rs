@@ -1,5 +1,4 @@
-//! DE: Unabhängige Bitreferenz und tatsächlich gesperrte Codec-Ziele.
-//! EN: Independent bit reference and actually locked codec destinations.
+//! Independent bit reference and actually locked codec destinations.
 #![allow(clippy::unwrap_used)]
 
 use ml_kem::array::typenum::{U1, U2, U3, U4, U5, U6, U10, U11, U12, U13, U18, U20};
@@ -81,8 +80,7 @@ fn check_bits<F: Field, D: EncodingSize>(storage: &Guarded<F, D>)
 where
     F::Int: Zeroize,
 {
-    // DE: Einzelbits prüfen, unabhängig von den Provider-Packgruppen.
-    // EN: Inspect individual bits independently of provider packing groups.
+    // Inspect individual bits independently of provider packing groups.
     for (i, value) in storage.values.iter().enumerate() {
         let coefficient: u128 = value.0.into();
         for bit in 0..D::USIZE {
@@ -112,7 +110,7 @@ macro_rules! check_widths {
     ($field:ty, $int:ty, $($width:ty),+) => {$(
         exercise::<$field, $width>(|i| {
             let mask = (1 << <$width>::USIZE) - 1;
-            // DE/EN: Null, Maximum, Einzelbits und Übertragsgrenzen / boundary patterns.
+            // Zero, maximum, single bits and carry boundaries.
             let value = match i % 5 {
                 0 => 0,
                 1 => mask,
@@ -137,8 +135,7 @@ fn dsa_codec_all_used_widths_into_locked_destinations() {
     check_widths!(DsaField, u32, U1, U2, U3, U4, U6, U10, U13, U18, U20);
 }
 
-// DE: Keine Koeffizienten/Adressen bei Fehlern ausgeben.
-// EN: Never print coefficients/addresses on assertion failure.
+// Never print coefficients/addresses on assertion failure.
 fn same<T: PartialEq>(left: &T, right: &T) {
     let equal = left == right;
     assert!(equal);

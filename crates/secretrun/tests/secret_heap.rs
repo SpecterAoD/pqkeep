@@ -1,11 +1,8 @@
-//! DE: Heap-Bereich (#384): Kopien aus einem Aufruf liegen nur im gesperrten Bereich (Kontrolle: Treffer, solange der
-//! Aufruf läuft) und sind danach weg. Voll gelaufene Bereiche und liegen gebliebene Zuweisungen beenden den Prozess,
-//! ein Panic wird gemeldet. Ein Test pro Datei für den Speicherteil, da der Speicher prozessweit ist.
-//! EN: Heap region (#384): copies from a call lie only in the locked region (control: hits while the call runs) and are
+//! Heap region (#384): copies from a call lie only in the locked region (control: hits while the call runs) and are
 //! gone afterwards. A full region and allocations left behind end the process, a panic is reported. One test per file
 //! for the memory part since memory is process-wide.
 
-// DE: Tests dürfen unwrap/expect nutzen. EN: Tests may use unwrap/expect.
+// Tests may use unwrap/expect.
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,
@@ -23,13 +20,12 @@ use std::os::unix::process::ExitStatusExt;
 use std::sync::atomic::{AtomicU8, Ordering};
 
 const CHILD: &str = "SECRETRUN_SECRET_HEAP_CHILD";
-/// DE: 0 = Start, 1 = Muster liegt im Bereich, 2 = Messung fertig. EN: 0 = start, 1 = pattern in region, 2 = measured.
+/// 0 = start, 1 = pattern in region, 2 = measured.
 static PHASE: AtomicU8 = AtomicU8::new(0);
-/// DE/EN: Adresse der Kopie im Bereich / address of the copy in the region.
+/// Address of the copy in the region.
 static COPY: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 
-/// DE: Mit Zeitgrenze, damit ein gescheiterter Worker (etwa zu kleines Sperrlimit) den Test nicht hängen lässt.
-/// EN: With a time limit so that a failed worker (e.g. too small a lock limit) cannot hang the test.
+/// With a time limit so that a failed worker (e.g. too small a lock limit) cannot hang the test.
 fn wait_for(phase: u8) {
     let start = std::time::Instant::now();
     while PHASE.load(Ordering::Acquire) < phase {
@@ -41,7 +37,7 @@ fn wait_for(phase: u8) {
     }
 }
 
-/// DE: Das Muster entsteht erst im Aufruf aus Zahlen, nie als Feld im Programm. EN: The pattern is built from numbers in the call.
+/// The pattern is built from numbers in the call.
 fn pattern_byte(i: usize) -> u8 {
     0x5A ^ (i as u8).wrapping_mul(11)
 }
@@ -53,8 +49,7 @@ fn needle() -> Vec<u8> {
 #[test]
 fn copies_stay_in_the_locked_region_and_are_gone_afterwards() {
     let needle = needle();
-    // DE: Positivkontrolle des Suchers: eine absichtliche Kopie im normalen Heap wird außerhalb gesperrter Seiten gefunden.
-    // EN: Positive control of the scanner: a deliberate copy in the normal heap is found outside locked pages.
+    // Positive control of the scanner: a deliberate copy in the normal heap is found outside locked pages.
     let mut control: Vec<u8> = (0..16).map(pattern_byte).collect();
     let seen = scan(&[&needle]).remove(0);
     assert!(
@@ -65,7 +60,7 @@ fn copies_stay_in_the_locked_region_and_are_gone_afterwards() {
         !common::residue::sealed_contains(control.as_ptr().addr()),
         "control: a normal heap address is not sealed"
     );
-    // DE: Vor dem Freigeben überschreiben, sonst bliebe die Kontrolle als Rest im Heap. EN: Overwrite before freeing.
+    // Overwrite before freeing.
     control.fill(0);
     drop(black_box(control));
 
@@ -86,13 +81,12 @@ fn copies_stay_in_the_locked_region_and_are_gone_afterwards() {
     });
     wait_for_start();
     let during = scan(&[&needle]).remove(0);
-    // DE/EN: Solange die Kopie lebt / while the copy is alive.
+    // While the copy is alive.
     let inside = common::residue::sealed_contains(COPY.load(Ordering::Acquire));
     PHASE.store(2, Ordering::Release);
     assert_eq!(worker.join().unwrap(), 16);
     let after = scan(&[&needle]).remove(0);
-    // DE: Die Kopie liegt in einem versiegelten memfd_secret-Bereich (#480); der Sucher weist dessen Unlesbarkeit nach.
-    // EN: The copy lies in a sealed memfd_secret region (#480); the scanner proves that region unreadable.
+    // The copy lies in a sealed memfd_secret region (#480); the scanner proves that region unreadable.
     assert!(
         inside,
         "live copy not inside a sealed secret region: {during:?}"
@@ -124,8 +118,7 @@ fn in_child(mode: &str) -> bool {
 
 fn assert_killed(out: &std::process::Output, what: &str) {
     assert!(!out.status.success(), "{what} did not end the process");
-    // DE: Status 101 ist eine gewöhnliche Panic des Testrahmens, kein Prozessabbruch.
-    // EN: Status 101 is an ordinary panic of the test harness, not a process abort.
+    // Status 101 is an ordinary panic of the test harness, not a process abort.
     assert_ne!(
         out.status.code(),
         Some(101),
@@ -174,8 +167,7 @@ fn a_panic_with_the_default_hook_is_reported() {
     let out = child_status("a_panic_with_the_default_hook_is_reported", "panic");
     let err = String::from_utf8_lossy(&out.stderr);
     assert_eq!(out.status.code(), Some(101), "{err}");
-    // DE: Die Meldung kam im Bereich vom Standard-Hook; `resume_unwind` ruft ihn nicht noch einmal.
-    // EN: The standard hook printed the message inside the region; `resume_unwind` does not call it again.
+    // The standard hook printed the message inside the region; `resume_unwind` does not call it again.
     assert!(err.contains("boom 1"), "{err}");
 }
 
@@ -217,7 +209,7 @@ fn a_panicking_payload_destructor_ends_the_process() {
         let _ = std::panic::catch_unwind(|| {
             let _ = secret_heap::scope(64, || -> u8 { std::panic::panic_any(Bomb) });
         });
-        // DE: Nur erreichbar, wenn der Prozess nicht abbrach. EN: Reachable only if the process did not abort.
+        // Reachable only if the process did not abort.
         println!("still alive");
         return;
     }

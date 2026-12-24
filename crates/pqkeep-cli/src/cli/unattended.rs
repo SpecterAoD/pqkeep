@@ -17,13 +17,13 @@ use pqkeep::security::Lang;
 
 use super::io::{CliResult, Failure, code};
 
-/// DE: Höchstgröße der Passphrase-Datei. EN: Maximum size of the passphrase file.
+/// Maximum size of the passphrase file.
 const MAX_FILE: u64 = 4096;
 
 static BATCH: AtomicBool = AtomicBool::new(false);
 static PASS_FILE: OnceLock<PathBuf> = OnceLock::new();
 
-/// DE: Texte. EN: Texts.
+/// Texts.
 struct UnattendedTexts {
     invalid: &'static str,
     perms: &'static str,
@@ -49,7 +49,7 @@ fn texts(lang: Lang) -> &'static UnattendedTexts {
     if lang == Lang::De { &DE } else { &EN }
 }
 
-/// DE: Globale Optionen nach dem Parsen übernehmen. EN: Take over global options after parsing.
+/// Take over global options after parsing.
 pub fn configure(m: &ArgMatches) {
     BATCH.store(m.get_flag("batch"), Ordering::Relaxed);
     if let Some(p) = m.get_one::<PathBuf>("passphrase-file") {
@@ -57,23 +57,22 @@ pub fn configure(m: &ArgMatches) {
     }
 }
 
-/// DE: Nie nachfragen? EN: Never prompt?
+/// Never prompt?
 pub fn batch() -> bool {
     BATCH.load(Ordering::Relaxed)
 }
 
-/// DE: Fehler „Eingabe nötig“ im Batch-Modus. EN: "Input required" error in batch mode.
+/// "Input required" error in batch mode.
 pub fn batch_failure(lang: Lang) -> Failure {
     Failure::new(code::USAGE, texts(lang).batch)
 }
 
-/// DE: Gesetzte Passphrase-Datei. EN: Configured passphrase file.
+/// Configured passphrase file.
 pub fn pass_file() -> Option<&'static Path> {
     PASS_FILE.get().map(PathBuf::as_path)
 }
 
-/// DE: Öffnen ohne Link-Folgen; ein Link ergibt `InvalidInput` (#338 Teil 3).
-/// EN: Open without following links; a link yields `InvalidInput` (#338 part 3).
+/// Open without following links; a link yields `InvalidInput` (#338 part 3).
 fn open(path: &Path) -> std::io::Result<File> {
     // `O_NONBLOCK`: a FIFO without writer does not block opening.
     OpenOptions::new()
@@ -93,8 +92,7 @@ fn permissions_ok(meta: &fs::Metadata) -> bool {
     meta.mode() & 0o077 == 0 && (meta.uid() == euid || meta.uid() == 0)
 }
 
-/// DE: Liest die Passphrase aus der Datei, falls `--passphrase-file` gesetzt ist.
-/// EN: Reads the passphrase from the file if `--passphrase-file` is set.
+/// Reads the passphrase from the file if `--passphrase-file` is set.
 pub fn read_pass_file(lang: Lang, from_stdin: bool) -> Option<CliResult<Passphrase>> {
     let path = pass_file()?;
     let s = texts(lang);
@@ -108,8 +106,7 @@ fn read_checked(path: &Path, lang: Lang) -> CliResult<Passphrase> {
     let s = texts(lang);
     let invalid = || Failure::new(code::USAGE, s.invalid);
     let io = |e: std::io::Error| Failure::from_error(&e.into(), lang);
-    // DE: Vor dem Öffnen: nur reguläre Dateien (keine Verknüpfung, FIFO, Gerät, Socket).
-    // EN: Before opening: regular files only (no link, FIFO, device, socket).
+    // Before opening: regular files only (no link, FIFO, device, socket).
     if !fs::symlink_metadata(path)
         .map_err(io)?
         .file_type()

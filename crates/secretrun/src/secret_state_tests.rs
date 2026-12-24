@@ -1,5 +1,4 @@
-//! DE: Destruktor-/Sperrreihenfolge an lebendem Speicher, auch beim Unwind.
-//! EN: Observe destruction/lock ordering in live storage, including unwinding.
+//! Observe destruction/lock ordering in live storage, including unwinding.
 #![allow(clippy::unwrap_used)]
 
 use super::SecretState;
@@ -100,8 +99,7 @@ fn provider_destructor_stays_locked_during_unwinding() {
         let observation = Arc::clone(&observation);
         move || {
             let _provider = state(&observation);
-            // DE: Kein Secret im Panic-Hook, kein Abort-Nachweis.
-            // EN: No secret in a panic hook; this does not prove abort cleanup.
+            // No secret in a panic hook; this does not prove abort cleanup.
             std::panic::resume_unwind(Box::new(()));
         }
     });

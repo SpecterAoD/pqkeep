@@ -1,5 +1,4 @@
-//! DE: Regeln für starke Passphrasen und zweisprachige Ablehnungsgründe.
-//! EN: Rules for strong passphrases and bilingual rejection reasons.
+//! Rules for strong passphrases and bilingual rejection reasons.
 
 use std::fmt;
 
@@ -7,66 +6,63 @@ use crate::{Error, Result};
 
 use super::{Lang, entropy, patterns};
 
-/// DE: Mindestlänge in Unicode-Zeichen (nach NFKC). EN: Minimum length in Unicode characters.
+/// Minimum length in Unicode characters.
 pub const MIN_CHARS: usize = 16;
-/// DE: Höchstlänge in Unicode-Zeichen. EN: Maximum length in Unicode characters.
+/// Maximum length in Unicode characters.
 pub const MAX_CHARS: usize = 1024;
-/// DE: Mindestwert der geschätzten Entropie (128 Bit: auch unter idealisiertem Grover-Angriff
-/// ohne Argon2-Schutz rechnerisch ≥ 64 Bit; Entscheidung Maintainer 09.11.2026).
-/// EN: Minimum estimated entropy (128 bits: even under an idealised Grover attack without
+/// Minimum estimated entropy (128 bits: even under an idealised Grover attack without
 /// Argon2 protection ≥ 64 bits; maintainer decision 2026-11-09).
 pub const MIN_ENTROPY_BITS: f64 = 128.0;
-/// DE: Mindestwert als ganze Bit-Zahl (für `--min-bits`). EN: Minimum as whole bits.
+/// Minimum as whole bits.
 pub const MIN_BITS: u32 = 128;
-/// DE: Höchster wählbarer Mindestwert (`--min-bits`). EN: Highest selectable minimum (`--min-bits`).
+/// Highest selectable minimum (`--min-bits`).
 pub const MAX_MIN_BITS: u32 = 256;
 
-/// DE: Grund für die Ablehnung einer Passphrase. EN: Reason for rejecting a passphrase.
+/// Reason for rejecting a passphrase.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum Reason {
-    /// DE: Zu kurz. EN: Too short.
+    /// Too short.
     TooShort {
-        /// DE: Tatsächliche Zeichenzahl. EN: Actual number of characters.
+        /// Actual number of characters.
         chars: usize,
     },
-    /// DE: Zu lang. EN: Too long.
+    /// Too long.
     TooLong {
-        /// DE: Tatsächliche Zeichenzahl. EN: Actual number of characters.
+        /// Actual number of characters.
         chars: usize,
     },
-    /// DE: Kein Kleinbuchstabe. EN: No lowercase letter.
+    /// No lowercase letter.
     MissingLowercase,
-    /// DE: Kein Großbuchstabe. EN: No uppercase letter.
+    /// No uppercase letter.
     MissingUppercase,
-    /// DE: Keine Ziffer. EN: No digit.
+    /// No digit.
     MissingDigit,
-    /// DE: Kein Sonderzeichen. EN: No special character.
+    /// No special character.
     MissingSpecial,
-    /// DE: Steuerzeichen enthalten. EN: Contains control characters.
+    /// Contains control characters.
     ControlCharacter,
-    /// DE: Wiederholung (z. B. „aaaa“). EN: Repetition (e.g. "aaaa").
+    /// Repetition (e.g. "aaaa").
     Repetition,
-    /// DE: Folge (z. B. „1234“, „abcd“). EN: Sequence (e.g. "1234", "abcd").
+    /// Sequence (e.g. "1234", "abcd").
     Sequence,
-    /// DE: Tastaturmuster (z. B. „qwertz“). EN: Keyboard pattern (e.g. "qwerty").
+    /// Keyboard pattern (e.g. "qwerty").
     KeyboardPattern,
-    /// DE: Enthält ein häufiges Passwort/Muster. EN: Contains a common password/pattern.
+    /// Contains a common password/pattern.
     Blocklisted,
-    /// DE: Besteht überwiegend aus Wörtern (zu wenige für die nötige Stärke).
-    /// EN: Consists mostly of words (too few for the required strength).
+    /// Consists mostly of words (too few for the required strength).
     DictionaryWords,
-    /// DE: Geschätzte Entropie zu gering. EN: Estimated entropy too low.
+    /// Estimated entropy too low.
     LowEntropy {
-        /// DE: Geschätzte Bits (abgerundet). EN: Estimated bits (rounded down).
+        /// Estimated bits (rounded down).
         bits: u32,
-        /// DE: Verlangter Mindestwert in Bit. EN: Required minimum in bits.
+        /// Required minimum in bits.
         min: u32,
     },
 }
 
 impl Reason {
-    /// DE: Meldung in der gewählten Sprache. EN: Message in the chosen language.
+    /// Message in the chosen language.
     #[must_use]
     pub fn message(&self, lang: Lang) -> String {
         let min = MIN_CHARS;
@@ -129,13 +125,12 @@ impl fmt::Display for Reason {
     }
 }
 
-/// DE: Ablehnung mit allen Gründen (enthält keine Geheimnisse).
-/// EN: Rejection with all reasons (contains no secrets).
+/// Rejection with all reasons (contains no secrets).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Rejection {
-    /// DE: Alle zutreffenden Gründe. EN: All applicable reasons.
+    /// All applicable reasons.
     pub reasons: Vec<Reason>,
-    /// DE: Geschätzte Entropie in Bit. EN: Estimated entropy in bits.
+    /// Estimated entropy in bits.
     pub entropy_bits: f64,
 }
 
@@ -177,11 +172,10 @@ impl fmt::Display for CheckError {
 
 impl std::error::Error for CheckError {}
 
-/// DE: Prädikat für eine Zeichenklasse. EN: Predicate for a character class.
+/// Predicate for a character class.
 pub(super) type CharPred = fn(char) -> bool;
 
-// DE: Einmalige fallible Prüfung bei der Passphrase-Konstruktion; nur Metadaten behalten.
-// EN: Evaluate once, fallibly, when constructing the passphrase; retain metadata only.
+// Evaluate once, fallibly, when constructing the passphrase; retain metadata only.
 pub(super) struct Evaluation {
     reasons: Vec<Reason>,
     bits: f64,
@@ -245,8 +239,7 @@ pub(super) fn evaluate(text: &str) -> Result<Evaluation> {
     })
 }
 
-/// DE: Sonderzeichen = weder Buchstabe/Ziffer noch Steuerzeichen (inkl. Leerzeichen).
-/// EN: Special = neither letter/digit nor control character (incl. space).
+/// Special = neither letter/digit nor control character (incl. space).
 pub(super) fn is_special(c: char) -> bool {
     !c.is_alphanumeric() && !c.is_control()
 }

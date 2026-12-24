@@ -1,8 +1,4 @@
-//! DE: Interner Test des Rejection Samplings: für jede Alphabetgröße 1..=256 wird
-//! jeder der 256 Bytewerte geprüft. Jeder Index muss gleich oft getroffen werden
-//! (kein Modulo-Bias), verworfene Bytes liegen genau oberhalb der Grenze.
-//!
-//! EN: Internal test of rejection sampling: for every alphabet size 1..=256 each
+//! Internal test of rejection sampling: for every alphabet size 1..=256 each
 //! of the 256 byte values is checked. Every index must be hit equally often (no
 //! modulo bias); rejected bytes lie exactly above the limit.
 

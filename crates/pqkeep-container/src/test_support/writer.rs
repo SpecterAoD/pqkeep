@@ -1,5 +1,4 @@
-//! DE: Test-Schreiber um echte Dateien; keine Pufferinhalte im Fehlerzustand.
-//! EN: Test writer around real files; no buffer contents in fault state.
+//! Test writer around real files; no buffer contents in fault state.
 use std::fs::File;
 use std::io::{self, Write};
 use std::path::Path;
@@ -13,7 +12,7 @@ pub struct OutputFile {
 }
 
 impl OutputFile {
-    /// DE: Zweites Handle auf die Datei (Veröffentlichen/Prüfen). EN: Second handle (publish/verify).
+    /// Second handle (publish/verify).
     pub(crate) fn try_clone_file(&self) -> io::Result<File> {
         self.file.try_clone()
     }

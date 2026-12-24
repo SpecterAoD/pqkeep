@@ -1,5 +1,4 @@
-"""DE: Macht `scripts/` importierbar; wird von den Python-Tests zuerst importiert.
-EN: Makes `scripts/` importable; the Python tests import it first."""
+"""Makes `scripts/` importable; the Python tests import it first."""
 import sys
 from pathlib import Path
 

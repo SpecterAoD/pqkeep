@@ -1,46 +1,41 @@
-//! DE: Vorprüfung von `OpenPGP`-Daten vor rPGP (#479, Weg B). Nur Paketköpfe und die ersten
-//!     Felder werden gelesen; zugelassen sind ausschließlich RFC-9980-Verfahren in v6-Paketen
-//!     (Zulassungsliste). Alles andere – altes Paketformat, v4, RSA/DSA/NIST-Kurven, Passwort-
-//!     Pakete, Kompression – wird abgelehnt, bevor rPGP es parst.
-//! EN: Pre-filter for `OpenPGP` data before rPGP (#479, option B). Only packet headers and their
-//!     first fields are read; only RFC 9980 algorithms in v6 packets are allowed (allow-list).
-//!     Everything else – old packet format, v4, RSA/DSA/NIST curves, password packets,
-//!     compression – is refused before rPGP parses it.
+//! Pre-filter for `OpenPGP` data before rPGP (#479, option B). Only packet headers and their
+//! first fields are read; only RFC 9980 algorithms in v6 packets are allowed (allow-list).
+//! Everything else – old packet format, v4, RSA/DSA/NIST curves, password packets,
+//! compression – is refused before rPGP parses it.
 
-/// DE: Art der geprüften Daten. EN: Kind of data being checked.
+/// Kind of data being checked.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
-    /// DE/EN: Öffentliches Zertifikat (transferable public key).
+    /// Public certificate (transferable public key).
     Certificate,
-    /// DE/EN: Verschlüsselte Nachricht / encrypted message.
+    /// Encrypted message.
     Message,
-    /// DE/EN: Abgetrennte Signatur / detached signature.
+    /// Detached signature.
     Signature,
 }
 
-/// DE: Grund der Ablehnung (ohne Inhalte). EN: Refusal reason (no contents).
+/// Refusal reason (no contents).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Refusal {
-    /// DE/EN: Verfahren oder Paket nicht zugelassen / algorithm or packet not allowed.
+    /// Algorithm or packet not allowed.
     Unsupported(&'static str),
-    /// DE/EN: Kaputte Struktur / malformed structure.
+    /// Malformed structure.
     Malformed(&'static str),
 }
 
-/// DE/EN: ML-DSA-65+Ed25519, ML-DSA-87+Ed448 (RFC 9980).
+/// ML-DSA-65+Ed25519, ML-DSA-87+Ed448 (RFC 9980).
 pub const SIGNING: [u8; 2] = [30, 31];
-/// DE/EN: ML-KEM-768+X25519, ML-KEM-1024+X448 (RFC 9980).
+/// ML-KEM-768+X25519, ML-KEM-1024+X448 (RFC 9980).
 pub const ENCRYPTION: [u8; 2] = [35, 36];
-/// DE/EN: SHA2-256, SHA2-512, SHA3-256, SHA3-512.
+/// SHA2-256, SHA2-512, SHA3-256, SHA3-512.
 const HASHES: [u8; 4] = [8, 10, 12, 14];
 const AES_256: u8 = 9;
-/// DE/EN: OCB, GCM.
+/// OCB, GCM.
 const AEAD: [u8; 2] = [2, 3];
 const MAX_PACKETS: usize = 4096;
 const MAX_RECIPIENTS: usize = 64;
 
-/// DE: Paketkopf: (Tag, Länge – `None` = Teil-Länge, nur für SEIPD –, Kopflänge).
-/// EN: Packet header: (tag, length – `None` = partial, SEIPD only –, header length).
+/// Packet header: (tag, length – `None` = partial, SEIPD only –, header length).
 fn header(data: &[u8]) -> Result<(u8, Option<usize>, usize), Refusal> {
     let first = *data.first().ok_or(Refusal::Malformed("empty"))?;
     if first & 0x80 == 0 {
@@ -71,8 +66,7 @@ fn header(data: &[u8]) -> Result<(u8, Option<usize>, usize), Refusal> {
     }
 }
 
-/// DE: Paket: (Tag, Körper, restliche Daten); Teil-Länge: Körper bis Ende.
-/// EN: Packet: (tag, body, remaining data); partial length: body up to the end.
+/// Packet: (tag, body, remaining data); partial length: body up to the end.
 fn packet(data: &[u8]) -> Result<(u8, &[u8], &[u8]), Refusal> {
     let (tag, len, head) = header(data)?;
     let Some(len) = len else {
@@ -83,13 +77,11 @@ fn packet(data: &[u8]) -> Result<(u8, &[u8], &[u8]), Refusal> {
     Ok((tag, body, &data[end..]))
 }
 
-/// DE: Prüft den Anfang einer verschlüsselten Datei der Gesamtgröße `total`: Empfänger-Pakete
-///     vollständig, vom SEIPD-Paket nur der Kopf; bei fester Länge muss die Datei genau dort enden.
-/// EN: Checks the start of an encrypted file of size `total`: recipient packets completely, only
-///     the SEIPD header; with a fixed length the file must end exactly there.
+/// Checks the start of an encrypted file of size `total`: recipient packets completely, only
+/// the SEIPD header; with a fixed length the file must end exactly there.
 ///
 /// # Errors
-/// DE/EN: [`Refusal`] wie [`check`] / like [`check`].
+/// [`Refusal`] as [`check`].
 pub fn check_message_prefix(prefix: &[u8], total: u64) -> Result<(), Refusal> {
     let (mut offset, mut recipients) = (0usize, 0usize);
     loop {
@@ -116,7 +108,7 @@ pub fn check_message_prefix(prefix: &[u8], total: u64) -> Result<(), Refusal> {
                 recipients += 1;
                 pkesk(body)?;
             }
-            // DE/EN: Padding nur im verschlüsselten Teil / padding only inside the encrypted part.
+            // Padding only inside the encrypted part.
             _ => return Err(Refusal::Unsupported("message packet")),
         }
         offset += head + body.len();
@@ -189,11 +181,10 @@ fn certificate(tag: u8, body: &[u8], first: bool) -> Result<(), Refusal> {
     }
 }
 
-/// DE: Prüft `OpenPGP`-Binärdaten (ohne Armor) gegen die Zulassungsliste.
-/// EN: Checks binary `OpenPGP` data (no armor) against the allow-list.
+/// Checks binary `OpenPGP` data (no armor) against the allow-list.
 ///
 /// # Errors
-/// DE/EN: [`Refusal`] beim ersten nicht zugelassenen oder kaputten Paket / at the first refused packet.
+/// [`Refusal`] at the first packet that is broken or not allowed.
 pub fn check(mut data: &[u8], kind: Kind) -> Result<(), Refusal> {
     let (mut count, mut recipients, mut sealed) = (0usize, 0usize, false);
     while !data.is_empty() {

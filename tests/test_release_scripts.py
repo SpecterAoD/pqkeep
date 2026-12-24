@@ -5,7 +5,7 @@
 Usage: python3 tests/test_release_scripts.py
 """
 
-import script_path  # noqa: F401  (DE: scripts/ importierbar. EN: makes scripts/ importable.)
+import script_path  # noqa: F401  (makes scripts/ importable)
 import hashlib
 import os
 import sys

@@ -1,14 +1,13 @@
-//! DE: Linux: Stack aus `memfd_secret` (#480) hinter einer Guard-Page, Wechsel per `psm::on_stack`, Pool je Thread.
-//! EN: Linux: stack from `memfd_secret` (#480) behind a guard page, switch via `psm::on_stack`, per-thread pool.
+//! Linux: stack from `memfd_secret` (#480) behind a guard page, switch via `psm::on_stack`, per-thread pool.
 
 use super::{Probe, SecretStackError, size_bytes, wipe};
 use std::cell::RefCell;
 use std::io;
 use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
 
-/// DE: Seitengröße zur Laufzeit (nicht überall 4 KiB). EN: Page size at run time (not 4 KiB everywhere).
+/// Page size at run time (not 4 KiB everywhere).
 fn page_size() -> Result<usize, SecretStackError> {
-    // SAFETY: `sysconf` mit einem gültigen Namen hat keine weiteren Vorbedingungen.
+    // SAFETY: `sysconf` with a valid name has no further preconditions.
     let size = unsafe { libc::sysconf(libc::_SC_PAGESIZE) };
     usize::try_from(size)
         .ok()
@@ -23,14 +22,14 @@ struct Stack {
     usable: usize,
     page: usize,
     pid: libc::pid_t,
-    /// DE/EN: Schwächerer Speicher aus dem erlaubten Rückfall / weaker memory from the permitted fallback.
+    /// Weaker memory from the permitted fallback.
     weaker: bool,
 }
 
 impl Stack {
     fn new(usable: usize, page: usize) -> Result<Self, SecretStackError> {
         let total = usable + page;
-        // SAFETY: Reservierung ohne Zugriffsrechte und ohne feste Adresse; das Ergebnis wird auf MAP_FAILED geprüft.
+        // SAFETY: Reservation without access rights and without a fixed address; the result is checked for MAP_FAILED.
         let map = unsafe {
             libc::mmap(
                 core::ptr::null_mut(),
@@ -45,9 +44,8 @@ impl Stack {
             return Err(SecretStackError::Map(io::Error::last_os_error()));
         }
         let map = map.cast::<u8>();
-        // DE: Erste Seite bleibt Guard-Page (PROT_NONE); dahinter der Nutzteil aus memfd_secret.
-        // EN: The first page stays the guard page (PROT_NONE); behind it the usable part from memfd_secret.
-        // SAFETY: Der Nutzteil liegt vollständig in der eben reservierten Abbildung hinter der Guard-Page.
+        // The first page stays the guard page (PROT_NONE); behind it the usable part from memfd_secret.
+        // SAFETY: The usable part lies entirely in the mapping just reserved, behind the guard page.
         let usable_base = unsafe { map.add(page) };
         let weaker = match crate::secretmem_linux::map_graded(usable, Some(usable_base)) {
             Ok((_, weaker)) => weaker,
@@ -71,8 +69,7 @@ impl Stack {
         })
     }
 
-    /// DE: Passt der Stack aus dem Pool? Schwächerer Speicher nur, solange der Rückfall erlaubt ist.
-    /// EN: Does the pooled stack fit? Weaker memory only while the fallback is permitted.
+    /// Does the pooled stack fit? Weaker memory only while the fallback is permitted.
     fn reusable(&self, usable: usize, page: usize, pid: libc::pid_t) -> bool {
         self.usable >= usable
             && self.page == page
@@ -81,24 +78,24 @@ impl Stack {
     }
 
     fn base(&self) -> *mut u8 {
-        // SAFETY: Die Guard-Page liegt am Anfang der Abbildung, dahinter beginnt der benutzbare Teil.
+        // SAFETY: The guard page is at the start of the mapping, the usable part begins behind it.
         unsafe { self.map.add(self.page) }
     }
 
     fn wipe(&mut self) {
-        // SAFETY: Der benutzbare Teil gehört uns, ist seitenausgerichtet und läuft gerade auf keinem Stack.
+        // SAFETY: The usable part is ours, is page-aligned and nothing is currently running on it as a stack.
         unsafe { wipe(self.base(), self.usable) };
     }
 
     fn fill_canary(&mut self) {
-        // SAFETY: Der benutzbare Teil gehört uns und wird gerade nicht benutzt.
+        // SAFETY: The usable part is ours and not in use right now.
         unsafe { core::ptr::write_bytes(self.base(), CANARY, self.usable) };
     }
 
-    /// DE: Tiefe vom oberen Ende bis zum ersten veränderten Byte. EN: Depth from the top to the first changed byte.
+    /// Depth from the top to the first changed byte.
     fn high_water(&self) -> usize {
         let changed = (0..self.usable).find(|&at| {
-            // SAFETY: Eigener, vollständig mit Canary beschriebener und derzeit ausgesetzter Stack.
+            // SAFETY: Our own stack, completely filled with the canary and currently suspended.
             unsafe { core::ptr::read_volatile(self.base().add(at)) != CANARY }
         });
         self.usable - changed.unwrap_or(self.usable)
@@ -106,7 +103,7 @@ impl Stack {
 
     fn is_clean(&self) -> bool {
         (0..self.usable).all(|at| {
-            // SAFETY: Der eigene Stack wurde unmittelbar zuvor vollständig genullt.
+            // SAFETY: Our own stack was completely zeroed immediately before.
             unsafe { core::ptr::read_volatile(self.base().add(at)) == 0 }
         })
     }
@@ -114,10 +111,8 @@ impl Stack {
 
 impl Drop for Stack {
     fn drop(&mut self) {
-        // DE: Nach `fork` fehlt der Nutzteil im Kind (MADV_DONTFORK). Dort kann inzwischen fremder Speicher liegen:
-        //     nichts überschreiben und nur die geerbte Guard-Page freigeben.
-        // EN: After `fork` the usable part is absent in the child (MADV_DONTFORK). Unrelated memory may live there
-        //     by now: wipe nothing and release only the inherited guard page.
+        // After `fork` the usable part is absent in the child (MADV_DONTFORK). Unrelated memory may live there
+        // by now: wipe nothing and release only the inherited guard page.
         // SAFETY: getpid has no failure mode on Linux.
         if self.pid == unsafe { libc::getpid() } {
             self.wipe();
@@ -128,8 +123,7 @@ impl Drop for Stack {
     }
 }
 
-/// DE: Nach dem Wipe oder vor privater Nutzung freigeben (Guard-Page und Nutzteil); Fehler beendet den Prozess.
-/// EN: Release after wiping or before private use (guard page and usable part); failure aborts the process.
+/// Release after wiping or before private use (guard page and usable part); failure aborts the process.
 fn release(map: *mut u8, total: usize) {
     crate::secretmem_linux::unmap(map, total);
 }
@@ -158,8 +152,8 @@ pub(super) fn run<R>(
     if probe {
         stack.fill_canary();
     }
-    // SAFETY: `base..base + usable` ist unser gesperrter, ausreichend großer Stack mit Guard-Page und gehört
-    // niemand anderem; `on_stack` wechselt nur für die Dauer des Aufrufs, ein Panic wird innen abgefangen.
+    // SAFETY: `base..base + usable` is our locked, sufficiently large stack with a guard page and belongs to
+    // nobody else; `on_stack` switches only for the duration of the call, a panic is caught inside.
     let outcome = unsafe {
         psm::on_stack(stack.base(), stack.usable, || {
             catch_unwind(AssertUnwindSafe(f))

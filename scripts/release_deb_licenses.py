@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lizenzinventar aus gesperrtem Cargo-Abhängigkeitsbaum; keine neuen Downloads."""
+"""License inventory from the locked Cargo dependency tree; no new downloads."""
 
 import hashlib
 import json
@@ -15,16 +15,16 @@ APACHE = re.compile(r"Apache License\s+Version 2\.0, January 2004\s+"
                     r".*?END OF TERMS AND CONDITIONS", re.S)
 
 
-# DE: Texte für Crates, die ihre Lizenz nur nennen. EN: Texts for crates that only declare their license.
+# Texts for crates that only declare their license.
 SUPPLIED = Path(__file__).resolve().parents[1] / "packaging/licenses"
 
 
 def apache_reference(text: str) -> str:
-    """Nur den geprüften Standardtext ersetzen; Hinweise und Ausnahmen bleiben erhalten."""
+    """Replace only the checked standard text; notices and exceptions are kept."""
     canonical = APACHE.search((Path(__file__).resolve().parents[1] / "LICENSE").read_text())[0]
 
     def normalized(value: str) -> str:
-        # enumflags2 lässt lediglich die Absatzmarker (a)–(d) weg.
+        # enumflags2 only omits the paragraph markers (a)–(d).
         value = re.sub(r"(?m)^\s*\([a-d]\)\s+", "", value)
         return " ".join(value.replace("https://", "http://").split())
 
@@ -38,11 +38,11 @@ def apache_reference(text: str) -> str:
 
 
 def indented(text: str) -> str:
-    """Mehrzeiliges Debian-Feld, leere Absätze nach DEP-5 darstellen."""
+    """Multi-line Debian field, with empty paragraphs written per DEP-5."""
     return "\n".join(" " + (line if line.strip() else ".") for line in text.splitlines())
 
 def cargo(root: Path, *args: str) -> str:
-    """Cargo nur offline und mit unverändertem Lockfile abfragen."""
+    """Query Cargo only offline and with an unchanged lockfile."""
     return subprocess.check_output(["cargo", *args, "--offline", "--locked"],
                                    cwd=root, text=True)
 
@@ -55,7 +55,7 @@ def find_licenses(directory: Path) -> list[Path]:
 
 
 def license_files(directory: Path) -> list[Path]:
-    """Alle mitgelieferten Lizenz-/Hinweisdateien einschließen, Symlinks ablehnen."""
+    """Include all shipped license/notice files, reject symlinks."""
     files = find_licenses(directory)
     if not files:
         raise ValueError(f"Lizenzdateien fehlen: {directory.name}")
@@ -66,15 +66,14 @@ def license_files(directory: Path) -> list[Path]:
 
 
 def license_directory(package: dict) -> Path:
-    """Das Crate selbst; nur ohne eigene Lizenzdateien der Ersatztext genau dieser Version.
-    / The crate itself; only without own license files the supplied text for exactly this version."""
+    """The crate itself; only without own license files the supplied text for exactly this version."""
     directory = Path(package["manifest_path"]).parent
     supplied = SUPPLIED / f"{package['name']}-{package['version']}"
     return supplied if not find_licenses(directory) and supplied.is_dir() else directory
 
 
 def crate_notice(package: dict) -> tuple[str, dict]:
-    """Originaltexte und Copyright-Hinweise ohne erfundene Rechteinhaber übernehmen."""
+    """Take over original texts and copyright notices without inventing rights holders."""
     directory = license_directory(package)
     expression = package["license"]
     if not expression or "\n" in expression:
@@ -100,9 +99,7 @@ def crate_notice(package: dict) -> tuple[str, dict]:
 
 
 def select_packages(packages: list[dict], selected: set[tuple[str, str]]) -> list[dict]:
-    """Pakete aus `cargo tree` (Name, Version) wählen. Dieselbe Version aus zwei Quellen (z. B.
-    Vendor-Kopie und crates.io) wird einmal aufgeführt, aber nur bei gleicher Lizenz und gleichen
-    Lizenzdateien; sonst Abbruch. / Select packages from `cargo tree` (name, version). The same
+    """Select packages from `cargo tree` (name, version). The same
     version from two sources (e.g. vendored copy and crates.io) is listed once, but only with the
     same license and license files; otherwise abort."""
     chosen: dict[tuple[str, str], dict] = {}
@@ -119,7 +116,7 @@ def select_packages(packages: list[dict], selected: set[tuple[str, str]]) -> lis
 
 
 def license_fingerprint(package: dict) -> tuple[str, list[tuple[str, str]]]:
-    """Lizenzausdruck und SHA-256 aller Lizenzdateien. / License expression and file hashes."""
+    """License expression and SHA-256 of all license files."""
     directory = license_directory(package)
     files = [(p.relative_to(directory).as_posix(), hashlib.sha256(p.read_bytes()).hexdigest())
              for p in license_files(directory)]
@@ -127,7 +124,7 @@ def license_fingerprint(package: dict) -> tuple[str, list[tuple[str, str]]]:
 
 
 def write_licenses(root: Path, target: str, doc: Path) -> None:
-    """Zielabhängige Crates und Lizenzinformationen der tatsächlich benutzten Toolchain."""
+    """Target-dependent crates and license information of the toolchain actually used."""
     before = (root / "Cargo.lock").read_bytes()
     tree = cargo(root, "tree", "--target", target, "--edges", "normal,build",
                  "--prefix", "none", "--format", "{p}", "--no-dedupe")

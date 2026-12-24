@@ -77,7 +77,7 @@ fn open_permissions_are_rejected() {
     assert!(read_checked(&p, Lang::En).is_ok(), "0400");
 }
 
-/// DE: Eine FIFO ohne Schreiber darf nicht blockieren. EN: A FIFO without writer must not block.
+/// A FIFO without writer must not block.
 #[test]
 fn fifo_is_rejected_without_blocking() {
     let dir = tempfile::tempdir().unwrap();

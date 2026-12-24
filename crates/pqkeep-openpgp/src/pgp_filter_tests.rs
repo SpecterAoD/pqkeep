@@ -1,8 +1,8 @@
-//! DE: Zulassungsliste der `OpenPGP`-Vorprüfung (#479). EN: Allow-list of the `OpenPGP` pre-filter.
+//! Allow-list of the `OpenPGP` pre-filter.
 
 use super::pgp_filter::{Kind, Refusal, check};
 
-/// DE/EN: Paket im neuen Format mit 1-, 2- oder 5-Byte-Länge / new-format packet.
+/// New-format packet with a 1-, 2- or 5-byte length.
 fn pkt(tag: u8, body: &[u8]) -> Vec<u8> {
     let mut out = vec![0xc0 | tag];
     match body.len() {
@@ -79,12 +79,12 @@ fn rfc9980_certificates_pass_and_classic_algorithms_are_refused() {
     for (primary, sub) in [(30, 35), (31, 36), (30, 31)] {
         assert_eq!(check(&certificate(primary, sub), Kind::Certificate), Ok(()));
     }
-    // DE/EN: RSA (1), ECDH (18), ECDSA/NIST (19), EdDSA-Legacy (22), Ed25519 allein (27).
+    // RSA (1), ECDH (18), ECDSA/NIST (19), EdDSA-Legacy (22), Ed25519 allein (27).
     for classic in [1, 18, 19, 22, 27] {
         unsupported(&certificate(classic, 35), Kind::Certificate);
         unsupported(&certificate(30, classic), Kind::Certificate);
     }
-    // DE/EN: Primärschlüssel muss signieren können / primary must be a signing key.
+    // The primary key must be able to sign.
     unsupported(&certificate(35, 35), Kind::Certificate);
     unsupported(
         &[pkt(6, &key(4, 30)), pkt(13, b"x")].concat(),
@@ -147,12 +147,12 @@ fn packet_framing_is_strict() {
         check(&[], Kind::Certificate),
         Err(Refusal::Malformed("empty"))
     );
-    // DE/EN: 2- und 5-Byte-Längen / two- and five-byte lengths.
+    // Two- and five-byte lengths.
     let long_uid = vec![b'a'; 300];
     let big_uid = vec![b'b'; 9000];
     let cert = [pkt(6, &key(6, 30)), pkt(13, &long_uid), pkt(13, &big_uid)].concat();
     assert_eq!(check(&cert, Kind::Certificate), Ok(()));
-    // DE/EN: Teil-Längen nur für SEIPD / partial lengths only for SEIPD.
+    // Partial lengths only for SEIPD.
     let mut partial = pkt(1, &pkesk(35));
     partial.extend([0xc0 | 0x12, 0xe0 | 0x09]);
     partial.extend(seipd(2, 9, 2));
@@ -160,9 +160,7 @@ fn packet_framing_is_strict() {
     unsupported(&[0xc0 | 0x0d, 0xe9, b'x'], Kind::Certificate);
 }
 
-/// DE: Unverschlüsseltes Padding vor oder zwischen den Empfängern wird abgelehnt (Padding gehört in den
-/// verschlüsselten Teil); eine Nachricht beginnt immer mit einem PKESK. Fuzz-Fund aus PR #498.
-/// EN: Unencrypted padding before or between recipients is refused (padding belongs inside the encrypted
+/// Unencrypted padding before or between recipients is refused (padding belongs inside the encrypted
 /// part); a message always starts with a PKESK. Fuzz finding from PR #498.
 #[test]
 fn outer_padding_is_refused_and_messages_start_with_a_pkesk() {
@@ -182,9 +180,7 @@ fn outer_padding_is_refused_and_messages_start_with_a_pkesk() {
     assert!(check(&body, Kind::Message).is_ok(), "control");
 }
 
-/// DE: Grenzwerte der Vorprüfung (Mutationslauf PR #498): Kopfbits, Teil-Längen, Empfänger-, Paket-,
-/// Chunk- und Salt-Grenzen, anonymer Empfänger, Signatur-Art, Nachricht ohne SEIPD.
-/// EN: Pre-filter boundaries (mutation run PR #498).
+/// Pre-filter boundaries (mutation run PR #498).
 #[test]
 fn header_bits_and_partial_lengths_are_strict() {
     use super::pgp_filter::check_message_prefix;

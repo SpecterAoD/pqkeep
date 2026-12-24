@@ -1,19 +1,16 @@
-# DE: cargo-deny: Advisories, Lizenzen (Apache-2.0-kompatibel) und Quellen.
-# EN: cargo-deny: advisories, licenses (Apache-2.0 compatible) and sources.
+# cargo-deny: advisories, licenses (Apache-2.0 compatible) and sources.
 
 [graph]
 all-features = true
 
 [advisories]
-# DE: Unbetreute und zurückgezogene Crates ebenfalls als Fehler.
-# EN: Unmaintained and yanked crates are errors as well.
+# Unmaintained and yanked crates are errors as well.
 unmaintained = "all"
 yanked = "deny"
 ignore = []
 
 [licenses]
-# DE: Nur OSI-anerkannte, mit Apache-2.0 kompatible Lizenzen; GPL/AGPL ausgeschlossen.
-# EN: Only OSI-approved licenses compatible with Apache-2.0; GPL/AGPL excluded.
+# Only OSI-approved licenses compatible with Apache-2.0; GPL/AGPL excluded.
 allow = [
     "Apache-2.0",
     "Apache-2.0 WITH LLVM-exception",
@@ -22,13 +19,11 @@ allow = [
     "BSD-3-Clause",
     "ISC",
     "Unicode-3.0",
-    # DE: zlib-rs über flate2 in rPGP (#479); freizügig, OSI-anerkannt, Apache-2.0-verträglich.
-    # EN: zlib-rs via flate2 in rPGP (#479); permissive, OSI-approved, Apache-2.0 compatible.
+    # zlib-rs via flate2 in rPGP (#479); permissive, OSI-approved, Apache-2.0 compatible.
     "Zlib",
 ]
 confidence-threshold = 0.9
-# DE: Allowlist darf Lizenzen enthalten, die (noch) nicht vorkommen.
-# EN: The allowlist may contain licenses not (yet) in use.
+# The allowlist may contain licenses not (yet) in use.
 unused-allowed-license = "allow"
 
 [bans]
@@ -38,8 +33,7 @@ wildcards = "deny"
 deny = [{ crate = "rayon" }]
 
 [sources]
-# DE: Nur crates.io, keine Git-Quellen oder fremden Registries.
-# EN: crates.io only, no git sources or foreign registries.
+# crates.io only, no git sources or foreign registries.
 unknown-registry = "deny"
 unknown-git = "deny"
 allow-registry = ["https://github.com/rust-lang/crates.io-index"]

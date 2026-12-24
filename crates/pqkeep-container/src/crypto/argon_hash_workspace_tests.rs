@@ -1,5 +1,4 @@
-//! DE: Tatsächlichen geschützten `BLAKE2b`-Zustand gegen unabhängige Vektoren prüfen.
-//! EN: Check actual protected `BLAKE2b` state against independent vectors.
+//! Check actual protected `BLAKE2b` state against independent vectors.
 #![allow(clippy::unwrap_used)]
 
 use super::*;

@@ -1,7 +1,7 @@
 //! Too small lock budget (#325): with the usual desktop limit (8 MiB) key generation fails safely –
 //! clear message with limit and remedy, exit code 1, no target, no leftovers. `prlimit` lowers the
 //! limit for the child only (no privileges).
-// DE: Tests dürfen unwrap/expect nutzen. EN: Tests may use unwrap/expect.
+// Tests may use unwrap/expect.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 mod common;
@@ -9,7 +9,7 @@ mod common;
 use std::io::Write;
 use std::process::{Command, Stdio};
 
-/// DE: Als root (oder mit `CAP_IPC_LOCK`) gilt das Limit nicht. EN: Root or `CAP_IPC_LOCK` ignore the limit.
+/// Root or `CAP_IPC_LOCK` ignore the limit.
 fn limit_applies() -> bool {
     let status = std::fs::read_to_string("/proc/self/status").unwrap();
     let cap_eff = status
@@ -22,8 +22,7 @@ fn limit_applies() -> bool {
 
 #[test]
 fn low_memlock_limit_fails_with_clear_hint() {
-    // DE: Eine übersprungene Verweigerungsprüfung ist kein Sicherheitsnachweis.
-    // EN: Skipping denial is not security evidence; require an effective child limit.
+    // Skipping denial is not security evidence; require an effective child limit.
     assert!(
         limit_applies(),
         "test requires effective memlock limit/prlimit"
@@ -33,8 +32,7 @@ fn low_memlock_limit_fails_with_clear_hint() {
     }
 }
 
-// DE: Beide unveränderten Profile müssen bei 8MiB vollständig verweigern.
-// EN: Both unchanged profiles must refuse completely at 8MiB.
+// Both unchanged profiles must refuse completely at 8MiB.
 fn check_profile(profile: &str) {
     let dir = tempfile::tempdir().unwrap();
     let pass = common::random_passphrase();
@@ -72,7 +70,7 @@ fn check_profile(profile: &str) {
     assert_eq!(common::dir_names(dir.path()), [] as [String; 0]);
 }
 
-// DE/EN: Nur das eigene Testkind bei Zeitüberschreitung beenden / bound own test child.
+// End only the own test child on timeout.
 fn finish(mut child: std::process::Child) -> std::process::Output {
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
     while child.try_wait().unwrap().is_none() {

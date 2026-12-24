@@ -1,5 +1,4 @@
-//! DE: Tatsächliche private GCM-Zustände bis nach Wipe gesperrt halten.
-//! EN: Keep actual private GCM states locked through wiping.
+//! Keep actual private GCM states locked through wiping.
 #![allow(clippy::unwrap_used)]
 
 use super::*;

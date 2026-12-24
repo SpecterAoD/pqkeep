@@ -1,5 +1,5 @@
-"""DE: Echte verdeckte PTY-Eingabe und Bestätigung. EN: Real hidden PTY input/confirmation."""
-import script_path  # noqa: F401  (DE: scripts/ importierbar. EN: makes scripts/ importable.)
+"""Real hidden PTY input/confirmation."""
+import script_path  # noqa: F401  (makes scripts/ importable)
 import os
 from pathlib import Path
 import select
@@ -47,7 +47,7 @@ class TerminalSecretTests(unittest.TestCase):
             expect(b'Repeat passphrase: ')
             os.write(master, secret + b'x\r')
             expect(b'New passphrase: ')
-            # DE/EN: UTF-8-Zeichen vollständig zurücknehmen / remove whole UTF-8 character.
+            # Remove a whole UTF-8 character.
             os.write(master, secret)
             for byte in '🚀'.encode():
                 os.write(master, bytes([byte]))
@@ -151,8 +151,7 @@ class TerminalSecretTests(unittest.TestCase):
         self._reject(b'\x1b')
 
     def test_invalid_and_truncated_utf8_restore_mode(self):
-        # DE: Enter nach unvollständigem UTF8 ist ungültig, kein Ersatzzeichen.
-        # EN: Enter after incomplete UTF8 is invalid, never a replacement character.
+        # Enter after incomplete UTF8 is invalid, never a replacement character.
         for payload in [b'\x80', b'\xc0\xaf', b'\xe2\r', b'\xed\xa0\x80', b'\xf4\x90\x80\x80']:
             with self.subTest(case=payload.hex()):
                 self._reject(payload)
@@ -166,8 +165,7 @@ class TerminalSecretTests(unittest.TestCase):
         import tty
         import termios
         slave, _ = self._reject(b'\x80' + os.urandom(12).hex().encode() + b'\n')
-        # DE: Nur eigene öffentliche Fixture beobachten; Modus war bereits geprüft.
-        # EN: Inspect only the own public fixture after restoration was checked.
+        # Inspect only the own public fixture after restoration was checked.
         tty.setraw(slave, termios.TCSANOW)
         self.assertFalse(select.select([slave], [], [], 0)[0], 'private suffix remained queued')
 

@@ -1,5 +1,4 @@
-//! DE: NFKC mit vorhandenen Unicode-Primitiven und vorab gesperrten Arbeitsbereichen.
-//! EN: NFKC using existing Unicode primitives and prelocked workspaces.
+//! NFKC using existing Unicode primitives and prelocked workspaces.
 
 use crate::{Error, Result, crypto::SecretBytes};
 use secretrun::SecretWorkspace;
@@ -27,8 +26,7 @@ fn decompose(input: &str) -> Result<SecretWorkspace<char>> {
     Ok(chars)
 }
 
-// DE: Stabiler Counting-Sort; kein heimlicher Heap-Scratch des Standardsorts.
-// EN: Stable counting sort, without hidden heap scratch from standard sorting.
+// Stable counting sort, without hidden heap scratch from standard sorting.
 fn order_run(run: &mut [char], scratch: &mut [char], counts: &mut [usize]) {
     if run.len() < 2 {
         return;

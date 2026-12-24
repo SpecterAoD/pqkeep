@@ -1,5 +1,4 @@
-//! DE: Vorprüfung von Zielen mit FAT-Masken und Aufräumen leerer Probeobjekte (#460).
-//! EN: Target preflight with FAT masks and cleanup of empty probe objects (#460).
+//! Target preflight with FAT masks and cleanup of empty probe objects (#460).
 #![allow(clippy::unwrap_used)]
 
 use super::probe_secret_file;

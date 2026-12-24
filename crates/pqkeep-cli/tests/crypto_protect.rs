@@ -1,7 +1,6 @@
 //! Full flow: generate, protect, unlock; the restored secret yields the same public key.
 
-// DE: Tests dürfen unwrap/expect nutzen (auch in Hilfsfunktionen); Produktionscode nicht.
-// EN: Tests may use unwrap/expect (also in helpers); production code may not.
+// Tests may use unwrap/expect (also in helpers); production code may not.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 mod common;
@@ -95,8 +94,7 @@ fn algorithm_ids_roundtrip() {
 
 #[test]
 fn aad_is_unambiguous() {
-    // DE: Verschiebung zwischen Salt und Metadaten darf nicht dieselbe AAD ergeben.
-    // EN: Shifting bytes between salt and metadata must not produce the same AAD.
+    // Shifting bytes between salt and metadata must not produce the same AAD.
     let p = min_params();
     let alg = pqkeep::AGE_HYBRID;
     let a = protect::associated_data(alg, &p, b"saltsaltsaltsalt1", b"meta");

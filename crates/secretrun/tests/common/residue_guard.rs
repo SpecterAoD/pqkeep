@@ -1,5 +1,4 @@
-//! DE: Linux-Guard-Seiten aus einer smaps-VMA nur anhand des Kernel-Markers ausschließen.
-//! EN: Exclude Linux guard pages from an smaps VMA only with the kernel's marker.
+//! Exclude Linux guard pages from an smaps VMA only with the kernel's marker.
 
 use super::Region;
 use std::io;
@@ -31,8 +30,7 @@ fn append(out: &mut Vec<Region>, region: &Region, start: u64, end: u64) {
     }
 }
 
-/// DE: Ein Guard-Marker bezeichnet keine lesbaren Bytes; jede fehlende Pagemap-Antwort ist ein Fehler.
-/// EN: A guard marker has no readable bytes; any missing pagemap response is an error.
+/// A guard marker has no readable bytes; any missing pagemap response is an error.
 pub(super) fn without_guard_pages(
     regions: Vec<Region>,
     page: u64,

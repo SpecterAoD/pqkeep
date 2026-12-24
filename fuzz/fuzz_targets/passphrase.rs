@@ -1,5 +1,4 @@
-//! DE: Passphrase-Normalisierung und Stärkeprüfung: nie Panik, Entropie endlich und nicht negativ.
-//! EN: Passphrase normalisation and strength check: never panic, entropy finite and non-negative.
+//! Passphrase normalisation and strength check: never panic, entropy finite and non-negative.
 #![no_main]
 
 use libfuzzer_sys::fuzz_target;

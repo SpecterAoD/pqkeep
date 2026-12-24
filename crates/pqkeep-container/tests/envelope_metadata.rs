@@ -1,8 +1,6 @@
-//! DE: Metadaten: Pflichtfeld, Längen, Steuerzeichen, NFC; Zeitstempel RFC 3339.
-//! EN: Metadata: required field, lengths, control characters, NFC; RFC 3339 timestamps.
+//! Metadata: required field, lengths, control characters, NFC; RFC 3339 timestamps.
 
-// DE: Tests dürfen unwrap/expect nutzen (auch in Hilfsfunktionen); Produktionscode nicht.
-// EN: Tests may use unwrap/expect (also in helpers); production code may not.
+// Tests may use unwrap/expect (also in helpers); production code may not.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::unnecessary_wraps)]
 
 use pqkeep_container::Error;

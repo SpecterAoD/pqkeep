@@ -1,5 +1,4 @@
-//! DE: Tests der Registerlöschung: Register füllen, auslesen (Positivkontrolle), löschen, erneut auslesen.
-//! EN: Register clearing tests: fill registers, read them (positive control), clear, read again.
+//! Register clearing tests: fill registers, read them (positive control), clear, read again.
 #![allow(clippy::panic, clippy::unwrap_used, clippy::expect_used)]
 
 use super::clear_vector_registers;
@@ -12,11 +11,11 @@ pub(crate) const REGS: usize = 32;
 
 pub(crate) type Dump = [[u8; 16]; REGS];
 
-/// DE: Füllt jedes Register mit einem eigenen, von Null verschiedenen Muster. EN: Fills each register with its own non-zero pattern.
+/// Fills each register with its own non-zero pattern.
 #[cfg(target_arch = "x86_64")]
 #[inline(never)]
 pub(crate) fn fill(pattern: &[[u8; 16]; REGS]) {
-    // SAFETY: Liest 16 × 16 Byte aus `pattern`; verändert nur als verändert erklärte Register.
+    // SAFETY: Reads 16 × 16 bytes from `pattern`; changes only registers declared as clobbered.
     unsafe {
         vector_asm!(
             "movups xmm0, [{0}]", "movups xmm1, [{0}+16]", "movups xmm2, [{0}+32]", "movups xmm3, [{0}+48]",
@@ -28,11 +27,11 @@ pub(crate) fn fill(pattern: &[[u8; 16]; REGS]) {
     };
 }
 
-/// DE: Schreibt alle Register nach `out`. EN: Writes all registers to `out`.
+/// Writes all registers to `out`.
 #[cfg(target_arch = "x86_64")]
 #[inline(never)]
 pub(crate) fn dump(out: &mut Dump) {
-    // SAFETY: Schreibt 16 × 16 Byte in `out`; die Register bleiben unverändert.
+    // SAFETY: Writes 16 × 16 bytes to `out`; the registers stay unchanged.
     unsafe {
         core::arch::asm!(
             "movups [{0}], xmm0", "movups [{0}+16], xmm1", "movups [{0}+32], xmm2", "movups [{0}+48], xmm3",
@@ -44,11 +43,11 @@ pub(crate) fn dump(out: &mut Dump) {
     };
 }
 
-/// DE: Füllt jedes Register mit einem eigenen, von Null verschiedenen Muster. EN: Fills each register with its own non-zero pattern.
+/// Fills each register with its own non-zero pattern.
 #[cfg(target_arch = "aarch64")]
 #[inline(never)]
 pub(crate) fn fill(pattern: &[[u8; 16]; REGS]) {
-    // SAFETY: Liest 32 × 16 Byte aus `pattern`; verändert nur als verändert erklärte Register.
+    // SAFETY: Reads 32 × 16 bytes from `pattern`; changes only registers declared as clobbered.
     unsafe {
         vector_asm!(
             "ldp q0, q1, [{0}]", "ldp q2, q3, [{0}, #32]", "ldp q4, q5, [{0}, #64]", "ldp q6, q7, [{0}, #96]",
@@ -61,11 +60,11 @@ pub(crate) fn fill(pattern: &[[u8; 16]; REGS]) {
     };
 }
 
-/// DE: Schreibt alle Register nach `out`. EN: Writes all registers to `out`.
+/// Writes all registers to `out`.
 #[cfg(target_arch = "aarch64")]
 #[inline(never)]
 pub(crate) fn dump(out: &mut Dump) {
-    // SAFETY: Schreibt 32 × 16 Byte in `out`; die Register bleiben unverändert.
+    // SAFETY: Writes 32 × 16 bytes to `out`; the registers stay unchanged.
     unsafe {
         core::arch::asm!(
             "stp q0, q1, [{0}]", "stp q2, q3, [{0}, #32]", "stp q4, q5, [{0}, #64]", "stp q6, q7, [{0}, #96]",
@@ -86,7 +85,7 @@ fn observable(r: usize) -> core::ops::Range<usize> {
     if callee_saved { 0..0 } else { 0..16 }
 }
 
-/// DE: Setzt die nicht beobachtbaren Bytes auf 0. EN: Zeroes the non-observable bytes.
+/// Zeroes the non-observable bytes.
 pub(crate) fn visible(dump: &Dump) -> Dump {
     let mut out = [[0u8; 16]; REGS];
     for (r, reg) in dump.iter().enumerate() {
@@ -111,7 +110,7 @@ fn registers_hold_the_pattern_before_and_are_zero_after_clearing() {
     let mut after = [[0u8; 16]; REGS];
     fill(black_box(&wanted));
     dump(&mut before);
-    // DE: Positivkontrolle: ohne sie würde ein leerer Dump den Test bestehen. EN: Positive control.
+    // Positive control.
     assert_eq!(
         visible(&before),
         visible(&wanted),
@@ -133,7 +132,7 @@ fn clearing_does_not_disturb_surrounding_computation() {
     assert!((before - during).abs() < f64::EPSILON && (before - after).abs() < f64::EPSILON);
 }
 
-// DE: Der Rückfall ohne AVX läuft auf AVX-Rechnern sonst nie. EN: The non-AVX fallback would otherwise never run on AVX machines.
+// The non-AVX fallback would otherwise never run on AVX machines.
 #[cfg(target_arch = "x86_64")]
 #[test]
 fn the_sse_fallback_clears_all_registers_too() {

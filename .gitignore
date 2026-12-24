@@ -1,6 +1,6 @@
 /target
 **/*.rs.bk
-# Niemals Schlüssel, Container oder Secrets einchecken / Never commit keys, containers or secrets
+# Never commit keys, containers or secrets
 *.pem
 *.key
 *.pfx
@@ -9,5 +9,5 @@
 .env
 .env.*
 __pycache__/
-# DE: Lokale Python-Umgebung (nur zum Erzeugen von Testvektoren). EN: Local Python environment (test vectors only).
+# Local Python environment (test vectors only).
 .venv/

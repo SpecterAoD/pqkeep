@@ -1,5 +1,4 @@
-//! DE: QA1-REC-015: Scope-Isolation, Wiederholbarkeit und echter Schreiber.
-//! EN: QA1-REC-015: scope isolation, repeatability and real writer.
+//! QA1-REC-015: scope isolation, repeatability and real writer.
 #![allow(clippy::unwrap_used, clippy::panic)]
 
 use std::io::{ErrorKind, Write};

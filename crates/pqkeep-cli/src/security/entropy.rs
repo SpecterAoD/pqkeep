@@ -1,15 +1,4 @@
-//! DE: Entropieschätzung. Formel laut Spezifikation: log2(Zeichenvorrat) × Länge.
-//! Zeichenvorrat = Summe der vorkommenden Klassen; Zeichen, die zu erkannten
-//! Mustern gehören, zählen nicht zur Länge. Eine Heuristik – sie misst die Form,
-//! nicht wie zufällig die Passphrase tatsächlich gewählt wurde.
-//!
-//! Wort-Modell: Eine Buchstabenfolge zählt höchstens wie Wörter – ein Wort aus den
-//! eingebundenen Listen ≈ log2(7776) ≈ 12,9 Bit (+1 bei Großbuchstaben), ein
-//! unbekanntes Wort 18 Bit je angefangene 10 Buchstaben. Ziffern zählen log2(10)
-//! (Jahreszahlen, PINs), ein wiederholtes Sonder-/Trennzeichen 1 Bit. Angreifer raten
-//! Wörter und Muster, nicht einzelne Buchstaben.
-//!
-//! EN: Entropy estimate. Formula per specification: log2(pool size) × length.
+//! Entropy estimate. Formula per specification: log2(pool size) × length.
 //! Pool = sum of the classes present; characters belonging to detected patterns
 //! do not count towards the length. A heuristic – it measures the shape, not how
 //! randomly the passphrase was actually chosen.
@@ -24,20 +13,18 @@ use std::ops::Range;
 use super::dictionary;
 use super::policy::{CharPred, is_special};
 
-/// DE: Größe der Klasse Kleinbuchstaben (ASCII). EN: Size of lowercase class (ASCII).
+/// Size of lowercase class (ASCII).
 pub(super) const POOL_LOWER: u32 = 26;
-/// DE: Großbuchstaben (ASCII). EN: Uppercase (ASCII).
+/// Uppercase (ASCII).
 pub(super) const POOL_UPPER: u32 = 26;
-/// DE: Ziffern. EN: Digits.
+/// Digits.
 pub(super) const POOL_DIGIT: u32 = 10;
-/// DE: Druckbare ASCII-Sonderzeichen inkl. Leerzeichen. EN: Printable ASCII specials incl. space.
+/// Printable ASCII specials incl. space.
 pub(super) const POOL_SPECIAL: u32 = 33;
-/// DE: Pauschale für Nicht-ASCII-Zeichen (Umlaute, andere Schriften).
-/// EN: Flat rate for non-ASCII characters (umlauts, other scripts).
+/// Flat rate for non-ASCII characters (umlauts, other scripts).
 pub(super) const POOL_NON_ASCII: u32 = 100;
 
-/// DE: Bits nach der Generator-Formel: log2(Alphabet) × Länge.
-/// EN: Bits per generator formula: log2(alphabet) × length.
+/// Bits per generator formula: log2(alphabet) × length.
 #[must_use]
 pub fn formula_bits(alphabet: usize, length: usize) -> f64 {
     let a = f64::from(u32::try_from(alphabet).unwrap_or(u32::MAX));
@@ -45,7 +32,7 @@ pub fn formula_bits(alphabet: usize, length: usize) -> f64 {
     if a <= 1.0 { 0.0 } else { a.log2() * l }
 }
 
-/// DE: Zeichenvorrat aus den vorkommenden Klassen. EN: Pool from the classes present.
+/// Pool from the classes present.
 pub(super) fn pool_size(chars: &[char]) -> u32 {
     let classes: [(CharPred, u32); 5] = [
         (|c| c.is_ascii_lowercase(), POOL_LOWER),
@@ -61,19 +48,19 @@ pub(super) fn pool_size(chars: &[char]) -> u32 {
         .sum()
 }
 
-/// DE: Bits für ein Wort aus den Listen (log2 7776). EN: Bits for a listed word (log2 7776).
+/// Bits for a listed word (log2 7776).
 pub const LIST_WORD_BITS: f64 = 12.925;
-/// DE: Bits für ein unbekanntes Wort. EN: Bits for an unknown word.
+/// Bits for an unknown word.
 pub const GENERIC_WORD_BITS: f64 = 18.0;
-/// DE: Angenommene Höchstlänge eines Worts. EN: Assumed maximum word length.
+/// Assumed maximum word length.
 const GENERIC_WORD_CHARS: usize = 10;
-/// DE: Bits für ein bereits verwendetes Sonder-/Trennzeichen. EN: Bits for an already used special/separator.
+/// Bits for an already used special/separator.
 const REPEAT_BITS: f64 = 1.0;
 
-/// DE: Ergebnis der Schätzung. EN: Result of the estimate.
+/// Result of the estimate.
 pub(super) struct Estimate {
     pub bits: f64,
-    /// DE: Das Wort-Modell hat die Schätzung gesenkt. EN: The word model lowered the estimate.
+    /// The word model lowered the estimate.
     pub word_model: bool,
 }
 
@@ -90,8 +77,7 @@ fn generic(n: usize, per: f64) -> f64 {
     (count(n) * per).min(count(n.div_ceil(GENERIC_WORD_CHARS)) * GENERIC_WORD_BITS)
 }
 
-/// DE: Kosten einer Buchstabenfolge: Minimum aus Einzelzeichen, unbekanntem Wort und
-/// Zerlegung in Listenwörter. EN: Cost of a letter run: minimum of single characters,
+/// Cost of a letter run: minimum of single characters,
 /// unknown word and decomposition into listed words.
 fn letter_run(
     chars: &[char],
@@ -134,9 +120,7 @@ fn class(c: char) -> u8 {
     }
 }
 
-/// DE: Geschätzte Bits; markierte Zeichen (Muster) zählen nicht, Buchstaben- und
-/// Ziffernfolgen nach dem Wort-Modell. `low` = Kleinbuchstaben-Kopie von `chars`.
-/// EN: Estimated bits; marked characters (patterns) do not count, letter and digit
+/// Estimated bits; marked characters (patterns) do not count, letter and digit
 /// runs follow the word model. `low` = lowercase copy of `chars`.
 pub(super) fn estimate(chars: &[char], low: &[char], marked: &[bool]) -> crate::Result<Estimate> {
     let per = per_char(chars);

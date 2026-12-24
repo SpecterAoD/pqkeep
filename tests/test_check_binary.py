@@ -4,7 +4,7 @@
 Usage: python3 tests/test_check_binary.py
 """
 
-import script_path  # noqa: F401  (DE: scripts/ importierbar. EN: makes scripts/ importable.)
+import script_path  # noqa: F401  (makes scripts/ importable)
 import os
 import tempfile
 

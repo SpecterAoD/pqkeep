@@ -1,7 +1,6 @@
-//! DE: Tests des Heap-Bereichs; dieses Testprogramm setzt `SecretAlloc` als globalen Allokator.
-//! EN: Tests of the heap region; this test program installs `SecretAlloc` as the global allocator.
+//! Tests of the heap region; this test program installs `SecretAlloc` as the global allocator.
 
-// DE: Tests dürfen unwrap/expect/panic nutzen. EN: Tests may use unwrap/expect/panic.
+// Tests may use unwrap/expect/panic.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 use super::{MAX_KIB, MIN_KIB, SecretAlloc, SecretHeapError, outside, scope, scope_probed};
@@ -11,9 +10,7 @@ use std::sync::{Mutex, PoisonError};
 #[global_allocator]
 static ALLOC: SecretAlloc = SecretAlloc;
 
-/// DE: Der Testrahmen fängt die Hook-Ausgabe in einem wachsenden Puffer ab, der im Bereich läge; darum läuft ein
-/// Panic-Test mit stillem Hook, und der Hook ist prozessweit, daher eine gemeinsame Sperre für alle solchen Tests.
-/// EN: The test harness captures hook output in a growing buffer that would live in the region, so a panic test runs
+/// The test harness captures hook output in a growing buffer that would live in the region, so a panic test runs
 /// with a silent hook; the hook is process-wide, hence one shared lock for all such tests.
 static HOOK: Mutex<()> = Mutex::new(());
 
@@ -180,8 +177,7 @@ fn growing_a_region_block_inside_outside_is_refused_and_works_afterwards() {
     assert!(grown);
 }
 
-// DE: Gleichzeitig gehaltene Heap-Bereiche dürfen sich das Sperrkontingent nicht wegnehmen (#456).
-// EN: Heap regions held at the same time must not take the lock quota from each other (#456).
+// Heap regions held at the same time must not take the lock quota from each other (#456).
 #[test]
 fn concurrent_scopes_hold_their_locked_regions_at_the_same_time() {
     let overlap = crate::overlap_tests::Overlap::default();
@@ -194,19 +190,18 @@ fn concurrent_scopes_hold_their_locked_regions_at_the_same_time() {
     );
 }
 
-/// DE: Streaming-Muster (anfordern → nutzen → freigeben) bleibt im Bereich begrenzt (#479).
-/// EN: Streaming pattern (allocate → use → free) stays bounded within the region (#479).
+/// Streaming pattern (allocate → use → free) stays bounded within the region (#479).
 #[test]
 fn freed_blocks_are_reused_so_streaming_stays_bounded() {
     let ok = scope(MIN_KIB, || {
         let layout = std::alloc::Layout::from_size_align(16_416, 8).unwrap();
         (0..1000).all(|_| {
-            // SAFETY: Layout ist gültig und nicht null; der Block wird sofort wieder freigegeben.
+            // SAFETY: The layout is valid and not empty; the block is freed again at once.
             let block = unsafe { std::alloc::alloc(layout) };
             if block.is_null() {
                 return false;
             }
-            // SAFETY: `block` ist für `layout` zugewiesen.
+            // SAFETY: `block` is allocated for `layout`.
             unsafe {
                 block.write_bytes(0x5a, layout.size());
                 std::alloc::dealloc(block, layout);
@@ -221,13 +216,12 @@ fn freed_blocks_are_reused_so_streaming_stays_bounded() {
     );
 }
 
-/// DE: Ein wiederverwendeter Block ist genullt (Positivkontrolle: vor der Freigabe enthält er das Muster).
-/// EN: A reused block is wiped (positive control: before the release it holds the pattern).
+/// A reused block is wiped (positive control: before the release it holds the pattern).
 #[test]
 fn a_reused_block_is_wiped_before_it_is_handed_out() {
     let (same, before, after) = scope(MIN_KIB, || {
         let layout = std::alloc::Layout::from_size_align(64, 8).unwrap();
-        // SAFETY: gültiges Layout; Blöcke werden nur innerhalb ihrer Größe beschrieben/gelesen.
+        // SAFETY: Valid layout; blocks are written and read only within their size.
         unsafe {
             let first = std::alloc::alloc(layout);
             first.write_bytes(0xa5, 64);
@@ -245,13 +239,13 @@ fn a_reused_block_is_wiped_before_it_is_handed_out() {
     assert!(after, "a reused block is handed out wiped");
 }
 
-/// DE: Verschiedene Größenklassen werden nicht vermischt. EN: Different size classes are not mixed.
+/// Different size classes are not mixed.
 #[test]
 fn different_size_classes_are_kept_apart() {
     let distinct = scope(MIN_KIB, || {
         let small = std::alloc::Layout::from_size_align(100, 8).unwrap();
         let large = std::alloc::Layout::from_size_align(4000, 8).unwrap();
-        // SAFETY: gültige Layouts; jeder Block wird mit seinem Layout freigegeben.
+        // SAFETY: Valid layouts; every block is freed with its layout.
         unsafe {
             let a = std::alloc::alloc(small);
             std::alloc::dealloc(a, small);
@@ -268,21 +262,21 @@ fn different_size_classes_are_kept_apart() {
     );
 }
 
-/// DE: `alloc`/`dealloc` mit festem Layout im Bereich. EN: `alloc`/`dealloc` with a fixed layout in the region.
+/// `alloc`/`dealloc` with a fixed layout in the region.
 fn raw(size: usize, align: usize) -> (std::alloc::Layout, *mut u8) {
     let layout = std::alloc::Layout::from_size_align(size, align).unwrap();
-    // SAFETY: gültiges Layout mit Größe > 0.
+    // SAFETY: Valid layout with size > 0.
     let block = unsafe { std::alloc::alloc(layout) };
     assert!(!block.is_null());
     (layout, block)
 }
 
 fn free((layout, block): (std::alloc::Layout, *mut u8)) {
-    // SAFETY: `block` stammt aus `raw` mit genau diesem Layout.
+    // SAFETY: `block` comes from `raw` with exactly this layout.
     unsafe { std::alloc::dealloc(block, layout) };
 }
 
-/// DE: Stärker als 16 ausgerichtete Blöcke behalten ihre Ausrichtung (nicht in Klassen). EN: Over-aligned keep alignment.
+/// Over-aligned keep alignment.
 #[test]
 fn over_aligned_blocks_keep_their_alignment() {
     let aligned = scope(MIN_KIB, || {
@@ -300,7 +294,7 @@ fn over_aligned_blocks_keep_their_alignment() {
     assert!(aligned);
 }
 
-/// DE: Kleine (unter 16 Byte) und 16-ausgerichtete Blöcke werden wiederverwendet. EN: Small and 16-aligned are reused.
+/// Small and 16-aligned are reused.
 #[test]
 fn small_and_sixteen_aligned_blocks_are_reused() {
     let reused = scope(MIN_KIB, || {
@@ -318,7 +312,7 @@ fn small_and_sixteen_aligned_blocks_are_reused() {
     assert!(reused);
 }
 
-/// DE: Die größte Klasse ist 1 MiB; darüber wird nicht auf 2 MiB aufgerundet. EN: Largest class is 1 MiB.
+/// Largest class is 1 MiB.
 #[test]
 fn requests_above_one_mib_are_not_rounded_up() {
     let ((), probe) = scope_probed(4096, || free(raw((1 << 20) + 16, 8))).unwrap();
@@ -326,7 +320,7 @@ fn requests_above_one_mib_are_not_rounded_up() {
     assert!(probe.high_water < (1 << 20) + 4096, "{}", probe.high_water);
 }
 
-/// DE: Auch ein Block hinter dem ersten wird an seiner Adresse wiederverwendet. EN: Reuse at a later offset.
+/// Reuse at a later offset.
 #[test]
 fn a_block_at_a_later_offset_is_reused_at_its_address() {
     let same = scope(MIN_KIB, || {
@@ -344,8 +338,7 @@ fn a_block_at_a_later_offset_is_reused_at_its_address() {
     assert!(same);
 }
 
-/// DE: Ein Block eines fremden Bereichs, freigegeben auf einem Thread mit eigenem Bereich, wird dort nie
-/// herausgegeben. EN: A block of another region freed on a thread with its own region is never handed out there.
+/// A block of another region freed on a thread with its own region is never handed out there.
 #[test]
 fn a_block_of_another_region_is_never_reused_by_the_freeing_thread() {
     use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::SeqCst};

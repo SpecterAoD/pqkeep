@@ -1,5 +1,5 @@
-"""DE: Prüfschritte vor den age-Upstream-Tests (#478). EN: Checks before the age upstream tests."""
-import script_path  # noqa: F401  (DE: scripts/ importierbar. EN: makes scripts/ importable.)
+"""Checks before the age upstream tests."""
+import script_path  # noqa: F401  (makes scripts/ importable)
 import hashlib
 from pathlib import Path
 import tempfile

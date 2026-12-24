@@ -1,4 +1,4 @@
-//! DE: Live-Puffer vor Eingabe prüfen. EN: Inspect live buffers before any input.
+//! Inspect live buffers before any input.
 #![allow(clippy::unwrap_used)]
 
 use super::*;

@@ -1,5 +1,4 @@
-//! DE: Sperr-/Löschreihenfolge ohne Lesen freigegebenen Speichers.
-//! EN: Lock/wipe ordering without reading freed memory.
+//! Lock/wipe ordering without reading freed memory.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use crate::memlock;
@@ -45,8 +44,7 @@ fn typed_buffers_wipe_while_locked_during_unwinding() {
         let checked = Arc::clone(&checked);
         move || {
             let _buffer = super::secret_buffer::SecretBuffer::new(vec![Probe(checked)]).unwrap();
-            // DE: Synthetisches Unwind ohne Secret im Panic-Hook; kein Abort-Nachweis.
-            // EN: Synthetic unwind without secrets in panic hooks; not an abort claim.
+            // Synthetic unwind without secrets in panic hooks; not an abort claim.
             std::panic::resume_unwind(Box::new(()));
         }
     });

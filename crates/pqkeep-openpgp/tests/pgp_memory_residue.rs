@@ -1,5 +1,4 @@
-//! DE: Prozessrückstände des echten OpenPGP-Dateiadapters (#479) in einem frischen Prozess.
-//! EN: Process memory residue of the real `OpenPGP` file adapter (#479) in a fresh process.
+//! Process memory residue of the real `OpenPGP` file adapter (#479) in a fresh process.
 #![allow(clippy::unwrap_used)]
 
 #[path = "../../secretrun/tests/common/mod.rs"]
@@ -37,7 +36,7 @@ fn assert_no_residue(stage: &str, needles: &[&[u8]], stack: &mut StackProbe) {
 }
 
 fn reject_tampered_tail(root: &Path, encrypted: &Path) {
-    // DE/EN: Später Tagfehler nach gelesenen Klartext-Chunks / late tag failure after plaintext chunks.
+    // Late tag failure after plaintext chunks have been read.
     let mut damaged = fs::read(encrypted).unwrap();
     *damaged.last_mut().unwrap() ^= 1;
     let tampered = root.join("tampered");
@@ -56,7 +55,7 @@ fn reject_tampered_tail(root: &Path, encrypted: &Path) {
 fn child(root: &Path) {
     let needle = inverted_pattern();
     let boundary = inverted_boundary_pattern();
-    // DE/EN: Nur invertierte Schlüsselbytes im Kind halten / retain only inverted key bytes in child.
+    // Keep only inverted key bytes in the child.
     let identity_needle = fs::read(root.join("identity-needle-inverted")).unwrap();
     let mut stack = StackProbe::new();
     let source = root.join("source");
@@ -82,13 +81,12 @@ fn child(root: &Path) {
 }
 
 fn write_identity_fixture(root: &Path) {
-    // DE: OpenPGP-Material nur im PQKeep-Container (Passphrase zur Laufzeit erzeugt).
-    // EN: OpenPGP material only in the PQKeep container (runtime passphrase).
-    // DE/EN: Material auf dem Heap, damit die Positivkontrolle es findet / heap material for the control.
+    // OpenPGP material only in the PQKeep container (runtime passphrase).
+    // Material on the heap so that the positive control finds it.
     let mut seed = vec![0u8; pqkeep_openpgp::pgp_key::SECRET_LEN];
     getrandom_seed(&mut seed);
-    // DE: Positivkontrolle vor jeder Kryptoarbeit, die Seiten sperrt. EN: Control before page-locking work.
-    // DE/EN: Ausschnitt des ML-DSA-Seeds / part of the ML-DSA seed.
+    // Control before page-locking work.
+    // Part of the ML-DSA seed.
     let identity_needle = inverted(&seed[32..48]);
     assert!(
         scan(&[&identity_needle])[0].open > 0,
@@ -162,7 +160,7 @@ fn product_pgp_file_path_leaves_no_plaintext_in_unlocked_memory() {
     let root = tempfile::tempdir().unwrap();
     write_identity_fixture(root.path());
     let mut plain: Vec<u8> = (0..131_073).map(|index| byte(index % 16)).collect();
-    // DE/EN: Eindeutiges Muster über der 64-KiB-Chunk-Grenze / distinct cross-chunk marker.
+    // Distinct pattern across the 64 KiB chunk boundary.
     plain[65_520..65_552].copy_from_slice(&(32..64).map(byte).collect::<Vec<_>>());
     assert!(
         scan(&[&boundary])[0].open > 0,

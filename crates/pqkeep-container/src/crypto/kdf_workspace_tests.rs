@@ -1,5 +1,4 @@
-//! DE: Konkrete Argon2-Owner vor privatem Schreiben und nach Bewegungen prüfen.
-//! EN: Check concrete Argon2 owners before private writes and after moves.
+//! Check concrete Argon2 owners before private writes and after moves.
 #![allow(clippy::unwrap_used)]
 
 use argon2::Block;
@@ -32,8 +31,7 @@ fn argon_block_descriptor_and_payload_stay_locked_through_moves() {
             .iter()
             .all(|b| b.as_ref().iter().all(|x| *x == 17))
     );
-    // DE: Nur lebende Blockwerte prüfen; nach Freigabe keinen Speicher lesen.
-    // EN: Inspect only live Block values; never read storage after release.
+    // Inspect only live Block values; never read storage after release.
     moved.expose_mut().iter_mut().for_each(Zeroize::zeroize);
     assert!(
         moved

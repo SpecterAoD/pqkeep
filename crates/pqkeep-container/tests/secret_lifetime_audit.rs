@@ -1,5 +1,4 @@
-//! DE: Synthetische Auditproben, keine Behebung und kein Auslesen freigegebenen Speichers.
-//! EN: Synthetic audit probes, not remediation or reads of freed memory.
+//! Synthetic audit probes, not remediation or reads of freed memory.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use std::cell::Cell;
@@ -9,8 +8,7 @@ use std::rc::Rc;
 use aes_gcm::aead::inout::InOutBuf;
 use aes_gcm::aead::{Aead, AeadCore, AeadInOut, Error, Nonce, Tag, TagPosition, consts};
 
-// DE: Nur Metadaten des eigenen Prozesses, keine Speicherinhalte oder Adressen ausgeben.
-// EN: Own-process metadata only; never print memory contents or addresses.
+// Own-process metadata only; never print memory contents or addresses.
 fn mapping_locked(address: usize) -> Option<bool> {
     let maps = std::fs::read_to_string("/proc/self/smaps").unwrap();
     let mut selected = false;
@@ -121,8 +119,7 @@ fn std_writer_error_keeps_live_staging_buffer_observable() {
     assert_eq!(writer.buffer(), &[0x5a; 32]);
 }
 
-// DE: Messadapter bricht vor der Verschlüsselung ab; kein eigener Algorithmus/KAT.
-// EN: Measuring adapter fails before encryption; not an algorithm or cryptographic KAT.
+// Measuring adapter fails before encryption; not an algorithm or cryptographic KAT.
 #[derive(Default)]
 struct Spy {
     address: Cell<usize>,
@@ -180,8 +177,7 @@ fn pinned_aead_allocating_adapter_copies_before_encrypting() {
             "AUDIT147 aead bytes={size} private=true locked={:?}",
             spy.locked.get()
         );
-        // DE: Der Adapterpuffer ist nach Rückgabe freigegeben; keine nachträgliche Messung.
-        // EN: Adapter allocation is freed on return; never inspect it afterwards.
+        // Adapter allocation is freed on return; never inspect it afterwards.
     }
 }
 

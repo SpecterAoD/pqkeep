@@ -1,10 +1,7 @@
-//! DE: Pflichtregeln: jede Ablehnung mit Grund, mehrere Gründe, starke Passphrasen,
-//! zweisprachige Meldungen. Schwache Beispielwerte nur als Negativ-Testdaten.
-//! EN: Mandatory rules: each rejection with reason, several reasons, strong
+//! Mandatory rules: each rejection with reason, several reasons, strong
 //! passphrases, bilingual messages. Weak example values only as negative test data.
 
-// DE: Tests dürfen unwrap/expect nutzen (auch in Hilfsfunktionen); Produktionscode nicht.
-// EN: Tests may use unwrap/expect (also in helpers); production code may not.
+// Tests may use unwrap/expect (also in helpers); production code may not.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 mod common;
@@ -13,7 +10,7 @@ use pqkeep::Error;
 use pqkeep::passphrase::Passphrase;
 use pqkeep::security::{CheckError, Lang, MAX_CHARS, Reason, StrongPassphrase};
 
-/// DE: Musterfreie Beispielwerte mit allen Klassen. EN: Pattern-free examples with all classes.
+/// Pattern-free examples with all classes.
 const STRONG: [&str; 3] = [
     "Bm7#qLx2!Vp9$Kd4Rw8&Zt3?Hy6",
     "Grüne Wiese, 7 Kühe & 3 Pferde am Bach unter der alten Linde!",

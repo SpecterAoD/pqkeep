@@ -1,4 +1,4 @@
-//! DE: Linux-Prozessleser und vollständige Bytezählung. EN: Linux process reader and full byte accounting.
+//! Linux process reader and full byte accounting.
 
 use super::{Hits, guard, regions, scan_regions};
 use std::fs::File;
@@ -7,8 +7,7 @@ use std::os::unix::fs::FileExt;
 
 const MAX_STALE_RETRIES: usize = 2;
 
-/// DE: Durchsucht den Prozess vollständig; nur nachweislich verschwundene VMAs erlauben einen neuen Versuch.
-/// EN: Scans the whole process; only a proven vanished VMA permits a fresh attempt.
+/// Scans the whole process; only a proven vanished VMA permits a fresh attempt.
 pub fn scan(needles: &[&[u8]]) -> Vec<Hits> {
     retry_vanished(|| scan_once(needles)).expect("incomplete scan of own process memory")
 }
@@ -35,12 +34,11 @@ fn scan_once(needles: &[&[u8]]) -> (io::Result<Vec<Hits>>, bool) {
     let regions =
         guard::without_guard_pages(regions, page, |at, buf| pagemap.read_exact_at(buf, at))
             .expect("classify own guard pages");
-    // DE: `memfd_secret`-Bereiche: Lesen muss mit EIO scheitern (Beleg des Schutzes), dann nicht durchsuchen.
-    // EN: `memfd_secret` regions: reading must fail with EIO (proof of the protection), then skip them.
+    // `memfd_secret` regions: reading must fail with EIO (proof of the protection), then skip them.
     let (sealed, regions): (Vec<_>, Vec<_>) = regions
         .into_iter()
         .partition(|r| r.name == super::SECRETMEM);
-    // DE/EN: Rohes `read_at`, damit die Fehlernummer erhalten bleibt / raw `read_at` keeps the errno.
+    // Raw `read_at` keeps the errno.
     if let Err(error) = verify_sealed(&sealed, |at, buf| mem.read_at(buf, at).map(drop)) {
         return (Err(error), false);
     }
@@ -72,8 +70,7 @@ fn scan_once(needles: &[&[u8]]) -> (io::Result<Vec<Hits>>, bool) {
     (result, vanished)
 }
 
-/// DE: Jeder `memfd_secret`-Bereich muss beim Lesen mit EIO scheitern; gelingt das Lesen oder kommt ein anderer
-/// Fehler, ist die Messung ungültig. EN: Every `memfd_secret` region must fail to read with EIO; a successful read
+/// Every `memfd_secret` region must fail to read with EIO; a successful read
 /// or another error invalidates the measurement.
 pub(super) fn verify_sealed(
     sealed: &[super::Region],
@@ -138,7 +135,7 @@ pub(super) fn stable_snapshot(mut read: impl FnMut(&mut String)) -> String {
         text.clear();
         let capacity = text.capacity();
         read(&mut text);
-        // DE/EN: Eine Reallokation während des Lesens kann eine bereits gelistete VMA entfernen.
+        // A reallocation during reading can remove a VMA that is already listed.
         if text.capacity() == capacity {
             return text;
         }

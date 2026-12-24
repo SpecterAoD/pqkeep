@@ -1,10 +1,9 @@
-//! DE: Linux: Bereich aus `memfd_secret` (#480, siehe `secretmem_linux`).
-//! EN: Linux: region from `memfd_secret` (#480, see `secretmem_linux`).
+//! Linux: region from `memfd_secret` (#480, see `secretmem_linux`).
 
 use super::SecretHeapError;
 use std::io;
 
-/// DE: Seitengröße, die jede Zuweisung höchstens als Ausrichtung verlangen darf. EN: Largest alignment a request may have.
+/// Largest alignment a request may have.
 pub(super) const MIN_PAGE: usize = 4096;
 
 #[cfg(test)]
@@ -23,7 +22,7 @@ fn query_page_size() -> libc::c_long {
     unsafe { libc::sysconf(libc::_SC_PAGESIZE) }
 }
 
-/// DE: Seitengröße zur Laufzeit (nicht überall 4 KiB). EN: Page size at run time (not 4 KiB everywhere).
+/// Page size at run time (not 4 KiB everywhere).
 pub(super) fn page_size() -> Result<usize, SecretHeapError> {
     let size = query_page_size();
     let error = (size <= 0).then(io::Error::last_os_error);
@@ -35,14 +34,14 @@ pub(super) fn page_size() -> Result<usize, SecretHeapError> {
         })
 }
 
-/// DE: Der Geheimbereich; wird beim Freigeben gelöst (`munmap`). EN: The secret region; unmapped (`munmap`) on drop.
+/// The secret region; unmapped (`munmap`) on drop.
 pub(super) struct Arena {
     base: *mut u8,
     len: usize,
 }
 
 impl Arena {
-    /// DE: `len` ist ein Vielfaches der Seitengröße. EN: `len` is a multiple of the page size.
+    /// `len` is a multiple of the page size.
     pub(super) fn new(len: usize) -> Result<Self, SecretHeapError> {
         let base = crate::secretmem_linux::map(len, None).map_err(|e| {
             if e.kind() == io::ErrorKind::OutOfMemory {
@@ -58,10 +57,10 @@ impl Arena {
         self.base
     }
 
-    /// DE: Sind die ersten `used` Bytes alle Null? EN: Are the first `used` bytes all zero?
+    /// Are the first `used` bytes all zero?
     pub(super) fn is_zero(&self, used: usize) -> bool {
         (0..used.min(self.len)).all(|at| {
-            // SAFETY: Eigener, vollständig genullter Bereich; kein anderer Thread beschreibt ihn.
+            // SAFETY: Our own, fully zeroed region; no other thread writes to it.
             unsafe { core::ptr::read_volatile(self.base.add(at)) == 0 }
         })
     }
@@ -73,10 +72,10 @@ impl Drop for Arena {
     }
 }
 
-/// DE: Schreibt ohne Sperre und ohne Zuweisung auf `stderr` (Fehler werden ignoriert). EN: Writes to `stderr` without lock
+/// Writes to `stderr` without lock
 /// or allocation (errors are ignored).
 pub(super) fn report(message: &[u8]) {
-    // SAFETY: `message` ist ein gültiger Puffer; Dateideskriptor 2 ist `stderr`, ein Fehler ist unkritisch.
+    // SAFETY: `message` is a valid buffer; file descriptor 2 is `stderr`, a failure is not critical.
     unsafe { libc::write(2, message.as_ptr().cast(), message.len()) };
 }
 

@@ -26,8 +26,7 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
-  # DE: Feste Nightly für reproduzierbare Läufe (nur hier, nicht für Releases).
-  # EN: Pinned nightly for reproducible runs (only here, not for releases).
+  # Pinned nightly for reproducible runs (only here, not for releases).
   NIGHTLY: nightly-2026-11-01
   CARGO_FUZZ_VERSION: "0.13.2"
 
@@ -51,8 +50,8 @@ jobs:
       - name: Fuzzing
         working-directory: fuzz
         run: |
-          # DE/EN: Feste Ziele/Toolchain und unveränderte Budgets im Testprofil / fixed targets,
-          # pinned toolchain and unchanged budgets in the test profile.
+          # Fixed targets, pinned toolchain and pinned toolchain and
+          # unchanged budgets in the test profile.
           python3 ../scripts/ci_locked_exec.py "fuzz-${{ matrix.target }}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()

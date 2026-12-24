@@ -1,5 +1,4 @@
-//! DE: Lebende Byteowner vor Befüllung und nach Bewegungen prüfen.
-//! EN: Check live byte owners before filling and after moves.
+//! Check live byte owners before filling and after moves.
 #![allow(clippy::unwrap_used)]
 
 use super::*;

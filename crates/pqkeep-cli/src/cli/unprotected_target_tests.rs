@@ -1,5 +1,4 @@
-//! DE: Rückfrage nur beim Schutzfehler; keine dauerhafte Freigabe.
-//! EN: Prompt only for protection failure; no lasting opt-in.
+//! Prompt only for protection failure; no lasting opt-in.
 #![allow(clippy::unwrap_used)]
 
 use super::*;

@@ -28,8 +28,7 @@ fn target(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult<(PathBuf, Overwrit
     ))
 }
 
-/// DE: Neuen bzw. übernommenen Schlüssel (`seed`) schützen und speichern; gibt den Schlüssel zurück.
-/// EN: Protect and save a new or imported key (`seed`); returns the key.
+/// Protect and save a new or imported key (`seed`); returns the key.
 pub(super) fn protect_new(
     t: &Texts,
     lang: Lang,
@@ -37,7 +36,7 @@ pub(super) fn protect_new(
     alg: KeyAlgorithm,
     seed: Option<pqkeep::crypto::SecretBytes>,
 ) -> CliResult<KeyFile> {
-    // DE: --name und --out sind Pflicht. EN: --name and --out are required.
+    // --name and --out are required.
     if s(m, "name").is_none() || m.get_one::<PathBuf>("out").is_none() {
         return Err(Failure::new(code::USAGE, t.msg_need_name_out));
     }
@@ -92,7 +91,7 @@ fn print_meta(t: &Texts, meta: &Metadata) {
     }
 }
 
-/// DE: `pqkeep inspect`. EN: `pqkeep inspect`.
+/// `pqkeep inspect`.
 pub fn inspect(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult {
     let fail = |e: pqkeep::Error| Failure::from_error(&e, lang);
     let file = m.get_one::<PathBuf>("file").cloned().unwrap_or_default();

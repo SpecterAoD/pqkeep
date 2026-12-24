@@ -1,13 +1,9 @@
 //! Known-answer tests with published reference values (see kat/README.md).
 
-// DE: Tests dürfen unwrap/expect nutzen (auch in Hilfsfunktionen); Produktionscode nicht.
-// EN: Tests may use unwrap/expect (also in helpers); production code may not.
+// Tests may use unwrap/expect (also in helpers); production code may not.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
-/// DE: Argon2id über die öffentliche `derive()` mit unseren Mindestparametern.
-/// Referenzwerte aus der C-Referenzimplementierung der Argon2-Autoren
-/// (argon2-cffi 25.1.0 / argon2-cffi-bindings 26.1.0), siehe kat/README.md.
-/// EN: Argon2id via the public `derive()` with our minimum parameters.
+/// Argon2id via the public `derive()` with our minimum parameters.
 /// Reference values from the Argon2 authors' C reference implementation
 /// (argon2-cffi 25.1.0 / argon2-cffi-bindings 26.1.0), see kat/README.md.
 #[test]

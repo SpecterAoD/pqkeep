@@ -1,5 +1,4 @@
-//! DE: Budget nur im eigenen Testkind beschränken, Root-APIs müssen verweigern.
-//! EN: Restrict only the own test child budget; Root APIs must refuse operation.
+//! Restrict only the own test child budget; Root APIs must refuse operation.
 #![allow(clippy::unwrap_used)]
 
 use super::*;
@@ -17,8 +16,7 @@ fn public_gcm_operations_deny_unavailable_locks_in_bounded_child() {
 fn gcm_denial_child() {
     use rustix::process::{Resource, Rlimit, setrlimit};
     assert_eq!(std::env::var("PQKEEP_GCM_DENIAL_CHILD").unwrap(), "1");
-    // DE: Öffentliche zur Laufzeit erzeugte Fixture, kein privater Owner darf Seiten halten.
-    // EN: Public runtime-generated fixture; no private owner may retain locked pages.
+    // Public runtime-generated fixture; no private owner may retain locked pages.
     let key: Vec<u8> = (0..32).map(|i| u8::try_from(i * 3 + 1).unwrap()).collect();
     let sealed = seal(&key, b"public fixture", b"public aad").unwrap();
     assert_eq!(memlock::stats().locked_pages, 0);

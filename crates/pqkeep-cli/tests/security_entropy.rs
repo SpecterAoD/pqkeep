@@ -1,8 +1,6 @@
-//! DE: Entropieschätzung: Formel log2(Vorrat) × Länge, Klassen, Mindestwert.
-//! EN: Entropy estimate: formula log2(pool) × length, classes, minimum.
+//! Entropy estimate: formula log2(pool) × length, classes, minimum.
 
-// DE: Tests dürfen unwrap/expect nutzen (auch in Hilfsfunktionen); Produktionscode nicht.
-// EN: Tests may use unwrap/expect (also in helpers); production code may not.
+// Tests may use unwrap/expect (also in helpers); production code may not.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 mod common;
@@ -34,9 +32,7 @@ fn per(pool: f64) -> f64 {
 
 #[test]
 fn random_characters_follow_the_formula() {
-    // DE: Keine Buchstabenfolge > 2, keine Ziffern, alle Sonderzeichen verschieden:
-    //     reine Formel log2(85) × 16 (Klein 26 + Groß 26 + Sonder 33).
-    // EN: No letter run > 2, no digits, all specials distinct: pure formula.
+    // No letter run > 2, no digits, all specials distinct: pure formula.
     assert!(close(bits("Bm#qL!Vp$Kd&Wn%x"), per(85.0) * 16.0));
 }
 
@@ -48,16 +44,14 @@ fn digits_count_log2_10() {
 
 #[test]
 fn repeated_separator_counts_one_bit() {
-    // DE: 10 Buchstaben (Folgen à 2) + erstes „-“ voll + 3 Wiederholungen à 1 Bit.
-    // EN: 10 letters (runs of 2) + first "-" in full + 3 repeats at 1 bit each.
+    // 10 letters (runs of 2) + first "-" in full + 3 repeats at 1 bit each.
     let expected = per(85.0) * 11.0 + 3.0;
     assert!(close(bits("Ab-Cd-Ef-Gh-Ij"), expected));
 }
 
 #[test]
 fn unknown_letter_run_counts_like_words() {
-    // DE: 16 Buchstaben ohne Listenwort → höchstens 2 unbekannte Wörter à 18 Bit.
-    // EN: 16 letters without a listed word → at most 2 unknown words at 18 bits.
+    // 16 letters without a listed word → at most 2 unknown words at 18 bits.
     assert!(close(bits("kxvmqpwhgjdbnfsy"), 2.0 * GENERIC_WORD_BITS));
 }
 
@@ -72,8 +66,7 @@ fn listed_words_count_as_list_entries() {
 
 #[test]
 fn non_ascii_extends_pool() {
-    // DE: Kleinbuchstaben (26) + Nicht-ASCII (100), Folge aus 2 Zeichen.
-    // EN: lowercase (26) + non-ASCII (100), run of 2 characters.
+    // lowercase (26) + non-ASCII (100), run of 2 characters.
     assert!(close(bits("kä"), per(126.0) * 2.0));
 }
 
@@ -117,7 +110,7 @@ fn long_sentences_and_random_strings_are_strong() {
 
 #[test]
 fn low_entropy_reported_with_bits() {
-    // DE: „Bm“ + „7“ + „#“, die Wiederholung zählt nicht. EN: "Bm" + "7" + "#", repetition not counted.
+    // "Bm" + "7" + "#", repetition not counted.
     let text = "Bm7#aaaaaaaaaaaa";
     let expected = per(95.0) * 3.0 + 10f64.log2();
     assert!(close(bits(text), expected));

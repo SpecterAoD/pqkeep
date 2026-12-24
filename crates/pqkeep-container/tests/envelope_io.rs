@@ -1,8 +1,7 @@
 //! File access: atomic writing, no overwriting without consent, mode 0600 and permission warning,
 //! size limit, paths with spaces and Unicode.
 
-// DE: Tests dürfen unwrap/expect nutzen (auch in Hilfsfunktionen); Produktionscode nicht.
-// EN: Tests may use unwrap/expect (also in helpers); production code may not.
+// Tests may use unwrap/expect (also in helpers); production code may not.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 mod common;

@@ -1,17 +1,14 @@
-//! DE: Passphrase-Stärke (G1): Untergrenze 128 Bit, `--min-bits` (128–256), `pqkeep passphrase 40`
-//! als Kurzform, Standardlänge 32, Mindestlänge 24, Einstufung in der Ausgabe.
-//! EN: Passphrase strength (G1): minimum 128 bits, `--min-bits` (128–256), `pqkeep passphrase 40`
+//! Passphrase strength (G1): minimum 128 bits, `--min-bits` (128–256), `pqkeep passphrase 40`
 //! as short form, default length 32, minimum length 24, rating in the output.
 
-// DE: Tests dürfen unwrap/expect nutzen (auch in Hilfsfunktionen); Produktionscode nicht.
-// EN: Tests may use unwrap/expect (also in helpers); production code may not.
+// Tests may use unwrap/expect (also in helpers); production code may not.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 mod common;
 
 use pqkeep::security::{CheckError, Reason, StrongPassphrase};
 
-/// DE: ≈ 152 Bit laut Schätzung. EN: ≈ 152 bits by estimate.
+/// ≈ 152 bits by estimate.
 const PASS_152: &str = "Bm7#qLx2!Vp9$Kd4Rw8&Zt3?Hy6";
 
 fn run(args: &[&str], stdin: &str) -> (i32, String, String) {
@@ -44,7 +41,7 @@ fn library_minimum_is_128_and_can_be_raised() {
             .iter()
             .any(|r| matches!(r, Reason::LowEntropy { min: 200, .. }))
     );
-    // DE: Werte unter 128 heben die Grenze nicht auf. EN: Values below 128 do not lower it.
+    // Values below 128 do not lower it.
     let lowered = StrongPassphrase::with_min_bits(common::passphrase("Bm7#qLx2!Vp9$Kd4"), 80);
     assert!(lowered.is_err());
 }
@@ -110,11 +107,11 @@ fn keygen_respects_min_bits() {
 
 #[test]
 fn generator_honours_min_bits() {
-    // DE: Zu kurz für 192 Bit: Aufruffehler mit nötiger Länge. EN: Too short for 192 bits.
+    // Too short for 192 bits.
     let (code, out, err) = run(&["passphrase", "32", "--min-bits", "192"], "");
     assert_eq!(code, 2, "{err}");
     assert!(out.is_empty() && err.contains("36"), "{err}");
-    // DE: Erzeugte Passphrase besteht die Prüfung mit demselben Wert. EN: Passes the same check.
+    // Passes the same check.
     for (len, bits) in [("36", "192"), ("48", "256")] {
         let (code, out, err) = run(&["passphrase", len, "--min-bits", bits], "");
         assert_eq!(code, 0, "{err}");

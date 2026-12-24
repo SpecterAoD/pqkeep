@@ -1,6 +1,5 @@
-"""DE: Regeltests für scripts/check_actions_policy.py (#181), inkl. der echten Workflows.
-EN: Rule tests for scripts/check_actions_policy.py (#181), incl. the real workflows."""
-import script_path  # noqa: F401  (DE: scripts/ importierbar. EN: makes scripts/ importable.)
+"""Rule tests for scripts/check_actions_policy.py (#181), incl. the real workflows."""
+import script_path  # noqa: F401  (makes scripts/ importable)
 import sys
 import unittest
 from pathlib import Path
@@ -28,7 +27,7 @@ class WorkflowPolicyTests(unittest.TestCase):
         self.check(BASE.replace("permissions:\n  contents: read\n", ""), "permissions")
 
     def test_privileged_trigger(self):
-        # DE: Block, Liste und Einzeiler. EN: Block, list and inline form.
+        # Block, list and inline form.
         for on in ("on:\n  pull_request_target:", "on: [push, pull_request_target]", "on: workflow_run",
                    "on:\n  - push\n  - workflow_run"):
             self.check(BASE.replace("on: [push]", on), "privileged trigger")
@@ -60,7 +59,7 @@ class WorkflowPolicyTests(unittest.TestCase):
         self.check(PR.replace("contents: read", "contents: write"), "top level")
 
     def test_guard_counts_per_job(self):
-        # DE: Der Ausschluss eines Jobs entlastet keinen anderen. EN: One job's guard covers no other.
+        # One job's guard covers no other.
         guarded = PR + WRITE_JOB.format("contents", GUARD)
         self.assertEqual([], audit(guarded, "release.yml"))
         both = guarded + WRITE_JOB.format("contents", "").replace("publish:", "extra:")
@@ -69,7 +68,7 @@ class WorkflowPolicyTests(unittest.TestCase):
         self.assertIn("extra", found[0])
 
     def test_reusable_workflow_without_write(self):
-        # DE: Wiederverwendbare Workflows bleiben beim Lesen. EN: Reusable workflows stay read-only.
+        # Reusable workflows stay read-only.
         reusable = BASE.replace("on: [push]", "on:\n  workflow_call:")
         self.assertEqual([], audit(reusable, "build.yml"))
         sample = reusable + WRITE_JOB.format("contents", "")
@@ -79,11 +78,11 @@ class WorkflowPolicyTests(unittest.TestCase):
     def test_pr_secret_index_and_comment(self):
         pr = PR
         self.check(pr + "env:\n  KEY: ${{ secrets['API_KEY'] }}\n", "repository secrets")
-        # DE: Das Wort in einem Kommentar ist kein Fund. EN: The word in a comment is no finding.
+        # The word in a comment is no finding.
         self.assertEqual([], audit(pr.replace("permissions:", "# no secrets. here\npermissions:"), "t.yml"))
 
     def test_repository_workflows_pass(self):
-        # DE: Alle Workflows des Repositorys erfüllen die Regeln. EN: All repository workflows pass.
+        # All repository workflows pass.
         root = Path(__file__).resolve().parents[1] / ".github" / "workflows"
         files = sorted(root.glob("*.yml"))
         self.assertTrue(files)
@@ -91,21 +90,20 @@ class WorkflowPolicyTests(unittest.TestCase):
             self.assertEqual([], audit(path.read_text(encoding="utf-8"), path.name), path.name)
 
     def test_download_needs_checksum(self):
-        # DE: Download ohne Prüfung wird gemeldet. EN: Unverified download is reported.
+        # Unverified download is reported.
         get = "      - run: curl -sSfL -o tool.tgz https://example.invalid/tool.tgz\n"
         self.check(BASE + get, "download without checksum")
         self.check(BASE + get.replace("curl -sSfL -o", "wget -O"), "download without checksum")
-        # DE: Umleitung und Pipe sind auch Downloads. EN: Redirection and pipes are downloads too.
+        # Redirection and pipes are downloads too.
         self.check(BASE + "      - run: curl -sSfL https://example.invalid/t > t.tgz\n", "download without checksum")
         self.check(BASE + "      - run: curl -sSfL https://example.invalid/t | tar -xz\n", "download without checksum")
-        # DE: Prüfung im selben Schritt (auch mehrzeilig mit Fortsetzung). EN: Check in the same step.
+        # Check in the same step.
         ok = BASE + ("      - run: |\n          curl -sSfL -o tool.tgz \\\n            https://example.invalid/tool.tgz\n"
                      "          echo \"$SUM  tool.tgz\" | sha256sum -c -\n")
         self.assertEqual([], audit(ok, "test.yml"))
 
     def test_checksum_must_be_in_the_same_step(self):
-        # DE: Prüfung in einem anderen Schritt, Schein-Prüfung oder Kommentar zählt nicht.
-        # EN: A check in another step, a fake check or a comment does not count.
+        # A check in another step, a fake check or a comment does not count.
         get = BASE + "      - run: curl -sSfL -o tool.tgz https://example.invalid/tool.tgz\n"
         self.check(get + "      - run: echo \"$SUM  tool.tgz\" | sha256sum -c -\n", "download without checksum")
         self.check(get + "      - run: sha256sum tool.tgz\n", "download without checksum")

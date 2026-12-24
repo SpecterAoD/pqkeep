@@ -1,5 +1,4 @@
-//! DE: Gesperrte Positionsmasken vor und nach Mustererkennung.
-//! EN: Locked position masks before and after pattern detection.
+//! Locked position masks before and after pattern detection.
 #![allow(clippy::unwrap_used)]
 
 use super::*;

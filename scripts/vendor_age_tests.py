@@ -1,19 +1,13 @@
 #!/usr/bin/env python3
-"""DE: Vollständige Upstream-Tests der vendorten age-Pakete gegen unsere Patches (#478, Regel 12).
-EN: Full upstream test suites of the vendored age packages against our patches (#478, rule 12).
+"""Full upstream test suites of the vendored age packages against our patches (#478, rule 12).
 
-DE: Lädt die crates.io-Archive aus `vendor/upstream-archives.json` (SHA-256 fest), spielt den
-    Funktionspatch aus `vendor/patches/issue-478/` ein, prüft, dass dieser Stand nach dem
-    Entfernen der Testmodule (`age_strip_tests.py`) Datei für Datei der Vendor-Kopie entspricht, und führt auf dem
-    Funktionsstand alle Upstream-Tests samt C2SP-Testkit aus. Testvektoren und Testschlüssel der
-    Upstream-Tests gelangen so nie ins Repository.
-EN: Downloads the crates.io archives listed in `vendor/upstream-archives.json` (pinned SHA-256),
+Downloads the crates.io archives listed in `vendor/upstream-archives.json` (pinned SHA-256),
     applies the functional patch, checks that stripping the test modules (`age_strip_tests.py`) turns it into the vendored copy
     file by file, and runs all upstream tests including the C2SP test kit on the functional tree.
     Upstream test vectors and keys never enter the repository.
 
-Aufruf / usage: python3 scripts/vendor_age_tests.py [--dry-run]
-    --dry-run  DE: nur laden, prüfen, patchen und vergleichen / EN: no cargo test run
+Usage: python3 scripts/vendor_age_tests.py [--dry-run]
+    --dry-run  no cargo test run
 """
 import hashlib
 import json
@@ -30,7 +24,7 @@ import age_strip_tests
 ROOT = Path(__file__).resolve().parents[1]
 VENDOR = ROOT / "vendor"
 PATCHES = VENDOR / "patches" / "issue-478"
-# DE/EN: Upstream-Features für die Testkit-/Vektor-Tests; das Produkt nutzt keines davon.
+# Upstream features for the testkit/vector tests; the product uses none of them.
 FEATURES = "armor,async,legacy,scrypt,p256-tag,ssh"
 WORKSPACE = """[workspace]
 members = ["age-0.13.0", "age-core-0.13.0"]
@@ -46,7 +40,7 @@ def sha256(data: bytes) -> str:
 
 
 def verified_archive(name: str, entry: dict, fetch=None) -> bytes:
-    """DE/EN: Archiv laden und gegen die feste Prüfsumme prüfen / download and verify."""
+    """Download and verify."""
     if not entry["url"].startswith("https://static.crates.io/crates/"):
         raise ValueError(f"Unerwartete Quelle / unexpected source: {name}")
     data = (fetch or (lambda url: urllib.request.urlopen(url, timeout=60).read()))(entry["url"])
@@ -64,7 +58,7 @@ def unpack(data: bytes, target: Path) -> None:
 
 
 def differences(package: Path, vendored: Path) -> list:
-    """DE/EN: Vendor-Dateien, die nicht exakt dem gepatchten Original entsprechen / mismatches."""
+    """Vendor files that do not exactly match the patched original."""
     wrong = []
     for path in sorted(p for p in vendored.rglob("*") if p.is_file()):
         rel = path.relative_to(vendored)
@@ -79,15 +73,14 @@ def patch(directory: Path, patch_file: Path) -> None:
 
 
 def prepare(work: Path, fetch=None) -> None:
-    """DE/EN: Laden, prüfen, patchen, vergleichen / download, verify, patch, compare."""
+    """Download, verify, patch, compare."""
     archives = json.loads((VENDOR / "upstream-archives.json").read_text())
     stripped = work / "stripped"
     stripped.mkdir()
     for name, entry in archives.items():
         unpack(verified_archive(name, entry, fetch), work)
         patch(work, PATCHES / f"{name}.patch")
-        # DE: Vendor-Kopie = Funktionsstand ohne Testmodule; getestet wird der Funktionsstand.
-        # EN: Vendored copy = functional tree without test modules; the functional tree is tested.
+        # Vendored copy = functional tree without test modules; the functional tree is tested.
         shutil.copytree(work / name, stripped / name)
         if name.startswith("age-0."):
             age_strip_tests.strip_package(stripped / name)
@@ -110,7 +103,7 @@ def main(argv: list) -> int:
         if dry:
             return 0
         runs = [["cargo", "test", "-p", "age", "--features", FEATURES],
-                # DE/EN: Doku-Beispiele nutzen scrypt; sie laufen im ersten Lauf mit / doctests need scrypt.
+                # Doc examples need scrypt; they are part of the first run.
                 ["cargo", "test", "-p", "age", "--no-default-features", "--lib", "--tests"],
                 ["cargo", "test", "-p", "age-core"]]
         for command in runs:

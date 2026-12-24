@@ -1,5 +1,4 @@
-//! DE: Nur eigener Testkindprozess; fehlende Sperren vor privatem Argon-Einstieg verweigern.
-//! EN: Own test child only; refuse unavailable locks before private Argon processing.
+//! Own test child only; refuse unavailable locks before private Argon processing.
 #![allow(clippy::unwrap_used)]
 
 use super::*;
@@ -17,7 +16,6 @@ fn argon_entry_points_deny_unavailable_locks_in_bounded_child() {
 fn argon_denial_child() {
     use rustix::process::{Resource, Rlimit, setrlimit};
     assert_eq!(std::env::var("PQKEEP_ARGON_DENIAL_CHILD").unwrap(), "1");
-    // DE/EN: Öffentliche generierte Fixture, kein privater Owner bleibt gesperrt.
     // Public generated fixture, no retained locked private owner.
     let password: Vec<u8> = (0..32).map(|i| u8::try_from(i * 7 + 1).unwrap()).collect();
     let salt: Vec<u8> = (0..16).map(|i| u8::try_from(i * 11 + 3).unwrap()).collect();

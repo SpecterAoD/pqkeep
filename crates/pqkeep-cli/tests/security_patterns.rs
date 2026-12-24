@@ -1,15 +1,13 @@
-//! DE: Muster: Wiederholungen, Folgen, Tastaturreihen, Blocklist (inkl. Leetspeak).
-//! EN: Patterns: repetitions, sequences, keyboard rows, blocklist (incl. leetspeak).
+//! Patterns: repetitions, sequences, keyboard rows, blocklist (incl. leetspeak).
 
-// DE: Tests dürfen unwrap/expect nutzen (auch in Hilfsfunktionen); Produktionscode nicht.
-// EN: Tests may use unwrap/expect (also in helpers); production code may not.
+// Tests may use unwrap/expect (also in helpers); production code may not.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 mod common;
 
 use pqkeep::security::Reason;
 
-/// DE: Starke, musterfreie Basis. EN: Strong, pattern-free base.
+/// Strong, pattern-free base.
 const BASE: &str = "Bm7#qLx2!Vp9$Kd4Rw8&Zt3?Hy6";
 
 fn reasons(text: &str) -> Vec<Reason> {
@@ -70,8 +68,7 @@ fn blocklisted_words_dominating() {
 
 #[test]
 fn short_common_word_in_long_sentence_is_tolerated() {
-    // DE: „Test“ macht weniger als ein Drittel aus: keine Ablehnung, nur Abzug.
-    // EN: "Test" is less than a third: no rejection, only a deduction.
+    // "Test" is less than a third: no rejection, only a deduction.
     let text = "Mein Test: 7 Kühe, 3 Pferde & Hund laufen über die weite Wiese am See!";
     let a = pqkeep::security::assess(&common::passphrase(text)).unwrap();
     assert!(!a.reasons.contains(&Reason::Blocklisted), "{:?}", a.reasons);
@@ -80,8 +77,7 @@ fn short_common_word_in_long_sentence_is_tolerated() {
 
 #[test]
 fn patterns_do_not_add_entropy() {
-    // DE: Musterzeichen zählen nicht – gleicher Vorrat, gleiche Bits.
-    // EN: Pattern characters do not count – same pool, same bits.
+    // Pattern characters do not count – same pool, same bits.
     let base = pqkeep::security::assess(&common::passphrase(BASE))
         .unwrap()
         .entropy_bits;

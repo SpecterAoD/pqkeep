@@ -120,5 +120,5 @@ jobs:
         env:
           CODE: ${{ steps.summary.outputs.code }}
         run: |
-          # DE/EN: 1 = unvollständig, 2 = überlebte Mutanten / 1 = incomplete, 2 = missed mutants.
+          # 1 = incomplete, 2 = missed mutants.
           test "$CODE" = 0

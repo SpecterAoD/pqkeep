@@ -1,8 +1,6 @@
-//! DE: Unicode: NFKC-Normalisierung, Zählen von Zeichen statt Bytes.
-//! EN: Unicode: NFKC normalisation, counting characters instead of bytes.
+//! Unicode: NFKC normalisation, counting characters instead of bytes.
 
-// DE: Tests dürfen unwrap/expect nutzen (auch in Hilfsfunktionen); Produktionscode nicht.
-// EN: Tests may use unwrap/expect (also in helpers); production code may not.
+// Tests may use unwrap/expect (also in helpers); production code may not.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 mod common;
@@ -22,17 +20,15 @@ fn nfkc_compatibility_forms() {
 
 #[test]
 fn composed_and_decomposed_are_equal() {
-    // DE: „é“ als ein Zeichen bzw. „e“ + Kombinationsakzent.
-    // EN: "é" as one character vs. "e" + combining accent.
+    // "é" as one character vs. "e" + combining accent.
     assert_eq!(bytes("Caf\u{e9}"), bytes("Cafe\u{301}"));
     assert_eq!(bytes("\u{c4}pfel"), bytes("A\u{308}pfel"));
 }
 
 #[test]
 fn unicode_characters_count_as_characters_not_bytes() {
-    // DE: 16 Zeichen (mehr Bytes) gelten nicht als „zu kurz“, erreichen aber keine 128 Bit;
-    //     24 Zeichen reichen. EN: 16 characters (more bytes) are not "too short" but stay below
-    //     128 bits; 24 characters suffice.
+    // 16 characters (more bytes) are not "too short" but stay below
+    // 128 bits; 24 characters suffice.
     let short = common::passphrase("Ä7#qL!xÖ2pV$kÜ9d");
     assert_eq!(short.expose_str().chars().count(), 16);
     assert!(short.expose().len() > 16);

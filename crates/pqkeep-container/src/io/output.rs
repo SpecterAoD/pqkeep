@@ -13,12 +13,12 @@ use crate::{Error, Result};
 #[cfg(any(test, feature = "test-support"))]
 use crate::test_support::faults::{Point, checkpoint};
 
-/// DE: Temporäre Ausgabe mit Aufräumen bei Fehlern. EN: Temporary output with cleanup on failure.
+/// Temporary output with cleanup on failure.
 pub struct TempOutput {
     temp: PathBuf,
     target: PathBuf,
     published: bool,
-    /// DE: Eigenes offenes Objekt (#338). EN: Own open object (#338).
+    /// Own open object (#338).
     guard: Guard,
 }
 
@@ -30,7 +30,7 @@ fn ensure_absent(target: &Path) -> Result<()> {
 }
 
 impl TempOutput {
-    /// DE: Temporärdatei für ein Dateiziel. EN: Temporary file for a file target.
+    /// Temporary file for a file target.
     ///
     /// # Errors
     /// [`Error::Io`]; the target is then left as it was.
@@ -52,8 +52,7 @@ impl TempOutput {
         Ok((output, file))
     }
 
-    /// DE: Wie [`Self::file`], für Klartext: abgelehnt, wenn andere die Datei lesen könnten (FAT).
-    /// EN: Like [`Self::file`], for plaintext: refused if others could read the file (FAT).
+    /// Like [`Self::file`], for plaintext: refused if others could read the file (FAT).
     ///
     /// # Errors
     /// As [`Self::file`]; [`Error::InvalidInput`] (`readable_by_others`) if refused.
@@ -63,7 +62,7 @@ impl TempOutput {
         Ok((output, file))
     }
 
-    /// DE: Veröffentlicht unter dem Zielnamen. EN: Publishes under the target name.
+    /// Publishes under the target name.
     ///
     /// # Errors
     /// [`Error::Io`] if the target exists or publishing fails.

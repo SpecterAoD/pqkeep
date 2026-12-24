@@ -1,7 +1,5 @@
-//! DE: `OpenPGP`-Zertifikate und Signaturen (#479): Armor lesen, Zertifikat erst nach der
-//!     Vorprüfung an rPGP geben, Empfänger-Unterschlüssel wählen, Signieren.
-//! EN: `OpenPGP` certificates and signatures (#479): read armor, hand certificates to rPGP only after
-//!     the pre-filter, choose the recipient subkey, sign.
+//! `OpenPGP` certificates and signatures (#479): read armor, hand certificates to rPGP only after
+//! the pre-filter, choose the recipient subkey, sign.
 
 use std::io::{Read, Write};
 use std::path::Path;
@@ -15,7 +13,7 @@ use super::pgp_filter::{self, ENCRYPTION, Kind, Refusal};
 use super::pgp_validity::{self as validity, Problem};
 use pqkeep_container::{Error, Result};
 
-/// DE/EN: Höchstgröße eines Zertifikats bzw. einer Signatur / maximum certificate or signature size.
+/// Maximum certificate or signature size.
 pub const MAX_SMALL: u64 = 1024 * 1024;
 
 pub(super) fn refused(refusal: Refusal) -> Error {
@@ -29,11 +27,10 @@ pub(super) fn rpgp(_: pgp::errors::Error) -> Error {
     Error::InvalidInput { field: "openpgp" }
 }
 
-/// DE: Binär oder ASCII-Armor; Armor wird streng dekodiert (Prüfsummenzeile optional).
-/// EN: Binary or ASCII armor; armor is decoded strictly (checksum line optional).
+/// Binary or ASCII armor; armor is decoded strictly (checksum line optional).
 ///
 /// # Errors
-/// DE/EN: Kein gültiges Armor / no valid armor.
+/// No valid armor.
 pub fn dearmor(data: &[u8]) -> Result<Vec<u8>> {
     if data.first().is_some_and(|b| b & 0x80 != 0) {
         return Ok(data.to_vec());
@@ -72,11 +69,10 @@ pub(super) fn small_file(path: &Path) -> Result<Vec<u8>> {
     dearmor(&data)
 }
 
-/// DE: Zertifikat laden: Vorprüfung, rPGP, Selbstsignaturen prüfen.
-/// EN: Load a certificate: pre-filter, rPGP, verify self-signatures.
+/// Load a certificate: pre-filter, rPGP, verify self-signatures.
 ///
 /// # Errors
-/// DE/EN: Nicht zugelassenes Verfahren, kaputtes oder ungültig signiertes Zertifikat.
+/// Algorithm not allowed, certificate broken or not validly signed.
 pub fn load_certificate(path: &Path) -> Result<SignedPublicKey> {
     let data = small_file(path)?;
     pgp_filter::check(&data, Kind::Certificate).map_err(refused)?;
@@ -95,12 +91,11 @@ fn unusable(problem: Problem) -> Error {
     }
 }
 
-/// DE: Erster jetzt gültiger Verschlüsselungs-Unterschlüssel nach RFC 9980; auch der Primärschlüssel muss gelten.
-/// EN: First RFC 9980 encryption subkey valid now; the primary key must be valid too.
+/// First RFC 9980 encryption subkey valid now; the primary key must be valid too.
 ///
 /// # Errors
-/// DE/EN: Abgelaufen, widerrufen oder noch nicht gültig (`certificate_*`); ohne passenden Unterschlüssel
-/// [`Error::Unsupported`] / expired, revoked or not valid yet; no suitable subkey.
+/// Expired, revoked or not valid yet (`certificate_*`); without a suitable subkey
+/// [`Error::Unsupported`].
 pub fn encryption_subkey(key: &SignedPublicKey) -> Result<&SignedPublicSubKey> {
     let now = Timestamp::now().as_secs().into();
     let primary = validity::primary(key, now).ok_or(Error::Unsupported)?;
@@ -118,7 +113,7 @@ pub fn encryption_subkey(key: &SignedPublicKey) -> Result<&SignedPublicSubKey> {
         }
         match state.now(now) {
             Ok(()) => return Ok(sub),
-            // DE/EN: Den ersten Grund melden / report the first reason.
+            // Report the first reason.
             Err(problem) if failure == Error::Unsupported => failure = unusable(problem),
             Err(_) => {}
         }
@@ -126,8 +121,7 @@ pub fn encryption_subkey(key: &SignedPublicKey) -> Result<&SignedPublicSubKey> {
     Err(failure)
 }
 
-/// DE: Abgetrennte Signatur (SHA3-512) über eine Quelle, ASCII-Armor.
-/// EN: Detached signature (SHA3-512) over a source, ASCII armor.
+/// Detached signature (SHA3-512) over a source, ASCII armor.
 pub(super) fn sign_into(
     key: &pgp::composed::SignedSecretKey,
     source: impl Read,
@@ -148,7 +142,7 @@ pub(super) fn sign_into(
     out.write_all(armored.as_bytes())
 }
 
-/// DE/EN: Kleinbuchstaben-Hex / lowercase hex.
+/// Lowercase hex.
 #[must_use]
 pub fn hex(bytes: &[u8]) -> String {
     use std::fmt::Write as _;

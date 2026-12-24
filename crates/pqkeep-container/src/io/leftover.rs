@@ -10,7 +10,7 @@ use super::source_open::{Kind, observe};
 use crate::Result;
 use crate::fs_identity::{Identity, is_own, replaced};
 
-/// DE: Ein gefundener Rest, gebunden an das geprüfte Objekt. EN: A found leftover, bound to the
+/// A found leftover, bound to the
 /// inspected object.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Leftover {
@@ -29,7 +29,7 @@ impl Leftover {
         })
     }
 
-    /// DE: Pfad des Rests. EN: Path of the leftover.
+    /// Path of the leftover.
     #[must_use]
     pub fn path(&self) -> &Path {
         &self.path
@@ -44,8 +44,7 @@ impl Leftover {
         })
     }
 
-    /// DE: Entfernt den Rest nur, wenn unter dem Namen noch dasselbe Objekt liegt.
-    /// EN: Removes the leftover only if the same object is still under the name.
+    /// Removes the leftover only if the same object is still under the name.
     ///
     /// # Errors
     /// [`crate::Error::Io`] (e.g. replaced or foreign owner, #465), [`crate::Error::InvalidInput`]
@@ -56,12 +55,11 @@ impl Leftover {
         if Identity::of(&handle)? != self.id {
             return Err(replaced().into());
         }
-        // DE: Nur nachweislich Eigenes entfernen (Regel 10, #465). EN: Remove only what is provably own.
+        // Remove only what is provably own.
         if !owned(&handle) {
             return Err(std::io::Error::from(std::io::ErrorKind::PermissionDenied).into());
         }
-        // DE: Elternordner nicht fremd beschreibbar: der Name gehört nur dem eigenen Konto.
-        // EN: Parent not foreign-writable: the name belongs to our own account only.
+        // Parent not foreign-writable: the name belongs to our own account only.
         if !is_own(&self.path, self.id) {
             return Err(replaced().into());
         }
@@ -70,7 +68,7 @@ impl Leftover {
     }
 }
 
-/// DE: Eigentümer des Handles ist das eigene Konto; jeder Fehler = nein. EN: Handle owner is the own
+/// Handle owner is the own
 /// account; any error = no.
 fn owned(handle: &File) -> bool {
     handle

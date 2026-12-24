@@ -1,5 +1,4 @@
-//! DE: Begrenzte, genullte Rekey-Eingabe, keine Passphrase-Argumente/Umgebung.
-//! EN: Bounded, zeroized rekey input; no passphrase arguments/environment.
+//! Bounded, zeroized rekey input; no passphrase arguments/environment.
 use std::io::Read;
 
 use clap::ArgMatches;
@@ -58,8 +57,7 @@ fn invalid(lang: Lang) -> Failure {
 }
 
 fn line(reader: &mut impl Read, lang: Lang) -> CliResult<SecretBytes> {
-    // DE: Feste Sperre vor dem ersten Byte, kein Read-ahead oder Reallokation.
-    // EN: Fixed lock before the first byte, no read-ahead or reallocation.
+    // Fixed lock before the first byte, no read-ahead or reallocation.
     let mut bytes =
         SecretBytes::zeroed(MAX_LINE + 1).map_err(|e| Failure::from_error(&e.into(), lang))?;
     let mut len = 0;

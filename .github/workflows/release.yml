@@ -1,18 +1,10 @@
-# DE: Release-Workflow (SPEC 5a). Auslöser:
-#     - signierter Tag `v*`: Tag-Signatur und Version werden geprüft, Ergebnis ist ein Release-ENTWURF,
-#       der erst nach vollständiger Prüfung entsteht und manuell veröffentlicht wird;
-#     - manuell (`workflow_dispatch`): Trockenlauf mit allen Schritten außer dem GitHub-Release;
-#     - Pull Requests, die diesen Workflow, die Release-Skripte oder Abhängigkeiten ändern: nur Build, Rauchtest,
-#       Paket und SBOM (ohne Attestation, Signatur, Veröffentlichung).
-#     `publish`: nur OIDC/Attestationsschreiben; `draft`: nur Release-Schreiben. Beide
-#     verlangen die Maintainer-Freigabe im bestehenden Environment `release`.
-# EN: Release workflow (SPEC 5a). Triggers:
+# Release workflow (SPEC 5a). Triggers:
 #     - signed tag `v*`: tag signature and version are checked, the result is a release DRAFT created only after complete verification and published manually;
 #     - manual (`workflow_dispatch`): dry run with all steps except the GitHub release;
 #     - pull requests changing this workflow, the release scripts or dependencies: build, smoke test, package
-#       and SBOM only (no attestation, signature, publishing).
-#     `publish`: OIDC/attestation writes only; `draft`: release writes only. Both require
-#     maintainer approval in the existing `release` environment.
+# and SBOM only (no attestation, signature, publishing).
+# `publish`: OIDC/attestation writes only; `draft`: release writes only. Both require
+# maintainer approval in the existing `release` environment.
 name: Release
 
 on:
@@ -70,14 +62,12 @@ jobs:
         id: meta
         run: python3 scripts/release_ref.py
 
-  # DE: Build, Pakete, Installationstests und Manifest liegen in build.yml.
-  #     Signierung und Veröffentlichung bleiben hier.
-  # EN: Build, packages, installation tests and manifest live in build.yml.
-  #     Signing and publishing stay here.
+  # Build, packages, installation tests and manifest live in build.yml.
+  # Signing and publishing stay here.
   build:
     name: Build
     needs: prepare
-    uses: ./.github/workflows/build.yml # zizmor: ignore[self-repository] -- gleicher Commit wie der Aufrufer / same commit as the caller
+    uses: ./.github/workflows/build.yml # zizmor: ignore[self-repository] -- same commit as the caller
     with:
       version: ${{ needs.prepare.outputs.version }}
       epoch: ${{ needs.prepare.outputs.epoch }}
@@ -97,8 +87,7 @@ jobs:
     env:
       VERSION: ${{ needs.prepare.outputs.version }}
     steps:
-      # DE: Nur die Release-Notes werden aus dem Repository gebraucht.
-      # EN: Only the release notes are needed from the repository.
+      # Only the release notes are needed from the repository.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -142,10 +131,8 @@ jobs:
             cosign sign-blob --yes --bundle "$f.sigstore.json" "$f"
           done
           ls -l
-      # DE: Provenance aller Artefakte als Release-Anhang (#238; Scorecard „Signed-Releases“). Das
-      #     Bundle ist selbst signiert und wird im Job „Prüfung“ gegen jedes Artefakt geprüft.
-      # EN: Provenance of all artifacts as a release asset (#238; Scorecard "Signed-Releases"). The
-      #     bundle is itself signed and verified against every artifact in the "verification" job.
+      # Provenance of all artifacts as a release asset (#238; Scorecard "Signed-Releases"). The
+      # bundle is itself signed and verified against every artifact in the "verification" job.
       - name: Provenance als Anhang / provenance as asset
         env:
           BUNDLE: ${{ steps.provenance.outputs.bundle-path }}

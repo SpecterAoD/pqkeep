@@ -1,8 +1,6 @@
-//! DE: Argon2id: Profile, Grenzwerte, Salt/Passphrase-Prüfung, Determinismus.
-//! EN: Argon2id: profiles, bounds, salt/passphrase checks, determinism.
+//! Argon2id: profiles, bounds, salt/passphrase checks, determinism.
 
-// DE: Tests dürfen unwrap/expect nutzen (auch in Hilfsfunktionen); Produktionscode nicht.
-// EN: Tests may use unwrap/expect (also in helpers); production code may not.
+// Tests may use unwrap/expect (also in helpers); production code may not.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 mod common;
@@ -47,10 +45,8 @@ fn boundary_values_accepted() {
 
 #[test]
 fn out_of_bounds_rejected_before_derivation() {
-    // DE: Würden diese Werte gerechnet, wäre der Test extrem langsam oder bräuchte
-    //     viel Speicher – die Prüfung muss vorher greifen.
-    // EN: If these values were computed the test would be very slow or need lots of
-    //     memory – the check has to happen first.
+    // If these values were computed the test would be very slow or need lots of
+    // memory – the check has to happen first.
     let salt = [0u8; kdf::SALT_LEN];
     let bad = [
         with(kdf::MIN_MEMORY_KIB - 1, 3, 1),

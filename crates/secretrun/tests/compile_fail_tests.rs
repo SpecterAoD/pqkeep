@@ -1,4 +1,4 @@
-//! DE: Compilerprüfungen für die öffentliche API. EN: Compile-fail checks for the public API.
+//! Compile-fail checks for the public API.
 
 #[test]
 #[ignore = "diagnostic snapshots run in the dedicated stable CI step (Ubuntu x86_64)"]

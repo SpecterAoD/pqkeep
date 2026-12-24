@@ -1,13 +1,9 @@
-//! DE: Rückstandstest AEAD mit Stack (#386 Schritt 3): Nach `aead::seal` und `aead::open` über die echten Pfade liegt
-//! weder ein Präfix des Schlüssels (zugleich Rundenschlüssel 0) noch des Klartexts auf dem Stack des aufrufenden Threads
-//! oder sonst außerhalb gesperrter Seiten. Schlüssel und Klartext liegen wie im Programm in `SecretBytes`. Kontrolle:
-//! eine absichtlich lebende Stack-Kopie muss gefunden werden. Ein Test pro Datei, da der Speicher prozessweit ist.
-//! EN: AEAD residue test including the stack (#386 step 3): after `aead::seal` and `aead::open` through the real paths,
+//! AEAD residue test including the stack (#386 step 3): after `aead::seal` and `aead::open` through the real paths,
 //! neither a key prefix (also round key 0) nor a plaintext prefix lies on the calling thread's stack or anywhere else
 //! outside locked pages. Key and plaintext live in `SecretBytes` as in the program. Control: a deliberately live stack
 //! copy must be found. One test per file because memory is process-wide.
 
-// DE: Tests dürfen unwrap/expect nutzen. EN: Tests may use unwrap/expect.
+// Tests may use unwrap/expect.
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,
@@ -29,7 +25,7 @@ fn byte(base: u8, step: u8, i: usize) -> u8 {
     base ^ (i as u8).wrapping_mul(step)
 }
 
-/// DE: Muster direkt in gesperrten Speicher schreiben (byteweise, keine Stack-Kopie). EN: Write the pattern straight into locked memory.
+/// Write the pattern straight into locked memory.
 fn locked((base, step): (u8, u8), len: usize) -> SecretBytes {
     let mut out = SecretBytes::zeroed(len).expect("lock (RLIMIT_MEMLOCK?)");
     for (i, b) in out.expose_mut().iter_mut().enumerate() {
@@ -38,13 +34,12 @@ fn locked((base, step): (u8, u8), len: usize) -> SecretBytes {
     out
 }
 
-/// DE: Direkt invertiert erzeugen; das Muster selbst darf nie im Heap liegen. EN: Built inverted; the raw pattern must never sit in the heap.
+/// Built inverted; the raw pattern must never sit in the heap.
 fn needle((base, step): (u8, u8)) -> Vec<u8> {
     (0..PATTERN).map(|i| !byte(base, step, i)).collect()
 }
 
-/// DE: Mehrere Rahmen tiefer aufrufen, damit die Suche die Rahmen des Aufrufs nicht überschreibt.
-/// EN: Call several frames deeper so that the search does not overwrite the call's frames.
+/// Call several frames deeper so that the search does not overwrite the call's frames.
 fn deep<R>(levels: usize, f: impl FnOnce() -> R) -> R {
     if levels == 0 {
         return f();
@@ -63,7 +58,7 @@ fn seal_and_open(key: &SecretBytes, plain: &SecretBytes) -> SecretBytes {
     opened
 }
 
-/// DE: Kontrolle: Schlüsselpräfix absichtlich in einem lebenden Rahmen. EN: Control: key prefix deliberately in a live frame.
+/// Control: key prefix deliberately in a live frame.
 #[inline(never)]
 fn live_copy(key: &SecretBytes, probe: &mut StackProbe, needle: &[u8]) -> usize {
     let mut slot = [0u8; 256];

@@ -1,10 +1,7 @@
 #!/usr/bin/env python3
-"""Fehlerhafte Testpakete für die Lebenszyklus-Prüfung erzeugen; installiert nichts.
+"""Create faulty test packages for the lifecycle check; installs nothing.
 
-DE: Leitet aus einem geprüften Kandidaten gezielt unbrauchbare Pakete ab (abgeschnitten,
-    verfälscht, unerfüllbare Abhängigkeit) und baut ein fremdes Paket, das `/usr/bin/pqkeep`
-    besitzt. Alle Ergebnisse tragen Testnamen und entstehen nur in einem Arbeitsverzeichnis.
-EN: Derives deliberately unusable packages from a checked candidate (truncated, corrupted,
+Derives deliberately unusable packages from a checked candidate (truncated, corrupted,
     unsatisfiable dependency) and builds a foreign package owning `/usr/bin/pqkeep`. All results
     carry test names and are created in a work directory only.
 """
@@ -21,12 +18,9 @@ STUB = b"#!/bin/sh\nexit 97\n"
 
 
 def root_mtime(package: Path) -> int:
-    """Zeitstempel des Wurzelverzeichnisses `./` im Datenteil.
+    """Timestamp of the root directory `./` in the data part.
 
-    DE: `dpkg-deb --raw-extract` legt `DEBIAN/` im Wurzelverzeichnis an und setzt dessen
-        Zeitstempel auf „jetzt“; ohne Wiederherstellung unterscheidet sich der Inhalt, sobald
-        zwischen Bau und Umbau eine Sekunde vergeht.
-    EN: `dpkg-deb --raw-extract` creates `DEBIAN/` in the root and sets its mtime to "now";
+    `dpkg-deb --raw-extract` creates `DEBIAN/` in the root and sets its mtime to "now";
         without restoring it the content differs as soon as a second passes.
     """
     data = subprocess.check_output(["dpkg-deb", "--fsys-tarfile", str(package)])
@@ -35,12 +29,12 @@ def root_mtime(package: Path) -> int:
 
 
 def field(package: Path, name: str) -> str:
-    """Ein Steuerfeld lesen, ohne das Paket zu entpacken."""
+    """Read one control field without unpacking the package."""
     return subprocess.check_output(["dpkg-deb", "-f", str(package), name], text=True).strip()
 
 
 def build(tree: Path, package: Path) -> Path:
-    """Baum mit root:root verpacken; die Ausgabe darf noch nicht existieren."""
+    """Pack the tree as root:root; the output must not exist yet."""
     if package.exists():
         raise FileExistsError(package)
     subprocess.run(["dpkg-deb", "--root-owner-group", "--build", str(tree), str(package)],
@@ -49,7 +43,7 @@ def build(tree: Path, package: Path) -> Path:
 
 
 def damaged(package: Path, work: Path) -> dict[str, Path]:
-    """Abgeschnittene Kopie und Kopie mit einem verfälschten Byte im Datenteil."""
+    """A truncated copy and a copy with one altered byte in the data part."""
     data = package.read_bytes()
     position = len(data) * 3 // 4
     flipped = bytearray(data)
@@ -62,7 +56,7 @@ def damaged(package: Path, work: Path) -> dict[str, Path]:
 
 
 def missing_dependency(package: Path, work: Path) -> Path:
-    """Gleicher Inhalt, aber zusätzlich eine Abhängigkeit, die kein Archiv erfüllen kann."""
+    """Same content, plus a dependency no archive can satisfy."""
     tree = work / "missing-dependency"
     subprocess.run(["dpkg-deb", "--raw-extract", str(package), str(tree)], check=True)
     control = tree / "DEBIAN/control"
@@ -76,7 +70,7 @@ def missing_dependency(package: Path, work: Path) -> Path:
 
 
 def conflicting(work: Path) -> Path:
-    """Fremdes Paket, dem `/usr/bin/pqkeep` bereits gehört."""
+    """Foreign package that already owns `/usr/bin/pqkeep`."""
     tree = work / "conflict"
     binary = tree / "usr/bin/pqkeep"
     binary.parent.mkdir(parents=True)

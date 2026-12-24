@@ -1,10 +1,7 @@
-//! DE: Rauchtest: Das Binary startet; `--version` liefert die Version, ohne
-//! Argumente erscheint die Hilfe mit Exit-Code 2.
-//! EN: Smoke test: the binary starts; `--version` prints the version, without
+//! Smoke test: the binary starts; `--version` prints the version, without
 //! arguments the help appears with exit code 2.
 
-// DE: Tests dürfen unwrap/expect nutzen (auch in Hilfsfunktionen); Produktionscode nicht.
-// EN: Tests may use unwrap/expect (also in helpers); production code may not.
+// Tests may use unwrap/expect (also in helpers); production code may not.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 mod common;

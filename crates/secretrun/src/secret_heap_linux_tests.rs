@@ -1,5 +1,4 @@
-//! DE: Fehlgeschlagene Heap-Freigabe darf nicht stillschweigend erfolgreich sein.
-//! EN: Failed heap release must never silently report success.
+//! Failed heap release must never silently report success.
 #![allow(clippy::unwrap_used)]
 
 use super::{Arena, DENY_PAGE_SIZE};
@@ -50,8 +49,7 @@ fn unavailable_page_size_refuses_private_operation() {
     assert!(matches!(result, Err(SecretHeapError::Map(_))));
 }
 
-/// DE: Liest `len` Bytes an `address` über `/proc/self/mem` (so liest auch ein Prozess mit ptrace-Rechten).
-/// EN: Reads `len` bytes at `address` through `/proc/self/mem` (how a ptrace-capable process reads).
+/// Reads `len` bytes at `address` through `/proc/self/mem` (how a ptrace-capable process reads).
 fn read_through_proc(address: usize, len: usize) -> std::io::Result<Vec<u8>> {
     use std::io::{Read, Seek, SeekFrom};
     let mut file = std::fs::File::open("/proc/self/mem")?;
@@ -61,9 +59,7 @@ fn read_through_proc(address: usize, len: usize) -> std::io::Result<Vec<u8>> {
     Ok(out)
 }
 
-/// DE: Der Bereich liegt außerhalb der Kernel-Direktabbildung (`memfd_secret`, #480): Lesen über
-/// `/proc/self/mem` scheitert; normaler Speicher bleibt so lesbar (Positivkontrolle).
-/// EN: The region is outside the kernel direct map (`memfd_secret`, #480): reading through `/proc/self/mem`
+/// The region is outside the kernel direct map (`memfd_secret`, #480): reading through `/proc/self/mem`
 /// fails; ordinary memory stays readable that way (positive control).
 #[test]
 fn the_region_cannot_be_read_through_proc_self_mem() {
@@ -74,7 +70,7 @@ fn the_region_cannot_be_read_through_proc_self_mem() {
         "positive control: ordinary memory is readable"
     );
     let arena = Arena::new(64 * 1024).unwrap();
-    // SAFETY: Eigener, eben angelegter Bereich von 64 KiB.
+    // SAFETY: Our own region of 64 KiB, just created.
     unsafe { arena.base().write_bytes(0x5a, 64) };
     let read = read_through_proc(arena.base().addr(), 64);
     assert!(

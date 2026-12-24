@@ -4,7 +4,7 @@
 Aufruf / usage: python3 -B -m unittest discover -s tests -p 'test_release_*.py'
 """
 
-import script_path  # noqa: F401  (DE: scripts/ importierbar. EN: makes scripts/ importable.)
+import script_path  # noqa: F401  (makes scripts/ importable)
 import hashlib
 import io
 import json

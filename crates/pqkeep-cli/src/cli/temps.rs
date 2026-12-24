@@ -12,7 +12,7 @@ use pqkeep::security::Lang;
 
 use super::io::localize;
 
-/// DE: Mindestalter eines Rests. EN: Minimum age of a leftover.
+/// Minimum age of a leftover.
 const MIN_AGE: Duration = Duration::from_secs(600);
 
 /// Path for output: control characters are escaped so a file name can neither fake further output
@@ -52,8 +52,7 @@ fn old_enough(meta: &std::fs::Metadata) -> bool {
         .is_some_and(|age| age >= MIN_AGE)
 }
 
-/// DE: Reste neben `target`, je an das geprüfte Objekt gebunden (#338 Teil 4).
-/// EN: Leftovers next to `target`, each bound to the inspected object (#338 part 4).
+/// Leftovers next to `target`, each bound to the inspected object (#338 part 4).
 fn find(target: &Path) -> Vec<pqkeep::io::Leftover> {
     let (Some(base), dir) = (
         target.file_name().and_then(|n| n.to_str()),
@@ -74,11 +73,10 @@ fn find(target: &Path) -> Vec<pqkeep::io::Leftover> {
         })
         .filter_map(|e| {
             let path = dir.join(e.file_name());
-            // DE: Erst binden, dann prüfen – geprüft wird das gebundene Objekt.
-            // EN: Bind first, then inspect – the bound object is what gets inspected.
+            // Bind first, then inspect – the bound object is what gets inspected.
             let bound = pqkeep::io::Leftover::bind(&path)?;
             let meta = std::fs::symlink_metadata(&path).ok()?;
-            // DE: Eigentümer am gebundenen Handle (#465). EN: Owner on the bound handle (#465).
+            // Owner on the bound handle (#465).
             let fits = meta.is_file() && bound.is_own() && old_enough(&meta);
             (fits && pqkeep::io::Leftover::bind(&path).as_ref() == Some(&bound)).then_some(bound)
         })
@@ -87,8 +85,7 @@ fn find(target: &Path) -> Vec<pqkeep::io::Leftover> {
     found
 }
 
-/// DE: Entfernt einen Rest nur, wenn unter dem Namen noch das geprüfte Objekt liegt.
-/// EN: Removes a leftover only if the inspected object is still under the name.
+/// Removes a leftover only if the inspected object is still under the name.
 fn remove(leftover: &pqkeep::io::Leftover) -> pqkeep::Result<()> {
     leftover.remove()
 }

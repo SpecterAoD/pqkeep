@@ -165,7 +165,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--exit-code", action="store_true", help="Exit 1 bei veralteten Übersetzungen")
     parser.add_argument("--open-issues", action="store_true")
     args = parser.parse_args(argv)
-    # DE/EN: leerer Wert (manueller Start) oder lauter Nullen (neuer Branch) = alles / empty or all zeros = everything
+    # empty value (manual start) or all zeros (new branch) = everything
     last = last_success(args.repo) if args.since_last_run else None
     since = resolve_since(args.repo, args.since, last)
     stale = find_stale(args.repo, since)

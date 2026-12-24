@@ -1,6 +1,4 @@
-"""DE: Nicht unterstützte Architekturen müssen den Bau der Registerlöschung verweigern (SPEC 8a Regel 1, #404).
-Fehlt das rustup-Ziel, scheitert der Test, statt übersprungen zu werden.
-EN: Unsupported architectures must refuse to build register clearing (SPEC 8a rule 1, #404).
+"""Unsupported architectures must refuse to build register clearing (SPEC 8a rule 1, #404).
 If the rustup target is missing, the test fails instead of being skipped."""
 
 import subprocess

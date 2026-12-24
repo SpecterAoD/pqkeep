@@ -1,8 +1,4 @@
-//! DE: Passphrase-Sicherheit: Unicode-Normalisierung (NFKC), Stärkeprüfung mit
-//! Begründung, Entropieschätzung und Generator. Ein neuer Schlüssel kann nur mit
-//! einer [`StrongPassphrase`] geschützt werden; zum Öffnen genügt eine [`Passphrase`].
-//!
-//! EN: Passphrase security: Unicode normalisation (NFKC), strength check with
+//! Passphrase security: Unicode normalisation (NFKC), strength check with
 //! reasons, entropy estimate and generator. A new key can only be protected with
 //! a [`StrongPassphrase`]; opening only needs a [`Passphrase`].
 
@@ -23,7 +19,7 @@ pub use policy::{
 use crate::passphrase::{NewPassphrase, Passphrase};
 use crate::{Error, Result};
 
-/// DE: Sprache für Meldungen. EN: Language for messages.
+/// Language for messages.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Lang {
     /// Deutsch
@@ -50,27 +46,24 @@ pub fn assess_with(passphrase: &Passphrase, min_bits: u32) -> Result<Assessment>
     Ok(policy::evaluate(passphrase.expose_str())?.assess(min))
 }
 
-/// DE: Ergebnis der Bewertung (enthält keine Geheimnisse).
-/// EN: Result of the assessment (contains no secrets).
+/// Result of the assessment (contains no secrets).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Assessment {
-    /// DE: Ablehnungsgründe; leer = stark genug. EN: Rejection reasons; empty = strong enough.
+    /// Rejection reasons; empty = strong enough.
     pub reasons: Vec<Reason>,
-    /// DE: Geschätzte Entropie in Bit. EN: Estimated entropy in bits.
+    /// Estimated entropy in bits.
     pub entropy_bits: f64,
 }
 
 impl Assessment {
-    /// DE: `true`, wenn keine Gründe vorliegen. EN: `true` if there are no reasons.
+    /// `true` if there are no reasons.
     #[must_use]
     pub fn is_strong(&self) -> bool {
         self.reasons.is_empty()
     }
 }
 
-/// DE: Passphrase, die alle Regeln erfüllt. Nur über `TryFrom<Passphrase>` erzeugbar;
-/// eine ungeprüfte [`Passphrase`] ist kein Ersatz.
-/// EN: Passphrase that meets all rules. Only constructible via `TryFrom<Passphrase>`;
+/// Passphrase that meets all rules. Only constructible via `TryFrom<Passphrase>`;
 /// an unchecked [`Passphrase`] cannot be used in its place.
 pub struct StrongPassphrase {
     inner: Passphrase,
@@ -78,7 +71,7 @@ pub struct StrongPassphrase {
 }
 
 impl StrongPassphrase {
-    /// DE: Geschätzte Entropie in Bit. EN: Estimated entropy in bits.
+    /// Estimated entropy in bits.
     #[must_use]
     pub fn entropy_bits(&self) -> f64 {
         self.entropy_bits
@@ -107,7 +100,7 @@ impl From<CheckError> for Error {
 }
 
 impl StrongPassphrase {
-    /// DE: Prüft mit höherem Mindestwert (z. B. `--min-bits`). EN: Checks with a higher minimum.
+    /// Checks with a higher minimum.
     ///
     /// # Errors
     /// [`CheckError::Rejected`] with all reasons; [`CheckError::Failed`] if the check itself failed.

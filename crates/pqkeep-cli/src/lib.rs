@@ -23,8 +23,7 @@ pub const KEY_ALGORITHMS: [crypto::KeyAlgorithm; 2] = [AGE_HYBRID, PGP_HYBRID];
 #[global_allocator]
 static ALLOCATOR: secretrun::secret_heap::SecretAlloc = secretrun::secret_heap::SecretAlloc;
 
-/// DE: Version der Bibliothek (aus `Cargo.toml`).
-/// EN: Library version (from `Cargo.toml`).
+/// Library version (from `Cargo.toml`).
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 #[cfg(test)]

@@ -1,17 +1,15 @@
-//! DE: Rückgabetypen ohne Zeiger für den Heap-Bereich. EN: Pointer-free return types for the heap region.
+//! Pointer-free return types for the heap region.
 
-/// DE: Werte, die ohne Zeiger und Besitz aus dem Bereich zurückgegeben werden dürfen. Ein `Copy`-Wert allein genügt nicht
-/// (Referenzen und Rohzeiger sind `Copy`), darum eine eigene Eigenschaft nur für Zahlen, Felder und Tupel daraus.
-/// EN: Values that may leave the region without pointers or ownership. `Copy` alone is not enough (references and raw
+/// Values that may leave the region without pointers or ownership. `Copy` alone is not enough (references and raw
 /// pointers are `Copy`), hence a trait of its own for numbers, arrays and tuples of them.
 ///
 /// # Safety
-/// DE/EN: The type must contain no pointer, reference or handle, directly or indirectly.
+/// The type must contain no pointer, reference or handle, directly or indirectly.
 pub unsafe trait Plain: Copy + 'static {}
 
 macro_rules! plain {
     ($($t:ty),+) => { $(
-        // SAFETY: Zahl oder einfacher Wert ohne Zeiger.
+        // SAFETY: Number or simple value without pointers.
         unsafe impl Plain for $t {}
     )+ };
 }
@@ -35,9 +33,9 @@ plain!(
     f64
 );
 
-// SAFETY: Ein Feld von zeigerfreien Werten ist zeigerfrei.
+// SAFETY: An array of pointer-free values is pointer-free.
 unsafe impl<T: Plain, const N: usize> Plain for [T; N] {}
-// SAFETY: Ein Tupel zeigerfreier Werte ist zeigerfrei.
+// SAFETY: A tuple of pointer-free values is pointer-free.
 unsafe impl<A: Plain, B: Plain> Plain for (A, B) {}
-// SAFETY: Ein Tupel zeigerfreier Werte ist zeigerfrei.
+// SAFETY: A tuple of pointer-free values is pointer-free.
 unsafe impl<A: Plain, B: Plain, C: Plain> Plain for (A, B, C) {}

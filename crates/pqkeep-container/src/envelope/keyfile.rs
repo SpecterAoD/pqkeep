@@ -12,13 +12,12 @@ use crate::crypto::{KeyAlgorithm, SecretBytes, rng};
 use crate::passphrase::{NewPassphrase, Passphrase};
 use crate::{Error, Result};
 
-/// DE: Höchstgröße einer Schlüsseldatei. EN: Maximum size of a key file.
+/// Maximum size of a key file.
 pub const MAX_FILE_BYTES: usize = 64 * 1024;
-/// DE: Länge der Schlüssel-ID. EN: Length of the key ID.
+/// Length of the key ID.
 pub const KEY_ID_LEN: usize = 32;
 
-/// DE: Geschützter Schlüssel mit Metadaten (alle Felder öffentlich speicherbar).
-/// EN: Protected key with metadata (all fields safe to store publicly).
+/// Protected key with metadata (all fields safe to store publicly).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct KeyFile {
     pub(super) algorithm: KeyAlgorithm,
@@ -29,10 +28,9 @@ pub struct KeyFile {
     pub(super) protected: ProtectedKey,
 }
 
-/// DE: Entsperrter Schlüssel. Das Geheimnis wird beim Drop genullt.
-/// EN: Unlocked key. The secret is zeroed on drop.
+/// Unlocked key. The secret is zeroed on drop.
 pub struct UnlockedKey {
-    /// DE: Algorithmus. EN: Algorithm.
+    /// Algorithm.
     pub algorithm: KeyAlgorithm,
     /// Public key.
     pub public_key: Vec<u8>,
@@ -47,16 +45,16 @@ impl UnlockedKey {
     }
 }
 
-/// DE: Schlüssel-ID = SHA3-256 des öffentlichen Schlüssels. EN: Key ID = SHA3-256 of the public key.
+/// Key ID = SHA3-256 of the public key.
 pub(crate) fn fingerprint(public_key: &[u8]) -> Vec<u8> {
     Sha3_256::digest(public_key).to_vec()
 }
 
 impl KeyFile {
-    /// DE: Erzeugt einen neuen Schlüssel und schützt ihn. EN: Generates and protects a new key.
+    /// Generates and protects a new key.
     ///
     /// # Errors
-    /// DE/EN: [`Error::InvalidInput`] (Metadaten / metadata), [`Error::KdfParams`], [`Error::Rng`].
+    /// [`Error::InvalidInput`] (metadata), [`Error::KdfParams`], [`Error::Rng`].
     pub fn generate(
         passphrase: &impl NewPassphrase,
         algorithm: KeyAlgorithm,
@@ -75,12 +73,10 @@ impl KeyFile {
         )
     }
 
-    /// DE: Schützt vorhandenes Schlüsselmaterial; prüft, dass Seed und öffentlicher
-    /// Schlüssel zusammenpassen.
-    /// EN: Protects existing key material; checks that seed and public key match.
+    /// Protects existing key material; checks that seed and public key match.
     ///
     /// # Errors
-    /// DE/EN: [`Error::InvalidInput`], [`Error::KdfParams`], [`Error::Rng`].
+    /// [`Error::InvalidInput`], [`Error::KdfParams`], [`Error::Rng`].
     pub fn create(
         passphrase: &impl NewPassphrase,
         algorithm: KeyAlgorithm,
@@ -114,19 +110,17 @@ impl KeyFile {
         })
     }
 
-    /// DE: Entsperrt den Schlüssel und prüft ihn gegen den öffentlichen Schlüssel.
-    /// EN: Unlocks the key and checks it against the public key.
+    /// Unlocks the key and checks it against the public key.
     ///
     /// # Errors
-    /// DE/EN: [`Error::Decrypt`] (falsche Passphrase/Manipulation / wrong passphrase/tampering),
+    /// [`Error::Decrypt`] (wrong passphrase or tampering),
     /// [`Error::KdfParams`], [`Error::InvalidInput`].
     pub fn unlock(&self, passphrase: &Passphrase) -> Result<UnlockedKey> {
         let secret = protect::unprotect(passphrase, &self.protected, &self.header().encode())?;
         self.finish(secret)
     }
 
-    /// DE: Prüft das entschlüsselte Geheimnis gegen den öffentlichen Schlüssel.
-    /// EN: Checks the decrypted secret against the public key.
+    /// Checks the decrypted secret against the public key.
     fn finish(&self, secret: SecretBytes) -> Result<UnlockedKey> {
         if self.algorithm.public_from_secret(secret.expose())? != self.public_key {
             return Err(Error::InvalidInput {
@@ -149,31 +143,31 @@ impl KeyFile {
         }
     }
 
-    /// DE: Algorithmus. EN: Algorithm.
+    /// Algorithm.
     #[must_use]
     pub fn algorithm(&self) -> KeyAlgorithm {
         self.algorithm
     }
 
-    /// DE: Schlüssel-ID (32 Byte). EN: Key ID (32 bytes).
+    /// Key ID (32 bytes).
     #[must_use]
     pub fn key_id(&self) -> &[u8] {
         &self.key_id
     }
 
-    /// DE: Schlüssel-ID als Hex. EN: Key ID as hex.
+    /// Key ID as hex.
     #[must_use]
     pub fn key_id_hex(&self) -> String {
         hex_encode(&self.key_id)
     }
 
-    /// DE: Erstellungszeit (RFC 3339, UTC). EN: Creation time (RFC 3339, UTC).
+    /// Creation time (RFC 3339, UTC).
     #[must_use]
     pub fn created_utc(&self) -> &str {
         &self.created_utc
     }
 
-    /// DE: Metadaten (Klartext). EN: Metadata (plaintext).
+    /// Metadata (plaintext).
     #[must_use]
     pub fn metadata(&self) -> &Metadata {
         &self.metadata
@@ -185,14 +179,14 @@ impl KeyFile {
         &self.public_key
     }
 
-    /// DE: KDF-Parameter. EN: KDF parameters.
+    /// KDF parameters.
     #[must_use]
     pub fn kdf_params(&self) -> KdfParams {
         self.protected.kdf
     }
 }
 
-/// DE: Plausible Salt-Länge. EN: Plausible salt length.
+/// Plausible salt length.
 pub(crate) fn salt_len_ok(len: usize) -> bool {
     (kdf::MIN_SALT_LEN..=kdf::MAX_SALT_LEN).contains(&len)
 }

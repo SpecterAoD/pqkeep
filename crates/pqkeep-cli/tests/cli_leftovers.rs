@@ -13,7 +13,7 @@ use pqkeep::age::age_key;
 const OLD: &str = ".bericht.txt.age.tmp-0123456789abcdef";
 const YOUNG: &str = ".bericht.txt.age.tmp-fedcba9876543210";
 
-/// DE: Alter Rest (eine Stunde) und junger Rest neben dem Ziel. EN: Old (one hour) and young leftover.
+/// Old (one hour) and young leftover.
 fn leftovers(dir: &Path) -> (PathBuf, PathBuf) {
     let (old, young) = (dir.join(OLD), dir.join(YOUNG));
     fs::write(&old, b"klartext-rest").unwrap();

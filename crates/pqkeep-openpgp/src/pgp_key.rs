@@ -1,10 +1,6 @@
-//! DE: `OpenPGP`-Schlüssel nach RFC 9980 im PQKeep-Container (#479). Gespeichert wird nur das
-//!     Rohmaterial (160 Byte, verschlüsselt wie jeder Schlüssel): Ed25519- und ML-DSA-65-Seed des
-//!     Signaturschlüssels, X25519 und ML-KEM-768-Seed des Verschlüsselungs-Unterschlüssels. Das
-//!     signierte v6-Zertifikat wird bei Bedarf aus Material, Erstellzeit und User-ID neu gebaut.
-//! EN: RFC 9980 `OpenPGP` key in the PQKeep container (#479). Only the raw material is stored
-//!     (160 bytes, encrypted like every key); the signed v6 certificate is rebuilt on demand from
-//!     material, creation time and user ID.
+//! RFC 9980 `OpenPGP` key in the PQKeep container (#479). Only the raw material is stored
+//! (160 bytes, encrypted like every key); the signed v6 certificate is rebuilt on demand from
+//! material, creation time and user ID.
 
 use pgp::composed::{KeyDetails, SignedSecretKey, SignedSecretSubKey};
 use pgp::crypto::aead::AeadAlgorithm;
@@ -23,9 +19,9 @@ use rand::{CryptoRng, rngs::SysRng};
 use pqkeep_container::crypto::{KeyAlgorithm, SecretBytes, guarded, rng};
 use pqkeep_container::{Error, Result};
 
-/// DE/EN: Ed25519 | ML-DSA-65-Seed | X25519 | ML-KEM-768-Seed.
+/// Ed25519 | ML-DSA-65-Seed | X25519 | ML-KEM-768-Seed.
 pub const SECRET_LEN: usize = 32 + 32 + 32 + 64;
-/// DE/EN: Öffentliche Parameter beider Schlüssel / public parameters of both keys.
+/// Public parameters of both keys.
 pub const PUBLIC_LEN: usize = (32 + 1952) + (32 + 1184);
 
 /// RFC 9980 `OpenPGP` key (ML-DSA-65+Ed25519, ML-KEM-768+X25519), only for `pqkeep pgp` (#479).
@@ -40,7 +36,7 @@ fn invalid(_: impl std::fmt::Debug) -> Error {
     Error::InvalidInput { field: "pgp_key" }
 }
 
-/// DE/EN: Ed25519, ML-DSA-65-Seed, X25519, ML-KEM-768-Seed.
+/// Ed25519, ML-DSA-65-Seed, X25519, ML-KEM-768-Seed.
 type Parts = ([u8; 32], [u8; 32], [u8; 32], [u8; 64]);
 
 fn split(secret: &[u8]) -> Result<Parts> {
@@ -56,7 +52,7 @@ fn split(secret: &[u8]) -> Result<Parts> {
     ))
 }
 
-/// DE: Geheime und öffentliche Parameter beider Schlüssel. EN: Secret and public parameters.
+/// Secret and public parameters.
 fn params(secret: &[u8]) -> Result<[(PlainSecretParams, PublicParams); 2]> {
     let (ed, dsa, x, kem) = split(secret)?;
     let sign = ml_dsa65_ed25519::SecretKey::try_from_bytes(ed, dsa).map_err(invalid)?;
@@ -69,16 +65,15 @@ fn params(secret: &[u8]) -> Result<[(PlainSecretParams, PublicParams); 2]> {
     ])
 }
 
-/// DE: Öffentlicher Teil (beide Parameter) zum Material. EN: Public part for the material.
+/// Public part for the material.
 ///
 /// # Errors
-/// DE/EN: Falsche Länge oder ungültiges Material / wrong length or invalid material.
+/// Wrong length or invalid material.
 pub fn public_from_secret(secret: &[u8]) -> Result<Vec<u8>> {
     if secret.len() != SECRET_LEN {
         return Err(invalid("length"));
     }
-    // DE: Ableitung nur auf gesperrtem Stack/Heap (Kopien der Seeds entstehen dort).
-    // EN: Derivation only on the locked stack/heap (seed copies are made there).
+    // Derivation only on the locked stack/heap (seed copies are made there).
     let (ok, public) = guarded::run(guarded::FORMAT, || {
         let mut out = [0u8; PUBLIC_LEN];
         let ok = derive_public(secret, &mut out).is_ok();
@@ -102,11 +97,10 @@ fn derive_public(secret: &[u8], out: &mut [u8; PUBLIC_LEN]) -> Result<()> {
     Ok(())
 }
 
-/// DE: v6-Fingerabdruck (Hex) aus öffentlichem Teil und Erstellzeit – ohne Entsperren.
-/// EN: v6 fingerprint (hex) from the public part and creation time – without unlocking.
+/// v6 fingerprint (hex) from the public part and creation time – without unlocking.
 ///
 /// # Errors
-/// DE/EN: Ungültiger öffentlicher Teil / invalid public part.
+/// Invalid public part.
 pub fn fingerprint(public: &[u8], created: u32) -> Result<String> {
     if public.len() != PUBLIC_LEN {
         return Err(invalid("public length"));
@@ -129,18 +123,17 @@ pub fn fingerprint(public: &[u8], created: u32) -> Result<String> {
     ))
 }
 
-/// DE: Neues Material (gesperrt) samt öffentlichem Teil. EN: Fresh material (locked) and public part.
+/// Fresh material (locked) and public part.
 ///
 /// # Errors
-/// DE/EN: Zufallsquelle oder ungültiges Material / RNG or invalid material.
+/// RNG or invalid material.
 pub fn generate() -> Result<(SecretBytes, Vec<u8>)> {
     let secret = rng::secret(SECRET_LEN)?;
     let public = public_from_secret(secret.expose())?;
     Ok((secret, public))
 }
 
-/// DE: Signiertes v6-Schlüsselpaket mit Unterschlüssel und User-ID.
-/// EN: Signed v6 key with subkey and user ID.
+/// Signed v6 key with subkey and user ID.
 pub(crate) fn signed_key(secret: &[u8], created: u32, user_id: &str) -> Result<SignedSecretKey> {
     let [(sign_secret, sign_public), (encrypt_secret, encrypt_public)] = params(secret)?;
     let created = Timestamp::from_secs(created);
@@ -187,7 +180,7 @@ fn signed(
     let mut features = Features::default();
     features.set_seipd_v2(true);
     let id = UserId::from_str(PacketHeaderVersion::default(), user_id).map_err(invalid)?;
-    // DE/EN: Vorlieben = Zulassungsliste der Vorprüfung / preferences = pre-filter allow-list.
+    // Preferences = pre-filter allow-list.
     let details = KeyDetails::new(
         Some(id),
         vec![],

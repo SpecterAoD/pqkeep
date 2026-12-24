@@ -1,6 +1,4 @@
-//! DE: OpenPGP-Vorprüfung (#479): nie Panik, für jede Art; eine zugelassene Nachricht endet mit
-//! genau einem SEIPD-Paket und hat mindestens einen Empfänger.
-//! EN: OpenPGP pre-filter (#479): never panic for any kind; an accepted message ends with exactly
+//! OpenPGP pre-filter (#479): never panic for any kind; an accepted message ends with exactly
 //! one SEIPD packet and has at least one recipient.
 #![no_main]
 

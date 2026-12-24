@@ -1,16 +1,12 @@
 #!/usr/bin/env python3
-"""Paket-Lebenszyklus ausschließlich in einem kurzlebigen GitHub-Actions-Container prüfen.
+"""Check the package lifecycle, only ever in a short-lived GitHub Actions container.
 
-DE: Abgewiesene Pakete (falsche Architektur, beschädigt, fehlende Abhängigkeit, Dateikonflikt),
-    Erstinstallation, Reinstall, Upgrade, Downgrade, unterbrochene Konfiguration, Entfernung und
-    Purge. Vor der ersten Installation erzeugte Schlüssel und verschlüsselte Dateien müssen nach
-    jedem Schritt unverändert und lesbar sein. Niemals auf dem Arbeitsrechner aufrufen.
-EN: Rejected packages (wrong architecture, damaged, missing dependency, file conflict), first
+Rejected packages (wrong architecture, damaged, missing dependency, file conflict), first
     install, reinstall, upgrade, downgrade, interrupted configuration, removal and purge. Keys and
     encrypted files created before the first installation must stay unchanged and readable after
     every step. Never run on a workstation.
 
-Aufruf / usage:  release_deb_lifecycle.py <kandidat.deb> <nachfolger.deb> <fremd.deb> --arch <arch>
+Usage:  release_deb_lifecycle.py <candidate.deb> <successor.deb> <foreign.deb> --arch <arch>
 """
 
 import argparse
@@ -32,7 +28,7 @@ INSTALLED = "/usr/bin/pqkeep"
 
 @dataclass
 class Data:
-    """Vor der Installation angelegter Benutzerbestand und sein erwarteter Zustand."""
+    """User files created before the installation and their expected state."""
     home: Path
     scratch: Path
     phrase: str
@@ -41,13 +37,13 @@ class Data:
 
 
 def run(*args: str) -> None:
-    """Befehl protokollieren und bei Fehler abbrechen; keine Shell-Auswertung."""
+    """Log the command and abort on failure; no shell evaluation."""
     print("+ " + " ".join(args), flush=True)
     subprocess.run(args, check=True)
 
 
 def must_fail(label: str, *args: str) -> None:
-    """Der Befehl muss scheitern; Exit-Code und Meldung werden protokolliert."""
+    """The command must fail; exit code and message are logged."""
     print("+ " + " ".join(args), flush=True)
     result = subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     print(result.stdout.strip()[-600:])
@@ -57,26 +53,26 @@ def must_fail(label: str, *args: str) -> None:
 
 
 def parse_state(text: str) -> tuple[str, str] | None:
-    """`Kürzel<TAB>Version` von dpkg-query; `None`, wenn das Paket nicht installiert ist."""
+    """`abbreviation<TAB>version` from dpkg-query; `None` if the package is not installed."""
     abbrev, _, version = text.partition("\t")
     abbrev = abbrev.strip()
     return None if len(abbrev) < 2 or abbrev[1] == "n" else (abbrev, version.strip())
 
 
 def state() -> tuple[str, str] | None:
-    """Aktueller dpkg-Zustand von pqkeep, z. B. `("ii", "1.0-1")`."""
+    """Current dpkg state of pqkeep, e.g. `("ii", "1.0-1")`."""
     result = subprocess.run(["dpkg-query", "-W", "-f=${db:Status-Abbrev}\t${Version}", "pqkeep"],
                             capture_output=True, text=True)
     return parse_state(result.stdout) if result.returncode == 0 else None
 
 
 def dpkg_includes(data: dict[str, bytes]) -> list[str]:
-    """Wie `include_options`, aber für direkte dpkg-Aufrufe (Slim-Images filtern Doku)."""
+    """As `include_options`, but for direct dpkg calls (slim images filter documentation)."""
     return [option.removeprefix("Dpkg::Options::=") for option in include_options(data)[1::2]]
 
 
 def prepare(binary: Path, work: Path) -> Data:
-    """Schlüssel und verschlüsselte Dateien mit dem noch nicht installierten Binary anlegen."""
+    """Create keys and encrypted files with the binary that is not installed yet."""
     nobody = pwd.getpwnam("nobody")
     home, scratch = work / "home", work / "scratch"
     for directory in (home, scratch):
@@ -96,7 +92,7 @@ def prepare(binary: Path, work: Path) -> Data:
 
 
 def use(data: Data, binary: str) -> None:
-    """Hilfe DE/EN sowie alte Dateien entschlüsseln; der Bestand darf sich nicht ändern."""
+    """Help DE/EN and decryption of the old files; the existing files must not change."""
     version = user_command(data.home, binary, "--version")
     helps = [user_command(data.home, binary, "--lang", lang, "--help") for lang in ("de", "en")]
     if not version.startswith("pqkeep ") or "" in helps or helps[0] == helps[1]:
@@ -116,7 +112,7 @@ def unchanged(data: Data, label: str) -> None:
 
 
 def absent(files: dict[str, bytes], data: Data, label: str, recover: bool = False) -> None:
-    """Kein Paketzustand und keine Paketdatei; `recover` erlaubt eine protokollierte Bereinigung."""
+    """No package state and no package file; `recover` allows a logged cleanup."""
     found = state()
     if found is not None and recover:
         print(f"{label}: dpkg-Zustand {found}; Wiederherstellung mit dpkg --purge", flush=True)
@@ -128,7 +124,7 @@ def absent(files: dict[str, bytes], data: Data, label: str, recover: bool = Fals
 
 
 def installed(files: dict[str, bytes], version: str, data: Data, label: str) -> None:
-    """Vollständig installiert, Dateien wie im Paket, CLI nutzbar, Daten unverändert."""
+    """Fully installed, files as in the package, CLI usable, data unchanged."""
     if state() != ("ii", version):
         raise ValueError(f"{label}: unerwarteter Paketzustand {state()}")
     check_installed(files)
@@ -137,7 +133,7 @@ def installed(files: dict[str, bytes], version: str, data: Data, label: str) -> 
 
 
 def rejected(candidate: Path, foreign: Path, files: dict[str, bytes], data: Data, work: Path) -> None:
-    """Pakete, die das System nicht annehmen darf; nirgends `--force`."""
+    """Packages the system must not accept; no `--force` anywhere."""
     must_fail("falsche Architektur", "dpkg", "--install", str(foreign))
     absent(files, data, "falsche Architektur")
     for label, package in fixtures.damaged(candidate, work).items():
@@ -156,7 +152,7 @@ def rejected(candidate: Path, foreign: Path, files: dict[str, bytes], data: Data
 
 
 def conflict(candidate: Path, files: dict[str, bytes], data: Data, work: Path) -> None:
-    """Eine Datei eines fremden Pakets darf nicht überschrieben werden."""
+    """A file of a foreign package must not be overwritten."""
     run("dpkg", "--install", str(fixtures.conflicting(work)))
     must_fail("Dateikonflikt", "dpkg", *dpkg_includes(files), "--install", str(candidate))
     if state() is not None:

@@ -1,9 +1,8 @@
-//! DE: `--allow-without-secretmem` (#480): schwächerer Geheimspeicher nur nach ausdrücklicher Wahl, mit Warnung.
-//! EN: `--allow-without-secretmem` (#480): weaker secret memory only by explicit choice, with a warning.
+//! `--allow-without-secretmem` (#480): weaker secret memory only by explicit choice, with a warning.
 
 use pqkeep::security::Lang;
 
-/// DE: Hilfetext der Option. EN: Help text of the option.
+/// Help text of the option.
 pub fn arg_help(lang: Lang) -> &'static str {
     if lang == Lang::De {
         "Falls memfd_secret fehlt oder sein Kontingent nicht reicht: mit nur gesperrtem Speicher (mlock) weiterarbeiten – schwächerer Schutz (siehe Warnung)"
@@ -20,7 +19,7 @@ fn warning(lang: Lang) -> &'static str {
     }
 }
 
-/// DE: Übernimmt die Option vor jeder Verarbeitung von Geheimnissen. EN: Applies the option before any secret is handled.
+/// Applies the option before any secret is handled.
 pub fn configure(allow: bool, lang: Lang) {
     if allow {
         eprintln!("{}", warning(lang));

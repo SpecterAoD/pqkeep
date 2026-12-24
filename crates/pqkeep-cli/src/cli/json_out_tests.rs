@@ -1,5 +1,4 @@
-//! DE: Tests (#85): stabile `kind`-Namen je Exit-Code und Fehlerobjekt.
-//! EN: Tests (#85): stable `kind` names per exit code and the error object.
+//! Tests (#85): stable `kind` names per exit code and the error object.
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 

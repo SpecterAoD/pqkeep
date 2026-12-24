@@ -1,5 +1,4 @@
-//! DE: Nur Passphrase-Schutz erneuern; Identität und Format bleiben unverändert.
-//! EN: Renew only passphrase protection; identity and format stay unchanged.
+//! Renew only passphrase protection; identity and format stay unchanged.
 
 use super::KeyFile;
 use crate::crypto::kdf::KdfParams;
@@ -12,8 +11,8 @@ impl KeyFile {
     /// `None` preserves the KDF parameters; `Some` must not reduce any component.
     ///
     /// # Errors
-    /// DE/EN: [`Error::Decrypt`], [`Error::InvalidInput`] (`kdf_downgrade`),
-    /// [`Error::KdfParams`], [`Error::Rng`], [`Error::Crypto`]. No I/O / keine Dateizugriffe.
+    /// [`Error::Decrypt`], [`Error::InvalidInput`] (`kdf_downgrade`),
+    /// [`Error::KdfParams`], [`Error::Rng`], [`Error::Crypto`]. No I/O.
     pub fn rekey(
         &self,
         old: &Passphrase,

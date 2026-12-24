@@ -1,5 +1,4 @@
-//! DE: `OpenPGP`-Dateipfade (#479): die geprüfte Quelle ist die entschlüsselte.
-//! EN: `OpenPGP` file paths (#479): the checked source is the one decrypted.
+//! `OpenPGP` file paths (#479): the checked source is the one decrypted.
 #![allow(clippy::unwrap_used)]
 
 use std::fs;
@@ -11,8 +10,7 @@ use pqkeep_container::test_support::fixture::{
     assert_no_temps, min_params, new_passphrase, plan, rewrite_same_length,
 };
 
-/// DE: `OpenPGP`-Schlüssel im PQKeep-Container, entsperrt (Testpassphrase zur Laufzeit, kleinste KDF-Parameter).
-/// EN: `OpenPGP` key in a PQKeep container, unlocked (runtime test passphrase, smallest KDF parameters).
+/// `OpenPGP` key in a PQKeep container, unlocked (runtime test passphrase, smallest KDF parameters).
 fn pgp_key(dir: &Path) -> (pqkeep_container::envelope::UnlockedKey, u32) {
     let pass = new_passphrase();
     let meta = pqkeep_container::envelope::Metadata {
@@ -37,14 +35,12 @@ fn pgp_key(dir: &Path) -> (pqkeep_container::envelope::UnlockedKey, u32) {
     (key.unlock(pass.passphrase()).unwrap(), created)
 }
 
-/// DE: Konkurrierender Prozess: legt `b.pgp` unter den Namen der geprüften Quelle. EN: Moves `b.pgp` over the source.
+/// Moves `b.pgp` over the source.
 fn swap_in_other_message(path: &Path) {
     fs::rename(path.parent().unwrap().join("b.pgp"), path).unwrap();
 }
 
-/// DE: Wird die Quelle nach der Vorprüfung ausgetauscht, entschlüsselt PQKeep trotzdem die geprüfte Datei
-/// (ein Handle, kein zweites Öffnen per Namen). Codex-Befund P2 in PR #498.
-/// EN: If the source is swapped after the pre-filter, PQKeep still decrypts the checked file (one handle,
+/// If the source is swapped after the pre-filter, PQKeep still decrypts the checked file (one handle,
 /// no second open by name). Codex finding P2 in PR #498.
 #[test]
 fn the_pre_filtered_handle_is_the_one_decrypted() {
@@ -76,8 +72,7 @@ fn the_pre_filtered_handle_is_the_one_decrypted() {
     assert_eq!(fs::read(&out).unwrap(), b"checked message");
 }
 
-/// DE: Empfängerzahl 1–64; 64 Empfänger (rund 80 KiB Kopf) passen in den Vorprüfungs-Präfix.
-/// EN: Recipient count 1–64; 64 recipients (about 80 KiB of header) fit the pre-filter prefix.
+/// Recipient count 1–64; 64 recipients (about 80 KiB of header) fit the pre-filter prefix.
 #[test]
 fn recipient_count_is_bounded_and_sixty_four_recipients_decrypt() {
     let root = tempfile::tempdir().unwrap();
@@ -110,8 +105,7 @@ fn recipient_count_is_bounded_and_sixty_four_recipients_decrypt() {
     assert_eq!(fs::read(&out).unwrap(), b"for many recipients");
 }
 
-/// DE: Lesefehler: Rahmen-/Authentifizierungsfehler = beschädigt, andere (voller Bereich) = E/A.
-/// EN: Read failures: framing/authentication = damaged, others (full region) = I/O.
+/// Read failures: framing/authentication = damaged, others (full region) = I/O.
 #[test]
 fn read_failures_are_classified() {
     use std::io::{Error, ErrorKind};

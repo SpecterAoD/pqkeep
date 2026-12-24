@@ -1,9 +1,4 @@
-//! DE: Ein Eintrittspunkt für sensible Aufrufe (#386, Schritt 2): Geheimstack ([`crate::secret_stack`]), gesperrter
-//! Heap-Bereich ([`crate::secret_heap`]) und Löschen der Vektorregister in einem Aufruf. Die Größen wählt der
-//! Aufrufer ([`Sizes`]). Der Heap-Bereich liegt innen: Der Stack-Pool legt eigene Blöcke an, die den Bereich
-//! überleben würden. Der Rückgabewert muss zeigerfrei sein ([`Plain`]). Das Programm setzt [`SecretAlloc`](crate::secret_heap::SecretAlloc) selbst als
-//! globalen Allokator; ohne ihn läuft nichts (`NotInstalled`).
-//! EN: One entry point for sensitive calls (#386, step 2): secret stack ([`crate::secret_stack`]), locked heap region
+//! One entry point for sensitive calls (#386, step 2): secret stack ([`crate::secret_stack`]), locked heap region
 //! ([`crate::secret_heap`]) and vector register clearing in one call. The caller chooses the sizes ([`Sizes`]).
 //! The heap region is the inner layer: the stack pool allocates its own blocks, which would outlive the region. The return
 //! value must be pointer-free ([`Plain`]). The program installs [`SecretAlloc`](crate::secret_heap::SecretAlloc) itself as the global allocator; without it
@@ -23,12 +18,12 @@ pub struct Sizes {
     pub heap_kib: usize,
 }
 
-/// DE: Fehler beim Bereitstellen; `f` wurde dann nicht ausgeführt. EN: Setup failure; `f` was not run then.
+/// Setup failure; `f` was not run then.
 #[derive(Debug)]
 pub enum HardenedError {
-    /// DE: Geheimstack nicht verfügbar. EN: Secret stack unavailable.
+    /// Secret stack unavailable.
     Stack(SecretStackError),
-    /// DE: Heap-Bereich nicht verfügbar (auch `NotInstalled`). EN: Heap region unavailable (also `NotInstalled`).
+    /// Heap region unavailable (also `NotInstalled`).
     Heap(SecretHeapError),
 }
 
@@ -50,14 +45,11 @@ impl std::error::Error for HardenedError {
     }
 }
 
-/// DE: Führt `f` auf dem Geheimstack mit gesperrtem Heap-Bereich aus und löscht danach Stack, Bereich und Vektorregister.
-/// Ein Panic in `f` wird mit fester Meldung weitergereicht. Puffer, die sich selbst sperren, gehören in
-/// [`secret_heap::outside`].
-/// EN: Runs `f` on the secret stack with a locked heap region and wipes stack, region and vector registers afterwards. A
+/// Runs `f` on the secret stack with a locked heap region and wipes stack, region and vector registers afterwards. A
 /// panic in `f` is re-raised with a fixed message. Buffers that lock themselves belong in [`secret_heap::outside`].
 ///
 /// # Errors
-/// DE/EN: [`HardenedError`], without running `f`.
+/// [`HardenedError`], without running `f`.
 pub fn run<R: Plain>(sizes: Sizes, f: impl FnOnce() -> R) -> Result<R, HardenedError> {
     let inner = secret_stack::run(sizes.stack_kib, || secret_heap::scope(sizes.heap_kib, f))
         .map_err(HardenedError::Stack)?;

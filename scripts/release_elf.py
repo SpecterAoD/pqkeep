@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Prüft GNU/Linux-Release-Ziel, glibc-Basis und optional die Archividentität.
+"""Checks the GNU/Linux release target, the glibc baseline and optionally the archive identity.
 
-Ergänzt check_binary.py; ersetzt oder lockert dessen Härtungsprüfung nicht.
---native verlangt einen Linux-Host derselben ISA. Das ersetzt keinen Smoke-Test.
---archive vergleicht das verpackte Programm ohne Extraktion mit dem geprüften Binary.
+Complements check_binary.py; does not replace or relax its hardening check.
+--native requires a Linux host of the same ISA. This does not replace a smoke test.
+--archive compares the packed program with the checked binary without extracting it.
 """
 
 import argparse
@@ -26,7 +26,7 @@ GLIBC_MAX = (2, 35, 0)
 
 
 def check_header(data: bytes, target: str) -> None:
-    """ELF64, Little Endian, PIE-Typ und numerische Maschinenkennung prüfen."""
+    """Check ELF64, little endian, PIE type and the numeric machine ID."""
     if len(data) < 64 or data[:7] != b"\x7fELF\x02\x01\x01":
         raise ValueError("ELF64 Little Endian erwartet")
     kind, machine = struct.unpack_from("<HH", data, 16)
@@ -35,7 +35,7 @@ def check_header(data: bytes, target: str) -> None:
 
 
 def check_abi(headers: str, versions: str, target: str) -> str:
-    """Passenden GNU-Loader und ausschließlich glibc-Symbolversionen bis 2.35 zulassen."""
+    """Allow only the matching GNU loader and glibc symbol versions up to 2.35."""
     loaders = re.findall(r"Requesting program interpreter:\s*([^\]]+)\]", headers)
     if loaders != [TARGETS[target][2]]:
         raise ValueError("GNU-Loader fehlt oder passt nicht zum Ziel")
@@ -55,13 +55,13 @@ def check_abi(headers: str, versions: str, target: str) -> str:
 
 
 def check_native(target: str) -> None:
-    """Linux und passende Host-ISA verlangen; Emulation allein damit nicht ausschließen."""
+    """Require Linux and the matching host ISA; this alone does not rule out emulation."""
     if platform.system() != "Linux" or platform.machine() != TARGETS[target][1]:
         raise ValueError(f"Kein nativer Linux-Host für {target}")
 
 
 def check_archive(binary: Path, archive: Path) -> str:
-    """Reguläres Einzel-Binary im erwarteten Archivpfad bytegenau vergleichen."""
+    """Compare the single regular binary at the expected archive path byte by byte."""
     expected = f"{archive.name.removesuffix('.tar.gz')}/pqkeep"
     with tarfile.open(archive, "r:gz") as tar:
         matches = [m for m in tar.getmembers() if m.name == expected]

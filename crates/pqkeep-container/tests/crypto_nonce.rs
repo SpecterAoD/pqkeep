@@ -1,8 +1,6 @@
-//! DE: Eindeutigkeit von Nonces und Zufallswerten über viele Durchläufe.
-//! EN: Uniqueness of nonces and random values over many runs.
+//! Uniqueness of nonces and random values over many runs.
 
-// DE: Tests dürfen unwrap/expect nutzen (auch in Hilfsfunktionen); Produktionscode nicht.
-// EN: Tests may use unwrap/expect (also in helpers); production code may not.
+// Tests may use unwrap/expect (also in helpers); production code may not.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 #[path = "../../secretrun/tests/common/allocator.rs"]
@@ -34,8 +32,7 @@ fn random_salts_are_unique() {
 
 #[test]
 fn random_bytes_are_not_constant() {
-    // DE: Grober Plausibilitätstest, kein Zufallsgütetest.
-    // EN: Rough sanity check, not a randomness quality test.
+    // Rough sanity check, not a randomness quality test.
     let data = rng::array::<4096>().unwrap();
     let distinct: HashSet<u8> = data.iter().copied().collect();
     assert!(distinct.len() > 200);

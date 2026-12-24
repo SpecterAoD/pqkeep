@@ -1,5 +1,4 @@
-//! DE: Prozessbeobachtung ist lesend; Härtung ausschließlich im eigenen Kind.
-//! EN: Process observation is read-only; hardening runs only in an owned child.
+//! Process observation is read-only; hardening runs only in an owned child.
 #![allow(clippy::unwrap_used)]
 
 use pqkeep::hardening::{harden_process, observe_process};

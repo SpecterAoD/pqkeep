@@ -1,5 +1,4 @@
-//! DE: Echte AEAD-Adaptergrenze vor der Backend-Verarbeitung prüfen.
-//! EN: Inspect the real AEAD adapter boundary before backend processing.
+//! Inspect the real AEAD adapter boundary before backend processing.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use aes_gcm::aead::inout::InOutBuf;
@@ -26,8 +25,7 @@ impl AeadInOut for Backend {
         if self.0 {
             return Err(Error);
         }
-        // DE: Nur synthetischer Messadapter, keine eigene Kryptografie.
-        // EN: Synthetic measuring backend only, not a cryptographic algorithm.
+        // Synthetic measuring backend only, not a cryptographic algorithm.
         work.get_out().fill(0x81);
         Ok(Tag::<Self>::default())
     }

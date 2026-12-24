@@ -1,7 +1,6 @@
-//! DE: Ohne `SecretAlloc` als globalen Allokator liefert der Bereich einen Fehler und führt nichts aus (#384).
-//! EN: Without `SecretAlloc` as the global allocator the scope returns an error and runs nothing (#384).
+//! Without `SecretAlloc` as the global allocator the scope returns an error and runs nothing (#384).
 
-// DE: Tests dürfen unwrap/expect nutzen. EN: Tests may use unwrap/expect.
+// Tests may use unwrap/expect.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use pqkeep::Error;

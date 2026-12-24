@@ -1,5 +1,4 @@
-//! DE: RKEY-004–007/011: CLI, sichere Eingabe, Grenzen und frühzeitige Ablehnung.
-//! EN: RKEY-004–007/011: CLI, safe input, boundaries and early rejection.
+//! RKEY-004–007/011: CLI, safe input, boundaries and early rejection.
 #![allow(clippy::unwrap_used)]
 mod common;
 

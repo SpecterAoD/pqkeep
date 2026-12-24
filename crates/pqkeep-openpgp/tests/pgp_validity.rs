@@ -1,6 +1,4 @@
-//! DE: Ablauf und Widerruf von `OpenPGP`-Zertifikaten (#499). Zertifikate, Selbstsignaturen und Widerrufe mit
-//! beliebigen Zeitpunkten baut rPGP zur Laufzeit.
-//! EN: Expiry and revocation of `OpenPGP` certificates (#499). rPGP builds certificates, self-signatures and
+//! Expiry and revocation of `OpenPGP` certificates (#499). rPGP builds certificates, self-signatures and
 //! revocations with arbitrary times at runtime.
 #![allow(clippy::unwrap_used)]
 
@@ -49,7 +47,7 @@ fn files_for(public: &SignedPublicKey) -> Files {
     Files { dir, cert }
 }
 
-/// DE/EN: Verschlüsseln; bei Fehler darf keine Datei entstehen / encrypt; an error must leave no file.
+/// Encrypt; an error must leave no file.
 fn encrypt(public: &SignedPublicKey) -> pqkeep_container::Result<()> {
     let f = files_for(public);
     let out = f.dir.path().join("out.pgp");
@@ -58,7 +56,7 @@ fn encrypt(public: &SignedPublicKey) -> pqkeep_container::Result<()> {
     result
 }
 
-/// DE: Signatur zum Zeitpunkt `at`: (Standard, streng). EN: Signature made at `at`: (default, strict).
+/// Signature made at `at`: (default, strict).
 fn verify(
     key: &SignedSecretKey,
     public: &SignedPublicKey,
@@ -120,8 +118,7 @@ fn an_expired_certificate_only_keeps_signatures_from_its_lifetime() {
     }
 }
 
-/// DE: Die neueste Selbstsignatur zählt, unabhängig von der Reihenfolge in der Datei.
-/// EN: The newest self-signature counts, whatever the order in the file.
+/// The newest self-signature counts, whatever the order in the file.
 #[test]
 fn the_newest_self_signature_decides_in_any_order() {
     let key = key();
@@ -139,8 +136,7 @@ fn the_newest_self_signature_decides_in_any_order() {
     }
 }
 
-/// DE: Eine Selbstsignatur aus der Zukunft (Uhr des Ausstellers geht vor) verdeckt die gültige ältere nicht.
-/// EN: A self-signature from the future (issuer's clock ahead) does not hide the valid older one.
+/// A self-signature from the future (issuer's clock ahead) does not hide the valid older one.
 #[test]
 fn a_future_self_signature_does_not_hide_a_valid_older_one() {
     let key = key();
@@ -159,7 +155,7 @@ fn a_future_self_signature_does_not_hide_a_valid_older_one() {
         assert_eq!(verify(&key, &public, None, ago(50), vec![]), (None, None));
         assert_eq!(encrypt(&with_direct(&key, expired)), Err(EXPIRED));
     }
-    // DE/EN: Unterschlüssel ebenso / subkeys likewise.
+    // Subkeys likewise.
     let mut public = with_direct(&key, vec![old(200)]);
     for index in [0, 1] {
         public.public_subkeys[index].signatures = [ago(100), tomorrow]
@@ -171,15 +167,13 @@ fn a_future_self_signature_does_not_hide_a_valid_older_one() {
         verify(&key, &public, Some(0), ago(50), vec![]),
         (None, None)
     );
-    // DE/EN: Nur aus der Zukunft: weiter abgelehnt / only from the future: still refused.
+    // Only from the future: still refused.
     let public = with_direct(&key, vec![early(vec![])]);
     assert!(encrypt(&public).is_err());
     assert!(verify(&key, &public, None, ago(50), vec![]).0.is_some());
 }
 
-/// DE: Eine Selbstsignatur mit abgelaufener eigener Laufzeit verdeckt die gültige ältere nicht; ein abgelaufener
-/// Schlüssel fällt dagegen nicht auf ältere Angaben zurück (RFC 9580, 5.2.3.10).
-/// EN: A self-signature whose own lifetime has elapsed does not hide the valid older one; an expired key, however,
+/// A self-signature whose own lifetime has elapsed does not hide the valid older one; an expired key, however,
 /// does not fall back to older settings (RFC 9580, 5.2.3.10).
 #[test]
 fn a_lapsed_self_signature_does_not_hide_a_valid_older_one() {
@@ -201,7 +195,7 @@ fn a_lapsed_self_signature_does_not_hide_a_valid_older_one() {
         assert_eq!(verify(&key, &public, None, ago(50), vec![]), (None, None));
         assert_eq!(encrypt(&with_direct(&key, expired)), Err(EXPIRED));
     }
-    // DE/EN: Unterschlüssel ebenso / subkeys likewise.
+    // Subkeys likewise.
     let mut public = with_direct(&key, vec![old(vec![])]);
     for index in [0, 1] {
         public.public_subkeys[index].signatures = [(ago(100), vec![]), (ago(80), lapsed(20))]
@@ -213,7 +207,7 @@ fn a_lapsed_self_signature_does_not_hide_a_valid_older_one() {
         verify(&key, &public, Some(0), ago(50), vec![]),
         (None, None)
     );
-    // DE/EN: Nur abgelaufene, auch neben einer aus der Zukunft / only lapsed ones, also beside a future one.
+    // Only lapsed ones, also beside a future one.
     let tomorrow = Timestamp::now().as_secs() + DAY;
     for extra in [vec![], vec![direct(&key, tomorrow, vec![])]] {
         let public = with_direct(&key, [vec![old(lapsed(60))], extra].concat());
@@ -304,8 +298,7 @@ fn subkeys_follow_the_same_rules() {
     }
 }
 
-/// DE: Die Signatur selbst: abgelaufen, aus der Zukunft oder älter als der Schlüssel.
-/// EN: The signature itself: expired, from the future, or older than the key.
+/// The signature itself: expired, from the future, or older than the key.
 #[test]
 fn expired_future_or_too_old_signatures_are_refused() {
     let key = key();

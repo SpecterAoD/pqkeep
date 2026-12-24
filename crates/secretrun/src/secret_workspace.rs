@@ -1,5 +1,4 @@
-//! DE: Typisierte Pufferdescriptoren vor privater Geometrie stabil sperren.
-//! EN: Stably lock typed buffer descriptors before private geometry is stored.
+//! Stably lock typed buffer descriptors before private geometry is stored.
 
 use super::{secret_buffer::SecretBuffer, secret_state::SecretState};
 use crate::memlock::LockError;

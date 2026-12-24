@@ -1,5 +1,4 @@
-//! DE: Unabhängige Hash-/XOF-Vektoren in vorab gesperrten stabilen Ownern.
-//! EN: Independent hash/XOF vectors in prelocked stable owners.
+//! Independent hash/XOF vectors in prelocked stable owners.
 #![allow(clippy::unwrap_used)]
 
 use super::SecretBytes;
@@ -125,8 +124,7 @@ fn fixture_byte(state: &[u64; 25], offset: usize) -> u8 {
 }
 
 fn sponge_outputs<const RATE: usize>() {
-    // DE: Ausschließlich öffentliche synthetische Lane-Werte, kein Schlüsselmaterial.
-    // EN: Public synthetic lane values only, never key material.
+    // Public synthetic lane values only, never key material.
     let initial = std::array::from_fn(|i| u64::try_from(i).unwrap() * 0x0101_0101_0101_0101);
     for step in [1, 7, 8, RATE - 1, RATE, RATE + 1] {
         for xor in [false, true] {

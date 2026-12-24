@@ -1,5 +1,4 @@
-//! DE: Grenzen der Gültigkeitsregeln (#499): Ende, Uhrabweichung, Widerrufszeitpunkt, strengster Widerruf.
-//! EN: Bounds of the validity rules (#499): end, clock skew, revocation time, strictest revocation.
+//! Bounds of the validity rules (#499): end, clock skew, revocation time, strictest revocation.
 
 use pgp::packet::KeyFlags;
 

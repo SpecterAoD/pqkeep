@@ -1,13 +1,8 @@
 #!/bin/sh
-# DE: PQKeep sperrt Geheimnisse und den Argon2id-Arbeitsspeicher (256 MiB bis 1 GiB) im RAM,
-#     damit nichts in die Auslagerung gelangt. Das übliche Benutzerlimit (ulimit -l, oft 8 MiB)
-#     reicht dafür nicht. Deshalb erhält nur /usr/bin/pqkeep die Fähigkeit CAP_IPC_LOCK
-#     (Speicher sperren); andere Programme und Grenzen bleiben unverändert. Ohne sie bricht
-#     PQKeep sicher ab, statt ungesperrt zu arbeiten (#325, docs/INSTALL.md).
-# EN: PQKeep locks secrets and the Argon2id workspace (256 MiB to 1 GiB) in RAM so nothing is
-#     swapped out. The usual user limit (ulimit -l, often 8 MiB) is too small, so only
-#     /usr/bin/pqkeep gets CAP_IPC_LOCK (lock memory); other programs and limits stay unchanged.
-#     Without it PQKeep fails safely instead of running unlocked (#325, docs/INSTALL.md).
+# PQKeep locks secrets and the Argon2id workspace (256 MiB to 1 GiB) in RAM so nothing is
+# swapped out. The usual user limit (ulimit -l, often 8 MiB) is too small, so only
+# /usr/bin/pqkeep gets CAP_IPC_LOCK (lock memory); other programs and limits stay unchanged.
+# Without it PQKeep fails safely instead of running unlocked (#325, docs/INSTALL.md).
 set -e
 
 if [ "$1" = "configure" ]; then

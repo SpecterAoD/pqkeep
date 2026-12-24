@@ -1,9 +1,4 @@
-//! DE: Schlüsselableitung mit Argon2id (RFC 9106). Die Parameter m, t, p und der
-//! Salt werden später im Container gespeichert, damit die Entschlüsselung auf
-//! anderer Hardware funktioniert. Grenzen schützen vor schwachen Parametern und
-//! vor DoS über manipulierte Header.
-//!
-//! EN: Key derivation with Argon2id (RFC 9106). The parameters m, t, p and the
+//! Key derivation with Argon2id (RFC 9106). The parameters m, t, p and the
 //! salt are stored in the container later so that decryption works on other
 //! hardware. Bounds protect against weak parameters and against DoS via
 //! tampered headers.
@@ -35,47 +30,47 @@ mod hash_workspace_tests;
 #[path = "argon_operation_workspace_tests.rs"]
 mod operation_workspace_tests;
 
-/// DE: Länge des abgeleiteten Schlüssels (AES-256). EN: Derived key length (AES-256).
+/// Derived key length (AES-256).
 pub const OUTPUT_LEN: usize = 32;
-/// DE: Länge eines neu erzeugten Salts. EN: Length of a newly generated salt.
+/// Length of a newly generated salt.
 pub const SALT_LEN: usize = 32;
-/// DE: Kleinste zulässige Salt-Länge. EN: Smallest accepted salt length.
+/// Smallest accepted salt length.
 pub const MIN_SALT_LEN: usize = 16;
-/// DE: Größte zulässige Salt-Länge. EN: Largest accepted salt length.
+/// Largest accepted salt length.
 pub const MAX_SALT_LEN: usize = 64;
 
-/// DE: Untergrenze Speicher: 64 MiB. EN: Memory lower bound: 64 MiB.
+/// Memory lower bound: 64 MiB.
 pub const MIN_MEMORY_KIB: u32 = 64 * 1024;
-/// DE: Obergrenze Speicher: 1 GiB. EN: Memory upper bound: 1 GiB.
+/// Memory upper bound: 1 GiB.
 pub const MAX_MEMORY_KIB: u32 = 1024 * 1024;
-/// DE: Untergrenze Iterationen. EN: Iterations lower bound.
+/// Iterations lower bound.
 pub const MIN_ITERATIONS: u32 = 3;
-/// DE: Obergrenze Iterationen. EN: Iterations upper bound.
+/// Iterations upper bound.
 pub const MAX_ITERATIONS: u32 = 10;
-/// DE: Obergrenze Parallelität beim Lesen. EN: Parallelism upper bound when reading.
+/// Parallelism upper bound when reading.
 pub const MAX_PARALLELISM: u32 = 16;
 /// Parallelism of new keys. Argon2id runs on the calling thread only, because the protection of secret
 /// memory ends at other threads; more lanes would therefore only help an attacker.
 pub const PARALLELISM: u32 = 1;
 
-/// DE: Argon2id-Parameter. EN: Argon2id parameters.
+/// Argon2id parameters.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct KdfParams {
-    /// DE: Speicher in KiB (m). EN: Memory in KiB (m).
+    /// Memory in KiB (m).
     pub memory_kib: u32,
-    /// DE: Iterationen (t). EN: Iterations (t).
+    /// Iterations (t).
     pub iterations: u32,
-    /// DE: Parallelität (p). EN: Parallelism (p).
+    /// Parallelism (p).
     pub parallelism: u32,
 }
 
-/// DE: Vordefinierte Profile. EN: Predefined profiles.
+/// Predefined profiles.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum KdfProfile {
-    /// DE: 256 MiB, t = 3. EN: 256 MiB, t = 3.
+    /// 256 MiB, t = 3.
     #[default]
     Standard,
-    /// DE: 1 GiB, t = 4. EN: 1 GiB, t = 4.
+    /// 1 GiB, t = 4.
     Hardened,
 }
 
@@ -96,13 +91,11 @@ impl KdfProfile {
 }
 
 impl KdfParams {
-    /// DE: Prüft alle Grenzen. Zu schwache Parameter werden auch beim Lesen
-    /// abgelehnt (Downgrade-Schutz), zu hohe verhindern DoS.
-    /// EN: Checks all bounds. Too weak parameters are rejected on read as well
+    /// Checks all bounds. Too weak parameters are rejected on read as well
     /// (downgrade protection); too high ones prevent DoS.
     ///
     /// # Errors
-    /// DE/EN: [`Error::KdfParams`].
+    /// [`Error::KdfParams`].
     pub fn validate(&self) -> Result<()> {
         let ok = (MIN_MEMORY_KIB..=MAX_MEMORY_KIB).contains(&self.memory_kib)
             && (MIN_ITERATIONS..=MAX_ITERATIONS).contains(&self.iterations)
@@ -111,11 +104,10 @@ impl KdfParams {
     }
 }
 
-/// DE: Leitet einen 32-Byte-Schlüssel aus Passphrase und Salt ab.
-/// EN: Derives a 32-byte key from passphrase and salt.
+/// Derives a 32-byte key from passphrase and salt.
 ///
 /// # Errors
-/// DE/EN: [`Error::KdfParams`], [`Error::InvalidInput`] (Salt/Passphrase), [`Error::Crypto`].
+/// [`Error::KdfParams`], [`Error::InvalidInput`] (Salt/Passphrase), [`Error::Crypto`].
 pub fn derive(passphrase: &[u8], salt: &[u8], params: &KdfParams) -> Result<SecretBytes> {
     params.validate()?;
     if !(MIN_SALT_LEN..=MAX_SALT_LEN).contains(&salt.len()) {
@@ -131,10 +123,7 @@ pub fn derive(passphrase: &[u8], salt: &[u8], params: &KdfParams) -> Result<Secr
     Ok(key)
 }
 
-/// DE: Argon2id-Kern **ohne** Grenzprüfung; nur über [`derive`] aufrufen.
-/// `secret` (K) und `ad` (X) nach RFC 9106, leer = nicht verwendet.
-/// Getrennt, damit der offizielle RFC-9106-Testvektor (32 KiB) intern prüfbar ist.
-/// EN: Argon2id core **without** bounds checks; call only via [`derive`].
+/// Argon2id core **without** bounds checks; call only via [`derive`].
 /// `secret` (K) and `ad` (X) per RFC 9106, empty = unused.
 /// Separate so that the official RFC 9106 test vector (32 KiB) can be checked internally.
 pub(crate) fn argon2id(

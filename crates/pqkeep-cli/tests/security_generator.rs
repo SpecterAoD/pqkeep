@@ -1,8 +1,6 @@
-//! DE: Generator: gültig, verschieden, Länge, Klassen, Gleichverteilung, Grenzen.
-//! EN: Generator: valid, distinct, length, classes, uniformity, bounds.
+//! Generator: valid, distinct, length, classes, uniformity, bounds.
 
-// DE: Tests dürfen unwrap/expect nutzen (auch in Hilfsfunktionen); Produktionscode nicht.
-// EN: Tests may use unwrap/expect (also in helpers); production code may not.
+// Tests may use unwrap/expect (also in helpers); production code may not.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use std::collections::{HashMap, HashSet};
@@ -73,12 +71,9 @@ fn length_bounds() {
 
 #[test]
 fn characters_roughly_uniform() {
-    // DE: 2000 × 24 = 48 000 Zeichen auf 94 Symbole, Erwartung ≈ 511 je Symbol.
-    //     Sehr großzügige Grenzen (> 7 Standardabweichungen), damit der Test nie zufällig
-    //     scheitert, grobe Verzerrungen aber auffallen.
-    // EN: 2000 × 24 = 48,000 characters over 94 symbols, ≈ 511 expected each.
-    //     Very generous bounds (> 7 standard deviations) so the test never fails by
-    //     chance while gross bias is still detected.
+    // 2000 × 24 = 48,000 characters over 94 symbols, ≈ 511 expected each.
+    // Very generous bounds (> 7 standard deviations) so the test never fails by
+    // chance while gross bias is still detected.
     let options = Options::default();
     let mut counts: HashMap<char, usize> = HashMap::new();
     for _ in 0..2000 {
@@ -88,8 +83,7 @@ fn characters_roughly_uniform() {
     }
     assert_eq!(counts.len(), 94);
     for (c, n) in counts {
-        // DE: 2000 × 32 Zeichen / 94 ≈ 681 je Zeichen, Grenzen > 7 Standardabweichungen.
-        // EN: 2000 × 32 characters / 94 ≈ 681 per character, bounds > 7 standard deviations.
+        // 2000 × 32 characters / 94 ≈ 681 per character, bounds > 7 standard deviations.
         assert!((480..=880).contains(&n), "{c}: {n}");
     }
 }

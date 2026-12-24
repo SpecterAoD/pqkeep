@@ -24,7 +24,7 @@ hmac = { path = "vendor/hmac-0.13.0" }
 age-core = { path = "vendor/age-core-0.13.0" }
 ml-kem = { path = "vendor/ml-kem-0.3.4" }
 ml-dsa = { path = "vendor/ml-dsa-0.1.2" }
-# DE/EN: rPGP nutzt dieselben gepatchten Provider (gesperrte Arbeitsbereiche) / same patched providers (#479).
+# rPGP uses the same patched providers (locked workspaces, #479).
 aes = { path = "vendor/aes-0.9.2" }
 aes-gcm = { path = "vendor/aes-gcm-0.11.1" }
 argon2 = { path = "vendor/argon2-0.6.0" }
@@ -37,24 +37,18 @@ sha3 = { path = "vendor/sha3-0.12.0" }
 shake = { path = "vendor/shake-0.1.0" }
 sponge-cursor = { path = "vendor/sponge-cursor-0.1.0" }
 
-# DE: Überlauf-Prüfungen auch im Release; LTO und strip für kleinere, gehärtete Binaries.
-# EN: Overflow checks in release too; LTO and strip for smaller, hardened binaries.
+# Overflow checks in release too; LTO and strip for smaller, hardened binaries.
 [profile.release]
 overflow-checks = true
 lto = true
 codegen-units = 1
 strip = true
-# DE: Bei Panik sofort beenden (kein Unwinding). Destruktoren laufen dann nicht, Geheimnisse
-#     werden nicht genullt; der Speicher geht direkt ans Betriebssystem zurück, Core Dumps
-#     sind gesperrt (siehe docs/MEMORY_HARDENING.md). Tests nutzen weiter Unwinding.
-# EN: Abort immediately on panic (no unwinding). Destructors do not run, so secrets are not
-#     zeroed; memory goes straight back to the OS and core dumps are disabled (see
-#     docs/MEMORY_HARDENING.md). Tests keep using unwinding.
+# Abort immediately on panic (no unwinding). Destructors do not run, so secrets are not
+# zeroed; memory goes straight back to the OS and core dumps are disabled (see
+# docs/MEMORY_HARDENING.md). Tests keep using unwinding.
 panic = "abort"
 
-# DE: Abhängigkeiten auch im Debug/Test-Build optimieren (Argon2 sonst extrem langsam).
-#     Betrifft nur die Laufzeit, nicht die Semantik; eigener Code bleibt unoptimiert.
-# EN: Optimise dependencies in debug/test builds too (Argon2 is extremely slow otherwise).
-#     Affects run time only, not semantics; own code stays unoptimised.
+# Optimise dependencies in debug/test builds too (Argon2 is extremely slow otherwise).
+# Affects run time only, not semantics; own code stays unoptimised.
 [profile.dev.package."*"]
 opt-level = 3

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Debian-Inhalt vor Installation prüfen, ohne Dateien aus dem Archiv zu extrahieren."""
+"""Check Debian package contents before installation without extracting files from the archive."""
 
 import hashlib
 import io
@@ -13,11 +13,9 @@ from release_elf import check_header
 
 TARGETS = {"x86_64-unknown-linux-gnu": "amd64", "aarch64-unknown-linux-gnu": "arm64"}
 DOC = "usr/share/doc/pqkeep/"
-# DE: SHA-256 von packaging/debian/postinst (Manifest-/Prüfjobs checken nur scripts/ aus);
-#     test_release_deb.py hält Datei und Wert gleich.
-# EN: SHA-256 of packaging/debian/postinst (manifest/verification jobs only check out scripts/);
-#     test_release_deb.py keeps file and value in sync.
-POSTINST_SHA256 = "5b89c4ab12299c5790c8c71e696f114d3982ef8eb6a450cf51afecb7f8b68b8f"
+# SHA-256 of packaging/debian/postinst (manifest/verification jobs only check out scripts/);
+# test_release_deb.py keeps file and value in sync.
+POSTINST_SHA256 = "9f7e3501d368a84258c12fa772298f57d402f80c3dce54f6a0ee4e5ca42e7cef"
 CAP = "cap_ipc_lock=p"
 REQUIRED = {
     "usr/bin/pqkeep", "usr/share/man/man1/pqkeep.1.gz", "usr/share/man/de/man1/pqkeep.1.gz",
@@ -33,7 +31,7 @@ DIRECTORIES |= {"", DOC + "rust-licenses/licenses"}
 
 
 def check_licenses(data: dict[str, bytes], target: str) -> None:
-    """Original-Lizenzdateien vollständig gegen das mitgelieferte Inventar prüfen."""
+    """Check all original license files against the shipped inventory."""
     inventory = json.loads(data[DOC + "license-inventory.json"])
     if inventory["target"] != target or not inventory["crates"]:
         raise ValueError("Lizenzinventar fehlt oder gehört zum falschen Ziel")
@@ -60,7 +58,7 @@ def check_licenses(data: dict[str, bytes], target: str) -> None:
 
 
 def read_tar(data: bytes, control: bool = False) -> dict[str, bytes]:
-    """Nur reguläre, eindeutige Dateien und Verzeichnisse mit sicheren Paketrechten."""
+    """Only regular, unique files and directories with safe package permissions."""
     files, seen = {}, set()
     with tarfile.open(fileobj=io.BytesIO(data), mode="r:") as archive:
         for member in archive:
@@ -87,7 +85,7 @@ def read_tar(data: bytes, control: bool = False) -> dict[str, bytes]:
 
 
 def check_package(package: Path, arch: str, binary_sha256: str | None = None) -> dict[str, bytes]:
-    """Nur das bekannte postinst (#325), keine Conffiles; Inhalt, ELF-Ziel und MD5-Einträge prüfen."""
+    """Only the known postinst (#325), no conffiles; check content, ELF target and MD5 entries."""
     controls = read_tar(subprocess.check_output(["dpkg-deb", "--ctrl-tarfile", str(package)]), True)
     if set(controls) != {"control", "md5sums", "postinst"}:
         raise ValueError("Unerwartete Steuerdateien oder Maintainerskripte")
