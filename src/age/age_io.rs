@@ -87,6 +87,21 @@ pub(crate) fn copy_bounded(mut source: impl Read, mut target: impl Write) -> std
     }
 }
 
+/// Accepts every write completely: the header writer of age reports a short write as an unspecific
+/// error, which would hide the real cause (e.g. `StorageFull`), and does not retry an interrupted one.
+struct WholeWrites<'a>(&'a mut OutputFile);
+
+impl Write for WholeWrites<'_> {
+    fn write(&mut self, data: &[u8]) -> std::io::Result<usize> {
+        self.0.write_all(data)?;
+        Ok(data.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        self.0.flush()
+    }
+}
+
 fn encrypt_inner(
     source: &File,
     target: &mut OutputFile,
@@ -98,10 +113,12 @@ fn encrypt_inner(
         return CRYPTO;
     };
     // DE/EN: Ab hier sind alle Fehler Lese-/Schreibfehler / from here on all failures are I/O.
-    let written = encryptor.wrap_output(target).and_then(|mut writer| {
-        copy_bounded(source, &mut writer)?;
-        writer.finish()?.sync_all()
-    });
+    let written = encryptor
+        .wrap_output(WholeWrites(target))
+        .and_then(|mut writer| {
+            copy_bounded(source, &mut writer)?;
+            writer.finish()?.0.sync_all()
+        });
     written.map_or_else(|error| io(&error), |()| OK)
 }
 

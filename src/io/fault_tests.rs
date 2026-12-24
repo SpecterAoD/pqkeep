@@ -95,8 +95,8 @@ fn failures_before_publication() -> Vec<Plan> {
         Point::BeforeFileSync,
         Point::BeforePublish,
     ];
-    // Partial writes start behind the age header, whose writer refuses short writes.
-    let writes = [0, 20_000, 65_536].map(|after| {
+    // Partial writes inside and behind the header.
+    let writes = [0, 1, 100, 20_000, 65_536].map(|after| {
         let failure = FULL;
         plan(Point::Write, Action::Partial { after, failure })
     });

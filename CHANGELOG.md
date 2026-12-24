@@ -14,6 +14,8 @@ versioning: [Semantic Versioning](https://semver.org/) (pre-1.0: formats and opt
 - **German documentation** except the README.
 
 ### Fixed
+- **age encryption to a full disk:** a short write inside the header is continued and reported as `StorageFull`
+  instead of an unspecific I/O error.
 - **age and OpenPGP sources** (#397): encrypting and signing abort with `source_changed` if the source
   file changes while it is read, even at equal length.
 - **Generated passphrase and key files** (#397): `pqkeep passphrase` writes directly to stdout instead of

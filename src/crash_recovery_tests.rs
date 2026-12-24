@@ -86,7 +86,7 @@ fn decrypt(root: &Path, target: &str, pass: &StrongPassphrase) -> Result<()> {
     age_decrypt_file(&root.join("encrypted"), &root.join(target), &key)
 }
 
-/// The age header writer refuses short writes, so a write is only interrupted behind the header.
+/// Interrupts a write behind the age header, in the encrypted content.
 const BEHIND_HEADER: usize = 20_000;
 
 fn pauses(written: usize) -> Vec<(Point, Option<usize>)> {

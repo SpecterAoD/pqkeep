@@ -44,6 +44,28 @@ fn age_encrypt_io_failures_leave_no_final_or_temporary_file() {
     assert_no_temps(root.path());
 }
 
+/// The header writer of age makes one attempt per piece; the kernel may accept fewer bytes.
+#[test]
+fn short_and_interrupted_header_writes_are_continued() {
+    let root = tempfile::tempdir().unwrap();
+    let (source, encrypted) = (root.path().join("source"), root.path().join("encrypted"));
+    let (pass, recipient) = age_key_file(&root.path().join("age.key.json"));
+    let key = unlock(&root.path().join("age.key.json"), &pass);
+    fs::write(&source, vec![0x5a; 65_537]).unwrap();
+    for (index, action) in [Action::Short(1), Action::Interrupt]
+        .into_iter()
+        .enumerate()
+    {
+        let scope = Scope::new(root.path(), plan(Point::Write, action));
+        super::age_encrypt_file(&source, &encrypted, &[&recipient]).unwrap();
+        scope.finish();
+        let target = root.path().join(format!("restored-{index}"));
+        super::age_decrypt_file(&encrypted, &target, &key).unwrap();
+        assert_eq!(fs::read(&target).unwrap(), fs::read(&source).unwrap());
+        fs::remove_file(&encrypted).unwrap();
+    }
+}
+
 #[test]
 fn age_decrypt_io_failures_leave_no_plaintext_file() {
     let root = tempfile::tempdir().unwrap();
