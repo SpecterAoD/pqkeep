@@ -30,7 +30,7 @@ fn many_runs_valid_distinct_and_complete() {
         assert!(s.chars().all(|c| c.is_ascii_graphic()));
         assert!(pqkeep::security::assess(p.as_ref()).unwrap().is_strong());
         assert!(p.entropy_bits() >= 128.0);
-        assert!(seen.insert(s), "doppelt / duplicate");
+        assert!(seen.insert(s), "duplicate");
     }
 }
 

@@ -1,4 +1,4 @@
-//! CLI: validate, passphrase, language, help per command in DE/EN with example
+//! CLI: validate, passphrase, help per command with example
 //! and exit codes, no passphrase possible via argument.
 
 // Tests may use unwrap/expect (also in helpers); production code may not.
@@ -17,17 +17,13 @@ fn tmp() -> std::path::PathBuf {
 
 #[test]
 fn passphrase_command_outputs_only_the_passphrase() {
-    let (code, out, err) = common::pqkeep(
-        &["--lang", "de", "passphrase", "--length", "32"],
-        "",
-        &tmp(),
-    );
+    let (code, out, err) = common::pqkeep(&["passphrase", "--length", "32"], "", &tmp());
     assert_eq!(code, 0);
     let line = out.trim_end_matches('\n');
     assert_eq!(out.lines().count(), 1);
     assert_eq!(line.chars().count(), 32);
     assert!(StrongPassphrase::try_from(Passphrase::new(line).unwrap()).is_ok());
-    assert!(err.contains("Geschätzte Stärke"));
+    assert!(err.contains("Estimated strength"));
     let (code, out, _) = common::pqkeep(&["passphrase", "--no-ambiguous"], "", &tmp());
     assert_eq!(code, 0);
     assert!(!out.trim_end().chars().any(|c| "0O1lI|`'\"".contains(c)));
@@ -37,28 +33,24 @@ fn passphrase_command_outputs_only_the_passphrase() {
 
 #[test]
 fn validate_reports_reasons_and_exit_codes() {
-    let (code, _, err) = common::pqkeep(
-        &["--lang", "de", "validate", "--passphrase-stdin"],
-        "aaaa\n",
-        &tmp(),
-    );
+    let (code, _, err) = common::pqkeep(&["validate", "--passphrase-stdin"], "aaaa\n", &tmp());
     assert_eq!(code, 4);
-    for reason in ["zu kurz", "kein Großbuchstabe", "Wiederholungen"] {
+    for reason in ["too short", "no uppercase letter", "repetitions"] {
         assert!(err.contains(reason), "{reason}: {err}");
     }
     let strong = common::random_passphrase().as_ref().expose_str().to_owned();
     let (code, out, _) = common::pqkeep(
-        &["--lang", "en", "validate", "--passphrase-stdin"],
+        &["validate", "--passphrase-stdin"],
         &format!("{strong}\r\n"),
         &tmp(),
     );
-    assert_eq!(code, 0, "CRLF wird entfernt / CRLF is stripped");
+    assert_eq!(code, 0, "CRLF is stripped");
     assert!(out.contains("meets all rules"));
 }
 
 #[test]
 fn no_tty_without_stdin_flag_is_usage_error() {
-    let (code, _, err) = common::pqkeep(&["--lang", "en", "validate"], "", &tmp());
+    let (code, _, err) = common::pqkeep(&["validate"], "", &tmp());
     assert_eq!(code, 2);
     assert!(err.contains("--passphrase-stdin"));
 }
@@ -75,36 +67,26 @@ fn passphrase_cannot_be_given_as_argument() {
 }
 
 #[test]
-fn help_per_command_in_both_languages() {
-    for (lang, example, exit) in [
-        ("de", "Beispiel", "Exit-Codes"),
-        ("en", "Example", "Exit codes"),
-    ] {
-        let (code, out, _) = common::pqkeep(&["--lang", lang, "--help"], "", &tmp());
-        assert_eq!(code, 0);
-        assert!(out.contains(example) && out.contains(exit), "{lang}");
-        for cmd in COMMANDS {
-            let (code, out, _) = common::pqkeep(&["--lang", lang, cmd, "--help"], "", &tmp());
-            assert_eq!(code, 0, "{lang} {cmd}");
-            assert!(out.contains(example), "{lang} {cmd}: Beispiel / example");
-            assert!(out.contains(exit), "{lang} {cmd}: Exit-Codes");
-            assert!(out.contains("pqkeep"), "{lang} {cmd}");
+fn help_per_command() {
+    let (code, out, _) = common::pqkeep(&["--help"], "", &tmp());
+    assert_eq!(code, 0);
+    assert!(out.contains("Example") && out.contains("Exit codes"));
+    for cmd in COMMANDS {
+        let (code, out, _) = common::pqkeep(&[cmd, "--help"], "", &tmp());
+        assert_eq!(code, 0, "{cmd}");
+        for needle in ["Example", "Exit codes", "pqkeep"] {
+            assert!(out.contains(needle), "{cmd}: {needle}");
         }
     }
-    let (_, de, _) = common::pqkeep(&["--lang", "de", "age", "keygen", "--help"], "", &tmp());
-    let (_, en, _) = common::pqkeep(&["--lang", "en", "age", "keygen", "--help"], "", &tmp());
-    assert!(de.contains("age-Identität im PQKeep") && en.contains("Create an age identity"));
+    let (_, out, _) = common::pqkeep(&["age", "keygen", "--help"], "", &tmp());
+    assert!(out.contains("Create an age identity"));
 }
 
 #[test]
 fn help_contains_no_example_secrets() {
-    for lang in ["de", "en"] {
-        let mut texts = vec![common::pqkeep(&["--lang", lang, "--help"], "", &tmp()).1];
-        for cmd in COMMANDS {
-            texts.push(common::pqkeep(&["--lang", lang, cmd, "--help"], "", &tmp()).1);
-        }
-        for text in texts {
-            common::assert_no_secret_like_words(&text, lang);
-        }
+    common::assert_no_secret_like_words(&common::pqkeep(&["--help"], "", &tmp()).1);
+    for cmd in COMMANDS {
+        let (_, out, _) = common::pqkeep(&[cmd, "--help"], "", &tmp());
+        common::assert_no_secret_like_words(&out);
     }
 }

@@ -1,7 +1,6 @@
 //! Rekey framing and locked read targets.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
-use pqkeep::security::Lang;
 use secretrun::memlock;
 use std::io::{self, Cursor, Read};
 
@@ -29,7 +28,7 @@ fn rekey_reads_only_locked_bytes_without_read_ahead() {
         interrupted: false,
     };
     for expected in [b"old".as_slice(), b"new", b"confirm"] {
-        let line = super::line(&mut input, Lang::En).ok().unwrap();
+        let line = super::line(&mut input).ok().unwrap();
         assert!(line.is_locked() && line.expose() == expected);
     }
     assert_eq!(input.input.position(), 17);
@@ -40,7 +39,7 @@ fn newline_counts_toward_the_unchanged_rekey_limit() {
     for payload in [0, 1, 4094, 4095, 4096, 4097] {
         let mut input = vec![b'x'; payload];
         input.push(b'\n');
-        let result = super::line(&mut Cursor::new(input), Lang::En);
+        let result = super::line(&mut Cursor::new(input));
         assert_eq!(result.is_ok(), payload < super::MAX_LINE);
         if let Ok(line) = result {
             assert_eq!(line.len(), payload);
@@ -51,11 +50,9 @@ fn newline_counts_toward_the_unchanged_rekey_limit() {
 #[test]
 fn rekey_rejects_missing_newline_and_embedded_carriage_return() {
     for input in [b"".as_slice(), b"no-newline", b"a\rb\n", b"a\r\r\n"] {
-        assert!(super::line(&mut Cursor::new(input), Lang::En).is_err());
+        assert!(super::line(&mut Cursor::new(input)).is_err());
     }
-    let line = super::line(&mut Cursor::new(b"\r\n"), Lang::En)
-        .ok()
-        .unwrap();
+    let line = super::line(&mut Cursor::new(b"\r\n")).ok().unwrap();
     assert!(line.is_empty());
 }
 
@@ -69,5 +66,5 @@ impl Read for Failed {
 
 #[test]
 fn read_failure_never_returns_a_rekey_secret() {
-    assert!(super::line(&mut Failed, Lang::En).is_err());
+    assert!(super::line(&mut Failed).is_err());
 }

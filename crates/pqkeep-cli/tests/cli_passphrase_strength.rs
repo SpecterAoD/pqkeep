@@ -13,9 +13,7 @@ const PASS_152: &str = "Bm7#qLx2!Vp9$Kd4Rw8&Zt3?Hy6";
 
 fn run(args: &[&str], stdin: &str) -> (i32, String, String) {
     let dir = tempfile::tempdir().unwrap();
-    let mut full = vec!["--lang", "en"];
-    full.extend_from_slice(args);
-    common::pqkeep(&full, stdin, dir.path())
+    common::pqkeep(args, stdin, dir.path())
 }
 
 #[test]
@@ -82,12 +80,8 @@ fn passphrase_short_form_default_and_limits() {
     let (code, out, _) = run(&["passphrase", "--length", "24", "--no-ambiguous"], "");
     assert_eq!(code, 0);
     assert_eq!(out.trim_end().chars().count(), 24);
-    assert_ne!(run(&["passphrase", "20"], "").0, 0, "unter 24 / below 24");
-    assert_eq!(
-        run(&["passphrase", "40", "-l", "30"], "").0,
-        2,
-        "beides / both"
-    );
+    assert_ne!(run(&["passphrase", "20"], "").0, 0, "below 24");
+    assert_eq!(run(&["passphrase", "40", "-l", "30"], "").0, 2, "both");
 }
 
 #[test]

@@ -33,10 +33,7 @@ fn shared_page_stays_locked_until_last_release() {
     assert!(a.complete(base, 16) && b.complete(base + 32, 16));
     assert!(is_locked(base));
     drop(a);
-    assert!(
-        is_locked(base + 32),
-        "Seite muss gesperrt bleiben / page must stay locked"
-    );
+    assert!(is_locked(base + 32), "page must stay locked");
     drop(b);
     assert!(!is_locked(base));
 }

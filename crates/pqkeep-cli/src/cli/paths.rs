@@ -6,32 +6,31 @@ use std::path::{Path, PathBuf};
 
 use clap::ArgMatches;
 use pqkeep::Error;
-use pqkeep::security::Lang;
 
 use super::io::{CliResult, Failure, code};
 
-fn existing(path: &Path, lang: Lang) -> CliResult {
+fn existing(path: &Path) -> CliResult {
     if path.exists() {
         Ok(())
     } else {
-        Err(Failure::from_error(&Error::Io(ErrorKind::NotFound), lang))
+        Err(Failure::from_error(&Error::Io(ErrorKind::NotFound)))
     }
 }
 
 /// The directory in which `path` is created (`.` for a bare file name) must exist.
-fn existing_parent(path: &Path, lang: Lang) -> CliResult {
+fn existing_parent(path: &Path) -> CliResult {
     let parent = path.parent().filter(|p| !p.as_os_str().is_empty());
-    existing(parent.unwrap_or(Path::new(".")), lang)
+    existing(parent.unwrap_or(Path::new(".")))
 }
 
 /// Checks the paths named on the command line of the command `name`.
-pub fn check(name: &str, m: &ArgMatches, lang: Lang) -> CliResult {
+pub fn check(name: &str, m: &ArgMatches) -> CliResult {
     // Report usage errors before "not found".
     if name == "rekey" {
-        super::rekey_cmd::check_input(lang)?;
+        super::rekey_cmd::check_input()?;
     }
     if let Some(file) = super::unattended::pass_file() {
-        existing(file, lang)?;
+        existing(file)?;
     }
     let m = match name {
         "inspect" | "rekey" => m,
@@ -59,12 +58,12 @@ pub fn check(name: &str, m: &ArgMatches, lang: Lang) -> CliResult {
             .into_iter()
             .flatten()
         {
-            existing(path, lang)?;
+            existing(path)?;
         }
     }
     for id in ["out", "backup"] {
         if let Ok(Some(path)) = m.try_get_one::<PathBuf>(id) {
-            existing_parent(path, lang)?;
+            existing_parent(path)?;
         }
     }
     Ok(())

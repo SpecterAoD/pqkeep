@@ -1,11 +1,10 @@
 //! Machine-readable output (`--json`, #85): exactly one JSON object on stdout with a stable,
-//! versioned schema (`pqkeep-json/1`). Field names and `kind` are English and stable, only
-//! `message` follows `--lang`. Even when a command fails a valid object with `"ok": false` and
+//! versioned schema (`pqkeep-json/1`). Field names and `kind` are English and stable;
+//! `message` is for people and may change. Even when a command fails a valid object with `"ok": false` and
 //! `error` is printed; only errors in the arguments themselves (clap) stay text (exit 2). No
 //! secrets. Description: `docs/KEYS.md`.
 
 use clap::{Arg, ArgMatches};
-use pqkeep::security::Lang;
 use serde_json::{Map, Value, json};
 
 use super::io::{CliResult, Failure, code};
@@ -14,12 +13,11 @@ use super::io::{CliResult, Failure, code};
 pub const SCHEMA: &str = "pqkeep-json/1";
 
 /// Option `--json`.
-pub fn arg(lang: Lang) -> Arg {
-    let help = match lang {
-        Lang::De => "Ergebnis als JSON auf stdout (Schema pqkeep-json/1, siehe docs/KEYS.md)",
-        Lang::En => "Result as JSON on stdout (schema pqkeep-json/1, see docs/KEYS.md)",
-    };
-    super::args::flag("json", help)
+pub fn arg() -> Arg {
+    super::args::flag(
+        "json",
+        "Result as JSON on stdout (schema pqkeep-json/1, see docs/KEYS.md)",
+    )
 }
 
 /// Is `--json` set?

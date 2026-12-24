@@ -59,7 +59,7 @@ stay confidential even once quantum computers can break today's common public-ke
    pqkeep age encrypt test.txt --recipient age1pq1… -o test.txt.age
    pqkeep age decrypt test.txt.age -k test.key.json -o copy.txt
    ```
-3. **Explore:** `pqkeep help` shows the built-in help (`--lang en|de`). Delete the test folder when you are done.
+3. **Explore:** `pqkeep help` shows the built-in help. Delete the test folder when you are done.
 
 ### Features
 
@@ -72,7 +72,7 @@ stay confidential even once quantum computers can break today's common public-ke
   strong passphrase with **Argon2id**; metadata is integrity-protected
   ([`docs/KEY_CONTAINER.md`](docs/KEY_CONTAINER.md)).
 - **Passphrases:** strength check with reasons (Unicode NFKC, patterns, word lists), generator.
-- **Interface:** command line with help in English and German, unattended mode, no partial output.
+- **Interface:** command line with built-in help, unattended mode, no partial output.
 - **Hardening:** secrets in locked memory, secret stack and heap in `memfd_secret` (#480), wiping after use,
   no core dumps. If a protection is missing, PQKeep stops
   ([`docs/MEMORY_HARDENING.md`](docs/MEMORY_HARDENING.md)). Locking needs up to
@@ -103,7 +103,7 @@ pqkeep inspect jane.key.json                        # show metadata without unlo
 pqkeep help security                                # topics: passphrase, algorithms, container, files, security, verify
 ```
 
-Language: `--lang en|de` (default: system language). Passphrases are never command-line
+Passphrases are never command-line
 arguments – only a hidden prompt, `--passphrase-stdin` or `--passphrase-file` (servers: see
 [`docs/INSTALL.md`](docs/INSTALL.md#servers)). For `rekey`, use hidden input or three stdin lines;
 `--passphrase-file` is not supported. See [`docs/KEYS.md`](docs/KEYS.md#rekey).

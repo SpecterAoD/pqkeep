@@ -24,7 +24,7 @@ fn setup(alg: KeyAlgorithm) -> (Value, StrongPassphrase) {
 
 fn unlock_err(v: &Value, pass: &StrongPassphrase) -> Option<Error> {
     let file = KeyFile::from_json(&serde_json::to_string(v).unwrap(), &pqkeep::KEY_ALGORITHMS)
-        .expect("Einlesen muss gelingen / parsing must succeed");
+        .expect("parsing must succeed");
     file.unlock(pass.as_ref()).err()
 }
 

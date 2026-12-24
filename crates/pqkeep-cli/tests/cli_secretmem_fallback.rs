@@ -17,7 +17,6 @@ fn keygen(dir: &std::path::Path, pass: &str, extra: &[&str]) -> Output {
     let mut child = Command::new("prlimit")
         .arg(format!("--memlock={LIMIT}:{LIMIT}"))
         .arg(env!("CARGO_BIN_EXE_pqkeep"))
-        .args(["--lang", "en"])
         .args(extra)
         .args(["age", "keygen", "--name", "x", "--out", "k.key.json"])
         .arg("--passphrase-stdin")

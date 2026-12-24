@@ -1,5 +1,5 @@
 //! Command line `pqkeep`. Uses the library's core API only.
-//! On start: process hardening, warning when root, language from `--lang` or system.
+//! On start: process hardening, warning when root.
 //! Without a command clap shows the help.
 
 mod age_cmd;
@@ -24,10 +24,7 @@ mod terminal_input_linux;
 mod terminal_mode;
 mod terminal_secret;
 mod text;
-mod text_de;
-mod text_en;
-mod topics_de;
-mod topics_en;
+mod topics;
 mod unattended;
 mod unlock;
 mod unprotected_target;
@@ -39,33 +36,29 @@ use clap::ArgMatches;
 use std::process::ExitCode;
 
 use pqkeep::hardening::{self, HardeningReport};
-use pqkeep::security::Lang;
 use secretrun::memlock;
 
 use self::io::{CliResult, Failure, code, finish};
-use self::text::{Texts, texts};
 
 /// CLI entry point.
 pub fn run() -> ExitCode {
     let report = hardening::harden_process();
     if !report.complete() {
         // Refuse before argv/secret ingress instead of merely warning.
-        eprintln!("Prozessschutz nicht nachgewiesen / process protection unavailable");
+        eprintln!("process protection unavailable");
         return ExitCode::FAILURE;
     }
     let argv: Vec<String> = std::env::args().collect();
-    let lang = args::detect_lang(&argv);
-    let t = texts(lang);
-    warn_if_root(t);
-    let result = execute(&argv, lang, report);
-    finish(result, t)
+    warn_if_root();
+    let result = execute(&argv, report);
+    finish(result)
 }
 
-fn print_hardening(t: &Texts, report: HardeningReport) {
+fn print_hardening(report: HardeningReport) {
     let lock = memlock::stats();
     eprintln!(
         "{}: core_dumps_disabled={} not_dumpable={} locked_pages={} failed_locks={}",
-        t.msg_hardening,
+        text::MSG_HARDENING,
         report.core_dumps_disabled,
         report.not_dumpable,
         lock.locked_pages,
@@ -74,45 +67,44 @@ fn print_hardening(t: &Texts, report: HardeningReport) {
 }
 
 /// Commands with `--json`.
-fn dispatch_json(lang: Lang, name: &str, m: &ArgMatches) -> CliResult {
+fn dispatch_json(name: &str, m: &ArgMatches) -> CliResult {
     match name {
-        "inspect" => json_out::run(name, || inspect_json::run(lang, m)),
+        "inspect" => json_out::run(name, || inspect_json::run(m)),
         _ => Err(Failure::new(code::USAGE, "")),
     }
 }
 
 /// Runs the parsed command.
-fn dispatch(t: &Texts, lang: Lang, matches: &ArgMatches) -> CliResult {
+fn dispatch(matches: &ArgMatches) -> CliResult {
     if let Some((name, m)) = matches.subcommand()
         && json_out::wanted(m)
     {
-        return dispatch_json(lang, name, m);
+        return dispatch_json(name, m);
     }
     match matches.subcommand() {
-        Some(("rekey", m)) => rekey_cmd::run(t, lang, m),
-        Some(("inspect", m)) => keys::inspect(t, lang, m),
-        Some(("validate", m)) => validate::validate(t, lang, m),
-        Some(("passphrase", m)) => validate::passphrase(t, lang, m),
-        Some(("age", m)) => age_cmd::run(t, lang, m),
-        Some(("pgp", m)) => pgp_cmd::run(t, lang, m),
-        Some(("help", m)) => help::help(t, lang, m),
+        Some(("rekey", m)) => rekey_cmd::run(m),
+        Some(("inspect", m)) => keys::inspect(m),
+        Some(("validate", m)) => validate::validate(m),
+        Some(("passphrase", m)) => validate::passphrase(m),
+        Some(("age", m)) => age_cmd::run(m),
+        Some(("pgp", m)) => pgp_cmd::run(m),
+        Some(("help", m)) => help::help(m),
         Some(("completions", m)) => {
-            help::completions(lang, m);
+            help::completions(m);
             Ok(())
         }
-        Some(("man", _)) => help::man(lang),
+        Some(("man", _)) => help::man(),
         _ => Err(Failure::new(code::USAGE, "")),
     }
 }
 
 /// Parses and runs a command.
-fn execute(argv: &[String], lang: Lang, report: HardeningReport) -> CliResult {
-    let t = texts(lang);
-    let matches = match args::build(lang).try_get_matches_from(argv) {
+fn execute(argv: &[String], report: HardeningReport) -> CliResult {
+    let matches = match args::build().try_get_matches_from(argv) {
         Ok(m) => m,
         Err(e) => {
             if e.use_stderr() {
-                eprintln!("{}", t.msg_usage_error);
+                eprintln!("{}", text::MSG_USAGE_ERROR);
                 let _ = e.print();
                 return Err(Failure::new(code::USAGE, ""));
             }
@@ -121,13 +113,13 @@ fn execute(argv: &[String], lang: Lang, report: HardeningReport) -> CliResult {
         }
     };
     unattended::configure(&matches);
-    secretmem::configure(matches.get_flag("allow-without-secretmem"), lang);
+    secretmem::configure(matches.get_flag("allow-without-secretmem"));
     if matches.get_flag("verbose") {
-        print_hardening(t, report);
+        print_hardening(report);
     }
     if let Some((name, m)) = matches.subcommand() {
         // With `--json` early errors as JSON too.
-        paths::check(name, m, lang).map_err(|f| json_out::early(name, m, f))?;
+        paths::check(name, m).map_err(|f| json_out::early(name, m, f))?;
     }
     let interactive = std::io::stdin().is_terminal() && std::io::stdout().is_terminal();
     let can_prompt = interactive
@@ -139,16 +131,15 @@ fn execute(argv: &[String], lang: Lang, report: HardeningReport) -> CliResult {
     unprotected_target::run(
         matches.get_flag("allow-unprotected-target"),
         can_prompt,
-        lang,
         &matches,
-        || dispatch(t, lang, &matches),
+        || dispatch(&matches),
     )?;
-    temps::after(lang, &matches);
+    temps::after(&matches);
     Ok(())
 }
 
-fn warn_if_root(t: &Texts) {
+fn warn_if_root() {
     if rustix::process::geteuid().is_root() {
-        eprintln!("{}", t.msg_root_warning);
+        eprintln!("{}", text::MSG_ROOT_WARNING);
     }
 }

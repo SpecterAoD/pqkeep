@@ -8,9 +8,6 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 use clap::ArgMatches;
-use pqkeep::security::Lang;
-
-use super::io::localize;
 
 /// Minimum age of a leftover.
 const MIN_AGE: Duration = Duration::from_secs(600);
@@ -91,35 +88,32 @@ fn remove(leftover: &pqkeep::io::Leftover) -> pqkeep::Result<()> {
 }
 
 /// After a successful command with `--out`: look for leftovers next to its target.
-pub(super) fn after(lang: Lang, matches: &ArgMatches) {
+pub(super) fn after(matches: &ArgMatches) {
     let Some((_, m)) = matches.subcommand() else {
         return;
     };
     let m = m.subcommand().map_or(m, |(_, inner)| inner);
     if let Ok(Some(out)) = m.try_get_one::<PathBuf>("out") {
-        check(lang, out);
+        check(out);
     }
 }
 
 /// Report leftovers next to `target` or remove them on request.
-fn check(lang: Lang, target: &Path) {
+fn check(target: &Path) {
     let found = find(target);
     if found.is_empty() {
         return;
     }
     let names: Vec<String> = found.iter().map(|l| shown(l.path())).collect();
-    let header = localize(
-        "Reste früherer abgebrochener Läufe gefunden (temporäre, evtl. unverschlüsselte Daten) / leftovers of earlier aborted runs found (temporary, possibly unencrypted data)",
-        lang,
-    );
+    let header = "leftovers of earlier aborted runs found (temporary, possibly unencrypted data)";
     eprintln!("{header} ({}):\n  {}", found.len(), names.join("\n  "));
     let interactive = !super::unattended::batch() && std::io::stdin().is_terminal();
     if !interactive {
-        let hint = "Hinweis: interaktiv aufrufen, um sie zu entfernen, oder selbst löschen / note: run interactively to remove them, or delete them yourself";
-        eprintln!("{}", localize(hint, lang));
+        let hint = "note: run interactively to remove them, or delete them yourself";
+        eprintln!("{hint}");
         return;
     }
-    let question = localize("Diese Reste entfernen? / remove these leftovers?", lang);
+    let question = "remove these leftovers?";
     let yes = dialoguer::Confirm::new()
         .with_prompt(question)
         .default(false)
@@ -127,7 +121,7 @@ fn check(lang: Lang, target: &Path) {
         .unwrap_or(false);
     if yes {
         let failed = found.iter().filter(|p| remove(p).is_err()).count();
-        let done = localize("Reste entfernt / leftovers removed", lang);
+        let done = "leftovers removed";
         eprintln!("{done}: {}/{}", found.len() - failed, found.len());
     }
 }

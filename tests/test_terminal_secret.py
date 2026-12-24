@@ -16,13 +16,13 @@ class TerminalSecretTests(unittest.TestCase):
         import pty
         import termios
         binary = str(Path(os.environ.get('PQKEEP_BINARY', 'target/debug/pqkeep')).resolve())
-        secret = subprocess.check_output([binary, '--lang', 'en', 'passphrase'], timeout=30).strip()
+        secret = subprocess.check_output([binary, 'passphrase'], timeout=30).strip()
         with tempfile.TemporaryDirectory(prefix='pqkeep-terminal-') as tmp:
             master, slave = pty.openpty()
             self.addCleanup(os.close, master)
             self.addCleanup(os.close, slave)
             original_mode = termios.tcgetattr(slave)
-            child = subprocess.Popen([binary, '--lang', 'en', 'age', 'keygen', '--name', 'PTY test', '--out', 'key.json'],
+            child = subprocess.Popen([binary, 'age', 'keygen', '--name', 'PTY test', '--out', 'key.json'],
                                      stdin=slave, stderr=slave, stdout=subprocess.PIPE, cwd=tmp)
             self.addCleanup(lambda: child.kill() if child.poll() is None else None)
             transcript = bytearray()
@@ -60,7 +60,7 @@ class TerminalSecretTests(unittest.TestCase):
             self.assertEqual(termios.tcgetattr(slave), original_mode, 'terminal mode not restored')
             self.assertTrue((Path(tmp) / 'key.json').is_file())
             self.assertFalse(secret in transcript, 'terminal echoed the secret')
-            checked = subprocess.run([binary, '--lang', 'en', 'inspect', 'key.json'],
+            checked = subprocess.run([binary, 'inspect', 'key.json'],
                                      cwd=tmp, capture_output=True, timeout=30)
             self.assertEqual(checked.returncode, 0, 'generated key cannot be inspected')
 
@@ -74,7 +74,7 @@ class TerminalSecretTests(unittest.TestCase):
             self.addCleanup(os.close, master)
             self.addCleanup(os.close, slave)
             original = termios.tcgetattr(slave)
-            child = subprocess.Popen([binary, '--lang', 'en', 'age', 'keygen', '--name', 'PTY cancel', '--out', 'key.json'],
+            child = subprocess.Popen([binary, 'age', 'keygen', '--name', 'PTY cancel', '--out', 'key.json'],
                                      stdin=slave, stderr=slave, stdout=subprocess.PIPE, cwd=tmp)
             self.addCleanup(lambda: child.kill() if child.poll() is None else None)
             transcript = bytearray()
@@ -97,7 +97,7 @@ class TerminalSecretTests(unittest.TestCase):
             master, slave = pty.openpty()
             self.addCleanup(os.close, master)
             self.addCleanup(os.close, slave)
-            child = subprocess.Popen([binary, '--lang', 'en', 'age', 'keygen', '--name', 'PTY redirected', '--out', 'key.json'],
+            child = subprocess.Popen([binary, 'age', 'keygen', '--name', 'PTY redirected', '--out', 'key.json'],
                                      stdin=slave, stderr=subprocess.PIPE,
                                      stdout=subprocess.PIPE, cwd=tmp)
             self.addCleanup(lambda: child.kill() if child.poll() is None else None)
@@ -127,7 +127,7 @@ class TerminalSecretTests(unittest.TestCase):
             self.addCleanup(os.close, master)
             self.addCleanup(os.close, slave)
             original = termios.tcgetattr(slave)
-            child = subprocess.Popen([binary, '--lang', 'en', 'age', 'keygen', '--name', 'PTY input fixture', '--out', 'key.json'],
+            child = subprocess.Popen([binary, 'age', 'keygen', '--name', 'PTY input fixture', '--out', 'key.json'],
                                      stdin=slave, stderr=slave, stdout=subprocess.PIPE, cwd=tmp)
             self.addCleanup(lambda: child.kill() if child.poll() is None else None)
             transcript = bytearray()

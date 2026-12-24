@@ -13,7 +13,6 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use clap::ArgMatches;
 use pqkeep::crypto::SecretBytes;
 use pqkeep::passphrase::Passphrase;
-use pqkeep::security::Lang;
 
 use super::io::{CliResult, Failure, code};
 
@@ -23,31 +22,11 @@ const MAX_FILE: u64 = 4096;
 static BATCH: AtomicBool = AtomicBool::new(false);
 static PASS_FILE: OnceLock<PathBuf> = OnceLock::new();
 
-/// Texts.
-struct UnattendedTexts {
-    invalid: &'static str,
-    perms: &'static str,
-    conflict: &'static str,
-    batch: &'static str,
-}
-
-static DE: UnattendedTexts = UnattendedTexts {
-    invalid: "Passphrase-Datei ungültig (keine reguläre Datei, Verknüpfung, größer als 4 KiB, mehr als eine Zeile oder kein UTF-8).",
-    perms: "Passphrase-Datei hat zu offene Rechte oder einen fremden Eigentümer – bitte „chmod 600“ (nur der eigene Benutzer bzw. root).",
-    conflict: "--passphrase-file und --passphrase-stdin schließen sich aus.",
-    batch: "--batch: Eine Eingabe wäre nötig. Bitte --passphrase-file oder --passphrase-stdin bzw. --force --yes angeben.",
-};
-
-static EN: UnattendedTexts = UnattendedTexts {
-    invalid: "Passphrase file invalid (not a regular file, a link, larger than 4 KiB, more than one line or not UTF-8).",
-    perms: "Passphrase file has too open permissions or a foreign owner – please \"chmod 600\" (own user or root only).",
-    conflict: "--passphrase-file and --passphrase-stdin are mutually exclusive.",
-    batch: "--batch: input would be required. Please pass --passphrase-file or --passphrase-stdin, or --force --yes.",
-};
-
-fn texts(lang: Lang) -> &'static UnattendedTexts {
-    if lang == Lang::De { &DE } else { &EN }
-}
+// Messages.
+const INVALID: &str = "Passphrase file invalid (not a regular file, a link, larger than 4 KiB, more than one line or not UTF-8).";
+const PERMS: &str = "Passphrase file has too open permissions or a foreign owner – please \"chmod 600\" (own user or root only).";
+const CONFLICT: &str = "--passphrase-file and --passphrase-stdin are mutually exclusive.";
+const INPUT_NEEDED: &str = "--batch: input would be required. Please pass --passphrase-file or --passphrase-stdin, or --force --yes.";
 
 /// Take over global options after parsing.
 pub fn configure(m: &ArgMatches) {
@@ -63,8 +42,8 @@ pub fn batch() -> bool {
 }
 
 /// "Input required" error in batch mode.
-pub fn batch_failure(lang: Lang) -> Failure {
-    Failure::new(code::USAGE, texts(lang).batch)
+pub fn batch_failure() -> Failure {
+    Failure::new(code::USAGE, INPUT_NEEDED)
 }
 
 /// Configured passphrase file.
@@ -93,19 +72,17 @@ fn permissions_ok(meta: &fs::Metadata) -> bool {
 }
 
 /// Reads the passphrase from the file if `--passphrase-file` is set.
-pub fn read_pass_file(lang: Lang, from_stdin: bool) -> Option<CliResult<Passphrase>> {
+pub fn read_pass_file(from_stdin: bool) -> Option<CliResult<Passphrase>> {
     let path = pass_file()?;
-    let s = texts(lang);
     if from_stdin {
-        return Some(Err(Failure::new(code::USAGE, s.conflict)));
+        return Some(Err(Failure::new(code::USAGE, CONFLICT)));
     }
-    Some(read_checked(path, lang))
+    Some(read_checked(path))
 }
 
-fn read_checked(path: &Path, lang: Lang) -> CliResult<Passphrase> {
-    let s = texts(lang);
-    let invalid = || Failure::new(code::USAGE, s.invalid);
-    let io = |e: std::io::Error| Failure::from_error(&e.into(), lang);
+fn read_checked(path: &Path) -> CliResult<Passphrase> {
+    let invalid = || Failure::new(code::USAGE, INVALID);
+    let io = |e: std::io::Error| Failure::from_error(&e.into());
     // Before opening: regular files only (no link, FIFO, device, socket).
     if !fs::symlink_metadata(path)
         .map_err(io)?
@@ -120,10 +97,10 @@ fn read_checked(path: &Path, lang: Lang) -> CliResult<Passphrase> {
         return Err(invalid());
     }
     if !permissions_ok(&meta) {
-        return Err(Failure::new(code::USAGE, s.perms));
+        return Err(Failure::new(code::USAGE, PERMS));
     }
     let mut buf = SecretBytes::zeroed(usize::try_from(MAX_FILE + 1).map_err(|_| invalid())?)
-        .map_err(|e| Failure::from_error(&e.into(), lang))?;
+        .map_err(|e| Failure::from_error(&e.into()))?;
     let mut file = file;
     let mut len = 0;
     while len < buf.len() {
@@ -148,7 +125,7 @@ fn read_checked(path: &Path, lang: Lang) -> CliResult<Passphrase> {
         return Err(invalid());
     }
     let text = std::str::from_utf8(line).map_err(|_| invalid())?;
-    Passphrase::new(text).map_err(|e| Failure::from_error(&e, lang))
+    Passphrase::new(text).map_err(|e| Failure::from_error(&e))
 }
 
 #[cfg(test)]

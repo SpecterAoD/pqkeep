@@ -1,14 +1,11 @@
-//! Command line definition (clap builder) so that all help texts appear in the
-//! chosen language at runtime – including headings (own template), help/version
-//! flags and without English "[default: …]" suffixes (defaults are in the help
-//! text). A passphrase is never an argument.
+//! Command line definition (clap builder) with own headings and without "[default: …]" suffixes
+//! (defaults are in the help text). A passphrase is never an argument.
 
 use std::path::PathBuf;
 
 use clap::{Arg, ArgAction, Command, value_parser};
-use pqkeep::security::Lang;
 
-use super::text::{exit_codes, texts};
+use super::text;
 
 /// Help topics.
 pub const TOPICS: [&str; 6] = [
@@ -23,8 +20,8 @@ pub const TOPICS: [&str; 6] = [
 /// Shells for completions.
 pub const SHELLS: [&str; 3] = ["bash", "zsh", "fish"];
 
-fn after(lang: Lang, text: &str) -> String {
-    format!("{text}\n\n{}", exit_codes(lang))
+fn after(text: &str) -> String {
+    format!("{text}\n\n{}", text::EXIT_CODES)
 }
 
 pub(super) fn flag(name: &'static str, help: &'static str) -> Arg {
@@ -50,87 +47,74 @@ pub(super) fn path(name: &'static str, help: &'static str) -> Arg {
 }
 
 /// Example block for the help of a subcommand; `line` is the call without the program name.
-pub(super) fn example(lang: Lang, line: &str) -> String {
-    let title = match lang {
-        Lang::De => "Beispiel",
-        Lang::En => "Example",
-    };
-    format!("{title}:\n  pqkeep {line}")
+pub(super) fn example(line: &str) -> String {
+    format!("Example:\n  pqkeep {line}")
 }
 
-/// Common base of every command: heading language, own help flag.
-pub(super) fn base(
-    name: &'static str,
-    about: &'static str,
-    after_text: &str,
-    lang: Lang,
-) -> Command {
-    let t = texts(lang);
+/// Common base of every command: headings, own help flag.
+pub(super) fn base(name: &'static str, about: &'static str, after_text: &str) -> Command {
     Command::new(name)
         .about(about)
-        .after_help(after(lang, after_text))
+        .after_help(after(after_text))
         .help_template(format!(
             "{{about-with-newline}}\n{} {{usage}}\n\n{{all-args}}{{after-help}}",
-            t.heading_usage
+            text::HEADING_USAGE
         ))
-        .next_help_heading(t.heading_options)
+        .next_help_heading(text::HEADING_OPTIONS)
         .disable_help_flag(true)
         .arg(
             Arg::new("help")
                 .short('h')
                 .long("help")
-                .help(t.flag_help)
+                .help(text::FLAG_HELP)
                 .action(ArgAction::Help),
         )
 }
 
-pub(super) fn out_args(lang: Lang, required: bool) -> [Arg; 3] {
-    let t = texts(lang);
+pub(super) fn out_args(required: bool) -> [Arg; 3] {
     [
-        opt("out", t.arg_out)
+        opt("out", text::ARG_OUT)
             .short('o')
             .required(required)
             .value_parser(value_parser!(PathBuf)),
-        flag("force", t.arg_force),
-        flag("yes", t.arg_yes).requires("force"),
+        flag("force", text::ARG_FORCE),
+        flag("yes", text::ARG_YES).requires("force"),
     ]
 }
 
-pub(super) fn profile(lang: Lang) -> Arg {
-    opt("profile", texts(lang).arg_profile)
+pub(super) fn profile() -> Arg {
+    opt("profile", text::ARG_PROFILE)
         .default_value("standard")
         .value_parser(["standard", "hardened"])
 }
 
 /// `--min-bits` (128–256) for new passphrases.
-pub(super) fn min_bits(lang: Lang) -> Arg {
-    opt("min-bits", texts(lang).arg_min_bits).value_parser(value_parser!(u32).range(128..=256))
+pub(super) fn min_bits() -> Arg {
+    opt("min-bits", text::ARG_MIN_BITS).value_parser(value_parser!(u32).range(128..=256))
 }
 
-fn help_commands(lang: Lang) -> [Command; 3] {
-    let t = texts(lang);
+fn help_commands() -> [Command; 3] {
     [
-        base("help", t.help_about, t.help_after, lang).arg(
+        base("help", text::HELP_ABOUT, text::HELP_AFTER).arg(
             Arg::new("topic")
-                .help(t.arg_topic)
+                .help(text::ARG_TOPIC)
                 .hide_possible_values(true)
                 .value_parser(TOPICS),
         ),
-        base("completions", t.compl_about, t.compl_after, lang).arg(
+        base("completions", text::COMPL_ABOUT, text::COMPL_AFTER).arg(
             Arg::new("shell")
-                .help(t.arg_shell)
+                .help(text::ARG_SHELL)
                 .required(true)
                 .hide_possible_values(true)
                 .value_parser(SHELLS),
         ),
-        base("man", t.man_about, t.man_after, lang),
+        base("man", text::MAN_ABOUT, text::MAN_AFTER),
     ]
 }
 
-/// Full command line in language `lang`.
-pub fn build(lang: Lang) -> Command {
-    let t = texts(lang);
-    base("pqkeep", t.app_about, t.app_after, lang)
+/// Full command line.
+pub fn build() -> Command {
+    base("pqkeep", text::APP_ABOUT, text::APP_AFTER)
         .version(pqkeep::VERSION)
         .disable_version_flag(true)
         .disable_help_subcommand(true)
@@ -140,80 +124,58 @@ pub fn build(lang: Lang) -> Command {
             Arg::new("version")
                 .short('V')
                 .long("version")
-                .help(t.flag_version)
+                .help(text::FLAG_VERSION)
                 .action(ArgAction::Version),
         )
-        .arg(
-            opt("lang", t.arg_lang)
-                .global(true)
-                .value_parser(["de", "en"]),
-        )
-        .args(global_args(lang))
-        .subcommand(super::age_cmd::command(lang))
-        .subcommand(super::pgp_cmd::command(lang))
-        .subcommand(super::rekey_cmd::command(lang))
-        .subcommands(pass_commands(lang))
+        .args(global_args())
+        .subcommand(super::age_cmd::command())
+        .subcommand(super::pgp_cmd::command())
+        .subcommand(super::rekey_cmd::command())
+        .subcommands(pass_commands())
         .subcommand(
-            base("inspect", t.inspect_about, t.inspect_after, lang)
-                .arg(path("file", t.arg_file))
-                .arg(super::json_out::arg(lang)),
+            base("inspect", text::INSPECT_ABOUT, text::INSPECT_AFTER)
+                .arg(path("file", text::ARG_FILE))
+                .arg(super::json_out::arg()),
         )
-        .subcommands(help_commands(lang))
+        .subcommands(help_commands())
 }
 
 /// Passphrase commands.
-fn pass_commands(lang: Lang) -> [Command; 2] {
-    let t = texts(lang);
+fn pass_commands() -> [Command; 2] {
     [
-        base("validate", t.validate_about, t.validate_after, lang)
-            .arg(flag("passphrase-stdin", t.arg_passphrase_stdin))
-            .arg(min_bits(lang)),
-        base("passphrase", t.pass_about, t.pass_after, lang)
+        base("validate", text::VALIDATE_ABOUT, text::VALIDATE_AFTER)
+            .arg(flag("passphrase-stdin", text::ARG_PASSPHRASE_STDIN))
+            .arg(min_bits()),
+        base("passphrase", text::PASS_ABOUT, text::PASS_AFTER)
             .arg(
                 Arg::new("count")
-                    .help(t.arg_count)
+                    .help(text::ARG_COUNT)
                     .value_parser(value_parser!(usize))
                     .conflicts_with("length"),
             )
             .arg(
-                opt("length", t.arg_length)
+                opt("length", text::ARG_LENGTH)
                     .short('l')
                     .value_parser(value_parser!(usize)),
             )
-            .arg(flag("no-ambiguous", t.arg_no_ambiguous))
-            .arg(min_bits(lang)),
+            .arg(flag("no-ambiguous", text::ARG_NO_AMBIGUOUS))
+            .arg(min_bits()),
     ]
 }
 
 /// Global switches (apply to all commands).
-fn global_args(lang: Lang) -> [Arg; 5] {
-    let t = texts(lang);
+fn global_args() -> [Arg; 5] {
     [
-        flag("verbose", t.arg_verbose).short('v').global(true),
-        flag("allow-without-secretmem", super::secretmem::arg_help(lang)).global(true),
-        flag("batch", t.arg_batch).global(true),
+        flag("verbose", text::ARG_VERBOSE).short('v').global(true),
+        flag("allow-without-secretmem", super::secretmem::ARG_HELP).global(true),
+        flag("batch", text::ARG_BATCH).global(true),
         flag(
             "allow-unprotected-target",
-            super::unprotected_target::flag_help(lang),
+            super::unprotected_target::FLAG_HELP,
         )
         .global(true),
-        opt("passphrase-file", t.arg_passphrase_file)
+        opt("passphrase-file", text::ARG_PASSPHRASE_FILE)
             .global(true)
             .value_parser(value_parser!(PathBuf)),
     ]
-}
-
-/// Language from `--lang` (before actual parsing) or the system.
-pub fn detect_lang(args: &[String]) -> Lang {
-    let explicit = args.iter().enumerate().find_map(|(i, a)| {
-        a.strip_prefix("--lang=")
-            .map(str::to_owned)
-            .or_else(|| (a == "--lang").then(|| args.get(i + 1).cloned()).flatten())
-    });
-    let code = explicit.or_else(sys_locale::get_locale).unwrap_or_default();
-    if code.to_ascii_lowercase().starts_with("de") {
-        Lang::De
-    } else {
-        Lang::En
-    }
 }

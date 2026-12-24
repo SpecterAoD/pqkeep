@@ -1,4 +1,4 @@
-//! Tests of error messages: bilingual, non-empty, without input data.
+//! Tests of error messages: non-empty, distinct, without input data.
 
 // Tests may use unwrap/expect (also in helpers); production code may not.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
@@ -20,15 +20,12 @@ fn all_variants() -> Vec<Error> {
 }
 
 #[test]
-fn messages_are_bilingual_and_non_empty() {
-    for err in all_variants() {
-        let msg = err.to_string();
-        assert!(!msg.trim().is_empty(), "leere Meldung / empty message");
-        assert!(
-            msg.contains(" / "),
-            "nicht zweisprachig / not bilingual: {msg}"
-        );
-    }
+fn messages_are_non_empty_and_distinct() {
+    let mut texts: Vec<_> = all_variants().iter().map(ToString::to_string).collect();
+    assert!(texts.iter().all(|text| !text.trim().is_empty()));
+    texts.sort();
+    texts.dedup();
+    assert_eq!(texts.len(), all_variants().len());
 }
 
 #[test]
@@ -47,10 +44,7 @@ fn io_error_does_not_leak_path() {
     let io_err = std::fs::read(&dir).unwrap_err();
     let msg = Error::from(io_err).to_string();
     let dir_str = dir.to_string_lossy();
-    assert!(
-        !msg.contains(dir_str.as_ref()),
-        "Pfad in Meldung / path in message"
-    );
+    assert!(!msg.contains(dir_str.as_ref()), "path in message");
     assert!(!msg.contains("pqkeep-missing"));
 }
 

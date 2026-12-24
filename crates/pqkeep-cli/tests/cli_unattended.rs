@@ -12,9 +12,7 @@ use pqkeep::age::age_key;
 use pqkeep::envelope;
 
 fn run(dir: &Path, args: &[&str]) -> (i32, String, String) {
-    let mut full = vec!["--lang", "en"];
-    full.extend_from_slice(args);
-    common::pqkeep(&full, "", dir)
+    common::pqkeep(args, "", dir)
 }
 
 /// Passphrase file in its own folder.

@@ -12,8 +12,6 @@ use std::path::Path;
 fn generate(dir: &Path) -> (i32, String) {
     let pass = format!("{}\n", common::random_passphrase().as_ref().expose_str());
     let args = [
-        "--lang",
-        "en",
         "age",
         "keygen",
         "--name",

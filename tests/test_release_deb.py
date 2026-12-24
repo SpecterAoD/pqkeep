@@ -52,11 +52,11 @@ class DebianTests(unittest.TestCase):
         self.assertEqual(hashlib.sha256(POSTINST.read_bytes()).hexdigest(), check.POSTINST_SHA256)
 
     def test_container_includes_filtered_parent_directories(self):
-        options = include_options({"usr/share/man/de/man1/pqkeep.1.gz": b"manual"})
-        self.assertEqual(options[::2], ["-o"] * 6)
+        options = include_options({"usr/share/man/man1/pqkeep.1.gz": b"manual"})
+        self.assertEqual(options[::2], ["-o"] * 5)
         self.assertEqual(options[1::2], ["Dpkg::Options::=--path-include=/" + path for path in
-                         ("usr", "usr/share", "usr/share/man", "usr/share/man/de",
-                          "usr/share/man/de/man1", "usr/share/man/de/man1/pqkeep.1.gz")])
+                         ("usr", "usr/share", "usr/share/man",
+                          "usr/share/man/man1", "usr/share/man/man1/pqkeep.1.gz")])
 
     def test_apache_reference_preserves_exceptions_and_rejects_changes(self):
         license_text = (Path(__file__).resolve().parents[1] / "LICENSE").read_text()

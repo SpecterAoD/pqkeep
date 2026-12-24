@@ -89,7 +89,7 @@ fn populated_argon_hash_and_worker_storage_is_wiped_under_lock_on_error_and_unwi
 }
 
 #[test]
-#[ignore = "DE/EN: Exakte Zähler nur im eigenen Kind / exact counters only in own child."]
+#[ignore = "exact counters only in own child"]
 fn argon_cleanup_child() {
     assert_eq!(std::env::var("PQKEEP_ARGON_CLEANUP_CHILD").unwrap(), "1");
     let password = crate::crypto::rng::secret(32).unwrap();

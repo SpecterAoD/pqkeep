@@ -10,7 +10,7 @@ use std::time::Duration;
 fn command(stdout: Stdio) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_pqkeep"));
     command
-        .args(["passphrase", "--length", "32", "--lang", "en"])
+        .args(["passphrase", "--length", "32"])
         .stdin(Stdio::null())
         .stdout(stdout)
         .stderr(Stdio::piped());

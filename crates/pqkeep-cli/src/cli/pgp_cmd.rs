@@ -4,192 +4,121 @@
 use std::path::{Path, PathBuf};
 
 use clap::{ArgAction, ArgMatches, Command, value_parser};
-use pqkeep::security::Lang;
 
 use super::args::{base, example, flag, min_bits, opt, out_args, path, profile};
 use super::io::{CliResult, Failure, code};
-use super::text::{Texts, texts};
+use super::text;
 
-fn de(lang: Lang, de: &'static str, en: &'static str) -> &'static str {
-    if lang == Lang::De { de } else { en }
-}
+const ABOUT: &str =
+    "OpenPGP per RFC 9980 (ML-DSA-65+Ed25519, ML-KEM-768+X25519); other algorithms are refused.";
 
-fn about(lang: Lang) -> &'static str {
-    de(
-        lang,
-        "OpenPGP nach RFC 9980 (ML-DSA-65+Ed25519, ML-KEM-768+X25519); andere Verfahren werden abgelehnt.",
-        "OpenPGP per RFC 9980 (ML-DSA-65+Ed25519, ML-KEM-768+X25519); other algorithms are refused.",
-    )
-}
-
-fn file_arg(id: &'static str, lang: Lang, de_text: &'static str, en: &'static str) -> clap::Arg {
-    opt(id, de(lang, de_text, en))
+fn file_arg(id: &'static str, help: &'static str) -> clap::Arg {
+    opt(id, help)
         .required(true)
         .value_parser(value_parser!(PathBuf))
 }
 
-fn unlock_args(cmd: Command, lang: Lang) -> Command {
-    let t = texts(lang);
-    cmd.arg(
-        file_arg(
-            "key",
-            lang,
-            "PQKeep-Schlüsseldatei (OpenPGP)",
-            "PQKeep key file (OpenPGP)",
-        )
-        .short('k'),
-    )
-    .arg(flag("passphrase-stdin", t.arg_passphrase_stdin))
+fn unlock_args(cmd: Command) -> Command {
+    cmd.arg(file_arg("key", "PQKeep key file (OpenPGP)").short('k'))
+        .arg(flag("passphrase-stdin", text::ARG_PASSPHRASE_STDIN))
 }
 
-fn with_note(lang: Lang, line: &str) -> String {
-    format!("{}\n\n{}", about(lang), example(lang, line))
+fn with_note(line: &str) -> String {
+    format!("{}\n\n{}", ABOUT, example(line))
 }
 
-fn keygen_command(lang: Lang) -> Command {
-    let t = texts(lang);
-    let about = de(
-        lang,
-        "OpenPGP-Schlüssel im PQKeep-Container erzeugen (Name z. B. \"Name <mail>\")",
-        "Create an OpenPGP key in a PQKeep container (name e.g. \"Name <mail>\")",
-    );
-    let example = example(
-        lang,
-        "pgp keygen -n \"Server <server@example.org>\" -o pgp.key.json",
-    );
-    base("keygen", about, &example, lang)
-        .arg(opt("name", t.arg_name).short('n'))
-        .arg(opt("organization", t.arg_org))
-        .arg(opt("company", t.arg_company))
-        .arg(opt("department", t.arg_department))
-        .arg(opt("account-type", t.arg_account_type))
-        .arg(profile(lang))
-        .args(out_args(lang, true))
-        .arg(flag("passphrase-stdin", t.arg_passphrase_stdin))
-        .arg(min_bits(lang))
+fn keygen_command() -> Command {
+    let about = "Create an OpenPGP key in a PQKeep container (name e.g. \"Name <mail>\")";
+    let example = example("pgp keygen -n \"Server <server@example.org>\" -o pgp.key.json");
+    base("keygen", about, &example)
+        .arg(opt("name", text::ARG_NAME).short('n'))
+        .arg(opt("organization", text::ARG_ORG))
+        .arg(opt("company", text::ARG_COMPANY))
+        .arg(opt("department", text::ARG_DEPARTMENT))
+        .arg(opt("account-type", text::ARG_ACCOUNT_TYPE))
+        .arg(profile())
+        .args(out_args(true))
+        .arg(flag("passphrase-stdin", text::ARG_PASSPHRASE_STDIN))
+        .arg(min_bits())
 }
 
-fn out(lang: Lang) -> clap::Arg {
-    file_arg("out", lang, "Zieldatei", "Output file").short('o')
+fn out() -> clap::Arg {
+    file_arg("out", "Output file").short('o')
 }
 
-fn source(lang: Lang) -> clap::Arg {
-    path("source", de(lang, "Quelldatei", "Source file"))
+fn source() -> clap::Arg {
+    path("source", "Source file")
 }
 
 /// Commands with a key: export, decrypt, sign.
-fn keyed_commands(lang: Lang) -> [Command; 3] {
-    let export = de(
-        lang,
-        "Öffentliches Zertifikat (ASCII-Armor) exportieren",
-        "Export the public certificate (ASCII armor)",
-    );
-    let decrypt = de(lang, "Datei entschlüsseln", "Decrypt file");
-    let sign = de(
-        lang,
-        "Abgetrennte Signatur erzeugen",
-        "Create a detached signature",
-    );
+fn keyed_commands() -> [Command; 3] {
+    let export = "Export the public certificate (ASCII armor)";
+    let decrypt = "Decrypt file";
+    let sign = "Create a detached signature";
     [
-        unlock_args(
-            base(
-                "export",
-                export,
-                &with_note(lang, "pgp export -k pgp.key.json -o server.asc"),
-                lang,
-            ),
-            lang,
-        )
-        .arg(out(lang)),
-        unlock_args(
-            base(
-                "decrypt",
-                decrypt,
-                &with_note(lang, "pgp decrypt report.pgp -k pgp.key.json -o report.pdf"),
-                lang,
-            ),
-            lang,
-        )
-        .arg(source(lang))
-        .arg(out(lang)),
-        unlock_args(
-            base(
-                "sign",
-                sign,
-                &with_note(lang, "pgp sign report.pdf -k pgp.key.json -o report.sig"),
-                lang,
-            ),
-            lang,
-        )
-        .arg(source(lang))
-        .arg(out(lang)),
+        unlock_args(base(
+            "export",
+            export,
+            &with_note("pgp export -k pgp.key.json -o server.asc"),
+        ))
+        .arg(out()),
+        unlock_args(base(
+            "decrypt",
+            decrypt,
+            &with_note("pgp decrypt report.pgp -k pgp.key.json -o report.pdf"),
+        ))
+        .arg(source())
+        .arg(out()),
+        unlock_args(base(
+            "sign",
+            sign,
+            &with_note("pgp sign report.pdf -k pgp.key.json -o report.sig"),
+        ))
+        .arg(source())
+        .arg(out()),
     ]
 }
 
 /// Commands with certificates: encrypt, verify.
-fn certificate_commands(lang: Lang) -> [Command; 2] {
-    let encrypt = de(
-        lang,
-        "Datei verschlüsseln (binär, SEIPD v2)",
-        "Encrypt file (binary, SEIPD v2)",
-    );
-    let verify = de(
-        lang,
-        "Abgetrennte Signatur prüfen",
-        "Verify a detached signature",
-    );
-    let recipient = file_arg(
-        "recipient",
-        lang,
-        "Zertifikat des Empfängers (wiederholbar)",
-        "Recipient certificate (repeatable)",
-    );
-    let cert = file_arg(
-        "cert",
-        lang,
-        "Zertifikat des Unterzeichners",
-        "Signer certificate",
-    );
+fn certificate_commands() -> [Command; 2] {
+    let encrypt = "Encrypt file (binary, SEIPD v2)";
+    let verify = "Verify a detached signature";
+    let recipient = file_arg("recipient", "Recipient certificate (repeatable)");
+    let cert = file_arg("cert", "Signer certificate");
     [
-        base("encrypt", encrypt, &with_note(lang, "pgp encrypt report.pdf -r server.asc -o report.pgp"), lang)
-            .arg(source(lang))
-            .arg(out(lang))
-            .arg(recipient.short('r').action(ArgAction::Append)),
-        base("verify", verify, &with_note(lang, "pgp verify report.pdf -s report.sig -c server.asc"), lang)
-            .arg(source(lang))
-            .arg(file_arg("signature", lang, "Signaturdatei", "Signature file").short('s'))
-            .arg(cert.short('c'))
-            .arg(flag(
-                "strict",
-                de(
-                    lang,
-                    "Auch ältere Signaturen ablehnen, wenn der Schlüssel inzwischen abgelaufen oder widerrufen ist",
-                    "Also refuse older signatures if the key has since expired or been revoked",
-                ),
-            )),
+        base(
+            "encrypt",
+            encrypt,
+            &with_note("pgp encrypt report.pdf -r server.asc -o report.pgp"),
+        )
+        .arg(source())
+        .arg(out())
+        .arg(recipient.short('r').action(ArgAction::Append)),
+        base(
+            "verify",
+            verify,
+            &with_note("pgp verify report.pdf -s report.sig -c server.asc"),
+        )
+        .arg(source())
+        .arg(file_arg("signature", "Signature file").short('s'))
+        .arg(cert.short('c'))
+        .arg(flag(
+            "strict",
+            "Also refuse older signatures if the key has since expired or been revoked",
+        )),
     ]
 }
 
-pub(super) fn command(lang: Lang) -> Command {
+pub(super) fn command() -> Command {
     base(
         "pgp",
-        de(
-            lang,
-            "OpenPGP mit Post-Quanten-Hybrid (RFC 9980)",
-            "OpenPGP with post-quantum hybrid (RFC 9980)",
-        ),
-        de(
-            lang,
-            "Beispiel: pqkeep pgp keygen -n \"Server <server@example.org>\" -o pgp.key.json; pqkeep pgp export -k pgp.key.json -o server.asc; pqkeep pgp encrypt QUELLE -r server.asc -o DATEI.pgp",
-            "Example: pqkeep pgp keygen -n \"Server <server@example.org>\" -o pgp.key.json; pqkeep pgp export -k pgp.key.json -o server.asc; pqkeep pgp encrypt SOURCE -r server.asc -o FILE.pgp",
-        ),
-        lang,
-    )
+        "OpenPGP with post-quantum hybrid (RFC 9980)",
+        "Example: pqkeep pgp keygen -n \"Server <server@example.org>\" -o pgp.key.json; pqkeep pgp export -k pgp.key.json -o server.asc; pqkeep pgp encrypt SOURCE -r server.asc -o FILE.pgp", )
     .subcommand_required(true)
     .arg_required_else_help(true)
-    .subcommand(keygen_command(lang))
-    .subcommands(keyed_commands(lang))
-    .subcommands(certificate_commands(lang))
+    .subcommand(keygen_command())
+    .subcommands(keyed_commands())
+    .subcommands(certificate_commands())
 }
 
 fn path_of<'a>(m: &'a ArgMatches, id: &str) -> CliResult<&'a PathBuf> {
@@ -198,12 +127,8 @@ fn path_of<'a>(m: &'a ArgMatches, id: &str) -> CliResult<&'a PathBuf> {
 }
 
 /// Load the key, check its type, unlock; returns creation time and name.
-fn unlocked(
-    t: &Texts,
-    lang: Lang,
-    m: &ArgMatches,
-) -> CliResult<(pqkeep::envelope::UnlockedKey, u32, String)> {
-    let fail = |e: pqkeep::Error| Failure::from_error(&e, lang);
+fn unlocked(m: &ArgMatches) -> CliResult<(pqkeep::envelope::UnlockedKey, u32, String)> {
+    let fail = |e: pqkeep::Error| Failure::from_error(&e);
     let path: &Path = path_of(m, "key")?;
     let (key, _) = pqkeep::envelope::load(path, &pqkeep::KEY_ALGORITHMS).map_err(fail)?;
     if key.algorithm() != pqkeep::PGP_HYBRID {
@@ -211,22 +136,19 @@ fn unlocked(
     }
     let created = pqkeep::openpgp::created_secs(key.created_utc()).map_err(fail)?;
     let name = key.metadata().name.clone();
-    let unlocked = super::unlock::open_key(t, lang, m, &key)?;
+    let unlocked = super::unlock::open_key(m, &key)?;
     Ok((unlocked, created, name))
 }
 
 /// Commands with an unlocked key.
-fn run_keyed(t: &Texts, lang: Lang, name: &str, args: &ArgMatches) -> CliResult {
-    let fail = |e: pqkeep::Error| Failure::from_error(&e, lang);
-    let (key, created, user) = unlocked(t, lang, args)?;
+fn run_keyed(name: &str, args: &ArgMatches) -> CliResult {
+    let fail = |e: pqkeep::Error| Failure::from_error(&e);
+    let (key, created, user) = unlocked(args)?;
     let out = path_of(args, "out")?;
     match name {
         "export" => pqkeep::openpgp::pgp_export(&key, created, &user, out).and_then(|()| {
             let fingerprint = pqkeep::openpgp::pgp_key::fingerprint(&key.public_key, created)?;
-            println!(
-                "{}: {fingerprint}",
-                de(lang, "OpenPGP-Fingerabdruck", "OpenPGP fingerprint")
-            );
+            println!("OpenPGP fingerprint: {fingerprint}");
             Ok(())
         }),
         "decrypt" => {
@@ -238,26 +160,23 @@ fn run_keyed(t: &Texts, lang: Lang, name: &str, args: &ArgMatches) -> CliResult 
 }
 
 /// Print the `OpenPGP` v6 fingerprint (without unlocking).
-fn print_fingerprint(lang: Lang, key: &pqkeep::envelope::KeyFile) -> CliResult {
-    let fail = |e: pqkeep::Error| Failure::from_error(&e, lang);
+fn print_fingerprint(key: &pqkeep::envelope::KeyFile) -> CliResult {
+    let fail = |e: pqkeep::Error| Failure::from_error(&e);
     let created = pqkeep::openpgp::created_secs(key.created_utc()).map_err(fail)?;
     let fingerprint =
         pqkeep::openpgp::pgp_key::fingerprint(key.public_key(), created).map_err(fail)?;
-    println!(
-        "{}: {fingerprint}",
-        de(lang, "OpenPGP-Fingerabdruck", "OpenPGP fingerprint")
-    );
+    println!("OpenPGP fingerprint: {fingerprint}");
     Ok(())
 }
 
-pub(super) fn run(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult {
-    let fail = |e: pqkeep::Error| Failure::from_error(&e, lang);
+pub(super) fn run(m: &ArgMatches) -> CliResult {
+    let fail = |e: pqkeep::Error| Failure::from_error(&e);
     match m.subcommand() {
         Some(("keygen", args)) => {
-            let key = super::keys::protect_new(t, lang, args, pqkeep::PGP_HYBRID, None)?;
-            print_fingerprint(lang, &key)
+            let key = super::keys::protect_new(args, pqkeep::PGP_HYBRID, None)?;
+            print_fingerprint(&key)
         }
-        Some((name @ ("export" | "decrypt" | "sign"), args)) => run_keyed(t, lang, name, args),
+        Some((name @ ("export" | "decrypt" | "sign"), args)) => run_keyed(name, args),
         Some(("encrypt", args)) => {
             let recipients: Vec<&Path> = args
                 .get_many::<PathBuf>("recipient")

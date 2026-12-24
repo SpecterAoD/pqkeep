@@ -40,7 +40,7 @@ fn payload_denial_follows_metadata_preparation() {
 }
 
 #[test]
-#[ignore = "DE: Nur isoliert ausführen. EN: Execute only in an isolated child."]
+#[ignore = "execute only in an isolated child"]
 fn metadata_denial_child() {
     assert_eq!(
         std::env::var("SECRETRUN_TYPED_OWNER_DENIAL_CHILD").unwrap(),
@@ -59,7 +59,7 @@ fn metadata_denial_child() {
 }
 
 #[test]
-#[ignore = "DE: Nur isoliert ausführen. EN: Execute only in an isolated child."]
+#[ignore = "execute only in an isolated child"]
 fn payload_denial_child() {
     assert_eq!(
         std::env::var("SECRETRUN_TYPED_OWNER_DENIAL_CHILD").unwrap(),

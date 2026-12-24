@@ -5,7 +5,6 @@ use std::io::Read;
 
 use pqkeep::crypto::SecretBytes;
 use pqkeep::passphrase::{INPUT_LIMIT_CHARS, Passphrase};
-use pqkeep::security::Lang;
 use pqkeep::{Error, Result};
 
 use super::io::{CliResult, Failure};
@@ -46,23 +45,20 @@ pub(super) fn read_line(reader: &mut impl Read, limit: usize) -> Result<SecretBy
     Ok(out)
 }
 
-pub(super) fn stdin_line(lang: Lang) -> CliResult<SecretBytes> {
+pub(super) fn stdin_line() -> CliResult<SecretBytes> {
     let result = stdin_file()
         .map_err(Error::from)
         .and_then(|mut file| read_line(&mut file, INPUT_LIMIT_CHARS * 4));
-    result.map_err(|e| Failure::from_error(&e, lang))
+    result.map_err(|e| Failure::from_error(&e))
 }
 
-pub(super) fn passphrase(bytes: &SecretBytes, lang: Lang) -> CliResult<Passphrase> {
+pub(super) fn passphrase(bytes: &SecretBytes) -> CliResult<Passphrase> {
     let text = std::str::from_utf8(bytes.expose()).map_err(|_| {
-        Failure::from_error(
-            &Error::InvalidInput {
-                field: "passphrase",
-            },
-            lang,
-        )
+        Failure::from_error(&Error::InvalidInput {
+            field: "passphrase",
+        })
     })?;
-    Passphrase::new(text).map_err(|e| Failure::from_error(&e, lang))
+    Passphrase::new(text).map_err(|e| Failure::from_error(&e))
 }
 
 #[cfg(test)]

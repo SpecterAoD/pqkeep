@@ -6,18 +6,17 @@ use clap::ArgMatches;
 use pqkeep::crypto::KeyAlgorithm;
 use pqkeep::crypto::kdf::KdfProfile;
 use pqkeep::envelope::{self, KeyFile, Metadata, Overwrite};
-use pqkeep::security::Lang;
 
 use super::io::{CliResult, Failure, allow_overwrite, code, fingerprint, read_passphrase};
-use super::text::Texts;
+use super::text;
 
 fn s(m: &ArgMatches, id: &str) -> Option<String> {
     m.get_one::<String>(id).cloned()
 }
 
-fn target(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult<(PathBuf, Overwrite)> {
+fn target(m: &ArgMatches) -> CliResult<(PathBuf, Overwrite)> {
     let out = m.get_one::<PathBuf>("out").cloned().unwrap_or_default();
-    let replace = allow_overwrite(t, lang, &out, m.get_flag("force"), m.get_flag("yes"))?;
+    let replace = allow_overwrite(&out, m.get_flag("force"), m.get_flag("yes"))?;
     Ok((
         out,
         if replace {
@@ -30,15 +29,13 @@ fn target(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult<(PathBuf, Overwrit
 
 /// Protect and save a new or imported key (`seed`); returns the key.
 pub(super) fn protect_new(
-    t: &Texts,
-    lang: Lang,
     m: &ArgMatches,
     alg: KeyAlgorithm,
     seed: Option<pqkeep::crypto::SecretBytes>,
 ) -> CliResult<KeyFile> {
     // --name and --out are required.
     if s(m, "name").is_none() || m.get_one::<PathBuf>("out").is_none() {
-        return Err(Failure::new(code::USAGE, t.msg_need_name_out));
+        return Err(Failure::new(code::USAGE, text::MSG_NEED_NAME_OUT));
     }
     let meta = Metadata {
         name: s(m, "name").unwrap_or_default(),
@@ -52,11 +49,11 @@ pub(super) fn protect_new(
     } else {
         KdfProfile::Standard
     };
-    let (out, overwrite) = target(t, lang, m)?;
-    let fail = |e: pqkeep::Error| Failure::from_error(&e, lang);
+    let (out, overwrite) = target(m)?;
+    let fail = |e: pqkeep::Error| Failure::from_error(&e);
     meta.normalized().map_err(fail)?;
-    let pass = read_passphrase(t, lang, m.get_flag("passphrase-stdin"), true)?;
-    let strong = super::validate::strong(t, lang, m, pass)?;
+    let pass = read_passphrase(m.get_flag("passphrase-stdin"), true)?;
+    let strong = super::validate::strong(m, pass)?;
     let params = profile.params();
     let key = match &seed {
         None => KeyFile::generate(&strong, alg, &meta, &params),
@@ -69,20 +66,24 @@ pub(super) fn protect_new(
     .map_err(fail)?;
     drop((strong, seed));
     envelope::save(&key, &out, overwrite).map_err(fail)?;
-    println!("{}: {}", t.msg_created, out.display());
-    println!("{}: {}", t.lbl_algorithm, alg.id());
-    println!("{}: {}", t.msg_fingerprint, fingerprint(&key.key_id_hex()));
-    eprintln!("{}", t.msg_metadata_plaintext);
+    println!("{}: {}", text::MSG_CREATED, out.display());
+    println!("{}: {}", text::LBL_ALGORITHM, alg.id());
+    println!(
+        "{}: {}",
+        text::MSG_FINGERPRINT,
+        fingerprint(&key.key_id_hex())
+    );
+    eprintln!("{}", text::MSG_METADATA_PLAINTEXT);
     Ok(key)
 }
 
-fn print_meta(t: &Texts, meta: &Metadata) {
-    println!("{}: {}", t.lbl_name, meta.name);
+fn print_meta(meta: &Metadata) {
+    println!("{}: {}", text::LBL_NAME, meta.name);
     let optional = [
-        (t.lbl_organization, &meta.organization),
-        (t.lbl_company, &meta.company),
-        (t.lbl_department, &meta.department),
-        (t.lbl_account_type, &meta.account_type),
+        (text::LBL_ORGANIZATION, &meta.organization),
+        (text::LBL_COMPANY, &meta.company),
+        (text::LBL_DEPARTMENT, &meta.department),
+        (text::LBL_ACCOUNT_TYPE, &meta.account_type),
     ];
     for (label, value) in optional {
         if let Some(v) = value {
@@ -92,22 +93,25 @@ fn print_meta(t: &Texts, meta: &Metadata) {
 }
 
 /// `pqkeep inspect`.
-pub fn inspect(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult {
-    let fail = |e: pqkeep::Error| Failure::from_error(&e, lang);
+pub fn inspect(m: &ArgMatches) -> CliResult {
+    let fail = |e: pqkeep::Error| Failure::from_error(&e);
     let file = m.get_one::<PathBuf>("file").cloned().unwrap_or_default();
     let (key, warnings) = envelope::load(&file, &pqkeep::KEY_ALGORITHMS).map_err(fail)?;
     let k = key.kdf_params();
-    println!("{}: {}", t.lbl_type, t.type_key);
-    println!("{}: {}", t.lbl_algorithm, key.algorithm().id());
-    println!("{}: {}", t.lbl_key_id, fingerprint(&key.key_id_hex()));
-    println!("{}: {}", t.lbl_created, key.created_utc());
-    print_meta(t, key.metadata());
+    println!("{}: {}", text::LBL_TYPE, text::TYPE_KEY);
+    println!("{}: {}", text::LBL_ALGORITHM, key.algorithm().id());
+    println!("{}: {}", text::LBL_KEY_ID, fingerprint(&key.key_id_hex()));
+    println!("{}: {}", text::LBL_CREATED, key.created_utc());
+    print_meta(key.metadata());
     println!(
         "{}: m={} KiB, t={}, p={}",
-        t.lbl_kdf, k.memory_kib, k.iterations, k.parallelism
+        text::LBL_KDF,
+        k.memory_kib,
+        k.iterations,
+        k.parallelism
     );
     for w in warnings {
-        eprintln!("{}: {}", t.msg_warning, super::io::file_warning(w, lang));
+        eprintln!("{}: {}", text::MSG_WARNING, super::io::file_warning(w));
     }
     Ok(())
 }

@@ -1,22 +1,15 @@
 //! Clear message when locked memory is insufficient (#325): allowed limit, need of the
 //! passphrase derivation and remedy. Mandatory locking stays unchanged.
 
-/// Bilingual text "German / English" (exactly one ` / `) for `localize`.
+/// Message text.
 pub fn message() -> String {
     let allowed = secretrun::memlock::lock_limit().map(|bytes| bytes / (1024 * 1024));
-    let (de, en) = match allowed {
-        Some(mib) => (
-            format!("erlaubt: {mib} MiB je Benutzer"),
-            format!("allowed: {mib} MiB per user"),
-        ),
-        None => (
-            "kein Limit gesetzt oder unbekannt".to_owned(),
-            "no limit set or unknown".to_owned(),
-        ),
-    };
+    let allowed = allowed.map_or_else(
+        || "no limit set or unknown".to_owned(),
+        |mib| format!("allowed: {mib} MiB per user"),
+    );
     format!(
-        "Geheimer Speicher konnte nicht gesperrt werden ({de}; Passphrasen brauchen 256 MiB, Profil hardened 1 GiB, dazu bis zu 4,5 MiB memfd_secret je Vorgang). Abhilfe: memlock-Limit anheben – limits.d-Datei und neu anmelden, systemd LimitMEMLOCK=, Docker --ulimit memlock=. Reicht das Limit nur für Passphrasen nicht: sudo setcap cap_ipc_lock+p \"$(command -v pqkeep)\" (das Debian-Paket macht das selbst). Nur schwächer und ausdrücklich: --allow-without-secretmem. Siehe docs/INSTALL.md \
-         / secret memory could not be locked ({en}; passphrases need 256 MiB, profile hardened 1 GiB, plus up to 4.5 MiB of memfd_secret per operation). Fix: raise the memlock limit – limits.d file and log in again, systemd LimitMEMLOCK=, Docker --ulimit memlock=. If the limit is too small for passphrases only: sudo setcap cap_ipc_lock+p \"$(command -v pqkeep)\" (the Debian package does this itself). Weaker and only explicitly: --allow-without-secretmem. See docs/INSTALL.md"
+        "secret memory could not be locked ({allowed}; passphrases need 256 MiB, profile hardened 1 GiB, plus up to 4.5 MiB of memfd_secret per operation). Fix: raise the memlock limit – limits.d file and log in again, systemd LimitMEMLOCK=, Docker --ulimit memlock=. If the limit is too small for passphrases only: sudo setcap cap_ipc_lock+p \"$(command -v pqkeep)\" (the Debian package does this itself). Weaker and only explicitly: --allow-without-secretmem. See docs/INSTALL.md"
     )
 }
 

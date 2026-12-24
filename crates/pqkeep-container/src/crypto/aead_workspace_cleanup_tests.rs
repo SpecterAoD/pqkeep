@@ -53,7 +53,7 @@ fn private_gcm_workspace_is_wiped_under_lock_on_error_and_unwind() {
 }
 
 #[test]
-#[ignore = "DE/EN: Exakte Zähler nur im eigenen Kind / exact counters only in own child."]
+#[ignore = "exact counters only in own child"]
 fn gcm_cleanup_child() {
     assert_eq!(std::env::var("PQKEEP_GCM_CLEANUP_CHILD").unwrap(), "1");
     let key = rng::secret(32).unwrap();

@@ -65,7 +65,7 @@ impl<P: NewPassphrase> Fixture<P> {
         let after = changed.unlock(self.new.passphrase()).unwrap();
         assert!(
             before.secret().expose() == after.secret().expose(),
-            "Secret changed / Geheimnis verändert"
+            "Secret changed"
         );
         assert!(matches!(
             changed.unlock(self.old.passphrase()),

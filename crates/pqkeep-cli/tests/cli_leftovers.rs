@@ -35,7 +35,7 @@ fn without_terminal_only_a_notice_is_shown() {
     let (old, young) = leftovers(dir.path());
     let (_, public) = age_key::generate().unwrap();
     let recipient = age_key::recipient(&public).unwrap();
-    let mut args = vec!["--lang", "en", "age", "encrypt", "bericht.txt"];
+    let mut args = vec!["age", "encrypt", "bericht.txt"];
     args.extend(["--recipient", &recipient, "-o", "bericht.txt.age"]);
     let (code, _, err) = common::pqkeep(&args, "", dir.path());
     assert_eq!(code, 0, "{err}");

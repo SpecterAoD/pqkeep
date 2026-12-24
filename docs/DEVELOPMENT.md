@@ -86,7 +86,7 @@ the snapshots.
 - Production files ≤ 300 lines, functions ≤ 50 lines, test files ≤ 400 lines
   (`scripts/check_limits.sh`). Split modules early rather than fighting the limit.
 - Comments in English only. Existing German comments are removed step by step.
-- CLI texts: `crates/pqkeep-cli/src/cli/text_de.rs` and `crates/pqkeep-cli/src/cli/text_en.rs` (both required by the compiler).
+- CLI texts: `crates/pqkeep-cli/src/cli/text.rs`, help topics in `topics.rs` (English only).
 - No new dependency without a short justification (maintenance, licence, advisories); `deny.toml`
   allows only Apache-2.0-compatible licences.
 

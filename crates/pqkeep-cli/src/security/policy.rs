@@ -1,10 +1,10 @@
-//! Rules for strong passphrases and bilingual rejection reasons.
+//! Rules for strong passphrases and rejection reasons.
 
 use std::fmt;
 
 use crate::{Error, Result};
 
-use super::{Lang, entropy, patterns};
+use super::{entropy, patterns};
 
 /// Minimum length in Unicode characters.
 pub const MIN_CHARS: usize = 16;
@@ -61,67 +61,30 @@ pub enum Reason {
     },
 }
 
-impl Reason {
-    /// Message in the chosen language.
-    #[must_use]
-    pub fn message(&self, lang: Lang) -> String {
-        let min = MIN_CHARS;
-        let (de, en) = match *self {
-            Self::TooShort { chars } => (
-                format!("zu kurz: {chars} Zeichen, mindestens {min}"),
-                format!("too short: {chars} characters, at least {min}"),
-            ),
-            Self::TooLong { chars } => (
-                format!("zu lang: {chars} Zeichen, höchstens {MAX_CHARS}"),
-                format!("too long: {chars} characters, at most {MAX_CHARS}"),
-            ),
-            Self::MissingLowercase => s("kein Kleinbuchstabe", "no lowercase letter"),
-            Self::MissingUppercase => s("kein Großbuchstabe", "no uppercase letter"),
-            Self::MissingDigit => s("keine Ziffer", "no digit"),
-            Self::MissingSpecial => s(
-                "kein Sonderzeichen (z. B. Leer- oder Satzzeichen)",
-                "no special character (e.g. space or punctuation)",
-            ),
-            Self::ControlCharacter => s("enthält Steuerzeichen", "contains control characters"),
-            Self::Repetition => s(
-                "enthält Wiederholungen (z. B. „aaaa“)",
-                "contains repetitions (e.g. \"aaaa\")",
-            ),
-            Self::Sequence => s(
-                "enthält Folgen (z. B. „1234“, „abcd“)",
-                "contains sequences (e.g. \"1234\", \"abcd\")",
-            ),
-            Self::KeyboardPattern => s(
-                "enthält Tastaturmuster (z. B. „qwertz“)",
-                "contains keyboard patterns (e.g. \"qwerty\")",
-            ),
-            Self::Blocklisted => s(
-                "enthält ein häufig verwendetes Passwort oder Wort",
-                "contains a commonly used password or word",
-            ),
-            Self::DictionaryWords => s(
-                "besteht überwiegend aus Wörtern – mehr Wörter (etwa 10) oder zufällige Zeichen verwenden",
-                "consists mostly of words – use more words (about 10) or random characters",
-            ),
-            Self::LowEntropy { bits, min } => (
-                format!("geschätzte Stärke {bits} Bit, mindestens {min} Bit"),
-                format!("estimated strength {bits} bits, at least {min} bits"),
-            ),
-        };
-        match lang {
-            Lang::De => de,
-            Lang::En => en,
-        }
-    }
-}
-
-fn s(de: &str, en: &str) -> (String, String) {
-    (de.to_owned(), en.to_owned())
-}
-
 impl fmt::Display for Reason {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{} / {}", self.message(Lang::De), self.message(Lang::En))
+        let min = MIN_CHARS;
+        match *self {
+            Self::TooShort { chars } => write!(f, "too short: {chars} characters, at least {min}"),
+            Self::TooLong { chars } => {
+                write!(f, "too long: {chars} characters, at most {MAX_CHARS}")
+            }
+            Self::MissingLowercase => f.write_str("no lowercase letter"),
+            Self::MissingUppercase => f.write_str("no uppercase letter"),
+            Self::MissingDigit => f.write_str("no digit"),
+            Self::MissingSpecial => f.write_str("no special character (e.g. space or punctuation)"),
+            Self::ControlCharacter => f.write_str("contains control characters"),
+            Self::Repetition => f.write_str("contains repetitions (e.g. \"aaaa\")"),
+            Self::Sequence => f.write_str("contains sequences (e.g. \"1234\", \"abcd\")"),
+            Self::KeyboardPattern => f.write_str("contains keyboard patterns (e.g. \"qwerty\")"),
+            Self::Blocklisted => f.write_str("contains a commonly used password or word"),
+            Self::DictionaryWords => f.write_str(
+                "consists mostly of words – use more words (about 10) or random characters",
+            ),
+            Self::LowEntropy { bits, min } => {
+                write!(f, "estimated strength {bits} bits, at least {min} bits")
+            }
+        }
     }
 }
 
@@ -136,7 +99,7 @@ pub struct Rejection {
 
 impl fmt::Display for Rejection {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "Passphrase abgelehnt / passphrase rejected:")?;
+        write!(f, "passphrase rejected:")?;
         for reason in &self.reasons {
             write!(f, "\n- {reason}")?;
         }

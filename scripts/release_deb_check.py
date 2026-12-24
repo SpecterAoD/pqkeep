@@ -18,7 +18,7 @@ DOC = "usr/share/doc/pqkeep/"
 POSTINST_SHA256 = "9f7e3501d368a84258c12fa772298f57d402f80c3dce54f6a0ee4e5ca42e7cef"
 CAP = "cap_ipc_lock=p"
 REQUIRED = {
-    "usr/bin/pqkeep", "usr/share/man/man1/pqkeep.1.gz", "usr/share/man/de/man1/pqkeep.1.gz",
+    "usr/bin/pqkeep", "usr/share/man/man1/pqkeep.1.gz",
     "usr/share/bash-completion/completions/pqkeep", "usr/share/zsh/vendor-completions/_pqkeep",
     "usr/share/fish/vendor_completions.d/pqkeep.fish",
     *(DOC + name for name in ("LICENSE", "NOTICE", "README.md.gz", "LICENSES-wordlists.md",

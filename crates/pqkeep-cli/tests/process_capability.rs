@@ -37,17 +37,14 @@ fn actual_readback_and_child_hardening_preserve_parent_policy() {
             child.kill().unwrap();
             child.wait().unwrap();
         }
-        assert!(
-            !timed_out,
-            "DE/EN: Prozessabfrage-Timeout / process query timeout"
-        );
+        assert!(!timed_out, "process query timeout");
         std::thread::sleep(Duration::from_millis(10));
     }
     assert_eq!(observe_process(), before);
 }
 
 #[test]
-#[ignore = "DE/EN: Nur vom begrenzten Elternprozess / bounded parent invocation only"]
+#[ignore = "bounded parent invocation only"]
 fn process_readback_child() {
     use rustix::process::{DumpableBehavior, Resource, dumpable_behavior, getrlimit};
     assert_eq!(std::env::var("PQKEEP_PROCESS_READBACK_CHILD").unwrap(), "1");

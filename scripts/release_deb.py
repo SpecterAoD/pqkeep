@@ -82,16 +82,15 @@ def docs(stage: Path, root: Path, binary: Path, version: str,
             name, data = name + ".gz", gzip.compress(data, compresslevel=9, mtime=0)
         put(stage, f"{DOC}/{name}", data)
     # Build-time generators without secrets.
-    for lang, directory in (("en", "man1"), ("de", "de/man1")):
-        data = subprocess.check_output([str(binary), "--lang", lang, "man"])
-        if b".TH" not in data:
-            raise ValueError("Manpage fehlt")
-        put(stage, f"usr/share/man/{directory}/pqkeep.1.gz", gzip.compress(data, mtime=0))
+    data = subprocess.check_output([str(binary), "man"])
+    if b".TH" not in data:
+        raise ValueError("Manpage fehlt")
+    put(stage, "usr/share/man/man1/pqkeep.1.gz", gzip.compress(data, mtime=0))
     completions = {"bash": "bash-completion/completions/pqkeep",
                    "zsh": "zsh/vendor-completions/_pqkeep",
                    "fish": "fish/vendor_completions.d/pqkeep.fish"}
     for shell, path in completions.items():
-        data = subprocess.check_output([str(binary), "--lang", "en", "completions", shell])
+        data = subprocess.check_output([str(binary), "completions", shell])
         if b"pqkeep" not in data:
             raise ValueError("Completion fehlt")
         put(stage, "usr/share/" + path, data)

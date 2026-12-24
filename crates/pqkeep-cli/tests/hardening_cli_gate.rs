@@ -38,7 +38,7 @@ fn actual_cli_refuses_before_input_or_output_on_missing_linux_capability() {
         assert!(!stderr.contains("panicked"));
         assert!(!root.path().join("must-not-exist.json").exists());
         // libtest writes public startup lines before exec.
-        assert!(!stdout.contains("key") && !stdout.contains("Schlüssel"));
+        assert!(!stdout.contains("key") && !stdout.contains("Key"));
     }
     assert_eq!((getrlimit(Resource::Core), dumpable_behavior()), before);
 }
@@ -130,7 +130,7 @@ fn denial(mode: &str) -> BpfProgram {
 }
 
 #[test]
-#[ignore = "DE/EN: Nur eigener begrenzter exec-Prozess / bounded own exec process only"]
+#[ignore = "bounded own exec process only"]
 fn denied_cli_entry() {
     use std::os::unix::process::CommandExt;
     let mode = std::env::var("PQKEEP_GATE_DENIAL").unwrap();

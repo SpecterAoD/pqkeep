@@ -39,8 +39,6 @@ fn check_profile(profile: &str) {
     let mut child = Command::new("prlimit")
         .args(["--memlock=8388608:8388608", env!("CARGO_BIN_EXE_pqkeep")])
         .args([
-            "--lang",
-            "en",
             "age",
             "keygen",
             "--name",

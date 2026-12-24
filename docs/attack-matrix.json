@@ -1933,7 +1933,7 @@
       "test_refs": [
         {
           "path": "crates/pqkeep-cli/tests/error_messages.rs",
-          "symbol": "messages_are_bilingual_and_non_empty",
+          "symbol": "messages_are_non_empty_and_distinct",
           "kind": "rust-integration",
           "stage": "existing"
         },

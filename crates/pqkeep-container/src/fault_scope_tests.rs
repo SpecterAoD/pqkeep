@@ -179,7 +179,7 @@ fn rec015_unwinding_restores_scope_and_detaches_open_writer() {
         catch_unwind(AssertUnwindSafe(|| {
             let _scope = Scope::new(dir.path(), fault);
             file = Some(open_new(&dir.path().join("out")).unwrap());
-            panic!("Synthetic unwind / Synthetisches Unwinding");
+            panic!("Synthetic unwind");
         }))
         .is_err()
     );

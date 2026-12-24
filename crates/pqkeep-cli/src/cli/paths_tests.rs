@@ -3,16 +3,14 @@
 
 use std::path::Path;
 
-use pqkeep::security::Lang;
-
 use super::check;
 use crate::cli::args::build;
 
 fn found(argv: &[&str]) -> bool {
     let argv = std::iter::once(&"pqkeep").chain(argv);
-    let m = build(Lang::En).try_get_matches_from(argv).unwrap();
+    let m = build().try_get_matches_from(argv).unwrap();
     let (name, sub) = m.subcommand().unwrap();
-    check(name, sub, Lang::En).is_ok()
+    check(name, sub).is_ok()
 }
 
 fn text(path: &Path) -> &str {

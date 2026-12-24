@@ -41,7 +41,7 @@ Memory hardening for secrets on Linux servers, in pure Rust, and tools built on 
   - Test files: at most **400 lines**, one test topic per file.
   - If a file grows too large, split it into submodules (e.g. `crypto/kdf.rs`, `crypto/aead.rs`). A CI script checks all limits automatically and fails the build on violations.
 - **Tests always in separate files:** No `#[cfg(test)] mod tests { ... }` with content in production files. Tests of the public API live in `crates/*/tests/`. Tests of internal functions live in their own file next to the module (e.g. `crates/pqkeep-container/src/crypto/kdf_tests.rs`), included only via `#[cfg(test)] mod kdf_tests;` (one line). The CI script checks that production files contain no test functions (`#[test]`).
-- **Language:** English only – documents, code comments, issues, pull requests and commits. Only the README is also kept in German (`README.de.md`, changed together with `README.md`). Existing German text and the CLI option `--lang` are removed step by step; until then a changed CLI help text is changed in both languages.
+- **Language:** English only – documents, code comments, issues, pull requests and commits. Only the README is also kept in German (`README.de.md`, changed together with `README.md`).
 - **Architecture:** Dependencies point downwards only: CLI → age/OpenPGP/container → hardening library. The hardening library knows no algorithms and no file formats. No duplicated crypto logic. A GUI is **not** part of this project.
 - **Term:** "Passkey" in this specification means a **passphrase** (the user's secret), not WebAuthn/FIDO2 passkeys. Use `passphrase` consistently in code and docs to avoid confusion.
 
@@ -179,7 +179,7 @@ All published artefacts (release, beta, release candidate) must be signed and ve
 - **Hardening of the release job:** Own job with GitHub environment `release` (required reviewer), permissions only there: `contents: write`, `id-token: write`, `attestations: write`. All other jobs: `contents: read`. Actions pinned to commit SHAs.
 - **Reproducibility:** `cargo build --release --locked`, `--remap-path-prefix`, fixed `SOURCE_DATE_EPOCH`; archives with fixed order and fixed timestamps. Goal: identical hash on repetition (as far as possible, document deviations). Linux build on Ubuntu 22.04 (glibc 2.35) for broad compatibility.
 - **Publication:** Build → sign/stage → complete verification → separately approved release **draft** (#186). Reverify against the expected repository, workflow, ref and commit before drafting; only the draft job receives release write permission. Publication stays manual ([RELEASE.md](RELEASE.md)).
-- **Verification instructions** (bilingual in the README): `gh attestation verify <file> --repo <owner>/<repo>`, `cosign verify-blob ...`, `sha256sum -c SHA256SUMS`.
+- **Verification instructions** (in the README): `gh attestation verify <file> --repo <owner>/<repo>`, `cosign verify-blob ...`, `sha256sum -c SHA256SUMS`.
 - **Tests:** Dry run of the release workflow with a beta tag; a verification job downloads the created artefacts and checks attestation, signature and checksum automatically.
 
 ## 5b. Further security measures

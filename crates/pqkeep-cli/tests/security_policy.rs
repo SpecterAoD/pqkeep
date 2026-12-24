@@ -1,5 +1,5 @@
 //! Mandatory rules: each rejection with reason, several reasons, strong
-//! passphrases, bilingual messages. Weak example values only as negative test data.
+//! passphrases, messages. Weak example values only as negative test data.
 
 // Tests may use unwrap/expect (also in helpers); production code may not.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
@@ -8,7 +8,7 @@ mod common;
 
 use pqkeep::Error;
 use pqkeep::passphrase::Passphrase;
-use pqkeep::security::{CheckError, Lang, MAX_CHARS, Reason, StrongPassphrase};
+use pqkeep::security::{CheckError, MAX_CHARS, Reason, StrongPassphrase};
 
 /// Pattern-free examples with all classes.
 const STRONG: [&str; 3] = [
@@ -114,13 +114,13 @@ fn rejection_converts_and_displays() {
     }
     .unwrap();
     let text = error.to_string();
-    assert!(text.contains("abgelehnt") && text.contains("rejected"));
+    assert!(text.contains("rejected"));
     assert_eq!(text.lines().count(), rejection.reasons.len() + 1);
     assert_eq!(Error::from(error), Error::WeakPassphrase);
 }
 
 #[test]
-fn messages_bilingual_and_distinct() {
+fn messages_are_distinct() {
     let all = [
         Reason::TooShort { chars: 3 },
         Reason::TooLong { chars: 2000 },
@@ -136,12 +136,11 @@ fn messages_bilingual_and_distinct() {
         Reason::DictionaryWords,
         Reason::LowEntropy { bits: 42, min: 128 },
     ];
-    for r in all {
-        let (de, en) = (r.message(Lang::De), r.message(Lang::En));
-        assert!(!de.is_empty() && !en.is_empty());
-        assert_ne!(de, en, "{r:?}");
-        assert_eq!(r.to_string(), format!("{de} / {en}"));
-    }
+    let mut texts: Vec<_> = all.iter().map(ToString::to_string).collect();
+    assert!(texts.iter().all(|text| !text.is_empty()));
+    texts.sort();
+    texts.dedup();
+    assert_eq!(texts.len(), all.len());
 }
 
 #[test]

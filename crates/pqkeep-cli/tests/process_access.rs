@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 /// Starts `pqkeep age keygen` waiting for the passphrase on stdin (hardening runs at startup).
 fn waiting_pqkeep(dir: &std::path::Path) -> Child {
     Command::new(env!("CARGO_BIN_EXE_pqkeep"))
-        .args(["--lang", "en", "age", "keygen", "-n", "Probe"])
+        .args(["age", "keygen", "-n", "Probe"])
         .args(["-o", "probe.key.json", "--passphrase-stdin"])
         .current_dir(dir)
         .stdin(Stdio::piped())
