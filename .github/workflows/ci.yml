@@ -56,7 +56,6 @@ jobs:
       # EN: Check isolated platform FFI natively under the same strict rules.
       - run: cargo fmt --check -p secretrun
       - run: cargo clippy --all-targets --all-features --locked -p secretrun -- -D warnings
-      - run: cargo test --all-features --locked -p secretrun
       - run: cargo fmt --check -p pqkeep-container
       - run: cargo clippy --all-targets --locked -p pqkeep-container -- -D warnings
       - run: cargo fmt --check -p pqkeep-age
@@ -82,6 +81,7 @@ jobs:
       - name: Tests mit gesperrtem Speicher / tests with locked memory
         shell: bash
         run: |
+          python3 scripts/ci_locked_exec.py test-secretrun
           python3 scripts/ci_locked_exec.py test-container
           python3 scripts/ci_locked_exec.py test-age
           python3 scripts/ci_locked_exec.py test-openpgp

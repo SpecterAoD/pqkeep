@@ -1357,7 +1357,7 @@
           "stage": "existing"
         },
         {
-          "path": "crates/pqkeep-cli/tests/compile_fail_tests.rs",
+          "path": "crates/secretrun/tests/compile_fail_tests.rs",
           "symbol": "secret_type_contracts",
           "kind": "rust-integration",
           "stage": "existing"
@@ -1539,7 +1539,7 @@
       },
       "test_refs": [
         {
-          "path": "crates/pqkeep-cli/tests/hardening_memlock.rs",
+          "path": "crates/secretrun/tests/hardening_memlock.rs",
           "symbol": "secrets_are_locked_and_released",
           "kind": "rust-integration",
           "stage": "existing"
@@ -2132,7 +2132,7 @@
       },
       "test_refs": [
         {
-          "path": "crates/pqkeep-cli/tests/hardening_memlock.rs",
+          "path": "crates/secretrun/tests/hardening_memlock.rs",
           "symbol": "secrets_are_locked_and_released",
           "kind": "rust-integration",
           "stage": "existing"
@@ -3606,7 +3606,7 @@
         },
         {
           "kind": "rust-integration",
-          "path": "crates/pqkeep-cli/tests/age_memory_residue.rs",
+          "path": "crates/pqkeep-age/tests/age_memory_residue.rs",
           "symbol": "product_age_file_path_leaves_no_plaintext_in_unlocked_memory",
           "stage": "existing"
         },
@@ -3668,7 +3668,7 @@
         },
         {
           "type": "negative-control",
-          "ref": "crates/pqkeep-cli/tests/age_memory_residue.rs::product_age_file_path_leaves_no_plaintext_in_unlocked_memory",
+          "ref": "crates/pqkeep-age/tests/age_memory_residue.rs::product_age_file_path_leaves_no_plaintext_in_unlocked_memory",
           "run": "#478: scanner positive controls for plaintext, chunk boundary and seed bytes must hit before the child runs"
         }
       ],
@@ -3828,7 +3828,7 @@
         },
         {
           "kind": "rust-integration",
-          "path": "crates/pqkeep-cli/tests/pgp_memory_residue.rs",
+          "path": "crates/pqkeep-openpgp/tests/pgp_memory_residue.rs",
           "symbol": "product_pgp_file_path_leaves_no_plaintext_in_unlocked_memory",
           "stage": "existing"
         },
@@ -3940,7 +3940,7 @@
       "can_fail_evidence": [
         {
           "type": "negative-control",
-          "ref": "crates/pqkeep-cli/tests/pgp_memory_residue.rs::product_pgp_file_path_leaves_no_plaintext_in_unlocked_memory",
+          "ref": "crates/pqkeep-openpgp/tests/pgp_memory_residue.rs::product_pgp_file_path_leaves_no_plaintext_in_unlocked_memory",
           "run": "#479: found ML-DSA seed bytes on the regular stack before public_from_secret moved into locked memory (red), green after"
         },
         {

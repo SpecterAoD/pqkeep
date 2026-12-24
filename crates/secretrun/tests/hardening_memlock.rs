@@ -9,8 +9,7 @@
 // EN: Tests may use unwrap/expect (also in helpers); production code may not.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
-use pqkeep::crypto::SecretBytes;
-use secretrun::memlock;
+use secretrun::{SecretBytes, memlock};
 
 fn vm_lck_kib() -> u64 {
     let status = std::fs::read_to_string("/proc/self/status").unwrap();

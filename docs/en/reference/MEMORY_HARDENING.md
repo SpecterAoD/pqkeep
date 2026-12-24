@@ -119,8 +119,8 @@ allocator cannot combine it with `SecretAlloc` yet (#402).
 real code. It then scans the process memory (`/proc/self/smaps` and `mem`) for 16-byte patterns of seed, key,
 passphrase and derived secrets, while the objects live and after they are dropped. Hits outside locked pages fail
 the test. The patterns are held inverted only; a deliberate copy is the positive control. An incomplete read fails
-the measurement. The stack of the test thread is judged separately by `crates/pqkeep-cli/tests/memory_residue_aead_stack.rs`.
-`crates/pqkeep-cli/tests/age_memory_residue.rs` and `crates/pqkeep-cli/tests/pgp_memory_residue.rs` scan a fresh process after encrypting, decrypting
+the measurement. The stack of the test thread is judged separately by `crates/pqkeep-container/tests/memory_residue_aead_stack.rs`.
+`crates/pqkeep-age/tests/age_memory_residue.rs` and `crates/pqkeep-openpgp/tests/pgp_memory_residue.rs` scan a fresh process after encrypting, decrypting
 and a late authentication failure.
 
 glibc may install guard pages inside a mapping; they are skipped only if `/proc/self/pagemap` marks them. The kernel

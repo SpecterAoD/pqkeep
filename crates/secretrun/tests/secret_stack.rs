@@ -19,7 +19,7 @@ use std::hint::black_box;
 use std::os::unix::process::ExitStatusExt;
 
 const PATTERN: usize = 16;
-const CHILD: &str = "PQKEEP_SECRET_STACK_CHILD";
+const CHILD: &str = "SECRETRUN_SECRET_STACK_CHILD";
 
 /// DE: Legt den Schlüssel absichtlich im eigenen Stack-Rahmen ab (durch `black_box` im Speicher gehalten, wie ein
 /// Anbieter mit Stack-Temporären) – so ist die Kontrolle unabhängig davon, was die Bibliothek selbst auf dem Stack lässt.
@@ -45,7 +45,7 @@ fn with_fresh_key<R>(f: impl FnOnce(&[u8; 32]) -> R) -> R {
     result
 }
 
-/// Direct AES-GCM computation without `hardened::run`: PQKeep's AEAD uses it itself since #386 step 3.
+/// Direct AES-GCM computation without the secret stack, as a real workload that leaves copies of its key.
 fn seal_with_key(key: &[u8; 32]) -> usize {
     use aes_gcm::ProtectedAes256Gcm;
     use aes_gcm::aead::AeadInOut;

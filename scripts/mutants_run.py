@@ -36,7 +36,7 @@ AREAS = {
                      '--test=crypto_protect', '--test=secret_lifetime_audit')),
     'main-hardening': ('linux', 'pqkeep', (),
                        ('crates/pqkeep-cli/src/hardening/*.rs',),
-                       ('--lib', '--test=hardening_memlock', '--test=hardening_memlock_limit',
+                       ('--lib', '--test=hardening_memlock_limit',
                         '--test=hardening_process', '--test=hardening_cli_gate',
                         '--test=process_capability')),
     'main-files': ('linux', 'pqkeep', ('--package=pqkeep-container', '--package=pqkeep-age',
@@ -54,14 +54,11 @@ AREAS = {
                     '--test=age_interop', '--test=pgp_interop', '--test=pgp_subkeys',
                     '--test=pgp_validity')),
 }
-# DE: Plattform-Code wird vor allem von Tests des Haupt-Crates geprüft (Rückstandstests mit
-#     Positivkontrolle, Härtung). Diese Bereiche mutieren `secretrun` und führen dazu genau
-#     diese Tests von `pqkeep` aus (#425). cargo-mutants baut den Basislauf nur mit dem mutierten
-#     Paket; er wird daher übersprungen und durch `baseline_for` ersetzt.
-# EN: Platform code is exercised mainly by root-crate tests (residue tests with positive controls,
-#     hardening). These areas mutate `secretrun` and run exactly those `pqkeep` tests (#425).
-#     cargo-mutants builds its baseline with the mutated package only; it is skipped and replaced by
-#     `baseline_for`.
+# Platform code is exercised mainly by integration tests (residue tests with positive controls,
+# hardening), also those of the crates above. These areas mutate `secretrun` and run exactly those
+# tests (#425). cargo-mutants builds its baseline with the mutated package only; it is skipped and
+# replaced by `baseline_for`.
+ROOT_PACKAGES = ('pqkeep', 'pqkeep-container', 'secretrun')
 ROOT_SHARED = ('secret_heap', 'secret_heap_missing', 'secret_stack', 'memory_residue',
                'memory_residue_aead_stack')
 ROOT_TESTS = {
@@ -94,7 +91,8 @@ def command_for(area, shard, outdir):
         raise SystemExit('Invalid shard, expected K/N with 0 <= K < N')
     _, package, features, files, cargo_args = AREAS[area]
     if area in ROOT_TESTS:
-        timing = ['--baseline=skip', '--test-package=pqkeep', '--timeout', ROOT_TIMEOUT]
+        timing = ['--baseline=skip', *(f'--test-package={x}' for x in ROOT_PACKAGES),
+                  '--timeout', ROOT_TIMEOUT]
     elif area in CONTAINER_AREAS:
         timing = ['--baseline=skip', *(f'--test-package={x}' for x in CONTAINER_PACKAGES),
                   '--timeout', ROOT_TIMEOUT]
@@ -109,6 +107,9 @@ def command_for(area, shard, outdir):
     if area in ROOT_TESTS:
         # DE: Prozessweite Scanner einzeln. EN: Process-wide scanners one at a time.
         command += ['--', '--', '--test-threads=1']
+    elif package == 'secretrun':
+        # The scanners cannot run beside other tests; the area above covers them.
+        command += ['--', *ci_locked_exec.RESIDUE_SKIP]
     return command
 
 
@@ -121,7 +122,8 @@ def baseline_for(area):
     if area not in ROOT_TESTS:
         return None
     tests = [f'--test={x}' for x in ROOT_TESTS[area][2]]
-    return ['cargo', 'test', '--locked', '-p', 'pqkeep', *tests, '--', '--test-threads=1']
+    packages = [arg for x in ROOT_PACKAGES for arg in ('-p', x)]
+    return ['cargo', 'test', '--locked', *packages, *tests, '--', '--test-threads=1']
 
 
 def platform_label():

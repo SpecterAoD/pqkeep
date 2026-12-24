@@ -14,10 +14,11 @@
     clippy::cast_possible_truncation
 )]
 
+#[path = "../../secretrun/tests/common/mod.rs"]
 mod common;
 
 use common::residue::{StackProbe, scan};
-use pqkeep::crypto::{SecretBytes, aead};
+use pqkeep_container::crypto::{SecretBytes, aead};
 use std::hint::black_box;
 
 const PATTERN: usize = 16;

@@ -2,7 +2,7 @@
 //! as such, decrypted files are readable by the owner only.
 #![allow(clippy::unwrap_used)]
 
-#[path = "../../pqkeep-container/tests/common/allocator.rs"]
+#[path = "../../secretrun/tests/common/allocator.rs"]
 mod allocator;
 
 use std::fs;

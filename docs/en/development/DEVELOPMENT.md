@@ -110,9 +110,9 @@ where its code was compiled; a mutant that is unviable somewhere and caught nowh
 ("missed" elsewhere only means "not compiled" there). A missing or incomplete shard fails the run. The
 result is commented on tracking issue #425.
 
-Platform code is exercised mainly by root-crate tests (residue tests with positive controls,
-hardening). The area `platform-linux-root` therefore
-mutates `secretrun` and runs the listed `pqkeep` tests (`--test-package=pqkeep`, one test thread).
+Platform code is exercised mainly by integration tests (residue tests with positive controls,
+hardening), also those of the crates above. The area `platform-linux-root` therefore mutates `secretrun` and runs
+the listed tests of `pqkeep`, `pqkeep-container` and `secretrun` in one test thread.
 `cargo-mutants` would build its baseline with the mutated package only, so the baseline is skipped and
 `mutants_run.py` first runs the same tests without a mutant; a red baseline fails the shard (#425).
 The areas `main-crypto` and `main-files` mutate files of the library crates and run the tests of all of them
