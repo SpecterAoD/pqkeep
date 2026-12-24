@@ -7,7 +7,7 @@ use pgp::types::KeyDetails as _;
 use super::pgp_key::{
     PUBLIC_LEN, SECRET_LEN, fingerprint, generate, public_from_secret, signed_key,
 };
-use crate::openpgp::pgp_filter::{Kind, check};
+use crate::pgp_filter::{Kind, check};
 
 const CREATED: u32 = 1_766_188_800;
 
@@ -29,7 +29,7 @@ fn rebuilt_certificate_keeps_its_fingerprint_and_passes_the_pre_filter() {
     let public = public_from_secret(secret.expose()).unwrap();
     assert_eq!(
         fingerprint(&public, CREATED).unwrap(),
-        crate::openpgp::hex(first.fingerprint().as_bytes()),
+        crate::hex(first.fingerprint().as_bytes()),
         "fingerprint without unlocking matches the signed key"
     );
     let later = signed_key(secret.expose(), CREATED + 1, "Backup <backup@example.org>").unwrap();

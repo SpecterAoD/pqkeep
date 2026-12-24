@@ -10,7 +10,7 @@ use pgp::types::{Fingerprint, KeyDetails, Timestamp};
 use super::pgp_cert::{hex, load_certificate, refused, rpgp, small_file};
 use super::pgp_filter::{self, Kind, SIGNING};
 use super::pgp_validity::{self as validity, Made, Problem, Validity};
-use crate::{Error, Result};
+use pqkeep_container::{Error, Result};
 
 fn problem(problem: Problem) -> Error {
     Error::InvalidInput {
@@ -55,7 +55,7 @@ fn verify(source: &Path, signature: &Path, certificate: &Path, strict: bool) -> 
     let sig = DetachedSignature::from_bytes(&data[..])
         .map_err(rpgp)?
         .signature;
-    let (source, _) = crate::io::regular_file(source)?;
+    let (source, _) = pqkeep_container::io::regular_file(source)?;
     let source = std::io::BufReader::new(source);
     let now = Timestamp::now().as_secs().into();
     let primary = validity::primary(&key, now).ok_or(Error::InvalidSignature)?;

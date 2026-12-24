@@ -5,7 +5,7 @@
 //! encryption only to non-revoked encryption subkeys. rPGP builds keys and revocations at runtime.
 #![allow(clippy::unwrap_used)]
 
-#[path = "common/allocator.rs"]
+#[path = "../../pqkeep-container/tests/common/allocator.rs"]
 mod allocator;
 
 use std::fs;
@@ -18,7 +18,7 @@ use pgp::composed::{
 use pgp::crypto::hash::HashAlgorithm;
 use pgp::packet::{SignatureConfig, SignatureType, Subpacket, SubpacketData};
 use pgp::types::{KeyDetails, KeyVersion, Password, Timestamp};
-use pqkeep::Error;
+use pqkeep_container::Error;
 
 const DATA: &[u8] = b"signed by a subkey\n";
 
@@ -86,7 +86,11 @@ fn write_cert(dir: &Path, public: &SignedPublicKey) -> PathBuf {
 }
 
 /// DE: Signatur mit Unterschlüssel `index` gegen ein Zertifikat prüfen. EN: Verify a signature by subkey `index`.
-fn verify(key: &SignedSecretKey, public: &SignedPublicKey, index: usize) -> pqkeep::Result<String> {
+fn verify(
+    key: &SignedSecretKey,
+    public: &SignedPublicKey,
+    index: usize,
+) -> pqkeep_container::Result<String> {
     let dir = tempfile::tempdir().unwrap();
     let (data, sig) = (dir.path().join("data"), dir.path().join("data.asc"));
     fs::write(&data, DATA).unwrap();
@@ -105,7 +109,7 @@ fn verify(key: &SignedSecretKey, public: &SignedPublicKey, index: usize) -> pqke
             .unwrap(),
     )
     .unwrap();
-    pqkeep::openpgp::pgp_verify_file(&data, &sig, &write_cert(dir.path(), public))
+    pqkeep_openpgp::pgp_verify_file(&data, &sig, &write_cert(dir.path(), public))
 }
 
 #[test]
@@ -156,7 +160,7 @@ fn encryption_skips_revoked_subkeys_and_accepts_either_encryption_flag() {
     let (plain, out) = (dir.path().join("plain"), dir.path().join("out.pgp"));
     fs::write(&plain, DATA).unwrap();
     let cert = write_cert(dir.path(), &public);
-    pqkeep::openpgp::pgp_encrypt_file(&plain, &out, &[&cert]).unwrap();
+    pqkeep_openpgp::pgp_encrypt_file(&plain, &out, &[&cert]).unwrap();
     let message = fs::read(&out).unwrap();
     let contains = |fp: &[u8]| message.windows(fp.len()).any(|w| w == fp);
     assert!(
@@ -171,7 +175,7 @@ fn encryption_skips_revoked_subkeys_and_accepts_either_encryption_flag() {
     let cert = write_cert(dir.path(), &public);
     let none = dir.path().join("none.pgp");
     assert_eq!(
-        pqkeep::openpgp::pgp_encrypt_file(&plain, &none, &[&cert]),
+        pqkeep_openpgp::pgp_encrypt_file(&plain, &none, &[&cert]),
         Err(Error::InvalidInput {
             field: "certificate_revoked"
         })

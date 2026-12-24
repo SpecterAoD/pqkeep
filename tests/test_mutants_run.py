@@ -97,7 +97,7 @@ class MutantsRunTests(unittest.TestCase):
                 command = runner.command_for(area, '0/2', 'out')
                 self.assertIn('--baseline=skip', command)
                 baseline = runner.baseline_for(area)
-                for package in ('pqkeep', 'pqkeep-container', 'pqkeep-age'):
+                for package in ('pqkeep', 'pqkeep-container', 'pqkeep-age', 'pqkeep-openpgp'):
                     self.assertIn(f'--test-package={package}', command)
                     self.assertIn(package, baseline)
                 for target in runner.AREAS[area][4]:
