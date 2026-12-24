@@ -15,8 +15,8 @@ use aes_gcm::aead::{AeadInOut, Nonce, consts};
 use secretrun::hardened::{self, HardenedError, Kind};
 use secretrun::secret_heap::{Plain, SecretHeapError};
 
-use super::secret_state::SecretState;
 use aes_gcm::ProtectedAes256Gcm as Aes256Gcm;
+use secretrun::SecretState;
 
 use crate::crypto::{SecretBytes, rng};
 use crate::{Error, Result};

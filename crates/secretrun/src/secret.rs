@@ -14,7 +14,7 @@ use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use super::secret_buffer::SecretBuffer;
 use super::secret_state::SecretState;
-use crate::hardening::memlock::LockError;
+use crate::memlock::LockError;
 
 /// DE: Geheime Bytefolge, die beim Drop genullt wird.
 /// EN: Secret byte sequence that is zeroed on drop.
@@ -109,6 +109,9 @@ impl Zeroize for SecretBytes {
 
 impl ZeroizeOnDrop for SecretBytes {}
 
+#[cfg(any(test, feature = "test-support"))]
+#[path = "secret_checks.rs"]
+mod checks;
 #[cfg(test)]
 #[path = "secret_tests.rs"]
 mod tests;

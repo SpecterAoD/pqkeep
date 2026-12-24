@@ -2,7 +2,7 @@
 //! EN: Stably lock typed buffer descriptors before private geometry is stored.
 
 use super::{secret_buffer::SecretBuffer, secret_state::SecretState};
-use crate::hardening::memlock::LockError;
+use crate::memlock::LockError;
 use zeroize::Zeroize;
 
 /// Like [`SecretBuffer`], but its own record (address, length) is locked as well.
@@ -70,6 +70,9 @@ impl<T: Zeroize> Zeroize for SecretWorkspace<T> {
     }
 }
 
+#[cfg(any(test, feature = "test-support"))]
+#[path = "secret_workspace_checks.rs"]
+mod checks;
 #[cfg(test)]
 #[path = "secret_workspace_tests.rs"]
 mod tests;

@@ -2,19 +2,16 @@
 //! EN: Check concrete Argon2 owners before private writes and after moves.
 #![allow(clippy::unwrap_used)]
 
-use super::*;
-use crate::hardening::memlock;
 use argon2::Block;
+use secretrun::{SecretWorkspace, memlock};
+use zeroize::Zeroize;
 
 #[test]
 fn argon_block_descriptor_and_payload_stay_locked_through_moves() {
     assert_eq!(size_of::<Block>(), 1024);
     assert_eq!(align_of::<Block>(), 64);
-    let mut blocks = SecretWorkspace::<Block>::prepare().unwrap();
-    blocks.assert_metadata_locked();
-    let descriptor = std::ptr::from_ref(blocks.inner.get());
-    blocks.inner.get_mut().initialize_defaults(9).unwrap();
-    blocks.assert_metadata_locked();
+    let mut blocks = SecretWorkspace::<Block>::zeroed(9).unwrap();
+    let descriptor = blocks.assert_metadata_locked();
     assert!(
         blocks
             .expose()
@@ -27,12 +24,8 @@ fn argon_block_descriptor_and_payload_stay_locked_through_moves() {
         block.as_mut().fill(17);
     }
     let mut moved = Box::new(blocks);
-    assert!(std::ptr::eq(
-        std::ptr::from_ref(moved.inner.get()),
-        descriptor
-    ));
     assert!(std::ptr::eq(moved.expose().as_ptr(), payload));
-    moved.assert_metadata_locked();
+    assert_eq!(moved.assert_metadata_locked(), descriptor);
     assert!(
         moved
             .expose()
@@ -57,13 +50,11 @@ fn argon_block_descriptor_and_payload_stay_locked_through_moves() {
 
 #[test]
 fn argon_empty_and_overflow_workspaces_preserve_locked_metadata() {
-    let mut blocks = SecretWorkspace::<Block>::zeroed(0).unwrap();
+    let blocks = SecretWorkspace::<Block>::zeroed(0).unwrap();
     blocks.assert_metadata_locked();
     assert!(blocks.expose().is_empty());
-    assert_eq!(
-        blocks.inner.get_mut().initialize_defaults(usize::MAX),
-        Err(crate::hardening::memlock::LockError)
-    );
-    assert!(blocks.expose().is_empty());
-    blocks.assert_metadata_locked();
+    assert!(matches!(
+        SecretWorkspace::<Block>::zeroed(usize::MAX),
+        Err(memlock::LockError)
+    ));
 }

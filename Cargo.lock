@@ -1919,7 +1919,10 @@ version = "0.1.0"
 dependencies = [
  "libc",
  "psm",
+ "region",
+ "rustix",
  "trybuild",
+ "zeroize",
 ]
 
 [[package]]

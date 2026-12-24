@@ -47,7 +47,7 @@ fn fail_after_private_operation(
 
 #[test]
 fn private_gcm_workspace_is_wiped_under_lock_on_error_and_unwind() {
-    crate::locked_owner_test_support::isolated_test(
+    secretrun::locked_owner_test_support::isolated_test(
         "crypto::aead::workspace_tests::cleanup::gcm_cleanup_child",
         "PQKEEP_GCM_CLEANUP_CHILD",
     );

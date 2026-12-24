@@ -83,7 +83,7 @@ fn fail_after_private_operation(
 
 #[test]
 fn populated_argon_hash_and_worker_storage_is_wiped_under_lock_on_error_and_unwind() {
-    crate::locked_owner_test_support::isolated_test(
+    secretrun::locked_owner_test_support::isolated_test(
         "crypto::kdf::operation_workspace_tests::cleanup::argon_cleanup_child",
         "PQKEEP_ARGON_CLEANUP_CHILD",
     );

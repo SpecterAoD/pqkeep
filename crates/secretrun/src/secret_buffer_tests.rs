@@ -2,7 +2,7 @@
 //! EN: Lock/wipe ordering without reading freed memory.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
-use crate::hardening::memlock;
+use crate::memlock;
 use std::sync::{
     Arc,
     atomic::{AtomicBool, Ordering},
@@ -62,7 +62,7 @@ fn typed_preallocated_push_refuses_growth_and_keeps_existing_storage() {
     buffer.push_preallocated(17).unwrap();
     assert!(matches!(
         buffer.push_preallocated(23),
-        Err(crate::hardening::memlock::LockError)
+        Err(crate::memlock::LockError)
     ));
     assert_eq!(buffer.expose(), &[17]);
     assert_eq!(buffer.expose().as_ptr().addr(), address);

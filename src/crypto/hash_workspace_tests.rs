@@ -2,8 +2,9 @@
 //! EN: Independent hash/XOF vectors in prelocked stable owners.
 #![allow(clippy::unwrap_used)]
 
-use super::{SecretBytes, secret_state::SecretState};
-use crate::locked_owner_test_support::locked;
+use super::SecretBytes;
+use secretrun::SecretState;
+use secretrun::locked_owner_test_support::locked;
 use serde_json::Value;
 use sha3::{Digest, Sha3_256, Sha3_512, digest::FixedOutputReset};
 use shake::{Shake, ShakeReader, Update, XofReader};

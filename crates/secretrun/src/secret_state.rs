@@ -3,7 +3,7 @@
 
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
-use crate::hardening::memlock::{self, LockError, LockedRange};
+use crate::memlock::{self, LockError, LockedRange};
 
 #[cfg(test)]
 #[path = "secret_state_tests.rs"]

@@ -218,11 +218,3 @@ pub fn is_locked(addr: usize) -> bool {
 pub fn lock_limit() -> Option<u64> {
     rustix::process::getrlimit(rustix::process::Resource::Memlock).current
 }
-
-/// DE: Erlaubt prozessweit ausdrücklich den Rückfall auf nur gesperrten Speicher (`mlock`), falls `memfd_secret`
-/// fehlt oder sein Kontingent nicht reicht (#480). Standard: aus, dann [`LockError`].
-/// EN: Explicitly permits, process-wide, the fallback to merely locked memory (`mlock`) if `memfd_secret` is
-/// missing or its quota is insufficient (#480). Default: off, then [`LockError`].
-pub fn allow_without_secretmem(allow: bool) {
-    secretrun::allow_without_secretmem(allow);
-}

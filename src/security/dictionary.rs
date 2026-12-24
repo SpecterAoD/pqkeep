@@ -14,8 +14,8 @@ use std::ops::Range;
 use std::sync::OnceLock;
 
 use crate::crypto::SecretBytes;
-use crate::crypto::secret_workspace::SecretWorkspace;
 use crate::{Error, Result};
+use secretrun::SecretWorkspace;
 use zeroize::Zeroize;
 
 #[cfg(test)]

@@ -32,12 +32,12 @@ fn run_child(name: &str) {
 
 #[test]
 fn metadata_denial_is_checked_in_an_isolated_process() {
-    run_child("crypto::secret::tests::denial::metadata_denial_child");
+    run_child("secret::tests::denial::metadata_denial_child");
 }
 
 #[test]
 fn payload_denial_is_checked_after_metadata_preparation() {
-    run_child("crypto::secret::tests::denial::payload_denial_child");
+    run_child("secret::tests::denial::payload_denial_child");
 }
 
 #[test]

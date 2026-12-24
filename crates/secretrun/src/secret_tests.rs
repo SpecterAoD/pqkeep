@@ -3,21 +3,6 @@
 #![allow(clippy::unwrap_used)]
 
 use super::*;
-use crate::locked_owner_test_support::locked;
-
-impl SecretBytes {
-    pub(crate) fn assert_metadata_locked(&self) {
-        locked(self.inner.get());
-        for byte in self
-            .expose()
-            .first()
-            .into_iter()
-            .chain(self.expose().last())
-        {
-            locked(byte);
-        }
-    }
-}
 
 #[test]
 fn descriptor_is_locked_before_filling_and_stable_through_moves() {

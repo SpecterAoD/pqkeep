@@ -19,6 +19,9 @@ trybuild.workspace = true
 # Linux only, so that other targets reach our `compile_error!` instead of failing in the C part of `psm`.
 [target.'cfg(target_os = "linux")'.dependencies]
 libc = "=0.2.191"
+region = { version = "4.0.2", path = "../../vendor/region-4.0.2" }
+rustix = { version = "1.1.6", default-features = false, features = ["std", "process"] }
+zeroize = "1.9.1"
 # DE/EN: Nur für das Feature `secret-stack` / only for the `secret-stack` feature.
 psm = { version = "=0.1.32", optional = true }
 
@@ -29,6 +32,8 @@ required-features = ["secret-heap"]
 [features]
 # DE/EN: Nur für Rückstandstests: durchsucht den eigenen Prozessspeicher / residue tests only: scans own process memory.
 residue-scan = []
+# Only for tests: checks that buffers of other crates lie in locked pages.
+test-support = []
 # DE/EN: Geheimstack für sensible Aufrufe (#383) / secret stack for sensitive calls (#383).
 secret-stack = ["dep:psm"]
 # DE/EN: Gesperrter Heap-Bereich für sensible Aufrufe (#384) / locked heap scope for sensitive calls (#384).
@@ -46,3 +51,7 @@ undocumented_unsafe_blocks = "deny"
 unwrap_used = "deny"
 expect_used = "deny"
 panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+too_many_lines = "warn"

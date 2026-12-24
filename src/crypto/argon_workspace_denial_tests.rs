@@ -6,7 +6,7 @@ use super::*;
 
 #[test]
 fn argon_entry_points_deny_unavailable_locks_in_bounded_child() {
-    crate::locked_owner_test_support::isolated_test(
+    secretrun::locked_owner_test_support::isolated_test(
         "crypto::kdf::operation_workspace_tests::cleanup::denial::argon_denial_child",
         "PQKEEP_ARGON_DENIAL_CHILD",
     );

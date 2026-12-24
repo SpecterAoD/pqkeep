@@ -3,8 +3,8 @@
 #![allow(clippy::unwrap_used)]
 
 use super::*;
-use crate::locked_owner_test_support::locked;
 use blake2::ProtectedBlake2b;
+use secretrun::locked_owner_test_support::locked;
 use zeroize::Zeroize;
 
 #[test]

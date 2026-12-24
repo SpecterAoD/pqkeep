@@ -9,12 +9,8 @@ pub mod pgp_key;
 mod pgp_key_tests;
 pub mod protect;
 pub mod rng;
-mod secret;
-pub(crate) mod secret_buffer;
-pub(crate) mod secret_state;
-pub(crate) mod secret_workspace;
 
-pub use secret::SecretBytes;
+pub use secretrun::SecretBytes;
 
 use crate::{Error, Result};
 
@@ -82,6 +78,3 @@ mod hash_workspace_tests;
 #[cfg(test)]
 #[path = "lattice_codec_tests.rs"]
 mod lattice_codec_tests;
-#[cfg(test)]
-#[path = "secret_buffer_tests.rs"]
-mod secret_buffer_tests;
