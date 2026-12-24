@@ -16,11 +16,12 @@ use pgp::types::Password;
 
 use super::pgp_cert::{encryption_subkey, load_certificate, refused, sign_into};
 use super::pgp_filter;
-use crate::age::age_io::{CRYPTO, OK, Outcome, io, protected, regular_file, stamped_file};
 use crate::crypto::KeyAlgorithm;
+use crate::crypto::guarded::{CRYPTO, OK, Outcome, io, protected};
 use crate::envelope::UnlockedKey;
 use crate::fsutil::OutputFile;
 use crate::io::output::TempOutput;
+use crate::io::source_open::{regular_file, stamped_file};
 use crate::{Error, Result};
 
 /// DE/EN: Vorprüfung liest höchstens so viel vom Dateianfang / pre-filter reads at most this prefix.

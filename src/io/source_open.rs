@@ -98,3 +98,26 @@ pub(crate) fn open_regular(path: &Path) -> Result<File> {
     }
     Ok(file)
 }
+
+pub(crate) fn regular_file(path: &Path) -> Result<(File, u64)> {
+    let (kind, identity, size) = observe(path)?;
+    if kind != Kind::File {
+        return Err(changed());
+    }
+    let file = open_file(path, identity, size)?;
+    // DE/EN: Race-Tests tauschen die Quelle nach dem Öffnen / race tests swap the source after opening.
+    #[cfg(test)]
+    crate::fault_io_tests::checkpoint(path, crate::fault_io_tests::Point::AfterSourceObserve)?;
+    Ok((file, size))
+}
+
+/// Source of an encryption or signature: open handle and its state before reading. Callers check the
+/// stamp before publishing; a change of equal length would otherwise yield a valid file with mixed
+/// content (#397).
+pub(crate) fn stamped_file(path: &Path) -> Result<(File, Stamp)> {
+    let (file, _) = regular_file(path)?;
+    let stamp = Stamp::of(&file)?;
+    #[cfg(test)]
+    crate::fault_io_tests::checkpoint(path, crate::fault_io_tests::Point::AfterSourceOpen)?;
+    Ok((file, stamp))
+}

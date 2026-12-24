@@ -7,74 +7,13 @@ use std::path::Path;
 
 use age::{Decryptor, Encryptor};
 
-use crate::crypto::{KeyAlgorithm, SecretBytes, guarded};
+use crate::crypto::guarded::{CRYPTO, OK, Outcome, io, outcome, protected};
+use crate::crypto::{KeyAlgorithm, SecretBytes};
 use crate::envelope::UnlockedKey;
 use crate::fsutil::OutputFile;
 use crate::io::output::TempOutput;
-use crate::io::source_open::{self, Kind, Stamp};
+use crate::io::source_open::{regular_file, stamped_file};
 use crate::{Error, Result};
-
-pub(crate) fn regular_file(path: &Path) -> Result<(File, u64)> {
-    let (kind, identity, size) = source_open::observe(path)?;
-    if kind != Kind::File {
-        return Err(source_open::changed());
-    }
-    let file = source_open::open_file(path, identity, size)?;
-    // DE/EN: Race-Tests tauschen die Quelle nach dem Öffnen / race tests swap the source after opening.
-    #[cfg(test)]
-    crate::fault_io_tests::checkpoint(path, crate::fault_io_tests::Point::AfterSourceObserve)?;
-    Ok((file, size))
-}
-
-/// Source of an encryption or signature: open handle and its state before reading. Callers check the
-/// stamp before publishing; a change of equal length would otherwise yield a valid file with mixed
-/// content (#397).
-pub(crate) fn stamped_file(path: &Path) -> Result<(File, Stamp)> {
-    let (file, _) = regular_file(path)?;
-    let stamp = Stamp::of(&file)?;
-    #[cfg(test)]
-    crate::fault_io_tests::checkpoint(path, crate::fault_io_tests::Point::AfterSourceOpen)?;
-    Ok((file, stamp))
-}
-
-/// DE: Ergebnis aus dem gesperrten Bereich, zeigerfrei kodiert: 0 ok, 1 Krypto, ab 2 E/A-Art.
-/// EN: Result leaving the locked scope, pointer-free: 0 ok, 1 crypto, 2+ I/O kind.
-pub(crate) type Outcome = u8;
-pub(crate) const OK: Outcome = 0;
-pub(crate) const CRYPTO: Outcome = 1;
-const KINDS: [ErrorKind; 10] = [
-    ErrorKind::Other,
-    // DE: Gesperrter Bereich voll (Anbieter mit `try_reserve`). EN: Locked region full (provider using `try_reserve`).
-    ErrorKind::OutOfMemory,
-    ErrorKind::StorageFull,
-    ErrorKind::QuotaExceeded,
-    ErrorKind::PermissionDenied,
-    ErrorKind::AlreadyExists,
-    ErrorKind::NotFound,
-    ErrorKind::Interrupted,
-    ErrorKind::UnexpectedEof,
-    ErrorKind::WriteZero,
-];
-
-pub(crate) fn io(error: &std::io::Error) -> Outcome {
-    let index = KINDS
-        .iter()
-        .position(|kind| *kind == error.kind())
-        .unwrap_or(0);
-    u8::try_from(index).map_or(2, |index| index + 2)
-}
-
-pub(crate) fn protected(f: impl FnOnce() -> Outcome, crypto: Error) -> Result<()> {
-    outcome(guarded::run(guarded::FORMAT, f)?, crypto)
-}
-
-pub(crate) fn outcome(code: Outcome, crypto: Error) -> Result<()> {
-    match code {
-        OK => Ok(()),
-        CRYPTO => Err(crypto),
-        code => Err(Error::Io(KINDS[usize::from(code - 2)])),
-    }
-}
 
 pub(crate) fn copy_bounded(mut source: impl Read, mut target: impl Write) -> std::io::Result<()> {
     let mut buffer = [0u8; 16384];
