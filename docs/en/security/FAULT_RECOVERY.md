@@ -30,8 +30,9 @@ Rename, file sync and best-effort parent sync alone prove neither of the latter 
 
 ## Technique
 
-- Test-only checkpoints (`cfg(test)`) around the real system calls. There is no Cargo feature, option,
-  environment variable or public API to activate them in a normal build.
+- Test-only checkpoints around the real system calls: `cfg(test)`, and for tests of the crates above the container
+  the feature `test-support` of `pqkeep-container`. It is only a dev-dependency and does not compile without debug
+  assertions, so no release build can contain them. No option or environment variable activates them.
 - Each fault plan has a private directory, a named point, an occurrence index and an action. It applies to
   the current thread only, its consumption is checked, and an unreached point fails the test.
 - Points: before open, after creating the temporary file, write, flush, file sync, before and after

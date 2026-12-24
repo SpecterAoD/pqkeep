@@ -9,7 +9,7 @@ use std::process::Command;
 use crate::fault_fixture_tests::{
     age_key_file, assert_no_temps, plan, rewrite_same_length, unlock,
 };
-use crate::fault_io_tests::{Action, Failure, Point, Scope};
+use pqkeep_container::test_support::faults::{Action, Failure, Point, Scope};
 
 const FOREIGN: &[u8] = b"foreign output / fremde Ausgabe";
 
@@ -24,7 +24,7 @@ fn age_encrypt_io_failures_leave_no_final_or_temporary_file() {
     let target = root.path().join("encrypted");
     fs::write(&source, vec![0x5a; 65_537]).unwrap();
     let recipient = age::pq::Identity::generate().to_public().to_string();
-    let _named = crate::fsutil::named_temps_only();
+    let _named = pqkeep_container::test_support::named_temps_only();
     for point in [Point::Write, Point::BeforeFileSync, Point::BeforePublish] {
         let scope = Scope::new(
             root.path(),
@@ -76,7 +76,7 @@ fn age_decrypt_io_failures_leave_no_plaintext_file() {
     let key = unlock(&root.path().join("age.key.json"), &pass);
     fs::write(&source, vec![0x5a; 65_537]).unwrap();
     super::age_encrypt_file(&source, &encrypted, &[&recipient]).unwrap();
-    let _named = crate::fsutil::named_temps_only();
+    let _named = pqkeep_container::test_support::named_temps_only();
     for point in [Point::Write, Point::BeforeFileSync, Point::BeforePublish] {
         let scope = Scope::new(
             root.path(),
@@ -103,7 +103,7 @@ fn age_encrypt_racing_target_is_never_overwritten() {
     let target = root.path().join("target");
     fs::write(&source, b"plain").unwrap();
     let recipient = age::pq::Identity::generate().to_public().to_string();
-    let _named = crate::fsutil::named_temps_only();
+    let _named = pqkeep_container::test_support::named_temps_only();
     let scope = Scope::new(
         root.path(),
         plan(Point::BeforePublish, Action::Run(create_foreign_target)),
@@ -125,7 +125,7 @@ fn age_decrypt_racing_target_is_never_overwritten() {
     let key = unlock(&root.path().join("age.key.json"), &pass);
     fs::write(&source, b"plain").unwrap();
     super::age_encrypt_file(&source, &encrypted, &[&recipient]).unwrap();
-    let _named = crate::fsutil::named_temps_only();
+    let _named = pqkeep_container::test_support::named_temps_only();
     let scope = Scope::new(
         root.path(),
         plan(Point::BeforePublish, Action::Run(create_foreign_target)),
@@ -213,7 +213,7 @@ fn age_process_exit_before_publish_leaves_no_output_on_tmpfile_filesystem() {
     let root = tempfile::tempdir().unwrap();
     // DE/EN: Dieser Nachweis gilt nur für namenlose Linux-Temporärdateien / require O_TMPFILE.
     assert!(
-        crate::fsutil::open_unnamed(&root.path().join(".probe"))
+        pqkeep_container::test_support::open_unnamed(&root.path().join(".probe"))
             .unwrap()
             .is_some(),
         "O_TMPFILE unavailable: crash cleanup cannot be asserted here"

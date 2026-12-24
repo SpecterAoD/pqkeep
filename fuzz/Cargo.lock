@@ -1719,16 +1719,13 @@ dependencies = [
 name = "pqkeep"
 version = "0.2.0-beta.1"
 dependencies = [
- "aes-gcm 0.11.1",
  "age",
- "argon2 0.6.0",
  "base64ct 1.8.3",
  "blake2 0.11.0",
  "clap",
  "clap_complete",
  "clap_mangen",
  "dialoguer",
- "getrandom",
  "hkdf 0.13.0",
  "hmac 0.13.0",
  "libc",
@@ -1736,14 +1733,31 @@ dependencies = [
  "ml-kem 0.3.4",
  "nix",
  "pgp",
+ "pqkeep-container",
  "rand",
- "region",
+ "rustix",
+ "secretrun",
+ "serde_json",
+ "sys-locale",
+ "zeroize",
+]
+
+[[package]]
+name = "pqkeep-container"
+version = "0.1.0"
+dependencies = [
+ "aes-gcm 0.11.1",
+ "argon2 0.6.0",
+ "base64ct 1.8.3",
+ "blake2 0.11.0",
+ "getrandom",
+ "libc",
+ "nix",
  "rustix",
  "secretrun",
  "serde",
  "serde_json",
  "sha3 0.12.0",
- "sys-locale",
  "thiserror",
  "unicode-normalization",
  "zeroize",

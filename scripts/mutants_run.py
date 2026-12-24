@@ -18,6 +18,7 @@ import sys
 import ci_locked_exec
 
 P = 'crates/secretrun/src/'
+C = 'crates/pqkeep-container/src/'
 PLATFORM_SHARED = (P + 'secret_stack.rs', P + 'secret_heap.rs', P + 'secret_heap/*.rs',
                    P + 'hardened.rs', P + 'clear_regs.rs')
 # DE/EN: Bereich: (Plattform, Paket, Feature-Argumente, Dateien, zusätzliche Cargo-Argumente).
@@ -27,8 +28,8 @@ AREAS = {
                                           P + 'secretmem_linux.rs', P + 'memlock.rs', P + 'secret.rs',
                                           P + 'secret_buffer.rs', P + 'secret_state.rs',
                                           P + 'secret_workspace.rs'), ()),
-    'main-crypto': ('linux', 'pqkeep', (),
-                    ('src/crypto/aead.rs',),
+    'main-crypto': ('linux', 'pqkeep-container', (),
+                    (C + 'crypto/aead.rs',),
                     ('--lib', '--test=crypto_aead', '--test=crypto_zeroize', '--test=crypto_tamper',
                      '--test=crypto_protect', '--test=secret_lifetime_audit')),
     'main-hardening': ('linux', 'pqkeep', (),
@@ -36,10 +37,10 @@ AREAS = {
                        ('--lib', '--test=hardening_memlock', '--test=hardening_memlock_limit',
                         '--test=hardening_process', '--test=hardening_cli_gate',
                         '--test=process_capability')),
-    'main-files': ('linux', 'pqkeep', (),
-                   ('src/fs_identity.rs', 'src/fsutil.rs', 'src/own_group.rs', 'src/io/output_guard.rs',
-                    'src/io/output.rs', 'src/io/source_open.rs', 'src/envelope/io.rs',
-                    'src/io/leftover.rs', 'src/age/age_io.rs',
+    'main-files': ('linux', 'pqkeep', ('--package=pqkeep-container',),
+                   (C + 'fs_identity.rs', C + 'fsutil.rs', C + 'own_group.rs', C + 'io/output_guard.rs',
+                    C + 'io/output.rs', C + 'io/source_open.rs', C + 'envelope/io.rs',
+                    C + 'io/leftover.rs', 'src/age/age_io.rs',
                     'src/age/age_key.rs', 'src/openpgp/pgp_key.rs', 'src/openpgp/pgp_io.rs',
                     'src/openpgp/pgp_cert.rs', 'src/openpgp/pgp_filter.rs',
                     'src/openpgp/pgp_verify.rs', 'src/openpgp/pgp_validity.rs'),
@@ -68,6 +69,10 @@ ROOT_TESTS = {
 for _name, (_os, _base, _tests) in ROOT_TESTS.items():
     _files = AREAS[_base][3]
     AREAS[_name] = (_os, 'secretrun', (), _files, tuple(f'--test={x}' for x in _tests))
+# Files of the container crate are also exercised by root-crate tests: both packages are tested. The
+# baseline is replaced as above; the tests are not scanners and keep running in parallel.
+CONTAINER_AREAS = ('main-crypto', 'main-files')
+CONTAINER_PACKAGES = ('pqkeep', 'pqkeep-container')
 ROOT_TIMEOUT = '600'
 SHARD = re.compile(r'^(0|[1-9][0-9]?)/([1-9][0-9]?)$')
 # DE: cargo-mutants: 0 alles erkannt, 2 überlebte Mutanten, 3 Zeitüberschreitungen – der Lauf ist
@@ -87,6 +92,9 @@ def command_for(area, shard, outdir):
     _, package, features, files, cargo_args = AREAS[area]
     if area in ROOT_TESTS:
         timing = ['--baseline=skip', '--test-package=pqkeep', '--timeout', ROOT_TIMEOUT]
+    elif area in CONTAINER_AREAS:
+        timing = ['--baseline=skip', *(f'--test-package={x}' for x in CONTAINER_PACKAGES),
+                  '--timeout', ROOT_TIMEOUT]
     else:
         timing = ['--timeout-multiplier', '3']
     command = ['cargo', 'mutants', '--in-place', '--no-shuffle', '--colors=never',
@@ -104,6 +112,9 @@ def command_for(area, shard, outdir):
 def baseline_for(area):
     """DE: Ersatz für den übersprungenen Basislauf: dieselben Tests ohne Mutation, sonst `None`.
     EN: Replacement for the skipped baseline: the same tests without a mutant, else `None`."""
+    if area in CONTAINER_AREAS:
+        packages = [arg for x in CONTAINER_PACKAGES for arg in ('-p', x)]
+        return ['cargo', 'test', '--locked', *packages, *AREAS[area][4]]
     if area not in ROOT_TESTS:
         return None
     tests = [f'--test={x}' for x in ROOT_TESTS[area][2]]

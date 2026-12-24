@@ -7,7 +7,7 @@ error[E0277]: the trait bound `Passphrase: NewPassphrase` is not satisfied
   |                 required by a bound introduced by this call
   |
 help: the following other types implement trait `NewPassphrase`
- --> src/passphrase/mod.rs
+ --> crates/pqkeep-container/src/passphrase/mod.rs
   |
   | impl NewPassphrase for UncheckedPassphrase<'_> {
   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `UncheckedPassphrase<'_>`
@@ -16,8 +16,13 @@ help: the following other types implement trait `NewPassphrase`
   |
   | impl NewPassphrase for StrongPassphrase {
   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `StrongPassphrase`
+  |
+ ::: crates/pqkeep-container/src/test_support/fixture.rs
+  |
+  | impl NewPassphrase for TestPassphrase {
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `pqkeep_container::test_support::fixture::TestPassphrase`
 note: required by a bound in `KeyFile::generate`
- --> src/envelope/keyfile.rs
+ --> crates/pqkeep-container/src/envelope/keyfile.rs
   |
   | impl KeyFile {
 ...

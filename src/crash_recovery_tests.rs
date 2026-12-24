@@ -5,13 +5,14 @@ use crate::age::age_key;
 use crate::age::{age_decrypt_file, age_encrypt_file};
 use crate::crash_driver_tests::{self as driver, Captured, Operation, Request};
 use crate::fault_fixture_tests::{AgeCase, Keys};
-use crate::fault_io_tests::{Point, checkpoint};
-use crate::security::StrongPassphrase;
+use crate::passphrase::NewPassphrase;
 use crate::{Result, envelope};
+use pqkeep_container::test_support::faults::{Point, checkpoint};
+use pqkeep_container::test_support::fixture::TestPassphrase;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-pub(crate) fn execute(request: &Request, pass: Option<&StrongPassphrase>) -> Result<()> {
+pub(crate) fn execute(request: &Request, pass: Option<&TestPassphrase>) -> Result<()> {
     let root = &request.root;
     match request.operation {
         Operation::Key => save_next(root, "key.json"),
@@ -44,7 +45,7 @@ pub(crate) fn execute(request: &Request, pass: Option<&StrongPassphrase>) -> Res
     }
 }
 
-fn rekey(root: &Path, pass: &StrongPassphrase) -> Result<()> {
+fn rekey(root: &Path, pass: &TestPassphrase) -> Result<()> {
     let source = root.join("keys/key.json");
     let backup = root.join("backups/key.json");
     let loaded = envelope::RekeyFile::open(&source, &crate::KEY_ALGORITHMS)?;
@@ -52,7 +53,7 @@ fn rekey(root: &Path, pass: &StrongPassphrase) -> Result<()> {
     options.overwrite = envelope::Overwrite::Yes;
     options.backup = Some(&backup);
     // Same generated passphrase isolates the storage commit; separate tests change it.
-    loaded.write(&options, pass.as_ref(), pass)
+    loaded.write(&options, pass.passphrase(), pass)
 }
 
 fn save_next(root: &Path, name: &str) -> Result<()> {
@@ -60,14 +61,14 @@ fn save_next(root: &Path, name: &str) -> Result<()> {
     envelope::save(&key, &root.join(name), envelope::Overwrite::Yes)
 }
 
-fn verify_key(path: &Path, pass: &StrongPassphrase) -> Result<()> {
+fn verify_key(path: &Path, pass: &TestPassphrase) -> Result<()> {
     envelope::load(path, &crate::KEY_ALGORITHMS)?
         .0
-        .unlock(pass.as_ref())
+        .unlock(pass.passphrase())
         .map(|_| ())
 }
 
-fn verify_many(root: &Path, pass: &StrongPassphrase) -> Result<()> {
+fn verify_many(root: &Path, pass: &TestPassphrase) -> Result<()> {
     verify_key(&root.join("first.json"), pass)?;
     assert!(!root.join("second.json").exists() && !root.join("third.json").exists());
     Ok(())
@@ -78,14 +79,14 @@ fn verify_many(root: &Path, pass: &StrongPassphrase) -> Result<()> {
 fn encrypt(root: &Path) -> Result<()> {
     let key = envelope::load(&root.join("age.key.json"), &crate::KEY_ALGORITHMS)?.0;
     let recipient = age_key::recipient(key.public_key()).unwrap();
-    let _named = crate::fsutil::named_temps_only();
+    let _named = pqkeep_container::test_support::named_temps_only();
     age_encrypt_file(&root.join("source"), &root.join("encrypted"), &[&recipient])
 }
 
-fn decrypt(root: &Path, target: &str, pass: &StrongPassphrase) -> Result<()> {
+fn decrypt(root: &Path, target: &str, pass: &TestPassphrase) -> Result<()> {
     let key = envelope::load(&root.join("age.key.json"), &crate::KEY_ALGORITHMS)?.0;
-    let key = key.unlock(pass.as_ref())?;
-    let _named = crate::fsutil::named_temps_only();
+    let key = key.unlock(pass.passphrase())?;
+    let _named = pqkeep_container::test_support::named_temps_only();
     age_decrypt_file(&root.join("encrypted"), &root.join(target), &key)
 }
 
@@ -129,7 +130,7 @@ fn save_as_next(keys: &Keys, root: &Path) {
 
 #[test]
 fn rec010_011_key_replace_crashes_preserve_valid_state() {
-    let keys = Keys::new();
+    let keys = Keys::new(crate::AGE_HYBRID);
     for (point, after) in pauses(1) {
         let root = tempfile::tempdir().unwrap();
         let target = root.path().join("key.json");
@@ -163,7 +164,7 @@ fn rec010_011_key_replace_crashes_preserve_valid_state() {
 
 #[test]
 fn rec010_011_new_key_crashes_leave_absent_or_valid_target() {
-    let keys = Keys::new();
+    let keys = Keys::new(crate::AGE_HYBRID);
     for (point, after) in pauses(1) {
         let root = tempfile::tempdir().unwrap();
         save_as_next(&keys, root.path());
@@ -250,7 +251,7 @@ fn rec010_011_decrypt_crashes_never_publish_partial_plaintext() {
 
 #[test]
 fn rec013_multistage_kill_distinguishes_committed_pending_and_unstarted() {
-    let keys = Keys::new();
+    let keys = Keys::new(crate::AGE_HYBRID);
     for point in [Point::AfterFirstOperation, Point::BeforePublish] {
         let root = tempfile::tempdir().unwrap();
         save_as_next(&keys, root.path());
@@ -272,7 +273,7 @@ fn rec013_multistage_kill_distinguishes_committed_pending_and_unstarted() {
 
 #[test]
 fn rec010_control_releases_checkpoint_and_reports_success() {
-    let keys = Keys::new();
+    let keys = Keys::new(crate::AGE_HYBRID);
     let root = tempfile::tempdir().unwrap();
     save_as_next(&keys, root.path());
     let request = Request::new(root.path(), Operation::Key, Some(Point::BeforePublish));

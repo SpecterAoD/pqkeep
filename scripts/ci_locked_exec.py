@@ -27,6 +27,7 @@ PROFILES = (
     ('test-memory-residue-aead-stack',
      ('cargo', 'test', '--locked', '--test', 'memory_residue_aead_stack',
       '--', '--test-threads=1')),
+    ('test-container', ('cargo', 'test', '--locked', '-p', 'pqkeep-container')),
     ('test', ('cargo', 'test', '--locked') + RESIDUE_SKIP),
     ('age-interop', (sys.executable, 'scripts/age_interop_go.py', 'target/debug/pqkeep')),
     ('pgp-interop', (sys.executable, 'scripts/pgp_interop_sq.py', 'target/debug/pqkeep', 'sq')),

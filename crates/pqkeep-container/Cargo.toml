@@ -1,0 +1,57 @@
+[package]
+name = "pqkeep-container"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+license = "Apache-2.0"
+# Not published before the external review (#71).
+publish = false
+description = "Passphrase-protected key container with Argon2id and AES-256-GCM in locked memory"
+repository = "https://github.com/SpecterAoD/pqkeep"
+include = ["src/**/*.rs", "Cargo.toml"]
+
+# Linux only, so that other targets reach our `compile_error!`.
+[target.'cfg(target_os = "linux")'.dependencies]
+aes-gcm = { version = "0.11.1", path = "../../vendor/aes-gcm-0.11.1", default-features = false, features = ["aes", "alloc", "zeroize", "protected-workspace"] }
+argon2 = { version = "0.6.0", path = "../../vendor/argon2-0.6.0", default-features = false, features = ["alloc", "zeroize", "protected-workspace"] }
+base64ct = { version = "1.8.3", path = "../../vendor/base64ct-1.8.3", features = ["alloc"] }
+# Not called directly: switches on the protected workspace of the BLAKE2 that Argon2id uses.
+blake2 = { version = "0.11.0", path = "../../vendor/blake2-0.11.0", default-features = false, features = ["zeroize", "protected-workspace"] }
+getrandom = { version = "0.4.3", features = ["sys_rng"] }
+libc = "0.2.191"
+nix = { version = "0.32.0", default-features = false, features = ["user"] }
+rustix = { version = "1.1.6", default-features = false, features = ["std", "process", "fs"] }
+secretrun = { version = "0.1.0", path = "../secretrun", features = ["hardened"] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = { version = "1.0.157", path = "../../vendor/serde_json-1.0.157" }
+sha3 = { version = "0.12.0", path = "../../vendor/sha3-0.12.0", features = ["zeroize", "protected-workspace"] }
+thiserror = "2.0.21"
+unicode-normalization = "0.1.26"
+zeroize = "1.9.1"
+
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+hex = "0.4"
+ml-dsa = { version = "0.1.2", path = "../../vendor/ml-dsa-0.1.2", default-features = false, features = ["zeroize", "rand_core", "alloc", "protected-workspace"] }
+nix = { version = "0.32.0", default-features = false, features = ["resource", "user"] }
+secretrun = { version = "0.1.0", path = "../secretrun", features = ["secret-stack", "secret-heap", "residue-scan", "test-support"] }
+shake = { version = "0.1.0", path = "../../vendor/shake-0.1.0", features = ["protected-workspace"] }
+sponge-cursor = { version = "0.1.0", path = "../../vendor/sponge-cursor-0.1.0" }
+tempfile = "3.27.0"
+
+[features]
+# Only for tests of the crates above: injected I/O faults and file system limits. Refuses release builds.
+test-support = []
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+too_many_lines = "warn"

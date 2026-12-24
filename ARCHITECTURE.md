@@ -6,32 +6,32 @@ in the [specification](docs/en/reference/SPEC.md).
 
 ### Big picture
 
-PQKeep is **one Rust crate** with a library (`src/lib.rs`) and a command line program (`src/main.rs`), plus the
+PQKeep is a command line program with a library (`src/`), the key container `crates/pqkeep-container`, the
 hardening crate `crates/secretrun` and patched copies of dependencies in `vendor/`. The split into
-five crates is planned ([ADR: Focused core](docs/en/development/ADR_FOCUSED_CORE.md)).
+five crates is under way ([ADR: Focused core](docs/en/development/ADR_FOCUSED_CORE.md)).
 
 ```mermaid
 flowchart TD
     user([User / script]) --> cli["src/cli/ – arguments, prompts, output"]
     cli --> age["age/ – age files"]
     cli --> pgp["openpgp/ – OpenPGP files"]
-    cli --> envelope["envelope/ – key files"]
-    age --> envelope
-    pgp --> envelope
-    envelope --> crypto["crypto/ – key derivation, AEAD"]
-    crypto --> hardening["hardening/ and crates/secretrun – process hardening, secret types, locked memory"]
+    cli --> container["crates/pqkeep-container – key files, key derivation, AEAD, file access"]
+    age --> container
+    pgp --> container
+    container --> secretrun["crates/secretrun – secret types, locked memory"]
+    cli --> hardening["hardening/ – process hardening"]
 ```
 
 ### Where is what
 
 | Path | Responsibility | Start reading |
 |---|---|---|
-| `src/crypto/` | AES-256-GCM, Argon2id, key wrapping, OS randomness, age and OpenPGP key material | `mod.rs`, `protect.rs` |
-| `src/envelope/` | Key files (`*.key.json`): strict JSON parsing, metadata, limits, permission checks, `rekey` | `mod.rs`, `keyfile.rs` |
+| `crates/pqkeep-container/src/crypto/` | AES-256-GCM, Argon2id, key wrapping, OS randomness | `mod.rs`, `protect.rs` |
+| `crates/pqkeep-container/src/envelope/` | Key files (`*.key.json`): strict JSON parsing, metadata, limits, permission checks, `rekey` | `mod.rs`, `keyfile.rs` |
 | `src/age/`, `src/openpgp/` | age and OpenPGP files with hybrid keys | `age_io.rs`, `pgp_io.rs` |
-| `src/io/` | Race-free opening, safe output, leftovers | `mod.rs`, `output.rs` |
-| `src/fsutil.rs`, `src/fs_identity.rs`, `src/fs_policy.rs` | Publishing without replacing, file identity, directory and permission rules | `fsutil.rs` |
-| `src/error.rs` | Central error type without secrets | |
+| `crates/pqkeep-container/src/io/` | Race-free opening, safe output, leftovers | `mod.rs`, `output.rs` |
+| `crates/pqkeep-container/src/{fsutil,fs_identity,fs_policy}.rs` | Publishing without replacing, file identity, directory and permission rules | `fsutil.rs` |
+| `crates/pqkeep-container/src/error.rs` | Central error type without secrets | |
 | `src/security/` | Passphrase strength (NFKC, patterns, word lists, entropy), generator | `mod.rs`, `policy.rs` |
 | `src/hardening/` | Memory locking, process hardening | `mod.rs` |
 | `src/cli/` | Commands, prompts, help texts, `--json` | `mod.rs`, `args.rs` |

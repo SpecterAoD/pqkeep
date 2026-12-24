@@ -10,9 +10,9 @@ use age::{Decryptor, Encryptor};
 use crate::crypto::SecretBytes;
 use crate::crypto::guarded::{CRYPTO, OK, Outcome, io, outcome, protected};
 use crate::envelope::UnlockedKey;
-use crate::fsutil::OutputFile;
-use crate::io::output::TempOutput;
-use crate::io::source_open::{regular_file, stamped_file};
+use crate::io::OutputFile;
+use crate::io::TempOutput;
+use crate::io::{regular_file, stamped_file};
 use crate::{Error, Result};
 
 pub(crate) fn copy_bounded(mut source: impl Read, mut target: impl Write) -> std::io::Result<()> {
@@ -159,7 +159,7 @@ pub fn age_decrypt_file(source: &Path, target: &Path, key: &UnlockedKey) -> Resu
 /// DE/EN: Quelle, Rechte, Größe oder ungültige Identität / source, permissions, size, invalid.
 pub fn age_import_identity(identity_file: &Path) -> Result<SecretBytes> {
     let (mut file, size) = regular_file(identity_file)?;
-    crate::fs_policy::ensure_private(&file.metadata()?)?;
+    crate::io::ensure_private(&file.metadata()?)?;
     let len = usize::try_from(size).map_err(|_| Error::InvalidInput {
         field: "identity_file",
     })?;

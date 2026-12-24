@@ -17,7 +17,9 @@ working are in [`CONTRIBUTING.md`](../../../CONTRIBUTING.md), the code map in
 ```
 cargo fmt --all --check
 cargo clippy --all-targets --locked -- -D warnings
+cargo clippy --all-targets --locked -p pqkeep-container -- -D warnings
 cargo test --locked
+cargo test --locked -p pqkeep-container
 bash scripts/check_limits.sh
 python3 -m unittest discover -s tests -p 'test_*.py'
 cargo deny check                     # needs: cargo install --locked cargo-deny
@@ -41,8 +43,8 @@ test and CI references together. Its validator is offline and does not execute s
 ```
 cargo test --locked --test cli_keys             # one integration test file
 cargo test --locked --test cli_keys passphrase  # tests whose name contains "passphrase"
-cargo test --locked --lib io::                  # unit tests of one module
-cargo test --locked --lib fault_                # injected I/O faults (#152)
+cargo test --locked -p pqkeep-container io::    # unit tests of one module
+cargo test --locked --lib fault_                # injected I/O faults (#152), also with -p pqkeep-container
 cargo test --locked --lib crash_                # parent tests start isolated children
 ```
 
@@ -107,6 +109,8 @@ hardening). The area `platform-linux-root` therefore
 mutates `secretrun` and runs the listed `pqkeep` tests (`--test-package=pqkeep`, one test thread).
 `cargo-mutants` would build its baseline with the mutated package only, so the baseline is skipped and
 `mutants_run.py` first runs the same tests without a mutant; a red baseline fails the shard (#425).
+The areas `main-crypto` and `main-files` mutate files of `pqkeep-container` and run the tests of both crates
+the same way.
 
 ```
 cargo install --locked cargo-mutants --version 27.1.0
