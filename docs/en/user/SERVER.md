@@ -29,7 +29,7 @@ pqkeep --batch age encrypt "$work/mydb.dump" --recipient "$(cat /etc/pqkeep/reci
   -o "/var/backups/mydb/mydb-$(date +%F).dump.age"
 ```
 
-Upload the result with the tool of your choice.
+Upload the result with the tool of your choice, outside this service.
 
 ```ini
 # /etc/systemd/system/mydb-backup.service
@@ -44,6 +44,13 @@ ProtectHome=yes
 ReadWritePaths=/var/backups/mydb
 CapabilityBoundingSet=
 LimitMEMLOCK=1200M
+PrivateDevices=yes
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service memfd_secret
 ```
 
 ```ini
@@ -57,6 +64,12 @@ WantedBy=timers.target
 ```
 
 `LimitMEMLOCK` is needed for locked memory, see [INSTALL.md](INSTALL.md#locked-memory-memlock).
+
+PQKeep does not restrict itself, so these limits matter: the service can only write to `/var/backups/mydb`, has
+no network (local sockets such as PostgreSQL's still work) and only common system calls. `memfd_secret` must be
+listed explicitly: `@system-service` does not contain it, and without it PQKeep is killed ("Bad system call").
+Upload the result in a separate service. Tested on Debian 13 (kernel 6.12) and Ubuntu 24.04 (kernel 6.8) with a
+generated file in place of `pg_dump`.
 
 If a service really must decrypt or sign, give it the passphrase as a systemd credential:
 `LoadCredential=pqkeep-pass:/etc/pqkeep/pass` and

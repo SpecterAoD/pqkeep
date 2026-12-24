@@ -71,11 +71,11 @@ pub(crate) fn handle_path(file: &File) -> Option<PathBuf> {
 }
 
 /// DE: Verlinkt das offene Objekt als `target` (scheitert, wenn `target` existiert). `Ok(false)`:
-/// über den Deskriptor nicht möglich (kein `/proc`, Sandbox) – der Aufrufer nimmt den Namen und
+/// über den Deskriptor nicht möglich (kein `/proc`) – der Aufrufer nimmt den Namen und
 /// prüft danach. Ursachen, an denen auch der Name nichts ändert (voll, Kontingent, E/A-Fehler, nur
 /// lesbar, zu viele Links, Name zu lang), werden gemeldet statt verdeckt (#397).
 /// EN: Links the open object as `target` (fails if it exists). `Ok(false)`: not possible via the
-/// descriptor (no `/proc`, sandbox) – the caller uses the name and verifies. Causes that the name
+/// descriptor (no `/proc`) – the caller uses the name and verifies. Causes that the name
 /// cannot change either (full, quota, I/O error, read-only, too many links, name too long) are
 /// reported instead of hidden (#397).
 pub(crate) fn link_handle(file: &File, target: &Path) -> io::Result<bool> {

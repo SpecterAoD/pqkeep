@@ -1,7 +1,5 @@
-//! DE: Unbeaufsichtigter Betrieb (S3): `--passphrase-file` (auch außerhalb des Arbeitsordners, also
-//! mit Sandbox-Freigabe), Rechteprüfung, Konflikt mit `--passphrase-stdin`, `--batch` fragt nie.
-//! EN: Unattended operation (S3): `--passphrase-file` (also outside the working folder, i.e. with
-//! sandbox access), permission check, conflict with `--passphrase-stdin`, `--batch` never prompts.
+//! Unattended operation (S3): `--passphrase-file` (also outside the working folder), permission check,
+//! conflict with `--passphrase-stdin`, `--batch` never prompts.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 mod common;

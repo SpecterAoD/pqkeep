@@ -1,7 +1,9 @@
-# MASTER PROJECT SPECIFICATION v3.3: PQKeep
+# MASTER PROJECT SPECIFICATION v3.4: PQKeep
 
 > Working instruction for Claude Code. This specification is binding. In case of contradictions or gaps: do not guess, ask briefly.
 
+> Change v3.4 (2026-12-24, decision SpecterAoD): the built-in sandbox (Landlock, seccomp) is removed. This gives up a protection on purpose: an exploited bug in a parser is no longer confined by PQKeep itself. It is a one-time exception to section 8a rule 2; memory protection and process hardening are unchanged.
+>
 > Change v3.3 (2026-12-24, [ADR](../development/ADR_FOCUSED_CORE.md)): Argon2id runs on one thread; new keys use `p` = 1 (section 3.2). The container format and the reading limits are unchanged.
 >
 > Change v3.2 (2026-12-23): text for removed features deleted; the specification describes the focused core only. The rules in sections 3.1, 8 and 8a are not weakened.
@@ -135,7 +137,7 @@ All published artefacts (release, beta, release candidate) must be signed and ve
 - **Supply chain:** `cargo deny` with allowlists for licences and sources, plus a weekly scheduled advisory run (`.github/workflows/audit.yml`), as few dependencies as possible, optionally `cargo vet`, OpenSSF Scorecard workflow, Dependabot, 2FA for all maintainers.
 - **Fuzzing:** `cargo-fuzz` for the key file parser, the OpenPGP filter and the passphrase check, regularly via a scheduled workflow.
 - **Backup and rotation:** Docs on backing up containers, key rotation and expiry. Note: secure deletion on SSDs is unreliable, therefore encryption instead of deletion as the protection principle.
-- **Sandbox:** after startup the CLI restricts itself irreversibly. **Landlock:** file access only to the paths of the command. **seccomp:** only the system calls needed; no network, no `execve`, no `ptrace`. Without full Landlock the sensitive operation does not run (section 8a rule 3).
+- **No own sandbox:** PQKeep does not restrict its own file, network or system call access. For servers the documentation ships a tested systemd unit with such limits ([SERVER.md](../user/SERVER.md)); a direct call in a terminal has none.
 - **Least privilege:** the CLI needs no root rights and warns when started with them. Process hardening is the first call at startup.
 
 ## 5c. Licence & open-source purity
@@ -155,7 +157,7 @@ All published artefacts (release, beta, release candidate) must be signed and ve
 | `pqkeep-container` | key file format version 1, Argon2id, AES-256-GCM | `secretrun` |
 | `pqkeep-age` | age with hybrid recipients | `secretrun`, `pqkeep-container` |
 | `pqkeep-openpgp` | OpenPGP with hybrid keys | `secretrun`, `pqkeep-container` |
-| `pqkeep-cli` | commands, files, sandbox, process hardening, passphrase check and generator | all |
+| `pqkeep-cli` | commands, files, process hardening, passphrase check and generator | all |
 
 Until the split, the code stays in the crates `pqkeep` and `secretrun`. The names are not reserved and nothing is published before the external review ([roadmap](../development/ROADMAP.md)).
 
@@ -177,9 +179,9 @@ Until the split, the code stays in the crates `pqkeep` and `secretrun`. The name
 
 Background: the full review #405 (2026-12) found protection gaps in paths considered solved, Linux/Windows differences, review findings left unanswered for weeks, findings rated by reading code instead of testing, and tests that pass on measurement errors. These rules apply to every change.
 
-1. **Supported platforms.** Linux x86_64 and aarch64 only (kernel ≥ 6.12 for the full Landlock ABI 6 – older kernels refuse private work – and glibc ≥ 2.35; e.g. Debian 13+, Ubuntu 24.04 or Linux Mint 22 with the HWE kernel). Every other target – Windows, macOS, BSD, 32-bit, Android, iOS, … – is not supported and refuses to build (`compile_error!` in the library, the binary and the platform crate). Enforced and tested by `tests/test_unsupported_os.py` and `tests/test_unsupported_arch.py` in CI. See the [ADR](../development/ADR_LINUX_SERVER_FIRST.md).
+1. **Supported platforms.** Linux x86_64 and aarch64 only (needs `memfd_secret`, enabled by default since kernel 6.5 – without it private work is refused – and glibc ≥ 2.35; e.g. Debian 13+, Ubuntu 24.04 or Linux Mint 22). Every other target – Windows, macOS, BSD, 32-bit, Android, iOS, … – is not supported and refuses to build (`compile_error!` in the library, the binary and the platform crate). Enforced and tested by `tests/test_unsupported_os.py` and `tests/test_unsupported_arch.py` in CI. See the [ADR](../development/ADR_LINUX_SERVER_FIRST.md).
 2. **Proven building blocks, maximum hardening.** New cryptography and transport use proven implementations (age, OpenSSL, OpenPGP, rustls) instead of own constructions; hybrid schemes (classical + ML-KEM) are mandatory, and so is TLS 1.3 with hybrid key exchange should transport ever be resumed. Hardening aims for the maximum Linux offers with proven mechanisms; a change that weakens existing protection is not merged.
-3. **Fail-closed.** The protection path has no "best effort". Every result of a protection call (memory locking, dump/fork advice, ACLs, sandbox, process hardening) is checked; if it fails, the sensitive operation does not run. A weaker fallback is not allowed.
+3. **Fail-closed.** The protection path has no "best effort". Every result of a protection call (memory locking, dump/fork advice, ACLs, process hardening) is checked; if it fails, the sensitive operation does not run. A weaker fallback is not allowed.
 4. **Handles instead of paths.** After a check (identity, owner, type), reading, writing, publishing and deleting go through the checked handle or descriptor. Cleanup never removes an object it has not proven to be its own.
 5. **Findings are confirmed by tests, not by reading.** A review finding counts as *confirmed* only when a test reproduces it and fails on Linux (x86_64, and aarch64 where relevant); otherwise it is *unconfirmed*, never "real" or "false" by assertion. *False* needs evidence as well (a test or a precise code proof). Where no test is possible (pure documentation), this is stated with reason.
 6. **Code fixes are proven red → green.** A code fix is accepted only if the reproducing test fails before the change and passes after it. A documentation-only fix is settled with the commit and the reason why no test is possible (rules 5 and 8).

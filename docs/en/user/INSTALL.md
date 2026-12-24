@@ -185,7 +185,7 @@ Trade-off: whoever has the limit can lock up to 1200 MiB of RAM that cannot be s
   `LD_PRELOAD` is ignored).
 
 **Weaker, only by explicit choice:** `--allow-without-secretmem` lets PQKeep use merely locked memory
-(`mlock`) where `memfd_secret` is missing (kernel without `CONFIG_SECRETMEM`, or a container policy that blocks the call) or its
+(`mlock`) where `memfd_secret` is missing (kernel without `CONFIG_SECRETMEM`, switched off as in Debian 12's kernel 6.1, or a container policy that blocks the call) or its
 quota is exhausted, and prints a warning every time. Such memory is not swapped and not in dumps of the
 process, but root and kernel read bugs can reach it. If it cannot be locked either, PQKeep still stops.
 

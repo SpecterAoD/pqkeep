@@ -24,7 +24,7 @@ import tempfile
 
 from release_deb_check import TARGETS, check_package
 import release_deb_fixtures as fixtures
-from release_deb_smoke import (check_installed, guard, include_options, sandbox_extra, snapshot,
+from release_deb_smoke import (check_installed, guard, include_options, snapshot,
                                user_command)
 
 INSTALLED = "/usr/bin/pqkeep"
@@ -86,25 +86,23 @@ def prepare(binary: Path, work: Path) -> Data:
     note.write_bytes(os.urandom(4096))
     note.chmod(0o600)
     os.chown(note, nobody.pw_uid, nobody.pw_gid)
-    extra = sandbox_extra(home, str(binary))
-    phrase = user_command(home, str(binary), *extra, "passphrase").strip() + "\n"
-    user_command(home, str(binary), *extra, "age", "keygen", "--name", "Debian lifecycle test",
+    phrase = user_command(home, str(binary), "passphrase").strip() + "\n"
+    user_command(home, str(binary), "age", "keygen", "--name", "Debian lifecycle test",
                  "--out", "key.json", "--passphrase-stdin", stdin=phrase)
-    recipient = user_command(home, str(binary), *extra, "age", "recipient", "key.json").split()[-1]
-    user_command(home, str(binary), *extra, "age", "encrypt", note.name, "--recipient", recipient,
+    recipient = user_command(home, str(binary), "age", "recipient", "key.json").split()[-1]
+    user_command(home, str(binary), "age", "encrypt", note.name, "--recipient", recipient,
                  "--out", "existing-notes.age")
     return Data(home, scratch, phrase, hashlib.sha256(note.read_bytes()).hexdigest(), snapshot(home))
 
 
 def use(data: Data, binary: str) -> None:
     """Hilfe DE/EN sowie alte Dateien entschlüsseln; der Bestand darf sich nicht ändern."""
-    sandbox = sandbox_extra(data.home, binary)
     version = user_command(data.home, binary, "--version")
     helps = [user_command(data.home, binary, "--lang", lang, "--help") for lang in ("de", "en")]
     if not version.startswith("pqkeep ") or "" in helps or helps[0] == helps[1]:
         raise ValueError("Version oder zweisprachige Hilfe fehlt")
     output = data.scratch / "plain.bin"
-    user_command(data.home, binary, *sandbox, "age", "decrypt", "existing-notes.age", "--key", "key.json",
+    user_command(data.home, binary, "age", "decrypt", "existing-notes.age", "--key", "key.json",
                  "--out", str(output), "--passphrase-stdin", stdin=data.phrase)
     if hashlib.sha256(output.read_bytes()).hexdigest() != data.digest:
         raise ValueError("Existing file not decrypted correctly")

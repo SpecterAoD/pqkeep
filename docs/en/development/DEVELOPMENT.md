@@ -73,20 +73,6 @@ or type mismatch. Reject unrelated errors. Then run both commands again without
 `TRYBUILD=overwrite` and require a successful comparison before accepting
 the snapshots.
 
-### The sandbox (Linux)
-
-Every command restricts itself before reading any input (Landlock for paths, seccomp for system
-calls; [`docs/en/user/SANDBOX.md`](../user/SANDBOX.md)). Typical pitfalls:
-
-- **"Permission denied" for a new file access:** the path is not in the command's list. Add it in
-  `src/cli/access.rs` – only what the command really needs.
-- **Process killed with `SIGSYS` (bad system call):** a new code path or dependency uses a system call
-  that is not allowed. Find it with `strace -f pqkeep …` and add it to the right profile in
-  `src/hardening/sandbox/syscalls.rs`, with a comment why.
-- `pqkeep --no-sandbox …` helps to tell sandbox problems from other bugs – for debugging only.
-- `pqkeep --verbose …` shows the sandbox state (e.g. `landlock=full seccomp=full`; `partial` on older kernels).
-- The tests `sandbox_cli` and `cli_sandbox` run with the active sandbox on Linux.
-
 ### Limits and conventions
 
 - Production files ≤ 300 lines, functions ≤ 50 lines, test files ≤ 400 lines

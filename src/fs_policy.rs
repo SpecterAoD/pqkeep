@@ -38,14 +38,6 @@ fn require_protection(protected: bool) -> Result<()> {
     }
 }
 
-/// DE: Ermittelt Angaben, die nach dem Start der Sandbox nicht mehr verfügbar sind (Gruppen über
-/// NSS; `getegid` verbietet der Seccomp-Filter).
-/// EN: Determines facts that are unavailable once the sandbox runs (groups via NSS; the seccomp
-/// filter forbids `getegid`).
-pub(crate) fn prime() {
-    let _ = me();
-}
-
 fn me() -> Me {
     static ME: std::sync::OnceLock<Me> = std::sync::OnceLock::new();
     *ME.get_or_init(|| Me {
@@ -180,9 +172,6 @@ pub(crate) fn facts_of(dir: &Path) -> std::io::Result<DirFacts> {
 
 /// DE: Linux: hat der Ordner eine Zugriffs-ACL? Unklare Fehler zählen als „ja“ (lehnt eher ab).
 /// EN: Linux: does the directory have an access ACL? Unclear errors count as "yes" (fail closed).
-/// DE: Über einen geöffneten Deskriptor (`fgetxattr`): Die Sandbox erlaubt nur das und damit nur
-/// Ordner, die Landlock öffnen lässt. EN: Via an opened descriptor (`fgetxattr`): the sandbox only
-/// allows that, and thus only directories that Landlock lets us open.
 fn has_access_acl(dir: &Path) -> bool {
     use std::os::unix::fs::OpenOptionsExt;
     // DE: O_DIRECTORY: eine FIFO an dieser Stelle blockiert das Öffnen nicht (#434).

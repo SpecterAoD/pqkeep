@@ -88,8 +88,8 @@ pub fn run(command: &str, f: impl FnOnce() -> CliResult<(Map<String, Value>, u8)
     }
 }
 
-/// DE: Bei `--json` einen frühen Fehler (z. B. Sandbox: „nicht gefunden“) als JSON melden.
-/// EN: With `--json` report an early error (e.g. sandbox: "not found") as JSON.
+/// DE: Bei `--json` einen frühen Fehler (z. B. „nicht gefunden“) als JSON melden.
+/// EN: With `--json` report an early error (e.g. "not found") as JSON.
 pub fn early(command: &str, m: &ArgMatches, f: Failure) -> Failure {
     if wanted(m) {
         return failed(command, &f).err().unwrap_or(f);

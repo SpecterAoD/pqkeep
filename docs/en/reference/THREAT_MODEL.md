@@ -21,14 +21,13 @@ also against future quantum computers ("harvest now, decrypt later").
 | Tampered key file | whole header authenticated, strict parser, no downgrade, public key re-derived and compared |
 | Tampered age or OpenPGP input | OpenPGP pre-filter before the parser, no output before the authenticated end, nothing is overwritten |
 | Malformed input | size limits, validation, property tests, fuzzing |
-| A bug in PQKeep or a library is exploited | sandbox: Landlock limits paths, seccomp forbids programs, processes and network ([SANDBOX.md](../user/SANDBOX.md)) |
+| A bug in PQKeep or a library is exploited | made less likely by `unsafe` only in the hardening library, strict parsers and fuzzing; **not confined** by PQKeep itself, see [Limits](#limits) |
 | Secrets in swap, dumps or freed memory | locked memory, `memfd_secret`, no core dumps, wiping ([MEMORY_HARDENING.md](MEMORY_HARDENING.md)) |
 | Another process of the same account reads the memory | `PR_SET_DUMPABLE=0`, verified at start |
 | Files swapped while reading or writing | [FILE_IO_RACES.md](../security/FILE_IO_RACES.md) |
 | Supply chain | locked dependencies, `cargo-deny`, weekly audit, signed commits and releases ([CI_SECURITY.md](../security/CI_SECURITY.md)) |
 
-If secret memory cannot be locked, or the sandbox is not fully available, PQKeep stops before it
-processes secrets.
+If secret memory cannot be locked, PQKeep stops before it processes secrets.
 
 ## Visible despite encryption
 
@@ -44,6 +43,9 @@ approximate size, and for OpenPGP the fingerprints of the recipient keys.
 
 ## Limits
 
+- **An exploited bug is not confined.** PQKeep has no sandbox of its own. Code running through a bug in a
+  parser has all rights of the calling account: its files, programs and network. For servers the
+  [systemd unit](../user/SERVER.md#example-database-backup) limits this; a call in a terminal has no such limit.
 - **Old valid files stay valid.** Restoring an old key file or an old encrypted file is not detected;
   there is no trusted counter.
 - **Re-encryption revokes nothing.** Old copies keep their old protection, also after `rekey`

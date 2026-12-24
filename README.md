@@ -29,7 +29,7 @@ stay confidential even once quantum computers can break today's common public-ke
   the same hybrid schemes can read it.
 - Sign documents and verify signatures (OpenPGP).
 - Private keys never lie on disk unprotected: they are stored in a passphrase-protected key file.
-- While it works, secrets stay in locked memory that is wiped afterwards, and the process is sandboxed.
+- While it works, secrets stay in locked memory that is wiped afterwards.
 - Runs **locally** on Linux (x86_64, ARM64): no cloud, no account, no telemetry, no network connections.
 
 ### Who it is for
@@ -74,15 +74,15 @@ stay confidential even once quantum computers can break today's common public-ke
 - **Passphrases:** strength check with reasons (Unicode NFKC, patterns, word lists), generator.
 - **Interface:** command line with help in English and German, unattended mode, no partial output.
 - **Hardening:** secrets in locked memory, secret stack and heap in `memfd_secret` (#480), wiping after use,
-  Landlock and seccomp. If a protection is missing, PQKeep stops
+  no core dumps. If a protection is missing, PQKeep stops
   ([`docs/en/reference/MEMORY_HARDENING.md`](docs/en/reference/MEMORY_HARDENING.md)). Locking needs up to
   1 GiB; the Debian package grants `/usr/bin/pqkeep` `CAP_IPC_LOCK` for this, limits and templates:
   [`docs/en/user/INSTALL.md`](docs/en/user/INSTALL.md#locked-memory-memlock).
 
 ### Command overview
 
-Linux needs kernel ≥ 6.12 (full Landlock sandbox; older kernels refuse to process secrets) and glibc ≥ 2.35,
-e.g. Debian 13+, or Ubuntu 24.04 / Linux Mint 22 with the HWE kernel (`linux-generic-hwe-24.04`); releases provide
+Linux needs `memfd_secret` (enabled by default since kernel 6.5) and glibc ≥ 2.35, e.g. Debian 13+, Ubuntu 24.04 or
+Linux Mint 22; without `memfd_secret` PQKeep refuses to process secrets ([details](docs/en/user/INSTALL.md#locked-memory-memlock)); releases provide
 Linux x86_64 and ARM64 archives and Debian packages (amd64, arm64).
 Build from
 source (Rust ≥ 1.89): `cargo build --release --locked` (binary: `target/release/pqkeep`).
@@ -122,8 +122,8 @@ arguments – only a hidden prompt, `--passphrase-stdin` or `--passphrase-file` 
 - Secret outputs (decrypted files, key files) are readable by the user only. Targets without effective
   permissions (e.g. FAT) are refused with exit code 8 unless you explicitly confirm or pass
   `--allow-unprotected-target` ([`docs/en/security/FILE_IO_RACES.md`](docs/en/security/FILE_IO_RACES.md)).
-- Threat model: [`docs/en/reference/THREAT_MODEL.md`](docs/en/reference/THREAT_MODEL.md) · Sandbox:
-  [`docs/en/user/SANDBOX.md`](docs/en/user/SANDBOX.md) · Report a vulnerability: [`SECURITY.md`](SECURITY.md)
+- Threat model: [`docs/en/reference/THREAT_MODEL.md`](docs/en/reference/THREAT_MODEL.md) · Server limits with systemd:
+  [`docs/en/user/SERVER.md`](docs/en/user/SERVER.md) · Report a vulnerability: [`SECURITY.md`](SECURITY.md)
 
 ### Status and limitations
 

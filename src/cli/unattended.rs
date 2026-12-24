@@ -66,7 +66,7 @@ pub fn batch_failure(lang: Lang) -> Failure {
     Failure::new(code::USAGE, texts(lang).batch)
 }
 
-/// DE: Gesetzte Passphrase-Datei (für die Sandbox-Freigabe). EN: Configured passphrase file.
+/// DE: Gesetzte Passphrase-Datei. EN: Configured passphrase file.
 pub fn pass_file() -> Option<&'static Path> {
     PASS_FILE.get().map(PathBuf::as_path)
 }
