@@ -2,7 +2,7 @@
 //! `zeroize()` nullt Puffer tatsächlich. Grenzen: siehe `docs/MEMORY_HARDENING.md`.
 //!
 //! EN: Zeroize: secret types are `ZeroizeOnDrop` (type-level check) and
-//! `zeroize()` really clears buffers. Limits: see docs/MEMORY_HARDENING.md.
+//! `zeroize()` really clears buffers. Limits: see `docs/MEMORY_HARDENING.md`.
 
 // DE: Tests dürfen unwrap/expect nutzen (auch in Hilfsfunktionen); Produktionscode nicht.
 // EN: Tests may use unwrap/expect (also in helpers); production code may not.
