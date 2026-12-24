@@ -70,9 +70,9 @@ jobs:
         id: meta
         run: python3 scripts/release_ref.py
 
-  # DE: Build, Pakete, Installationstests und Manifest liegen in build.yml (gemeinsam mit preview.yml).
+  # DE: Build, Pakete, Installationstests und Manifest liegen in build.yml.
   #     Signierung und Veröffentlichung bleiben hier.
-  # EN: Build, packages, installation tests and manifest live in build.yml (shared with preview.yml).
+  # EN: Build, packages, installation tests and manifest live in build.yml.
   #     Signing and publishing stay here.
   build:
     name: Build

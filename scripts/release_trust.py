@@ -16,7 +16,8 @@ def validate(repo, ref, commit, workflow, version):
         raise ValueError('Invalid expected repository')
     if not re.fullmatch(r'[0-9a-f]{40}', commit):
         raise ValueError('Invalid expected commit')
-    if workflow not in ('release', 'preview'):
+    # `ci` never signs; only the live probe expects it, to see a foreign identity rejected.
+    if workflow not in ('release', 'ci'):
         raise ValueError('Invalid expected workflow')
     if ref != 'refs/heads/main' and not re.fullmatch(r'refs/tags/v[0-9][A-Za-z0-9.+-]*', ref):
         raise ValueError('Untrusted expected ref')

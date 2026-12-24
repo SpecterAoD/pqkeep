@@ -8,7 +8,7 @@ check them: [Verifying a release](README.md#verifying-a-release).
 - Only artifacts built by GitHub Actions from this public repository (`SpecterAoD/pqkeep`) are
   signed. Build scripts and CI configuration are part of the reviewed source.
 - Signing is keyless (OIDC, no stored key). Releases are approved manually in the protected GitHub
-  environment `release`; weekly previews are signed without that approval and marked as previews.
+  environment `release`.
 
 ### Team roles
 

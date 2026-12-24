@@ -18,8 +18,7 @@ permission is "read" as well. All actions are pinned to full commit SHAs (enforc
 | `security-policy.yml` | push/pull request on workflow changes, manual | none | none |
 | `dependency-review.yml` | pull request | none | none |
 | `scorecard.yml` | push to `main`, weekly, branch protection change, manual – **never** pull requests | job: `security-events: write`, `id-token: write`, `actions: read` | none |
-| `build.yml` | called only (`workflow_call`) by `release.yml` and `preview.yml` | none (read only) | none |
-| `preview.yml` | weekly (Sunday), manual | job `publish`: `contents: write`, `id-token: write`, `attestations: write` (pre-release, Sigstore) | none |
+| `build.yml` | called only (`workflow_call`) by `release.yml` | none (read only) | none |
 | `mutants.yml` | weekly (Tuesday), manual | job: `issues: write` (result on tracking issue #425) | none |
 | `translations.yml` | push to `main` on documentation changes, manual | job: `issues: write`, `actions: read` | none |
 | `release.yml` | tag `v*`, manual, pull request (path filter, without `publish`/`draft`) | `publish`: OIDC/attestations, `contents: read`; `verify`: read; only `draft`: `contents: write` | none (keyless signing via OIDC) |
@@ -61,7 +60,7 @@ without `sha256sum -c` or `--require-hashes`.
 
 **Exfiltration paths** from a compromised job: HTTP(S) and DNS to the internet, artefacts, caches,
 logs. GitHub-hosted runners are **not** network-isolated. Limitation in PQKeep: there are no
-secrets that could leak; short-lived write/OIDC permissions are confined to `publish`, `draft`, `preview` and
+secrets that could leak; short-lived write/OIDC permissions are confined to `publish`, `draft` and
 `scorecard`; release privileges require environment approval, never running PR code. A manipulated tool could
 produce wrong check results – not obtain keys or other jobs' signing rights.
 
