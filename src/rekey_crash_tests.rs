@@ -2,9 +2,9 @@
 #![allow(clippy::unwrap_used)]
 use crate::crash_driver_tests::{self as driver, Operation, Request};
 use crate::envelope::{self, Overwrite, RekeyFile, RekeyOptions};
-use crate::fault_fixture_tests::Keys;
 use crate::passphrase::Passphrase;
 use pqkeep_container::test_support::faults::Point;
+use pqkeep_container::test_support::fixture::Keys;
 use std::fs;
 use std::path::{Path, PathBuf};
 

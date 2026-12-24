@@ -90,7 +90,7 @@ without / with `--allow-unprotected-target`:
 
 Deterministic checkpoints (tests only, no production hook; the feature `test-support` refuses release builds):
 `crates/pqkeep-container/src/io/*_tests.rs`, `crates/pqkeep-container/src/envelope/{io_race_338,io_owner,fault}_tests.rs`,
-`src/age/{age_io,fault,race}_tests.rs`,
+`crates/pqkeep-age/src/{age_io,fault,race}_tests.rs`,
 `src/cli/{temps,unattended,unprotected_target}_tests.rs`, `tests/source_fifo.rs`,
 `tests/cli_shared_dir.rs`, `tests/integrity_kill.rs`. Red-before/green-after evidence and mutation runs
 are recorded in the evidence matrix (QA1-FS-008, QA1-CLAIM-002).

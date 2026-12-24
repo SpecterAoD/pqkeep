@@ -1535,7 +1535,6 @@ name = "pqkeep"
 version = "0.2.0-beta.1"
 dependencies = [
  "aes-gcm",
- "age",
  "base64ct",
  "blake2",
  "clap",
@@ -1551,6 +1550,7 @@ dependencies = [
  "module-lattice",
  "nix",
  "pgp",
+ "pqkeep-age",
  "pqkeep-container",
  "rand",
  "region",
@@ -1563,6 +1563,20 @@ dependencies = [
  "sys-locale",
  "tempfile",
  "trybuild",
+ "zeroize",
+]
+
+[[package]]
+name = "pqkeep-age"
+version = "0.1.0"
+dependencies = [
+ "age",
+ "ml-kem",
+ "module-lattice",
+ "pqkeep-container",
+ "rustix",
+ "secretrun",
+ "tempfile",
  "zeroize",
 ]
 

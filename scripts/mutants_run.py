@@ -19,6 +19,7 @@ import ci_locked_exec
 
 P = 'crates/secretrun/src/'
 C = 'crates/pqkeep-container/src/'
+G = 'crates/pqkeep-age/src/'
 PLATFORM_SHARED = (P + 'secret_stack.rs', P + 'secret_heap.rs', P + 'secret_heap/*.rs',
                    P + 'hardened.rs', P + 'clear_regs.rs')
 # DE/EN: Bereich: (Plattform, Paket, Feature-Argumente, Dateien, zusätzliche Cargo-Argumente).
@@ -37,11 +38,11 @@ AREAS = {
                        ('--lib', '--test=hardening_memlock', '--test=hardening_memlock_limit',
                         '--test=hardening_process', '--test=hardening_cli_gate',
                         '--test=process_capability')),
-    'main-files': ('linux', 'pqkeep', ('--package=pqkeep-container',),
+    'main-files': ('linux', 'pqkeep', ('--package=pqkeep-container', '--package=pqkeep-age'),
                    (C + 'fs_identity.rs', C + 'fsutil.rs', C + 'own_group.rs', C + 'io/output_guard.rs',
                     C + 'io/output.rs', C + 'io/source_open.rs', C + 'envelope/io.rs',
-                    C + 'io/leftover.rs', 'src/age/age_io.rs',
-                    'src/age/age_key.rs', 'src/openpgp/pgp_key.rs', 'src/openpgp/pgp_io.rs',
+                    C + 'io/leftover.rs', G + 'age_io.rs',
+                    G + 'age_key.rs', 'src/openpgp/pgp_key.rs', 'src/openpgp/pgp_io.rs',
                     'src/openpgp/pgp_cert.rs', 'src/openpgp/pgp_filter.rs',
                     'src/openpgp/pgp_verify.rs', 'src/openpgp/pgp_validity.rs'),
                    ('--lib', '--test=age_output', '--test=source_fifo', '--test=integrity_kill',
@@ -69,10 +70,10 @@ ROOT_TESTS = {
 for _name, (_os, _base, _tests) in ROOT_TESTS.items():
     _files = AREAS[_base][3]
     AREAS[_name] = (_os, 'secretrun', (), _files, tuple(f'--test={x}' for x in _tests))
-# Files of the container crate are also exercised by root-crate tests: both packages are tested. The
+# Files of the library crates are also exercised by root-crate tests: all packages are tested. The
 # baseline is replaced as above; the tests are not scanners and keep running in parallel.
 CONTAINER_AREAS = ('main-crypto', 'main-files')
-CONTAINER_PACKAGES = ('pqkeep', 'pqkeep-container')
+CONTAINER_PACKAGES = ('pqkeep', 'pqkeep-container', 'pqkeep-age')
 ROOT_TIMEOUT = '600'
 SHARD = re.compile(r'^(0|[1-9][0-9]?)/([1-9][0-9]?)$')
 # DE: cargo-mutants: 0 alles erkannt, 2 überlebte Mutanten, 3 Zeitüberschreitungen – der Lauf ist

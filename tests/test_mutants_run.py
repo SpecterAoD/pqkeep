@@ -91,13 +91,13 @@ class MutantsRunTests(unittest.TestCase):
                     self.assertIn(f'--test={test}', runner.baseline_for(area))
         self.assertIsNone(runner.baseline_for('main-hardening'))
 
-    def test_container_areas_run_the_tests_of_both_packages(self):
+    def test_library_areas_run_the_tests_of_all_packages(self):
         for area in runner.CONTAINER_AREAS:
             with self.subTest(area=area):
                 command = runner.command_for(area, '0/2', 'out')
                 self.assertIn('--baseline=skip', command)
                 baseline = runner.baseline_for(area)
-                for package in ('pqkeep', 'pqkeep-container'):
+                for package in ('pqkeep', 'pqkeep-container', 'pqkeep-age'):
                     self.assertIn(f'--test-package={package}', command)
                     self.assertIn(package, baseline)
                 for target in runner.AREAS[area][4]:
@@ -110,7 +110,7 @@ class MutantsRunTests(unittest.TestCase):
             packages = {command[command.index('-p') + 1]}
             packages |= {x.split('=')[1] for x in command if x.startswith('--package=')}
             for pattern in runner.AREAS[area][3]:
-                owner = 'pqkeep-container' if pattern.startswith('crates/') else 'pqkeep'
+                owner = pattern.split('/')[1] if pattern.startswith('crates/') else 'pqkeep'
                 with self.subTest(area=area, pattern=pattern):
                     self.assertIn(owner, packages)
 

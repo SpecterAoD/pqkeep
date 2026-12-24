@@ -29,7 +29,7 @@ include = [
 publish = false
 
 [workspace]
-members = ["crates/pqkeep-container", "crates/secretrun"]
+members = ["crates/pqkeep-age", "crates/pqkeep-container", "crates/secretrun"]
 default-members = ["."]
 exclude = [
     "vendor/base64ct-1.8.3",
@@ -55,12 +55,12 @@ name = "pqkeep"
 path = "src/main.rs"
 
 [dependencies]
-age = { version = "0.13.0", path = "vendor/age-0.13.0", default-features = false }
 # DE: OpenPGP mit RFC 9980 (#479); nur nach der eigenen Vorprüfung (openpgp::pgp_filter) benutzt.
 # EN: OpenPGP with RFC 9980 (#479); only used behind our pre-filter (openpgp::pgp_filter).
 pgp = { version = "=0.23.0", default-features = false, features = ["pqc"] }
 # DE/EN: Systemzufall (SysRng) für rPGP-Signaturen; schon über rPGP im Lockfile / already locked via rPGP.
 rand = { version = "0.10.3", default-features = false, features = ["sys_rng"] }
+pqkeep-age = { version = "0.1.0", path = "crates/pqkeep-age" }
 pqkeep-container = { version = "0.1.0", path = "crates/pqkeep-container" }
 # DE: `hardened` = Geheimstack + gesperrter Heap-Bereich für AEAD (#386).
 # EN: `hardened` = secret stack + locked heap region for AEAD (#386).
@@ -146,6 +146,7 @@ nix = { version = "0.32.0", default-features = false, features = ["resource"] }
 rustix = { version = "1.1.6", default-features = false, features = ["std", "process", "termios", "event", "thread", "fs"] }
 
 [target.'cfg(target_os = "linux")'.dev-dependencies]
+pqkeep-age = { version = "0.1.0", path = "crates/pqkeep-age", features = ["test-support"] }
 pqkeep-container = { version = "0.1.0", path = "crates/pqkeep-container", features = ["test-support"] }
 # Simulates refused kernel queries in the process hardening tests.
 seccompiler = { version = "0.5.0", default-features = false }

@@ -92,7 +92,7 @@
       "category": "Crypto",
       "component_paths": [
         "crates/pqkeep-container/src/crypto/protect.rs",
-        "src/age/age_io.rs",
+        "crates/pqkeep-age/src/age_io.rs",
         "src/openpgp/pgp_io.rs"
       ],
       "scenario": {
@@ -123,13 +123,13 @@
       },
       "test_refs": [
         {
-          "path": "tests/age_interop.rs",
+          "path": "crates/pqkeep-age/tests/age_interop.rs",
           "symbol": "hybrid_roundtrip_with_key_container_and_rejects_bad_inputs",
           "kind": "rust-integration",
           "stage": "existing"
         },
         {
-          "path": "tests/age_interop.rs",
+          "path": "crates/pqkeep-age/tests/age_interop.rs",
           "symbol": "only_age_key_containers_decrypt_age_files",
           "kind": "rust-integration",
           "stage": "existing"
@@ -547,7 +547,7 @@
       "category": "Container",
       "component_paths": [
         "crates/pqkeep-container/src/envelope/parse.rs",
-        "src/age/age_io.rs",
+        "crates/pqkeep-age/src/age_io.rs",
         "src/openpgp/pgp_filter.rs",
         "crates/pqkeep-container/src/io/output.rs"
       ],
@@ -768,7 +768,7 @@
           "stage": "existing"
         },
         {
-          "path": "src/age/source_kind_tests.rs",
+          "path": "crates/pqkeep-age/src/source_kind_tests.rs",
           "symbol": "encryption_refuses_links_and_fifos_as_source",
           "kind": "rust-unit",
           "stage": "existing"
@@ -845,7 +845,7 @@
       },
       "test_refs": [
         {
-          "path": "tests/age_output.rs",
+          "path": "crates/pqkeep-age/tests/age_output.rs",
           "symbol": "existing_targets_stay_and_new_ones_are_private",
           "kind": "rust-integration",
           "stage": "existing"
@@ -999,19 +999,19 @@
       },
       "test_refs": [
         {
-          "path": "tests/age_output.rs",
+          "path": "crates/pqkeep-age/tests/age_output.rs",
           "symbol": "missing_source_and_missing_directory_are_reported",
           "kind": "rust-integration",
           "stage": "existing"
         },
         {
-          "path": "src/age/age_io_tests.rs",
+          "path": "crates/pqkeep-age/src/age_io_tests.rs",
           "symbol": "age_encrypt_io_failures_leave_no_final_or_temporary_file",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/age/age_io_tests.rs",
+          "path": "crates/pqkeep-age/src/age_io_tests.rs",
           "symbol": "age_decrypt_io_failures_leave_no_plaintext_file",
           "kind": "rust-unit",
           "stage": "existing"
@@ -1105,73 +1105,73 @@
           "stage": "existing"
         },
         {
-          "path": "src/age/race_tests.rs",
+          "path": "crates/pqkeep-age/src/race_tests.rs",
           "symbol": "fallback_without_hard_links_never_overwrites",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/age/race_tests.rs",
+          "path": "crates/pqkeep-age/src/race_tests.rs",
           "symbol": "swapped_temp_file_is_never_published",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/age/race_tests.rs",
+          "path": "crates/pqkeep-age/src/race_tests.rs",
           "symbol": "unnamed_temp_leaves_no_name_after_failure",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/age/race_tests.rs",
+          "path": "crates/pqkeep-age/src/race_tests.rs",
           "symbol": "foreign_file_under_the_temporary_name_is_neither_used_nor_removed",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/age/race_tests.rs",
+          "path": "crates/pqkeep-age/src/race_tests.rs",
           "symbol": "key_file_without_hard_links_needs_an_unshared_directory",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/age/race_tests.rs",
+          "path": "crates/pqkeep-age/src/race_tests.rs",
           "symbol": "key_file_without_atomic_publishing_never_replaces_a_target",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/age/race_tests.rs",
+          "path": "crates/pqkeep-age/src/race_tests.rs",
           "symbol": "output_without_proc_needs_an_unshared_directory",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/age/race_tests.rs",
+          "path": "crates/pqkeep-age/src/race_tests.rs",
           "symbol": "link_by_handle_reports_the_real_cause",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/age/fat_mask_tests.rs",
+          "path": "crates/pqkeep-age/src/fat_mask_tests.rs",
           "symbol": "plaintext_is_refused_where_others_could_read_it",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/age/fat_mask_tests.rs",
+          "path": "crates/pqkeep-age/src/fat_mask_tests.rs",
           "symbol": "key_file_is_refused_where_others_could_read_it",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/age/fat_mask_tests.rs",
+          "path": "crates/pqkeep-age/src/fat_mask_tests.rs",
           "symbol": "public_data_is_written_where_others_can_read_it",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/age/fat_mask_tests.rs",
+          "path": "crates/pqkeep-age/src/fat_mask_tests.rs",
           "symbol": "unprotected_file_requires_explicit_opt_in_and_does_not_leak_between_threads",
           "kind": "rust-unit",
           "stage": "existing"
@@ -1183,25 +1183,25 @@
           "stage": "existing"
         },
         {
-          "path": "src/age/source_kind_tests.rs",
+          "path": "crates/pqkeep-age/src/source_kind_tests.rs",
           "symbol": "encryption_refuses_links_and_fifos_as_source",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/age/age_io_tests.rs",
+          "path": "crates/pqkeep-age/src/age_io_tests.rs",
           "symbol": "age_encrypt_racing_target_is_never_overwritten",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/age/age_io_tests.rs",
+          "path": "crates/pqkeep-age/src/age_io_tests.rs",
           "symbol": "age_decrypt_racing_target_is_never_overwritten",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/age/age_io_tests.rs",
+          "path": "crates/pqkeep-age/src/age_io_tests.rs",
           "symbol": "age_encrypt_aborts_on_a_same_length_source_change",
           "kind": "rust-unit",
           "stage": "existing"
@@ -1262,7 +1262,7 @@
       "can_fail_evidence": [
         {
           "type": "negative-control",
-          "ref": "src/age/race_tests.rs::link_by_handle_reports_the_real_cause",
+          "ref": "crates/pqkeep-age/src/race_tests.rs::link_by_handle_reports_the_real_cause",
           "run": "#397: fails on the code before the fix (252b51b, Linux laptop) and passes after it (test moved to this file since)"
         },
         {
@@ -1272,7 +1272,7 @@
         },
         {
           "type": "negative-control",
-          "ref": "src/age/fat_mask_tests.rs::unprotected_file_requires_explicit_opt_in_and_does_not_leak_between_threads",
+          "ref": "crates/pqkeep-age/src/fat_mask_tests.rs::unprotected_file_requires_explicit_opt_in_and_does_not_leak_between_threads",
           "run": "PR #454: Linux red run fails with readable_by_others before opt-in; passes after 9870b4a (test moved to this file since)"
         },
         {
@@ -1282,7 +1282,7 @@
         },
         {
           "type": "negative-control",
-          "ref": "src/age/age_io_tests.rs::age_encrypt_aborts_on_a_same_length_source_change",
+          "ref": "crates/pqkeep-age/src/age_io_tests.rs::age_encrypt_aborts_on_a_same_length_source_change",
           "run": "#397: Linux x86_64: failed on 8730eb5 plus the checkpoint only, passes with the check"
         },
         {
@@ -1854,7 +1854,7 @@
           "stage": "existing"
         },
         {
-          "path": "src/age/race_tests.rs",
+          "path": "crates/pqkeep-age/src/race_tests.rs",
           "symbol": "unnamed_temp_leaves_no_name_after_failure",
           "kind": "rust-unit",
           "stage": "existing"
@@ -2444,7 +2444,7 @@
       "kind": "attack",
       "category": "Recovery",
       "component_paths": [
-        "src/age/age_io.rs",
+        "crates/pqkeep-age/src/age_io.rs",
         "crates/pqkeep-container/src/io/output.rs",
         "crates/pqkeep-container/src/fsutil.rs"
       ],
@@ -2476,13 +2476,13 @@
       },
       "test_refs": [
         {
-          "path": "src/age/fault_tests.rs",
+          "path": "crates/pqkeep-age/src/fault_tests.rs",
           "symbol": "rec007_failures_before_publication_leave_nothing",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/age/fault_tests.rs",
+          "path": "crates/pqkeep-age/src/fault_tests.rs",
           "symbol": "sizes_around_the_chunk_limit_survive_the_round_trip",
           "kind": "rust-unit",
           "stage": "existing"
@@ -2522,7 +2522,7 @@
       "kind": "attack",
       "category": "Recovery",
       "component_paths": [
-        "src/age/age_io.rs",
+        "crates/pqkeep-age/src/age_io.rs",
         "crates/pqkeep-container/src/io/output.rs"
       ],
       "scenario": {
@@ -2553,19 +2553,19 @@
       },
       "test_refs": [
         {
-          "path": "src/age/fault_tests.rs",
+          "path": "crates/pqkeep-age/src/fault_tests.rs",
           "symbol": "rec008_failures_after_publication_leave_a_complete_target",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/age/fault_tests.rs",
+          "path": "crates/pqkeep-age/src/fault_tests.rs",
           "symbol": "rec008_fallback_without_hard_links_publishes_or_leaves_nothing",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/age/fault_tests.rs",
+          "path": "crates/pqkeep-age/src/fault_tests.rs",
           "symbol": "late_authentication_failure_never_publishes",
           "kind": "rust-unit",
           "stage": "existing"
@@ -2635,7 +2635,7 @@
       },
       "test_refs": [
         {
-          "path": "src/age/fault_tests.rs",
+          "path": "crates/pqkeep-age/src/fault_tests.rs",
           "symbol": "rec009_cleanup_failure_keeps_the_primary_error",
           "kind": "rust-unit",
           "stage": "existing"
@@ -2705,7 +2705,7 @@
       },
       "test_refs": [
         {
-          "path": "src/age/fault_tests.rs",
+          "path": "crates/pqkeep-age/src/fault_tests.rs",
           "symbol": "rec014_directory_sync_is_best_effort_after_publication",
           "kind": "rust-unit",
           "stage": "existing"
@@ -3294,73 +3294,73 @@
           "stage": "existing"
         },
         {
-          "path": "src/age/race_tests.rs",
+          "path": "crates/pqkeep-age/src/race_tests.rs",
           "symbol": "fallback_without_hard_links_never_overwrites",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/age/race_tests.rs",
+          "path": "crates/pqkeep-age/src/race_tests.rs",
           "symbol": "swapped_temp_file_is_never_published",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/age/race_tests.rs",
+          "path": "crates/pqkeep-age/src/race_tests.rs",
           "symbol": "unnamed_temp_leaves_no_name_after_failure",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/age/race_tests.rs",
+          "path": "crates/pqkeep-age/src/race_tests.rs",
           "symbol": "foreign_file_under_the_temporary_name_is_neither_used_nor_removed",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/age/race_tests.rs",
+          "path": "crates/pqkeep-age/src/race_tests.rs",
           "symbol": "key_file_without_hard_links_needs_an_unshared_directory",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/age/race_tests.rs",
+          "path": "crates/pqkeep-age/src/race_tests.rs",
           "symbol": "key_file_without_atomic_publishing_never_replaces_a_target",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/age/race_tests.rs",
+          "path": "crates/pqkeep-age/src/race_tests.rs",
           "symbol": "output_without_proc_needs_an_unshared_directory",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/age/race_tests.rs",
+          "path": "crates/pqkeep-age/src/race_tests.rs",
           "symbol": "link_by_handle_reports_the_real_cause",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/age/fat_mask_tests.rs",
+          "path": "crates/pqkeep-age/src/fat_mask_tests.rs",
           "symbol": "plaintext_is_refused_where_others_could_read_it",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/age/fat_mask_tests.rs",
+          "path": "crates/pqkeep-age/src/fat_mask_tests.rs",
           "symbol": "key_file_is_refused_where_others_could_read_it",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/age/fat_mask_tests.rs",
+          "path": "crates/pqkeep-age/src/fat_mask_tests.rs",
           "symbol": "public_data_is_written_where_others_can_read_it",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/age/fat_mask_tests.rs",
+          "path": "crates/pqkeep-age/src/fat_mask_tests.rs",
           "symbol": "unprotected_file_requires_explicit_opt_in_and_does_not_leak_between_threads",
           "kind": "rust-unit",
           "stage": "existing"
@@ -3372,7 +3372,7 @@
           "stage": "existing"
         },
         {
-          "path": "src/age/source_kind_tests.rs",
+          "path": "crates/pqkeep-age/src/source_kind_tests.rs",
           "symbol": "encryption_refuses_links_and_fifos_as_source",
           "kind": "rust-unit",
           "stage": "existing"
@@ -3532,8 +3532,8 @@
       "kind": "claim",
       "category": "Interop",
       "component_paths": [
-        "src/age/age_io.rs",
-        "src/age/age_key.rs",
+        "crates/pqkeep-age/src/age_io.rs",
+        "crates/pqkeep-age/src/age_key.rs",
         "src/cli/age_cmd.rs"
       ],
       "scenario": {
@@ -3564,43 +3564,43 @@
       "test_refs": [
         {
           "kind": "rust-unit",
-          "path": "src/age/age_io_tests.rs",
+          "path": "crates/pqkeep-age/src/age_io_tests.rs",
           "symbol": "age_decrypt_io_failures_leave_no_plaintext_file",
           "stage": "existing"
         },
         {
           "kind": "rust-unit",
-          "path": "src/age/age_io_tests.rs",
+          "path": "crates/pqkeep-age/src/age_io_tests.rs",
           "symbol": "age_encrypt_io_failures_leave_no_final_or_temporary_file",
           "stage": "existing"
         },
         {
           "kind": "rust-unit",
-          "path": "src/age/age_io_tests.rs",
+          "path": "crates/pqkeep-age/src/age_io_tests.rs",
           "symbol": "age_decrypt_racing_target_is_never_overwritten",
           "stage": "existing"
         },
         {
           "kind": "rust-unit",
-          "path": "src/age/age_io_tests.rs",
+          "path": "crates/pqkeep-age/src/age_io_tests.rs",
           "symbol": "age_process_exit_before_publish_leaves_no_output_on_tmpfile_filesystem",
           "stage": "existing"
         },
         {
           "kind": "rust-integration",
-          "path": "tests/age_interop.rs",
+          "path": "crates/pqkeep-age/tests/age_interop.rs",
           "symbol": "hybrid_roundtrip_with_key_container_and_rejects_bad_inputs",
           "stage": "existing"
         },
         {
           "kind": "rust-integration",
-          "path": "tests/age_interop.rs",
+          "path": "crates/pqkeep-age/tests/age_interop.rs",
           "symbol": "import_refuses_readable_or_invalid_identity_files",
           "stage": "existing"
         },
         {
           "kind": "rust-integration",
-          "path": "tests/age_interop.rs",
+          "path": "crates/pqkeep-age/tests/age_interop.rs",
           "symbol": "only_age_key_containers_decrypt_age_files",
           "stage": "existing"
         },
@@ -3624,13 +3624,13 @@
         },
         {
           "kind": "rust-integration",
-          "path": "tests/age_interop.rs",
+          "path": "crates/pqkeep-age/tests/age_interop.rs",
           "symbol": "sixty_four_recipients_round_trip_within_the_locked_heap",
           "stage": "existing"
         },
         {
           "kind": "rust-integration",
-          "path": "tests/age_interop.rs",
+          "path": "crates/pqkeep-age/tests/age_interop.rs",
           "symbol": "truncated_header_or_nonce_is_a_decryption_failure",
           "stage": "existing"
         }
@@ -3663,7 +3663,7 @@
       "can_fail_evidence": [
         {
           "type": "negative-control",
-          "ref": "src/age/age_io_tests.rs::age_decrypt_io_failures_leave_no_plaintext_file",
+          "ref": "crates/pqkeep-age/src/age_io_tests.rs::age_decrypt_io_failures_leave_no_plaintext_file",
           "run": "#478: before the fix a full disk returned Err(Decrypt) (exit 3) on decrypt and Err(Crypto) on encrypt; Io(StorageFull) after"
         },
         {
@@ -3780,7 +3780,7 @@
         },
         {
           "kind": "rust-unit",
-          "path": "src/age/age_io_tests.rs",
+          "path": "crates/pqkeep-age/src/age_io_tests.rs",
           "symbol": "an_exhausted_region_is_reported_as_out_of_memory",
           "stage": "existing"
         },

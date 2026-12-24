@@ -6,14 +6,14 @@ in the [specification](docs/en/reference/SPEC.md).
 
 ### Big picture
 
-PQKeep is a command line program with a library (`src/`), the key container `crates/pqkeep-container`, the
-hardening crate `crates/secretrun` and patched copies of dependencies in `vendor/`. The split into
-five crates is under way ([ADR: Focused core](docs/en/development/ADR_FOCUSED_CORE.md)).
+PQKeep is a command line program with a library (`src/`), the key container `crates/pqkeep-container`,
+age files in `crates/pqkeep-age`, the hardening crate `crates/secretrun` and patched copies of dependencies
+in `vendor/`. The split into five crates is under way ([ADR: Focused core](docs/en/development/ADR_FOCUSED_CORE.md)).
 
 ```mermaid
 flowchart TD
     user([User / script]) --> cli["src/cli/ – arguments, prompts, output"]
-    cli --> age["age/ – age files"]
+    cli --> age["crates/pqkeep-age – age files"]
     cli --> pgp["openpgp/ – OpenPGP files"]
     cli --> container["crates/pqkeep-container – key files, key derivation, AEAD, file access"]
     age --> container
@@ -28,7 +28,8 @@ flowchart TD
 |---|---|---|
 | `crates/pqkeep-container/src/crypto/` | AES-256-GCM, Argon2id, key wrapping, OS randomness | `mod.rs`, `protect.rs` |
 | `crates/pqkeep-container/src/envelope/` | Key files (`*.key.json`): strict JSON parsing, metadata, limits, permission checks, `rekey` | `mod.rs`, `keyfile.rs` |
-| `src/age/`, `src/openpgp/` | age and OpenPGP files with hybrid keys | `age_io.rs`, `pgp_io.rs` |
+| `crates/pqkeep-age/` | age files with hybrid keys | `src/age_io.rs` |
+| `src/openpgp/` | OpenPGP files with hybrid keys | `pgp_io.rs` |
 | `crates/pqkeep-container/src/io/` | Race-free opening, safe output, leftovers | `mod.rs`, `output.rs` |
 | `crates/pqkeep-container/src/{fsutil,fs_identity,fs_policy}.rs` | Publishing without replacing, file identity, directory and permission rules | `fsutil.rs` |
 | `crates/pqkeep-container/src/error.rs` | Central error type without secrets | |
@@ -37,6 +38,7 @@ flowchart TD
 | `src/cli/` | Commands, prompts, help texts, `--json` | `mod.rs`, `args.rs` |
 | `crates/secretrun/` | The only place with `unsafe` of our own: secret types and page locks (without `unsafe`), secret stack and heap, register clearing. Every block has a `SAFETY` comment | `src/lib.rs` |
 | `vendor/` | 20 narrowly patched copies of upstream crates; algorithms unchanged | `vendor/README.md` |
+| `crates/pqkeep-age/tests/` | Integration tests of the age files | |
 | `crates/pqkeep-container/tests/` | Integration tests of the key container; known-answer vectors in `kat/` | `common/mod.rs` |
 | `tests/` | All other integration tests, grouped by prefix | `tests/common/mod.rs` |
 | `fuzz/` | `cargo-fuzz` targets: key files, passphrases, OpenPGP filter | |

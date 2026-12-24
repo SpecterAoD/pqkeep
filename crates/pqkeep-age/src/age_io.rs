@@ -7,13 +7,13 @@ use std::path::Path;
 
 use age::{Decryptor, Encryptor};
 
-use crate::crypto::SecretBytes;
-use crate::crypto::guarded::{CRYPTO, OK, Outcome, io, outcome, protected};
-use crate::envelope::UnlockedKey;
-use crate::io::OutputFile;
-use crate::io::TempOutput;
-use crate::io::{regular_file, stamped_file};
-use crate::{Error, Result};
+use pqkeep_container::crypto::SecretBytes;
+use pqkeep_container::crypto::guarded::{CRYPTO, OK, Outcome, io, outcome, protected};
+use pqkeep_container::envelope::UnlockedKey;
+use pqkeep_container::io::OutputFile;
+use pqkeep_container::io::TempOutput;
+use pqkeep_container::io::{regular_file, stamped_file};
+use pqkeep_container::{Error, Result};
 
 pub(crate) fn copy_bounded(mut source: impl Read, mut target: impl Write) -> std::io::Result<()> {
     let mut buffer = [0u8; 16384];
@@ -98,7 +98,7 @@ fn age_error(error: age::DecryptError) -> Outcome {
 }
 
 fn decrypt_inner(decryptor: Decryptor<File>, target: &mut OutputFile, seed: &[u8]) -> Outcome {
-    let Some(identity) = crate::age::age_key::identity(seed) else {
+    let Some(identity) = crate::age_key::identity(seed) else {
         return CRYPTO;
     };
     let reader = match decryptor.decrypt(std::iter::once(&identity as &dyn age::Identity)) {
@@ -159,7 +159,7 @@ pub fn age_decrypt_file(source: &Path, target: &Path, key: &UnlockedKey) -> Resu
 /// DE/EN: Quelle, Rechte, Größe oder ungültige Identität / source, permissions, size, invalid.
 pub fn age_import_identity(identity_file: &Path) -> Result<SecretBytes> {
     let (mut file, size) = regular_file(identity_file)?;
-    crate::io::ensure_private(&file.metadata()?)?;
+    pqkeep_container::io::ensure_private(&file.metadata()?)?;
     let len = usize::try_from(size).map_err(|_| Error::InvalidInput {
         field: "identity_file",
     })?;
@@ -170,7 +170,7 @@ pub fn age_import_identity(identity_file: &Path) -> Result<SecretBytes> {
     }
     let mut text = SecretBytes::zeroed(len)?;
     file.read_exact(text.expose_mut())?;
-    let mut seed = SecretBytes::zeroed(crate::age::age_key::SEED_LEN)?;
+    let mut seed = SecretBytes::zeroed(crate::age_key::SEED_LEN)?;
     let line = std::str::from_utf8(text.expose())
         .ok()
         .and_then(single_identity_line)
@@ -178,7 +178,7 @@ pub fn age_import_identity(identity_file: &Path) -> Result<SecretBytes> {
             field: "identity_file",
         })?;
     let out = seed.expose_mut();
-    let parsed = crate::age::age_key::locked(|| {
+    let parsed = crate::age_key::locked(|| {
         let mut buf = [0u8; 32];
         let ok = line
             .parse::<age::pq::Identity>()

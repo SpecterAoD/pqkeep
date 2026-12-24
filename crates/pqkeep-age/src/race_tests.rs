@@ -7,11 +7,11 @@ use std::io::ErrorKind;
 use std::os::unix::fs::{PermissionsExt, symlink};
 use std::path::Path;
 
-use crate::Error;
-use crate::age::age_decrypt_file;
-use crate::envelope::{Overwrite, save};
-use crate::fault_fixture_tests::{AgeCase, Keys, assert_no_temps, plan};
-use crate::io::TempOutput;
+use crate::age_decrypt_file;
+use crate::test_support::{AgeCase, Keys, assert_no_temps, plan};
+use pqkeep_container::Error;
+use pqkeep_container::envelope::{Overwrite, save};
+use pqkeep_container::io::TempOutput;
 use pqkeep_container::test_support::faults::{Action, Failure, Point, Scope};
 use pqkeep_container::test_support::named_temps_only;
 use pqkeep_container::test_support::switches::{
