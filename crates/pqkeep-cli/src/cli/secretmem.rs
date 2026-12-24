@@ -14,9 +14,9 @@ pub fn arg_help(lang: Lang) -> &'static str {
 
 fn warning(lang: Lang) -> &'static str {
     if lang == Lang::De {
-        "WARNUNG: --allow-without-secretmem erlaubt schwächeren Speicherschutz. Reicht memfd_secret nicht aus, liegen Geheimnisse in nur gesperrtem Speicher (mlock): nicht ausgelagert und nicht in Speicherabzügen des Prozesses, aber für root und über Lesefehler im Kernel erreichbar. Besser das memlock-Limit anheben (docs/en/user/INSTALL.md)."
+        "WARNUNG: --allow-without-secretmem erlaubt schwächeren Speicherschutz. Reicht memfd_secret nicht aus, liegen Geheimnisse in nur gesperrtem Speicher (mlock): nicht ausgelagert und nicht in Speicherabzügen des Prozesses, aber für root und über Lesefehler im Kernel erreichbar. Besser das memlock-Limit anheben (docs/INSTALL.md)."
     } else {
-        "WARNING: --allow-without-secretmem permits weaker memory protection. If memfd_secret is insufficient, secrets are kept in merely locked memory (mlock): not swapped and not in dumps of the process, but reachable for root and through kernel read bugs. Better raise the memlock limit (docs/en/user/INSTALL.md)."
+        "WARNING: --allow-without-secretmem permits weaker memory protection. If memfd_secret is insufficient, secrets are kept in merely locked memory (mlock): not swapped and not in dumps of the process, but reachable for root and through kernel read bugs. Better raise the memlock limit (docs/INSTALL.md)."
     }
 }
 

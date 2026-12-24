@@ -1,7 +1,7 @@
 # Deterministic faults and crash recovery
 
 How tests inject write errors and process crashes (#152). This is test infrastructure, not a storage or
-recovery guarantee. Recorded results: [EVIDENCE_MATRIX.md](EVIDENCE_MATRIX.md) and
+recovery guarantee. Recorded results: [EVIDENCE.md](EVIDENCE.md) and
 [ATTACK_TEST_MATRIX.md](ATTACK_TEST_MATRIX.md).
 
 ## Invariants

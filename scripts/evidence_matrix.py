@@ -44,9 +44,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check', action='store_true', help='check only')
     args = parser.parse_args()
-    matrix = load(ROOT / 'docs/en/security/attack-matrix.json')
+    matrix = load(ROOT / 'docs/attack-matrix.json')
     validate(ROOT, matrix)
-    path = ROOT / 'docs/en/security/EVIDENCE_MATRIX.md'
+    path = ROOT / 'docs/EVIDENCE.md'
     expected = render(matrix)
     if args.check:
         verify(path.read_text(encoding='utf-8'), expected)

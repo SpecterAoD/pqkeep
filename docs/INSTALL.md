@@ -6,7 +6,7 @@ Releases include Debian packages for AMD64 and ARM64:
 `pqkeep-<version>-amd64.deb` and `pqkeep-<version>-arm64.deb` on the
 [releases page](https://github.com/SpecterAoD/pqkeep/releases). Verify the file before
 installing it – checksum, attestation and Sigstore signature as described in the
-[README](../../../README.md#verifying-a-release). A checksum alone does not authenticate a package.
+[README](../README.md#verifying-a-release). A checksum alone does not authenticate a package.
 There is no APT repository: update by installing the newer package.
 
 To test a development state, every Release workflow run also produces the Actions artifacts
@@ -18,7 +18,7 @@ libraries declared in its metadata. Both builds run natively on Ubuntu 22.04;
 `dpkg-shlibdeps` calculates the actual dependencies. Checks cover Debian 12 and 13 and
 Ubuntu 22.04, 24.04 and 26.04 in native test containers of both architectures: install,
 reinstall, upgrade, downgrade, removal, purge and rejected packages. Scope, limits and
-cases without evidence are listed in the [package tests](../development/PACKAGE_TESTS.md). Other
+cases without evidence are listed in the [package tests](PACKAGE_TESTS.md). Other
 distributions (e.g. Linux Mint, Raspberry Pi OS, Kali) are not tested. The packages are
 independent: an AMD64
 package cannot be used as an ARM64 package or vice versa; 32-bit ARM (`armhf`) is not
@@ -51,7 +51,7 @@ Besides the packages, releases include archives: `pqkeep-<version>-x86_64-unknow
 and `pqkeep-<version>-aarch64-unknown-linux-gnu.tar.gz`.
 They contain the program, `LICENSE`, `NOTICE`,
 `LICENSES-wordlists.md` and the README. Before unpacking, verify checksum, attestation and signature as
-described in the [README](../../../README.md#verifying-a-release).
+described in the [README](../README.md#verifying-a-release).
 
 ```sh
 tar xzf pqkeep-<version>-x86_64-unknown-linux-gnu.tar.gz
@@ -158,9 +158,9 @@ the limit itself.
 (with 8 MiB a second age or OpenPGP operation of the same user already fails). Templates ship in the
 archive and under `/usr/share/doc/pqkeep/`; nothing is activated automatically:
 
-- **Users:** [`memlock-limits.conf`](../../../packaging/linux/memlock-limits.conf) →
+- **Users:** [`memlock-limits.conf`](../packaging/linux/memlock-limits.conf) →
   `/etc/security/limits.d/90-pqkeep.conf` (1200 MiB for the group `pqkeep`, after a new login).
-- **systemd services:** [`memlock-systemd.conf`](../../../packaging/linux/memlock-systemd.conf) →
+- **systemd services:** [`memlock-systemd.conf`](../packaging/linux/memlock-systemd.conf) →
   `/etc/systemd/system/SERVICE.service.d/pqkeep-memlock.conf` (`LimitMEMLOCK=1200M`), then
   `systemctl daemon-reload`. `limits.d` does not apply to system services.
 - **Containers:** `docker run --ulimit memlock=1258291200 …` (bytes; Compose: `ulimits: memlock: 1258291200`).

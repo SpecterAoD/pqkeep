@@ -2,7 +2,7 @@
 
 Locking secret memory is **mandatory**; there is no unlocked fallback. The managed secret types enforce
 it. That is not proof that every copy made by a library or the compiler is covered; the limits are named
-below. Rules and data flow: [LOCKED_SECRETS.md](../security/LOCKED_SECRETS.md). Application code keeps
+below. Rules and data flow: [LOCKED_SECRETS.md](LOCKED_SECRETS.md). Application code keeps
 `forbid(unsafe_code)`; all `unsafe` of our own is in `crates/secretrun`.
 
 ## Locked buffers
@@ -17,7 +17,7 @@ Buffers never grow. The Argon2 workspace is locked as a whole.
 retroactively either.
 
 Linux needs a sufficient `RLIMIT_MEMLOCK` or `CAP_IPC_LOCK`; the Debian package grants the capability only
-to `/usr/bin/pqkeep` ([INSTALL.md](../user/INSTALL.md#locked-memory-memlock), #325). Without either, a
+to `/usr/bin/pqkeep` ([INSTALL.md](INSTALL.md#locked-memory-memlock), #325). Without either, a
 message names limit and remedy. Hibernation writes locked memory to disk as well: use full-disk
 encryption or avoid hibernation.
 
@@ -40,7 +40,7 @@ Library callers are responsible for their own process: `harden_process()` applie
   secret stack below limits it.
 - **Panic = abort (release):** destructors do not run, so nothing is wiped, but the memory returns to the
   operating system and core dumps are off. `SIGKILL` behaves the same. Temporary plaintext may remain, see
-  [FAULT_RECOVERY.md](../security/FAULT_RECOVERY.md).
+  [FAULT_RECOVERY.md](FAULT_RECOVERY.md).
 - **Binary:** CI checks the release binary for PIE, full RELRO and a non-executable stack.
 
 ## Secret stack (#383)
@@ -73,7 +73,7 @@ warning; if locking fails too, it still stops (tests `crates/pqkeep-cli/tests/cl
 `clear_regs::clear_vector_registers()` sets all vector registers to zero; `secret_stack::run` calls it on every
 exit, also after a panic. `x86_64`: `vzeroall` (AVX) or `pxor` on xmm0–15; `aarch64`: `movi` on v0–v31; other
 architectures refuse to build (`compile_error!`, test `tests/test_unsupported_arch.py`; **unverified**: no
-mutation result, see QA1-CLAIM-001 in the [evidence matrix](../security/EVIDENCE_MATRIX.md)). Not covered:
+mutation result, see QA1-CLAIM-001 in the [evidence matrix](EVIDENCE.md)). Not covered:
 AVX-512 (zmm16–31, mask registers) and SVE. After a panic the unwinder uses registers itself, so the test
 only requires that the pattern of the call is gone.
 
@@ -84,7 +84,7 @@ region. The region is created per call and overwritten completely afterwards. Fr
 wiped at once and reused by size class, so streaming readers stay bounded (#479).
 
 - The return value must be free of pointers (`Plain`); `Vec`, `Box`, references and raw pointers are rejected
-  at compile time ([test](../../../crates/secretrun/tests/compile_fail_tests.rs)).
+  at compile time ([test](../crates/secretrun/tests/compile_fail_tests.rs)).
 - A full region returns null: infallible allocations abort the process, `try_reserve` reports the error.
 - An allocation still alive after the call aborts the process before the region is touched.
 - Scopes cannot be nested; an inner one is refused.

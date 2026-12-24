@@ -43,4 +43,4 @@ and FIPS 204 but are not FIPS 140 validated. Zeroization is best effort: `zeroiz
 removal of copies outside managed buffers.
 Required secret memory locking must succeed before sensitive processing; there is no unlocked
 fallback. See
-[`docs/en/reference/THREAT_MODEL.md`](docs/en/reference/THREAT_MODEL.md).
+[`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md).

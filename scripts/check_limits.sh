@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# DE: Prüft die Projektregeln aus docs/en/reference/SPEC.md und bricht bei Verstoß mit Exit 1 ab:
+# DE: Prüft die Projektregeln aus docs/SPEC.md und bricht bei Verstoß mit Exit 1 ab:
 #     - Produktionsdateien in crates/ max. 300 Zeilen
 #     - Testdateien (**/*_tests.rs, crates/*/tests/**) max. 400 Zeilen
 #     - keine Testfunktionen oder Inline-Testmodule in Produktionsdateien
 #     - keine Binärdateien im Repository (nur versionierte Dateien); Ausnahme: Bilder unter
 #       docs/images/ (PNG, JPEG, WebP, höchstens 500 KB, Dateisignatur passend zur Endung)
-# EN: Checks the project rules from docs/en/reference/SPEC.md and fails with exit 1 on violation:
+# EN: Checks the project rules from docs/SPEC.md and fails with exit 1 on violation:
 #     - production files in crates/ at most 300 lines
 #     - test files (**/*_tests.rs, crates/*/tests/**) at most 400 lines
 #     - no test functions or inline test modules in production files

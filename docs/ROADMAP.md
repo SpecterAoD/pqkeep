@@ -1,8 +1,8 @@
 # Roadmap
 
 As of 2026-12-23. Direction and reasons: [ADR: Focused core](ADR_FOCUSED_CORE.md). Platform:
-[ADR: Linux server first](ADR_LINUX_SERVER_FIRST.md). Binding rules: [SPEC](../reference/SPEC.md). What has
-been done so far is in the [changelog](../../../CHANGELOG.md).
+[ADR: Linux server first](ADR_LINUX_SERVER_FIRST.md). Binding rules: [SPEC](SPEC.md). What has
+been done so far is in the [changelog](../CHANGELOG.md).
 
 ## Current work: restructuring
 

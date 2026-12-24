@@ -1,6 +1,6 @@
 //! Container format (specification section 4): JSON with magic and version, plaintext metadata
 //! (authenticated via AAD, **not encrypted**), public key and the passphrase-protected secret.
-//! Format docs: `docs/en/reference/FORMAT.md`.
+//! Format docs: `docs/KEY_CONTAINER.md`.
 
 mod encoding;
 mod format;

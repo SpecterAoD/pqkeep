@@ -1,8 +1,8 @@
 # Development guide
 
 How to build, test and check a change locally – the same way the CI does. Rules and the way of
-working are in [`CONTRIBUTING.md`](../../../CONTRIBUTING.md), the code map in
-[`ARCHITECTURE.md`](../../../ARCHITECTURE.md). Questions: [GitHub Discussions (Q&A)](https://github.com/SpecterAoD/pqkeep/discussions/categories/q-a).
+working are in [`CONTRIBUTING.md`](../CONTRIBUTING.md), the code map in
+[`ARCHITECTURE.md`](../ARCHITECTURE.md). Questions: [GitHub Discussions (Q&A)](https://github.com/SpecterAoD/pqkeep/discussions/categories/q-a).
 
 ### Setup
 
@@ -37,12 +37,12 @@ production code (allowed in tests). Functions over 50 code lines fail via clippy
 `too_many_lines`. The CI additionally checks MSRV, the hardened release binary
 (`scripts/check_binary.py`), secrets (gitleaks), CodeQL and the workflow files
 (`scripts/check_actions_policy.py`, actionlint, zizmor) – see
-[`docs/en/security/CI_SECURITY.md`](../security/CI_SECURITY.md).
+[`docs/CI_SECURITY.md`](CI_SECURITY.md).
 
 ### Run tests selectively
 
-The tests for I/O faults and crashes are described in [FAULT_RECOVERY.md](../security/FAULT_RECOVERY.md). The
-[attack catalogue](../security/ATTACK_TEST_MATRIX.md) links every protection claim to its tests; update case,
+The tests for I/O faults and crashes are described in [FAULT_RECOVERY.md](FAULT_RECOVERY.md). The
+[attack catalogue](ATTACK_TEST_MATRIX.md) links every protection claim to its tests; update case,
 test and CI references together. Its validator is offline and does not execute stored commands.
 
 ```

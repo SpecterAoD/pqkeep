@@ -1,6 +1,6 @@
 # Issue #478: hybrid age file profile – implementation notes
 
-User documentation: [AGE.md](../user/AGE.md). This note records the provider decisions.
+User documentation: [AGE.md](AGE.md). This note records the provider decisions.
 
 - **Provider:** age 0.13.0 / age-core 0.13.0 from crates.io (archive SHA-256 pinned in
   `vendor/upstream-archives.json`). The vendored copies are the original bytes plus one documented

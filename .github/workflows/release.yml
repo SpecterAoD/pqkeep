@@ -30,7 +30,7 @@ on:
       - "crates/secretrun/tests/hardening_memlock.rs"
       - "packaging/**"
       - "Cargo.lock"
-      - "docs/en/user/INSTALL.md"
+      - "docs/INSTALL.md"
 
 permissions:
   contents: read

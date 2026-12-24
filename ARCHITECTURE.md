@@ -2,13 +2,13 @@
 
 A map of the code for newcomers: what lives where, how a command flows through the program, where
 the trust boundaries are and which rules must hold when you change something. The binding requirements are
-in the [specification](docs/en/reference/SPEC.md).
+in the [specification](docs/SPEC.md).
 
 ### Big picture
 
 PQKeep consists of five crates: the command line program `crates/pqkeep-cli`, age files in `crates/pqkeep-age`,
 OpenPGP in `crates/pqkeep-openpgp`, the key container `crates/pqkeep-container` and the hardening library
-`crates/secretrun`, plus patched copies of dependencies in `vendor/` ([ADR: Focused core](docs/en/development/ADR_FOCUSED_CORE.md)).
+`crates/secretrun`, plus patched copies of dependencies in `vendor/` ([ADR: Focused core](docs/ADR_FOCUSED_CORE.md)).
 
 ```mermaid
 flowchart TD
@@ -57,7 +57,7 @@ contain no `#[test]`.
    environment variables.
 5. The library does the work: unlock the key file, process the stream on the secret stack and heap, write to a
    temporary file, publish only after success, never overwrite unasked.
-6. Output as text (`inspect` also as JSON) with [stable exit codes](docs/en/user/JSON.md).
+6. Output as text (`inspect` also as JSON) with [stable exit codes](docs/JSON.md).
 
 ### Trust boundaries
 
@@ -89,8 +89,8 @@ flowchart LR
 | Denial of service | huge headers, Argon2 parameters | upper bounds when reading |
 | Elevation of privilege | exploit in a parser | no `unsafe` outside `secretrun`, fuzzing; on servers limits set by systemd |
 
-Full threat model: [`docs/en/reference/THREAT_MODEL.md`](docs/en/reference/THREAT_MODEL.md); CI and release:
-[`docs/en/security/CI_SECURITY.md`](docs/en/security/CI_SECURITY.md).
+Full threat model: [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md); CI and release:
+[`docs/CI_SECURITY.md`](docs/CI_SECURITY.md).
 
 ### Rules that must hold when you change code
 
@@ -99,7 +99,7 @@ Full threat model: [`docs/en/reference/THREAT_MODEL.md`](docs/en/reference/THREA
 - **No `unsafe`** outside `secretrun` (same check), no `unwrap`/`expect` in production code.
 - **Secrets** only in the secret types (`crates/secretrun/src/secret*.rs`); never in `Debug`, errors, logs,
   arguments or environment variables.
-- **New system call?** Check that the systemd unit in [`docs/en/user/SERVER.md`](docs/en/user/SERVER.md)
+- **New system call?** Check that the systemd unit in [`docs/SERVER.md`](docs/SERVER.md)
   still allows it.
 - **Key file format:** readers have upper limits and reject unknown versions; every change needs maintainer
   approval.

@@ -4,15 +4,15 @@
 
 > Change v3.4 (2026-12-24, decision SpecterAoD): the built-in sandbox (Landlock, seccomp) is removed. This gives up a protection on purpose: an exploited bug in a parser is no longer confined by PQKeep itself. It is a one-time exception to section 8a rule 2; memory protection and process hardening are unchanged.
 >
-> Change v3.3 (2026-12-24, [ADR](../development/ADR_FOCUSED_CORE.md)): Argon2id runs on one thread; new keys use `p` = 1 (section 3.2). The container format and the reading limits are unchanged.
+> Change v3.3 (2026-12-24, [ADR](ADR_FOCUSED_CORE.md)): Argon2id runs on one thread; new keys use `p` = 1 (section 3.2). The container format and the reading limits are unchanged.
 >
 > Change v3.2 (2026-12-23): text for removed features deleted; the specification describes the focused core only. The rules in sections 3.1, 8 and 8a are not weakened.
 >
-> Change v3.0 (2026-12-23, decision SpecterAoD, [ADR](../development/ADR_FOCUSED_CORE.md)): **focused core** – scope in section 1, one container format version (section 4), licence of the hardening library (section 5c), target structure (section 6), English only except for the README.
+> Change v3.0 (2026-12-23, decision SpecterAoD, [ADR](ADR_FOCUSED_CORE.md)): **focused core** – scope in section 1, one container format version (section 4), licence of the hardening library (section 5c), target structure (section 6), English only except for the README.
 >
 > Change v2.28 (2026-12-21, decision SpecterAoD, #480): secret stack and heap scope use `memfd_secret`; without it or its quota (`RLIMIT_MEMLOCK` per user) the operation fails. The only weaker mode, merely locked memory, needs the explicit option `--allow-without-secretmem` and warns every time (a deliberate, never automatic exception to "no weaker fallback" in section 8a). PQKeep never raises the limit; it ships templates for limits.d and systemd.
 >
-> Change v2.26 (2026-12-17, decision SpecterAoD, [ADR](../development/ADR_LINUX_SERVER_FIRST.md)): **Linux server first** – Linux x86_64/aarch64 only, every other target refuses to build; hybrid schemes are mandatory for new work; proven implementations instead of own inventions.
+> Change v2.26 (2026-12-17, decision SpecterAoD, [ADR](ADR_LINUX_SERVER_FIRST.md)): **Linux server first** – Linux x86_64/aarch64 only, every other target refuses to build; hybrid schemes are mandatory for new work; proven implementations instead of own inventions.
 
 ## 0. Way of working (applies to every step)
 
@@ -43,7 +43,7 @@ Memory hardening for secrets on Linux servers, in pure Rust, and tools built on 
 - **Architecture:** Dependencies point downwards only: CLI → age/OpenPGP/container → hardening library. The hardening library knows no algorithms and no file formats. No duplicated crypto logic. A GUI is **not** part of this project.
 - **Term:** "Passkey" in this specification means a **passphrase** (the user's secret), not WebAuthn/FIDO2 passkeys. Use `passphrase` consistently in code and docs to avoid confusion.
 
-## 2. Threat model (short, recorded in `docs/en/reference/THREAT_MODEL.md`)
+## 2. Threat model (short, recorded in `docs/THREAT_MODEL.md`)
 
 - **Protection goal:** Confidentiality and integrity of stored private keys if the container file is lost or stolen (offline attacker).
 - **In scope:** Brute force against the passphrase, manipulated container files, faulty/malicious input, resource exhaustion through manipulated files.
@@ -57,7 +57,7 @@ Memory hardening for secrets on Linux servers, in pure Rust, and tools built on 
 - No logging of secrets. Secrets/tags compared in constant time (`subtle`).
 - Documentation note: zeroisation is "best effort" (copies by the compiler, swap, core dumps). Secret memory pages including Argon2 must be fully locked or the operation fails. Document core-dump/compiler/OS limits separately.
 - This requirement alone is not proof of a complete implementation; the state per boundary is in
-  [LOCKED_SECRETS.md](../security/LOCKED_SECRETS.md) and [MEMORY_HARDENING.md](MEMORY_HARDENING.md).
+  [LOCKED_SECRETS.md](LOCKED_SECRETS.md) and [MEMORY_HARDENING.md](MEMORY_HARDENING.md).
 
 ### 3.2 Cryptography
 
@@ -98,7 +98,7 @@ Exactly one format version, version 1. `algorithm` accepts only the two hybrid k
 - `rekey FILE --out PATH`; hidden old/new/confirmation input or three bounded stdin lines. The command rejects the ambiguous `--passphrase-file`.
 - Key material, ID, public key, creation time, metadata and format stay unchanged; salt and nonce are fresh. The KDF parameters stay the same by default, explicit changes cannot reduce any component.
 - Existing unrelated outputs and backups are never replaced; in place only confirmed with `--force` and a new exact encrypted `--backup` first. Strict no-replace publication needs hard links.
-- Trusted directories and a single writer are assumed; no atomic compare-and-swap, automatic restore, secure deletion or revocation of old copies. Parent directory sync is best effort, no guarantee for OS crash or power loss. See [REKEY.md](../user/REKEY.md).
+- Trusted directories and a single writer are assumed; no atomic compare-and-swap, automatic restore, secure deletion or revocation of old copies. Parent directory sync is best effort, no guarantee for OS crash or power loss. See [REKEY.md](REKEY.md).
 
 ## 5. Automation & CI/CD (GitHub Actions)
 
@@ -121,7 +121,7 @@ All published artefacts (release, beta, release candidate) must be signed and ve
 - **SBOM:** Create a CycloneDX or SPDX SBOM (e.g. `cargo-cyclonedx`), attach it to the release and attest it.
 - **Hardening of the release job:** Own job with GitHub environment `release` (required reviewer), permissions only there: `contents: write`, `id-token: write`, `attestations: write`. All other jobs: `contents: read`. Actions pinned to commit SHAs.
 - **Reproducibility:** `cargo build --release --locked`, `--remap-path-prefix`, fixed `SOURCE_DATE_EPOCH`; archives with fixed order and fixed timestamps. Goal: identical hash on repetition (as far as possible, document deviations). Linux build on Ubuntu 22.04 (glibc 2.35) for broad compatibility.
-- **Publication:** Build → sign/stage → complete verification → separately approved release **draft** (#186). Reverify against the expected repository, workflow, ref and commit before drafting; only the draft job receives release write permission. Publication stays manual (`docs/en/development/RELEASE.md`).
+- **Publication:** Build → sign/stage → complete verification → separately approved release **draft** (#186). Reverify against the expected repository, workflow, ref and commit before drafting; only the draft job receives release write permission. Publication stays manual (`docs/RELEASE.md`).
 - **Verification instructions** (bilingual in the README): `gh attestation verify <file> --repo <owner>/<repo>`, `cosign verify-blob ...`, `sha256sum -c SHA256SUMS`.
 - **Tests:** Dry run of the release workflow with a beta tag; a verification job downloads the created artefacts and checks attestation, signature and checksum automatically.
 
@@ -136,7 +136,7 @@ All published artefacts (release, beta, release candidate) must be signed and ve
 - **Supply chain:** `cargo deny` with allowlists for licences and sources, plus a weekly scheduled advisory run (`.github/workflows/audit.yml`), as few dependencies as possible, optionally `cargo vet`, OpenSSF Scorecard workflow, Dependabot, 2FA for all maintainers.
 - **Fuzzing:** `cargo-fuzz` for the key file parser, the OpenPGP filter and the passphrase check, regularly via a scheduled workflow.
 - **Backup and rotation:** Docs on backing up containers, key rotation and expiry. Note: secure deletion on SSDs is unreliable, therefore encryption instead of deletion as the protection principle.
-- **No own sandbox:** PQKeep does not restrict its own file, network or system call access. For servers the documentation ships a tested systemd unit with such limits ([SERVER.md](../user/SERVER.md)); a direct call in a terminal has none.
+- **No own sandbox:** PQKeep does not restrict its own file, network or system call access. For servers the documentation ships a tested systemd unit with such limits ([SERVER.md](SERVER.md)); a direct call in a terminal has none.
 - **Least privilege:** the CLI needs no root rights and warns when started with them. Process hardening is the first call at startup.
 
 ## 5c. Licence & open-source purity
@@ -158,7 +158,7 @@ All published artefacts (release, beta, release candidate) must be signed and ve
 | `pqkeep-openpgp` | OpenPGP with hybrid keys | `secretrun`, `pqkeep-container` |
 | `pqkeep-cli` | commands, files, process hardening, passphrase check and generator | all |
 
-Until the split, the code stays in the crates `pqkeep` and `secretrun`. The names are not reserved and nothing is published before the external review ([roadmap](../development/ROADMAP.md)).
+Until the split, the code stays in the crates `pqkeep` and `secretrun`. The names are not reserved and nothing is published before the external review ([roadmap](ROADMAP.md)).
 
 ## 8. Definition of Done (per step)
 
@@ -178,7 +178,7 @@ Until the split, the code stays in the crates `pqkeep` and `secretrun`. The name
 
 Background: the full review #405 (2026-12) found protection gaps in paths considered solved, Linux/Windows differences, review findings left unanswered for weeks, findings rated by reading code instead of testing, and tests that pass on measurement errors. These rules apply to every change.
 
-1. **Supported platforms.** Linux x86_64 and aarch64 only (needs `memfd_secret`, enabled by default since kernel 6.5 – without it private work is refused – and glibc ≥ 2.35; e.g. Debian 13+, Ubuntu 24.04 or Linux Mint 22). Every other target – Windows, macOS, BSD, 32-bit, Android, iOS, … – is not supported and refuses to build (`compile_error!` in the library, the binary and the platform crate). Enforced and tested by `tests/test_unsupported_os.py` and `tests/test_unsupported_arch.py` in CI. See the [ADR](../development/ADR_LINUX_SERVER_FIRST.md).
+1. **Supported platforms.** Linux x86_64 and aarch64 only (needs `memfd_secret`, enabled by default since kernel 6.5 – without it private work is refused – and glibc ≥ 2.35; e.g. Debian 13+, Ubuntu 24.04 or Linux Mint 22). Every other target – Windows, macOS, BSD, 32-bit, Android, iOS, … – is not supported and refuses to build (`compile_error!` in the library, the binary and the platform crate). Enforced and tested by `tests/test_unsupported_os.py` and `tests/test_unsupported_arch.py` in CI. See the [ADR](ADR_LINUX_SERVER_FIRST.md).
 2. **Proven building blocks, maximum hardening.** New cryptography and transport use proven implementations (age, OpenSSL, OpenPGP, rustls) instead of own constructions; hybrid schemes (classical + ML-KEM) are mandatory, and so is TLS 1.3 with hybrid key exchange should transport ever be resumed. Hardening aims for the maximum Linux offers with proven mechanisms; a change that weakens existing protection is not merged.
 3. **Fail-closed.** The protection path has no "best effort". Every result of a protection call (memory locking, dump/fork advice, ACLs, process hardening) is checked; if it fails, the sensitive operation does not run. A weaker fallback is not allowed.
 4. **Handles instead of paths.** After a check (identity, owner, type), reading, writing, publishing and deleting go through the checked handle or descriptor. Cleanup never removes an object it has not proven to be its own.
@@ -186,5 +186,5 @@ Background: the full review #405 (2026-12) found protection gaps in paths consid
 6. **Code fixes are proven red → green.** A code fix is accepted only if the reproducing test fails before the change and passes after it. A documentation-only fix is settled with the commit and the reason why no test is possible (rules 5 and 8).
 7. **Tests must be able to fail.** A measurement error fails the test. Every residue or protection check has a positive control. The search pattern exists only in inverted form and never as a plain copy; plain bytes are allowed only in the object under test (locked) and in deliberate positive controls, which use a different value or run separately from the measurement they could distort. Protection code must be covered by mutation testing (`cargo-mutants`); a surviving mutant in protection code is a finding. Vendor patches must keep the upstream test suites building and passing. Both are set up in #413; until then, protection code without mutation results counts as *unverified* in the evidence matrix.
 8. **Review.** No merge without an external review of the latest commit. If the reviewer is unavailable, the merge waits. Every review thread is answered with evidence: for a fixed finding the test and the commit; for a handed-over finding the issue number; for a false finding the disproving test or the precise code proof (rule 5); for a documentation-only finding the commit and the reason why no test is possible. The author never resolves review threads; a thread is resolved only after a re-review confirms the fix or by the maintainer. "Pre-existing" is accepted only with an issue number. Existing issues are checked before a new one is opened.
-9. **Evidence matrix.** The authoritative evidence matrix consists of `claim` and `finding` cases in `docs/en/security/attack-matrix.json`; `docs/en/security/EVIDENCE_MATRIX.md` is its generated view (#405). Each protection claim in documentation, closed issues and advisories needs a test that fails if the claim is false and recorded can-fail evidence. Only `covered` is *verified*; all other claims are *unverified* and are not presented as fact. A contradiction between documentation and code is a bug (#414).
+9. **Evidence matrix.** The authoritative evidence matrix consists of `claim` and `finding` cases in `docs/attack-matrix.json`; `docs/EVIDENCE.md` is its generated view (#405). Each protection claim in documentation, closed issues and advisories needs a test that fails if the claim is false and recorded can-fail evidence. Only `covered` is *verified*; all other claims are *unverified* and are not presented as fact. A contradiction between documentation and code is a bug (#414).
 10. **Terms.** "Functions ≤ 50" means 50 code lines without comments and blank lines (Clippy `too_many_lines`). "Test keys at runtime" applies to every test; exceptions are published test vectors (KAT) and fuzz seeds, marked as such.

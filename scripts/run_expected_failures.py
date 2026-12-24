@@ -51,7 +51,7 @@ def main():
     parser.add_argument('--platform', choices=['linux-x86_64', 'linux-arm64'], default=None)
     args = parser.parse_args()
     selected_platform = args.platform or current_platform()
-    matrix = load(ROOT / 'docs/en/security/attack-matrix.json')
+    matrix = load(ROOT / 'docs/attack-matrix.json')
     validate(ROOT, matrix)
     count = 0
     for case in matrix['cases']:

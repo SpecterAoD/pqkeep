@@ -38,7 +38,7 @@ Public-Key-Verschlüsselung brechen können („jetzt sammeln, später entschlü
 
 - **Administratorinnen und Administratoren**, die Server-Backups verschlüsseln: unbeaufsichtigter Betrieb
   (`--batch`, `--passphrase-file`, systemd-Credentials) und feste Exit-Codes – siehe
-  [`docs/en/user/SERVER.md`](docs/en/user/SERVER.md).
+  [`docs/SERVER.md`](docs/SERVER.md).
 - **Menschen mit sensiblen Dateien**, die langfristigen Schutz unter Linux wollen.
 - **Entwicklerinnen, Entwickler und Sicherheitsprüfende**, die sich für getestete Speicherhärtung rund um
   vorhandene Kryptografie interessieren.
@@ -51,7 +51,7 @@ Public-Key-Verschlüsselung brechen können („jetzt sammeln, später entschlü
    sha256sum -c SHA256SUMS --ignore-missing
    ```
    Entpacken (Debian/Ubuntu: `sudo apt install ./pqkeep-<Version>-amd64.deb`, siehe
-   [Installation](docs/en/user/INSTALL.md)). Vollständige Herkunftsprüfung: [Release prüfen](#release-prüfen).
+   [Installation](docs/INSTALL.md)). Vollständige Herkunftsprüfung: [Release prüfen](#release-prüfen).
 2. **Mit einer Testdatei in einem leeren Ordner** – nicht mit Originalen:
    ```
    mkdir pqkeep-test && cd pqkeep-test
@@ -67,26 +67,26 @@ Public-Key-Verschlüsselung brechen können („jetzt sammeln, später entschlü
 ### Funktionen
 
 - **age** (#478): liest und schreibt age-Dateien für den hybriden Empfänger `mlkem768x25519`
-  (ML-KEM-768 + X25519) ([`docs/en/user/AGE.md`](docs/en/user/AGE.md)).
+  (ML-KEM-768 + X25519) ([`docs/AGE.md`](docs/AGE.md)).
 - **OpenPGP** (#479): v6-Schlüssel mit den RFC-9980-Verfahren ML-DSA-65+Ed25519 und ML-KEM-768+X25519;
   verschlüsselt, entschlüsselt, signiert und prüft. Klassische OpenPGP-Daten werden abgelehnt
-  ([`docs/en/user/PGP.md`](docs/en/user/PGP.md)).
+  ([`docs/PGP.md`](docs/PGP.md)).
 - **Schlüsseldateien:** ein dokumentierter JSON-Container, verschlüsselt mit **AES-256-GCM**; der Schlüssel
   wird mit **Argon2id** aus einer starken Passphrase abgeleitet, Metadaten sind integritätsgeschützt
-  ([`docs/en/reference/FORMAT.md`](docs/en/reference/FORMAT.md)).
+  ([`docs/KEY_CONTAINER.md`](docs/KEY_CONTAINER.md)).
 - **Passphrasen:** Stärkeprüfung mit Begründung (Unicode NFKC, Muster, Wortlisten), Generator.
 - **Bedienung:** Kommandozeile mit Hilfe auf Deutsch und Englisch, unbeaufsichtigter Betrieb, keine
   halbfertigen Ausgaben.
 - **Härtung:** Geheimnisse in gesperrtem Speicher, Geheimstack und -Heap in `memfd_secret` (#480),
   Überschreiben nach Gebrauch, keine Core-Dumps. Fehlt ein Schutz, bricht PQKeep ab
-  ([`docs/en/reference/MEMORY_HARDENING.md`](docs/en/reference/MEMORY_HARDENING.md)). Das Sperren braucht bis
+  ([`docs/MEMORY_HARDENING.md`](docs/MEMORY_HARDENING.md)). Das Sperren braucht bis
   zu 1 GiB; das Debian-Paket gibt `/usr/bin/pqkeep` dafür `CAP_IPC_LOCK`, Limits und Vorlagen:
-  [`docs/en/user/INSTALL.md`](docs/en/user/INSTALL.md#locked-memory-memlock).
+  [`docs/INSTALL.md`](docs/INSTALL.md#locked-memory-memlock).
 
 ### Befehlsübersicht
 
 Linux braucht `memfd_secret` (seit Kernel 6.5 standardmäßig an) und glibc ≥ 2.35, z. B. Debian 13+, Ubuntu 24.04 oder
-Linux Mint 22; ohne `memfd_secret` verarbeitet PQKeep keine Geheimnisse ([Details](docs/en/user/INSTALL.md#locked-memory-memlock)); Releases
+Linux Mint 22; ohne `memfd_secret` verarbeitet PQKeep keine Geheimnisse ([Details](docs/INSTALL.md#locked-memory-memlock)); Releases
 enthalten Linux-Archive für x86_64 und ARM64 sowie Debian-Pakete (amd64, arm64).
 Bau aus dem Quelltext (Rust ≥ 1.89): `cargo build --release --locked` (Programm:
 `target/release/pqkeep`).
@@ -109,8 +109,8 @@ pqkeep help security                                # Hilfethemen: passphrase, a
 
 Sprache: `--lang de|en` (Standard: Systemsprache). Passphrasen sind nie Argumente auf der
 Kommandozeile – nur verdeckte Eingabe, `--passphrase-stdin` oder `--passphrase-file` (Server:
-siehe [`docs/en/user/SERVER.md`](docs/en/user/SERVER.md)). Bei `rekey` verdeckte Eingabe oder drei Stdin-Zeilen
-verwenden; `--passphrase-file` wird nicht unterstützt. Siehe [`docs/en/user/REKEY.md`](docs/en/user/REKEY.md).
+siehe [`docs/SERVER.md`](docs/SERVER.md)). Bei `rekey` verdeckte Eingabe oder drei Stdin-Zeilen
+verwenden; `--passphrase-file` wird nicht unterstützt. Siehe [`docs/REKEY.md`](docs/REKEY.md).
 
 ### Sicherheit auf einen Blick
 
@@ -122,12 +122,12 @@ verwenden; `--passphrase-file` wird nicht unterstützt. Siehe [`docs/en/user/REK
 - Lieferkette: feste Abhängigkeiten, `cargo-deny`- und RustSec-Prüfung in der CI, wöchentliches
   Audit, signierte Commits, CI unter Linux x86_64 und ARM64, gehärtete Workflows, OpenSSF Scorecard und
   [OpenSSF-Best-Practices-Badge](https://www.bestpractices.dev/projects/16717) (Stufe passing)
-  ([`docs/en/security/CI_SECURITY.md`](docs/en/security/CI_SECURITY.md)).
+  ([`docs/CI_SECURITY.md`](docs/CI_SECURITY.md)).
 - Geheime Ausgaben (entschlüsselte Dateien, Schlüsseldateien) kann nur das eigene Konto lesen. Ziele ohne
   wirksame Rechte (z. B. FAT) werden mit Exit-Code 8 abgelehnt, außer du bestätigst ausdrücklich oder gibst
-  `--allow-unprotected-target` an ([`docs/en/security/FILE_IO_RACES.md`](docs/en/security/FILE_IO_RACES.md)).
-- Bedrohungsmodell: [`docs/en/reference/THREAT_MODEL.md`](docs/en/reference/THREAT_MODEL.md) · Grenzen per systemd auf Servern:
-  [`docs/en/user/SERVER.md`](docs/en/user/SERVER.md) · Sicherheitslücke melden: [`SECURITY.md`](SECURITY.md)
+  `--allow-unprotected-target` an ([`docs/FILE_IO_RACES.md`](docs/FILE_IO_RACES.md)).
+- Bedrohungsmodell: [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md) · Grenzen per systemd auf Servern:
+  [`docs/SERVER.md`](docs/SERVER.md) · Sicherheitslücke melden: [`SECURITY.md`](SECURITY.md)
 
 ### Stand und Grenzen
 
@@ -139,13 +139,13 @@ verwenden; `--passphrase-file` wird nicht unterstützt. Siehe [`docs/en/user/REK
   FIPS-140-validierten** Module. PQKeep eignet sich nicht, wo FIPS-140-validierte Kryptografie
   vorgeschrieben ist.
 - **Plattformen:** nur Linux x86_64 und ARM64; andere Systeme verweigern den Bau
-  ([ADR Linux server first](docs/en/development/ADR_LINUX_SERVER_FIRST.md)).
+  ([ADR Linux server first](docs/ADR_LINUX_SERVER_FIRST.md)).
 
 ### Wie das Projekt entwickelt wird
 
 PQKeep wird von einem Maintainer mit Hilfe eines KI-Assistenten (Claude von Anthropic)
 entwickelt, der den Großteil von Code und Dokumentation nach Vorgabe des Maintainers schreibt.
-Jede Änderung folgt der Spezifikation ([`docs/en/reference/SPEC.md`](docs/en/reference/SPEC.md)), wird vorher geplant und
+Jede Änderung folgt der Spezifikation ([`docs/SPEC.md`](docs/SPEC.md)), wird vorher geplant und
 freigegeben, läuft per Pull Request durch die CI unter Linux (Formatierung, Lints,
 Tests, Known-Answer-Tests, Abhängigkeitsprüfung) und wird nur vom Maintainer gemergt.
 KI-gestützte Commits tragen einen `Co-Authored-By`-Vermerk. Das ersetzt kein unabhängiges
@@ -174,12 +174,12 @@ cosign verify-blob --bundle pqkeep-<Version>-<Ziel>.tar.gz.sigstore.json \
 ```
 
 ### Dokumentation
-Die gesamte Dokumentation nach Themen: **[docs/en/README.md](docs/en/README.md)**. Gute Einstiegspunkte:
+Die gesamte Dokumentation nach Themen: **[docs/README.md](docs/README.md)**. Gute Einstiegspunkte:
 
-- [Installation](docs/en/user/INSTALL.md) und [Schlüsselverwaltung](docs/en/user/KEY_MANAGEMENT.md)
-- [Server und unbeaufsichtigter Betrieb](docs/en/user/SERVER.md), [JSON-Ausgabe und Exit-Codes](docs/en/user/JSON.md)
-- [Format der Schlüsseldatei](docs/en/reference/FORMAT.md), [Kryptografie](docs/en/reference/CRYPTO.md), [Bedrohungsmodell](docs/en/reference/THREAT_MODEL.md)
-- [Architektur](ARCHITECTURE.md) und [Entwickleranleitung](docs/en/development/DEVELOPMENT.md) für Mitwirkende
+- [Installation](docs/INSTALL.md) und [Schlüsselverwaltung](docs/KEY_MANAGEMENT.md)
+- [Server und unbeaufsichtigter Betrieb](docs/SERVER.md), [JSON-Ausgabe und Exit-Codes](docs/JSON.md)
+- [Format der Schlüsseldatei](docs/KEY_CONTAINER.md), [Kryptografie](docs/CRYPTO.md), [Bedrohungsmodell](docs/THREAT_MODEL.md)
+- [Architektur](ARCHITECTURE.md) und [Entwickleranleitung](docs/DEVELOPMENT.md) für Mitwirkende
 
 Die Dokumentation ist auf Englisch.
 

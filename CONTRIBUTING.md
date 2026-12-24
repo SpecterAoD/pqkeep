@@ -14,13 +14,13 @@ bug reports alike. By contributing you agree that your work is licensed under th
    [milestones](https://github.com/SpecterAoD/pqkeep/milestones) for the bigger picture. Leave a
    short comment before you start so that work is not done twice.
 2. Build and test (Rust ≥ 1.89; details, selective tests and all CI checks:
-   [`docs/en/development/DEVELOPMENT.md`](docs/en/development/DEVELOPMENT.md); questions: [Discussions](https://github.com/SpecterAoD/pqkeep/discussions)):
+   [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md); questions: [Discussions](https://github.com/SpecterAoD/pqkeep/discussions)):
    ```
    cargo build --locked
    cargo test --locked
    ```
 3. For larger changes, describe your approach in the issue first (files, tests, risks) and wait
-   for feedback. The specification ([SPEC](docs/en/reference/SPEC.md)) is binding; its
+   for feedback. The specification ([SPEC](docs/SPEC.md)) is binding; its
    [working rules for AI-assisted development](CLAUDE.md) apply to everyone.
 
 Code map: [`ARCHITECTURE.md`](ARCHITECTURE.md).
@@ -42,11 +42,11 @@ live in `crates/pqkeep-cli/src/cli/text_en.rs` and `crates/pqkeep-cli/src/cli/te
   and `cargo deny check` must pass. The CI runs all of them.
 - No `unsafe`, no `unwrap()`/`expect()` in production code.
 - **Test policy:** new or changed functionality comes with tests in the same pull request – success
-  cases plus negative and boundary cases (Definition of Done: [`docs/en/reference/SPEC.md`](docs/en/reference/SPEC.md), section 8).
+  cases plus negative and boundary cases (Definition of Done: [`docs/SPEC.md`](docs/SPEC.md), section 8).
 - Never commit secrets, keys or encrypted container files; tests create them at runtime (only published test vectors and fuzz seeds may be fixed, see SPEC section 8a rule 10).
 - Justify new dependencies (maintenance, licence, advisories).
 - Security engineering rules (supported platforms, fail-closed,
-  findings confirmed by tests, red → green code fixes, mutation testing, review rules, evidence matrix): [`docs/en/reference/SPEC.md`](docs/en/reference/SPEC.md), section 8a.
+  findings confirmed by tests, red → green code fixes, mutation testing, review rules, evidence matrix): [`docs/SPEC.md`](docs/SPEC.md), section 8a.
 - Report vulnerabilities privately, see [`SECURITY.md`](SECURITY.md).
 
 ### AI assistance

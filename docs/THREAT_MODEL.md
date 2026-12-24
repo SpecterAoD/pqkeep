@@ -1,8 +1,8 @@
 # Threat model
 
 This page says what PQKeep protects against and what it does not. Which statement is implemented,
-tested or still open is recorded in the [attack matrix](../security/ATTACK_TEST_MATRIX.md) and the
-[evidence matrix](../security/EVIDENCE_MATRIX.md).
+tested or still open is recorded in the [attack matrix](ATTACK_TEST_MATRIX.md) and the
+[evidence matrix](EVIDENCE.md).
 
 ## Goals
 
@@ -24,8 +24,8 @@ also against future quantum computers ("harvest now, decrypt later").
 | A bug in PQKeep or a library is exploited | made less likely by `unsafe` only in the hardening library, strict parsers and fuzzing; **not confined** by PQKeep itself, see [Limits](#limits) |
 | Secrets in swap, dumps or freed memory | locked memory, `memfd_secret`, no core dumps, wiping ([MEMORY_HARDENING.md](MEMORY_HARDENING.md)) |
 | Another process of the same account reads the memory | `PR_SET_DUMPABLE=0`, verified at start |
-| Files swapped while reading or writing | [FILE_IO_RACES.md](../security/FILE_IO_RACES.md) |
-| Supply chain | locked dependencies, `cargo-deny`, weekly audit, signed commits and releases ([CI_SECURITY.md](../security/CI_SECURITY.md)) |
+| Files swapped while reading or writing | [FILE_IO_RACES.md](FILE_IO_RACES.md) |
+| Supply chain | locked dependencies, `cargo-deny`, weekly audit, signed commits and releases ([CI_SECURITY.md](CI_SECURITY.md)) |
 
 If secret memory cannot be locked, PQKeep stops before it processes secrets.
 
@@ -45,12 +45,12 @@ approximate size, and for OpenPGP the fingerprints of the recipient keys.
 
 - **An exploited bug is not confined.** PQKeep has no sandbox of its own. Code running through a bug in a
   parser has all rights of the calling account: its files, programs and network. For servers the
-  [systemd unit](../user/SERVER.md#example-database-backup) limits this; a call in a terminal has no such limit.
+  [systemd unit](SERVER.md#example-database-backup) limits this; a call in a terminal has no such limit.
 - **Old valid files stay valid.** Restoring an old key file or an old encrypted file is not detected;
   there is no trusted counter.
 - **Re-encryption revokes nothing.** Old copies keep their old protection, also after `rekey`
-  ([REKEY.md](../user/REKEY.md)).
+  ([REKEY.md](REKEY.md)).
 - **Hard aborts.** `SIGKILL`, an abort or a power failure skips the cleanup in the process; temporary
   plaintext may remain on file systems without unnamed temporary files
-  ([FAULT_RECOVERY.md](../security/FAULT_RECOVERY.md)).
+  ([FAULT_RECOVERY.md](FAULT_RECOVERY.md)).
 - **Who a key belongs to** has to be checked over a second channel (fingerprint).

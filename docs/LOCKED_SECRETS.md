@@ -1,6 +1,6 @@
 # Locked secret memory
 
-Rules for memory that holds secrets. How the locking works: [MEMORY_HARDENING.md](../reference/MEMORY_HARDENING.md).
+Rules for memory that holds secrets. How the locking works: [MEMORY_HARDENING.md](MEMORY_HARDENING.md).
 
 ## Invariants
 
@@ -27,14 +27,14 @@ Rules for memory that holds secrets. How the locking works: [MEMORY_HARDENING.md
 The table describes specific allocations. Caller-owned buffers gain no retroactive protection,
 provider and compiler copies are not fully accounted for, and complete process-wide coverage has not
 been established. Provider patches are documented with provenance in
-[`vendor/README.md`](../../../vendor/README.md); there is no replacement algorithm or RNG.
+[`vendor/README.md`](../vendor/README.md); there is no replacement algorithm or RNG.
 
 ## Lock budget
 
 Linux needs a sufficient `RLIMIT_MEMLOCK` for all secrets alive at the same time and the entire KDF
 workspace. The program raises neither limits nor privileges and never reduces KDF parameters; with too
 small a budget the operation fails. The Debian package grants only `/usr/bin/pqkeep` `CAP_IPC_LOCK`
-(#325, [INSTALL.md](../user/INSTALL.md)). Secret stack and heap scope use `memfd_secret` (#480); its
+(#325, [INSTALL.md](INSTALL.md)). Secret stack and heap scope use `memfd_secret` (#480); its
 per-user limit applies even with `CAP_IPC_LOCK`. Weaker only explicitly with
 `--allow-without-secretmem`.
 
