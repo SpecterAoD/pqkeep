@@ -160,7 +160,7 @@ def case(root, item):
     strings(item['platforms'], 1)
     require(set(item['platforms']) <= PLATFORMS, 'Plattform / platform')
     strings(item['features'], 1)
-    require(set(item['features']) <= {'default', 'no-default'}, 'Features / features')
+    require(set(item['features']) <= {'default'}, 'Features / features')
     for field, check in [('test_refs', reference), ('ci_refs', ci_reference)]:
         sequence(item[field])
         require(len({json.dumps(r, sort_keys=True) for r in item[field]}) == len(item[field]), 'Doppelter Verweis / duplicate reference')

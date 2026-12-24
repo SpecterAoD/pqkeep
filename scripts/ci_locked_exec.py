@@ -33,8 +33,6 @@ PROFILES = (
                                  'landlock_fail_closed',
                                  'incomplete_landlock_abi_refuses_key_generation', '--',
                                  '--exact', '--ignored', '--test-threads=1')),
-    ('test-no-alloc', ('cargo', 'test', '--locked', '--no-default-features', '--lib',
-                       'allocator_tests')),
     ('age-interop', (sys.executable, 'scripts/age_interop_go.py', 'target/debug/pqkeep')),
     ('pgp-interop', (sys.executable, 'scripts/pgp_interop_sq.py', 'target/debug/pqkeep', 'sq')),
     ('terminal', (sys.executable, '-m', 'unittest', 'discover', '-s', 'tests',

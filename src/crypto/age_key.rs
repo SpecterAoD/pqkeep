@@ -5,9 +5,9 @@
 //!     X-Wing seed is stored (encrypted like every key); derivations run on a locked stack and
 //!     heap. There are no plaintext identity files.
 
-use secretrun::{secret_heap, secret_stack};
+use secretrun::secret_heap;
 
-use super::{SecretBytes, rng};
+use super::{SecretBytes, guarded, rng};
 use crate::{Error, Result};
 
 /// DE/EN: Länge des X-Wing-Seeds / X-Wing seed length.
@@ -22,11 +22,7 @@ fn seed_array(seed: &[u8]) -> Result<&[u8; SEED_LEN]> {
 
 /// DE: Führt `f` auf gesperrtem Stack und Heap aus. EN: Runs `f` on a locked stack and heap.
 pub(crate) fn locked<R: secret_heap::Plain>(f: impl FnOnce() -> R) -> Result<R> {
-    match secret_stack::run(512, || secret_heap::scope(4096, f)) {
-        Ok(Ok(value)) => Ok(value),
-        Ok(Err(secret_heap::SecretHeapError::NotInstalled)) => Err(Error::AllocatorMissing),
-        Ok(Err(_)) | Err(_) => Err(Error::MemoryLock),
-    }
+    guarded::run(guarded::FORMAT, f)
 }
 
 /// DE: Öffentlicher X-Wing-Schlüssel zum Seed. EN: X-Wing public key for the seed.

@@ -3,6 +3,7 @@
 
 pub mod aead;
 pub mod age_key;
+pub(crate) mod guarded;
 pub mod kdf;
 pub mod pgp_key;
 #[cfg(test)]

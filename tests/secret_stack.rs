@@ -14,7 +14,7 @@
 mod common;
 
 use common::residue::{StackProbe, inverted};
-use secretrun::secret_stack::{self, sizes};
+use secretrun::secret_stack;
 use std::hint::black_box;
 use std::os::unix::process::ExitStatusExt;
 
@@ -93,8 +93,7 @@ fn no_key_copy_stays_on_the_callers_stack() {
     std::thread::spawn(move || {
         let mut probe = StackProbe::new();
         let len = deep(6, || {
-            secret_stack::run(sizes::AEAD_KIB, || black_box(seal_with_fresh_key()))
-                .expect("secret stack")
+            secret_stack::run(64, || black_box(seal_with_fresh_key())).expect("secret stack")
         });
         assert!(len > 0);
         assert_eq!(

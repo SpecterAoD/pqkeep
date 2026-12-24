@@ -1,14 +1,14 @@
 //! DE: Tests des Geheimstacks: Rückgabe, Wipe, Pool, Größenfehler, Panic-Pfad. EN: Secret stack tests.
 #![allow(clippy::panic, clippy::unwrap_used, clippy::expect_used)]
 
-use super::{MAX_KIB, MIN_KIB, SecretStackError, run, run_probed, sizes};
+use super::{MAX_KIB, MIN_KIB, SecretStackError, run, run_probed};
 use std::hint::black_box;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
 #[test]
 fn returns_the_value_of_the_closure() {
     let base = 40u32;
-    assert_eq!(run(sizes::AEAD_KIB, || base + 2).unwrap(), 42);
+    assert_eq!(run(64, || base + 2).unwrap(), 42);
 }
 
 #[test]
@@ -84,7 +84,7 @@ fn vector_registers_are_cleared_after_the_run_and_after_a_panic() {
     use crate::clear_regs::tests::{REGS, dump, fill, pattern, visible};
     let wanted = pattern();
     let mut regs = [[0u8; 16]; REGS];
-    run(sizes::AEAD_KIB, || fill(black_box(&wanted))).unwrap();
+    run(64, || fill(black_box(&wanted))).unwrap();
     dump(&mut regs);
     assert_eq!(
         visible(&regs),
@@ -92,7 +92,7 @@ fn vector_registers_are_cleared_after_the_run_and_after_a_panic() {
         "registers not cleared after run"
     );
     let _ = catch_unwind(AssertUnwindSafe(|| {
-        let _ = run(sizes::AEAD_KIB, || {
+        let _ = run(64, || {
             fill(black_box(&wanted));
             panic!("boom");
         });
@@ -114,7 +114,7 @@ fn vector_registers_are_cleared_after_the_run_and_after_a_panic() {
 #[test]
 fn concurrent_runs_hold_their_locked_stacks_at_the_same_time() {
     let overlap = crate::overlap_tests::Overlap::default();
-    let errors = overlap.run(|o| run(sizes::KEM_KIB, || o.hold()).map_err(|e| e.to_string()));
+    let errors = overlap.run(|o| run(128, || o.hold()).map_err(|e| e.to_string()));
     assert!(
         errors.is_empty(),
         "{} of {} concurrent runs failed: {errors:?}",

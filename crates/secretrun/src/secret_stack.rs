@@ -15,18 +15,6 @@ pub const MIN_KIB: usize = 16;
 /// DE: Größte zulässige Stackgröße in KiB. EN: Largest permitted stack size in KiB.
 pub const MAX_KIB: usize = 8 * 1024;
 
-/// DE: Empfohlene Größen aus gemessener Tiefe mit Reserve. EN: Recommended sizes from measured depth with margin.
-pub mod sizes {
-    /// DE: AES-256-GCM und SHA3 (gemessen ca. 3 KiB). EN: AES-256-GCM and SHA3 (measured about 3 KiB).
-    pub const AEAD_KIB: usize = 64;
-    /// DE: Argon2id (gemessen ca. 8 KiB). EN: Argon2id (measured about 8 KiB).
-    pub const KDF_KIB: usize = 64;
-    /// DE: ML-KEM-1024 (gemessen ca. 52 KiB). EN: ML-KEM-1024 (measured about 52 KiB).
-    pub const KEM_KIB: usize = 128;
-    /// DE: ML-DSA-87 (gemessen ca. 204 KiB). EN: ML-DSA-87 (measured about 204 KiB).
-    pub const DSA_KIB: usize = 512;
-}
-
 /// DE: Fehler beim Bereitstellen des Geheimstacks; der Aufruf wurde dann nicht ausgeführt.
 /// EN: Failure to provide the secret stack; the call was not executed then.
 #[derive(Debug)]
@@ -102,8 +90,8 @@ impl Drop for ClearRegisters {
     }
 }
 
-/// DE: Führt `f` auf dem Geheimstack aus; `size_kib` siehe [`sizes`]. Ein Panic in `f` wird weitergereicht.
-/// EN: Runs `f` on the secret stack; for `size_kib` see [`sizes`]. A panic in `f` is re-raised.
+/// DE: Führt `f` auf dem Geheimstack aus. Ein Panic in `f` wird weitergereicht.
+/// EN: Runs `f` on the secret stack. A panic in `f` is re-raised.
 ///
 /// # Errors
 /// DE/EN: [`SecretStackError`], without running `f`.

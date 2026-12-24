@@ -5,6 +5,9 @@
 //! encryption only to non-revoked encryption subkeys. rPGP builds keys and revocations at runtime.
 #![allow(clippy::unwrap_used)]
 
+#[path = "common/allocator.rs"]
+mod allocator;
+
 use std::fs;
 use std::path::{Path, PathBuf};
 

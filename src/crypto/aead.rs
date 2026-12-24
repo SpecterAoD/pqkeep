@@ -11,14 +11,11 @@
 //! EN: Key schedule, encryption and decryption run in `secretrun::hardened::run` (secret stack, locked heap
 //! region, register clearing; #386). Buffers and state are locked beforehand, only the computation runs inside.
 
-use aes_gcm::aead::{AeadInOut, Nonce, consts};
-use secretrun::hardened::{self, HardenedError, Kind};
-use secretrun::secret_heap::{Plain, SecretHeapError};
-
 use aes_gcm::ProtectedAes256Gcm as Aes256Gcm;
+use aes_gcm::aead::{AeadInOut, Nonce, consts};
 use secretrun::SecretState;
 
-use crate::crypto::{SecretBytes, rng};
+use crate::crypto::{SecretBytes, guarded, rng};
 use crate::{Error, Result};
 
 /// DE: Schlüssellänge (256 Bit). EN: Key length (256 bits).
@@ -55,19 +52,10 @@ pub(crate) fn cipher(key: &[u8]) -> Result<SecretState<Aes256Gcm>> {
     // EN: Prelock complete public initial state before private key scheduling.
     let mut state = SecretState::new(Aes256Gcm::default())?;
     let gcm = state.get_mut();
-    if !hardened_aead(|| gcm.initialize(key).is_ok())? {
+    if !guarded::run(guarded::AEAD, || gcm.initialize(key).is_ok())? {
         return Err(Error::Crypto);
     }
     Ok(state)
-}
-
-/// DE: Führt `f` gehärtet aus; ohne Allokator [`Error::AllocatorMissing`], sonst [`Error::MemoryLock`] (nie ungeschützt).
-/// EN: Runs `f` hardened; without allocator [`Error::AllocatorMissing`], else [`Error::MemoryLock`] (never unprotected).
-pub(crate) fn hardened_aead<R: Plain>(f: impl FnOnce() -> R) -> Result<R> {
-    hardened::run(Kind::Aead, f).map_err(|e| match e {
-        HardenedError::Heap(SecretHeapError::NotInstalled) => Error::AllocatorMissing,
-        _ => Error::MemoryLock,
-    })
 }
 
 /// DE: Entschlüsselt `work` an Ort und Stelle gehärtet; falscher Tag ergibt [`Error::Decrypt`].
@@ -79,7 +67,7 @@ pub(crate) fn decrypt_in_place(
     work: &mut [u8],
     tag: [u8; TAG_LEN],
 ) -> Result<()> {
-    let ok = hardened_aead(|| {
+    let ok = guarded::run(guarded::AEAD, || {
         cipher
             .decrypt_inout_detached(
                 &Nonce::<Aes256Gcm>::from(nonce),
@@ -117,7 +105,7 @@ where
 {
     let mut work = SecretBytes::from_slice(plaintext)?;
     let buf = work.expose_mut();
-    let (ok, tag) = hardened_aead(|| {
+    let (ok, tag) = guarded::run(guarded::AEAD, || {
         match cipher.encrypt_inout_detached(&Nonce::<C>::from(nonce), aad, buf.into()) {
             Ok(tag) => (true, <[u8; TAG_LEN]>::from(tag)),
             Err(_) => (false, [0; TAG_LEN]),
@@ -157,9 +145,6 @@ pub fn open(key: &[u8], nonce: &[u8], ciphertext: &[u8], aad: &[u8]) -> Result<S
     Ok(plaintext)
 }
 
-#[cfg(all(test, not(feature = "secret-alloc")))]
-#[path = "aead_allocator_tests.rs"]
-mod allocator_tests;
 #[cfg(test)]
 #[path = "aead_locked_tests.rs"]
 mod tests;

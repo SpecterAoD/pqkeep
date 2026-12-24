@@ -1,10 +1,10 @@
 //! DE: Ein Eintrittspunkt für sensible Aufrufe (#386, Schritt 2): Geheimstack ([`crate::secret_stack`]), gesperrter
-//! Heap-Bereich ([`crate::secret_heap`]) und Löschen der Vektorregister in einem Aufruf. Die Größen kommen aus den
-//! `sizes`-Tabellen beider Module. Der Heap-Bereich liegt innen: Der Stack-Pool legt eigene Blöcke an, die den Bereich
+//! Heap-Bereich ([`crate::secret_heap`]) und Löschen der Vektorregister in einem Aufruf. Die Größen wählt der
+//! Aufrufer ([`Sizes`]). Der Heap-Bereich liegt innen: Der Stack-Pool legt eigene Blöcke an, die den Bereich
 //! überleben würden. Der Rückgabewert muss zeigerfrei sein ([`Plain`]). Das Programm setzt [`SecretAlloc`](crate::secret_heap::SecretAlloc) selbst als
 //! globalen Allokator; ohne ihn läuft nichts (`NotInstalled`).
 //! EN: One entry point for sensitive calls (#386, step 2): secret stack ([`crate::secret_stack`]), locked heap region
-//! ([`crate::secret_heap`]) and vector register clearing in one call. Sizes come from the `sizes` tables of both modules.
+//! ([`crate::secret_heap`]) and vector register clearing in one call. The caller chooses the sizes ([`Sizes`]).
 //! The heap region is the inner layer: the stack pool allocates its own blocks, which would outlive the region. The return
 //! value must be pointer-free ([`Plain`]). The program installs [`SecretAlloc`](crate::secret_heap::SecretAlloc) itself as the global allocator; without it
 //! nothing runs (`NotInstalled`).
@@ -13,41 +13,14 @@ use crate::secret_heap::{self, Plain, SecretHeapError};
 use crate::secret_stack::{self, SecretStackError};
 use std::fmt;
 
-/// DE: Art des Aufrufs; bestimmt die Größen von Stack und Heap-Bereich. EN: Kind of call; selects stack and heap sizes.
+/// Sizes of the secret stack and the heap region in KiB, chosen by the caller from the measured demand of its own call
+/// ([`secret_stack::run_probed`], [`secret_heap::scope_probed`]) plus margin. A size out of range is an error.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Kind {
-    /// DE: AES-256-GCM und SHA3. EN: AES-256-GCM and SHA3.
-    Aead,
-    /// DE: Argon2id mit `memory_kib` (Thread-Pool vorher starten). EN: Argon2id with `memory_kib` (start the thread pool first).
-    Kdf {
-        /// DE: Speicherkosten des Argon2id-Laufs in KiB. EN: Memory cost of the Argon2id run in KiB.
-        memory_kib: usize,
-    },
-    /// DE: ML-KEM-1024 (Heap-Bedarf noch nicht gemessen, nimmt den Wert von ML-DSA). EN: ML-KEM-1024 (heap demand not measured yet, uses the ML-DSA value).
-    Kem,
-    /// DE: ML-DSA-87. EN: ML-DSA-87.
-    Dsa,
-}
-
-impl Kind {
-    /// DE: Stackgröße in KiB. EN: Stack size in KiB.
-    const fn stack_kib(self) -> usize {
-        match self {
-            Self::Aead => secret_stack::sizes::AEAD_KIB,
-            Self::Kdf { .. } => secret_stack::sizes::KDF_KIB,
-            Self::Kem => secret_stack::sizes::KEM_KIB,
-            Self::Dsa => secret_stack::sizes::DSA_KIB,
-        }
-    }
-
-    /// DE: Größe des Heap-Bereichs in KiB. EN: Heap region size in KiB.
-    const fn heap_kib(self) -> usize {
-        match self {
-            Self::Aead => secret_heap::sizes::AEAD_KIB,
-            Self::Kdf { memory_kib } => secret_heap::sizes::kdf_kib(memory_kib),
-            Self::Kem | Self::Dsa => secret_heap::sizes::DSA_KIB,
-        }
-    }
+pub struct Sizes {
+    /// Stack size, [`secret_stack::MIN_KIB`]..=[`secret_stack::MAX_KIB`].
+    pub stack_kib: usize,
+    /// Heap region size, [`secret_heap::MIN_KIB`]..=[`secret_heap::MAX_KIB`].
+    pub heap_kib: usize,
 }
 
 /// DE: Fehler beim Bereitstellen; `f` wurde dann nicht ausgeführt. EN: Setup failure; `f` was not run then.
@@ -85,8 +58,8 @@ impl std::error::Error for HardenedError {
 ///
 /// # Errors
 /// DE/EN: [`HardenedError`], without running `f`.
-pub fn run<R: Plain>(kind: Kind, f: impl FnOnce() -> R) -> Result<R, HardenedError> {
-    let inner = secret_stack::run(kind.stack_kib(), || secret_heap::scope(kind.heap_kib(), f))
+pub fn run<R: Plain>(sizes: Sizes, f: impl FnOnce() -> R) -> Result<R, HardenedError> {
+    let inner = secret_stack::run(sizes.stack_kib, || secret_heap::scope(sizes.heap_kib, f))
         .map_err(HardenedError::Stack)?;
     inner.map_err(HardenedError::Heap)
 }

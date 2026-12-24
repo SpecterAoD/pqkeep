@@ -2,14 +2,14 @@
 
 #![forbid(unsafe_code)]
 
-// DE: Ohne Allokator würde jede AEAD-Operation scheitern (#386); lieber gar nicht bauen.
-// EN: Without the allocator every AEAD operation would fail (#386); better not build at all.
-#[cfg(not(feature = "secret-alloc"))]
-compile_error!("pqkeep needs feature `secret-alloc` (on by default)");
-
 mod cli;
 
 use std::process::ExitCode;
+
+// The library never installs an allocator; without this one every secret operation fails with
+// `Error::AllocatorMissing`.
+#[global_allocator]
+static ALLOCATOR: secretrun::secret_heap::SecretAlloc = secretrun::secret_heap::SecretAlloc;
 
 fn main() -> ExitCode {
     cli::run()

@@ -19,10 +19,10 @@ pub enum Error {
     /// EN: Secret memory could not be locked; processing is refused.
     #[error("Geheimer Speicher konnte nicht gesperrt werden / secret memory could not be locked")]
     MemoryLock,
-    /// DE: `SecretAlloc` ist nicht als globaler Allokator gesetzt (Feature `secret-alloc` aus); keine Verarbeitung.
-    /// EN: `SecretAlloc` is not installed as the global allocator (feature `secret-alloc` off); processing is refused.
+    /// DE: `SecretAlloc` ist nicht als globaler Allokator gesetzt; keine Verarbeitung.
+    /// EN: `SecretAlloc` is not installed as the global allocator; processing is refused.
     #[error(
-        "Allokator SecretAlloc fehlt (Feature secret-alloc oder #[global_allocator] static A: SecretAlloc = SecretAlloc;) / allocator SecretAlloc missing (feature secret-alloc or #[global_allocator] static A: SecretAlloc = SecretAlloc;)"
+        "Allokator SecretAlloc fehlt (#[global_allocator] static A: SecretAlloc = SecretAlloc;) / allocator SecretAlloc missing (#[global_allocator] static A: SecretAlloc = SecretAlloc;)"
     )]
     AllocatorMissing,
     /// DE: Ungültige Eingabe; `field` ist ein fester Name, nie der Wert.

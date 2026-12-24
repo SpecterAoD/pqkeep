@@ -18,7 +18,6 @@ working are in [`CONTRIBUTING.md`](../../../CONTRIBUTING.md), the code map in
 cargo fmt --all --check
 cargo clippy --all-targets --locked -- -D warnings
 cargo test --locked
-cargo test --locked --no-default-features --lib allocator_tests
 bash scripts/check_limits.sh
 python3 -m unittest discover -s tests -p 'test_*.py'
 cargo deny check                     # needs: cargo install --locked cargo-deny

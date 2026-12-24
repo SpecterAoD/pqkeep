@@ -47,8 +47,8 @@ Library callers are responsible for their own process: `harden_process()` applie
 
 `secret_stack::run(size_kib, f)` runs `f` on its own stack and overwrites it completely afterwards. There is a
 guard page below it; an overflow ends the process there. One stack is kept per thread and reused. A panic
-in `f` is caught on the secret stack and raised again after switching back. Measured depths and recommended
-sizes: `secret_stack::sizes`.
+in `f` is caught on the secret stack and raised again after switching back. `secret_stack::run_probed` measures
+the depth of a call.
 
 ### `memfd_secret` for stack and heap scope (#480)
 
@@ -92,11 +92,12 @@ wiped at once and reused by size class, so streaming readers stay bounded (#479)
   inside a scope.
 - Not covered: other threads, `async`, kernel copies.
 
-Measured demand and recommended sizes: `secret_heap::sizes`.
+`secret_heap::scope_probed` measures the demand of a call.
 
 ### Entry point `hardened::run` (#386)
 
-`hardened::run(kind, f)` combines secret stack, heap scope and register clearing. `Kind` selects the sizes. Errors
+`hardened::run(sizes, f)` combines secret stack, heap scope and register clearing. The caller chooses the
+`Sizes`; PQKeep's are in `src/crypto/guarded.rs`. Errors
 occur before the run. AES-256-GCM (`aead`) runs through it: key schedule, encryption and decryption see only
 buffers that were locked before, and only a success flag and the tag come back. A failed setup is an error,
 never an unprotected run. Deriving age and OpenPGP keys and processing their files run on a secret stack and
@@ -104,10 +105,9 @@ in a heap scope with sizes of their own.
 
 ### Allocator requirement
 
-The heap scope needs `SecretAlloc` as the global allocator. The `pqkeep` library installs it with the feature
-`secret-alloc` (on by default). Without the feature a program declares
-`#[global_allocator] static A: SecretAlloc = SecretAlloc;` itself; otherwise the operations fail with
-`Error::AllocatorMissing`. The `pqkeep` binary does not build without the feature. A program with another global
+The heap scope needs `SecretAlloc` as the global allocator. Only the program installs it, with
+`#[global_allocator] static A: SecretAlloc = SecretAlloc;`; the libraries never do. If it is missing, the operations
+fail with `Error::AllocatorMissing` (test `tests/secret_heap_missing.rs`). A program with another global
 allocator cannot combine it with `SecretAlloc` yet (#402).
 
 ## Tests
