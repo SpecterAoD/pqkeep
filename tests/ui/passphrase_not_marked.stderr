@@ -17,7 +17,8 @@ help: the following other types implement trait `NewPassphrase`
 note: required by a bound in `KeyFile::generate`
  --> src/envelope/keyfile.rs
   |
+  | impl KeyFile {
+...
   |     pub fn generate(
-  |            -------- required by a bound in this associated function
   |         passphrase: &impl NewPassphrase,
   |                           ^^^^^^^^^^^^^ required by this bound in `KeyFile::generate`
