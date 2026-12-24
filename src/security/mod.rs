@@ -18,7 +18,7 @@ mod policy;
 
 pub use entropy::{GENERIC_WORD_BITS, LIST_WORD_BITS, formula_bits};
 pub use policy::{
-    MAX_CHARS, MAX_MIN_BITS, MIN_BITS, MIN_CHARS, MIN_ENTROPY_BITS, Reason, Rejection,
+    CheckError, MAX_CHARS, MAX_MIN_BITS, MIN_BITS, MIN_CHARS, MIN_ENTROPY_BITS, Reason, Rejection,
 };
 
 use crate::crypto::SecretBytes;
@@ -28,7 +28,7 @@ use crate::{Error, Result};
 /// Stärkeprüfung lehnt bereits ab [`MAX_CHARS`] mit Begründung ab.
 /// EN: Hard limit on input (protection against very large inputs). The strength
 /// check already rejects above [`MAX_CHARS`] with a reason.
-pub const INPUT_LIMIT_CHARS: usize = 4 * MAX_CHARS;
+pub const INPUT_LIMIT_CHARS: usize = 4096;
 
 /// DE: Sprache für Meldungen. EN: Language for messages.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -47,7 +47,6 @@ pub enum Lang {
 pub struct Passphrase {
     bytes: SecretBytes,
     chars: usize,
-    evaluation: policy::Evaluation,
 }
 
 impl Passphrase {
@@ -73,12 +72,9 @@ impl Passphrase {
                 field: "passphrase",
             });
         }
-        let text = std::str::from_utf8(normalized.expose()).map_err(|_| Error::Crypto)?;
-        let evaluation = policy::evaluate(text)?;
         Ok(Self {
             bytes: normalized,
             chars,
-            evaluation,
         })
     }
 
@@ -116,22 +112,39 @@ impl Passphrase {
         // EN: Constructed exclusively from UTF-8 characters.
         std::str::from_utf8(self.bytes.expose()).unwrap_or_default()
     }
+}
 
-    /// DE: Bewertet die Passphrase (alle Gründe, geschätzte Entropie).
-    /// EN: Assesses the passphrase (all reasons, estimated entropy).
-    #[must_use]
-    pub fn assess(&self) -> Assessment {
-        self.evaluation.assess(MIN_ENTROPY_BITS)
-    }
+/// Passphrase for protecting a key. The key container does not check the strength; a caller passes either a
+/// checked [`StrongPassphrase`] or, visibly, an [`UncheckedPassphrase`].
+pub trait NewPassphrase {
+    /// The normalised passphrase.
+    fn passphrase(&self) -> &Passphrase;
+}
 
-    /// DE: Wie [`Passphrase::assess`], mit höherem Mindestwert (128–256 Bit; kleinere Werte
-    /// gelten als 128). EN: Like [`Passphrase::assess`] with a higher minimum (128–256 bits;
-    /// smaller values count as 128).
-    #[must_use]
-    pub fn assess_with(&self, min_bits: u32) -> Assessment {
-        let min = f64::from(min_bits.min(MAX_MIN_BITS));
-        self.evaluation.assess(min)
+/// Passphrase whose strength was **not** checked; the caller is responsible for it.
+pub struct UncheckedPassphrase<'a>(pub &'a Passphrase);
+
+impl NewPassphrase for UncheckedPassphrase<'_> {
+    fn passphrase(&self) -> &Passphrase {
+        self.0
     }
+}
+
+/// Assesses the passphrase (all reasons, estimated entropy).
+///
+/// # Errors
+/// [`Error::MemoryLock`] or another failure of the check itself.
+pub fn assess(passphrase: &Passphrase) -> Result<Assessment> {
+    assess_with(passphrase, MIN_BITS)
+}
+
+/// Like [`assess`] with a higher minimum (128–256 bits; smaller values count as 128).
+///
+/// # Errors
+/// As [`assess`].
+pub fn assess_with(passphrase: &Passphrase, min_bits: u32) -> Result<Assessment> {
+    let min = f64::from(min_bits.min(MAX_MIN_BITS));
+    Ok(policy::evaluate(passphrase.expose_str())?.assess(min))
 }
 
 /// DE: Ergebnis der Bewertung (enthält keine Geheimnisse).
@@ -175,9 +188,18 @@ impl AsRef<Passphrase> for StrongPassphrase {
     }
 }
 
-impl From<Rejection> for Error {
-    fn from(_: Rejection) -> Self {
-        Self::WeakPassphrase
+impl NewPassphrase for StrongPassphrase {
+    fn passphrase(&self) -> &Passphrase {
+        &self.inner
+    }
+}
+
+impl From<CheckError> for Error {
+    fn from(error: CheckError) -> Self {
+        match error {
+            CheckError::Rejected(_) => Self::WeakPassphrase,
+            CheckError::Failed(error) => error,
+        }
     }
 }
 
@@ -185,38 +207,30 @@ impl StrongPassphrase {
     /// DE: Prüft mit höherem Mindestwert (z. B. `--min-bits`). EN: Checks with a higher minimum.
     ///
     /// # Errors
-    /// DE/EN: [`Rejection`] mit allen Gründen / with all reasons.
+    /// [`CheckError::Rejected`] with all reasons; [`CheckError::Failed`] if the check itself failed.
     pub fn with_min_bits(
         passphrase: Passphrase,
         min_bits: u32,
-    ) -> std::result::Result<Self, Rejection> {
-        let assessment = passphrase.assess_with(min_bits);
-        Self::from_assessment(passphrase, assessment)
-    }
-
-    fn from_assessment(
-        passphrase: Passphrase,
-        assessment: Assessment,
-    ) -> std::result::Result<Self, Rejection> {
+    ) -> std::result::Result<Self, CheckError> {
+        let assessment = assess_with(&passphrase, min_bits)?;
         if assessment.is_strong() {
             Ok(Self {
                 inner: passphrase,
                 entropy_bits: assessment.entropy_bits,
             })
         } else {
-            Err(Rejection {
+            Err(CheckError::Rejected(Rejection {
                 reasons: assessment.reasons,
                 entropy_bits: assessment.entropy_bits,
-            })
+            }))
         }
     }
 }
 
 impl TryFrom<Passphrase> for StrongPassphrase {
-    type Error = Rejection;
+    type Error = CheckError;
 
-    fn try_from(passphrase: Passphrase) -> std::result::Result<Self, Rejection> {
-        let assessment = passphrase.assess();
-        Self::from_assessment(passphrase, assessment)
+    fn try_from(passphrase: Passphrase) -> std::result::Result<Self, CheckError> {
+        Self::with_min_bits(passphrase, MIN_BITS)
     }
 }

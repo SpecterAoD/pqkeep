@@ -3,7 +3,7 @@
 
 use std::fmt;
 
-use crate::Result;
+use crate::{Error, Result};
 
 use super::{Lang, entropy, patterns};
 
@@ -150,6 +150,32 @@ impl fmt::Display for Rejection {
 }
 
 impl std::error::Error for Rejection {}
+
+/// Why there is no checked passphrase.
+#[derive(Debug, Clone, PartialEq)]
+pub enum CheckError {
+    /// The passphrase is too weak.
+    Rejected(Rejection),
+    /// The check itself failed, e.g. memory could not be locked; says nothing about the passphrase.
+    Failed(Error),
+}
+
+impl From<Error> for CheckError {
+    fn from(error: Error) -> Self {
+        Self::Failed(error)
+    }
+}
+
+impl fmt::Display for CheckError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Rejected(rejection) => rejection.fmt(f),
+            Self::Failed(error) => error.fmt(f),
+        }
+    }
+}
+
+impl std::error::Error for CheckError {}
 
 /// DE: Prädikat für eine Zeichenklasse. EN: Predicate for a character class.
 pub(super) type CharPred = fn(char) -> bool;

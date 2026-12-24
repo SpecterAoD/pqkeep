@@ -10,7 +10,6 @@ use pqkeep::security::Lang;
 
 use super::io::{CliResult, Failure, allow_overwrite, code, fingerprint, read_passphrase};
 use super::text::Texts;
-use super::validate::print_rejection;
 
 fn s(m: &ArgMatches, id: &str) -> Option<String> {
     m.get_one::<String>(id).cloned()
@@ -58,13 +57,7 @@ pub(super) fn protect_new(
     let fail = |e: pqkeep::Error| Failure::from_error(&e, lang);
     meta.normalized().map_err(fail)?;
     let pass = read_passphrase(t, lang, m.get_flag("passphrase-stdin"), true)?;
-    let strong = match super::validate::strong(m, pass) {
-        Ok(p) => p,
-        Err(rejection) => {
-            print_rejection(t, lang, &rejection);
-            return Err(Failure::new(code::WEAK, ""));
-        }
-    };
+    let strong = super::validate::strong(t, lang, m, pass)?;
     let params = profile.params();
     let key = match &seed {
         None => KeyFile::generate(&strong, alg, &meta, &params),

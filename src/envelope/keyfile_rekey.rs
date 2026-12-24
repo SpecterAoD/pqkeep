@@ -4,7 +4,7 @@
 use super::KeyFile;
 use crate::crypto::kdf::KdfParams;
 use crate::crypto::protect;
-use crate::security::{Passphrase, StrongPassphrase};
+use crate::security::{NewPassphrase, Passphrase};
 use crate::{Error, Result};
 
 impl KeyFile {
@@ -17,7 +17,7 @@ impl KeyFile {
     pub fn rekey(
         &self,
         old: &Passphrase,
-        new: &StrongPassphrase,
+        new: &impl NewPassphrase,
         params: Option<&KdfParams>,
     ) -> Result<Self> {
         let params = params.copied().unwrap_or(self.kdf_params());

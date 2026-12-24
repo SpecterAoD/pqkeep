@@ -14,7 +14,12 @@ mod allocator;
 fn locking_failure_refuses_secret_processing() {
     use pqkeep::crypto::{SecretBytes, aead};
     use pqkeep::hardening::memlock;
+    use pqkeep::security::{CheckError, Passphrase, StrongPassphrase};
     use rustix::process::{Resource, Rlimit, setrlimit};
+
+    let strong = "Bm7#qLx2!Vp9$Kd4Rw8&Zt3?Hy6";
+    let ready = Passphrase::new(strong).unwrap();
+    assert!(StrongPassphrase::try_from(Passphrase::new(strong).unwrap()).is_ok());
 
     let zero = Rlimit {
         current: Some(0),
@@ -33,9 +38,14 @@ fn locking_failure_refuses_secret_processing() {
         Err(pqkeep::Error::MemoryLock)
     ));
     assert!(matches!(
-        pqkeep::security::Passphrase::new("fixture"),
+        Passphrase::new("fixture"),
         Err(pqkeep::Error::MemoryLock)
     ));
+    // A check that could not run must not look like a weak passphrase.
+    assert_eq!(
+        StrongPassphrase::try_from(ready).err(),
+        Some(CheckError::Failed(pqkeep::Error::MemoryLock))
+    );
     assert!(matches!(
         aead::seal(&[0; 32], b"synthetic", b""),
         Err(pqkeep::Error::MemoryLock)

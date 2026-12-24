@@ -11,7 +11,9 @@ use pqkeep::security::generator::Options;
 use pqkeep::security::{GENERIC_WORD_BITS, LIST_WORD_BITS, MIN_ENTROPY_BITS, Reason, formula_bits};
 
 fn bits(text: &str) -> f64 {
-    common::passphrase(text).assess().entropy_bits
+    pqkeep::security::assess(&common::passphrase(text))
+        .unwrap()
+        .entropy_bits
 }
 
 fn close(a: f64, b: f64) -> bool {
@@ -82,7 +84,7 @@ fn compound_words_are_weak() {
         "Sommer2026!Urlaub",
         "Hund-Katze-Maus-2024!",
     ] {
-        let a = common::passphrase(weak).assess();
+        let a = pqkeep::security::assess(&common::passphrase(weak)).unwrap();
         assert!(
             a.entropy_bits < MIN_ENTROPY_BITS,
             "{weak}: {}",
@@ -103,7 +105,7 @@ fn long_sentences_and_random_strings_are_strong() {
         "Grüne Wiese, 7 Kühe & 3 Pferde am Bach unter der alten Linde!",
         "zH8%rN2^eQ6*uJ4(wTb5)mX7@",
     ] {
-        let a = common::passphrase(strong).assess();
+        let a = pqkeep::security::assess(&common::passphrase(strong)).unwrap();
         assert!(
             a.is_strong(),
             "{strong}: {:?} {}",
@@ -119,7 +121,9 @@ fn low_entropy_reported_with_bits() {
     let text = "Bm7#aaaaaaaaaaaa";
     let expected = per(95.0) * 3.0 + 10f64.log2();
     assert!(close(bits(text), expected));
-    let reasons = common::passphrase(text).assess().reasons;
+    let reasons = pqkeep::security::assess(&common::passphrase(text))
+        .unwrap()
+        .reasons;
     #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
     let floor = expected.floor() as u32;
     assert!(

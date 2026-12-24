@@ -5,13 +5,15 @@ use std::io::Write;
 
 use clap::ArgMatches;
 use pqkeep::security::generator::{self, Options};
-use pqkeep::security::{Lang, MIN_BITS, MIN_ENTROPY_BITS, Passphrase, Rejection, StrongPassphrase};
+use pqkeep::security::{
+    self, CheckError, Lang, MIN_BITS, MIN_ENTROPY_BITS, Passphrase, Rejection, StrongPassphrase,
+};
 
 use super::io::{CliResult, Failure, code, read_passphrase};
 use super::text::Texts;
 
 /// DE: Gibt alle Ablehnungsgründe aus. EN: Prints all rejection reasons.
-pub fn print_rejection(t: &Texts, lang: Lang, rejection: &Rejection) {
+fn print_rejection(t: &Texts, lang: Lang, rejection: &Rejection) {
     eprintln!("{}", t.msg_rejected);
     for reason in &rejection.reasons {
         eprintln!("  - {}", reason.message(lang));
@@ -29,8 +31,19 @@ fn min_bits(m: &ArgMatches) -> u32 {
 }
 
 /// DE: Neue Passphrase mit dem gewählten Mindestwert prüfen. EN: Check a new passphrase.
-pub(super) fn strong(m: &ArgMatches, pass: Passphrase) -> Result<StrongPassphrase, Rejection> {
-    StrongPassphrase::with_min_bits(pass, min_bits(m))
+pub(super) fn strong(
+    t: &Texts,
+    lang: Lang,
+    m: &ArgMatches,
+    pass: Passphrase,
+) -> CliResult<StrongPassphrase> {
+    StrongPassphrase::with_min_bits(pass, min_bits(m)).map_err(|error| match error {
+        CheckError::Rejected(rejection) => {
+            print_rejection(t, lang, &rejection);
+            Failure::new(code::WEAK, "")
+        }
+        CheckError::Failed(error) => Failure::from_error(&error, lang),
+    })
 }
 
 /// DE: Einstufung: unter 128 zu schwach, ab 128 gut, ab 192 sehr stark.
@@ -48,7 +61,8 @@ pub(super) fn rating(t: &Texts, bits: f64) -> &'static str {
 /// DE: `pqkeep validate`. EN: `pqkeep validate`.
 pub fn validate(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult {
     let pass = read_passphrase(t, lang, m.get_flag("passphrase-stdin"), false)?;
-    let assessment = pass.assess_with(min_bits(m));
+    let assessment =
+        security::assess_with(&pass, min_bits(m)).map_err(|e| Failure::from_error(&e, lang))?;
     drop(pass);
     if assessment.is_strong() {
         println!("{}", t.msg_strong);

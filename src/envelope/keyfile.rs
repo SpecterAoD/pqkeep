@@ -1,4 +1,4 @@
-//! Key file: create (only with `StrongPassphrase`), parse strictly and unlock with `Passphrase`.
+//! Key file: create (only with a `NewPassphrase`), parse strictly and unlock with `Passphrase`.
 //! JSON output and validation: `parse.rs`.
 
 use sha3::{Digest, Sha3_256};
@@ -9,7 +9,7 @@ use super::{Metadata, time};
 use crate::crypto::kdf::{self, KdfParams};
 use crate::crypto::protect::{self, ProtectedKey};
 use crate::crypto::{KeyAlgorithm, SecretBytes, rng};
-use crate::security::{Passphrase, StrongPassphrase};
+use crate::security::{NewPassphrase, Passphrase};
 use crate::{Error, Result};
 
 /// DE: Höchstgröße einer Schlüsseldatei. EN: Maximum size of a key file.
@@ -58,7 +58,7 @@ impl KeyFile {
     /// # Errors
     /// DE/EN: [`Error::InvalidInput`] (Metadaten / metadata), [`Error::KdfParams`], [`Error::Rng`].
     pub fn generate(
-        passphrase: &StrongPassphrase,
+        passphrase: &impl NewPassphrase,
         algorithm: KeyAlgorithm,
         metadata: &Metadata,
         params: &KdfParams,
@@ -82,7 +82,7 @@ impl KeyFile {
     /// # Errors
     /// DE/EN: [`Error::InvalidInput`], [`Error::KdfParams`], [`Error::Rng`].
     pub fn create(
-        passphrase: &StrongPassphrase,
+        passphrase: &impl NewPassphrase,
         algorithm: KeyAlgorithm,
         secret: &[u8],
         public_key: &[u8],

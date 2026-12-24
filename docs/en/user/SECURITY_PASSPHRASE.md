@@ -81,7 +81,9 @@ Rule of thumb: about 6 words or random characters.
 ## Protection in code
 
 - `Passphrase`: normalised, kept in `SecretBytes` (zeroed on release), no `Debug`/`Clone`.
-- `StrongPassphrase`: can only be created through the check. **Only with it** can a key be protected
-  (`protect`). Opening needs just a normalised `Passphrase` (`unprotect`), so existing data stays
-  readable even if the rules change.
+- `StrongPassphrase`: can only be created through the check. The CLI protects keys only with it.
+- The key container does not check the strength itself. Library callers without a `StrongPassphrase` must say so
+  with `UncheckedPassphrase`; a plain `Passphrase` is refused at compile time.
+- Opening needs just a normalised `Passphrase` (`unprotect`), so existing data stays readable even if the rules
+  change.
 - Input never via command-line arguments or environment variables.

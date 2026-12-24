@@ -29,6 +29,8 @@ versioning: [Semantic Versioning](https://semver.org/) (pre-1.0: formats and opt
   Keys with a higher `p` can still be opened.
 - **Library API for key algorithms:** `KeyAlgorithm` is a description instead of an enum, with `AGE_HYBRID` and
   `PGP_HYBRID` as its two values. Reading a key file takes the accepted algorithms, e.g. `KEY_ALGORITHMS`.
+- **Library API for passphrases:** `assess` is a function and can fail, `StrongPassphrase` reports `CheckError`, and
+  the key container accepts `StrongPassphrase` or, visibly, `UncheckedPassphrase`.
 - **Global allocator** (#402): the library no longer installs `SecretAlloc`, the feature `secret-alloc` is gone.
   Programs using the library declare it themselves; without it operations fail with `Error::AllocatorMissing`.
 - **License of the hardening library:** `crates/secretrun` is `MIT OR Apache-2.0`; everything else stays Apache-2.0.

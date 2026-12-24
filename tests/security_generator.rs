@@ -30,7 +30,7 @@ fn many_runs_valid_distinct_and_complete() {
         assert!(s.chars().any(|c| c.is_ascii_digit()));
         assert!(s.chars().any(|c| c.is_ascii_punctuation()));
         assert!(s.chars().all(|c| c.is_ascii_graphic()));
-        assert!(p.as_ref().assess().is_strong());
+        assert!(pqkeep::security::assess(p.as_ref()).unwrap().is_strong());
         assert!(p.entropy_bits() >= 128.0);
         assert!(seen.insert(s), "doppelt / duplicate");
     }
@@ -108,7 +108,7 @@ fn generated_passphrase_meets_a_raised_minimum() {
         };
         for _ in 0..20 {
             let strong = generator::generate_with(&options, bits).unwrap();
-            let estimate = strong.as_ref().assess_with(bits);
+            let estimate = pqkeep::security::assess_with(strong.as_ref(), bits).unwrap();
             assert!(
                 estimate.reasons.is_empty(),
                 "{bits}: {:?}",

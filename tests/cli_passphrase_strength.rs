@@ -9,7 +9,7 @@
 
 mod common;
 
-use pqkeep::security::{Reason, StrongPassphrase};
+use pqkeep::security::{CheckError, Reason, StrongPassphrase};
 
 /// DE: ≈ 152 Bit laut Schätzung. EN: ≈ 152 bits by estimate.
 const PASS_152: &str = "Bm7#qLx2!Vp9$Kd4Rw8&Zt3?Hy6";
@@ -24,7 +24,7 @@ fn run(args: &[&str], stdin: &str) -> (i32, String, String) {
 #[test]
 fn library_minimum_is_128_and_can_be_raised() {
     let weak = common::passphrase("Bm7#qLx2!Vp9$Kd4");
-    let reasons = weak.assess().reasons;
+    let reasons = pqkeep::security::assess(&weak).unwrap().reasons;
     assert!(
         reasons
             .iter()
@@ -33,7 +33,11 @@ fn library_minimum_is_128_and_can_be_raised() {
     );
     assert!(StrongPassphrase::try_from(common::passphrase(PASS_152)).is_ok());
     let raised = StrongPassphrase::with_min_bits(common::passphrase(PASS_152), 200);
-    let rejection = raised.err().unwrap();
+    let rejection = match raised.err() {
+        Some(CheckError::Rejected(rejection)) => Some(rejection),
+        _ => None,
+    }
+    .unwrap();
     assert!(
         rejection
             .reasons
