@@ -38,7 +38,7 @@ fn all_algorithms_roundtrip() {
         let json = file.to_json().unwrap();
         let parsed = KeyFile::from_json(&json, &pqkeep::KEY_ALGORITHMS).unwrap();
         assert_eq!(parsed, file, "{alg:?}");
-        assert_eq!(parsed.to_json().unwrap(), json, "stabil / stable");
+        assert_eq!(parsed.to_json().unwrap(), json, "stable");
         let unlocked = parsed.unlock(pass.as_ref()).unwrap();
         assert_eq!(unlocked.algorithm, alg);
         assert_eq!(unlocked.secret().len(), alg.secret_len());
@@ -102,10 +102,7 @@ fn json_contains_expected_fields_and_no_secret() {
     ] {
         assert!(json.contains(key), "{key}");
     }
-    assert!(
-        !json.contains("\"company\""),
-        "leere Felder fehlen / empty fields omitted"
-    );
+    assert!(!json.contains("\"company\""), "empty fields omitted");
     assert_eq!(file.key_id_hex().len(), 64);
 }
 

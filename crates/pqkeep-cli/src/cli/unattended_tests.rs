@@ -3,8 +3,6 @@
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
-use pqkeep::security::Lang;
-
 use super::read_checked;
 use crate::cli::io::code;
 
@@ -16,7 +14,7 @@ fn write(dir: &Path, name: &str, data: &[u8], mode: u32) -> std::path::PathBuf {
 }
 
 fn message(path: &Path) -> String {
-    let f = read_checked(path, Lang::En).err().unwrap();
+    let f = read_checked(path).err().unwrap();
     assert_eq!(f.code, code::USAGE);
     f.message
 }
@@ -31,7 +29,7 @@ fn one_line_file_is_read_and_line_end_removed() {
     ] {
         let p = write(dir.path(), name, data, 0o600);
         assert_eq!(
-            read_checked(&p, Lang::En).ok().unwrap().expose_str(),
+            read_checked(&p).ok().unwrap().expose_str(),
             "wort eins zwei",
             "{name}"
         );
@@ -51,10 +49,7 @@ fn malformed_files_are_rejected() {
         let p = write(dir.path(), name, &data, 0o600);
         assert!(message(&p).contains("invalid"), "{name}");
     }
-    assert!(
-        message(dir.path()).contains("invalid"),
-        "Ordner / directory"
-    );
+    assert!(message(dir.path()).contains("invalid"), "directory");
 }
 
 #[test]
@@ -74,7 +69,7 @@ fn open_permissions_are_rejected() {
         assert!(message(&p).contains("chmod 600"), "{mode:o}");
     }
     let p = write(dir.path(), "ok400", b"geheim\n", 0o400);
-    assert!(read_checked(&p, Lang::En).is_ok(), "0400");
+    assert!(read_checked(&p).is_ok(), "0400");
 }
 
 /// A FIFO without writer must not block.
@@ -90,11 +85,11 @@ fn fifo_is_rejected_without_blocking() {
     let (tx, rx) = std::sync::mpsc::channel();
     let path = fifo.clone();
     std::thread::spawn(move || {
-        let _ = tx.send(read_checked(&path, Lang::En).err().map(|f| f.message));
+        let _ = tx.send(read_checked(&path).err().map(|f| f.message));
     });
     let msg = rx
         .recv_timeout(std::time::Duration::from_secs(5))
-        .expect("blockiert / blocked");
+        .expect("blocked");
     assert!(msg.unwrap().contains("invalid"));
 }
 

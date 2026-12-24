@@ -28,8 +28,8 @@ Code map: [`ARCHITECTURE.md`](ARCHITECTURE.md).
 ### Language
 
 Everything is in English: code, comments, documents, issues, pull requests. Only the README also exists in
-German (`README.de.md`); change both together, or say in the pull request that you cannot. CLI help texts still
-live in `crates/pqkeep-cli/src/cli/text_en.rs` and `crates/pqkeep-cli/src/cli/text_de.rs`; if you only write English, put the English text into both.
+German (`README.de.md`); change both together, or say in the pull request that you cannot. CLI texts
+live in `crates/pqkeep-cli/src/cli/text.rs`.
 
 ### Rules
 

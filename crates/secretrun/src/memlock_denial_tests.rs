@@ -24,7 +24,7 @@ fn partial_os_denial_is_cleaned_up_in_isolated_child() {
 }
 
 #[test]
-#[ignore = "DE: Nur isoliert ausführen. EN: Execute only in an isolated child."]
+#[ignore = "execute only in an isolated child"]
 fn partial_os_denial_child() {
     use rustix::process::{Resource, Rlimit, setrlimit};
     assert_eq!(

@@ -187,7 +187,7 @@ Exit codes and the JSON schema are a **stable interface**: an incompatible chang
 
 Every object has `schema` (`pqkeep-json/1`), `command`, `ok` (`true` exactly for exit code 0) and `exit_code`
 (equal to the real exit code). On failure there is also `"error": {"code", "kind", "message"}`; `code` and `kind`
-are stable, `message` follows `--lang`.
+are stable, `message` is meant for people and may change.
 
 | Field | Content |
 |---|---|

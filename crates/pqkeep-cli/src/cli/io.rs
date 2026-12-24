@@ -1,34 +1,20 @@
 //! CLI input/output: passphrase hidden or from stdin (never argument/
-//! environment variable), confirmations, exit codes, localised error messages.
+//! environment variable), confirmations, exit codes, error messages.
 
 use std::io::IsTerminal;
 use std::path::Path;
 use std::process::ExitCode;
 
 use dialoguer::Confirm;
-use dialoguer::theme::Theme;
 use pqkeep::Error;
 use pqkeep::envelope::FileWarning;
 use pqkeep::passphrase::Passphrase;
-use pqkeep::security::Lang;
 use zeroize::Zeroize;
 
-use super::text::Texts;
+use super::text;
 
-/// Like dialoguer's default theme, but with a localised "Error:" instead of a fixed
-/// English "error:" (#256).
-struct LocalTheme(&'static str);
-
-impl Theme for LocalTheme {
-    fn format_error(&self, f: &mut dyn std::fmt::Write, err: &str) -> std::fmt::Result {
-        write!(f, "{}: {err}", self.0)
-    }
-}
-
-pub(super) fn confirmation_error(t: &Texts) -> String {
-    let mut out = String::new();
-    let _ = LocalTheme(t.msg_error).format_error(&mut out, t.prompt_mismatch);
-    out
+pub(super) fn confirmation_error() -> String {
+    format!("{}: {}", text::MSG_ERROR, text::PROMPT_MISMATCH)
 }
 
 /// Exit codes (see help).
@@ -65,8 +51,8 @@ impl Failure {
         }
     }
 
-    /// From a library error, message in the chosen language.
-    pub fn from_error(err: &Error, lang: Lang) -> Self {
+    /// From a library error.
+    pub fn from_error(err: &Error) -> Self {
         use std::io::ErrorKind;
         let code = match err {
             Error::Decrypt => code::DECRYPT,
@@ -83,24 +69,20 @@ impl Failure {
         };
         let text = match err {
             Error::Io(ErrorKind::AlreadyExists) => {
-                "Ziel existiert bereits, nichts überschrieben – anderes Ziel mit -o/--out / target already exists, nothing overwritten – choose another target with -o/--out"
+                "target already exists, nothing overwritten – choose another target with -o/--out"
                     .to_owned()
             }
             Error::MemoryLock => super::memlock_hint::message(),
-            Error::Io(ErrorKind::NotFound) => {
-                "Datei oder Ordner nicht gefunden / file or directory not found".to_owned()
-            }
-            Error::Io(ErrorKind::PermissionDenied) => {
-                "Zugriff verweigert / permission denied".to_owned()
-            }
-            Error::Io(kind) => format!("Ein-/Ausgabefehler ({kind}) / I/O error ({kind})"),
+            Error::Io(ErrorKind::NotFound) => "file or directory not found".to_owned(),
+            Error::Io(ErrorKind::PermissionDenied) => "permission denied".to_owned(),
+            Error::Io(kind) => format!("I/O error ({kind})"),
             Error::InvalidInput { field } => super::rekey_cmd::message(field)
                 .or_else(|| super::pgp_messages::message(field))
                 .or_else(|| source_message(field))
                 .map_or_else(|| err.to_string(), str::to_owned),
             other => other.to_string(),
         };
-        Self::new(code, localize(&text, lang))
+        Self::new(code, text)
     }
 }
 
@@ -108,80 +90,56 @@ impl Failure {
 fn source_message(field: &str) -> Option<&'static str> {
     match field {
         "source_changed" => Some(
-            "Eine Quelle hat sich während des Lesens geändert (z. B. gegen einen Symlink getauscht) – abgebrochen, nichts geschrieben / a source changed while reading (e.g. swapped for a symlink) – aborted, nothing written",
+            "a source changed while reading (e.g. swapped for a symlink) – aborted, nothing written",
         ),
-        "source" => Some(
-            "Quelle ist keine reguläre Datei, sondern z. B. eine benannte Pipe oder ein Gerät / the source is not a regular file but e.g. a named pipe or a device",
-        ),
+        "source" => Some("the source is not a regular file but e.g. a named pipe or a device"),
         "shared_directory" => Some(
-            "Der Zielordner ist für andere Konten beschreibbar; dort kann PQKeep diese Datei nicht sicher schreiben oder ersetzen – nichts geschrieben, bitte einen eigenen Ordner wählen; Wechseldatenträger mit umask=077 einhängen, bei ntfs3 einen privaten Unterordner (mkdir -m 700) nutzen (#338) / the target directory is writable by other accounts; PQKeep cannot safely write or replace this file there – nothing written, please choose a directory of your own; mount removable media with umask=077, on ntfs3 use a private subdirectory (mkdir -m 700) (#338)",
+            "the target directory is writable by other accounts; PQKeep cannot safely write or replace this file there – nothing written, please choose a directory of your own; mount removable media with umask=077, on ntfs3 use a private subdirectory (mkdir -m 700) (#338)",
         ),
         "readable_by_others" => Some(
-            "Am Ziel könnten andere Konten die Ausgabe lesen (z. B. FAT-Datenträger mit fmask/dmask 022) – diese Ausgabe wurde nicht geschrieben; bitte einen eigenen Ordner, umask=077 oder ausdrücklich --allow-unprotected-target wählen / other accounts could read the output at the target (e.g. a FAT medium with fmask/dmask 022) – this output was not written; choose a private directory, umask=077, or explicitly pass --allow-unprotected-target",
+            "other accounts could read the output at the target (e.g. a FAT medium with fmask/dmask 022) – this output was not written; choose a private directory, umask=077, or explicitly pass --allow-unprotected-target",
         ),
         _ => None,
-    }
-}
-
-/// Picks the matching part.
-pub fn localize(text: &str, lang: Lang) -> String {
-    match (text.split_once(" / "), lang) {
-        (Some((de, _)), Lang::De) => de.to_owned(),
-        (Some((_, en)), Lang::En) => en.to_owned(),
-        (None, _) => text.to_owned(),
     }
 }
 
 pub type CliResult<T = ()> = Result<T, Failure>;
 
 /// Reads a passphrase (hidden or stdin); `confirm` asks twice.
-pub fn read_passphrase(
-    t: &Texts,
-    lang: Lang,
-    from_stdin: bool,
-    confirm: bool,
-) -> CliResult<Passphrase> {
+pub fn read_passphrase(from_stdin: bool, confirm: bool) -> CliResult<Passphrase> {
     let prompt = if confirm {
-        t.prompt_new_passphrase
+        text::PROMPT_NEW_PASSPHRASE
     } else {
-        t.prompt_passphrase
+        text::PROMPT_PASSPHRASE
     };
-    read_passphrase_as(t, lang, from_stdin, confirm, prompt)
+    read_passphrase_as(from_stdin, confirm, prompt)
 }
 
 /// Like [`read_passphrase`] with own prompt.
 pub fn read_passphrase_as(
-    t: &Texts,
-    lang: Lang,
     from_stdin: bool,
     confirm: bool,
     prompt_text: &str,
 ) -> CliResult<Passphrase> {
-    if let Some(result) = super::unattended::read_pass_file(lang, from_stdin) {
+    if let Some(result) = super::unattended::read_pass_file(from_stdin) {
         return result;
     }
     if from_stdin {
-        let bytes = super::secret_input::stdin_line(lang)?;
-        super::secret_input::passphrase(&bytes, lang)
+        let bytes = super::secret_input::stdin_line()?;
+        super::secret_input::passphrase(&bytes)
     } else {
         if super::unattended::batch() {
-            return Err(super::unattended::batch_failure(lang));
+            return Err(super::unattended::batch_failure());
         }
         if !std::io::stdin().is_terminal() {
-            return Err(Failure::new(code::USAGE, t.msg_no_tty));
+            return Err(Failure::new(code::USAGE, text::MSG_NO_TTY));
         }
-        super::terminal_secret::password(t, lang, prompt_text, confirm)
+        super::terminal_secret::password(prompt_text, confirm)
     }
 }
 
 /// Decides whether an existing target may be replaced.
-pub fn allow_overwrite(
-    t: &Texts,
-    lang: Lang,
-    path: &Path,
-    force: bool,
-    yes: bool,
-) -> CliResult<bool> {
+pub fn allow_overwrite(path: &Path, force: bool, yes: bool) -> CliResult<bool> {
     if !path.exists() || !force {
         return Ok(false);
     }
@@ -189,20 +147,20 @@ pub fn allow_overwrite(
         return Ok(true);
     }
     if super::unattended::batch() {
-        return Err(super::unattended::batch_failure(lang));
+        return Err(super::unattended::batch_failure());
     }
     if !std::io::stdin().is_terminal() {
-        return Err(Failure::new(code::USAGE, t.msg_no_tty));
+        return Err(Failure::new(code::USAGE, text::MSG_NO_TTY));
     }
     let ok = Confirm::new()
-        .with_prompt(t.prompt_overwrite)
+        .with_prompt(text::PROMPT_OVERWRITE)
         .default(false)
         .interact()
-        .map_err(|_| Failure::new(code::ERROR, t.msg_aborted))?;
+        .map_err(|_| Failure::new(code::ERROR, text::MSG_ABORTED))?;
     if ok {
         Ok(true)
     } else {
-        Err(Failure::new(code::EXISTS, t.msg_aborted))
+        Err(Failure::new(code::EXISTS, text::MSG_ABORTED))
     }
 }
 
@@ -219,13 +177,13 @@ pub fn fingerprint(hex: &str) -> String {
 }
 
 /// Exits with code; error message on stderr.
-pub fn finish(result: CliResult, t: &Texts) -> ExitCode {
+pub fn finish(result: CliResult) -> ExitCode {
     match result {
         Ok(()) => ExitCode::from(code::OK),
         Err(mut f) => {
             // Empty message = details have already been printed.
             if !f.message.is_empty() {
-                eprintln!("{}: {}", t.msg_error, f.message);
+                eprintln!("{}: {}", text::MSG_ERROR, f.message);
             }
             f.message.zeroize();
             ExitCode::from(f.code)
@@ -234,13 +192,9 @@ pub fn finish(result: CliResult, t: &Texts) -> ExitCode {
 }
 
 /// Text for a warning from loading a key file.
-pub(super) fn file_warning(warning: FileWarning, lang: Lang) -> String {
+pub(super) fn file_warning(warning: FileWarning) -> String {
     let FileWarning::PermissiveMode { mode } = warning;
-    if lang == Lang::De {
-        format!("Datei ist für andere lesbar (Rechte {mode:o}); empfohlen: chmod 600")
-    } else {
-        format!("file is readable by others (mode {mode:o}); recommended: chmod 600")
-    }
+    format!("file is readable by others (mode {mode:o}); recommended: chmod 600")
 }
 
 #[cfg(test)]

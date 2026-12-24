@@ -32,12 +32,12 @@ dpkg --print-architecture
 dpkg-deb --info "./pqkeep-<version>-amd64.deb"
 sudo apt install "./pqkeep-<version>-amd64.deb"
 pqkeep --version
-pqkeep --lang en --help
+pqkeep --help
 man pqkeep
 ```
 
-APT resolves the declared dependencies. The executable is `/usr/bin/pqkeep`; German and
-English manuals and Bash/Zsh/Fish completions use standard `/usr/share` locations.
+APT resolves the declared dependencies. The executable is `/usr/bin/pqkeep`; the
+manual page and Bash/Zsh/Fish completions use standard `/usr/share` locations.
 Licenses, copyright, dependency license inventory and change logs are in
 `/usr/share/doc/pqkeep`. No service starts, account is created or user profile is modified.
 
@@ -123,21 +123,18 @@ Run these commands in a POSIX shell such as Bash or Zsh.
 
 ```sh
 mkdir -p "$HOME/.local/share/man/man1"
-pqkeep --lang en man > "$HOME/.local/share/man/man1/pqkeep.1"
+pqkeep man > "$HOME/.local/share/man/man1/pqkeep.1"
 man pqkeep
 ```
 
 `man` searches `~/.local/share/man` when `~/.local/bin` is on your `PATH`
 (for example because `pqkeep` lives there). If `man` does not find the page, or
-shows a different copy (for example a localized one from an installed package),
+shows a different copy (for example one from an installed package),
 open the generated file directly:
 
 ```sh
 man "$HOME/.local/share/man/man1/pqkeep.1"
 ```
-
-Generating the German page with `pqkeep --lang de man` at the same
-`pqkeep.1` path replaces the English page.
 
 ### Locked memory (memlock)
 

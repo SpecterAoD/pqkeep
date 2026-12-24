@@ -92,11 +92,10 @@ def prepare(binary: Path, work: Path) -> Data:
 
 
 def use(data: Data, binary: str) -> None:
-    """Help DE/EN and decryption of the old files; the existing files must not change."""
+    """Help and decryption of the old files; the existing files must not change."""
     version = user_command(data.home, binary, "--version")
-    helps = [user_command(data.home, binary, "--lang", lang, "--help") for lang in ("de", "en")]
-    if not version.startswith("pqkeep ") or "" in helps or helps[0] == helps[1]:
-        raise ValueError("Version oder zweisprachige Hilfe fehlt")
+    if not version.startswith("pqkeep ") or "Usage:" not in user_command(data.home, binary, "--help"):
+        raise ValueError("Version oder Hilfe fehlt")
     output = data.scratch / "plain.bin"
     user_command(data.home, binary, "age", "decrypt", "existing-notes.age", "--key", "key.json",
                  "--out", str(output), "--passphrase-stdin", stdin=data.phrase)

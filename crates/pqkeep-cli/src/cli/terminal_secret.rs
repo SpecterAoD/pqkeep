@@ -4,11 +4,10 @@ use dialoguer::console::Term;
 use pqkeep::Error;
 use pqkeep::crypto::SecretBytes;
 use pqkeep::passphrase::{INPUT_LIMIT_CHARS, Passphrase};
-use pqkeep::security::Lang;
 
 use super::io::{CliResult, Failure, code};
 use super::terminal_input::{Action, Input};
-use super::text::Texts;
+use super::text;
 use zeroize::Zeroize;
 
 struct Session {
@@ -34,11 +33,10 @@ impl Session {
 fn read_hidden(
     term: &Term,
     prompt: &str,
-    lang: Lang,
     input: &mut Input,
     out: &mut SecretBytes,
 ) -> CliResult<usize> {
-    let fail = |e: std::io::Error| Failure::from_error(&e.into(), lang);
+    let fail = |e: std::io::Error| Failure::from_error(&e.into());
     out.expose_mut().zeroize();
     term.write_str(&format!("{prompt}: ")).map_err(fail)?;
     let mut len = 0;
@@ -47,7 +45,7 @@ fn read_hidden(
             Action::Finish => break,
             Action::Cancel => return Err(Failure::new(code::ERROR, "")),
             action => {
-                edit(action, input, out, &mut len).map_err(|e| Failure::from_error(&e, lang))?;
+                edit(action, input, out, &mut len).map_err(|e| Failure::from_error(&e))?;
             }
         }
     }
@@ -97,44 +95,32 @@ fn edit(
     Ok(())
 }
 
-pub(super) fn password(
-    t: &Texts,
-    lang: Lang,
-    prompt: &str,
-    confirm: bool,
-) -> CliResult<Passphrase> {
+pub(super) fn password(prompt: &str, confirm: bool) -> CliResult<Passphrase> {
     let term = Term::stderr();
     if !term.is_term() {
-        return Err(Failure::new(code::USAGE, t.msg_no_tty));
+        return Err(Failure::new(code::USAGE, text::MSG_NO_TTY));
     }
-    let mut session = Session::new(confirm).map_err(|e| Failure::from_error(&e, lang))?;
-    let mode =
-        super::terminal_mode::Mode::new().map_err(|e| Failure::from_error(&e.into(), lang))?;
-    let result = read_password(&term, &mut session, t, lang, prompt);
+    let mut session = Session::new(confirm).map_err(|e| Failure::from_error(&e))?;
+    let mode = super::terminal_mode::Mode::new().map_err(|e| Failure::from_error(&e.into()))?;
+    let result = read_password(&term, &mut session, prompt);
     mode.restore(result.is_err())
-        .map_err(|e| Failure::from_error(&e.into(), lang))?;
+        .map_err(|e| Failure::from_error(&e.into()))?;
     result
 }
 
-fn read_password(
-    term: &Term,
-    session: &mut Session,
-    t: &Texts,
-    lang: Lang,
-    prompt: &str,
-) -> CliResult<Passphrase> {
+fn read_password(term: &Term, session: &mut Session, prompt: &str) -> CliResult<Passphrase> {
     loop {
-        let len = read_hidden(term, prompt, lang, &mut session.input, &mut session.first)?;
+        let len = read_hidden(term, prompt, &mut session.input, &mut session.first)?;
         if let Some(second) = &mut session.second {
-            let second_len = read_hidden(term, t.prompt_confirm, lang, &mut session.input, second)?;
+            let second_len = read_hidden(term, text::PROMPT_CONFIRM, &mut session.input, second)?;
             if session.first.expose()[..len] != second.expose()[..second_len] {
-                term.write_line(&super::io::confirmation_error(t))
-                    .map_err(|e| Failure::from_error(&e.into(), lang))?;
+                term.write_line(&super::io::confirmation_error())
+                    .map_err(|e| Failure::from_error(&e.into()))?;
                 continue;
             }
         }
         session.first.truncate(len);
-        return super::secret_input::passphrase(&session.first, lang);
+        return super::secret_input::passphrase(&session.first);
     }
 }
 

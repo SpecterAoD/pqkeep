@@ -46,7 +46,7 @@ fn terminal_input_lock_denial_runs_in_isolated_child() {
 }
 
 #[test]
-#[ignore = "DE/EN: nur durch isolierten Elternprozess / isolated parent only"]
+#[ignore = "isolated parent only"]
 fn terminal_input_denial_child() {
     assert_eq!(
         std::env::var("PQKEEP_TERMINAL_INPUT_DENIAL_CHILD").unwrap(),
@@ -87,7 +87,7 @@ fn terminal_input_truncated_utf8_reports_actual_eof_in_child() {
 }
 
 #[test]
-#[ignore = "DE/EN: nur eigener EOF-Elternprozess / own EOF parent only"]
+#[ignore = "own EOF parent only"]
 fn terminal_input_eof_child() {
     assert_eq!(
         std::env::var("PQKEEP_TERMINAL_INPUT_EOF_CHILD").unwrap(),

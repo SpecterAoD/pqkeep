@@ -1,24 +1,17 @@
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
-use super::super::io::localize;
 use super::message;
-use pqkeep::security::Lang;
 
 #[test]
-fn message_splits_into_both_languages() {
+fn message_names_the_limit_and_every_remedy() {
     let text = message();
-    assert_eq!(text.matches(" / ").count(), 1, "{text}");
-    let de = localize(&text, Lang::De);
-    let en = localize(&text, Lang::En);
-    assert!(de.starts_with("Geheimer Speicher"), "{de}");
-    assert!(en.starts_with("secret memory"), "{en}");
-    for part in [&de, &en] {
-        assert!(
-            part.contains("cap_ipc_lock+p")
-                && part.contains("MiB")
-                && part.contains("LimitMEMLOCK")
-                && part.contains("--allow-without-secretmem"),
-            "{part}"
-        );
+    assert!(text.starts_with("secret memory"), "{text}");
+    for part in [
+        "cap_ipc_lock+p",
+        "MiB",
+        "LimitMEMLOCK",
+        "--allow-without-secretmem",
+    ] {
+        assert!(text.contains(part), "{part}: {text}");
     }
 }

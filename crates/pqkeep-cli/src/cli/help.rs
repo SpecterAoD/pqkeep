@@ -3,29 +3,28 @@
 
 use clap::ArgMatches;
 use clap_complete::Shell;
-use pqkeep::security::Lang;
 
 use super::args;
 use super::io::{CliResult, Failure, code};
-use super::text::Texts;
+use super::text;
 
 /// Text of a help topic.
-pub fn topic(lang: Lang, name: &str) -> Option<&'static str> {
-    let list = match lang {
-        Lang::De => super::topics_de::TOPICS,
-        Lang::En => super::topics_en::TOPICS,
-    };
-    list.iter().find(|(n, _)| *n == name).map(|(_, text)| *text)
+pub fn topic(name: &str) -> Option<&'static str> {
+    super::topics::TOPICS
+        .iter()
+        .find(|(n, _)| *n == name)
+        .map(|(_, text)| *text)
 }
 
 /// `pqkeep help`.
-pub fn help(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult {
+pub fn help(m: &ArgMatches) -> CliResult {
     if let Some(name) = m.get_one::<String>("topic") {
-        let text = topic(lang, name)
-            .ok_or_else(|| Failure::new(code::USAGE, format!("{}: {name}", t.msg_unknown_topic)))?;
+        let text = topic(name).ok_or_else(|| {
+            Failure::new(code::USAGE, format!("{}: {name}", text::MSG_UNKNOWN_TOPIC))
+        })?;
         println!("{text}");
     } else {
-        let mut cmd = args::build(lang);
+        let mut cmd = args::build();
         cmd.print_long_help()
             .map_err(|e| Failure::new(code::ERROR, e.to_string()))?;
         println!();
@@ -34,19 +33,19 @@ pub fn help(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult {
 }
 
 /// `pqkeep completions`.
-pub fn completions(lang: Lang, m: &ArgMatches) {
+pub fn completions(m: &ArgMatches) {
     let shell = match m.get_one::<String>("shell").map(String::as_str) {
         Some("zsh") => Shell::Zsh,
         Some("fish") => Shell::Fish,
         _ => Shell::Bash,
     };
-    let mut cmd = args::build(lang);
+    let mut cmd = args::build();
     clap_complete::generate(shell, &mut cmd, "pqkeep", &mut std::io::stdout());
 }
 
 /// `pqkeep man` (roff on stdout).
-pub fn man(lang: Lang) -> CliResult {
-    clap_mangen::Man::new(args::build(lang))
+pub fn man() -> CliResult {
+    clap_mangen::Man::new(args::build())
         .render(&mut std::io::stdout())
         .map_err(|e| Failure::new(code::ERROR, e.to_string()))
 }

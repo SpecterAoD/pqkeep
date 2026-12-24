@@ -17,7 +17,7 @@ fn new_pass() -> String {
 
 /// Generates the age key `max.key.json` via the CLI.
 fn generate_max(dir: &std::path::Path, pass: &str) -> (String, String) {
-    let mut args = vec!["--lang", "de", "age", "keygen", "--name", "Max Muster"];
+    let mut args = vec!["age", "keygen", "--name", "Max Muster"];
     args.extend(["--organization", "Beispiel AG", "--out", "max.key.json"]);
     args.push("--passphrase-stdin");
     let (code, out, err) = common::pqkeep(&args, &format!("{pass}\n"), dir);
@@ -30,8 +30,8 @@ fn generate_and_unlock() {
     let dir = tempfile::tempdir().unwrap();
     let pass = new_pass();
     let (out, err) = generate_max(dir.path(), &pass);
-    assert!(out.contains("Schlüssel gespeichert") && out.contains("AGE-MLKEM768X25519"));
-    assert!(err.contains("nicht verschlüsselt"));
+    assert!(out.contains("Key saved") && out.contains("AGE-MLKEM768X25519"));
+    assert!(err.contains("not encrypted"));
     let (key, _) =
         envelope::load(&dir.path().join("max.key.json"), &pqkeep::KEY_ALGORITHMS).unwrap();
     let unlocked = key.unlock(&Passphrase::new(&pass).unwrap()).unwrap();
@@ -43,8 +43,7 @@ fn inspect_shows_metadata_not_secrets() {
     let dir = tempfile::tempdir().unwrap();
     let pass = new_pass();
     generate_max(dir.path(), &pass);
-    let (code, out, _) =
-        common::pqkeep(&["--lang", "en", "inspect", "max.key.json"], "", dir.path());
+    let (code, out, _) = common::pqkeep(&["inspect", "max.key.json"], "", dir.path());
     assert_eq!(code, 0);
     for expected in [
         "Key file",
@@ -55,10 +54,7 @@ fn inspect_shows_metadata_not_secrets() {
     ] {
         assert!(out.contains(expected), "{expected}: {out}");
     }
-    assert!(
-        !out.contains(&pass),
-        "Passphrase nie ausgeben / never print passphrase"
-    );
+    assert!(!out.contains(&pass), "never print passphrase");
 }
 
 #[test]
@@ -93,8 +89,6 @@ fn pgp_key_exports_a_usable_certificate() {
 fn weak_passphrase_exit_4_and_no_file() {
     let dir = tempfile::tempdir().unwrap();
     let args = [
-        "--lang",
-        "en",
         "age",
         "keygen",
         "--name",
@@ -115,8 +109,6 @@ fn existing_target_exit_5_and_force_yes() {
     std::fs::write(dir.path().join("k.json"), b"alt").unwrap();
     let pass = format!("{}\n", new_pass());
     let base = [
-        "--lang",
-        "de",
         "age",
         "keygen",
         "--name",
@@ -127,7 +119,7 @@ fn existing_target_exit_5_and_force_yes() {
     ];
     let (code, _, err) = common::pqkeep(&base, &pass, dir.path());
     assert_eq!(code, 5);
-    assert!(err.contains("existiert bereits"));
+    assert!(err.contains("already exists"));
     assert_eq!(std::fs::read(dir.path().join("k.json")).unwrap(), b"alt");
 
     // --force without TTY/--yes refused.
@@ -144,9 +136,9 @@ fn existing_target_exit_5_and_force_yes() {
 #[test]
 fn missing_and_invalid_inputs() {
     let dir = tempfile::tempdir().unwrap();
-    let (code, _, err) = common::pqkeep(&["--lang", "de", "inspect", "fehlt.json"], "", dir.path());
+    let (code, _, err) = common::pqkeep(&["inspect", "fehlt.json"], "", dir.path());
     assert_eq!(code, 1);
-    assert!(err.contains("nicht gefunden"));
+    assert!(err.contains("not found"));
     std::fs::write(dir.path().join("kaputt.json"), b"{}").unwrap();
     let (code, _, _) = common::pqkeep(&["inspect", "kaputt.json"], "", dir.path());
     assert_eq!(code, 1);
@@ -160,7 +152,7 @@ fn missing_and_invalid_inputs() {
         "--passphrase-stdin",
     ];
     let (code, _, _) = common::pqkeep(&args, "x\n", dir.path());
-    assert_eq!(code, 1, "leerer Name / empty name");
+    assert_eq!(code, 1, "empty name");
     let args = ["age", "keygen", "--algorithm", "rsa", "--name", "x"];
     let (code, _, _) = common::pqkeep(&args, "", dir.path());
     assert_eq!(code, 2);

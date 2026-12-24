@@ -5,20 +5,18 @@ use std::io::Write;
 use clap::ArgMatches;
 use pqkeep::passphrase::Passphrase;
 use pqkeep::security::generator::{self, Options};
-use pqkeep::security::{
-    self, CheckError, Lang, MIN_BITS, MIN_ENTROPY_BITS, Rejection, StrongPassphrase,
-};
+use pqkeep::security::{self, CheckError, MIN_BITS, MIN_ENTROPY_BITS, Rejection, StrongPassphrase};
 
 use super::io::{CliResult, Failure, code, read_passphrase};
-use super::text::Texts;
+use super::text;
 
 /// Prints all rejection reasons.
-fn print_rejection(t: &Texts, lang: Lang, rejection: &Rejection) {
-    eprintln!("{}", t.msg_rejected);
+fn print_rejection(rejection: &Rejection) {
+    eprintln!("{}", text::MSG_REJECTED);
     for reason in &rejection.reasons {
-        eprintln!("  - {}", reason.message(lang));
+        eprintln!("  - {reason}");
     }
-    eprintln!("{}: {}", t.msg_entropy, rejection.entropy_bits.floor());
+    eprintln!("{}: {}", text::MSG_ENTROPY, rejection.entropy_bits.floor());
 }
 
 /// Chosen minimum (`--min-bits`, else 128).
@@ -31,58 +29,49 @@ fn min_bits(m: &ArgMatches) -> u32 {
 }
 
 /// Check a new passphrase.
-pub(super) fn strong(
-    t: &Texts,
-    lang: Lang,
-    m: &ArgMatches,
-    pass: Passphrase,
-) -> CliResult<StrongPassphrase> {
+pub(super) fn strong(m: &ArgMatches, pass: Passphrase) -> CliResult<StrongPassphrase> {
     StrongPassphrase::with_min_bits(pass, min_bits(m)).map_err(|error| match error {
         CheckError::Rejected(rejection) => {
-            print_rejection(t, lang, &rejection);
+            print_rejection(&rejection);
             Failure::new(code::WEAK, "")
         }
-        CheckError::Failed(error) => Failure::from_error(&error, lang),
+        CheckError::Failed(error) => Failure::from_error(&error),
     })
 }
 
 /// Rating: below 128 too weak, from 128 good, from 192 very strong.
-pub(super) fn rating(t: &Texts, bits: f64) -> &'static str {
+pub(super) fn rating(bits: f64) -> &'static str {
     if bits >= 192.0 {
-        t.rate_strong
+        text::RATE_STRONG
     } else if bits >= MIN_ENTROPY_BITS {
-        t.rate_good
+        text::RATE_GOOD
     } else {
-        t.rate_weak
+        text::RATE_WEAK
     }
 }
 
 /// `pqkeep validate`.
-pub fn validate(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult {
-    let pass = read_passphrase(t, lang, m.get_flag("passphrase-stdin"), false)?;
+pub fn validate(m: &ArgMatches) -> CliResult {
+    let pass = read_passphrase(m.get_flag("passphrase-stdin"), false)?;
     let assessment =
-        security::assess_with(&pass, min_bits(m)).map_err(|e| Failure::from_error(&e, lang))?;
+        security::assess_with(&pass, min_bits(m)).map_err(|e| Failure::from_error(&e))?;
     drop(pass);
     if assessment.is_strong() {
-        println!("{}", t.msg_strong);
+        println!("{}", text::MSG_STRONG);
         let bits = assessment.entropy_bits;
-        println!("{}: {} – {}", t.msg_entropy, bits.floor(), rating(t, bits));
+        println!("{}: {} – {}", text::MSG_ENTROPY, bits.floor(), rating(bits));
         Ok(())
     } else {
-        print_rejection(
-            t,
-            lang,
-            &Rejection {
-                reasons: assessment.reasons,
-                entropy_bits: assessment.entropy_bits,
-            },
-        );
+        print_rejection(&Rejection {
+            reasons: assessment.reasons,
+            entropy_bits: assessment.entropy_bits,
+        });
         Err(Failure::new(code::WEAK, ""))
     }
 }
 
 /// `pqkeep passphrase`: only the passphrase on stdout, notes on stderr.
-pub fn passphrase(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult {
+pub fn passphrase(m: &ArgMatches) -> CliResult {
     let options = Options {
         length: m
             .get_one::<usize>("count")
@@ -96,16 +85,16 @@ pub fn passphrase(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult {
     if (generator::MIN_LEN..needed).contains(&options.length) {
         return Err(Failure::new(
             code::USAGE,
-            format!("{} {needed}", t.msg_pass_too_short),
+            format!("{} {needed}", text::MSG_PASS_TOO_SHORT),
         ));
     }
     let generated =
-        generator::generate_with(&options, bits).map_err(|e| Failure::from_error(&e, lang))?;
-    write_generated(generated.as_ref()).map_err(|e| Failure::from_error(&e.into(), lang))?;
+        generator::generate_with(&options, bits).map_err(|e| Failure::from_error(&e))?;
+    write_generated(generated.as_ref()).map_err(|e| Failure::from_error(&e.into()))?;
     // Shown as `validate` does (the check's conservative estimate, not the formula value).
     let bits = generated.entropy_bits();
-    eprintln!("{}: {} – {}", t.msg_entropy, bits.floor(), rating(t, bits));
-    eprintln!("{}", t.msg_generated_hint);
+    eprintln!("{}: {} – {}", text::MSG_ENTROPY, bits.floor(), rating(bits));
+    eprintln!("{}", text::MSG_GENERATED_HINT);
     Ok(())
 }
 

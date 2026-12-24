@@ -74,9 +74,9 @@ fn start_and_kill(d: &Path, line: &str) {
     let start = Instant::now();
     while !writing(d, before) {
         let running = child.try_wait().unwrap().is_none();
-        assert!(running, "zu schnell fertig / finished too fast");
+        assert!(running, "finished too fast");
         let waited = start.elapsed() < Duration::from_secs(120);
-        assert!(waited, "keine Ausgabe / no output");
+        assert!(waited, "no output");
         std::thread::sleep(Duration::from_millis(2));
     }
     child.kill().unwrap();
@@ -89,10 +89,7 @@ fn killed_decrypt_never_publishes_the_target() {
     let d = dir.path();
     let line = fixture(d);
     start_and_kill(d, &line);
-    assert!(
-        !d.join("large.bin").exists(),
-        "Ziel nach Kill / target after kill"
-    );
+    assert!(!d.join("large.bin").exists(), "target after kill");
     // ext4/tmpfs/xfs/btrfs support O_TMPFILE: no leftover.
     let left = temps(d);
     assert!(left.is_empty(), "named leftover: {left:?}");

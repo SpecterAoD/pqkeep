@@ -62,7 +62,7 @@ Public-Key-Verschlüsselung brechen können („jetzt sammeln, später entschlü
    pqkeep age encrypt test.txt --recipient age1pq1… -o test.txt.age
    pqkeep age decrypt test.txt.age -k test.key.json -o kopie.txt
    ```
-3. **Erkunden:** `pqkeep help` zeigt die eingebaute Hilfe (`--lang de|en`). Den Testordner danach löschen.
+3. **Erkunden:** `pqkeep help` zeigt die eingebaute Hilfe auf Englisch. Den Testordner danach löschen.
 
 ### Funktionen
 
@@ -75,7 +75,7 @@ Public-Key-Verschlüsselung brechen können („jetzt sammeln, später entschlü
   wird mit **Argon2id** aus einer starken Passphrase abgeleitet, Metadaten sind integritätsgeschützt
   ([`docs/KEY_CONTAINER.md`](docs/KEY_CONTAINER.md)).
 - **Passphrasen:** Stärkeprüfung mit Begründung (Unicode NFKC, Muster, Wortlisten), Generator.
-- **Bedienung:** Kommandozeile mit Hilfe auf Deutsch und Englisch, unbeaufsichtigter Betrieb, keine
+- **Bedienung:** Kommandozeile mit eingebauter Hilfe (Englisch), unbeaufsichtigter Betrieb, keine
   halbfertigen Ausgaben.
 - **Härtung:** Geheimnisse in gesperrtem Speicher, Geheimstack und -Heap in `memfd_secret` (#480),
   Überschreiben nach Gebrauch, keine Core-Dumps. Fehlt ein Schutz, bricht PQKeep ab
@@ -107,7 +107,7 @@ pqkeep inspect max.key.json                         # Metadaten ohne Entsperren 
 pqkeep help security                                # Hilfethemen: passphrase, algorithms, container, files, security, verify
 ```
 
-Sprache: `--lang de|en` (Standard: Systemsprache). Passphrasen sind nie Argumente auf der
+Hilfe und Meldungen sind auf Englisch. Passphrasen sind nie Argumente auf der
 Kommandozeile – nur verdeckte Eingabe, `--passphrase-stdin` oder `--passphrase-file` (Server:
 siehe [`docs/INSTALL.md`](docs/INSTALL.md#servers)). Bei `rekey` verdeckte Eingabe oder drei Stdin-Zeilen
 verwenden; `--passphrase-file` wird nicht unterstützt. Siehe [`docs/KEYS.md`](docs/KEYS.md#rekey).

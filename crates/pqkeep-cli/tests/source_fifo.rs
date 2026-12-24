@@ -97,10 +97,7 @@ fn openpgp_refuses_a_fifo() {
 fn cli_inspect_refuses_a_fifo_with_a_clear_message() {
     let dir = tempfile::tempdir().unwrap();
     fifo(dir.path());
-    for args in [
-        vec!["inspect", "pipe", "--lang", "en"],
-        vec!["inspect", "pipe", "--json", "--lang", "en"],
-    ] {
+    for args in [vec!["inspect", "pipe"], vec!["inspect", "pipe", "--json"]] {
         let cwd = dir.path().to_path_buf();
         let (code, out, err) = soon(move || common::pqkeep(&args, "", &cwd));
         assert_ne!(code, 0);

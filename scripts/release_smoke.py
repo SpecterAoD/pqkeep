@@ -26,7 +26,7 @@ STEPS = [
 
 def run(binary: str, args: list, cwd: str, stdin: str = "") -> subprocess.CompletedProcess:
     """Runs pqkeep, aborts on exit ≠ 0."""
-    cmd = [binary, "--lang", "en"] + args
+    cmd = [binary, ] + args
     res = subprocess.run(
         cmd, cwd=cwd, input=stdin, capture_output=True, text=True,
         encoding="utf-8", errors="replace", timeout=600,

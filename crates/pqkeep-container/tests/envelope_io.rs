@@ -43,11 +43,7 @@ fn no_overwrite_without_consent() {
     envelope::save(&first, &path, Overwrite::No).unwrap();
     let err = envelope::save(&second, &path, Overwrite::No).err();
     assert_eq!(err, Some(Error::Io(std::io::ErrorKind::AlreadyExists)));
-    assert_eq!(
-        envelope::load(&path, &[KEY]).unwrap().0,
-        first,
-        "unverändert / unchanged"
-    );
+    assert_eq!(envelope::load(&path, &[KEY]).unwrap().0, first, "unchanged");
     assert_eq!(leftover_temp_files(dir.path()), Vec::<PathBuf>::new());
 
     envelope::save(&second, &path, Overwrite::Yes).unwrap();

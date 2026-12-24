@@ -17,6 +17,8 @@ Published versions are summarised; the full text of each one is in its release a
 - **Own key kinds** ML-KEM, ML-DSA and AES-256 (`generate`, `export`).
 - **Factor file** and key container version 2 (`factor`).
 - **German documentation** except the README.
+- **Option `--lang`** and the German help, messages and manual page (**incompatible**): scripts must drop the
+  option, the output is always English.
 
 ### Added
 - **OpenPGP with post-quantum hybrid** (#479): `pqkeep pgp keygen|export|encrypt|decrypt|sign|verify` with

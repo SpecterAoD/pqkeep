@@ -3,18 +3,12 @@
 use clap::ArgMatches;
 use dialoguer::Confirm;
 use dialoguer::theme::ColorfulTheme;
-use pqkeep::security::Lang;
 use std::path::PathBuf;
 
 use super::io::{CliResult, code};
 
-pub(super) fn flag_help(lang: Lang) -> &'static str {
-    if lang == Lang::De {
-        "Geheime Ausgaben trotz fehlender privater Dateirechte ausdrücklich erlauben"
-    } else {
-        "Explicitly allow secret output without effective private file permissions"
-    }
-}
+pub(super) const FLAG_HELP: &str =
+    "Explicitly allow secret output without effective private file permissions";
 
 /// Arguments of an operation that writes one secret file and publishes nothing before it; only these
 /// are retried automatically.
@@ -32,17 +26,11 @@ pub(super) fn retry_safe(matches: &ArgMatches) -> bool {
     single_secret(matches).is_some()
 }
 
-pub(super) fn warning(lang: Lang) -> &'static str {
-    if lang == Lang::De {
-        "Warnung: Jedes Konto an diesem Rechner und jeder mit dem Datenträger kann die Ausgabe lesen; je nach Rechten auch verändern. Fortfahren? Eigener Ordner oder umask=077 sind sichere Auswege."
-    } else {
-        "Warning: Every account on this computer and anyone holding the medium can read the output; depending on permissions they may also change it. Continue? Use a private directory or umask=077 instead."
-    }
-}
+pub(super) const WARNING: &str = "Warning: Every account on this computer and anyone holding the medium can read the output; depending on permissions they may also change it. Continue? Use a private directory or umask=077 instead.";
 
-fn confirm(lang: Lang) -> bool {
+fn confirm() -> bool {
     Confirm::with_theme(&ColorfulTheme::default())
-        .with_prompt(warning(lang))
+        .with_prompt(WARNING)
         .default(false)
         .interact_opt()
         .ok()
@@ -105,26 +93,19 @@ fn run_with_preflight(
     run_with_prompt(explicit, can_prompt, action, prompt)
 }
 
-fn preflight(matches: &ArgMatches, lang: Lang) -> Option<CliResult> {
+fn preflight(matches: &ArgMatches) -> Option<CliResult> {
     let target = single_secret(matches)?.get_one::<PathBuf>("out")?;
     let probe = pqkeep::io::probe_secret_file(target);
-    Some(probe.map_err(|e| super::io::Failure::from_error(&e, lang)))
+    Some(probe.map_err(|e| super::io::Failure::from_error(&e)))
 }
 
 pub(super) fn run(
     explicit: bool,
     can_prompt: bool,
-    lang: Lang,
     matches: &ArgMatches,
     action: impl FnMut() -> CliResult,
 ) -> CliResult {
-    run_with_preflight(
-        explicit,
-        can_prompt,
-        || preflight(matches, lang),
-        action,
-        || confirm(lang),
-    )
+    run_with_preflight(explicit, can_prompt, || preflight(matches), action, confirm)
 }
 
 #[cfg(test)]

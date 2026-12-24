@@ -19,16 +19,6 @@ pub use policy::{
 use crate::passphrase::{NewPassphrase, Passphrase};
 use crate::{Error, Result};
 
-/// Language for messages.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum Lang {
-    /// Deutsch
-    #[default]
-    De,
-    /// English
-    En,
-}
-
 /// Assesses the passphrase (all reasons, estimated entropy).
 ///
 /// # Errors

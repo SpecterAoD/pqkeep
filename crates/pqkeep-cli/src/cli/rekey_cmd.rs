@@ -3,41 +3,38 @@ use std::path::PathBuf;
 
 use clap::{ArgMatches, Command, value_parser};
 use pqkeep::envelope::{Overwrite, RekeyFile, RekeyOptions};
-use pqkeep::security::Lang;
 
 use super::args::{base, flag, min_bits, opt, path};
 use super::io::{self, CliResult, Failure, code};
-use super::{rekey_input, rekey_text, text::Texts, unattended};
+use super::{rekey_input, rekey_text, text, unattended};
 
-pub(super) fn command(lang: Lang) -> Command {
-    let s = rekey_text::texts(lang);
-    let t = super::text::texts(lang);
-    base("rekey", s.about, s.after, lang)
-        .arg(path("file", t.arg_keyfile))
+pub(super) fn command() -> Command {
+    base("rekey", rekey_text::ABOUT, rekey_text::AFTER)
+        .arg(path("file", text::ARG_KEYFILE))
         .arg(
-            opt("out", s.out)
+            opt("out", rekey_text::OUT)
                 .short('o')
                 .required(true)
                 .value_parser(value_parser!(PathBuf)),
         )
-        .arg(opt("backup", s.backup).value_parser(value_parser!(PathBuf)))
-        .arg(flag("force", t.arg_force))
-        .arg(flag("yes", t.arg_yes).requires("force"))
-        .arg(flag("passphrase-stdin", s.stdin))
-        .arg(min_bits(lang))
+        .arg(opt("backup", rekey_text::BACKUP).value_parser(value_parser!(PathBuf)))
+        .arg(flag("force", text::ARG_FORCE))
+        .arg(flag("yes", text::ARG_YES).requires("force"))
+        .arg(flag("passphrase-stdin", rekey_text::STDIN))
+        .arg(min_bits())
 }
 
 // Also called before the path check: a usage error even if the global file does not exist.
-pub(super) fn check_input(lang: Lang) -> CliResult {
+pub(super) fn check_input() -> CliResult {
     if unattended::pass_file().is_some() {
-        return Err(Failure::new(code::USAGE, rekey_text::texts(lang).pass_file));
+        return Err(Failure::new(code::USAGE, rekey_text::PASS_FILE));
     }
     Ok(())
 }
 
-pub(super) fn run(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult {
-    check_input(lang)?;
-    let fail = |e| Failure::from_error(&e, lang);
+pub(super) fn run(m: &ArgMatches) -> CliResult {
+    check_input()?;
+    let fail = |e| Failure::from_error(&e);
     let source = m.get_one::<PathBuf>("file").cloned().unwrap_or_default();
     let out = m.get_one::<PathBuf>("out").cloned().unwrap_or_default();
     let loaded = RekeyFile::open(&source, &pqkeep::KEY_ALGORITHMS).map_err(fail)?;
@@ -48,36 +45,29 @@ pub(super) fn run(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult {
     }
     loaded.check(&options).map_err(fail)?;
     for warning in loaded.warnings() {
-        eprintln!("{}", io::file_warning(*warning, lang));
+        eprintln!("{}", io::file_warning(*warning));
     }
     if options.overwrite == Overwrite::Yes
         && out.exists()
-        && !io::allow_overwrite(t, lang, &out, true, m.get_flag("yes"))?
+        && !io::allow_overwrite(&out, true, m.get_flag("yes"))?
     {
-        return Err(Failure::new(code::EXISTS, t.msg_aborted));
+        return Err(Failure::new(code::EXISTS, text::MSG_ABORTED));
     }
-    let (old, new) = rekey_input::read(t, lang, m)?;
+    let (old, new) = rekey_input::read(m)?;
     loaded.write(&options, &old, &new).map_err(fail)?;
-    let s = rekey_text::texts(lang);
-    println!("{}: {}", s.changed, out.display());
-    eprintln!("{}", s.hint);
+    println!("{}: {}", rekey_text::CHANGED, out.display());
+    eprintln!("{}", rekey_text::HINT);
     Ok(())
 }
 
 pub(super) fn message(field: &str) -> Option<&'static str> {
     Some(match field {
-        "rekey_backup" => {
-            "Austausch erfordert eine neue separate Sicherung (--backup) / replacement requires a new separate backup (--backup)"
-        }
+        "rekey_backup" => "replacement requires a new separate backup (--backup)",
         "rekey_file" => {
-            "Rekey benötigt eine begrenzte reguläre Datei ohne Verknüpfung; Austausch ohne weitere Hardlinks / rekey requires a bounded regular file without links; replacement without additional hard links"
+            "rekey requires a bounded regular file without links; replacement without additional hard links"
         }
-        "rekey_changed" => {
-            "Quelldatei hat sich geändert; keine weitere Veröffentlichung / source file changed; no further publication"
-        }
-        "kdf_downgrade" => {
-            "KDF-Parameter dürfen nicht abgesenkt werden / KDF parameters must not be reduced"
-        }
+        "rekey_changed" => "source file changed; no further publication",
+        "kdf_downgrade" => "KDF parameters must not be reduced",
         _ => return None,
     })
 }

@@ -92,7 +92,7 @@ fn explicit_flag_runs_once_with_scoped_opt_in() {
 }
 
 fn matches(args: &[&str]) -> ArgMatches {
-    crate::cli::args::build(Lang::En)
+    crate::cli::args::build()
         .try_get_matches_from(args)
         .unwrap()
 }
@@ -246,7 +246,7 @@ fn preflight_leaves_no_files() {
         &["pqkeep", "age", "decrypt", "in", "-k", "key", "-o", out],
         &["pqkeep", "pgp", "decrypt", "in", "-k", "key", "-o", out],
     ] {
-        assert!(matches!(preflight(&matches(args), Lang::En), Some(Ok(()))));
+        assert!(matches!(preflight(&matches(args)), Some(Ok(()))));
         assert!(!target.exists());
     }
     assert_eq!(std::fs::read_dir(root.path()).unwrap().count(), 0);

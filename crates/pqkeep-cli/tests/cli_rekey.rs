@@ -21,7 +21,7 @@ fn run(f: &Fixture, args: &[&str], input: &str) -> (i32, String, String) {
     let result = common::pqkeep(args, input, f.root.path());
     for text in [&result.1, &result.2] {
         for secret in [f.old.as_ref().expose_str(), f.new.as_ref().expose_str()] {
-            assert!(!text.contains(secret), "Secret output / Secret-Ausgabe");
+            assert!(!text.contains(secret), "Secret output");
         }
     }
     result
@@ -34,8 +34,6 @@ fn rkey004_005_011_cli_new_output_and_confirmed_replacement() {
         let before = std::fs::read(&f.source).unwrap();
         let out = if replace { "key.json" } else { "new.json" };
         let mut args = vec![
-            "--lang",
-            "en",
             "--batch",
             "rekey",
             "key.json",
@@ -57,7 +55,7 @@ fn rkey004_005_011_cli_new_output_and_confirmed_replacement() {
         let preserved = if replace { &f.backup } else { &f.source };
         assert!(
             std::fs::read(preserved).unwrap() == before,
-            "Original changed / Original verändert"
+            "Original changed"
         );
     }
 }
@@ -99,7 +97,7 @@ fn rkey006_011_cli_input_rejects_mismatch_weak_short_and_oversized_frames() {
 #[test]
 fn rkey005_007_cli_refuses_foreign_output_and_unconfirmed_or_unbacked_replace() {
     let f = common::rekey_fixture(pqkeep::AGE_HYBRID);
-    std::fs::write(&f.output, b"foreign / fremd").unwrap();
+    std::fs::write(&f.output, b"foreign").unwrap();
     for args in [
         vec!["rekey", "key.json", "-o", "new.json", "--force", "--yes"],
         vec!["rekey", "key.json", "-o", "key.json"],
@@ -135,8 +133,8 @@ fn rkey005_007_cli_refuses_foreign_output_and_unconfirmed_or_unbacked_replace() 
     );
     assert!(!f.backup.exists());
     assert!(
-        std::fs::read(&f.output).unwrap() == b"foreign / fremd",
-        "Foreign output changed / Fremdziel verändert"
+        std::fs::read(&f.output).unwrap() == b"foreign",
+        "Foreign output changed"
     );
     assert!(
         envelope::load(&f.source, &pqkeep::KEY_ALGORITHMS)

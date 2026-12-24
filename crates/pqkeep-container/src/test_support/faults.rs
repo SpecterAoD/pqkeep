@@ -91,7 +91,7 @@ impl Scope {
         assert!(!plans.is_empty());
         assert!(root.is_absolute() && root.symlink_metadata().unwrap().is_dir());
         for plan in &plans {
-            assert!(plan.occurrence > 0, "Fault occurrence / Fehlervorkommen");
+            assert!(plan.occurrence > 0, "Fault occurrence");
             assert!(
                 matches!(
                     plan.action,
@@ -110,10 +110,7 @@ impl Scope {
         }));
         CURRENT.with(|current| {
             let mut slot = current.borrow_mut();
-            assert!(
-                slot.is_none(),
-                "Nested fault plan / Verschachtelter Fehlerplan"
-            );
+            assert!(slot.is_none(), "Nested fault plan");
             *slot = Some(state.clone());
         });
         Self(state)
@@ -122,7 +119,7 @@ impl Scope {
     pub fn finish(self) -> Vec<Point> {
         assert!(
             self.0.borrow().index == self.0.borrow().plans.len(),
-            "Unreached fault / Fehlerpunkt nicht erreicht"
+            "Unreached fault"
         );
         let trace = self.0.borrow().trace.clone();
         drop(self);
@@ -142,7 +139,7 @@ impl Drop for Scope {
         // No second panic during unwinding.
         assert!(
             self.0.borrow().index == self.0.borrow().plans.len() || std::thread::panicking(),
-            "Unused fault / Unverbrauchter Fehler"
+            "Unused fault"
         );
     }
 }
@@ -204,7 +201,7 @@ fn check_state_at(state: &Shared, point: Point, path: Option<&Path>) -> io::Resu
             run(path.unwrap());
             Ok(())
         }
-        Some(_) => panic!("Invalid fault point / Ungültiger Fehlerpunkt"),
+        Some(_) => panic!("Invalid fault point"),
     }
 }
 

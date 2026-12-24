@@ -49,7 +49,7 @@ def key_container(pqkeep: str, age_dir: Path, work: Path) -> tuple:
     os.chmod(identity, 0o600)
     passphrase = run([pqkeep, "passphrase"]).stdout.strip()
     container = work / "age.key.json"
-    run([pqkeep, "--lang", "en", "age", "import", "--identity", str(identity), "-n", "interop",
+    run([pqkeep, "age", "import", "--identity", str(identity), "-n", "interop",
          "-o", str(container), "--passphrase-stdin"], stdin=passphrase + b"\n" + passphrase + b"\n")
     recipient = run([str(age_dir / "age-keygen"), "-y", str(identity)]).stdout.decode().strip()
     shown = run([pqkeep, "age", "recipient", str(container)]).stdout.decode().split(": ", 1)[1].strip()

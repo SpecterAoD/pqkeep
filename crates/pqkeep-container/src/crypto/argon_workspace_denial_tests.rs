@@ -12,7 +12,7 @@ fn argon_entry_points_deny_unavailable_locks_in_bounded_child() {
 }
 
 #[test]
-#[ignore = "DE/EN: Nur im eigenen begrenzten Kind / bounded own child only."]
+#[ignore = "bounded own child only"]
 fn argon_denial_child() {
     use rustix::process::{Resource, Rlimit, setrlimit};
     assert_eq!(std::env::var("PQKEEP_ARGON_DENIAL_CHILD").unwrap(), "1");

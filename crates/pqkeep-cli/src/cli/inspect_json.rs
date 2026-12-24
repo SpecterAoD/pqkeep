@@ -6,7 +6,6 @@ use std::path::{Path, PathBuf};
 use clap::ArgMatches;
 use pqkeep::crypto::kdf::KdfParams;
 use pqkeep::envelope::{self, Metadata};
-use pqkeep::security::Lang;
 use serde_json::{Map, Value, json};
 
 use super::io::{CliResult, Failure, code};
@@ -22,7 +21,7 @@ fn metadata(m: &Metadata) -> Value {
 }
 
 /// Header data of a key file.
-fn key(path: &Path, lang: Lang) -> pqkeep::Result<Map<String, Value>> {
+fn key(path: &Path) -> pqkeep::Result<Map<String, Value>> {
     let mut body = Map::new();
     let (key, warnings) = envelope::load(path, &pqkeep::KEY_ALGORITHMS)?;
     body.insert("type".into(), "key_file".into());
@@ -33,16 +32,16 @@ fn key(path: &Path, lang: Lang) -> pqkeep::Result<Map<String, Value>> {
     body.insert("kdf".into(), kdf(&key.kdf_params()));
     let warnings: Vec<String> = warnings
         .iter()
-        .map(|w| super::io::file_warning(*w, lang))
+        .map(|w| super::io::file_warning(*w))
         .collect();
     body.insert("warnings".into(), warnings.into());
     Ok(body)
 }
 
 /// `pqkeep inspect --json`.
-pub fn run(lang: Lang, m: &ArgMatches) -> CliResult<(Map<String, Value>, u8)> {
+pub fn run(m: &ArgMatches) -> CliResult<(Map<String, Value>, u8)> {
     let path = m.get_one::<PathBuf>("file").cloned().unwrap_or_default();
-    let mut body = key(&path, lang).map_err(|e| Failure::from_error(&e, lang))?;
+    let mut body = key(&path).map_err(|e| Failure::from_error(&e))?;
     body.insert("file".into(), path.to_string_lossy().into());
     Ok((body, code::OK))
 }

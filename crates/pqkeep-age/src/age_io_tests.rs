@@ -9,7 +9,7 @@ use std::process::Command;
 use crate::test_support::{age_key_file, assert_no_temps, plan, rewrite_same_length, unlock};
 use pqkeep_container::test_support::faults::{Action, Failure, Point, Scope};
 
-const FOREIGN: &[u8] = b"foreign output / fremde Ausgabe";
+const FOREIGN: &[u8] = b"foreign output";
 
 fn create_foreign_target(temp: &Path) {
     fs::write(temp.parent().unwrap().join("target"), FOREIGN).unwrap();

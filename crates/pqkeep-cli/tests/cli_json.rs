@@ -1,6 +1,6 @@
 //! `--json` (#85) for `inspect`: exactly one JSON object on stdout with schema `pqkeep-json/1`,
-//! `exit_code` equal to the real exit code, valid JSON even on errors, no secrets, help in both
-//! languages with all exit codes.
+//! `exit_code` equal to the real exit code, valid JSON even on errors, no secrets, help with
+//! all exit codes.
 
 // Tests may use unwrap/expect (also in helpers); production code may not.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
@@ -14,8 +14,7 @@ use serde_json::Value;
 
 /// Runs pqkeep and parses stdout as JSON; checks envelope and exit code.
 fn json(dir: &Path, args: &[&str], stdin: &str) -> (i32, Value, String) {
-    let mut full = vec!["--lang", "en"];
-    full.extend_from_slice(args);
+    let mut full = args.to_vec();
     full.push("--json");
     let (code, out, err) = common::pqkeep(&full, stdin, dir);
     let value: Value = serde_json::from_str(&out).expect(&out);
@@ -55,30 +54,14 @@ fn inspect_reports_both_key_kinds_and_errors() {
 #[test]
 fn help_lists_json_and_all_exit_codes() {
     let dir = tempfile::tempdir().unwrap();
-    for (lang, words) in [
-        (
-            "de",
-            [
-                "--json",
-                "pqkeep-json/1",
-                "7  Signatur ungültig",
-                "6  reserviert",
-            ],
-        ),
-        (
-            "en",
-            [
-                "--json",
-                "pqkeep-json/1",
-                "7  invalid signature",
-                "6  reserved",
-            ],
-        ),
+    let (_, out, _) = common::pqkeep(&["inspect", "--help"], "", dir.path());
+    for word in [
+        "--json",
+        "pqkeep-json/1",
+        "7  invalid signature",
+        "6  reserved",
     ] {
-        let (_, out, _) = common::pqkeep(&["--lang", lang, "inspect", "--help"], "", dir.path());
-        for word in words {
-            assert!(out.contains(word), "{word}: {out}");
-        }
+        assert!(out.contains(word), "{word}: {out}");
     }
     // Commands without `--json`: usage error.
     let (code, ..) = common::pqkeep(&["age", "keygen", "--json"], "", dir.path());
