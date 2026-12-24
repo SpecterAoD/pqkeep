@@ -31,7 +31,10 @@ fn key(path: &Path, lang: Lang) -> pqkeep::Result<Map<String, Value>> {
     body.insert("created_utc".into(), key.created_utc().into());
     body.insert("metadata".into(), metadata(key.metadata()));
     body.insert("kdf".into(), kdf(&key.kdf_params()));
-    let warnings: Vec<String> = warnings.iter().map(|w| w.message(lang)).collect();
+    let warnings: Vec<String> = warnings
+        .iter()
+        .map(|w| super::io::file_warning(*w, lang))
+        .collect();
     body.insert("warnings".into(), warnings.into());
     Ok(body)
 }

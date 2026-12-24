@@ -3,7 +3,7 @@
 #![allow(clippy::unwrap_used)]
 
 use super::*;
-use crate::hardening::memlock;
+use secretrun::memlock;
 use unicode_normalization::UnicodeNormalization;
 
 fn compare(input: &str) {

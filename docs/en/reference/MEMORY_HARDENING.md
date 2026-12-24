@@ -64,7 +64,7 @@ reports an exceeded quota only on first access (`SIGBUS`), so PQKeep probes ever
 before use and returns `Error::MemoryLock` instead, without a signal handler and regardless of the caller's
 signal mask (test `a_taken_quota_is_refused_while_the_caller_blocks_sigbus`). Without `memfd_secret` or
 quota nothing runs. Only `--allow-without-secretmem` (library:
-`hardening::allow_without_secretmem`) permits merely locked memory for that process, with a
+`secretrun::allow_without_secretmem`) permits merely locked memory for that process, with a
 warning; if locking fails too, it still stops (tests `tests/cli_secretmem_fallback.rs`,
 `the_locked_fallback_needs_explicit_permission`, `the_fallback_never_returns_unlocked_memory`).
 

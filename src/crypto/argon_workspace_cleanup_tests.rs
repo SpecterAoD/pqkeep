@@ -3,7 +3,7 @@
 #![allow(clippy::unwrap_used)]
 
 use super::*;
-use crate::hardening::memlock;
+use secretrun::memlock;
 use zeroize::ZeroizeOnDrop;
 
 #[path = "argon_workspace_denial_tests.rs"]

@@ -18,7 +18,6 @@ pub const INPUT_LIMIT_CHARS: usize = 4096;
 /// No `Debug`, `Clone` or `Display`.
 pub struct Passphrase {
     bytes: SecretBytes,
-    chars: usize,
 }
 
 impl Passphrase {
@@ -44,21 +43,7 @@ impl Passphrase {
                 field: "passphrase",
             });
         }
-        Ok(Self {
-            bytes: normalized,
-            chars,
-        })
-    }
-
-    /// DE: Wie [`Passphrase::new`], nullt danach die übergebene Eingabe.
-    /// EN: Like [`Passphrase::new`], then zeroes the given input.
-    ///
-    /// # Errors
-    /// DE/EN: siehe / see [`Passphrase::new`].
-    pub fn from_string(input: String) -> Result<Self> {
-        let input = SecretBytes::new(input.into_bytes())?;
-        let text = std::str::from_utf8(input.expose()).map_err(|_| Error::Crypto)?;
-        Self::new(text)
+        Ok(Self { bytes: normalized })
     }
 
     /// DE: Normalisierte UTF-8-Bytes (für die Schlüsselableitung). Nicht loggen!
@@ -66,12 +51,6 @@ impl Passphrase {
     #[must_use]
     pub fn expose(&self) -> &[u8] {
         self.bytes.expose()
-    }
-
-    /// DE: Anzahl Unicode-Zeichen nach NFKC. EN: Number of Unicode characters after NFKC.
-    #[must_use]
-    pub fn char_count(&self) -> usize {
-        self.chars
     }
 
     /// DE: Normalisierter Text, z. B. zur Anzeige einer erzeugten Passphrase auf

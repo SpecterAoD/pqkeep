@@ -14,6 +14,13 @@ use pqkeep::crypto::kdf::KdfParams;
 use pqkeep::envelope::{self, KeyFile, Metadata};
 use pqkeep::passphrase::UncheckedPassphrase;
 
+fn named(name: &str) -> Metadata {
+    Metadata {
+        name: name.to_owned(),
+        ..Metadata::default()
+    }
+}
+
 fn check_key_works(unlocked: &envelope::UnlockedKey) {
     let secret = unlocked.secret().expose();
     let public = if unlocked.algorithm == pqkeep::PGP_HYBRID {
@@ -116,7 +123,7 @@ fn key_id_is_sha3_of_public_key() {
 #[test]
 fn metadata_is_nfc_normalised_on_create() {
     let pass = common::random_passphrase();
-    let meta = Metadata::with_name("Jose\u{301}");
+    let meta = named("Jose\u{301}");
     let alg = pqkeep::AGE_HYBRID;
     let file = KeyFile::generate(&pass, alg, &meta, &common::min_params()).unwrap();
     assert_eq!(file.metadata().name, "Jos\u{e9}");
@@ -128,7 +135,7 @@ fn create_rejects_mismatched_public_key() {
     let (seed, _) = age_key::generate().unwrap();
     let (_, other) = age_key::generate().unwrap();
     let alg = pqkeep::AGE_HYBRID;
-    let meta = Metadata::with_name("x");
+    let meta = named("x");
     let err = KeyFile::create(
         &pass,
         alg,

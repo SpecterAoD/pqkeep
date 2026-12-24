@@ -79,7 +79,6 @@ hkdf = { version = "0.13.0", path = "vendor/hkdf-0.13.0" }
 hmac = { version = "0.13.0", path = "vendor/hmac-0.13.0", features = ["zeroize"] }
 ml-dsa = { version = "0.1.2", path = "vendor/ml-dsa-0.1.2", default-features = false, features = ["zeroize", "rand_core", "alloc", "protected-workspace"] }
 ml-kem = { version = "0.3.4", path = "vendor/ml-kem-0.3.4", default-features = false, features = ["zeroize", "getrandom", "protected-workspace"] }
-region = { version = "4.0.2", path = "vendor/region-4.0.2" }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = { version = "1.0.157", path = "vendor/serde_json-1.0.157" }
 sha3 = { version = "0.12.0", path = "vendor/sha3-0.12.0", features = ["zeroize", "protected-workspace"] }
@@ -144,6 +143,7 @@ shake = { version = "0.1.0", path = "vendor/shake-0.1.0", features = ["protected
 module-lattice = { version = "0.2.4", path = "vendor/module-lattice-0.2.4", features = ["zeroize"] }
 hex = "0.4"
 proptest = "1.12.0"
+region = { version = "4.0.2", path = "vendor/region-4.0.2" }
 tempfile = "3.27.0"
 
 [target.'cfg(target_os = "linux")'.dependencies]

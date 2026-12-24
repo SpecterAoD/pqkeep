@@ -108,7 +108,7 @@ pub fn inspect(t: &Texts, lang: Lang, m: &ArgMatches) -> CliResult {
         t.lbl_kdf, k.memory_kib, k.iterations, k.parallelism
     );
     for w in warnings {
-        eprintln!("{}: {}", t.msg_warning, w.message(lang));
+        eprintln!("{}: {}", t.msg_warning, super::io::file_warning(w, lang));
     }
     Ok(())
 }

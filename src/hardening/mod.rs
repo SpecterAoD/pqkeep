@@ -1,9 +1,6 @@
-//! Process and memory hardening (specification 3.1/5b), without own `unsafe` code: core dump
-//! suppression and locking of memory pages holding secrets (via `region`). Secret locks are mandatory;
-//! separate process hardening reports its limits. CLI startup calls [`harden_process`]; library
-//! embedders explicitly choose their own host policy.
-
-pub use secretrun::{allow_without_secretmem, memlock};
+//! Process hardening (specification 3.1/5b), without own `unsafe` code: core dump suppression and no
+//! memory access by other processes of the user. Memory protection is in `secretrun`. CLI startup calls
+//! [`harden_process`]; library embedders explicitly choose their own host policy.
 
 /// DE: Ergebnis der Prozesshärtung. EN: Result of process hardening.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

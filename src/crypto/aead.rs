@@ -35,15 +35,6 @@ pub struct Sealed {
     pub ciphertext: Vec<u8>,
 }
 
-/// DE: Erzeugt einen neuen AES-256-Schlüssel aus dem OS-CSPRNG.
-/// EN: Generates a new AES-256 key from the OS CSPRNG.
-///
-/// # Errors
-/// DE/EN: [`Error::Rng`].
-pub fn generate_key() -> Result<SecretBytes> {
-    rng::secret(KEY_LEN)
-}
-
 pub(crate) fn cipher(key: &[u8]) -> Result<SecretState<Aes256Gcm>> {
     let key: &[u8; KEY_LEN] = key
         .try_into()

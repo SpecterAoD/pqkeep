@@ -14,7 +14,6 @@ use crate::fsutil::{
     temp_path,
 };
 use crate::io::source_open::open_regular;
-use crate::security::Lang;
 use crate::{Error, Result};
 
 #[cfg(test)]
@@ -22,28 +21,12 @@ use crate::fault_io_tests::{Point, checkpoint};
 
 /// DE: Hinweis beim Laden (kein Fehler). EN: Warning when loading (not an error).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[non_exhaustive]
 pub enum FileWarning {
     /// DE: Datei ist für Gruppe/andere lesbar (Linux). EN: File readable by group/others (Linux).
     PermissiveMode {
         /// DE: Rechtebits. EN: Permission bits.
         mode: u32,
     },
-}
-
-impl FileWarning {
-    /// DE: Meldung. EN: Message.
-    #[must_use]
-    pub fn message(&self, lang: Lang) -> String {
-        match (self, lang) {
-            (Self::PermissiveMode { mode }, Lang::De) => {
-                format!("Datei ist für andere lesbar (Rechte {mode:o}); empfohlen: chmod 600")
-            }
-            (Self::PermissiveMode { mode }, Lang::En) => {
-                format!("file is readable by others (mode {mode:o}); recommended: chmod 600")
-            }
-        }
-    }
 }
 
 /// DE: Schreiben ohne/mit Überschreiben. EN: Write without/with overwriting.

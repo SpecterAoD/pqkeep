@@ -1,8 +1,8 @@
 //! DE: Rekey-Framing und gesperrte Leseziele. EN: Rekey framing and locked read targets.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
-use pqkeep::hardening::memlock;
 use pqkeep::security::Lang;
+use secretrun::memlock;
 use std::io::{self, Cursor, Read};
 
 struct Observed {

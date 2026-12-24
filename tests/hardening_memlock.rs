@@ -10,7 +10,7 @@
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use pqkeep::crypto::SecretBytes;
-use pqkeep::hardening::memlock;
+use secretrun::memlock;
 
 fn vm_lck_kib() -> u64 {
     let status = std::fs::read_to_string("/proc/self/status").unwrap();

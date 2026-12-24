@@ -12,11 +12,11 @@ mod allocator;
 
 #[test]
 fn locking_failure_refuses_secret_processing() {
-    use pqkeep::crypto::{SecretBytes, aead};
-    use pqkeep::hardening::memlock;
+    use pqkeep::crypto::{SecretBytes, aead, rng};
     use pqkeep::passphrase::{INPUT_LIMIT_CHARS, Passphrase};
     use pqkeep::security::{CheckError, StrongPassphrase};
     use rustix::process::{Resource, Rlimit, getrlimit, setrlimit};
+    use secretrun::memlock;
 
     let allowed = getrlimit(Resource::Memlock);
     let blocked = Rlimit {
@@ -34,7 +34,7 @@ fn locking_failure_refuses_secret_processing() {
     ));
     assert!(memlock::stats().failed_attempts > before.failed_attempts);
     assert!(matches!(
-        aead::generate_key(),
+        rng::secret(aead::KEY_LEN),
         Err(pqkeep::Error::MemoryLock)
     ));
     assert!(matches!(
