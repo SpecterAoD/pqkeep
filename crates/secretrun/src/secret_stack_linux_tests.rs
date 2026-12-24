@@ -5,8 +5,31 @@ use crate::secret_stack::{SecretStackError, run, run_probed};
 use crate::secretmem_linux::{ADVICE_ADDRESS, DENY_ADVICE};
 use std::process::Command;
 
+/// Runs alone in a child process: a parallel test thread may map the address again right after its release.
 #[test]
 fn each_rejected_advice_refuses_job_and_discards_mapping() {
+    const CHILD: &str = "PQKEEP_ADVICE_DENIAL_CHILD";
+    if std::env::var_os(CHILD).is_some() {
+        check_rejected_advice();
+        return;
+    }
+    let child = Command::new(std::env::current_exe().unwrap())
+        .args([
+            "--exact",
+            "secret_stack::imp::tests::each_rejected_advice_refuses_job_and_discards_mapping",
+            "--test-threads=1",
+        ])
+        .env(CHILD, "1")
+        .output()
+        .unwrap();
+    assert!(String::from_utf8_lossy(&child.stdout).contains("running 1 test"));
+    assert!(
+        child.status.success(),
+        "advice denial test failed: {child:?}"
+    );
+}
+
+fn check_rejected_advice() {
     for advice in [libc::MADV_DONTDUMP, libc::MADV_DONTFORK] {
         std::thread::spawn(move || {
             DENY_ADVICE.with(|deny| deny.set(Some(advice)));
