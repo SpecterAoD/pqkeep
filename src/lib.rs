@@ -9,24 +9,13 @@
 compile_error!("pqkeep: unsupported target OS (supported: Linux)");
 
 pub mod age;
-pub mod crypto;
-pub mod envelope;
-pub mod error;
-mod fs_identity;
-pub(crate) mod fs_policy;
-#[cfg(test)]
-pub(crate) mod fs_test_switches;
-mod fsutil;
 pub mod hardening;
-pub mod io;
 pub mod openpgp;
-mod own_group;
-pub mod passphrase;
 pub mod security;
 
 pub use age::age_key::AGE_HYBRID;
-pub use error::{Error, Result};
 pub use openpgp::pgp_key::PGP_HYBRID;
+pub use pqkeep_container::{Error, Result, crypto, envelope, error, io, passphrase};
 
 /// Key algorithms that PQKeep accepts in a key file, in fixed order.
 pub const KEY_ALGORITHMS: [crypto::KeyAlgorithm; 2] = [AGE_HYBRID, PGP_HYBRID];
@@ -45,19 +34,7 @@ mod crash_driver_tests;
 #[cfg(test)]
 mod crash_recovery_tests;
 #[cfg(test)]
-#[path = "envelope/fault_tests.rs"]
-mod envelope_fault_tests;
-#[cfg(test)]
 mod fault_fixture_tests;
-#[cfg(test)]
-mod fault_io_tests;
-#[cfg(test)]
-mod fault_scope_tests;
-#[cfg(test)]
-mod fault_writer_tests;
-
-#[cfg(test)]
-mod rekey_fault_tests;
 
 #[cfg(test)]
 mod rekey_crash_tests;

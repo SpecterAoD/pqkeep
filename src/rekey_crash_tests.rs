@@ -3,8 +3,8 @@
 use crate::crash_driver_tests::{self as driver, Operation, Request};
 use crate::envelope::{self, Overwrite, RekeyFile, RekeyOptions};
 use crate::fault_fixture_tests::Keys;
-use crate::fault_io_tests::Point;
 use crate::passphrase::Passphrase;
+use pqkeep_container::test_support::faults::Point;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -86,7 +86,7 @@ fn restart(keys: &Keys, dir: &Path, root: &Path) {
 
 #[test]
 fn rkey010_backup_and_target_kills_preserve_identity_and_restart_state() {
-    let keys = Keys::new();
+    let keys = Keys::new(crate::AGE_HYBRID);
     for backup in [false, true] {
         for point in [
             Point::BeforeOpen,
@@ -103,7 +103,7 @@ fn rkey010_backup_and_target_kills_preserve_identity_and_restart_state() {
 #[test]
 fn rkey010_control_completes_and_repeated_backup_is_never_overwritten() {
     let root = tempfile::tempdir().unwrap();
-    let keys = Keys::new();
+    let keys = Keys::new(crate::AGE_HYBRID);
     for dir in ["keys", "backups"] {
         fs::create_dir(root.path().join(dir)).unwrap();
     }

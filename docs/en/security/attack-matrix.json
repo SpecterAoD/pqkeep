@@ -8,8 +8,8 @@
       "kind": "attack",
       "category": "Crypto",
       "component_paths": [
-        "src/crypto/aead.rs",
-        "src/crypto/protect.rs"
+        "crates/pqkeep-container/src/crypto/aead.rs",
+        "crates/pqkeep-container/src/crypto/protect.rs"
       ],
       "scenario": {
         "de": "Chiffrat/Tag/Nonce/AAD kippen",
@@ -91,7 +91,7 @@
       "kind": "attack",
       "category": "Crypto",
       "component_paths": [
-        "src/crypto/protect.rs",
+        "crates/pqkeep-container/src/crypto/protect.rs",
         "src/age/age_io.rs",
         "src/openpgp/pgp_io.rs"
       ],
@@ -181,8 +181,8 @@
       "kind": "attack",
       "category": "Crypto",
       "component_paths": [
-        "src/crypto/kdf.rs",
-        "src/crypto/aead.rs"
+        "crates/pqkeep-container/src/crypto/kdf.rs",
+        "crates/pqkeep-container/src/crypto/aead.rs"
       ],
       "scenario": {
         "de": "Falsche Primitive/Verdrahtung",
@@ -218,25 +218,25 @@
           "stage": "existing"
         },
         {
-          "path": "src/crypto/kdf_tests.rs",
+          "path": "crates/pqkeep-container/src/crypto/kdf_tests.rs",
           "symbol": "rfc9106_argon2id_vector",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/crypto/kdf_tests.rs",
+          "path": "crates/pqkeep-container/src/crypto/kdf_tests.rs",
           "symbol": "rfc9106_vector_detects_changed_inputs",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/crypto/aead_workspace_tests.rs",
+          "path": "crates/pqkeep-container/src/crypto/aead_workspace_tests.rs",
           "symbol": "protected_gcm_matches_72_independent_boundary_vectors",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/crypto/argon_operation_workspace_tests.rs",
+          "path": "crates/pqkeep-container/src/crypto/argon_operation_workspace_tests.rs",
           "symbol": "protected_argon2_matches_76_c_reference_geometries_and_covers_every_lane",
           "kind": "rust-unit",
           "stage": "existing"
@@ -276,7 +276,7 @@
       "kind": "attack",
       "category": "Crypto",
       "component_paths": [
-        "src/crypto/kdf.rs"
+        "crates/pqkeep-container/src/crypto/kdf.rs"
       ],
       "scenario": {
         "de": "KDF unter Minimum/über Maximum",
@@ -358,7 +358,7 @@
       "kind": "attack",
       "category": "Crypto",
       "component_paths": [
-        "src/crypto/rng.rs"
+        "crates/pqkeep-container/src/crypto/rng.rs"
       ],
       "scenario": {
         "de": "RNG/Nonce-Wiederholung",
@@ -440,7 +440,7 @@
       "kind": "attack",
       "category": "Container",
       "component_paths": [
-        "src/envelope/parse.rs"
+        "crates/pqkeep-container/src/envelope/parse.rs"
       ],
       "scenario": {
         "de": "JSON-Garbage, unbekannte/doppelte Felder, große Länge",
@@ -546,10 +546,10 @@
       "kind": "attack",
       "category": "Container",
       "component_paths": [
-        "src/envelope/parse.rs",
+        "crates/pqkeep-container/src/envelope/parse.rs",
         "src/age/age_io.rs",
         "src/openpgp/pgp_filter.rs",
-        "src/io/output.rs"
+        "crates/pqkeep-container/src/io/output.rs"
       ],
       "scenario": {
         "de": "Manipulation der Schlüsseldatei, einer age-Datei oder einer OpenPGP-Nachricht",
@@ -650,7 +650,7 @@
       "kind": "attack",
       "category": "Container",
       "component_paths": [
-        "src/envelope/parse.rs",
+        "crates/pqkeep-container/src/envelope/parse.rs",
         "src/openpgp/pgp_filter.rs"
       ],
       "scenario": {
@@ -731,7 +731,7 @@
       "kind": "attack",
       "category": "Filesystem",
       "component_paths": [
-        "src/io/source_open.rs",
+        "crates/pqkeep-container/src/io/source_open.rs",
         "src/cli/unattended.rs"
       ],
       "scenario": {
@@ -762,13 +762,13 @@
       },
       "test_refs": [
         {
-          "path": "src/io/race_source_tests.rs",
+          "path": "crates/pqkeep-container/src/io/race_source_tests.rs",
           "symbol": "source_swapped_after_observation_is_refused",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/io/race_source_tests.rs",
+          "path": "src/age/source_kind_tests.rs",
           "symbol": "encryption_refuses_links_and_fifos_as_source",
           "kind": "rust-unit",
           "stage": "existing"
@@ -814,8 +814,8 @@
       "kind": "attack",
       "category": "Filesystem",
       "component_paths": [
-        "src/fsutil.rs",
-        "src/io/output.rs"
+        "crates/pqkeep-container/src/fsutil.rs",
+        "crates/pqkeep-container/src/io/output.rs"
       ],
       "scenario": {
         "de": "Bestehendes Ziel überschreiben",
@@ -891,7 +891,7 @@
       "kind": "attack",
       "category": "Filesystem",
       "component_paths": [
-        "src/envelope/io.rs",
+        "crates/pqkeep-container/src/envelope/io.rs",
         "src/cli/unattended.rs"
       ],
       "scenario": {
@@ -968,8 +968,8 @@
       "kind": "attack",
       "category": "Filesystem",
       "component_paths": [
-        "src/fsutil.rs",
-        "src/io/output.rs"
+        "crates/pqkeep-container/src/fsutil.rs",
+        "crates/pqkeep-container/src/io/output.rs"
       ],
       "scenario": {
         "de": "Rechteentzug/Read-only/ENOSPC während Schreiben",
@@ -1045,13 +1045,13 @@
         "src/cli/unprotected_target.rs",
         "src/cli/temps.rs",
         "src/cli/unattended.rs",
-        "src/io/leftover.rs",
-        "src/io/output.rs",
-        "src/io/output_guard.rs",
-        "src/io/source_open.rs",
-        "src/fs_identity.rs",
-        "src/fs_policy.rs",
-        "src/fsutil.rs"
+        "crates/pqkeep-container/src/io/leftover.rs",
+        "crates/pqkeep-container/src/io/output.rs",
+        "crates/pqkeep-container/src/io/output_guard.rs",
+        "crates/pqkeep-container/src/io/source_open.rs",
+        "crates/pqkeep-container/src/fs_identity.rs",
+        "crates/pqkeep-container/src/fs_policy.rs",
+        "crates/pqkeep-container/src/fsutil.rs"
       ],
       "scenario": {
         "de": "Source-Austausch/gleichzeitige Zielanlage/FAT-Fallback",
@@ -1105,85 +1105,85 @@
           "stage": "existing"
         },
         {
-          "path": "src/io/race_tests.rs",
+          "path": "src/age/race_tests.rs",
           "symbol": "fallback_without_hard_links_never_overwrites",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/io/race_tests.rs",
+          "path": "src/age/race_tests.rs",
           "symbol": "swapped_temp_file_is_never_published",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/io/race_tests.rs",
+          "path": "src/age/race_tests.rs",
           "symbol": "unnamed_temp_leaves_no_name_after_failure",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/io/race_tests.rs",
+          "path": "src/age/race_tests.rs",
           "symbol": "foreign_file_under_the_temporary_name_is_neither_used_nor_removed",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/io/race_tests.rs",
+          "path": "src/age/race_tests.rs",
           "symbol": "key_file_without_hard_links_needs_an_unshared_directory",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/io/race_tests.rs",
+          "path": "src/age/race_tests.rs",
           "symbol": "key_file_without_atomic_publishing_never_replaces_a_target",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/io/race_tests.rs",
+          "path": "src/age/race_tests.rs",
           "symbol": "output_without_proc_needs_an_unshared_directory",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/io/race_tests.rs",
+          "path": "src/age/race_tests.rs",
           "symbol": "link_by_handle_reports_the_real_cause",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/io/fat_mask_tests.rs",
+          "path": "src/age/fat_mask_tests.rs",
           "symbol": "plaintext_is_refused_where_others_could_read_it",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/io/fat_mask_tests.rs",
+          "path": "src/age/fat_mask_tests.rs",
           "symbol": "key_file_is_refused_where_others_could_read_it",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/io/fat_mask_tests.rs",
+          "path": "src/age/fat_mask_tests.rs",
           "symbol": "public_data_is_written_where_others_can_read_it",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/io/fat_mask_tests.rs",
+          "path": "src/age/fat_mask_tests.rs",
           "symbol": "unprotected_file_requires_explicit_opt_in_and_does_not_leak_between_threads",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/io/race_source_tests.rs",
+          "path": "crates/pqkeep-container/src/io/race_source_tests.rs",
           "symbol": "source_swapped_after_observation_is_refused",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/io/race_source_tests.rs",
+          "path": "src/age/source_kind_tests.rs",
           "symbol": "encryption_refuses_links_and_fifos_as_source",
           "kind": "rust-unit",
           "stage": "existing"
@@ -1262,7 +1262,7 @@
       "can_fail_evidence": [
         {
           "type": "negative-control",
-          "ref": "src/io/race_tests.rs::link_by_handle_reports_the_real_cause",
+          "ref": "src/age/race_tests.rs::link_by_handle_reports_the_real_cause",
           "run": "#397: fails on the code before the fix (252b51b, Linux laptop) and passes after it (test moved to this file since)"
         },
         {
@@ -1272,7 +1272,7 @@
         },
         {
           "type": "negative-control",
-          "ref": "src/io/fat_mask_tests.rs::unprotected_file_requires_explicit_opt_in_and_does_not_leak_between_threads",
+          "ref": "src/age/fat_mask_tests.rs::unprotected_file_requires_explicit_opt_in_and_does_not_leak_between_threads",
           "run": "PR #454: Linux red run fails with readable_by_others before opt-in; passes after 9870b4a (test moved to this file since)"
         },
         {
@@ -1763,7 +1763,7 @@
       "kind": "attack",
       "category": "Recovery",
       "component_paths": [
-        "src/io/output.rs",
+        "crates/pqkeep-container/src/io/output.rs",
         "src/cli/temps.rs"
       ],
       "scenario": {
@@ -1817,8 +1817,8 @@
       "category": "Recovery",
       "component_paths": [
         "src/cli/temps.rs",
-        "src/io/output.rs",
-        "src/fsutil.rs"
+        "crates/pqkeep-container/src/io/output.rs",
+        "crates/pqkeep-container/src/fsutil.rs"
       ],
       "scenario": {
         "de": "SIGKILL, Panic-Abort, Stromausfall vor/nach Publish",
@@ -1854,7 +1854,7 @@
           "stage": "existing"
         },
         {
-          "path": "src/io/race_tests.rs",
+          "path": "src/age/race_tests.rs",
           "symbol": "unnamed_temp_leaves_no_name_after_failure",
           "kind": "rust-unit",
           "stage": "existing"
@@ -2229,8 +2229,8 @@
       "kind": "attack",
       "category": "Recovery",
       "component_paths": [
-        "src/envelope/io.rs",
-        "src/fsutil.rs"
+        "crates/pqkeep-container/src/envelope/io.rs",
+        "crates/pqkeep-container/src/fsutil.rs"
       ],
       "scenario": {
         "de": "Deterministische Schreibfehler bei gültigen Schlüsseldateien",
@@ -2260,25 +2260,25 @@
       },
       "test_refs": [
         {
-          "path": "src/envelope/fault_tests.rs",
+          "path": "crates/pqkeep-container/src/envelope/fault_tests.rs",
           "symbol": "rec005_success_and_postcommit_states_are_valid",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/envelope/fault_tests.rs",
+          "path": "crates/pqkeep-container/src/envelope/fault_tests.rs",
           "symbol": "rec005_short_interrupted_and_zero_writes",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/envelope/fault_tests.rs",
+          "path": "crates/pqkeep-container/src/envelope/fault_tests.rs",
           "symbol": "rec005_os_errors_and_messages_expose_no_secrets",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/envelope/fault_tests.rs",
+          "path": "crates/pqkeep-container/src/envelope/fault_tests.rs",
           "symbol": "rec005_precommit_failures_preserve_keys",
           "kind": "rust-unit",
           "stage": "existing"
@@ -2318,8 +2318,8 @@
       "kind": "attack",
       "category": "Recovery",
       "component_paths": [
-        "src/fsutil.rs",
-        "src/envelope/io.rs",
+        "crates/pqkeep-container/src/fsutil.rs",
+        "crates/pqkeep-container/src/envelope/io.rs",
         "src/crash_driver_tests.rs"
       ],
       "scenario": {
@@ -2350,49 +2350,49 @@
       },
       "test_refs": [
         {
-          "path": "src/fault_scope_tests.rs",
+          "path": "crates/pqkeep-container/src/fault_scope_tests.rs",
           "symbol": "rec015_repeated_fault_has_same_trace_and_state",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/fault_scope_tests.rs",
+          "path": "crates/pqkeep-container/src/fault_scope_tests.rs",
           "symbol": "rec015_scopes_are_thread_and_root_isolated",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/fault_scope_tests.rs",
+          "path": "crates/pqkeep-container/src/fault_scope_tests.rs",
           "symbol": "rec015_occurrence_and_flush_are_observed",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/fault_scope_tests.rs",
+          "path": "crates/pqkeep-container/src/fault_scope_tests.rs",
           "symbol": "rec015_partial_write_hits_exact_byte_boundary",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/fault_scope_tests.rs",
+          "path": "crates/pqkeep-container/src/fault_scope_tests.rs",
           "symbol": "rec015_rejects_unreached_nested_and_zero_occurrence_plans",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/fault_scope_tests.rs",
+          "path": "crates/pqkeep-container/src/fault_scope_tests.rs",
           "symbol": "rec015_parent_and_symlink_paths_cannot_escape_root",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/fault_scope_tests.rs",
+          "path": "crates/pqkeep-container/src/fault_scope_tests.rs",
           "symbol": "rec015_unwinding_restores_scope_and_detaches_open_writer",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/fault_scope_tests.rs",
+          "path": "crates/pqkeep-container/src/fault_scope_tests.rs",
           "symbol": "rec015_sequence_requires_every_fault_and_restores_after_failure",
           "kind": "rust-unit",
           "stage": "existing"
@@ -2445,8 +2445,8 @@
       "category": "Recovery",
       "component_paths": [
         "src/age/age_io.rs",
-        "src/io/output.rs",
-        "src/fsutil.rs"
+        "crates/pqkeep-container/src/io/output.rs",
+        "crates/pqkeep-container/src/fsutil.rs"
       ],
       "scenario": {
         "de": "Verschlüsselung: Fehler bei Write/Flush/Sync/Publish und Größen um die Blockgrenze",
@@ -2476,13 +2476,13 @@
       },
       "test_refs": [
         {
-          "path": "src/io/fault_tests.rs",
+          "path": "src/age/fault_tests.rs",
           "symbol": "rec007_failures_before_publication_leave_nothing",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/io/fault_tests.rs",
+          "path": "src/age/fault_tests.rs",
           "symbol": "sizes_around_the_chunk_limit_survive_the_round_trip",
           "kind": "rust-unit",
           "stage": "existing"
@@ -2523,7 +2523,7 @@
       "category": "Recovery",
       "component_paths": [
         "src/age/age_io.rs",
-        "src/io/output.rs"
+        "crates/pqkeep-container/src/io/output.rs"
       ],
       "scenario": {
         "de": "Fehler nach der Veröffentlichung, Rückfall ohne Hardlinks und später Authentisierungsfehler",
@@ -2553,19 +2553,19 @@
       },
       "test_refs": [
         {
-          "path": "src/io/fault_tests.rs",
+          "path": "src/age/fault_tests.rs",
           "symbol": "rec008_failures_after_publication_leave_a_complete_target",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/io/fault_tests.rs",
+          "path": "src/age/fault_tests.rs",
           "symbol": "rec008_fallback_without_hard_links_publishes_or_leaves_nothing",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/io/fault_tests.rs",
+          "path": "src/age/fault_tests.rs",
           "symbol": "late_authentication_failure_never_publishes",
           "kind": "rust-unit",
           "stage": "existing"
@@ -2605,7 +2605,7 @@
       "kind": "attack",
       "category": "Recovery",
       "component_paths": [
-        "src/io/output.rs"
+        "crates/pqkeep-container/src/io/output.rs"
       ],
       "scenario": {
         "de": "Primärer Write/Sync/Auth-Fehler plus sekundärer remove-Fehler",
@@ -2635,7 +2635,7 @@
       },
       "test_refs": [
         {
-          "path": "src/io/fault_tests.rs",
+          "path": "src/age/fault_tests.rs",
           "symbol": "rec009_cleanup_failure_keeps_the_primary_error",
           "kind": "rust-unit",
           "stage": "existing"
@@ -2675,7 +2675,7 @@
       "kind": "attack",
       "category": "Recovery",
       "component_paths": [
-        "src/fsutil.rs"
+        "crates/pqkeep-container/src/fsutil.rs"
       ],
       "scenario": {
         "de": "Injizierter Fehler bei Unix-Elternordner-Synchronisation nach Publish",
@@ -2705,7 +2705,7 @@
       },
       "test_refs": [
         {
-          "path": "src/io/fault_tests.rs",
+          "path": "src/age/fault_tests.rs",
           "symbol": "rec014_directory_sync_is_best_effort_after_publication",
           "kind": "rust-unit",
           "stage": "existing"
@@ -2745,9 +2745,9 @@
       "kind": "attack",
       "category": "Recovery",
       "component_paths": [
-        "src/fsutil.rs",
-        "src/envelope/io.rs",
-        "src/io/output.rs"
+        "crates/pqkeep-container/src/fsutil.rs",
+        "crates/pqkeep-container/src/envelope/io.rs",
+        "crates/pqkeep-container/src/io/output.rs"
       ],
       "scenario": {
         "de": "Bestätigter Prozessabbruch vor Commit: Schlüsseldatei, Chiffrat, Klartext",
@@ -2841,9 +2841,9 @@
       "kind": "attack",
       "category": "Recovery",
       "component_paths": [
-        "src/fsutil.rs",
-        "src/envelope/io.rs",
-        "src/io/output.rs"
+        "crates/pqkeep-container/src/fsutil.rs",
+        "crates/pqkeep-container/src/envelope/io.rs",
+        "crates/pqkeep-container/src/io/output.rs"
       ],
       "scenario": {
         "de": "Bestätigter Prozessabbruch direkt nach Hardlink oder Rename",
@@ -2931,9 +2931,9 @@
       "kind": "attack",
       "category": "Recovery",
       "component_paths": [
-        "src/fsutil.rs",
-        "src/envelope/io.rs",
-        "src/io/output.rs"
+        "crates/pqkeep-container/src/fsutil.rs",
+        "crates/pqkeep-container/src/envelope/io.rs",
+        "crates/pqkeep-container/src/io/output.rs"
       ],
       "scenario": {
         "de": "Neuer Prozess mit eigenen/fremden Temporärresten nach einem Abbruch",
@@ -3021,9 +3021,9 @@
       "kind": "attack",
       "category": "Recovery",
       "component_paths": [
-        "src/fsutil.rs",
-        "src/envelope/io.rs",
-        "src/io/output.rs"
+        "crates/pqkeep-container/src/fsutil.rs",
+        "crates/pqkeep-container/src/envelope/io.rs",
+        "crates/pqkeep-container/src/io/output.rs"
       ],
       "scenario": {
         "de": "Drei Core-Speicheroperationen und vorhandenes CLI-Cleanup nach Kindabbruch",
@@ -3184,15 +3184,15 @@
       "kind": "claim",
       "category": "File I/O",
       "component_paths": [
-        "src/fs_policy.rs",
-        "src/envelope/io.rs",
-        "src/io/output.rs",
-        "src/io/output_guard.rs",
-        "src/own_group.rs",
-        "src/fsutil.rs",
-        "src/fs_identity.rs",
-        "src/error.rs",
-        "src/io/leftover.rs",
+        "crates/pqkeep-container/src/fs_policy.rs",
+        "crates/pqkeep-container/src/envelope/io.rs",
+        "crates/pqkeep-container/src/io/output.rs",
+        "crates/pqkeep-container/src/io/output_guard.rs",
+        "crates/pqkeep-container/src/own_group.rs",
+        "crates/pqkeep-container/src/fsutil.rs",
+        "crates/pqkeep-container/src/fs_identity.rs",
+        "crates/pqkeep-container/src/error.rs",
+        "crates/pqkeep-container/src/io/leftover.rs",
         "src/cli/temps.rs"
       ],
       "scenario": {
@@ -3223,19 +3223,19 @@
       "test_refs": [
         {
           "kind": "rust-unit",
-          "path": "src/envelope/io_race_338_tests.rs",
+          "path": "crates/pqkeep-container/src/envelope/io_race_338_tests.rs",
           "symbol": "race_338_new_key_in_world_writable_directory_is_refused_without_trace",
           "stage": "existing"
         },
         {
           "kind": "rust-unit",
-          "path": "src/envelope/io_race_338_tests.rs",
+          "path": "crates/pqkeep-container/src/envelope/io_race_338_tests.rs",
           "symbol": "race_338_replacing_a_key_in_world_writable_directory_is_refused",
           "stage": "existing"
         },
         {
           "kind": "rust-unit",
-          "path": "src/envelope/io_race_338_tests.rs",
+          "path": "crates/pqkeep-container/src/envelope/io_race_338_tests.rs",
           "symbol": "race_338_acl_write_for_another_account_is_foreign_writable",
           "stage": "existing"
         },
@@ -3247,19 +3247,19 @@
         },
         {
           "kind": "rust-unit",
-          "path": "src/envelope/io_race_338_tests.rs",
+          "path": "crates/pqkeep-container/src/envelope/io_race_338_tests.rs",
           "symbol": "race_338_acl_is_detected_regardless_of_the_runner_group",
           "stage": "existing"
         },
         {
           "kind": "rust-unit",
-          "path": "src/fs_policy_tests.rs",
+          "path": "crates/pqkeep-container/src/fs_policy_tests.rs",
           "symbol": "a_fifo_as_parent_does_not_block",
           "stage": "existing"
         },
         {
           "kind": "rust-unit",
-          "path": "src/fs_policy_tests.rs",
+          "path": "crates/pqkeep-container/src/fs_policy_tests.rs",
           "symbol": "sticky_directories_still_let_others_create_names",
           "stage": "existing"
         },
@@ -3277,102 +3277,102 @@
         },
         {
           "kind": "rust-unit",
-          "path": "src/io/leftover_465_tests.rs",
+          "path": "crates/pqkeep-container/src/io/leftover_465_tests.rs",
           "symbol": "own_leftover_is_own",
           "stage": "existing"
         },
         {
           "kind": "rust-unit",
-          "path": "src/io/leftover_465_tests.rs",
+          "path": "crates/pqkeep-container/src/io/leftover_465_tests.rs",
           "symbol": "swapped_object_is_not_the_bound_leftover",
           "stage": "existing"
         },
         {
           "kind": "rust-unit",
-          "path": "src/io/leftover_465_tests.rs",
+          "path": "crates/pqkeep-container/src/io/leftover_465_tests.rs",
           "symbol": "root_owned_file_is_not_own",
           "stage": "existing"
         },
         {
-          "path": "src/io/race_tests.rs",
+          "path": "src/age/race_tests.rs",
           "symbol": "fallback_without_hard_links_never_overwrites",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/io/race_tests.rs",
+          "path": "src/age/race_tests.rs",
           "symbol": "swapped_temp_file_is_never_published",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/io/race_tests.rs",
+          "path": "src/age/race_tests.rs",
           "symbol": "unnamed_temp_leaves_no_name_after_failure",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/io/race_tests.rs",
+          "path": "src/age/race_tests.rs",
           "symbol": "foreign_file_under_the_temporary_name_is_neither_used_nor_removed",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/io/race_tests.rs",
+          "path": "src/age/race_tests.rs",
           "symbol": "key_file_without_hard_links_needs_an_unshared_directory",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/io/race_tests.rs",
+          "path": "src/age/race_tests.rs",
           "symbol": "key_file_without_atomic_publishing_never_replaces_a_target",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/io/race_tests.rs",
+          "path": "src/age/race_tests.rs",
           "symbol": "output_without_proc_needs_an_unshared_directory",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/io/race_tests.rs",
+          "path": "src/age/race_tests.rs",
           "symbol": "link_by_handle_reports_the_real_cause",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/io/fat_mask_tests.rs",
+          "path": "src/age/fat_mask_tests.rs",
           "symbol": "plaintext_is_refused_where_others_could_read_it",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/io/fat_mask_tests.rs",
+          "path": "src/age/fat_mask_tests.rs",
           "symbol": "key_file_is_refused_where_others_could_read_it",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/io/fat_mask_tests.rs",
+          "path": "src/age/fat_mask_tests.rs",
           "symbol": "public_data_is_written_where_others_can_read_it",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/io/fat_mask_tests.rs",
+          "path": "src/age/fat_mask_tests.rs",
           "symbol": "unprotected_file_requires_explicit_opt_in_and_does_not_leak_between_threads",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/io/race_source_tests.rs",
+          "path": "crates/pqkeep-container/src/io/race_source_tests.rs",
           "symbol": "source_swapped_after_observation_is_refused",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "src/io/race_source_tests.rs",
+          "path": "src/age/source_kind_tests.rs",
           "symbol": "encryption_refuses_links_and_fifos_as_source",
           "kind": "rust-unit",
           "stage": "existing"
@@ -3407,22 +3407,22 @@
       "can_fail_evidence": [
         {
           "type": "negative-control",
-          "ref": "src/envelope/io_race_338_tests.rs",
+          "ref": "crates/pqkeep-container/src/envelope/io_race_338_tests.rs",
           "run": "#338 PR 1: the tests of this file at that time fail on main d62ffa1 and pass with the change"
         },
         {
           "type": "negative-control",
-          "ref": "src/envelope/io_race_338_tests.rs::race_338_acl_write_for_another_account_is_foreign_writable",
+          "ref": "crates/pqkeep-container/src/envelope/io_race_338_tests.rs::race_338_acl_write_for_another_account_is_foreign_writable",
           "run": "#338 PR 1: fails on bd37ce3 (before the ACL check), passes after"
         },
         {
           "type": "mutation",
-          "ref": "src/io/output.rs ensure_bindable_parent; src/fs_policy.rs O_DIRECTORY/is_dir",
+          "ref": "crates/pqkeep-container/src/io/output.rs ensure_bindable_parent; crates/pqkeep-container/src/fs_policy.rs O_DIRECTORY/is_dir",
           "run": "#434 review: removing either guard makes race_338_without_proc_directory_output_needs_an_unshared_parent / a_fifo_as_parent_does_not_block fail (test names of that time)"
         },
         {
           "type": "mutation",
-          "ref": "src/fs_policy.rs ensure_private; src/fsutil.rs EPERM rule",
+          "ref": "crates/pqkeep-container/src/fs_policy.rs ensure_private; crates/pqkeep-container/src/fsutil.rs EPERM rule",
           "run": "#338 part 2 (test names of that time): dropping the EPERM rule fails race_338_key_and_factor_without_hard_links_use_the_guarded_fallback; disabling fs_policy::ensure_private fails all six refusal tests in race_338_fat_mask_tests; #338 part 3: on the code before the fix race_338_single_file_is_observed_once and open_refuses_a_link_without_following_it fail (ELOOP); #338 part 4: on the code before the fix removal_is_bound_to_the_inspected_leftover, backup_never_follows_a_link and a_concurrent_runs_temp_file_is_left_alone fail"
         }
       ],

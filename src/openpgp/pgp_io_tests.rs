@@ -6,7 +6,7 @@ use std::fs;
 use std::path::Path;
 
 use crate::fault_fixture_tests::{assert_no_temps, plan, rewrite_same_length};
-use crate::fault_io_tests::{Action, Point, Scope};
+use pqkeep_container::test_support::faults::{Action, Point, Scope};
 
 /// DE: `OpenPGP`-Schlüssel im PQKeep-Container, entsperrt (Testpassphrase zur Laufzeit, kleinste KDF-Parameter).
 /// EN: `OpenPGP` key in a PQKeep container, unlocked (runtime test passphrase, smallest KDF parameters).

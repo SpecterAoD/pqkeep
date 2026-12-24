@@ -39,9 +39,10 @@ class UnsupportedTargetTests(unittest.TestCase):
                 with self.subTest(target=target, args=args):
                     self.assert_refused(check(target, *args), OS_MESSAGE, f'{target} {" ".join(args)}')
 
-    def test_platform_crate_refuses_a_foreign_os(self):
+    def test_library_crates_refuse_a_foreign_os(self):
         for target in (FOREIGN_OS, WINDOWS):
-            for args in (['-p', 'secretrun'], ['-p', 'secretrun', '--all-features']):
+            for args in (['-p', 'secretrun'], ['-p', 'secretrun', '--all-features'],
+                         ['-p', 'pqkeep-container']):
                 with self.subTest(target=target, args=args):
                     self.assert_refused(check(target, *args), OS_MESSAGE, f'{target} {" ".join(args)}')
 
@@ -49,6 +50,12 @@ class UnsupportedTargetTests(unittest.TestCase):
         # DE: Ohne Features, damit kein C-Teil (psm) vor der Sperre scheitert.
         # EN: Without features so that no C part (psm) fails before the refusal.
         self.assert_refused(check(FOREIGN_ARCH, '-p', 'secretrun'), ARCH_MESSAGE, FOREIGN_ARCH)
+
+    def test_injected_faults_refuse_a_release_build(self):
+        result = subprocess.run(['cargo', 'check', '--locked', '--release', '-p', 'pqkeep-container',
+                                 '--features', 'test-support'], cwd=ROOT, capture_output=True, text=True,
+                                check=False, env=dict(os.environ, CARGO_TERM_COLOR='never'))
+        self.assert_refused(result, 'not for release builds', 'test-support in a release build')
 
 
 if __name__ == '__main__':

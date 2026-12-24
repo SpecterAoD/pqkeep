@@ -47,7 +47,7 @@ class MutantsRunTests(unittest.TestCase):
         for code, complete in [(0, True), (2, True), (3, True), (1, False), (4, False)]:
             with self.subTest(code=code), tempfile.TemporaryDirectory() as tmp, \
                     patch.dict(os.environ, {}, clear=True), \
-                    patch.object(runner.sys, 'argv', ['x', 'main-files', '0/1', tmp]), \
+                    patch.object(runner.sys, 'argv', ['x', 'main-hardening', '0/1', tmp]), \
                     patch.object(runner.sys, 'platform', 'linux'), \
                     patch.object(runner.subprocess, 'run') as run:
                 run.return_value.returncode = code
@@ -63,11 +63,11 @@ class MutantsRunTests(unittest.TestCase):
 
     def test_interrupted_retry_never_leaves_a_complete_record(self):
         with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {}, clear=True), \
-                patch.object(runner.sys, 'argv', ['x', 'main-files', '0/1', tmp]), \
+                patch.object(runner.sys, 'argv', ['x', 'main-hardening', '0/1', tmp]), \
                 patch.object(runner.sys, 'platform', 'linux'), \
                 patch.object(runner.subprocess, 'run', side_effect=KeyboardInterrupt):
             record = pathlib.Path(tmp) / 'run.json'
-            record.write_text(json.dumps({'area': 'main-files', 'shard': '0/1',
+            record.write_text(json.dumps({'area': 'main-hardening', 'shard': '0/1',
                                           'platform': 'linux-x86_64', 'complete': True}))
             with self.assertRaises(KeyboardInterrupt):
                 runner.main()
@@ -89,7 +89,30 @@ class MutantsRunTests(unittest.TestCase):
                 for test in tests:
                     self.assertIn(f'--test={test}', command)
                     self.assertIn(f'--test={test}', runner.baseline_for(area))
-        self.assertIsNone(runner.baseline_for('main-files'))
+        self.assertIsNone(runner.baseline_for('main-hardening'))
+
+    def test_container_areas_run_the_tests_of_both_packages(self):
+        for area in runner.CONTAINER_AREAS:
+            with self.subTest(area=area):
+                command = runner.command_for(area, '0/2', 'out')
+                self.assertIn('--baseline=skip', command)
+                baseline = runner.baseline_for(area)
+                for package in ('pqkeep', 'pqkeep-container'):
+                    self.assertIn(f'--test-package={package}', command)
+                    self.assertIn(package, baseline)
+                for target in runner.AREAS[area][4]:
+                    self.assertIn(target, command)
+                    self.assertIn(target, baseline)
+
+    def test_every_mutated_file_belongs_to_a_mutated_package(self):
+        for area in runner.CONTAINER_AREAS:
+            command = runner.command_for(area, '0/2', 'out')
+            packages = {command[command.index('-p') + 1]}
+            packages |= {x.split('=')[1] for x in command if x.startswith('--package=')}
+            for pattern in runner.AREAS[area][3]:
+                owner = 'pqkeep-container' if pattern.startswith('crates/') else 'pqkeep'
+                with self.subTest(area=area, pattern=pattern):
+                    self.assertIn(owner, packages)
 
     def test_red_baseline_refuses_the_run_and_leaves_it_incomplete(self):
         # DE: Ohne Basislauf würde ein schon roter Test jede Mutante „erkennen“.

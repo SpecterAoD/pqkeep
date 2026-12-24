@@ -3,9 +3,8 @@
 
 use crate::envelope;
 use crate::fault_fixture_tests::age_key_file;
-use crate::fault_io_tests::{Action, Plan, Point, Scope};
-use crate::passphrase::Passphrase;
-use crate::security::StrongPassphrase;
+use pqkeep_container::test_support::faults::{Action, Plan, Point, READY, Scope};
+use pqkeep_container::test_support::fixture::TestPassphrase;
 use serde::{Deserialize, Serialize};
 use std::io::{self, Read, Write};
 use std::path::PathBuf;
@@ -19,7 +18,6 @@ use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 use zeroize::Zeroizing;
 
-const READY: &[u8] = b"\nPQK-READY\n";
 const DONE: &[u8] = b"\nPQK-DONE\n";
 const LIMIT: usize = 8192;
 const DEADLINE: Duration = Duration::from_secs(60);
@@ -248,19 +246,6 @@ fn frame(input: &mut impl Read, max: usize) -> io::Result<Bytes> {
     Ok(data)
 }
 
-pub(crate) fn pause() -> io::Result<()> {
-    let mut out = std::io::stdout().lock();
-    out.write_all(READY)?;
-    out.flush()?;
-    drop(out);
-    let mut command = [0];
-    std::io::stdin().read_exact(&mut command)?;
-    if command != *b"C" {
-        return Err(io::ErrorKind::InvalidData.into());
-    }
-    Ok(())
-}
-
 #[test]
 #[ignore = "Private subprocess entry only; parent crash tests execute it explicitly"]
 fn crash_child_entry() {
@@ -290,16 +275,13 @@ fn crash_child_entry() {
     std::io::stdout().flush().unwrap();
 }
 
-fn read_request() -> (Request, Option<StrongPassphrase>) {
+fn read_request() -> (Request, Option<TestPassphrase>) {
     let mut input = std::io::stdin().lock();
     let descriptor = frame(&mut input, 4096).unwrap();
     let request: Request = serde_json::from_slice(&descriptor).unwrap();
     assert!(request.root.is_absolute() && request.root.symlink_metadata().unwrap().is_dir());
     let pass = frame(&mut input, 256).unwrap();
-    let pass = (!pass.is_empty()).then(|| {
-        StrongPassphrase::try_from(Passphrase::new(std::str::from_utf8(&pass).unwrap()).unwrap())
-            .unwrap()
-    });
+    let pass = (!pass.is_empty()).then(|| TestPassphrase::new(std::str::from_utf8(&pass).unwrap()));
     (request, pass)
 }
 

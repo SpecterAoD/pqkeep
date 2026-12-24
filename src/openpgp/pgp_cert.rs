@@ -63,7 +63,7 @@ pub fn dearmor(data: &[u8]) -> Result<Vec<u8>> {
 }
 
 pub(super) fn small_file(path: &Path) -> Result<Vec<u8>> {
-    let (mut file, size) = crate::io::source_open::regular_file(path)?;
+    let (mut file, size) = crate::io::regular_file(path)?;
     if size > MAX_SMALL {
         return Err(Error::InvalidInput { field: "openpgp" });
     }

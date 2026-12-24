@@ -97,7 +97,7 @@ wiped at once and reused by size class, so streaming readers stay bounded (#479)
 ### Entry point `hardened::run` (#386)
 
 `hardened::run(sizes, f)` combines secret stack, heap scope and register clearing. The caller chooses the
-`Sizes`; PQKeep's are in `src/crypto/guarded.rs`. Errors
+`Sizes`; PQKeep's are in `crates/pqkeep-container/src/crypto/guarded.rs`. Errors
 occur before the run. AES-256-GCM (`aead`) runs through it: key schedule, encryption and decryption see only
 buffers that were locked before, and only a success flag and the tag come back. A failed setup is an error,
 never an unprotected run. Deriving age and OpenPGP keys and processing their files run on a secret stack and

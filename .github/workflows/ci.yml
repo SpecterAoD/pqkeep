@@ -57,6 +57,8 @@ jobs:
       - run: cargo fmt --check -p secretrun
       - run: cargo clippy --all-targets --all-features --locked -p secretrun -- -D warnings
       - run: cargo test --all-features --locked -p secretrun
+      - run: cargo fmt --check -p pqkeep-container
+      - run: cargo clippy --all-targets --locked -p pqkeep-container -- -D warnings
       - run: cargo clippy --all-targets --locked -- -D warnings
       # DE/EN: Stackregression früh und ohne konkurrierende Mess-Threads prüfen.
       - name: Geheimstack-Regression / secret stack regression
@@ -76,6 +78,7 @@ jobs:
       - name: Tests mit gesperrtem Speicher / tests with locked memory
         shell: bash
         run: |
+          python3 scripts/ci_locked_exec.py test-container
           python3 scripts/ci_locked_exec.py test
       - name: Compilerdiagnosen / compile-fail snapshots
         if: matrix.os == 'ubuntu-latest'
@@ -150,6 +153,7 @@ jobs:
       - run: rustup toolchain install "$MSRV" --profile minimal
       - run: cargo "+$MSRV" check --all-targets --locked
       - run: cargo "+$MSRV" check --locked -p secretrun --all-targets --all-features
+      - run: cargo "+$MSRV" check --locked -p pqkeep-container --all-targets
 
   limits:
     name: Zeilenlimits / line limits
