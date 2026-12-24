@@ -1,9 +1,8 @@
-# Unicode18 normalization conformance data / Normalisierungsdaten
+# Unicode 18 normalization conformance data
 
-DE: Unveränderte öffentliche Unicode18.0.0-Testdaten, ausschließlich als unabhängige
-NFKC-Konformitätsgegenprobe. Keine Passphrasen oder Schlüssel. Alle fünf Spalten
-werden gegen NFKC-Spalte4 geprüft; Provider-Version und Header müssen18.0.0 bleiben.
-EN: Original public normative data; retain the adjacent Unicode License V3 notice.
+Unchanged public Unicode 18.0.0 test data, used only as an independent NFKC conformance
+check. No passphrases or keys. All five columns are checked against NFKC column 4;
+provider version and header must stay 18.0.0. Retain the adjacent Unicode License V3 notice.
 This fixture is compiled into tests only, never release binaries.
 
 - Source: https://www.unicode.org/Public/18.0.0/ucd/NormalizationTest.txt

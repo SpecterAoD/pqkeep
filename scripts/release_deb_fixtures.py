@@ -48,10 +48,10 @@ def damaged(package: Path, work: Path) -> dict[str, Path]:
     position = len(data) * 3 // 4
     flipped = bytearray(data)
     flipped[position] ^= 0xFF
-    result = {"abgeschnitten": work / "pqkeep-test-truncated.deb",
-              "verfälscht": work / "pqkeep-test-corrupted.deb"}
-    result["abgeschnitten"].write_bytes(data[:len(data) // 2])
-    result["verfälscht"].write_bytes(bytes(flipped))
+    result = {"truncated": work / "pqkeep-test-truncated.deb",
+              "tampered": work / "pqkeep-test-corrupted.deb"}
+    result["truncated"].write_bytes(data[:len(data) // 2])
+    result["tampered"].write_bytes(bytes(flipped))
     return result
 
 

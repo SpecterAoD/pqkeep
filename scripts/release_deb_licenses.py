@@ -30,7 +30,7 @@ def apache_reference(text: str) -> str:
 
     def replace(match: re.Match) -> str:
         if normalized(match[0]) != normalized(canonical):
-            raise ValueError("Abweichender Apache-Text benötigt ein ausdrückliches Lizenzreview")
+            raise ValueError("A different Apache text needs an explicit license review")
         return ("Apache-2.0: see /usr/share/common-licenses/Apache-2.0.\n"
                 "The unchanged upstream file is also preserved in licenses.tar.gz.")
 
@@ -48,7 +48,7 @@ def cargo(root: Path, *args: str) -> str:
 
 
 def find_licenses(directory: Path) -> list[Path]:
-    """Lizenz-/Hinweisdateien suchen, auch in `LICENSES/` (REUSE). / Find license and notice files."""
+    """Find license and notice files, also in `LICENSES/` (REUSE)."""
     names = ("LICENSE", "LICENCE", "COPYING", "COPYRIGHT", "NOTICE")
     return sorted(p for p in directory.rglob("*") if not p.is_dir()
                   and (p.name.upper().startswith(names) or p.parent.name.upper() == "LICENSES"))
@@ -58,10 +58,10 @@ def license_files(directory: Path) -> list[Path]:
     """Include all shipped license/notice files, reject symlinks."""
     files = find_licenses(directory)
     if not files:
-        raise ValueError(f"Lizenzdateien fehlen: {directory.name}")
+        raise ValueError(f"License files missing: {directory.name}")
     for path in files:
         if path.is_symlink() or not path.is_file():
-            raise ValueError(f"Keine reguläre Lizenzdatei: {path.name}")
+            raise ValueError(f"Not a regular license file: {path.name}")
     return files
 
 
@@ -77,7 +77,7 @@ def crate_notice(package: dict) -> tuple[str, dict]:
     directory = license_directory(package)
     expression = package["license"]
     if not expression or "\n" in expression:
-        raise ValueError(f"Lizenzangabe fehlt: {package['name']}")
+        raise ValueError(f"License field missing: {package['name']}")
     texts, hashes, notices = [], {}, set()
     for path in license_files(directory):
         data = path.read_bytes()
@@ -109,9 +109,9 @@ def select_packages(packages: list[dict], selected: set[tuple[str, str]]) -> lis
             continue
         first = chosen.setdefault(key, package)
         if first is not package and license_fingerprint(first) != license_fingerprint(package):
-            raise ValueError(f"Gleiche Version mit abweichender Lizenz: {package['name']}")
+            raise ValueError(f"Same version with a different license: {package['name']}")
     if len(chosen) + 1 != len(selected):
-        raise ValueError("Abhängigkeitsbaum und Cargo-Metadaten stimmen nicht überein")
+        raise ValueError("Dependency tree and Cargo metadata do not match")
     return list(chosen.values())
 
 
@@ -150,11 +150,11 @@ def write_licenses(root: Path, target: str, doc: Path) -> None:
     rustdoc = sysroot / "share/doc/rust"
     sources = [rustdoc / "COPYRIGHT-library.html", *sorted((rustdoc / "licenses").glob("*.txt"))]
     if len(sources) < 2:
-        raise ValueError("Lizenztexte der Rust-Standardbibliothek fehlen")
+        raise ValueError("License texts of the Rust standard library missing")
     rust_hashes = {}
     for source in sources:
         if source.is_symlink() or not source.is_file():
-            raise ValueError("Ungültiger Rust-Lizenzpfad")
+            raise ValueError("Invalid Rust license path")
         dest = doc / "rust-licenses" / source.relative_to(rustdoc)
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_bytes(source.read_bytes())
@@ -167,4 +167,4 @@ def write_licenses(root: Path, target: str, doc: Path) -> None:
     (doc / "license-inventory.json").write_text(
         json.dumps(inventory, ensure_ascii=False, sort_keys=True, indent=2) + "\n", encoding="utf-8")
     if (root / "Cargo.lock").read_bytes() != before:
-        raise ValueError("Cargo.lock wurde verändert")
+        raise ValueError("Cargo.lock was changed")

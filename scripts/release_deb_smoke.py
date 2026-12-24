@@ -28,7 +28,7 @@ def snapshot(home: Path) -> dict:
     for p in sorted(home.rglob("*")):
         s = p.lstat()
         if p.is_symlink():
-            raise ValueError("Unerwarteter Link im Test-HOME")
+            raise ValueError("Unexpected link in the test HOME")
         result[p.relative_to(home).as_posix()] = (
             stat.S_IMODE(s.st_mode), s.st_uid, s.st_gid,
             hashlib.sha256(p.read_bytes()).hexdigest() if p.is_file() else None)
@@ -53,19 +53,19 @@ def check_installed(data: dict[str, bytes]) -> None:
     """dpkg checksums and content, owner and permissions of every installed package file."""
     verification = subprocess.check_output(["dpkg", "--verify", "pqkeep"], text=True)
     if verification.strip():
-        raise ValueError("dpkg meldet abweichende installierte Dateien:\n" + verification)
+        raise ValueError("dpkg reports different installed files:\n" + verification)
     for name, content in data.items():
         path = Path("/") / name
         s = path.lstat()
         expected_mode = 0o755 if name == "usr/bin/pqkeep" else 0o644
         if (path.is_symlink() or (s.st_uid, s.st_gid, stat.S_IMODE(s.st_mode)) != (0, 0, expected_mode)
                 or path.read_bytes() != content):
-            raise ValueError(f"Installierter Inhalt oder Rechte abweichend: {name}")
+            raise ValueError(f"Installed content or permissions differ: {name}")
     # Postinst sets CAP_IPC_LOCK only (#325).
     caps = subprocess.check_output(["getcap", "/usr/bin/pqkeep"], text=True).split()[1:]
     # Older libcap prints "= cap_ipc_lock+p".
     if caps not in ([CAP], ["=", "cap_ipc_lock+p"]):
-        raise ValueError(f"Unerwartete Capabilities auf /usr/bin/pqkeep: {caps}")
+        raise ValueError(f"Unexpected capabilities on /usr/bin/pqkeep: {caps}")
 
 
 LOW_LIMIT = "--memlock=8388608:8388608"
@@ -94,13 +94,13 @@ def low_limit(work: Path, source: Path, phrase: str) -> None:
         hint = result.returncode == 1 and "cap_ipc_lock+p" in result.stderr
         if (result.returncode == 0) != ok or (not ok and not hint):
             raise ValueError(f"8-MiB-Limit: {binary} Exit {result.returncode}: {result.stderr.strip()}")
-    print(f"8-MiB-Limit bestanden (CAP_IPC_LOCK im Container verfügbar: {bounding_has_ipc_lock()})")
+    print(f"8 MiB limit passed (CAP_IPC_LOCK available in the container: {bounding_has_ipc_lock()})")
 
 
 def guard(arch: str) -> None:
     """Continue only in the short-lived GitHub test container with the matching native architecture."""
     if os.environ.get("GITHUB_ACTIONS") != "true" or not Path("/.dockerenv").is_file() or os.geteuid() != 0:
-        raise SystemExit("Nur im ausdrücklich vorgesehenen GitHub-Testcontainer ausführen")
+        raise SystemExit("Run only in the dedicated GitHub test container")
     if subprocess.check_output(["dpkg", "--print-architecture"], text=True).strip() != arch:
         raise SystemExit("Keine native passende Paketarchitektur")
 
@@ -131,13 +131,13 @@ def exercise(package: Path, arch: str, work: Path) -> None:
     user_command(home, "python3", str(smoke), "/usr/bin/pqkeep")
     low_limit(work, source, phrase)
     if snapshot(home) != before:
-        raise ValueError("Installation oder Nutzung hat bestehende Nutzerdateien verändert")
+        raise ValueError("Installation or use changed existing user files")
     command("apt-get", "remove", "--yes", "--purge", "pqkeep")
     if any((Path("/") / name).exists() for name in data):
-        raise ValueError("Paketdateien nach Entfernung vorhanden")
+        raise ValueError("Package files present after removal")
     if snapshot(home) != before:
-        raise ValueError("Entfernung hat Nutzerdateien oder Schlüssel verändert")
-    print("Installation, Abhängigkeiten, Rechte, echter Smoke und Entfernung bestanden; Schlüssel unverändert.")
+        raise ValueError("Removal changed user files or keys")
+    print("Installation, dependencies, permissions, real smoke test and removal passed; keys unchanged.")
 
 
 def main() -> None:
@@ -147,7 +147,7 @@ def main() -> None:
     args = parser.parse_args()
     guard(args.arch)
     if subprocess.run(["dpkg-query", "-W", "pqkeep"], capture_output=True).returncode == 0:
-        raise SystemExit("Testsystem enthält bereits PQKeep")
+        raise SystemExit("Test system already contains PQKeep")
     command("uname", "-a")
     command("getconf", "PAGESIZE")
     command("getconf", "GNU_LIBC_VERSION")

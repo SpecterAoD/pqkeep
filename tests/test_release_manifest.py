@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Tests für release_manifest.py und die Paket-SBOM / tests for the manifest and package SBOM.
+"""Tests for release_manifest.py and the package SBOM.
 
-Aufruf / usage: python3 -B -m unittest discover -s tests -p 'test_release_*.py'
+Usage: python3 -B -m unittest discover -s tests -p 'test_release_*.py'
 """
 
 import script_path  # noqa: F401  (makes scripts/ importable)
@@ -36,7 +36,7 @@ def archive(target: str) -> tuple[bytes, str]:
 
 
 def tree(root: Path) -> Path:
-    """Vollständige Build-Artefakte / complete build artifacts."""
+    """Complete build artifacts."""
     downloads = root / "downloads"
     for name, files in rm.manifest(VERSION).items():
         directory, target = downloads / name, name.removeprefix("dist-")
@@ -54,9 +54,9 @@ def tree(root: Path) -> Path:
 
 
 def identity(package: Path, arch: str, binary_sha256: str) -> str:
-    """Ersatz für dpkg-deb: Architektur aus dem Testinhalt / stand-in for dpkg-deb."""
+    """Stand-in for dpkg-deb: architecture from the test content."""
     if package.read_bytes() != b"!<arch> " + arch.encode():
-        raise ValueError("Paketname oder Architektur falsch")
+        raise ValueError("Wrong package name or architecture")
     return DEB
 
 
@@ -104,16 +104,16 @@ class ManifestTest(unittest.TestCase):
     def test_collect_rejects_missing_additional_duplicate_and_misassigned(self):
         amd_deb, arm_deb = f"{BASE}amd64.deb", f"{BASE}arm64.deb"
         cases = {
-            "fehlende Datei": lambda d, amd, arm: (amd / amd_deb).unlink(),
+            "missing file": lambda d, amd, arm: (amd / amd_deb).unlink(),
             "fehlendes Artefakt": lambda d, amd, arm: shutil.rmtree(arm),
-            "zusätzliche Datei": lambda d, amd, arm: (amd / "extra.txt").write_text("x"),
-            "zusätzliches Artefakt": lambda d, amd, arm: (d / "dist-extra").mkdir(),
+            "extra file": lambda d, amd, arm: (amd / "extra.txt").write_text("x"),
+            "extra artifact": lambda d, amd, arm: (d / "dist-extra").mkdir(),
             "Kandidat statt Release": lambda d, amd, arm: arm.rename(d / f"candidate-{ARM}"),
-            "leere Datei": lambda d, amd, arm: (amd / amd_deb).write_bytes(b""),
+            "empty file": lambda d, amd, arm: (amd / amd_deb).write_bytes(b""),
             "Link": lambda d, amd, arm: ((amd / amd_deb).unlink(), (amd / amd_deb).symlink_to(arm / arm_deb)),
             "doppelter Inhalt": lambda d, amd, arm: shutil.copyfile(
                 amd / f"{BASE}{AMD}.tar.gz", arm / f"{BASE}{ARM}.tar.gz"),
-            "Paket falscher Architektur": lambda d, amd, arm: shutil.copyfile(arm / arm_deb, amd / amd_deb),
+            "package of the wrong architecture": lambda d, amd, arm: shutil.copyfile(arm / arm_deb, amd / amd_deb),
             "SBOM vertauscht": lambda d, amd, arm: shutil.copyfile(
                 arm / f"{BASE}{ARM}.cdx.json", amd / f"{BASE}{AMD}.cdx.json"),
             "Paket-SBOM vertauscht": lambda d, amd, arm: shutil.copyfile(
@@ -128,7 +128,7 @@ class ManifestTest(unittest.TestCase):
     def test_collect_rejects_other_commit_and_changed_binary(self):
         downloads = tree(self.root)
         self.assertEqual(rm.main(["collect", str(downloads), str(self.root / "dist"), VERSION, "b" * 40]), 1)
-        with patch.object(rm, "deb_identity", side_effect=ValueError("Binary im Debian-Paket wurde verändert")):
+        with patch.object(rm, "deb_identity", side_effect=ValueError("Binary in the Debian package was changed")):
             self.assertEqual(rm.main(["collect", str(downloads), str(self.root / "dist"), VERSION, COMMIT]), 1)
         self.assertFalse((self.root / "dist").exists())
 
@@ -139,14 +139,14 @@ class ManifestTest(unittest.TestCase):
         deb, sums = dist / f"{BASE}arm64.deb", dist / rm.SUMS
         original, text = deb.read_bytes(), sums.read_text()
         changes = {
-            "zusätzliche Datei": lambda: (dist / "extra").write_text("x"),
+            "extra file": lambda: (dist / "extra").write_text("x"),
             "fehlendes Bundle": lambda: (dist / (deb.name + ".sigstore.json")).unlink(),
             "fehlende Provenance": lambda: (dist / rm.provenance(VERSION)).unlink(),
-            "Provenance kein JSON": lambda: (dist / rm.provenance(VERSION)).write_text("x"),
-            "verändertes Paket": lambda: deb.write_bytes(original + b"x"),
-            "Prüfsummenzeile fehlt": lambda: sums.write_text("".join(text.splitlines(True)[1:])),
-            "Prüfsummenzeile zusätzlich": lambda: sums.write_text(text + "0" * 64 + "  extra\n"),
-            "Prüfsummenzeile doppelt": lambda: sums.write_text(text + text.splitlines(True)[0]),
+            "provenance not JSON": lambda: (dist / rm.provenance(VERSION)).write_text("x"),
+            "changed package": lambda: deb.write_bytes(original + b"x"),
+            "checksum line missing": lambda: sums.write_text("".join(text.splitlines(True)[1:])),
+            "extra checksum line": lambda: sums.write_text(text + "0" * 64 + "  extra\n"),
+            "duplicate checksum line": lambda: sums.write_text(text + text.splitlines(True)[0]),
         }
         for name, change in changes.items():
             with self.subTest(name):

@@ -63,7 +63,7 @@ class MutantsReportTests(unittest.TestCase):
                 write_run(self.tmp.name, 'b', 'platform-linux-arm', 'linux-aarch64', '0/1', {'missed': [GAP]})]
         code = self.run_report(runs, ['platform-linux:linux:1', 'platform-linux-arm:linux-aarch64:1'])
         self.assertEqual(code, 0)
-        self.assertIn('Erkannt / detected: 1 ·', self.out.read_text())
+        self.assertIn('detected: 1 ·', self.out.read_text())
 
     def test_missed_where_not_compiled_but_unviable_elsewhere_is_not_a_finding(self):
         # x86_64 code: unviable on x86_64, not compiled at all on aarch64 (#425).
@@ -71,7 +71,7 @@ class MutantsReportTests(unittest.TestCase):
                 write_run(self.tmp.name, 'b', 'main-hardening-arm', 'linux-aarch64', '0/1', {'missed': [GAP]})]
         code = self.run_report(runs, ['main-hardening:linux:1', 'main-hardening-arm:linux-aarch64:1'])
         self.assertEqual(code, 0)
-        self.assertIn('Überlebt / missed: 0', self.out.read_text())
+        self.assertIn('missed: 0', self.out.read_text())
 
     def test_missing_shard_fails_even_without_missed_mutants(self):
         runs = [write_run(self.tmp.name, 'a', 'main-files', 'linux', '0/2', {'caught': [GAP]})]
@@ -92,7 +92,7 @@ class MutantsReportTests(unittest.TestCase):
 
         self.assertEqual(self.run_report([run], ['main-files:linux:1']), 1)
         self.assertIn('unreadable run a: ValueError', self.out.read_text())
-        self.assertIn('Erkannt / detected: 0', self.out.read_text())
+        self.assertIn('detected: 0', self.out.read_text())
 
     def test_exit_code_three_without_timeouts_fails(self):
         run = write_run(self.tmp.name, 'a', 'main-files', 'linux', '0/1', {'caught': [GAP]})

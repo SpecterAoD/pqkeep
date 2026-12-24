@@ -13,7 +13,7 @@ TEST_MAX=400
 fail=0
 
 report() { # report violation
-  echo "FEHLER / ERROR: $*" >&2
+  echo "ERROR: $*" >&2
   fail=1
 }
 
@@ -25,7 +25,7 @@ check_file() { # file, max
   local n
   n=$(count_lines "$1")
   if (( n > $2 )); then
-    report "$1: $n Zeilen / lines (max $2)"
+    report "$1: $n lines (max $2)"
   fi
 }
 
@@ -38,7 +38,7 @@ while IFS= read -r -d '' f; do
       check_file "$f" "$PROD_MAX"
       # Test attributes (#[test], #[tokio::test] …) and inline test modules forbidden.
       if grep -nE '#\[([a-z_]+::)?test\]|mod[[:space:]]+[a-z_]*tests?[[:space:]]*\{' "$f"; then
-        report "$f: Tests in Produktionsdatei / tests in production file"
+        report "$f: tests in production file"
       fi
       ;;
   esac
@@ -61,13 +61,13 @@ allowed_image() { # image in docs/images allowed?
 while IFS= read -r line; do
   file="${line##*$'\t'}"
   if [[ "$file" == docs/images/* ]]; then
-    allowed_image "$file" || report "$file: Bild nicht zulässig (PNG/JPEG/WebP, ≤ 500 KB) / image not allowed"
+    allowed_image "$file" || report "$file: image not allowed (PNG/JPEG/WebP, ≤ 500 KB)"
   else
-    report "$file: Binärdatei im Repository / binary file in repository"
+    report "$file: binary file in repository"
   fi
 done < <(git ls-files --eol | grep -E '^i/-text' || true)
 
 if (( fail )); then
   exit 1
 fi
-echo "OK: Limits eingehalten / limits respected"
+echo "OK: limits respected"

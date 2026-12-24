@@ -8,7 +8,7 @@ on:
   workflow_call:
     inputs:
       version:
-        description: "Version for file names / Version für Dateinamen"
+        description: "Version for file names"
         type: string
         required: true
       epoch:
@@ -60,7 +60,7 @@ jobs:
         with:
           persist-credentials: false
       - run: rustup show active-toolchain || rustup toolchain install
-      - name: Reproduzierbare Pfade / reproducible paths
+      - name: reproducible paths
         run: |
           if command -v cygpath >/dev/null; then ws=$(cygpath -w "$PWD"); ch=$(cygpath -w "$HOME/.cargo"); else ws="$PWD"; ch="$HOME/.cargo"; fi
           echo "RUSTFLAGS=--remap-path-prefix=$ws=/build --remap-path-prefix=$ch=/cargo ${{ matrix.flags }}" >> "$GITHUB_ENV"
@@ -77,13 +77,13 @@ jobs:
           sha256sum Cargo.lock
           printf 'Runner image: %s\n' "$ImageVersion"
           python3 scripts/release_elf.py "target/${{ matrix.target }}/release/${{ matrix.exe }}" "${{ matrix.target }}" --native
-      - name: Härtung prüfen / check hardening
+      - name: check hardening
         run: |
           python3 scripts/check_binary.py "target/${{ matrix.target }}/release/${{ matrix.exe }}"
-      - name: Rauchtest / smoke test
+      - name: smoke test
         run: |
           python3 scripts/ci_locked_exec.py "smoke-${{ matrix.target }}"
-      - name: Paket / package
+      - name: package
         run: |
           python3 scripts/release_package.py "target/${{ matrix.target }}/release/${{ matrix.exe }}" "$VERSION" "${{ matrix.target }}" dist
       - name: SBOM (CycloneDX)
@@ -98,7 +98,7 @@ jobs:
             "$VERSION" "${{ matrix.target }}" "$GITHUB_SHA"
           sha256sum -c "$RUNNER_TEMP/pqkeep-lock.sha256"
           ls -l dist
-      - name: Identität des verpackten Linux-Binaries
+      - name: identity of the packaged Linux binary
         run: |
           python3 scripts/release_elf.py "target/${{ matrix.target }}/release/${{ matrix.exe }}" "${{ matrix.target }}" \
             --archive "dist/pqkeep-$VERSION-${{ matrix.target }}.tar.gz"
@@ -209,7 +209,7 @@ jobs:
         with:
           name: candidate-debian-${{ matrix.other }}
           path: foreign
-      - name: Werkzeuge ausschließlich im Testcontainer
+      - name: tools only in the test container
         run: |
           apt-get update
           apt-get install --yes --no-install-recommends python3 lintian
@@ -242,7 +242,7 @@ jobs:
         with:
           pattern: dist-*
           path: downloads
-      - name: Manifest abgleichen / check manifest
+      - name: check manifest
         run: |
           ls -lR downloads
           python3 scripts/release_manifest.py collect downloads dist "$VERSION" "$GITHUB_SHA"

@@ -81,20 +81,19 @@ def combine(runs):
 def render(states, result, problems):
     """Markdown report."""
     counts = {k: sum(1 for v in result.values() if v == k) for k in ('detected', 'missed', 'unviable')}
-    lines = ['## Mutationstest / mutation test', '',
-             f"Erkannt / detected: {counts['detected']} · Überlebt / missed: {counts['missed']} · "
-             f"nicht übersetzbar / unviable: {counts['unviable']}", '']
+    lines = ['## Mutation test', '',
+             f"detected: {counts['detected']} · missed: {counts['missed']} · "
+             f"unviable: {counts['unviable']}", '']
     if problems:
-        lines += ['**Unvollständig – Ergebnis nicht verwertbar / incomplete – result not usable:**', '']
+        lines += ['**Incomplete – result not usable:**', '']
         lines += [f'- {p}' for p in problems] + ['']
     missed = sorted(n for n, v in result.items() if v == 'missed')
     if missed:
-        lines += ['**Überlebte Mutanten (Fund nach SPEC 8a Regel 7) / missed mutants:**', '']
+        lines += ['**Missed mutants (a finding under SPEC 8a rule 7):**', '']
         for name in missed:
             platforms = ', '.join(sorted(states[name]['missed']))
             lines.append(f'- [ ] `{name}` ({platforms})')
-        lines += ['', 'Triage: Testlücke → Test rot/grün; gleichwertig → schriftliche Begründung und '
-                      'Freigabe des Maintainers / test gap → red/green test; equivalent → written '
+        lines += ['', 'Triage: test gap → red/green test; equivalent → written '
                       'reason and maintainer approval.']
     return '\n'.join(lines) + '\n'
 

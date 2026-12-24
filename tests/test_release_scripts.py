@@ -32,7 +32,7 @@ def test_names() -> None:
     for foreign in ("x86_64-pc-windows-msvc", "x86_64-apple-darwin"):
         try:
             rp.archive_name("0.1.0", foreign)
-            raise AssertionError(f"Fremdziel akzeptiert / foreign target accepted: {foreign}")
+            raise AssertionError(f"foreign target accepted: {foreign}")
         except ValueError:
             pass
         assert rp.main(["pqkeep", "0.1.0", foreign, "out", "--dry-run"]) == 2
@@ -48,7 +48,7 @@ def test_reproducible_and_content() -> None:
                 f.write(b"\x7fELF fake binary")
             a = pack(binary, target, os.path.join(tmp, "a"))
             b = pack(binary, target, os.path.join(tmp, "b"))
-            assert digest(a) == digest(b), f"nicht reproduzierbar / not reproducible: {target}"
+            assert digest(a) == digest(b), f"not reproducible: {target}"
             prefix = f"pqkeep-1.2.3-beta.1-{target}/"
             with tarfile.open(a) as t:
                 names = t.getnames()
@@ -76,7 +76,7 @@ def test_sbom_completion() -> None:
         json.dump({"spdxVersion": "SPDX-2.3"}, open(path, "w"))
         try:
             rb.main([path, "1.0.0", "t", "abc123"])
-            raise AssertionError("SPDX hätte abgelehnt werden müssen / should be rejected")
+            raise AssertionError("SPDX should be rejected")
         except ValueError:
             pass
 
@@ -92,4 +92,4 @@ if __name__ == "__main__":
         if name.startswith("test_"):
             fn()
             print(f"ok  {name}")
-    print("alle Tests bestanden / all tests passed")
+    print("all tests passed")

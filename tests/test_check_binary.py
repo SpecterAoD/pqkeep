@@ -36,4 +36,4 @@ def test_elf() -> None:
 if __name__ == "__main__":
     test_other_formats_are_refused()
     test_elf()
-    print("OK: check_binary.py verhält sich wie erwartet / behaves as expected")
+    print("OK: check_binary.py behaves as expected")

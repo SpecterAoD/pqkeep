@@ -42,10 +42,10 @@ def sha256(data: bytes) -> str:
 def verified_archive(name: str, entry: dict, fetch=None) -> bytes:
     """Download and verify."""
     if not entry["url"].startswith("https://static.crates.io/crates/"):
-        raise ValueError(f"Unerwartete Quelle / unexpected source: {name}")
+        raise ValueError(f"unexpected source: {name}")
     data = (fetch or (lambda url: urllib.request.urlopen(url, timeout=60).read()))(entry["url"])
     if sha256(data) != entry["sha256"]:
-        raise ValueError(f"Prüfsumme weicht ab / checksum mismatch: {name}")
+        raise ValueError(f"checksum mismatch: {name}")
     return data
 
 
@@ -86,7 +86,7 @@ def prepare(work: Path, fetch=None) -> None:
             age_strip_tests.strip_package(stripped / name)
         wrong = differences(stripped / name, VENDOR / name)
         if wrong:
-            raise ValueError(f"{name}: Vendor-Kopie weicht ab / vendored copy differs: {wrong}")
+            raise ValueError(f"{name}: vendored copy differs: {wrong}")
         (work / name / "Cargo.lock").unlink(missing_ok=True)
     for name in archives:
         manifest = work / name / "Cargo.toml"
@@ -99,7 +99,7 @@ def main(argv: list) -> int:
     with tempfile.TemporaryDirectory(prefix="pqkeep-age-upstream-") as tmp:
         work = Path(tmp)
         prepare(work)
-        print("OK: Original + Patch = Vendor-Kopie / original + patch = vendored copy")
+        print("OK: original + patch = vendored copy")
         if dry:
             return 0
         runs = [["cargo", "test", "-p", "age", "--features", FEATURES],
@@ -108,7 +108,7 @@ def main(argv: list) -> int:
                 ["cargo", "test", "-p", "age-core"]]
         for command in runs:
             subprocess.run(command, cwd=work, check=True)
-    print("OK: Upstream-Tests / upstream tests")
+    print("OK: upstream tests")
     return 0
 
 
