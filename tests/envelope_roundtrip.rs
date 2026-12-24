@@ -13,6 +13,7 @@ use pqkeep::age::age_key;
 use pqkeep::crypto::kdf::KdfParams;
 use pqkeep::envelope::{self, KeyFile, Metadata};
 use pqkeep::passphrase::UncheckedPassphrase;
+use pqkeep_container::test_support::fixture::min_params;
 
 fn named(name: &str) -> Metadata {
     Metadata {
@@ -55,7 +56,7 @@ fn key_file_with_more_lanes_opens_and_rekeys() {
     let new_pass = common::random_passphrase();
     let params = KdfParams {
         parallelism: 4,
-        ..common::min_params()
+        ..min_params()
     };
     let meta = Metadata {
         name: "Test User".to_owned(),
@@ -81,7 +82,7 @@ fn visibly_unchecked_passphrase_protects_and_opens() {
             name: "Test User".to_owned(),
             ..Metadata::default()
         },
-        &common::min_params(),
+        &min_params(),
     )
     .unwrap();
     check_key_works(&file.unlock(&weak).unwrap());
@@ -125,7 +126,7 @@ fn metadata_is_nfc_normalised_on_create() {
     let pass = common::random_passphrase();
     let meta = named("Jose\u{301}");
     let alg = pqkeep::AGE_HYBRID;
-    let file = KeyFile::generate(&pass, alg, &meta, &common::min_params()).unwrap();
+    let file = KeyFile::generate(&pass, alg, &meta, &min_params()).unwrap();
     assert_eq!(file.metadata().name, "Jos\u{e9}");
 }
 
@@ -136,14 +137,7 @@ fn create_rejects_mismatched_public_key() {
     let (_, other) = age_key::generate().unwrap();
     let alg = pqkeep::AGE_HYBRID;
     let meta = named("x");
-    let err = KeyFile::create(
-        &pass,
-        alg,
-        seed.expose(),
-        &other,
-        &meta,
-        &common::min_params(),
-    );
+    let err = KeyFile::create(&pass, alg, seed.expose(), &other, &meta, &min_params());
     assert_eq!(
         err.err(),
         Some(Error::InvalidInput {

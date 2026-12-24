@@ -60,7 +60,7 @@ derivation.
 
 Round trips, tampering with every single byte, truncated data, wrong passphrase, KDF limits,
 uniqueness of nonces over 10,000 runs, zeroize, and interoperability with Go age and Sequoia.
-Known-answer tests ([`tests/kat/`](../../../tests/kat/README.md), `crates/pqkeep-container/src/crypto/*_tests.rs`):
+Known-answer tests ([`crates/pqkeep-container/tests/kat/`](../../../crates/pqkeep-container/tests/kat/README.md), `crates/pqkeep-container/src/crypto/*_tests.rs`):
 
 | What | Source |
 |---|---|

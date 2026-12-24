@@ -7,8 +7,9 @@
 
 mod common;
 
-use pqkeep::Error;
-use pqkeep::crypto::kdf::{self, KdfParams, KdfProfile};
+use pqkeep_container::Error;
+use pqkeep_container::crypto::kdf::{self, KdfParams, KdfProfile};
+use pqkeep_container::test_support::fixture::min_params;
 
 fn with(memory_kib: u32, iterations: u32, parallelism: u32) -> KdfParams {
     KdfParams {
@@ -70,7 +71,7 @@ fn out_of_bounds_rejected_before_derivation() {
 
 #[test]
 fn salt_length_checked() {
-    let p = common::min_params();
+    let p = min_params();
     for len in [0, kdf::MIN_SALT_LEN - 1, kdf::MAX_SALT_LEN + 1] {
         let err = kdf::derive(b"pass", &vec![1u8; len], &p).err();
         assert_eq!(
@@ -83,7 +84,7 @@ fn salt_length_checked() {
 
 #[test]
 fn empty_passphrase_rejected() {
-    let err = kdf::derive(b"", &[1u8; kdf::SALT_LEN], &common::min_params()).err();
+    let err = kdf::derive(b"", &[1u8; kdf::SALT_LEN], &min_params()).err();
     assert_eq!(
         err,
         Some(Error::InvalidInput {
@@ -94,7 +95,7 @@ fn empty_passphrase_rejected() {
 
 #[test]
 fn derivation_is_deterministic_and_salt_dependent() {
-    let p = common::min_params();
+    let p = min_params();
     let pass = common::random_secret();
     let salt_a = [0xA5u8; kdf::SALT_LEN];
     let salt_b = [0x5Au8; kdf::SALT_LEN];

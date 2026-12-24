@@ -48,7 +48,8 @@ cargo test --locked --lib fault_                # injected I/O faults (#152), al
 cargo test --locked --lib crash_                # parent tests start isolated children
 ```
 
-- Integration tests live in `tests/`, grouped by prefix (`crypto_*`, `envelope_*`, `cli_*`, …);
+- Integration tests of the key container live in `crates/pqkeep-container/tests/`, all others in `tests/`,
+  grouped by prefix (`crypto_*`, `envelope_*`, `cli_*`, …);
   unit tests live next to the module as `<module>_tests.rs`, included with one
   `#[cfg(test)] mod …;` line.
 - Tests create keys and passphrases at runtime with small Argon2 parameters

@@ -212,7 +212,7 @@
       },
       "test_refs": [
         {
-          "path": "tests/crypto_kat.rs",
+          "path": "crates/pqkeep-container/tests/crypto_kat.rs",
           "symbol": "argon2id_reference_vectors_via_public_api",
           "kind": "rust-integration",
           "stage": "existing"
@@ -306,19 +306,19 @@
       },
       "test_refs": [
         {
-          "path": "tests/crypto_kdf.rs",
+          "path": "crates/pqkeep-container/tests/crypto_kdf.rs",
           "symbol": "boundary_values_accepted",
           "kind": "rust-integration",
           "stage": "existing"
         },
         {
-          "path": "tests/crypto_kdf.rs",
+          "path": "crates/pqkeep-container/tests/crypto_kdf.rs",
           "symbol": "out_of_bounds_rejected_before_derivation",
           "kind": "rust-integration",
           "stage": "existing"
         },
         {
-          "path": "tests/envelope_reject.rs",
+          "path": "crates/pqkeep-container/tests/envelope_reject.rs",
           "symbol": "kdf_bounds_enforced_on_read",
           "kind": "rust-integration",
           "stage": "existing"
@@ -388,13 +388,13 @@
       },
       "test_refs": [
         {
-          "path": "tests/crypto_nonce.rs",
+          "path": "crates/pqkeep-container/tests/crypto_nonce.rs",
           "symbol": "nonces_are_unique",
           "kind": "rust-integration",
           "stage": "existing"
         },
         {
-          "path": "tests/crypto_nonce.rs",
+          "path": "crates/pqkeep-container/tests/crypto_nonce.rs",
           "symbol": "random_salts_are_unique",
           "kind": "rust-integration",
           "stage": "existing"
@@ -470,43 +470,43 @@
       },
       "test_refs": [
         {
-          "path": "tests/envelope_reject.rs",
+          "path": "crates/pqkeep-container/tests/envelope_reject.rs",
           "symbol": "unknown_and_missing_fields",
           "kind": "rust-integration",
           "stage": "existing"
         },
         {
-          "path": "tests/envelope_reject.rs",
+          "path": "crates/pqkeep-container/tests/envelope_reject.rs",
           "symbol": "wrong_types_and_overflow",
           "kind": "rust-integration",
           "stage": "existing"
         },
         {
-          "path": "tests/envelope_reject.rs",
+          "path": "crates/pqkeep-container/tests/envelope_reject.rs",
           "symbol": "size_limit_and_garbage",
           "kind": "rust-integration",
           "stage": "existing"
         },
         {
-          "path": "tests/envelope_reject.rs",
+          "path": "crates/pqkeep-container/tests/envelope_reject.rs",
           "symbol": "duplicate_keys_rejected",
           "kind": "rust-integration",
           "stage": "existing"
         },
         {
-          "path": "tests/envelope_proptest.rs",
+          "path": "crates/pqkeep-container/tests/envelope_proptest.rs",
           "symbol": "arbitrary_text_never_panics",
           "kind": "rust-integration",
           "stage": "existing"
         },
         {
-          "path": "tests/envelope_proptest.rs",
+          "path": "crates/pqkeep-container/tests/envelope_proptest.rs",
           "symbol": "arbitrary_bytes_never_panic",
           "kind": "rust-integration",
           "stage": "existing"
         },
         {
-          "path": "tests/envelope_proptest.rs",
+          "path": "crates/pqkeep-container/tests/envelope_proptest.rs",
           "symbol": "mutated_valid_container_never_panics",
           "kind": "rust-integration",
           "stage": "existing"
@@ -851,7 +851,7 @@
           "stage": "existing"
         },
         {
-          "path": "tests/envelope_io.rs",
+          "path": "crates/pqkeep-container/tests/envelope_io.rs",
           "symbol": "no_overwrite_without_consent",
           "kind": "rust-integration",
           "stage": "existing"
@@ -922,7 +922,7 @@
       },
       "test_refs": [
         {
-          "path": "tests/envelope_io.rs",
+          "path": "crates/pqkeep-container/tests/envelope_io.rs",
           "symbol": "mode_0600_and_permission_warning",
           "kind": "rust-integration",
           "stage": "existing"

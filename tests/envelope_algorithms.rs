@@ -47,3 +47,10 @@ fn only_known_algorithms_are_accepted() {
         );
     }
 }
+
+#[test]
+fn rekey_preserves_every_kind_of_key() {
+    for algorithm in pqkeep::KEY_ALGORITHMS {
+        common::rekey_fixture(algorithm).assert_rekey_keeps_identity(&pqkeep::KEY_ALGORITHMS);
+    }
+}

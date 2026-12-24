@@ -3,10 +3,10 @@
 Public synthetic test bytes only; no real keys. The expected values were generated independently of
 the Rust code.
 
-- **Argon2id:** RFC 9106 section 5.3 as constants in `crates/pqkeep-container/src/crypto/kdf_tests.rs`. Reference values for
+- **Argon2id:** RFC 9106 section 5.3 as constants in `src/crypto/kdf_tests.rs`. Reference values for
   `derive()` (64 MiB, t=3, p=1/4, passphrase 32×0x01, salt 32×0x02) come from the Argon2 authors' C
   implementation via `argon2-cffi` 25.1.0 / `argon2-cffi-bindings` 26.1.0 (`hash_secret_raw`, `Type.ID`,
-  version 19); constants in `tests/crypto_kat.rs`.
+  version 19); constants in `crypto_kat.rs`.
 - **`hash_workspaces.json`** (SHA3/SHAKE): bytes `(i*29+7)&255`, lengths
   0/1/7/8/71/72/73/135/136/137/167/168/169/511, from Python `hashlib` with the OpenSSL version named in
   the file. The tests cover all rate boundaries, split calls, empty reads and output sentinels.

@@ -11,13 +11,14 @@ use pqkeep::age::age_key;
 use pqkeep::crypto::protect::{self, AAD_DOMAIN};
 use pqkeep::crypto::{KeyAlgorithm, SecretBytes, aead, rng};
 use pqkeep::openpgp::pgp_key;
+use pqkeep_container::test_support::fixture::min_params;
 
 const META: &[u8] = b"name=Test;org=Example";
 
 /// Protects and unlocks `secret`; the restored secret must be identical.
 fn survives(alg: KeyAlgorithm, secret: &[u8]) -> SecretBytes {
     let pass = common::random_passphrase();
-    let p = protect::protect(&pass, alg, secret, &common::min_params(), META).unwrap();
+    let p = protect::protect(&pass, alg, secret, &min_params(), META).unwrap();
     let restored = protect::unprotect(pass.as_ref(), &p, META).unwrap();
     assert_eq!(restored.expose(), secret);
     restored
@@ -41,7 +42,7 @@ fn pgp_key_survives_protection() {
 fn fresh_salt_nonce_and_ciphertext_each_time() {
     let pass = common::random_passphrase();
     let key = rng::secret(aead::KEY_LEN).unwrap();
-    let params = common::min_params();
+    let params = min_params();
     let a = protect::protect(&pass, pqkeep::AGE_HYBRID, key.expose(), &params, META).unwrap();
     let b = protect::protect(&pass, pqkeep::AGE_HYBRID, key.expose(), &params, META).unwrap();
     assert_ne!(a.salt, b.salt);
@@ -55,7 +56,7 @@ fn secret_length_must_match_algorithm() {
     let pass = common::random_passphrase();
     for alg in pqkeep::KEY_ALGORITHMS {
         let wrong = vec![0u8; alg.secret_len() + 1];
-        let err = protect::protect(&pass, alg, &wrong, &common::min_params(), META).err();
+        let err = protect::protect(&pass, alg, &wrong, &min_params(), META).err();
         assert_eq!(
             err,
             Some(Error::InvalidInput { field: "secret" }),
@@ -68,7 +69,7 @@ fn secret_length_must_match_algorithm() {
 fn weak_parameters_rejected_on_protect() {
     let pass = common::random_passphrase();
     let key = rng::secret(aead::KEY_LEN).unwrap();
-    let mut weak = common::min_params();
+    let mut weak = min_params();
     weak.iterations = 1;
     let err = protect::protect(&pass, pqkeep::AGE_HYBRID, key.expose(), &weak, META).err();
     assert_eq!(err, Some(Error::KdfParams));
@@ -96,7 +97,7 @@ fn algorithm_ids_roundtrip() {
 fn aad_is_unambiguous() {
     // DE: Verschiebung zwischen Salt und Metadaten darf nicht dieselbe AAD ergeben.
     // EN: Shifting bytes between salt and metadata must not produce the same AAD.
-    let p = common::min_params();
+    let p = min_params();
     let alg = pqkeep::AGE_HYBRID;
     let a = protect::associated_data(alg, &p, b"saltsaltsaltsalt1", b"meta");
     let b = protect::associated_data(alg, &p, b"saltsaltsaltsalt", b"1meta");

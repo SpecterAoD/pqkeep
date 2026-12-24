@@ -9,10 +9,8 @@ use zeroize::Zeroize;
 
 #[test]
 fn protected_blake2b_matches_all_sizes_and_lazy_block_boundaries() {
-    let fixture: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../tests/kat/argon_hash_workspaces.json"
-    ))
-    .unwrap();
+    let fixture: serde_json::Value =
+        serde_json::from_str(include_str!("../../tests/kat/argon_hash_workspaces.json")).unwrap();
     let cases = fixture["cases"].as_array().unwrap();
     assert_eq!(cases.len(), 512);
     let mut hash = SecretState::new(ProtectedBlake2b::default()).unwrap();
@@ -74,10 +72,8 @@ fn protected_blake2b_refuses_invalid_output_and_inactive_states() {
 
 #[test]
 fn borrowed_blake2b_word_framing_matches_independent_little_endian_vectors() {
-    let fixture: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../tests/kat/argon_hash_workspaces.json"
-    ))
-    .unwrap();
+    let fixture: serde_json::Value =
+        serde_json::from_str(include_str!("../../tests/kat/argon_hash_workspaces.json")).unwrap();
     let mut hash = SecretState::new(ProtectedBlake2b::default()).unwrap();
     let mut output = SecretBytes::zeroed(32).unwrap();
     for case in fixture["word_cases"].as_array().unwrap() {

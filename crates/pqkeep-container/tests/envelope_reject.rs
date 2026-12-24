@@ -11,17 +11,18 @@
 
 mod common;
 
-use pqkeep::Error;
-use pqkeep::envelope::{KeyFile, MAX_FILE_BYTES};
+use pqkeep_container::Error;
+use pqkeep_container::envelope::{KeyFile, MAX_FILE_BYTES};
+use pqkeep_container::test_support::fixture::KEY;
 use serde_json::{Value, json};
 
 fn valid() -> Value {
-    let (file, _) = common::key_file(pqkeep::AGE_HYBRID);
+    let (file, _) = common::key_file();
     serde_json::from_str(&file.to_json().unwrap()).unwrap()
 }
 
 fn parse(v: &Value) -> Result<KeyFile, Error> {
-    KeyFile::from_json(&serde_json::to_string(v).unwrap(), &pqkeep::KEY_ALGORITHMS)
+    KeyFile::from_json(&serde_json::to_string(v).unwrap(), &[KEY])
 }
 
 fn invalid(field: &'static str) -> Option<Error> {
@@ -193,10 +194,7 @@ fn bad_timestamp_rejected() {
 #[test]
 fn size_limit_and_garbage() {
     let huge = " ".repeat(MAX_FILE_BYTES + 1);
-    assert_eq!(
-        KeyFile::from_json(&huge, &pqkeep::KEY_ALGORITHMS).err(),
-        invalid("file")
-    );
+    assert_eq!(KeyFile::from_json(&huge, &[KEY]).err(), invalid("file"));
     for garbage in [
         "",
         "{",
@@ -207,7 +205,7 @@ fn size_limit_and_garbage() {
         "\u{feff}{}",
     ] {
         assert_eq!(
-            KeyFile::from_json(garbage, &pqkeep::KEY_ALGORITHMS).err(),
+            KeyFile::from_json(garbage, &[KEY]).err(),
             invalid("json"),
             "{garbage}"
         );
@@ -218,8 +216,5 @@ fn size_limit_and_garbage() {
 fn duplicate_keys_rejected() {
     let text = serde_json::to_string(&valid()).unwrap();
     let dup = text.replacen('{', "{\"magic\":\"PQKEEP-KEY\",", 1);
-    assert_eq!(
-        KeyFile::from_json(&dup, &pqkeep::KEY_ALGORITHMS).err(),
-        invalid("json")
-    );
+    assert_eq!(KeyFile::from_json(&dup, &[KEY]).err(), invalid("json"));
 }

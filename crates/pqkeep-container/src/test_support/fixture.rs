@@ -8,7 +8,7 @@ use sha3::{Digest, Sha3_256};
 use zeroize::Zeroizing;
 
 use super::faults::{Action, Plan, Point};
-use crate::crypto::kdf::{KdfParams, MIN_ITERATIONS, MIN_MEMORY_KIB};
+use crate::crypto::kdf::{KdfParams, MIN_ITERATIONS, MIN_MEMORY_KIB, PARALLELISM};
 use crate::crypto::{KeyAlgorithm, rng};
 use crate::envelope::{self, KeyFile, Metadata, hex_encode};
 use crate::passphrase::{NewPassphrase, Passphrase};
@@ -46,6 +46,15 @@ pub fn plan(point: Point, action: Action) -> Plan {
     }
 }
 
+/// Smallest permitted parameters (fastest valid case).
+pub fn min_params() -> KdfParams {
+    KdfParams {
+        memory_kib: MIN_MEMORY_KIB,
+        iterations: MIN_ITERATIONS,
+        parallelism: PARALLELISM,
+    }
+}
+
 /// Key file with the smallest KDF parameters.
 pub fn key_file(pass: &impl NewPassphrase, algorithm: KeyAlgorithm) -> KeyFile {
     let metadata = Metadata {
@@ -55,12 +64,7 @@ pub fn key_file(pass: &impl NewPassphrase, algorithm: KeyAlgorithm) -> KeyFile {
         department: None,
         account_type: None,
     };
-    let params = KdfParams {
-        memory_kib: MIN_MEMORY_KIB,
-        iterations: MIN_ITERATIONS,
-        parallelism: 1,
-    };
-    KeyFile::generate(pass, algorithm, &metadata, &params).unwrap()
+    KeyFile::generate(pass, algorithm, &metadata, &min_params()).unwrap()
 }
 
 /// Two key files of the same kind and passphrase.
