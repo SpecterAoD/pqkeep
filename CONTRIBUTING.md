@@ -38,8 +38,8 @@ live in `crates/pqkeep-cli/src/cli/text_en.rs` and `crates/pqkeep-cli/src/cli/te
 - File limits: production files ≤ 300 lines, functions ≤ 50 lines, test files ≤ 400 lines;
   tests only in separate files (`tests/` or `*_tests.rs`).
 - `cargo fmt --check`, `cargo clippy --all-targets --locked -- -D warnings`,
-  `cargo test --locked`, `scripts/check_limits.sh` and `cargo deny check`
-  must pass. The CI runs all of them.
+  `cargo test --locked`, `scripts/check_limits.sh`, `scripts/check_crates.py`
+  and `cargo deny check` must pass. The CI runs all of them.
 - No `unsafe`, no `unwrap()`/`expect()` in production code.
 - **Test policy:** new or changed functionality comes with tests in the same pull request – success
   cases plus negative and boundary cases (Definition of Done: [`docs/en/reference/SPEC.md`](docs/en/reference/SPEC.md), section 8).

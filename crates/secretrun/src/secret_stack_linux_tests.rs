@@ -8,7 +8,7 @@ use std::process::Command;
 /// Runs alone in a child process: a parallel test thread may map the address again right after its release.
 #[test]
 fn each_rejected_advice_refuses_job_and_discards_mapping() {
-    const CHILD: &str = "PQKEEP_ADVICE_DENIAL_CHILD";
+    const CHILD: &str = "SECRETRUN_ADVICE_DENIAL_CHILD";
     if std::env::var_os(CHILD).is_some() {
         check_rejected_advice();
         return;
@@ -64,7 +64,7 @@ fn check_rejected_advice() {
 
 #[test]
 fn a_forked_child_never_reuses_the_parents_unlocked_pool() {
-    const CHILD: &str = "PQKEEP_411_FORK_POOL_CHILD";
+    const CHILD: &str = "SECRETRUN_411_FORK_POOL_CHILD";
     if std::env::var_os(CHILD).is_some() {
         let (_, initial) = run_probed(64, || 1).unwrap();
         assert!(initial.fresh);
@@ -105,7 +105,7 @@ fn a_forked_child_never_reuses_the_parents_unlocked_pool() {
 /// pool (only the inherited guard page is released).
 #[test]
 fn discarding_an_inherited_pool_keeps_a_mapping_in_the_childs_hole() {
-    const CHILD: &str = "PQKEEP_480_FORK_HOLE_CHILD";
+    const CHILD: &str = "SECRETRUN_480_FORK_HOLE_CHILD";
     if std::env::var_os(CHILD).is_some() {
         run(64, || ()).unwrap();
         let (guard, usable, len) = super::POOL.with(|pool| {

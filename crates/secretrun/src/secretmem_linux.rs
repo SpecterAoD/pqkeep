@@ -163,8 +163,8 @@ fn map_secret(len: usize, at: Option<*mut u8>) -> io::Result<*mut u8> {
     finish(map.cast(), len, at, result)
 }
 
-/// DE: Bereich größer als das weiche memlock-Limit → Fehler (PQKeep hebt nie an).
-/// EN: Region larger than the soft memlock limit → error (PQKeep never raises it).
+/// DE: Bereich größer als das weiche memlock-Limit → Fehler (wird nie angehoben).
+/// EN: Region larger than the soft memlock limit → error (it is never raised).
 fn within_limit(len: usize) -> io::Result<()> {
     let mut limit = libc::rlimit {
         rlim_cur: 0,

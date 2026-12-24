@@ -94,7 +94,9 @@ Full threat model: [`docs/en/reference/THREAT_MODEL.md`](docs/en/reference/THREA
 
 ### Rules that must hold when you change code
 
-- **No `unsafe`** outside `secretrun`, no `unwrap`/`expect` in production code.
+- **Crate boundaries:** dependencies only point downwards, and `secretrun` knows nothing about PQKeep
+  (`scripts/check_crates.py`, runs in the CI).
+- **No `unsafe`** outside `secretrun` (same check), no `unwrap`/`expect` in production code.
 - **Secrets** only in the secret types (`crates/secretrun/src/secret*.rs`); never in `Debug`, errors, logs,
   arguments or environment variables.
 - **New system call?** Check that the systemd unit in [`docs/en/user/SERVER.md`](docs/en/user/SERVER.md)
