@@ -43,23 +43,20 @@ pub use {
 #[cfg(all(target_os = "linux", feature = "residue-scan"))]
 pub mod stack_fixture;
 
-#[cfg(all(target_os = "linux", feature = "secret-stack"))]
-pub mod clear_regs;
-#[cfg(all(target_os = "linux", feature = "hardened"))]
-pub mod hardened;
-#[cfg(all(test, target_os = "linux", feature = "secret-stack"))]
+#[cfg(target_os = "linux")]
+mod clear_regs;
+#[cfg(target_os = "linux")]
+mod hardened;
+#[cfg(all(test, target_os = "linux"))]
 mod overlap_tests;
-#[cfg(all(target_os = "linux", feature = "secret-heap"))]
-pub mod secret_heap;
-#[cfg(all(target_os = "linux", feature = "secret-stack"))]
-pub mod secret_stack;
-#[cfg(all(
-    target_os = "linux",
-    any(feature = "secret-heap", feature = "secret-stack")
-))]
+#[cfg(target_os = "linux")]
+mod secret_heap;
+#[cfg(target_os = "linux")]
+mod secret_stack;
+#[cfg(target_os = "linux")]
 mod secretmem_linux;
-#[cfg(all(
-    target_os = "linux",
-    any(feature = "secret-heap", feature = "secret-stack")
-))]
-pub use secretmem_linux::allow_without_secretmem;
+#[cfg(target_os = "linux")]
+pub use {
+    hardened::{Error, Limits, Usage, measure, run},
+    secret_heap::{Plain, SecretAlloc},
+};

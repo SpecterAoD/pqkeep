@@ -1,7 +1,7 @@
 //! `SecretAlloc` around an allocator other than `System` (#402): outside a scope everything goes to the inner
 //! allocator, inside it nothing does, and blocks of the inner allocator return to it.
 
-use secretrun::secret_heap::{SecretAlloc, outside, scope};
+use secretrun::{Limits, SecretAlloc, SecretBytes, run};
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
 use std::hint::black_box;
@@ -69,7 +69,7 @@ fn outside_a_scope_the_inner_allocator_serves() {
 
 #[test]
 fn inside_a_scope_the_inner_allocator_is_not_used() {
-    let used = scope(64, || {
+    let used = run(Limits::kib(64, 64), || {
         let before = counters();
         let mut data = black_box(vec![1u8; 100]);
         data.extend_from_slice(&[2; 1000]);
@@ -86,7 +86,7 @@ fn blocks_from_before_the_scope_return_to_the_inner_allocator() {
     let freed = black_box(vec![1u8; 100]);
     let mut grown = black_box(vec![2u8; 100]);
     let before = counters();
-    let used = scope(64, || {
+    let used = run(Limits::kib(64, 64), || {
         let start = counters();
         drop(freed);
         // Grows into the region; the old block goes back.
@@ -102,13 +102,13 @@ fn blocks_from_before_the_scope_return_to_the_inner_allocator() {
 }
 
 #[test]
-fn outside_inside_a_scope_uses_the_inner_allocator() {
-    let mut kept = Vec::new();
-    scope(64, || {
+fn a_locked_buffer_inside_a_scope_uses_the_inner_allocator() {
+    let mut kept = None;
+    run(Limits::kib(64, 64), || {
         let start = counters();
-        outside(|| kept = black_box(vec![7u8; 100]));
-        assert_eq!(counters().0, start.0 + 1);
+        kept = SecretBytes::from_slice(&black_box([7u8; 100])).ok();
+        assert!(counters().0 > start.0);
     })
     .unwrap();
-    assert_eq!(kept, [7; 100]);
+    assert_eq!(kept.unwrap().expose(), [7; 100]);
 }

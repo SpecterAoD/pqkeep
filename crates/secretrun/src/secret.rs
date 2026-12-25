@@ -18,7 +18,8 @@ pub struct SecretBytes {
 }
 
 impl SecretBytes {
-    /// Takes ownership without copying; refuses unlocked memory.
+    /// Takes ownership without copying; refuses unlocked memory. Inside [`run`](crate::run) use [`Self::from_slice`]: a
+    /// `Vec` allocated there lies in the heap region and must not outlive the call.
     /// # Errors
     /// [`LockError`].
     pub fn new(mut bytes: Vec<u8>) -> Result<Self, LockError> {

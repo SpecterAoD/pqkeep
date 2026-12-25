@@ -65,7 +65,9 @@ fn in_child(name: &str, case: fn() -> bool) -> Option<i32> {
 
 /// A region that fits into the limit; otherwise others hold the quota.
 fn take(len: usize) -> *mut u8 {
-    super::map(len, None).unwrap_or_else(|_| std::process::exit(BUSY))
+    super::map(len, None, false)
+        .unwrap_or_else(|_| std::process::exit(BUSY))
+        .0
 }
 
 fn fits(len: usize) -> bool {
@@ -74,8 +76,8 @@ fn fits(len: usize) -> bool {
 }
 
 fn refused(len: usize) -> bool {
-    match super::map(len, None) {
-        Ok(base) => {
+    match super::map(len, None, false) {
+        Ok((base, _)) => {
             super::unmap(base, len);
             false
         }
@@ -194,21 +196,20 @@ fn the_locked_fallback_needs_explicit_permission() {
         lower_limits(8 * MIB);
         let held = take(6 * MIB);
         assert!(refused(4 * MIB), "default must refuse");
-        super::allow_without_secretmem(true);
         // Secretmem stays preferred when it fits.
-        let small = take(MIB);
-        if readable(small) {
+        let (small, weaker) = super::map(MIB, None, true).unwrap();
+        if weaker || readable(small) {
             std::process::exit(BUSY);
         }
         super::unmap(small, MIB);
-        let base = super::map(4 * MIB, None).unwrap();
+        let (base, weaker) = super::map(4 * MIB, None, true).unwrap();
+        assert!(weaker);
         assert!(readable(base), "positive control: ordinary memory");
         let flags = vm_flags(base);
         for flag in [" lo", " dd", " dc"] {
             assert!(flags.contains(flag), "{flag} missing: {flags}");
         }
         super::unmap(base, 4 * MIB);
-        super::allow_without_secretmem(false);
         let result = refused(4 * MIB);
         super::unmap(held, 6 * MIB);
         result
@@ -221,10 +222,9 @@ fn the_locked_fallback_needs_explicit_permission() {
 fn the_fallback_never_returns_unlocked_memory() {
     let code = in_child("the_fallback_never_returns_unlocked_memory", || {
         lower_limits(8 * MIB);
-        super::allow_without_secretmem(true);
         // With CAP_IPC_LOCK (root) it succeeds, but locked.
-        let beyond = match super::map(16 * MIB, None) {
-            Ok(base) => {
+        let beyond = match super::map(16 * MIB, None, true) {
+            Ok((base, _)) => {
                 let locked = vm_flags(base).contains(" lo");
                 super::unmap(base, 16 * MIB);
                 locked
@@ -242,9 +242,8 @@ fn the_fallback_keeps_the_reserved_address() {
     let code = in_child("the_fallback_keeps_the_reserved_address", || {
         lower_limits(8 * MIB);
         let held = take(6 * MIB);
-        super::allow_without_secretmem(true);
-        let reserved = super::map(4 * MIB, None).unwrap();
-        let again = super::map(4 * MIB, Some(reserved)).unwrap();
+        let (reserved, _) = super::map(4 * MIB, None, true).unwrap();
+        let (again, _) = super::map(4 * MIB, Some(reserved), true).unwrap();
         let result = again == reserved && vm_flags(again).contains(" lo");
         super::unmap(again, 4 * MIB);
         super::unmap(held, 6 * MIB);
@@ -253,23 +252,25 @@ fn the_fallback_keeps_the_reserved_address() {
     assert_eq!(code, Some(0));
 }
 
-/// A secret stack created in fallback mode is not reused from the pool once the permission is withdrawn; while
-/// it holds, it is (positive control).
+/// A secret stack created in fallback mode is not reused from the pool by a call without the permission; by one
+/// with it, it is (positive control).
 #[test]
 fn a_pooled_fallback_stack_is_not_reused_without_permission() {
     let code = in_child(
         "a_pooled_fallback_stack_is_not_reused_without_permission",
         || {
-            use crate::secret_stack::{SecretStackError, run, run_probed};
+            use crate::Error;
+            use crate::secret_stack::{run, run_probed};
             lower_limits(8 * MIB);
             let held = take(6 * MIB);
-            super::allow_without_secretmem(true);
             let on_ordinary_memory = || readable(std::ptr::from_mut(&mut 0u8));
-            assert!(run(4096, on_ordinary_memory).unwrap(), "not the fallback");
-            let ((), probe) = run_probed(4096, || ()).unwrap();
+            assert!(
+                run(4096, true, on_ordinary_memory).unwrap(),
+                "not the fallback"
+            );
+            let ((), probe) = run_probed(4096, true, || ()).unwrap();
             assert!(!probe.fresh, "positive control: pooled while permitted");
-            super::allow_without_secretmem(false);
-            let refused = matches!(run(4096, || ()), Err(SecretStackError::Lock(_)));
+            let refused = matches!(run(4096, false, || ()), Err(Error::Lock(_)));
             super::unmap(held, 6 * MIB);
             refused
         },

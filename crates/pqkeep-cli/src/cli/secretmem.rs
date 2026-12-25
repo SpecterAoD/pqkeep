@@ -10,5 +10,5 @@ pub fn configure(allow: bool) {
     if allow {
         note!("{WARNING}");
     }
-    secretrun::allow_without_secretmem(allow);
+    pqkeep::crypto::guarded::allow_without_secretmem(allow);
 }

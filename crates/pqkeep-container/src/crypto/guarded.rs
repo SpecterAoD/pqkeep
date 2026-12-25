@@ -1,31 +1,35 @@
-//! Runs provider calls through `secretrun::hardened::run` with PQKeep's own sizes. A failed setup is an error, never
+//! Runs provider calls through `secretrun::run` with PQKeep's own sizes. A failed setup is an error, never
 //! an unprotected run.
 
 use std::io::ErrorKind;
+use std::sync::atomic::{AtomicBool, Ordering};
 
-use secretrun::hardened::{self, HardenedError, Sizes};
-use secretrun::secret_heap::{Plain, SecretHeapError};
+use secretrun::{Limits, Plain};
 
 use crate::{Error, Result};
 
 /// AES-256-GCM (measured: about 3 KiB stack, 8 KiB heap).
-pub const AEAD: Sizes = Sizes {
-    stack_kib: 64,
-    heap_kib: 64,
-};
+pub const AEAD: Limits = Limits::kib(64, 64);
 /// Key derivation and file processing of age and `OpenPGP`.
-pub const FORMAT: Sizes = Sizes {
-    stack_kib: 512,
-    heap_kib: 4096,
-};
+pub const FORMAT: Limits = Limits::kib(512, 4096);
+
+/// Choice of the program for all calls, see [`allow_without_secretmem`].
+static MLOCK_ALLOWED: AtomicBool = AtomicBool::new(false);
+
+/// Permits weaker memory (`mlock`) for all calls if `memfd_secret` is missing or its quota is insufficient
+/// ([`Limits::allow_mlock`]). Default: off.
+pub fn allow_without_secretmem(allow: bool) {
+    MLOCK_ALLOWED.store(allow, Ordering::SeqCst);
+}
 
 /// Runs `f` hardened.
 ///
 /// # Errors
 /// Without the allocator [`Error::AllocatorMissing`], otherwise [`Error::MemoryLock`].
-pub fn run<R: Plain>(sizes: Sizes, f: impl FnOnce() -> R) -> Result<R> {
-    hardened::run(sizes, f).map_err(|e| match e {
-        HardenedError::Heap(SecretHeapError::NotInstalled) => Error::AllocatorMissing,
+pub fn run<R: Plain>(limits: Limits, f: impl FnOnce() -> R) -> Result<R> {
+    let limits = limits.allow_mlock(MLOCK_ALLOWED.load(Ordering::SeqCst));
+    secretrun::run(limits, f).map_err(|e| match e {
+        secretrun::Error::AllocatorMissing => Error::AllocatorMissing,
         _ => Error::MemoryLock,
     })
 }

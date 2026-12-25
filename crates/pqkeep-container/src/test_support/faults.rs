@@ -65,6 +65,9 @@ pub struct Plan {
     pub action: Action,
 }
 
+/// Longest trace of a test.
+const TRACE_CAPACITY: usize = 4096;
+
 pub struct State {
     root: PathBuf,
     plans: Vec<Plan>,
@@ -106,7 +109,7 @@ impl Scope {
             index: 0,
             seen: 0,
             active: true,
-            trace: Vec::new(),
+            trace: Vec::with_capacity(TRACE_CAPACITY),
         }));
         CURRENT.with(|current| {
             let mut slot = current.borrow_mut();
@@ -163,8 +166,9 @@ pub fn action(state: &Shared, point: Point) -> Option<Action> {
     if !state.active {
         return None;
     }
-    // The public test trace may outlive the secret heap region.
-    secretrun::secret_heap::outside(|| state.trace.push(point));
+    // The trace outlives a hardened call, so it must not grow inside one.
+    assert!(state.trace.len() < TRACE_CAPACITY, "fault trace full");
+    state.trace.push(point);
     let plan = *state.plans.get(state.index)?;
     if plan.point != point {
         return None;

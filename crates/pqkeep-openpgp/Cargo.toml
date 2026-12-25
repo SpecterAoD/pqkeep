@@ -27,7 +27,7 @@ rand = { version = "0.10.3", default-features = false, features = ["sys_rng"] }
 [target.'cfg(target_os = "linux")'.dev-dependencies]
 libc = "0.2.191"
 pqkeep-container = { version = "0.1.0", path = "../pqkeep-container", features = ["test-support"] }
-secretrun = { version = "0.1.0", path = "../secretrun", features = ["hardened", "residue-scan"] }
+secretrun = { version = "0.1.0", path = "../secretrun", features = ["residue-scan"] }
 tempfile = "3.27.0"
 zeroize = "1.9.1"
 

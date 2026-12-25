@@ -1,7 +1,7 @@
 //! Clear vector registers after a sensitive call (#384). Crypto code (AES-NI, SHA-3, lattice schemes) leaves key
 //! bytes in xmm/ymm or v registers; stack and heap do not affect that. `x86_64`: `vzeroall` (AVX) or `pxor` on xmm0–15;
 //! `aarch64`: `movi` on v0–v31. Not covered: AVX-512 (zmm16–31, k registers) and SVE, where a remainder is possible.
-//! Other architectures refuse to build when this module is compiled (feature `secret-stack`); the general build
+//! Other architectures refuse to build when this module is compiled; the general build
 //! refusal follows in #404.
 
 /// Calls `asm!` with the template and operands and declares all vector registers as clobbered. The compiler thus also

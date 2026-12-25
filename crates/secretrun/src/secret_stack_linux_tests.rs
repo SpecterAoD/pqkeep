@@ -1,7 +1,8 @@
 //! Deterministic advice denial and resource release.
 #![allow(clippy::unwrap_used, clippy::panic)]
 
-use crate::secret_stack::{SecretStackError, run, run_probed};
+use crate::Error;
+use crate::secret_stack::tests::{run, run_probed};
 use crate::secretmem_linux::{ADVICE_ADDRESS, DENY_ADVICE};
 use std::process::Command;
 
@@ -38,7 +39,7 @@ fn check_rejected_advice() {
             DENY_ADVICE.with(|deny| deny.set(None));
             assert!(!ran, "sensitive callback executed after advice denial");
             match result {
-                Err(SecretStackError::Map(err)) => {
+                Err(Error::Map(err)) => {
                     assert_eq!(err.raw_os_error(), Some(libc::EINVAL));
                 }
                 other => panic!("expected original advice error, got {other:?}"),

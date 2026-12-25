@@ -1,9 +1,18 @@
 //! Secret stack tests.
 #![allow(clippy::panic, clippy::unwrap_used, clippy::expect_used)]
 
-use super::{MAX_KIB, MIN_KIB, SecretStackError, run, run_probed};
+use super::{MAX_KIB, MIN_KIB, Probe};
+use crate::Error;
 use std::hint::black_box;
 use std::panic::{AssertUnwindSafe, catch_unwind};
+
+pub(crate) fn run<R>(kib: usize, f: impl FnOnce() -> R) -> Result<R, Error> {
+    super::run(kib, false, f)
+}
+
+pub(crate) fn run_probed<R>(kib: usize, f: impl FnOnce() -> R) -> Result<(R, Probe), Error> {
+    super::run_probed(kib, false, f)
+}
 
 #[test]
 fn returns_the_value_of_the_closure() {
@@ -41,14 +50,8 @@ fn second_run_on_the_same_thread_reuses_the_stack() {
 #[test]
 fn size_outside_the_limits_is_refused_without_running() {
     let mut ran = false;
-    assert!(matches!(
-        run(MIN_KIB - 1, || ran = true),
-        Err(SecretStackError::Size)
-    ));
-    assert!(matches!(
-        run(MAX_KIB + 1, || ran = true),
-        Err(SecretStackError::Size)
-    ));
+    assert!(matches!(run(MIN_KIB - 1, || ran = true), Err(Error::Size)));
+    assert!(matches!(run(MAX_KIB + 1, || ran = true), Err(Error::Size)));
     assert!(!ran);
 }
 
@@ -69,12 +72,8 @@ fn a_panic_is_re_raised_and_the_stack_is_wiped_and_usable_again() {
 }
 
 #[test]
-fn nested_runs_are_either_supported_or_refused() {
-    let outcome = run(64, || run(64, || 5));
-    match outcome.unwrap() {
-        Ok(5) | Err(SecretStackError::Unsupported) => {}
-        other => panic!("unexpected {other:?}"),
-    }
+fn nested_runs_are_supported() {
+    assert_eq!(run(64, || run(64, || 5)).unwrap().unwrap(), 5);
 }
 
 // Registers filled by the call are empty after `run`.

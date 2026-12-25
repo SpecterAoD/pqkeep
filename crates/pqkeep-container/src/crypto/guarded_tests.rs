@@ -1,16 +1,16 @@
-//! Measured heap demand of the providers stays below half of the chosen sizes.
+//! Measured heap demand of the providers stays below half of the chosen sizes. The stack only has to fit: without
+//! optimisation ML-DSA-87 already takes 321 KiB of the 512 KiB.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use super::{AEAD, FORMAT};
-use secretrun::hardened::Sizes;
-use secretrun::secret_heap::{Plain, scope_probed};
+use secretrun::{Limits, Plain, measure};
 
-fn assert_fits<R: Plain>(sizes: Sizes, f: impl FnOnce() -> R) {
-    let (_, probe) = scope_probed(sizes.heap_kib, f).expect("heap scope (RLIMIT_MEMLOCK?)");
-    assert!(probe.allocations > 0, "nothing measured: {probe:?}");
+fn assert_fits<R: Plain>(limits: Limits, f: impl FnOnce() -> R) {
+    let (_, usage) = measure(limits, f).expect("hardened call (RLIMIT_MEMLOCK?)");
+    assert!(usage.heap_bytes > 0, "nothing measured: {usage:?}");
     assert!(
-        probe.high_water * 2 <= sizes.heap_kib * 1024,
-        "{sizes:?} {probe:?}"
+        usage.heap_bytes * 2 <= limits.heap_kib * 1024,
+        "{limits:?} {usage:?}"
     );
 }
 

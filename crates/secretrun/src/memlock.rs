@@ -10,6 +10,8 @@ use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
 use region::LockGuard;
 use zeroize::Zeroize;
 
+use crate::secret_heap::outside;
+
 #[cfg(test)]
 #[path = "memlock_tests.rs"]
 mod memlock_tests;
@@ -110,7 +112,8 @@ fn acquire_page(reg: &mut Registry, page: usize, size: usize) -> bool {
         return true;
     }
     if let Ok(guard) = region::lock(std::ptr::without_provenance::<u8>(page), size) {
-        reg.insert(page, (1, guard));
+        // The registry outlives a heap region.
+        outside(|| reg.insert(page, (1, guard)));
         true
     } else {
         false

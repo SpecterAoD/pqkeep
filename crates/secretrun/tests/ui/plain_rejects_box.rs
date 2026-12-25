@@ -1,3 +1,3 @@
 fn main() {
-    let _ = secretrun::secret_heap::scope(64, || Box::new(1u8));
+    let _ = secretrun::run(secretrun::Limits::kib(64, 64), || Box::new(1u8));
 }

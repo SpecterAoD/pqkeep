@@ -72,14 +72,22 @@ Library callers are responsible for their own process: `harden_process()` applie
   [fault tests](DEVELOPMENT.md#faults-and-crash-recovery).
 - **Binary:** CI checks the release binary for PIE, full RELRO and a non-executable stack.
 
-## Secret stack (#383)
+## Entry point `secretrun::run` (#386)
 
-`secret_stack::run(size_kib, f)` runs `f` on its own stack and overwrites it completely afterwards. There is a
+`secretrun::run(limits, f)` runs `f` on a secret stack, serves its heap allocations from a locked region and
+clears the vector registers. The caller chooses the `Limits`; PQKeep's are in
+`crates/pqkeep-container/src/crypto/guarded.rs`. `secretrun::measure` runs the same way and reports the stack and heap
+demand of `f`. Errors occur before the run; a failed setup never leads to an unprotected run. AES-256-GCM (`aead`)
+runs through it: key schedule, encryption and decryption see only buffers that were locked before, and only a success
+flag and the tag come back. Deriving age and OpenPGP keys and processing their files use larger limits.
+
+### Secret stack (#383)
+
+`f` runs on its own stack, which is overwritten completely afterwards. There is a
 guard page below it; an overflow ends the process there. One stack is kept per thread and reused. A panic
-in `f` is caught on the secret stack and raised again after switching back. `secret_stack::run_probed` measures
-the depth of a call.
+in `f` is caught on the secret stack and raised again after switching back.
 
-### `memfd_secret` for stack and heap scope (#480)
+### `memfd_secret` for stack and heap region (#480)
 
 Both regions are `memfd_secret` memory: their pages are removed from the kernel's direct map, so
 `/proc/<pid>/mem` (also for root), `ptrace` and kernel read bugs through the direct map do not reach them
@@ -93,51 +101,39 @@ reports an exceeded quota only on first access (`SIGBUS`), so PQKeep probes ever
 before use and returns `Error::MemoryLock` instead, without a signal handler and regardless of the caller's
 signal mask (test `a_taken_quota_is_refused_while_the_caller_blocks_sigbus`). Without `memfd_secret` or
 quota nothing runs. Only `--allow-without-secretmem` (library:
-`secretrun::allow_without_secretmem`) permits merely locked memory for that process, with a
+`Limits::allow_mlock`, per call) permits merely locked memory, in PQKeep with a
 warning; if locking fails too, it still stops (tests `crates/pqkeep-cli/tests/cli_secretmem_fallback.rs`,
 `the_locked_fallback_needs_explicit_permission`, `the_fallback_never_returns_unlocked_memory`).
 
 ### Vector registers (#384)
 
-`clear_regs::clear_vector_registers()` sets all vector registers to zero; `secret_stack::run` calls it on every
-exit, also after a panic. `x86_64`: `vzeroall` (AVX) or `pxor` on xmm0–15; `aarch64`: `movi` on v0–v31; other
+All vector registers are set to zero on every exit of `run`, also after a panic. `x86_64`: `vzeroall` (AVX) or `pxor` on xmm0–15; `aarch64`: `movi` on v0–v31; other
 architectures refuse to build (`compile_error!`, test `tests/test_unsupported_arch.py`; **unverified**: no
 mutation result, see QA1-CLAIM-001 in the [evidence matrix](EVIDENCE.md)). Not covered:
 AVX-512 (zmm16–31, mask registers) and SVE. After a panic the unwinder uses registers itself, so the test
 only requires that the pattern of the call is gone.
 
-### Locked heap scope (#384)
+### Locked heap region (#384)
 
-While `f` runs, `secret_heap::scope(size_kib, f)` serves all allocations of the calling thread from its own
-region. The region is created per call and overwritten completely afterwards. Freed blocks up to 1 MiB are
+While `f` runs, all allocations of the calling thread come from its own region. The region is created per call and overwritten completely afterwards. Freed blocks up to 1 MiB are
 wiped at once and reused by size class, so streaming readers stay bounded (#479).
 
 - The return value must be free of pointers (`Plain`); `Vec`, `Box`, references and raw pointers are rejected
   at compile time ([test](../crates/secretrun/tests/compile_fail_tests.rs)).
 - A full region returns null: infallible allocations abort the process, `try_reserve` reports the error.
 - An allocation still alive after the call aborts the process before the region is touched.
-- Scopes cannot be nested; an inner one is refused.
-- `secret_heap::outside(f)` lets buffers that lock and wipe themselves (`SecretBytes`) allocate from the system
-  inside a scope.
+- Calls cannot be nested; an inner one is refused.
+- Buffers that lock and wipe themselves (`SecretBytes`) stay outside the region and may outlive the call (test
+  `a_locked_buffer_created_inside_survives_the_call`). `SecretBytes::new` with a `Vec` allocated in the call does not:
+  use `from_slice` there.
 - Not covered: other threads, `async`, kernel copies.
-
-`secret_heap::scope_probed` measures the demand of a call.
-
-### Entry point `hardened::run` (#386)
-
-`hardened::run(sizes, f)` combines secret stack, heap scope and register clearing. The caller chooses the
-`Sizes`; PQKeep's are in `crates/pqkeep-container/src/crypto/guarded.rs`. Errors
-occur before the run. AES-256-GCM (`aead`) runs through it: key schedule, encryption and decryption see only
-buffers that were locked before, and only a success flag and the tag come back. A failed setup is an error,
-never an unprotected run. Deriving age and OpenPGP keys and processing their files run on a secret stack and
-in a heap scope with sizes of their own.
 
 ### Allocator requirement
 
-The heap scope needs `SecretAlloc` as the global allocator. Only the program installs it, with
+`run` needs `SecretAlloc` as the global allocator. Only the program installs it, with
 `#[global_allocator] static A: SecretAlloc = SecretAlloc::system();`; the libraries never do. If it is missing, the operations
 fail with `Error::AllocatorMissing` (test `crates/pqkeep-cli/tests/secret_heap_missing.rs`). A program with another global
-allocator wraps it, for example `static A: SecretAlloc<MiMalloc> = SecretAlloc::new(MiMalloc);`; the scope behaves the
+allocator wraps it, for example `static A: SecretAlloc<MiMalloc> = SecretAlloc::new(MiMalloc);`; `run` behaves the
 same, everything outside it goes to the wrapped allocator (test `crates/secretrun/tests/inner_allocator.rs`, #402).
 
 ## Tests
