@@ -89,13 +89,14 @@ fn mark_runs(s: &[char], marked: &mut [bool], rel: impl Fn(char, char) -> bool) 
     let mut hit = false;
     let mut start = 0;
     for i in 1..=s.len() {
-        let continues = i < s.len() && rel(s[i - 1], s[i]) && same_direction(s, start, i);
-        if !continues {
+        let related = i < s.len() && rel(s[i - 1], s[i]);
+        if !related || !same_direction(s, start, i) {
             if i - start >= MIN_RUN {
                 marked[start..i].iter_mut().for_each(|m| *m = true);
                 hit = true;
             }
-            start = i;
+            // The turning point of `babcd` already belongs to the new run.
+            start = if related { i - 1 } else { i };
         }
     }
     hit
