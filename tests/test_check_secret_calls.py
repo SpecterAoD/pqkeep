@@ -28,6 +28,12 @@ class SecretCallTests(unittest.TestCase):
         for args in ("|a, b| age::seed(a, b), 1", "move || { x(1, 2); age::seed(s) }", "L, || match age::seed(s) { _ => 1 }"):
             self.assertEqual([], errors(f"fn f(s: &[u8]) {{ locked({args}) }}"), args)
 
+    def test_generic_arguments_do_not_separate_arguments(self):
+        for body in ("helper::<u8, age::Key>(s).is_ok()", "<X<u8, age::Key>>::new(s)", "f::<fn() -> u8, age::Key>(s)"):
+            self.assertEqual([], errors(f"fn f(s: &[u8]) {{ locked(|| {body}) }}"), body)
+        for args in ("|| x::<A, B>(s), age::seed(s)", "|| a < b, age::seed(s)", "|| a << b, age::seed(s) > c", "|| 1, x::<A, age::Key>(s)"):
+            self.assertTrue(errors(f"fn f(s: &[u8]) {{ locked({args}) }}"), args)
+
     def test_functions_for_inside_only_are_not_renamed(self):
         for use in ("crate::age_key::identity as make", "crate::age_key::{recipient, identity as make}"):
             self.assertTrue(errors(f"use {use};\nfn f() {{ make(s) }}"), use)
@@ -88,7 +94,8 @@ class SecretCallTests(unittest.TestCase):
         for item in ("macro_rules! m { ($s:expr) => { age::seed($s) }; }", "macro_rules! m { ($n:ident) => { fn $n() { age::x() } }; }",
                      "macro_rules! m { ($n:ident) => { fn g() { age::x() } }; }", "macro_rules! m { () => { identity(s) }; }",
                      "static X: Lazy<u8> = Lazy::new(|| age::x());", "const X: fn() = age::x;",
-                     "static X: Lazy<u8> = Lazy::new(|| { let s = [0; 32]; age::seed(&s); });"):
+                     "static X: Lazy<u8> = Lazy::new(|| { let s = [0; 32]; age::seed(&s); });",
+                     "static X: Lazy<[u8; 1]> = Lazy::new(|| { age::x(); [0] });", "const X: [[u8; 1]; 2] = age::x();"):
             self.assertTrue(errors(item), item)
         self.assertEqual([], errors("macro_rules! m { ($s:expr) => { protected(|| age::seed($s)) }; }\nconst X: usize = 1;"))
 

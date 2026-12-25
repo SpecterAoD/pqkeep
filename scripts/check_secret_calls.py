@@ -95,6 +95,9 @@ def commas(text, start, end):
         if text[index] in "([{":
             index = closing(text, index)
             continue
+        if text[index] == "<":
+            index = generics_end(text, index, end)
+            continue
         if params := index == start and CLOSURE.match(text, index, end):
             index = params.end()
             continue
@@ -104,6 +107,22 @@ def commas(text, start, end):
                 index = params.end()
                 continue
         index += 1
+
+
+def generics_end(text, start, end):
+    """Index after the generic arguments that start at `start`, or after the `<` if it is a comparison or shift."""
+    if text[start + 1] in " =<":
+        return start + 1
+    index, depth = start, 0
+    while index < end:
+        if text[index] in "([{":
+            index = closing(text, index)
+            continue
+        depth += (text[index] == "<") - (text[index] == ">" and text[index - 1] not in "-=")
+        index += 1
+        if depth == 0:
+            return index
+    return start + 1
 
 
 def functions(text):
@@ -134,13 +153,14 @@ def other_code(text):
         text = text.replace(body, " ")
     for match in re.finditer(r"\bmacro_rules!\s*(\w+)\s*(?=[({\[])", text):
         yield match[1], text[match.end(): closing(text, match.end())]
-    for match in re.finditer(r"\b(?:const|static)\s+(?:mut\s+)?(\w+)\s*:[^=;]*=", text):
-        yield match[1], text[match.end(): initial_value_end(text, match.end())]
+    for match in re.finditer(r"\b(?:const|static)\s+(?:mut\s+)?(\w+)\s*:(?!:)", text):
+        start = skip_to("=;", text, match.end())
+        yield match[1], text[start: skip_to(";", text, start)]
 
 
-def initial_value_end(text, index):
-    """Position of the semicolon that ends the value starting at `index`."""
-    while text[index] != ";":
+def skip_to(stops, text, index):
+    """Position of the next character in `stops` outside brackets, at most the end of the enclosing block."""
+    while index < len(text) and text[index] not in stops + ")]}":
         index = closing(text, index) if text[index] in "([{" else index + 1
     return index
 
