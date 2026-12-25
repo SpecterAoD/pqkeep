@@ -35,7 +35,7 @@ aes-gcm = { version = "0.11.1", default-features = false, features = ["aes", "al
 hex = "0.4"
 # The integration tests use the small key files of `test_support`.
 pqkeep-container = { version = "0.1.0", path = ".", features = ["test-support"] }
-ml-dsa = { version = "0.1.2", path = "../../vendor/ml-dsa-0.1.2", default-features = false, features = ["zeroize", "rand_core", "alloc", "protected-workspace"] }
+ml-dsa = { version = "0.1.2", default-features = false, features = ["zeroize"] }
 nix = { version = "0.32.0", default-features = false, features = ["resource", "user"] }
 shake = { version = "0.1.0", path = "../../vendor/shake-0.1.0", features = ["protected-workspace"] }
 sponge-cursor = { version = "0.1.0", path = "../../vendor/sponge-cursor-0.1.0" }

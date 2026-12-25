@@ -21,7 +21,6 @@ not pristine upstream artifacts. Algorithms, constants and file-format bytes are
 | [`pqkeep-hkdf`](https://crates.io/crates/pqkeep-hkdf) 0.13.0 | RustCrypto/KDFs, MIT OR Apache-2.0 | Allocation-free first HKDF block over caller-owned HMAC/PRK/output. Same extract/expand steps; no hidden PRK or cloned keyed state. Existing API preserved. |
 | [`pqkeep-ml-kem`](https://crates.io/crates/pqkeep-ml-kem) 0.3.4 | RustCrypto/KEMs, Apache-2.0 OR MIT | Borrowed keygen and complete PKE operation workspaces, prelockable payloads, direct codecs/transforms and protected hash/XOF state; preserve legacy APIs and algorithms. |
 | [`pqkeep-module-lattice`](https://crates.io/crates/pqkeep-module-lattice) 0.2.4 | RustCrypto/KEMs, Apache-2.0 OR MIT | Borrowed codec destinations; shared original packing loops with scalar little-endian accesses instead of private conversion arrays. |
-| [`pqkeep-ml-dsa`](https://crates.io/crates/pqkeep-ml-dsa) 0.1.2 | RustCrypto/signatures, Apache-2.0 OR MIT | Borrowed keygen/sign/verification workspaces; fixed private payloads prelocked by Root; existing arithmetic and hedged randomness preserved. |
 | [`pqkeep-sha3`](https://crates.io/crates/pqkeep-sha3) 0.12.0 / [`pqkeep-shake`](https://crates.io/crates/pqkeep-shake) 0.1.0 | RustCrypto/hashes / sponges, MIT OR Apache-2.0 | Opt-in inline permutation scratch; borrowed XOF reader finalization and explicit wipe. |
 | [`pqkeep-keccak`](https://crates.io/crates/pqkeep-keccak) 0.2.2 | RustCrypto/sponges, MIT OR Apache-2.0 | Existing portable permutation with borrowed five-lane scratch. Ordinary backend dispatch preserved. |
 | [`pqkeep-sponge-cursor`](https://crates.io/crates/pqkeep-sponge-cursor) 0.1.0 | RustCrypto/sponges, MIT OR Apache-2.0 | Captured permutation closure; direct scalar byte accesses replace private arrays and three inherited pointer casts. |
@@ -54,10 +53,10 @@ and split calls. Package versions remain identical in Root/Fuzz/external consume
 
 DE: Die beiden neuen Subsets enthalten sämtliche Produktionsmodule und vollständige
 Original-Lizenzen. Nur Dev-/Test-/Bench-Targets sowie acht reine Inline-Testmodul-
-Suffixe von ML-DSA fehlen. Ausgewählte Originaldateien bleiben einzeln gehasht;
+Suffixe fehlen. Ausgewählte Originaldateien bleiben einzeln gehasht;
 jede Abweichung steht im Patchregister. Root und Fuzz behalten alle Paketversionen.
 EN: Both production subsets preserve all production modules and original licenses.
-Only development targets/dependencies and eight pure ML-DSA test suffixes are omitted.
+Only development targets/dependencies and eight pure inline test suffixes are omitted.
 Versioned dependency paths apply to external consumers, with no root-only patch.
 
 DE: ByteEncode/ByteDecode delegieren an geliehene Ausgabe-Schleifen. 12-Bit-Reduktion
@@ -191,21 +190,6 @@ selects the strict workspace traits, propagates failures and never falls back to
 the ordinary provider APIs. Constant-time candidate selection and implicit rejection
 are preserved. Three parameter sets, tampering, sentinel/stability/lock/cleanup
 and independent KAT proofs remain required, including final native CI acceptance.
-
-## Private DSA storage / Private DSA-Flächen
-
-DE: Root sperrt SigningKey, Seed-/Expanded-Key-Payloads und vollständige Inline-
-Workspaces vor privater Befüllung. Geliehene NTT-, Sampler-, Packing-, Hash-/Reader-
-Einstiege verwenden bestehende Konstanten und Koeffizientenoperationen. Beide
-Ablehnungsprüfungen und die vollständige ursprüngliche Noncesequenz bleiben erhalten;
-erst akzeptierte Signaturen dürfen gewöhnliche öffentliche Allokationen verwenden.
-EN: Secret-derived rejection candidates and hints stay in the prelocked workspace.
-Public rho-derived matrix caches contain no private products. Root uses fresh OS
-hedged randomness directly in locked storage; no deterministic or unprotected fallback.
-Verification also protects confidential message/context hashes, mu and recomputed
-challenges, using constant-time comparison. Explicit key wiping precedes payload
-unlock/free. Ordinary provider APIs remain compatibility/reference paths and are
-not used by the protected Root DSA operations. Native acceptance remains required.
 
 ## Private Argon2 storage / Private Argon2-Flächen
 
