@@ -42,8 +42,8 @@ Licenses, copyright, dependency license inventory and change logs are in
 `/usr/share/doc/pqkeep`. No service starts, account is created or user profile is modified.
 
 Remove the package with `sudo apt remove pqkeep`. Even `sudo apt purge pqkeep` leaves
-user-created keys and files untouched: there are no conffiles, and the only maintainer script is
-`postinst` for memory locking (see "Locked memory").
+user-created keys and files untouched: the package has no conffiles and no maintainer
+scripts.
 
 ### Archives (Linux)
 
@@ -168,9 +168,7 @@ Trade-off: whoever has the limit can lock up to 1200 MiB of RAM that cannot be s
 quota is exhausted, and prints a warning every time. Such memory is not swapped and not in dumps of the
 process, but root and kernel read bugs can reach it. If it cannot be locked either, PQKeep still stops.
 
-`mlock` obeys the same limit unless the program has `CAP_IPC_LOCK`. The Debian package gives it to `/usr/bin/pqkeep`
-only (`getcap /usr/bin/pqkeep` → `cap_ipc_lock=p`); it helps **only together with this option**, because it does not lift
-the limit for `memfd_secret`.
+`mlock` obeys the same limit, so raise it for this option too.
 
 ### Servers
 

@@ -11,6 +11,7 @@ Published versions are summarised; the full text of each one is in its release a
   longer confines an exploited bug. [INSTALL.md](docs/INSTALL.md#servers) has a tested systemd unit with similar
   limits; a call in a terminal has no replacement. Kernels before 6.12 now work if they offer `memfd_secret`.
 - **Weekly preview builds.**
+- **`CAP_IPC_LOCK` in the Debian package:** no special right and no maintainer script any more.
 - **REST API** (`pqkeep serve`, feature `api`) with all network code.
 - **Own file format** `.pqkf` (`encrypt`, `decrypt`, `check`, `list`).
 - **Own signature format** `.pqsig` (`sign`, `verify`).

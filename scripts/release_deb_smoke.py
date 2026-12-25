@@ -14,7 +14,7 @@ import stat
 import subprocess
 import tempfile
 
-from release_deb_check import CAP, TARGETS, check_package
+from release_deb_check import TARGETS, check_package
 
 
 def command(*args: str) -> None:
@@ -61,43 +61,29 @@ def check_installed(data: dict[str, bytes]) -> None:
         if (path.is_symlink() or (s.st_uid, s.st_gid, stat.S_IMODE(s.st_mode)) != (0, 0, expected_mode)
                 or path.read_bytes() != content):
             raise ValueError(f"Installed content or permissions differ: {name}")
-    # Postinst sets CAP_IPC_LOCK only (#325).
-    caps = subprocess.check_output(["getcap", "/usr/bin/pqkeep"], text=True).split()[1:]
-    # Older libcap prints "= cap_ipc_lock+p".
-    if caps not in ([CAP], ["=", "cap_ipc_lock+p"]):
-        raise ValueError(f"Unexpected capabilities on /usr/bin/pqkeep: {caps}")
+    if "security.capability" in os.listxattr("/usr/bin/pqkeep"):
+        raise ValueError("Unexpected capabilities on /usr/bin/pqkeep")
 
 
 LOW_LIMIT = "--memlock=8388608:8388608"
 
 
-def bounding_has_ipc_lock() -> bool:
-    """May this container grant CAP_IPC_LOCK at all? (Docker default: no)."""
-    for line in Path("/proc/self/status").read_text().splitlines():
-        if line.startswith("CapBnd:"):
-            return bool(int(line.split()[1], 16) & (1 << 14))
-    return False
-
-
 def low_limit(work: Path, source: Path, phrase: str) -> None:
-    """Usual 8 MiB limit (#325): a safe abort with a remedy. Only with the explicit weaker option does the
-    installed program create keys, where the container permits its CAP_IPC_LOCK."""
+    """Usual 8 MiB limit (#325): a safe abort with a remedy, also with the explicit weaker option."""
     scratch = work / "low-limit"
     scratch.mkdir(mode=0o700)
     nobody = pwd.getpwnam("nobody")
     os.chown(scratch, nobody.pw_uid, nobody.pw_gid)
-    installed, weaker = "/usr/bin/pqkeep", ["--allow-without-secretmem"]
-    cases = ((str(source), [], False), (installed, [], False),
-             (str(source), weaker, False), (installed, weaker, bounding_has_ipc_lock()))
-    for number, (binary, options, ok) in enumerate(cases):
+    weaker = ["--allow-without-secretmem"]
+    cases = [(binary, options) for binary in (str(source), "/usr/bin/pqkeep") for options in ([], weaker)]
+    for number, (binary, options) in enumerate(cases):
         result = subprocess.run(
             ["prlimit", LOW_LIMIT, "runuser", "-u", "nobody", "--", binary, *options, "age", "keygen",
              "--name", "Low limit", "--passphrase-stdin", "--out", str(scratch / f"{number}.key.json")],
             input=phrase, text=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, cwd=scratch)
-        hint = result.returncode == 1 and "LimitMEMLOCK" in result.stderr
-        if (result.returncode == 0) != ok or (not ok and not hint):
+        if result.returncode != 1 or "LimitMEMLOCK" not in result.stderr:
             raise ValueError(f"8 MiB limit: {binary} {options} exit {result.returncode}: {result.stderr.strip()}")
-    print(f"8 MiB limit passed (CAP_IPC_LOCK available in the container: {bounding_has_ipc_lock()})")
+    print("8 MiB limit passed")
 
 
 def guard(arch: str) -> None:

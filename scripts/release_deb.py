@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Build a Debian package (CI candidate or release) from a natively checked GNU release binary.
 
-No installation and no changes to user files. The only maintainer script is
-`postinst`: it only sets `CAP_IPC_LOCK` on `/usr/bin/pqkeep` (#325, for `--allow-without-secretmem`).
+No installation and no changes to user files. The package has no maintainer scripts.
 Shared package logic for amd64 and arm64; each architecture is built and checked natively.
 `--release` yields the package version without CI suffix (signed tags only), `--successor`
 a higher-sorting test package for upgrade/downgrade checks that is never published.
@@ -28,7 +27,6 @@ from release_package import EXTRA_FILES, epoch
 
 
 DOC = "usr/share/doc/pqkeep"
-CAP_DEPENDENCY = "libcap2-bin"
 
 
 def regular(path: Path) -> Path:
@@ -122,12 +120,11 @@ def dependencies(stage: Path, work: Path) -> str:
         for p in parts
     ):
         raise ValueError("Invalid or incomplete package dependencies")
-    # `setcap` for postinst (#325).
-    return depends + ", " + CAP_DEPENDENCY
+    return depends
 
 
 def control(stage: Path, arch: str, version: str, depends: str, metadata: dict) -> None:
-    """Metadata and file checksums; no conffiles (postinst follows later, without a checksum)."""
+    """Metadata and file checksums; no conffiles and no maintainer scripts."""
     files = sorted(p for p in stage.rglob("*") if p.is_file())
     size = sum((p.stat().st_size + 1023) // 1024 for p in files)
     text = (f"Package: pqkeep\nVersion: {version}\nArchitecture: {arch}\n"
@@ -145,7 +142,7 @@ def normalize(stage: Path, stamp: int) -> None:
     for path in [stage, *stage.rglob("*")]:
         if path.is_symlink() or not (path.is_file() or path.is_dir()):
             raise ValueError("Unexpected entry in the package tree")
-        executable = path in (stage / "usr/bin/pqkeep", stage / "DEBIAN/postinst")
+        executable = path == stage / "usr/bin/pqkeep"
         path.chmod(0o755 if path.is_dir() or executable else 0o644)
         os.utime(path, (stamp, stamp))
 
@@ -187,7 +184,6 @@ def build(binary: Path, target: str, out: Path, sha: str, root: Path,
         docs(stage, root, staged, version, metadata, stamp, release and not successor)
         write_licenses(root, target, stage / DOC)
         control(stage, arch, version, dependencies(stage, work), metadata)
-        put(stage, "DEBIAN/postinst", regular(root / "packaging/debian/postinst").read_bytes())
         normalize(stage, stamp)
         package = work / "candidate.deb"
         subprocess.run(["dpkg-deb", "--root-owner-group", "-Zxz", "-z9",
