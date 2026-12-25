@@ -1,7 +1,8 @@
 //! Pointer-free return types for the heap region.
 
 /// Values that may leave the region without pointers or ownership. `Copy` alone is not enough (references and raw
-/// pointers are `Copy`), hence a trait of its own for numbers, arrays and tuples of them.
+/// pointers are `Copy`), hence a trait of its own for numbers, and arrays, tuples and options
+/// of them.
 ///
 /// # Safety
 /// The type must contain no pointer, reference or handle, directly or indirectly.
@@ -35,6 +36,8 @@ plain!(
 
 // SAFETY: An array of pointer-free values is pointer-free.
 unsafe impl<T: Plain, const N: usize> Plain for [T; N] {}
+// SAFETY: `Option` adds only a tag.
+unsafe impl<T: Plain> Plain for Option<T> {}
 // SAFETY: A tuple of pointer-free values is pointer-free.
 unsafe impl<A: Plain, B: Plain> Plain for (A, B) {}
 // SAFETY: A tuple of pointer-free values is pointer-free.

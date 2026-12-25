@@ -3,6 +3,7 @@ members = ["crates/pqkeep-age", "crates/pqkeep-cli", "crates/pqkeep-container", 
 # Plain `cargo build` and `cargo test` mean the program.
 default-members = ["crates/pqkeep-cli"]
 exclude = [
+    "examples/aes-gcm",
     "vendor/base64ct-1.8.3",
     "vendor/argon2-0.6.0", "vendor/blake2-0.11.0",
     "vendor/serde_json-1.0.157", "vendor/hkdf-0.13.0", "vendor/hmac-0.13.0",
