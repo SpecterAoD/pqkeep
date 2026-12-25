@@ -19,7 +19,6 @@ not pristine upstream artifacts. Algorithms, constants and file-format bytes are
 |---|---|---|
 | [`pqkeep-hmac`](https://crates.io/crates/pqkeep-hmac) 0.13.0 | RustCrypto/MACs, MIT OR Apache-2.0 | In-place rekey/finalize using caller-provided scratch; restore the inner keyed state after in-place finalize; zeroize opad on Drop and keyed state on explicit wipe. Existing API preserved. |
 | [`pqkeep-hkdf`](https://crates.io/crates/pqkeep-hkdf) 0.13.0 | RustCrypto/KDFs, MIT OR Apache-2.0 | Allocation-free first HKDF block over caller-owned HMAC/PRK/output. Same extract/expand steps; no hidden PRK or cloned keyed state. Existing API preserved. |
-| [`pqkeep-region`](https://crates.io/crates/pqkeep-region) 4.0.2 | darfink/region-rs, MIT | Safe current-process Windows working-set capacity request before VirtualLock; a failed `LockGuard` unlock terminates the process also in release builds. No token, account, privilege or machine-policy changes; errors are propagated. Existing lock API preserved. |
 | [`pqkeep-ml-kem`](https://crates.io/crates/pqkeep-ml-kem) 0.3.4 | RustCrypto/KEMs, Apache-2.0 OR MIT | Borrowed keygen and complete PKE operation workspaces, prelockable payloads, direct codecs/transforms and protected hash/XOF state; preserve legacy APIs and algorithms. |
 | [`pqkeep-module-lattice`](https://crates.io/crates/pqkeep-module-lattice) 0.2.4 | RustCrypto/KEMs, Apache-2.0 OR MIT | Borrowed codec destinations; shared original packing loops with scalar little-endian accesses instead of private conversion arrays. |
 | [`pqkeep-ml-dsa`](https://crates.io/crates/pqkeep-ml-dsa) 0.1.2 | RustCrypto/signatures, Apache-2.0 OR MIT | Borrowed keygen/sign/verification workspaces; fixed private payloads prelocked by Root; existing arithmetic and hedged randomness preserved. |
@@ -135,10 +134,6 @@ bestehende unabhängige v2-KATs. Vollständige Linux-/Windows-Regressionsprüfun
 Lizenzinventar sind vor Merge erforderlich. Kein Test darf eine fehlgeschlagene Sperre umgehen.
 EN: Test against unchanged upstream APIs at HMAC boundaries and existing independent v2 KATs;
 require full Linux/Windows regressions and license inventory before merge. Never bypass failed locks.
-
-Windows references / Quellen:
-- https://learn.microsoft.com/en-us/windows/win32/api/memoryapi/nf-memoryapi-virtuallock
-- https://learn.microsoft.com/en-us/windows/win32/api/memoryapi/nf-memoryapi-setprocessworkingsetsize
 
 DE: Direkte versionierte Pfadabhängigkeiten gelten auch für externe Consumer und den
 separaten Fuzz-Workspace; kein nur im Root wirksames Cargo-Patch. Das Projekt bleibt

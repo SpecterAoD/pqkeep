@@ -130,11 +130,6 @@ jobs:
         shell: bash
         run: |
           python3 scripts/check_vendor.py
-      - name: region guard failure path
-        if: env.RUST != 'false' && matrix.os == 'ubuntu-latest'
-        shell: bash
-        run: |
-          cargo test --manifest-path vendor/region-4.0.2/Cargo.toml --lib lock::tests::failed_guard_drop_aborts -- --exact
       - name: attack matrix
         shell: bash
         run: |
