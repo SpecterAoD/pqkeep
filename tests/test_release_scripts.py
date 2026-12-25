@@ -12,6 +12,7 @@ from pathlib import Path
 import sys
 import tarfile
 import tempfile
+import unittest
 
 import release_package as rp  # noqa: E402
 import release_smoke as rs  # noqa: E402
@@ -86,6 +87,11 @@ def test_smoke_dry_run() -> None:
     assert rs.main(["pqkeep", "--dry-run"]) == 0
     assert rs.main([]) == 2
 
+
+def load_tests(_loader, _tests, _pattern) -> unittest.TestSuite:
+    """`unittest discover` finds only classes; without this it skips the functions here."""
+    tests = [test for name, test in globals().items() if name.startswith("test_")]
+    return unittest.TestSuite(map(unittest.FunctionTestCase, tests))
 
 
 if __name__ == "__main__":
