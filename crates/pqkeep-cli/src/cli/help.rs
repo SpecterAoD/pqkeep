@@ -6,6 +6,7 @@ use clap_complete::Shell;
 
 use super::args;
 use super::io::{CliResult, Failure, code};
+use super::output;
 use super::text;
 
 /// Text of a help topic.
@@ -22,30 +23,31 @@ pub fn help(m: &ArgMatches) -> CliResult {
         let text = topic(name).ok_or_else(|| {
             Failure::new(code::USAGE, format!("{}: {name}", text::MSG_UNKNOWN_TOPIC))
         })?;
-        println!("{text}");
+        out!("{text}")?;
     } else {
-        let mut cmd = args::build();
-        cmd.print_long_help()
-            .map_err(|e| Failure::new(code::ERROR, e.to_string()))?;
-        println!();
+        output::written(args::build().print_long_help())?;
+        out!("")?;
     }
     Ok(())
 }
 
 /// `pqkeep completions`.
-pub fn completions(m: &ArgMatches) {
+pub fn completions(m: &ArgMatches) -> CliResult {
     let shell = match m.get_one::<String>("shell").map(String::as_str) {
         Some("zsh") => Shell::Zsh,
         Some("fish") => Shell::Fish,
         _ => Shell::Bash,
     };
     let mut cmd = args::build();
-    clap_complete::generate(shell, &mut cmd, "pqkeep", &mut std::io::stdout());
+    // Into memory first: `generate` panics on write errors.
+    let mut script = Vec::new();
+    clap_complete::generate(shell, &mut cmd, "pqkeep", &mut script);
+    output::raw(&script)
 }
 
 /// `pqkeep man` (roff on stdout).
 pub fn man() -> CliResult {
-    clap_mangen::Man::new(args::build())
-        .render(&mut std::io::stdout())
-        .map_err(|e| Failure::new(code::ERROR, e.to_string()))
+    let mut page = Vec::new();
+    output::written(clap_mangen::Man::new(args::build()).render(&mut page))?;
+    output::raw(&page)
 }

@@ -120,8 +120,7 @@ fn path_of<'a>(m: &'a ArgMatches, id: &str) -> CliResult<&'a PathBuf> {
 
 fn print_recipient(public: &[u8]) -> CliResult {
     let recipient = age_key::recipient(public).map_err(|e| Failure::from_error(&e))?;
-    println!("age recipient: {recipient}");
-    Ok(())
+    out!("age recipient: {recipient}")
 }
 
 pub(super) fn run(m: &ArgMatches) -> CliResult {
@@ -136,9 +135,7 @@ pub(super) fn run(m: &ArgMatches) -> CliResult {
                 pqkeep::age::age_import_identity(path_of(args, "identity")?).map_err(fail)?;
             let key = super::keys::protect_new(args, pqkeep::AGE_HYBRID, Some(seed))?;
             print_recipient(key.public_key())?;
-            eprintln!(
-                "Note: now remove the plaintext identity file; PQKeep only uses the container."
-            );
+            note!("Note: now remove the plaintext identity file; PQKeep only uses the container.");
             Ok(())
         }
         Some(("recipient", args)) => {

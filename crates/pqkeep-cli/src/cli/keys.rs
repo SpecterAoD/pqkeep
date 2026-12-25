@@ -66,19 +66,19 @@ pub(super) fn protect_new(
     .map_err(fail)?;
     drop((strong, seed));
     envelope::save(&key, &out, overwrite).map_err(fail)?;
-    println!("{}: {}", text::MSG_CREATED, out.display());
-    println!("{}: {}", text::LBL_ALGORITHM, alg.id());
-    println!(
+    out!("{}: {}", text::MSG_CREATED, out.display())?;
+    out!("{}: {}", text::LBL_ALGORITHM, alg.id())?;
+    out!(
         "{}: {}",
         text::MSG_FINGERPRINT,
         fingerprint(&key.key_id_hex())
-    );
-    eprintln!("{}", text::MSG_METADATA_PLAINTEXT);
+    )?;
+    note!("{}", text::MSG_METADATA_PLAINTEXT);
     Ok(key)
 }
 
-fn print_meta(meta: &Metadata) {
-    println!("{}: {}", text::LBL_NAME, meta.name);
+fn print_meta(meta: &Metadata) -> CliResult {
+    out!("{}: {}", text::LBL_NAME, meta.name)?;
     let optional = [
         (text::LBL_ORGANIZATION, &meta.organization),
         (text::LBL_COMPANY, &meta.company),
@@ -87,9 +87,10 @@ fn print_meta(meta: &Metadata) {
     ];
     for (label, value) in optional {
         if let Some(v) = value {
-            println!("{label}: {v}");
+            out!("{label}: {v}")?;
         }
     }
+    Ok(())
 }
 
 /// `pqkeep inspect`.
@@ -98,20 +99,20 @@ pub fn inspect(m: &ArgMatches) -> CliResult {
     let file = m.get_one::<PathBuf>("file").cloned().unwrap_or_default();
     let (key, warnings) = envelope::load(&file, &pqkeep::KEY_ALGORITHMS).map_err(fail)?;
     let k = key.kdf_params();
-    println!("{}: {}", text::LBL_TYPE, text::TYPE_KEY);
-    println!("{}: {}", text::LBL_ALGORITHM, key.algorithm().id());
-    println!("{}: {}", text::LBL_KEY_ID, fingerprint(&key.key_id_hex()));
-    println!("{}: {}", text::LBL_CREATED, key.created_utc());
-    print_meta(key.metadata());
-    println!(
+    out!("{}: {}", text::LBL_TYPE, text::TYPE_KEY)?;
+    out!("{}: {}", text::LBL_ALGORITHM, key.algorithm().id())?;
+    out!("{}: {}", text::LBL_KEY_ID, fingerprint(&key.key_id_hex()))?;
+    out!("{}: {}", text::LBL_CREATED, key.created_utc())?;
+    print_meta(key.metadata())?;
+    out!(
         "{}: m={} KiB, t={}, p={}",
         text::LBL_KDF,
         k.memory_kib,
         k.iterations,
         k.parallelism
-    );
+    )?;
     for w in warnings {
-        eprintln!("{}: {}", text::MSG_WARNING, super::io::file_warning(w));
+        note!("{}: {}", text::MSG_WARNING, super::io::file_warning(w));
     }
     Ok(())
 }

@@ -12,11 +12,11 @@ use super::text;
 
 /// Prints all rejection reasons.
 fn print_rejection(rejection: &Rejection) {
-    eprintln!("{}", text::MSG_REJECTED);
+    note!("{}", text::MSG_REJECTED);
     for reason in &rejection.reasons {
-        eprintln!("  - {reason}");
+        note!("  - {reason}");
     }
-    eprintln!("{}: {}", text::MSG_ENTROPY, rejection.entropy_bits.floor());
+    note!("{}: {}", text::MSG_ENTROPY, rejection.entropy_bits.floor());
 }
 
 /// Chosen minimum (`--min-bits`, else 128).
@@ -57,10 +57,9 @@ pub fn validate(m: &ArgMatches) -> CliResult {
         security::assess_with(&pass, min_bits(m)).map_err(|e| Failure::from_error(&e))?;
     drop(pass);
     if assessment.is_strong() {
-        println!("{}", text::MSG_STRONG);
+        out!("{}", text::MSG_STRONG)?;
         let bits = assessment.entropy_bits;
-        println!("{}: {} – {}", text::MSG_ENTROPY, bits.floor(), rating(bits));
-        Ok(())
+        out!("{}: {} – {}", text::MSG_ENTROPY, bits.floor(), rating(bits))
     } else {
         print_rejection(&Rejection {
             reasons: assessment.reasons,
@@ -90,11 +89,11 @@ pub fn passphrase(m: &ArgMatches) -> CliResult {
     }
     let generated =
         generator::generate_with(&options, bits).map_err(|e| Failure::from_error(&e))?;
-    write_generated(generated.as_ref()).map_err(|e| Failure::from_error(&e.into()))?;
+    super::output::written(write_generated(generated.as_ref()))?;
     // Shown as `validate` does (the check's conservative estimate, not the formula value).
     let bits = generated.entropy_bits();
-    eprintln!("{}: {} – {}", text::MSG_ENTROPY, bits.floor(), rating(bits));
-    eprintln!("{}", text::MSG_GENERATED_HINT);
+    note!("{}: {} – {}", text::MSG_ENTROPY, bits.floor(), rating(bits));
+    note!("{}", text::MSG_GENERATED_HINT);
     Ok(())
 }
 
