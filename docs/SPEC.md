@@ -125,7 +125,7 @@ derivation: values that are too weak are a downgrade, values that are too high e
 | Argon2id internal | RFC 9106, section 5.3 |
 | Argon2id public (`derive()`) | C reference implementation (argon2-cffi), our minimum parameters |
 | Argon2id with locked workspace | libargon2 |
-| AES-256-GCM with locked workspace | Python `cryptography` |
+| AES-256-GCM | Python `cryptography` |
 | SHA3/SHAKE, BLAKE2b with locked workspace | Python `hashlib` |
 
 The RFC vector uses 32 KiB, below our minimum, and therefore runs against the core without the limit check; the

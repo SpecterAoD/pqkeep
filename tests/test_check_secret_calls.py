@@ -18,7 +18,8 @@ class SecretCallTests(unittest.TestCase):
             self.assertTrue(errors(f"fn f(s: &[u8]) {{ {body} }}"), body)
 
     def test_call_inside_run_passes(self):
-        for call in ("secretrun::run(L, ", "guarded::run(guarded::FORMAT, ", "protected(", "crate::age_key::locked("):
+        for call in ("secretrun::run(L, ", "guarded::run(guarded::FORMAT, ", "protected(", "crate::age_key::locked(",
+                     "seal_in_run(p, "):
             self.assertEqual([], errors(f"fn f(s: &[u8]) {{ {call}|| {{ age::seed(s) }}) }}"), call)
 
     def test_arguments_evaluated_before_run_fail(self):

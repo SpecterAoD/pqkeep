@@ -1,54 +1,21 @@
-//! Inspect the real AEAD adapter boundary before backend processing.
-#![allow(clippy::unwrap_used, clippy::expect_used)]
+//! Encryption sees only locked memory, and only its result leaves it.
+#![allow(clippy::unwrap_used)]
 
-use aes_gcm::aead::inout::InOutBuf;
-use aes_gcm::aead::{AeadCore, AeadInOut, Error, Nonce, Tag, TagPosition, consts};
-
-struct Backend(bool);
-impl AeadCore for Backend {
-    type NonceSize = consts::U12;
-    type TagSize = consts::U16;
-    const TAG_POSITION: TagPosition = TagPosition::Postfix;
-}
-
-impl AeadInOut for Backend {
-    fn encrypt_inout_detached(
-        &self,
-        _nonce: &Nonce<Self>,
-        _aad: &[u8],
-        mut work: InOutBuf<'_, '_, u8>,
-    ) -> Result<Tag<Self>, Error> {
-        if !work.is_empty() {
-            assert!(crate::locked_memory::is_locked(
-                work.get_in().as_ptr().addr()
-            ));
-        }
-        assert!(work.get_in().iter().all(|b| *b == 0x5a));
-        if self.0 {
-            return Err(Error);
-        }
-        // Synthetic measuring backend only, not a cryptographic algorithm.
-        work.get_out().fill(0x81);
-        Ok(Tag::<Self>::default())
-    }
-
-    fn decrypt_inout_detached(
-        &self,
-        _nonce: &Nonce<Self>,
-        _aad: &[u8],
-        _work: InOutBuf<'_, '_, u8>,
-        _tag: &Tag<Self>,
-    ) -> Result<(), Error> {
-        Err(Error)
-    }
-}
+use super::{TAG_LEN, seal_in_run};
+use crate::locked_memory::is_locked;
 
 #[test]
-fn adapter_locks_before_backend_and_copies_only_transformed_bytes() {
+fn encryption_gets_a_locked_copy_and_only_its_output_leaves() {
     for len in [0, 1, 32, 8191, 8192, 8193, 65535, 65536, 65537] {
         let input = vec![0x5a; len];
-        let out = super::seal_locked(&Backend(false), [0; 12], &input, b"aad").unwrap();
-        assert_eq!(out.len(), len + 16);
+        let out = seal_in_run(&input, |work| {
+            assert!(work.is_empty() || is_locked(work.as_ptr().addr()));
+            assert!(work.iter().all(|b| *b == 0x5a));
+            work.fill(0x81);
+            Some([0; TAG_LEN])
+        })
+        .unwrap();
+        assert_eq!(out.len(), len + TAG_LEN);
         assert!(out[..len].iter().all(|b| *b == 0x81));
         assert!(out[len..].iter().all(|b| *b == 0));
         assert!(input.iter().all(|b| *b == 0x5a));
@@ -56,9 +23,9 @@ fn adapter_locks_before_backend_and_copies_only_transformed_bytes() {
 }
 
 #[test]
-fn backend_failure_never_returns_private_output() {
+fn failed_encryption_returns_no_output() {
     assert!(matches!(
-        super::seal_locked(&Backend(true), [0; 12], &[0x5a; 32], b""),
+        seal_in_run(&[0x5a; 32], |_| None),
         Err(crate::Error::Crypto)
     ));
 }
