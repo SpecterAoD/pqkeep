@@ -31,6 +31,7 @@ PROFILES = (
     ('test-age', ('cargo', 'test', '--locked', '-p', 'pqkeep-age')),
     ('test-openpgp', ('cargo', 'test', '--locked', '-p', 'pqkeep-openpgp')),
     ('test', ('cargo', 'test', '--locked') + RESIDUE_SKIP),
+    ('test-example-aes-gcm', ('cargo', 'test', '--locked', '--manifest-path', 'examples/aes-gcm/Cargo.toml')),
     ('age-interop', (sys.executable, 'scripts/age_interop_go.py', 'target/debug/pqkeep')),
     ('pgp-interop', (sys.executable, 'scripts/pgp_interop_sq.py', 'target/debug/pqkeep', 'sq')),
     ('terminal', (sys.executable, '-m', 'unittest', 'discover', '-s', 'tests',

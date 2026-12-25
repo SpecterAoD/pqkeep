@@ -118,6 +118,14 @@ jobs:
           python3 scripts/ci_locked_exec.py test-age
           python3 scripts/ci_locked_exec.py test-openpgp
           python3 scripts/ci_locked_exec.py test
+      # secretrun with an unmodified crates.io cipher; own workspace, so none of the patches apply.
+      - name: secretrun example
+        if: env.RUST != 'false'
+        shell: bash
+        run: |
+          cargo fmt --check --manifest-path examples/aes-gcm/Cargo.toml
+          cargo clippy --all-targets --locked --manifest-path examples/aes-gcm/Cargo.toml -- -D warnings
+          python3 scripts/ci_locked_exec.py test-example-aes-gcm
       # Unsupported targets must refuse to build (SPEC 8a rule 1, #404); probes: riscv64, FreeBSD, Windows.
       - name: unsupported targets refuse to build
         if: env.RUST != 'false' && matrix.os == 'ubuntu-latest'
