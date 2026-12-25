@@ -2,7 +2,7 @@
 #![allow(clippy::unwrap_used)]
 
 use super::*;
-use secretrun::memlock;
+use crate::locked_memory::{isolated_test, locked_kib};
 
 #[path = "aead_workspace_denial_tests.rs"]
 mod denial;
@@ -46,7 +46,7 @@ fn fail_after_private_operation(
 
 #[test]
 fn private_gcm_workspace_is_wiped_under_lock_on_error_and_unwind() {
-    secretrun::locked_owner_test_support::isolated_test(
+    isolated_test(
         "crypto::aead::workspace_tests::cleanup::gcm_cleanup_child",
         "PQKEEP_GCM_CLEANUP_CHILD",
     );
@@ -57,7 +57,7 @@ fn private_gcm_workspace_is_wiped_under_lock_on_error_and_unwind() {
 fn gcm_cleanup_child() {
     assert_eq!(std::env::var("PQKEEP_GCM_CLEANUP_CHILD").unwrap(), "1");
     let key = rng::secret(32).unwrap();
-    let baseline = memlock::stats().locked_pages;
+    let baseline = locked_kib();
     for unwind in [false, true] {
         let witness = std::cell::Cell::new(false);
         let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
@@ -65,6 +65,6 @@ fn gcm_cleanup_child() {
         }));
         assert_eq!(result.is_err(), unwind);
         assert!(witness.get());
-        assert_eq!(memlock::stats().locked_pages, baseline);
+        assert_eq!(locked_kib(), baseline);
     }
 }

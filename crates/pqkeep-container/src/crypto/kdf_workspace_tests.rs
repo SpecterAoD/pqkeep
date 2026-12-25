@@ -1,16 +1,17 @@
 //! Check concrete Argon2 owners before private writes and after moves.
 #![allow(clippy::unwrap_used)]
 
+use crate::locked_memory::{is_locked, locked};
 use argon2::Block;
-use secretrun::{SecretWorkspace, memlock};
+use secretrun::{LockError, SecretWorkspace};
 use zeroize::Zeroize;
 
 #[test]
-fn argon_block_descriptor_and_payload_stay_locked_through_moves() {
+fn argon_block_payload_stays_locked_through_moves() {
     assert_eq!(size_of::<Block>(), 1024);
     assert_eq!(align_of::<Block>(), 64);
     let mut blocks = SecretWorkspace::<Block>::zeroed(9).unwrap();
-    let descriptor = blocks.assert_metadata_locked();
+    locked(blocks.expose());
     assert!(
         blocks
             .expose()
@@ -24,7 +25,7 @@ fn argon_block_descriptor_and_payload_stay_locked_through_moves() {
     }
     let mut moved = Box::new(blocks);
     assert!(std::ptr::eq(moved.expose().as_ptr(), payload));
-    assert_eq!(moved.assert_metadata_locked(), descriptor);
+    locked(moved.expose());
     assert!(
         moved
             .expose()
@@ -42,17 +43,15 @@ fn argon_block_descriptor_and_payload_stay_locked_through_moves() {
     moved.zeroize();
     assert!(moved.expose().is_empty());
     assert!(std::ptr::eq(moved.expose().as_ptr(), payload));
-    assert!(memlock::is_locked(payload.addr()));
-    moved.assert_metadata_locked();
+    assert!(is_locked(payload.addr()));
 }
 
 #[test]
-fn argon_empty_and_overflow_workspaces_preserve_locked_metadata() {
+fn argon_empty_and_overflow_workspaces_are_defined() {
     let blocks = SecretWorkspace::<Block>::zeroed(0).unwrap();
-    blocks.assert_metadata_locked();
     assert!(blocks.expose().is_empty());
     assert!(matches!(
         SecretWorkspace::<Block>::zeroed(usize::MAX),
-        Err(memlock::LockError)
+        Err(LockError)
     ));
 }

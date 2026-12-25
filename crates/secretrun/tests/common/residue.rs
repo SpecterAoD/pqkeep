@@ -274,11 +274,10 @@ impl StackProbe {
     }
 
     pub fn new() -> Self {
-        let (start, bytes) =
-            secretrun::stack_fixture::current_stack_range().expect("query own thread stack bounds");
+        let (start, end) = own_stack();
         Self {
-            start: start as u64,
-            end: (start + bytes) as u64,
+            start,
+            end,
             mem: std::fs::File::open("/proc/self/mem").unwrap(),
             buf: vec![0u8; 1 << 20],
         }
@@ -317,11 +316,35 @@ impl StackProbe {
 #[path = "residue_tests.rs"]
 mod tests;
 
+/// Spawned threads get at least this much stack; less means the mapping is split and the search would miss a part.
+const THREAD_STACK: u64 = 2 << 20;
+
+/// Bounds of the calling thread's stack: the mapping around a live local, between guard pages. The main thread's stack
+/// still grows, so its range reaches down to the next mapping.
+fn own_stack() -> (u64, u64) {
+    let marker = 0u8;
+    let here = std::hint::black_box(&raw const marker) as usize as u64;
+    let regions = linux_read::readable_regions().0;
+    let own = regions
+        .iter()
+        .position(|r| r.start <= here && here < r.end)
+        .expect("own stack mapping");
+    let region = &regions[own];
+    if region.name == "[stack]" {
+        return (own.checked_sub(1).map_or(0, |i| regions[i].end), region.end);
+    }
+    assert!(
+        region.end - region.start >= THREAD_STACK,
+        "split stack mapping"
+    );
+    (region.start, region.end)
+}
+
 // Current readable stack parts only; merge adjacent VMAs so patterns spanning
 // a lock/VMA boundary are not lost. Never include a neighboring heap allocation.
 fn stack_mappings(low: u64, high: u64) -> Vec<(u64, u64)> {
     let mut ranges: Vec<(u64, u64)> = Vec::new();
-    for region in regions().0 {
+    for region in linux_read::readable_regions().0 {
         let start = region.start.max(low);
         let end = region.end.min(high);
         if start >= end {

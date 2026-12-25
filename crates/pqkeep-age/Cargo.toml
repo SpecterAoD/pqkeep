@@ -25,7 +25,6 @@ libc = "0.2.191"
 module-lattice = { version = "0.2.4", path = "../../vendor/module-lattice-0.2.4", features = ["zeroize"] }
 pqkeep-container = { version = "0.1.0", path = "../pqkeep-container", features = ["test-support"] }
 rustix = { version = "1.1.6", default-features = false, features = ["std", "fs"] }
-secretrun = { version = "0.1.0", path = "../secretrun", features = ["residue-scan", "test-support"] }
 tempfile = "3.27.0"
 zeroize = "1.9.1"
 

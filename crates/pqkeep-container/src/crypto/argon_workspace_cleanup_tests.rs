@@ -2,7 +2,7 @@
 #![allow(clippy::unwrap_used)]
 
 use super::*;
-use secretrun::memlock;
+use crate::locked_memory::{isolated_test, locked_kib};
 use zeroize::ZeroizeOnDrop;
 
 #[path = "argon_workspace_denial_tests.rs"]
@@ -82,7 +82,7 @@ fn fail_after_private_operation(
 
 #[test]
 fn populated_argon_hash_and_worker_storage_is_wiped_under_lock_on_error_and_unwind() {
-    secretrun::locked_owner_test_support::isolated_test(
+    isolated_test(
         "crypto::kdf::operation_workspace_tests::cleanup::argon_cleanup_child",
         "PQKEEP_ARGON_CLEANUP_CHILD",
     );
@@ -95,7 +95,7 @@ fn argon_cleanup_child() {
     let password = crate::crypto::rng::secret(32).unwrap();
     let salt = crate::crypto::rng::secret(16).unwrap();
     let mut out = SecretBytes::zeroed(32).unwrap();
-    let baseline = memlock::stats().locked_pages;
+    let baseline = locked_kib();
     for unwind in [false, true] {
         let work_witness = std::cell::Cell::new(false);
         let workers_witness = std::cell::Cell::new(false);
@@ -110,6 +110,6 @@ fn argon_cleanup_child() {
         }));
         assert_eq!(result.is_err(), unwind);
         assert!(work_witness.get() && workers_witness.get());
-        assert_eq!(memlock::stats().locked_pages, baseline);
+        assert_eq!(locked_kib(), baseline);
     }
 }

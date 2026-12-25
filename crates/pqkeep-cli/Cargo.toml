@@ -71,4 +71,3 @@ pqkeep-age = { version = "0.1.0", path = "../pqkeep-age", features = ["test-supp
 pqkeep-container = { version = "0.1.0", path = "../pqkeep-container", features = ["test-support"] }
 # Simulates refused kernel queries in the process hardening tests.
 seccompiler = { version = "0.5.0", default-features = false }
-secretrun = { version = "0.1.0", path = "../secretrun", features = ["residue-scan", "test-support"] }

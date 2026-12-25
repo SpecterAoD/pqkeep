@@ -14,12 +14,12 @@ compile_error!(
     "secretrun: unsupported target architecture (supported: Linux x86_64/aarch64; SPEC section 8a rule 1)"
 );
 
-#[cfg(all(target_os = "linux", any(test, feature = "test-support")))]
-#[forbid(unsafe_code)]
-pub mod locked_owner_test_support;
+#[cfg(all(test, target_os = "linux"))]
+#[path = "../tests/common/locked.rs"]
+mod locked_memory;
 #[cfg(target_os = "linux")]
 #[forbid(unsafe_code)]
-pub mod memlock;
+mod memlock;
 #[cfg(target_os = "linux")]
 #[forbid(unsafe_code)]
 mod secret;
@@ -36,12 +36,9 @@ mod secret_state;
 mod secret_workspace;
 #[cfg(target_os = "linux")]
 pub use {
-    secret::SecretBytes, secret_buffer::SecretBuffer, secret_state::SecretState,
+    memlock::LockError, secret::SecretBytes, secret_state::SecretState,
     secret_workspace::SecretWorkspace,
 };
-
-#[cfg(all(target_os = "linux", feature = "residue-scan"))]
-pub mod stack_fixture;
 
 #[cfg(target_os = "linux")]
 mod clear_regs;

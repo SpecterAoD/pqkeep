@@ -19,7 +19,9 @@ impl AeadInOut for Backend {
         mut work: InOutBuf<'_, '_, u8>,
     ) -> Result<Tag<Self>, Error> {
         if !work.is_empty() {
-            assert!(secretrun::memlock::is_locked(work.get_in().as_ptr().addr()));
+            assert!(crate::locked_memory::is_locked(
+                work.get_in().as_ptr().addr()
+            ));
         }
         assert!(work.get_in().iter().all(|b| *b == 0x5a));
         if self.0 {

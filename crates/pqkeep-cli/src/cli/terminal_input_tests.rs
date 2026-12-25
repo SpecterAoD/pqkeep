@@ -15,7 +15,7 @@ impl Input {
     pub(crate) fn assert_all_locked(&self) {
         fn locked(bytes: &SecretBytes) {
             for offset in 0..bytes.len() {
-                assert!(secretrun::memlock::is_locked(
+                assert!(crate::locked_memory::is_locked(
                     bytes.expose().as_ptr() as usize + offset
                 ));
             }

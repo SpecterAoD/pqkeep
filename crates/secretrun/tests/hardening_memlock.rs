@@ -1,37 +1,23 @@
-//! Memory locking: secrets live in locked pages; releasing them lowers the
-//! number of locked pages again. On Linux additionally checked via `VmLck` in
-//! /proc/self/status. One test per file because the status is process-wide.
+//! Memory locking: secrets live in locked pages; releasing them lowers `VmLck` in /proc/self/status again. One test per
+//! file because the status is process-wide.
 
 // Tests may use unwrap/expect (also in helpers); production code may not.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
-use secretrun::{SecretBytes, memlock};
+#[path = "common/locked.rs"]
+mod locked_memory;
 
-fn vm_lck_kib() -> u64 {
-    let status = std::fs::read_to_string("/proc/self/status").unwrap();
-    status
-        .lines()
-        .find_map(|l| l.strip_prefix("VmLck:"))
-        .and_then(|v| v.trim().trim_end_matches("kB").trim().parse().ok())
-        .unwrap()
-}
+use locked_memory::{locked, locked_kib};
+use secretrun::SecretBytes;
 
 #[test]
 fn secrets_are_locked_and_released() {
-    let before = memlock::stats();
-    let kib_before = vm_lck_kib();
-
+    let before = locked_kib();
     // Secret spanning 3 pages.
     let size = 3 * region::page::size();
     let secret = SecretBytes::new(vec![0x5A; size]).unwrap();
-    let during = memlock::stats();
-    assert!(secret.is_locked(), "{during:?}");
-    assert!(during.locked_pages >= before.locked_pages + 3);
-    assert_eq!(during.failed_attempts, before.failed_attempts);
-    assert!(vm_lck_kib() >= kib_before + size as u64 / 1024, "VmLck");
-
+    locked(secret.expose());
+    assert!(locked_kib() >= before + size as u64 / 1024, "VmLck");
     drop(secret);
-    let after = memlock::stats();
-    assert_eq!(after.locked_pages, before.locked_pages);
-    assert_eq!(vm_lck_kib(), kib_before);
+    assert_eq!(locked_kib(), before);
 }

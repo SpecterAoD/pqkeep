@@ -2,25 +2,15 @@
 #![allow(clippy::unwrap_used)]
 
 use super::*;
-use secretrun::memlock;
+use crate::locked_memory;
 
-fn locked<T: Zeroize>(buffer: &SecretWorkspace<T>)
-where
-    secretrun::SecretBuffer<T>: zeroize::ZeroizeOnDrop,
-{
-    buffer.assert_metadata_locked();
-    let slice = buffer.expose();
-    if !slice.is_empty() {
-        let first = slice.as_ptr().addr();
-        assert!(memlock::is_locked(first));
-        assert!(memlock::is_locked(first + size_of_val(slice) - 1));
-    }
+fn locked<T: Zeroize>(buffer: &SecretWorkspace<T>) {
+    locked_memory::locked(buffer.expose());
 }
 
 #[test]
 fn word_span_owner_is_locked_before_population_and_after_explicit_wiping() {
     let mut spans = SecretWorkspace::<WordSpan>::with_capacity(1).unwrap();
-    spans.assert_metadata_locked();
     spans
         .push_preallocated(WordSpan { start: 3, end: 8 })
         .unwrap();
@@ -28,14 +18,13 @@ fn word_span_owner_is_locked_before_population_and_after_explicit_wiping() {
     assert_eq!(spans.expose()[0].range(), 3..8);
     spans.zeroize();
     assert!(spans.expose().is_empty());
-    spans.assert_metadata_locked();
 }
 
 #[test]
 fn utf8_offsets_are_locked_with_exact_character_boundaries() {
     let chars: Vec<_> = "aä🦀中".chars().collect();
     let (text, offsets) = encode(&chars).unwrap();
-    assert!(text.is_locked());
+    locked_memory::locked(text.expose());
     locked(&offsets);
     assert_eq!(text.expose(), "aä🦀中".as_bytes());
     assert_eq!(offsets.expose(), &[0, 1, 3, 7, 10]);

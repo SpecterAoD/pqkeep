@@ -3,6 +3,9 @@
 #![forbid(unsafe_code)]
 
 mod cli;
+#[cfg(test)]
+#[path = "../../secretrun/tests/common/locked.rs"]
+mod locked_memory;
 
 use std::process::ExitCode;
 

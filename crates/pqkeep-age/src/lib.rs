@@ -34,6 +34,9 @@ mod fault_tests;
 #[cfg(test)]
 mod lattice_codec_tests;
 #[cfg(test)]
+#[path = "../../secretrun/tests/common/locked.rs"]
+mod locked_memory;
+#[cfg(test)]
 mod race_tests;
 #[cfg(test)]
 mod source_kind_tests;

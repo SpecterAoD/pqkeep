@@ -1,13 +1,13 @@
 //! Independent bit reference and actually locked codec destinations.
 #![allow(clippy::unwrap_used)]
 
+use crate::locked_memory::locked;
 use ml_kem::array::typenum::{U1, U2, U3, U4, U5, U6, U10, U11, U12, U13, U18, U20};
 use module_lattice::{
     DecodedValue, Elem, EncodedPolynomial, EncodingSize, Field, byte_decode, byte_decode_into,
     byte_encode, byte_encode_into,
 };
 use secretrun::SecretState;
-use secretrun::locked_owner_test_support::locked;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
 module_lattice::define_field!(KemField, u16, u32, u64, 3329);

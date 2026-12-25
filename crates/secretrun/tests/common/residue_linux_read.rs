@@ -26,14 +26,19 @@ pub(super) fn retry_vanished<T>(
     unreachable!()
 }
 
+/// Writable regions without guard pages: newer glibc marks a guard page inside the stack mapping instead of splitting it.
+pub(super) fn readable_regions() -> (Vec<super::Region>, String) {
+    let (regions, snapshot) = regions();
+    let pagemap = File::open("/proc/self/pagemap").expect("open own pagemap");
+    let read = |at, buf: &mut [u8]| pagemap.read_exact_at(buf, at);
+    let regions = guard::without_guard_pages(regions, guard::page_size(), read)
+        .expect("classify own guard pages");
+    (regions, snapshot)
+}
+
 fn scan_once(needles: &[&[u8]]) -> (io::Result<Vec<Hits>>, bool) {
     let mem = File::open("/proc/self/mem").unwrap();
-    let (regions, snapshot) = regions();
-    let page = guard::page_size();
-    let pagemap = File::open("/proc/self/pagemap").expect("open own pagemap");
-    let regions =
-        guard::without_guard_pages(regions, page, |at, buf| pagemap.read_exact_at(buf, at))
-            .expect("classify own guard pages");
+    let (regions, snapshot) = readable_regions();
     // `memfd_secret` regions: reading must fail with EIO (proof of the protection), then skip them.
     let (sealed, regions): (Vec<_>, Vec<_>) = regions
         .into_iter()

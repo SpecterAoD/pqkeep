@@ -33,8 +33,11 @@ fn byte_buffer_truncation_keeps_fixed_locked_storage() {
     let addr = buffer.expose().as_ptr().addr();
     buffer.truncate(4);
     assert_eq!(buffer.expose().as_ptr().addr(), addr);
-    assert!(buffer.is_locked() && buffer.len() == 4);
-    assert!(super::SecretBytes::zeroed(0).unwrap().is_locked());
+    buffer.assert_metadata_locked();
+    assert_eq!(buffer.len(), 4);
+    super::SecretBytes::zeroed(0)
+        .unwrap()
+        .assert_metadata_locked();
 }
 
 #[test]

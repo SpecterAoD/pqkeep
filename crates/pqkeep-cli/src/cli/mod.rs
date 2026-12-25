@@ -43,7 +43,6 @@ use clap::ArgMatches;
 use std::process::ExitCode;
 
 use pqkeep::hardening::{self, HardeningReport};
-use secretrun::memlock;
 
 use self::io::{CliResult, Failure, code, finish};
 
@@ -62,14 +61,11 @@ pub fn run() -> ExitCode {
 }
 
 fn print_hardening(report: HardeningReport) {
-    let lock = memlock::stats();
     note!(
-        "{}: core_dumps_disabled={} not_dumpable={} locked_pages={} failed_locks={}",
+        "{}: core_dumps_disabled={} not_dumpable={}",
         text::MSG_HARDENING,
         report.core_dumps_disabled,
-        report.not_dumpable,
-        lock.locked_pages,
-        lock.failed_attempts
+        report.not_dumpable
     );
 }
 

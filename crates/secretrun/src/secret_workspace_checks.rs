@@ -1,13 +1,11 @@
-//! Live lock checks for tests, here and in crates that store their secrets in these buffers.
-
-#![allow(clippy::must_use_candidate)]
+//! Live lock checks for tests.
 
 use super::{SecretWorkspace, Zeroize};
-use crate::locked_owner_test_support::locked;
+use crate::secret::checks::locked;
 
 impl<T: Zeroize> SecretWorkspace<T> {
-    /// Asserts that the record and the first and last element lie in locked pages; returns the record address.
-    pub fn assert_metadata_locked(&self) -> usize {
+    /// Asserts that the record and the first and last element lie in locked pages.
+    pub(crate) fn assert_metadata_locked(&self) {
         locked(self.inner.get());
         for item in self
             .expose()
@@ -17,6 +15,5 @@ impl<T: Zeroize> SecretWorkspace<T> {
         {
             locked(item);
         }
-        std::ptr::from_ref(self.inner.get()).addr()
     }
 }

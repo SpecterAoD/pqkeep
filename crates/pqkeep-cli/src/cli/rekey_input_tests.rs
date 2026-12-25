@@ -1,7 +1,7 @@
 //! Rekey framing and locked read targets.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
-use secretrun::memlock;
+use crate::locked_memory::{is_locked, locked};
 use std::io::{self, Cursor, Read};
 
 struct Observed {
@@ -11,7 +11,7 @@ struct Observed {
 
 impl Read for Observed {
     fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
-        assert!(memlock::is_locked(buf.as_ptr().addr()));
+        assert!(is_locked(buf.as_ptr().addr()));
         assert_eq!(buf.len(), 1);
         if !self.interrupted {
             self.interrupted = true;
@@ -29,7 +29,8 @@ fn rekey_reads_only_locked_bytes_without_read_ahead() {
     };
     for expected in [b"old".as_slice(), b"new", b"confirm"] {
         let line = super::line(&mut input).ok().unwrap();
-        assert!(line.is_locked() && line.expose() == expected);
+        locked(line.expose());
+        assert!(line.expose() == expected);
     }
     assert_eq!(input.input.position(), 17);
 }
@@ -59,7 +60,7 @@ fn rekey_rejects_missing_newline_and_embedded_carriage_return() {
 struct Failed;
 impl Read for Failed {
     fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
-        assert!(memlock::is_locked(buf.as_ptr().addr()));
+        assert!(is_locked(buf.as_ptr().addr()));
         Err(io::ErrorKind::PermissionDenied.into())
     }
 }
