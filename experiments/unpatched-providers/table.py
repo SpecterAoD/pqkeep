@@ -23,7 +23,7 @@ for path in sorted((pathlib.Path(__file__).parent / "results").glob("*.json")):
         ends = "; ".join(f"{n}x {end}".rstrip(": ") for end, n in ends.items())
         cold.append(f"| {name} | {machine} | {case} | {ends} |")
     need = " / ".join(
-        "{} + {}".format(*(max(int(r[i].split("=")[1]) for k, r in demand.items() if k[0] == v) for i in (3, 5)))
+        "{} + {}".format(*(max(int(r[i].split("=")[1]) for k, r in demand.items() if k[0] == v) for i in (-2, -1)))
         for v in ("original", "patched")
     )
     for size in d["time"]["B"]:

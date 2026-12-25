@@ -13,7 +13,7 @@ name = "probe"
 path = "../src/main.rs"
 
 [dependencies]
-pqkeep-platform = { path = "../../../platform/pqkeep-platform", features = ["hardened", "residue-scan"] }
+secretrun = { path = "../../../crates/secretrun" }
 aes-gcm = { version = "=0.11.1", default-features = false, features = ["aes", "alloc", "zeroize"] }
 aes = { version = "=0.9.2", features = ["zeroize"] }
 ghash = "=0.6.0"
@@ -32,6 +32,14 @@ age-core = "=0.13.0"
 pgp = { version = "=0.23.0", default-features = false, features = ["pqc"] }
 rand = { version = "=0.10.3", default-features = false, features = ["sys_rng"] }
 getrandom = "=0.4.4"
+sha2 = "=0.11.3"
+hkdf = "=0.13.0"
+base64ct = { version = "=1.8.3", features = ["alloc"] }
+serde_json = "=1.0.157"
+x25519-dalek = { version = "=3.0.0", default-features = false, features = ["static_secrets", "zeroize"] }
+ed25519-dalek = { version = "=3.0.0", default-features = false, features = ["zeroize"] }
+hmac = { version = "=0.13.0", features = ["zeroize"] }
+ml-dsa = { version = "=0.1.2", default-features = false, features = ["zeroize", "rand_core", "alloc"] }
 libc = "=0.2.191"
 zeroize = "1.9.1"
 

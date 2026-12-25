@@ -1,8 +1,8 @@
-//! Phase 3 experiment: does `hardened::run` contain provider crates that were not modified?
+//! Experiment (phases 3 and 8): does `secretrun::run` contain provider crates that were not modified?
 //! One process = one run: measurement first, then control A (deliberately leaked copies) with the same scanner.
 //! Usage: see README.md.
 
-#[path = "../../../tests/common/residue.rs"]
+#[path = "../../../crates/secretrun/tests/common/residue.rs"]
 mod residue;
 
 mod aes_gcm;
@@ -13,17 +13,17 @@ mod io;
 mod ml_kem;
 mod pgp_file;
 mod random;
+mod single;
 
-use algorithms::{Algorithm, Guard};
-use pqkeep_platform::hardened::{self, Kind};
-use pqkeep_platform::{secret_heap, secret_stack};
+use algorithms::Algorithm;
 use residue::{StackProbe, scan};
+use secretrun::{Limits, SecretAlloc};
 use std::hint::black_box;
 use std::io::Write;
 use std::time::Instant;
 
 #[global_allocator]
-static ALLOC: secret_heap::SecretAlloc = secret_heap::SecretAlloc;
+static ALLOC: SecretAlloc = SecretAlloc::system();
 
 pub fn byte(base: u8, step: u8, i: usize) -> u8 {
     base ^ (i as u8).wrapping_mul(step)
@@ -109,18 +109,12 @@ fn plant_on_stack(needles: &[Needle]) {
     black_box(&mut slot);
 }
 
-/// Control A, heap half: a copy that a hardened call lets escape into the normal heap.
-fn plant_on_heap(needles: &[Needle]) -> bool {
-    hardened::run(Kind::Aead, || {
-        secret_heap::outside(|| {
-            for needle in needles {
-                let copy: Vec<u8> = needle.inverted.iter().map(|b| !b).collect();
-                std::mem::forget(black_box(copy));
-            }
-        });
-        true
-    })
-    .unwrap()
+/// Control A, heap half: copies that stay in the normal heap.
+fn plant_on_heap(needles: &[Needle]) {
+    for needle in needles {
+        let copy: Vec<u8> = needle.inverted.iter().map(|b| !b).collect();
+        std::mem::forget(black_box(copy));
+    }
 }
 
 fn status(field: &str) -> String {
@@ -132,18 +126,15 @@ fn status(field: &str) -> String {
 }
 
 /// Runs in the locked stack and heap that PQKeep would use.
-fn guarded(guard: Guard, f: impl FnOnce() -> bool) -> bool {
-    match guard {
-        Guard::Hardened(kind) => hardened::run(kind, f).unwrap(),
-        Guard::Sized(stack, heap) => secret_stack::run(stack, || secret_heap::scope(heap, f))
-            .unwrap()
-            .unwrap(),
-    }
+fn guarded(limits: Limits, f: impl FnOnce() -> bool) -> bool {
+    secretrun::run(limits, f).unwrap()
 }
 
 fn residue(alg: &Algorithm, args: &[String]) {
     let [guard, case, needle_file, external] = args else {
-        panic!("residue <algorithm> <direct|run|run-cold> <null|case> <needles> <external>")
+        panic!(
+            "residue <algorithm> <direct|run|run-cold|run-full> <null|case> <needles> <external>"
+        )
     };
     let needles = needles(needle_file);
     let external = std::fs::read(external).unwrap();
@@ -158,13 +149,15 @@ fn residue(alg: &Algorithm, args: &[String]) {
     let ok = match guard.as_str() {
         "direct" => deep(6, || call(&external)),
         "run" | "run-cold" => deep(6, || guarded(alg.guard, || call(&external))),
+        // Heap region too small: how does the process end?
+        "run-full" => guarded(Limits::kib(512, 64), || call(&external)),
         _ => panic!("guard"),
     };
     measure("result", &needles, &mut probe);
     deep(6, || plant_on_stack(&needles));
-    let planted = plant_on_heap(&needles);
+    plant_on_heap(&needles);
     measure("control", &needles, &mut probe);
-    println!("done\tok={}", ok && planted);
+    println!("done\tok={}", ok);
 }
 
 /// Stack and heap demand of one call (one process per case: the test random source counts its draws).
@@ -175,14 +168,11 @@ fn demand(alg: &Algorithm, name: &str, external: &str) {
         name => alg.cases.iter().find(|c| c.0 == name).expect("case").1,
     };
     (alg.prepare)();
-    let (heap, stack) = secret_stack::run_probed(2048, || {
-        secret_heap::scope_probed(4096, || call(&external)).map_err(|e| e.to_string())
-    })
-    .unwrap();
-    let (ok, heap) = heap.unwrap();
+    let limits = Limits::kib(2048, alg.guard.heap_kib.max(4096));
+    let (ok, usage) = secretrun::measure(limits, || call(&external)).unwrap();
     println!(
-        "demand\t{name}\tok={ok}\tstack={}\tstack_clean={}\theap={}\tallocations={}\theap_clean={}",
-        stack.high_water, stack.clean, heap.high_water, heap.allocations, heap.clean
+        "demand\t{name}\tok={ok}\tstack={}\theap={}",
+        usage.stack_bytes, usage.heap_bytes
     );
 }
 

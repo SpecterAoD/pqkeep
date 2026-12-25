@@ -7,6 +7,8 @@ the values computed here. Usage: needles.py <algorithm> <output directory> <prob
 The files for age and OpenPGP come from the probe itself (`emit`) and are decrypted and verified here.
 """
 
+import base64
+import hmac
 import pathlib
 import subprocess
 import sys
@@ -181,9 +183,52 @@ def ml_kem():
     return parts, c + invert(shared) + invert(rejected)
 
 
-def argon2id(lanes):
-    parts, tag = argon_forms.forms(pattern(0x6B, 29, 32), pattern(0x10, 3, 16), 3, 1024, lanes)
+def argon2id(lanes, memory_kib=1024, passes=3):
+    parts, tag = argon_forms.forms(pattern(0x6B, 29, 32), pattern(0x10, 3, 16), passes, memory_kib, lanes)
     return parts, invert(tag)
+
+
+def hkdf_hmac():
+    """HKDF-SHA256 (RFC 5869), then a MAC with the derived key, as in an age header."""
+    hybrid_forms.self_check()
+    ikm = pattern(0x4D, 19, 32)
+    prk = hybrid_forms.extract(b"public salt", ikm)
+    okm = hybrid_forms.expand(prk, b"public info", 32)
+    parts = [p for n, v in (("ikm", ikm), ("prk", prk), ("okm", okm)) for p in hybrid_forms.windows(n, v)]
+    parts += hybrid_forms.hmac_states("prk", prk) + hybrid_forms.hmac_states("okm", okm)
+    return parts, invert(okm) + hmac.digest(okm, b"public message", "sha256")
+
+
+def x25519():
+    secret, peer = pattern(0x95, 21, 32), hybrid_forms.x_public(pattern(0x33, 5, 32))
+    shared = hybrid_forms.x_shared(secret, peer)
+    return hybrid_forms.scalar("x25519", secret) + hybrid_forms.windows("shared", shared), peer + invert(shared)
+
+
+def ed25519():
+    import pgp_forms  # uses this module
+
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+    seed, message = pattern(0x63, 15, 32), b"public message"
+    signature = Ed25519PrivateKey.from_private_bytes(seed).sign(message)
+    return hybrid_forms.unique(pgp_forms.ed25519_forms(seed, message)), signature
+
+
+def ml_dsa():
+    import mldsa_forms
+
+    signature = emit("ml-dsa-65")("signature", b"")
+    return hybrid_forms.unique(mldsa_forms.forms(pattern(0x1D, 27, 32), b"public message", signature)[0]), signature
+
+
+def base64_json():
+    """A secret that goes through Base64 and JSON. PQKeep passes only public or encrypted data to both."""
+    secret = pattern(0x71, 37, 32)
+    text = base64.b64encode(b"p" * 480 + secret + b"p" * 480)
+    # 480 is a multiple of 3: from there on the text depends on the secret only, up to its last two bytes.
+    parts = hybrid_forms.windows("secret", secret) + hybrid_forms.windows("base64", text[640:680])
+    return parts, invert(b'{\n  "secret": "' + text + b'"\n}')
 
 
 def emit(algorithm):
@@ -224,6 +269,13 @@ ALGORITHMS = {
     "ml-kem-768": ml_kem,
     "argon2id-p1": lambda: argon2id(1),
     "argon2id-p4": lambda: argon2id(4),
+    "argon2id-256m": lambda: argon2id(1, 1 << 18),
+    "argon2id-1g": lambda: argon2id(1, 1 << 20, 4),
+    "hkdf-hmac": hkdf_hmac,
+    "x25519": x25519,
+    "ed25519": ed25519,
+    "ml-dsa-65": ml_dsa,
+    "base64-json": base64_json,
     "age-pq": age_pq,
     "openpgp-pqc": openpgp,
 }

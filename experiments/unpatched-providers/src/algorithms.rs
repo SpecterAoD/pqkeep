@@ -1,33 +1,28 @@
 //! What is measured, per algorithm.
 
 use crate::io::PLAIN_LEN;
-use crate::{aes_gcm, age_file, argon, ml_kem, pgp_file};
-use pqkeep_platform::hardened::Kind;
+use crate::{aes_gcm, age_file, argon, ml_kem, pgp_file, single};
+use secretrun::Limits;
 
 /// Gets the externally computed values; true if the provider did what the case expects.
 pub type Call = fn(&[u8]) -> bool;
 
 pub type Timed = Box<dyn FnMut(&[u8]) -> bool>;
 
-#[derive(Clone, Copy)]
-pub enum Guard {
-    Hardened(Kind),
-    /// Stack and heap in KiB; `Kind` has nothing for whole files yet.
-    Sized(usize, usize),
-}
-
 /// As PQKeep runs age and OpenPGP today.
-const FILE: Guard = Guard::Sized(512, 4096);
+const FILE: Limits = Limits::kib(512, 4096);
+/// As PQKeep runs AES-GCM today.
+const AEAD: Limits = Limits::kib(64, 64);
 
 pub struct Bench {
     pub label: &'static str,
     pub rounds: u32,
-    pub guard: Guard,
+    pub guard: Limits,
     pub call: Timed,
 }
 
 pub struct Algorithm {
-    pub guard: Guard,
+    pub guard: Limits,
     pub null: Call,
     pub cases: Vec<(&'static str, Call)>,
     /// Called outside the locked memory, before every variant.
@@ -35,10 +30,9 @@ pub struct Algorithm {
     pub emit: fn(&str, &[u8]) -> Vec<u8>,
 }
 
-const fn kdf(memory_kib: u32) -> Guard {
-    Guard::Hardened(Kind::Kdf {
-        memory_kib: memory_kib as usize,
-    })
+/// The whole Argon2 memory inside the locked region.
+const fn kdf(memory_kib: u32) -> Limits {
+    Limits::kib(256, memory_kib as usize + 1024)
 }
 
 fn no_files(_: &str, _: &[u8]) -> Vec<u8> {
@@ -54,6 +48,7 @@ fn age() -> Algorithm {
             ("decrypt", age_file::decrypt),
             ("damaged", age_file::damaged),
             ("empty-chunk", age_file::empty_chunk),
+            ("bad-mac", age_file::bad_mac),
         ],
         prepare: age_file::prepare,
         emit: |_, external| {
@@ -89,16 +84,24 @@ fn openpgp() -> Algorithm {
 }
 
 pub fn find(name: &str) -> Algorithm {
-    let argon = |call: Call| Algorithm {
-        guard: kdf(argon::MEMORY_KIB),
+    let sized = |memory_kib, call: Call| Algorithm {
+        guard: kdf(memory_kib),
         null: argon::null,
         cases: vec![("success", call)],
         prepare: || {},
         emit: no_files,
     };
+    let argon = |call| sized(argon::MEMORY_KIB, call);
+    let single = |null, cases, emit| Algorithm {
+        guard: FILE,
+        null,
+        cases,
+        prepare: || {},
+        emit,
+    };
     match name {
         "aes-gcm" => Algorithm {
-            guard: Guard::Hardened(Kind::Aead),
+            guard: AEAD,
             null: |_| aes_gcm::null(4096),
             cases: vec![
                 ("success", |_| aes_gcm::success(4096)),
@@ -108,7 +111,7 @@ pub fn find(name: &str) -> Algorithm {
             emit: no_files,
         },
         "ml-kem-768" => Algorithm {
-            guard: Guard::Hardened(Kind::Kem),
+            guard: FILE,
             null: ml_kem::null,
             cases: vec![("success", ml_kem::success), ("rejected", ml_kem::rejected)],
             prepare: || {},
@@ -117,6 +120,38 @@ pub fn find(name: &str) -> Algorithm {
         "argon2id-p1" => argon(argon::success::<1>),
         "argon2id-p4" if cfg!(not(feature = "parallel")) => argon(argon::success::<4>),
         "argon2id-p4-threads" if cfg!(feature = "parallel") => argon(argon::success::<4>),
+        // PQKeep's two profiles.
+        "argon2id-256m" => sized(1 << 18, argon::large::<{ 1 << 18 }, 3>),
+        "argon2id-1g" => sized(1 << 20, argon::large::<{ 1 << 20 }, 4>),
+        "hkdf-hmac" => single(
+            single::hkdf_null,
+            vec![("success", single::hkdf), ("wrong-mac", single::wrong_mac)],
+            no_files,
+        ),
+        "x25519" => single(
+            single::x25519_null,
+            vec![("success", single::x25519)],
+            no_files,
+        ),
+        "ed25519" => single(
+            single::ed25519_null,
+            vec![("success", single::ed25519)],
+            no_files,
+        ),
+        "ml-dsa-65" => single(
+            single::ml_dsa_null,
+            vec![("success", single::ml_dsa)],
+            |_, _| single::ml_dsa_signature(),
+        ),
+        "base64-json" => single(
+            single::codec_null,
+            vec![
+                ("encode", single::encode),
+                ("decode", single::decode),
+                ("damaged", single::decode_damaged),
+            ],
+            no_files,
+        ),
         "age-pq" => age(),
         "openpgp-pqc" => openpgp(),
         _ => panic!("unknown algorithm, or built with the wrong features"),
@@ -163,25 +198,38 @@ pub fn benches(name: &str, external: &[u8]) -> Vec<Bench> {
         Bench {
             label,
             rounds,
-            guard: Guard::Hardened(Kind::Aead),
+            guard: AEAD,
             call: Box::new(move |_| aes_gcm::seal_in(&mut buf)),
         }
     };
-    let argon = |lanes| Bench {
-        label: "64 MiB, t=3",
-        rounds: 3,
-        guard: kdf(65536),
-        call: Box::new(move |_| argon::derive(65536, lanes, &mut [0u8; 32])),
+    let argon = |label, memory_kib, passes, lanes| Bench {
+        label,
+        rounds: 1,
+        guard: kdf(memory_kib),
+        call: Box::new(move |_| argon::derive(memory_kib, passes, lanes, &mut [0u8; 32])),
+    };
+    let single = |label, rounds, call: Call| Bench {
+        label,
+        rounds,
+        guard: FILE,
+        call: Box::new(call),
     };
     match name {
         "aes-gcm" => vec![aead("4096", 4096, 2000), aead("1048576", 1 << 20, 100)],
         "ml-kem-768" => vec![Bench {
             label: "keygen+encaps+decaps",
             rounds: 1000,
-            guard: Guard::Hardened(Kind::Kem),
+            guard: FILE,
             call: Box::new(ml_kem::success),
         }],
-        "argon2id-p1" => vec![argon(1)],
+        "argon2id-p1" => vec![argon("64 MiB, t=3", 65536, 3, 1)],
+        "argon2id-256m" => vec![argon("256 MiB, t=3", 1 << 18, 3, 1)],
+        "argon2id-1g" => vec![argon("1 GiB, t=4", 1 << 20, 4, 1)],
+        "hkdf-hmac" => vec![single("extract+expand+verify", 200, single::hkdf)],
+        "x25519" => vec![single("exchange", 200, single::x25519)],
+        "ed25519" => vec![single("sign", 200, single::ed25519)],
+        "ml-dsa-65" => vec![single("key from seed+sign", 100, single::ml_dsa)],
+        "base64-json" => vec![single("encode 32 bytes", 200, single::encode)],
         "age-pq" => files(
             external,
             |e, len, out| age_file::encrypt_to(e, len, out),
@@ -192,6 +240,6 @@ pub fn benches(name: &str, external: &[u8]) -> Vec<Bench> {
             |e, len, out| pgp_file::encrypt_to(e, len, out),
             |_, file, len| pgp_file::decrypt_file(file, len),
         ),
-        _ => vec![argon(4)],
+        _ => vec![argon("64 MiB, t=3", 65536, 3, 4)],
     }
 }

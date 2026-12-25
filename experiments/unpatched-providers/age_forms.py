@@ -112,4 +112,6 @@ def forms(seed, plain, emit):
     parts += aead_forms("chunk0", payload_key, nonce(0, 0)) + aead_forms("chunk1", payload_key, nonce(1, 0))
     parts += aead_forms("chunk2", payload_key, nonce(2, 1))
     parts += windows("plain", plain, (0, 128, 240))
-    return unique(parts), pack([*inputs, file, empty])
+    at = file.index(b"\n--- ") + 5
+    bad_mac = file[:at] + (b"B" if file[at : at + 1] == b"A" else b"A") + file[at + 1 :]
+    return unique(parts), pack([*inputs, file, empty, bad_mac])

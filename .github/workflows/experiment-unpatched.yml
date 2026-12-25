@@ -18,7 +18,8 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-24.04, ubuntu-24.04-arm]
-        algorithm: [age-pq, openpgp-pqc]
+        algorithm: [aes-gcm, ml-kem-768, argon2id-p1, argon2id-256m, argon2id-1g, hkdf-hmac, x25519, ed25519,
+                    ml-dsa-65, base64-json, age-pq, openpgp-pqc]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 350
     defaults:
@@ -43,11 +44,12 @@ jobs:
           done
       - name: Measure
         run: |
-          sudo prlimit --pid $$ --memlock=2147483648:2147483648
+          sudo prlimit --pid $$ --memlock=8589934592:8589934592
           /usr/bin/python3 measure.py "$ALGORITHM" original/target/release/probe patched/target/release/probe \
-            "$RUNNER_TEMP/$ALGORITHM-$(uname -m).json" 100
+            "$RUNNER_TEMP/$ALGORITHM-$(uname -m).json" "$RUNS"
         env:
           ALGORITHM: ${{ matrix.algorithm }}
+          RUNS: ${{ matrix.algorithm == 'argon2id-1g' && 20 || 100 }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: results-${{ matrix.algorithm }}-${{ matrix.os }}

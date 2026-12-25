@@ -36,7 +36,7 @@ pub use plain::Plain;
 /// Smallest permitted size in KiB.
 pub(crate) const MIN_KIB: usize = 64;
 /// Largest permitted size in KiB.
-pub(crate) const MAX_KIB: usize = 512 * 1024;
+pub(crate) const MAX_KIB: usize = 2 * 1024 * 1024;
 
 /// Measurements of a run.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

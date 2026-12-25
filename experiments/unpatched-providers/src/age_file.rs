@@ -1,5 +1,6 @@
 //! Whole age calls as in PQKeep's `files/age_io.rs`: one hybrid recipient (mlkem768x25519).
-//! External parts: 0 identity text (inverted), 1 recipient, 2 encrypted file, 3 file with an empty last chunk.
+//! External parts: 0 identity text (inverted), 1 recipient, 2 encrypted file, 3 file with an empty last chunk,
+//! 4 file with a wrong header MAC.
 
 use crate::io::{Damaged, PLAIN_LEN, Plain, PlainSink, Same, copy, part};
 #[cfg(not(feature = "patched"))]
@@ -94,6 +95,15 @@ pub fn damaged(external: &[u8]) -> bool {
 #[inline(never)]
 pub fn empty_chunk(external: &[u8]) -> bool {
     refused(external, part(external, 3))
+}
+
+/// Refused after the file key was recovered, before any plaintext.
+#[inline(never)]
+pub fn bad_mac(external: &[u8]) -> bool {
+    let decryptor = age::Decryptor::new(part(external, 4)).unwrap();
+    let identity: age::pq::Identity = with_text(external, |text| text.parse().unwrap());
+    let result = decryptor.decrypt(std::iter::once(&identity as &dyn age::Identity));
+    matches!(result.err(), Some(age::DecryptError::InvalidMac))
 }
 
 fn refused(external: &[u8], file: impl Read) -> bool {

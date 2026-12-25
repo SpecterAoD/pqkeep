@@ -35,12 +35,12 @@ fn hash(argon: &Argon2<'_>, password: &[u8], salt: &[u8], out: &mut [u8]) -> boo
     ok
 }
 
-pub fn derive(memory_kib: u32, lanes: u32, out: &mut [u8; 32]) -> bool {
+pub fn derive(memory_kib: u32, passes: u32, lanes: u32, out: &mut [u8; 32]) -> bool {
     let mut password = [0u8; 32];
     fill(&mut password, PASSWORD);
     let mut salt = [0u8; 16];
     fill(&mut salt, SALT);
-    let params = Params::new(memory_kib, 3, lanes, Some(32)).unwrap();
+    let params = Params::new(memory_kib, passes, lanes, Some(32)).unwrap();
     let argon = Argon2::new(Algorithm::Argon2id, Version::V0x13, params);
     let ok = hash(&argon, &password, &salt, out);
     password.zeroize();
@@ -61,7 +61,16 @@ pub fn null(_: &[u8]) -> bool {
 #[inline(never)]
 pub fn success<const LANES: u32>(external: &[u8]) -> bool {
     let mut out = [0u8; 32];
-    let ok = derive(MEMORY_KIB, LANES, &mut out) && inverted_eq(&out, external);
+    let ok = derive(MEMORY_KIB, 3, LANES, &mut out) && inverted_eq(&out, external);
+    out.zeroize();
+    ok
+}
+
+/// The same with the memory and passes of a profile, one lane.
+#[inline(never)]
+pub fn large<const MEMORY: u32, const PASSES: u32>(external: &[u8]) -> bool {
+    let mut out = [0u8; 32];
+    let ok = derive(MEMORY, PASSES, 1, &mut out) && inverted_eq(&out, external);
     out.zeroize();
     ok
 }

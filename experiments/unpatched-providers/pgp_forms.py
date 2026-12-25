@@ -98,16 +98,21 @@ def signature(data, ed, xi, plain):
     digest = hashlib.sha3_512(salt + plain + trailer).digest()
     key = Ed25519PrivateKey.from_private_bytes(ed)
     assert digest[:2] == left and key.sign(digest) == ed_sig
+    parts = ed25519_forms(ed, digest)
+    dsa_parts, dsa_public = mldsa_forms.forms(xi, digest, dsa_sig)
+    return parts + dsa_parts, key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw) + dsa_public
+
+
+def ed25519_forms(ed, message):
     expanded = hashlib.sha512(ed).digest()
-    nonce = hashlib.sha512(expanded[32:] + digest).digest()
+    nonce = hashlib.sha512(expanded[32:] + message).digest()
     clamped = bytes([expanded[0] & 248]) + expanded[1:31] + bytes([expanded[31] & 127 | 64])
     num = lambda b: (int.from_bytes(b, "little") % ORDER).to_bytes(32, "little")
     parts = []
     for name, value in [("seed", ed), ("expanded", expanded), ("scalar", clamped), ("scalar-reduced", num(clamped)),
                         ("nonce", num(nonce)), ("nonce-hash", nonce)]:
         parts += windows(f"ed25519-{name}", value)
-    dsa_parts, dsa_public = mldsa_forms.forms(xi, digest, dsa_sig)
-    return parts + dsa_parts, key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw) + dsa_public
+    return parts
 
 
 def forms(ed, xi, x, d, z, plain, emit):

@@ -1,6 +1,9 @@
 """Argon2id (RFC 9106) in plain Python, only to know secret intermediate values. Test only."""
 
+import pathlib
 import struct
+import subprocess
+import tempfile
 from hashlib import blake2b
 
 M64 = (1 << 64) - 1
@@ -92,9 +95,28 @@ def self_check():
     assert tag.hex() == "0d640df58d78766c08c037a34a8b53c9d01ef0452d75b65eb52520e96b01e659"
 
 
+def compiled(pwd, salt, t, m):
+    """The same for large memory and one lane: the fill loop in C (argon_fill.c), checked against the code above."""
+    with tempfile.TemporaryDirectory() as work:
+        source = pathlib.Path(__file__).with_name("argon_fill.c")
+        subprocess.run(["cc", "-O2", "-o", f"{work}/fill", source], check=True)
+
+        def run(t, m):
+            field = lambda b: struct.pack("<I", len(b)) + b
+            h0 = blake2b(struct.pack("<6I", 1, 32, m, t, 0x13, 2) + field(pwd) + field(salt) + field(b"") * 2).digest()
+            first = [h_long(h0 + struct.pack("<2I", i, 0), 1024) for i in (0, 1)]
+            done = subprocess.run([f"{work}/fill", str(t), str(m)], input=b"".join(first), stdout=subprocess.PIPE, check=True)
+            words = [list(struct.unpack("<128Q", b)) for b in (*first, *(done.stdout[i : i + 1024] for i in (0, 1024, 2048)))]
+            tag = h_long(struct.pack("<128Q", *words[2]), 32)
+            return tag, dict(h0=h0, first=[words[:2]], last=[words[2]], before=[words[3]], last_r=[words[4]], final=words[2])
+
+        assert run(3, 1024) == argon2id(pwd, salt, 3, 1024, 1, 32)
+        return run(t, m)
+
+
 def forms(pwd, salt, t, m, p):
     self_check()
-    tag, v = argon2id(pwd, salt, t, m, p, 32)
+    tag, v = compiled(pwd, salt, t, m) if m > 1024 else argon2id(pwd, salt, t, m, p, 32)
     block = lambda b: struct.pack("<128Q", *b)
     out = [(f"password@{o}", pwd[o : o + 8]) for o in range(0, 32, 8)]
     out += [(f"tag@{o}", tag[o : o + 8]) for o in range(0, 32, 8)]

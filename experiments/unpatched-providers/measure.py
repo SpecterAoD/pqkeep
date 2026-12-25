@@ -16,6 +16,7 @@ import json
 import os
 import pathlib
 import platform
+import resource
 import statistics
 import subprocess
 import sys
@@ -27,10 +28,18 @@ CASES = {
     "argon2id-p1": ["success"],
     "argon2id-p4": ["success"],
     "argon2id-p4-threads": ["success"],
-    "age-pq": ["encrypt", "decrypt", "damaged", "empty-chunk"],
+    "age-pq": ["encrypt", "decrypt", "damaged", "empty-chunk", "bad-mac"],
+    "argon2id-256m": ["success"],
+    "argon2id-1g": ["success"],
+    "hkdf-hmac": ["success", "wrong-mac"],
+    "x25519": ["success"],
+    "ed25519": ["success"],
+    "ml-dsa-65": ["success"],
+    "base64-json": ["encode", "decode", "damaged"],
     "openpgp-pqc": ["encrypt", "decrypt", "damaged", "sign"],
 }
 COLD = ["age-pq"]
+FULL = ["age-pq", "openpgp-pqc"]
 
 
 def call(*args):
@@ -52,10 +61,10 @@ def one_run(probe, algorithm, guard, case, needles, external):
     return found, all(int(r[2]) and int(r[3]) for r in control)
 
 
-def cold_runs(probe, algorithm, cases, needles, external, runs=10):
+def ending(probe, algorithm, guard, cases, needles, external, runs=10):
     out = {}
     for case in cases:
-        args = [str(a) for a in (probe, "residue", algorithm, "run-cold", case, needles, external)]
+        args = [str(a) for a in (probe, "residue", algorithm, guard, case, needles, external)]
         ends = collections.Counter()
         for _ in range(runs):
             done = subprocess.run(args, capture_output=True, text=True, check=False)
@@ -109,6 +118,8 @@ def timing(variants, algorithm):
 
 
 def main():
+    # Aborts are expected in some runs. 1, because 0 does not stop a core pattern that pipes to a program.
+    resource.setrlimit(resource.RLIMIT_CORE, (1, 1))
     algorithm = sys.argv[1]
     original, patched, out = (pathlib.Path(a).resolve() for a in sys.argv[2:5])
     runs = int(sys.argv[5]) if len(sys.argv) > 5 else 100
@@ -163,7 +174,9 @@ def main():
         "time": timing(variants, algorithm),
     }
     if algorithm in COLD:
-        report["cold"] = cold_runs(original, algorithm, cases, *inputs["original"])
+        report["cold"] = ending(original, algorithm, "run-cold", cases, *inputs["original"])
+    if algorithm in FULL:
+        report["full"] = ending(original, algorithm, "run-full", cases, *inputs["original"])
     out.write_text(json.dumps(report, indent=1) + "\n")
     print(json.dumps({k: report[k] for k in ("verdict", "time")}, indent=1))
 
