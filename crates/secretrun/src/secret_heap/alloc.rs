@@ -127,6 +127,11 @@ unsafe impl<A: GlobalAlloc> GlobalAlloc for SecretAlloc<A> {
                 registry::count_alloc(region.slot);
                 (region.base + start) as *mut u8
             }
+            // The panic hook allocates here for a backtrace while it holds a lock that the reaction to null needs as well:
+            // null would hang the process.
+            _ if std::thread::panicking() => super::abort_with(
+                b"secretrun heap: region full during a panic (RUST_BACKTRACE set?), aborting\n",
+            ),
             _ => ptr::null_mut(),
         }
     }
