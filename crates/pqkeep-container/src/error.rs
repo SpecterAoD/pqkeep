@@ -60,8 +60,8 @@ pub enum Error {
     InvalidSignature,
 }
 
-impl From<secretrun::memlock::LockError> for Error {
-    fn from(_: secretrun::memlock::LockError) -> Self {
+impl From<secretrun::LockError> for Error {
+    fn from(_: secretrun::LockError) -> Self {
         Self::MemoryLock
     }
 }

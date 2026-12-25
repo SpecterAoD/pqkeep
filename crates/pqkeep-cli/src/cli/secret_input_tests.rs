@@ -1,6 +1,7 @@
 //! Bounds, multi-line pipes and read errors.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
+use crate::locked_memory::locked;
 use std::io::{self, Cursor, Read};
 
 struct Failing(bool);
@@ -19,9 +20,11 @@ impl Read for Failing {
 fn one_line_never_consumes_the_next_secret() {
     let mut reader = Cursor::new(b"first\r\nsecond\n".as_slice());
     let first = super::read_line(&mut reader, 16).unwrap();
-    assert!(first.is_locked() && first.expose() == b"first");
+    locked(first.expose());
+    assert!(first.expose() == b"first");
     let second = super::read_line(&mut reader, 16).unwrap();
-    assert!(second.is_locked() && second.expose() == b"second");
+    locked(second.expose());
+    assert!(second.expose() == b"second");
 }
 
 #[test]

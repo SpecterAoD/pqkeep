@@ -4,7 +4,8 @@ use super::{secret_buffer::SecretBuffer, secret_state::SecretState};
 use crate::memlock::LockError;
 use zeroize::Zeroize;
 
-/// Like [`SecretBuffer`], but its own record (address, length) is locked as well.
+/// Fixed-size buffer whose pages, including its own record (address, length), stay locked until the content is wiped.
+/// It never reallocates.
 pub struct SecretWorkspace<T: Zeroize> {
     inner: SecretState<SecretBuffer<T>>,
 }
@@ -69,7 +70,7 @@ impl<T: Zeroize> Zeroize for SecretWorkspace<T> {
     }
 }
 
-#[cfg(any(test, feature = "test-support"))]
+#[cfg(test)]
 #[path = "secret_workspace_checks.rs"]
 mod checks;
 #[cfg(test)]

@@ -40,4 +40,7 @@ mod envelope_fault_tests;
 #[cfg(test)]
 mod fault_scope_tests;
 #[cfg(test)]
+#[path = "../../secretrun/tests/common/locked.rs"]
+mod locked_memory;
+#[cfg(test)]
 mod rekey_fault_tests;

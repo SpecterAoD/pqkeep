@@ -2,16 +2,16 @@
 #![allow(clippy::unwrap_used)]
 
 use super::*;
-use secretrun::memlock;
+use crate::locked_memory::{is_locked, locked};
 use unicode_normalization::UnicodeNormalization;
 
-fn compare(input: &str) {
+fn compare(input: &str) -> secretrun::SecretBytes {
     // Generated public test data only, never real passphrases.
     let expected: String = input.nfkc().collect();
     let (actual, count) = nfkc(input).unwrap();
     assert_eq!(actual.expose(), expected.as_bytes());
     assert_eq!(count, expected.chars().count());
-    assert!(actual.is_locked());
+    actual
 }
 
 #[test]
@@ -50,7 +50,7 @@ fn combining_blocking_hangul_and_compatibility_sequences_match() {
         long.push('\u{0315}');
         long.push('\u{0300}');
     }
-    compare(&long);
+    locked(compare(&long).expose());
 }
 
 #[test]
@@ -78,9 +78,9 @@ fn actual_decomposition_and_sort_workspaces_are_locked_and_stable() {
     let mut chars = decompose("a\u{0315}\u{0300}\u{0327}").unwrap();
     let mut scratch = SecretWorkspace::<char>::zeroed(chars.expose().len()).unwrap();
     let mut counts = SecretWorkspace::<usize>::zeroed(256).unwrap();
-    chars.assert_metadata_locked();
-    scratch.assert_metadata_locked();
-    counts.assert_metadata_locked();
+    locked(chars.expose());
+    locked(scratch.expose());
+    locked(counts.expose());
     let chars_pointer = chars.expose().as_ptr();
     let addresses = [
         chars.expose().as_ptr().addr(),
@@ -88,7 +88,7 @@ fn actual_decomposition_and_sort_workspaces_are_locked_and_stable() {
         counts.expose().as_ptr().addr(),
     ];
     for address in addresses {
-        assert!(memlock::is_locked(address));
+        assert!(is_locked(address));
     }
     let ends = [
         addresses[0] + size_of_val(chars.expose()) - 1,
@@ -96,7 +96,7 @@ fn actual_decomposition_and_sort_workspaces_are_locked_and_stable() {
         addresses[2] + size_of_val(counts.expose()) - 1,
     ];
     for end in ends {
-        assert!(memlock::is_locked(end));
+        assert!(is_locked(end));
     }
     order_run(
         chars.expose_mut(),
@@ -105,16 +105,16 @@ fn actual_decomposition_and_sort_workspaces_are_locked_and_stable() {
     );
     assert!(std::ptr::eq(chars.expose().as_ptr(), chars_pointer));
     for address in addresses {
-        assert!(memlock::is_locked(address));
+        assert!(is_locked(address));
     }
     assert_eq!(chars.expose(), &['a', '\u{0327}', '\u{0300}', '\u{0315}']);
 }
 
 #[test]
 fn input_bound_is_preserved_and_empty_core_normalization_is_defined() {
-    compare("");
+    locked(compare("").expose());
     let boundary = "a".repeat(super::super::INPUT_LIMIT_CHARS * 4);
-    compare(&boundary);
+    locked(compare(&boundary).expose());
     assert!(matches!(
         nfkc(&(boundary + "a")),
         Err(Error::InvalidInput {

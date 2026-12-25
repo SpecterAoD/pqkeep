@@ -2,8 +2,8 @@
 #![allow(clippy::unwrap_used)]
 
 use super::SecretBytes;
+use crate::locked_memory::locked;
 use secretrun::SecretState;
-use secretrun::locked_owner_test_support::locked;
 use serde_json::Value;
 use sha3::{Digest, Sha3_256, Sha3_512, digest::FixedOutputReset};
 use shake::{Shake, ShakeReader, Update, XofReader};

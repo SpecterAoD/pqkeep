@@ -5,7 +5,7 @@ use super::*;
 
 #[test]
 fn argon_entry_points_deny_unavailable_locks_in_bounded_child() {
-    secretrun::locked_owner_test_support::isolated_test(
+    isolated_test(
         "crypto::kdf::operation_workspace_tests::cleanup::denial::argon_denial_child",
         "PQKEEP_ARGON_DENIAL_CHILD",
     );
@@ -25,7 +25,7 @@ fn argon_denial_child() {
         parallelism: 4,
     };
     let _ = derive(&password, &salt, &params).unwrap();
-    assert_eq!(memlock::stats().locked_pages, 0);
+    assert_eq!(locked_kib(), 0);
     setrlimit(
         Resource::Memlock,
         Rlimit {
@@ -44,5 +44,5 @@ fn argon_denial_child() {
         Err(Error::MemoryLock)
     ));
     assert!(out.iter().all(|byte| *byte == 0xa5));
-    assert_eq!(memlock::stats().locked_pages, 0);
+    assert_eq!(locked_kib(), 0);
 }

@@ -43,12 +43,6 @@ impl SecretBytes {
         Ok(out)
     }
 
-    /// Existing instances are always fully locked.
-    #[must_use]
-    pub fn is_locked(&self) -> bool {
-        true
-    }
-
     /// Locks the destination before copying; caller owns the source.
     /// # Errors
     /// [`LockError`].
@@ -95,9 +89,9 @@ impl Zeroize for SecretBytes {
 
 impl ZeroizeOnDrop for SecretBytes {}
 
-#[cfg(any(test, feature = "test-support"))]
+#[cfg(test)]
 #[path = "secret_checks.rs"]
-mod checks;
+pub(crate) mod checks;
 #[cfg(test)]
 #[path = "secret_tests.rs"]
 mod tests;

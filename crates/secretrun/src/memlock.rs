@@ -4,7 +4,6 @@
 
 use std::collections::BTreeMap;
 use std::ops::Range;
-use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
 
 use region::LockGuard;
@@ -31,8 +30,6 @@ fn registry() -> MutexGuard<'static, Registry> {
         .unwrap_or_else(PoisonError::into_inner)
 }
 
-static FAILED: AtomicUsize = AtomicUsize::new(0);
-
 /// Secret memory could not be allocated or locked completely; nothing is stored unprotected.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct LockError;
@@ -44,24 +41,6 @@ impl std::fmt::Display for LockError {
 }
 
 impl std::error::Error for LockError {}
-
-/// Snapshot of the lock status.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct LockStats {
-    /// Currently locked pages.
-    pub locked_pages: usize,
-    /// Failed lock attempts since start.
-    pub failed_attempts: usize,
-}
-
-/// Current lock status.
-#[must_use]
-pub fn stats() -> LockStats {
-    LockStats {
-        locked_pages: registry().len(),
-        failed_attempts: FAILED.load(Ordering::Relaxed),
-    }
-}
 
 /// Range whose pages are (partly) locked; releases on drop.
 pub(crate) struct LockedRange {
@@ -153,7 +132,6 @@ impl LockedRange {
             return true;
         }
         let Some(span) = page_span(addr, len) else {
-            FAILED.fetch_add(1, Ordering::Relaxed);
             return false;
         };
         self.pages = span.start..span.start;
@@ -161,12 +139,10 @@ impl LockedRange {
         let mut reg = registry();
         let total = lock_capacity(reg.len(), &span);
         if total.is_none_or(|n| !prepare_capacity(n)) {
-            FAILED.fetch_add(1, Ordering::Relaxed);
             return false;
         }
         for page in span.step_by(size) {
             if !acquire_page(&mut reg, page, size) {
-                FAILED.fetch_add(1, Ordering::Relaxed);
                 break;
             }
             // The checked span already contains each full page without overflow.
@@ -197,16 +173,9 @@ impl Drop for LockedRange {
     }
 }
 
-/// Is the address' page locked?
-#[must_use]
-pub fn is_locked(addr: usize) -> bool {
+/// Is the address' page in our own count?
+#[cfg(test)]
+pub(crate) fn is_locked(addr: usize) -> bool {
     let size = region::page::size();
     registry().contains_key(&(addr - addr % size))
-}
-
-/// Allowed lock budget (soft `RLIMIT_MEMLOCK`) in bytes, for diagnosis only (#325); `None` =
-/// unlimited. `CAP_IPC_LOCK` lifts it for `mlock` only, not for `memfd_secret` (#480).
-#[must_use]
-pub fn lock_limit() -> Option<u64> {
-    rustix::process::getrlimit(rustix::process::Resource::Memlock).current
 }

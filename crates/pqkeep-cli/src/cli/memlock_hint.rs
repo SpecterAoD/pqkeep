@@ -1,9 +1,14 @@
 //! Clear message when locked memory is insufficient (#325): allowed limit, need of the
 //! passphrase derivation and remedy. Mandatory locking stays unchanged.
 
+/// Soft `RLIMIT_MEMLOCK` in bytes, `None` = unlimited. `CAP_IPC_LOCK` lifts it for `mlock` only, not for `memfd_secret`.
+fn lock_limit() -> Option<u64> {
+    rustix::process::getrlimit(rustix::process::Resource::Memlock).current
+}
+
 /// Message text.
 pub fn message() -> String {
-    let allowed = secretrun::memlock::lock_limit().map(|bytes| bytes / (1024 * 1024));
+    let allowed = lock_limit().map(|bytes| bytes / (1024 * 1024));
     let allowed = allowed.map_or_else(
         || "no limit set or unknown".to_owned(),
         |mib| format!("allowed: {mib} MiB per user"),

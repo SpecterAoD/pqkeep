@@ -35,7 +35,6 @@ hex = "0.4"
 pqkeep-container = { version = "0.1.0", path = ".", features = ["test-support"] }
 ml-dsa = { version = "0.1.2", path = "../../vendor/ml-dsa-0.1.2", default-features = false, features = ["zeroize", "rand_core", "alloc", "protected-workspace"] }
 nix = { version = "0.32.0", default-features = false, features = ["resource", "user"] }
-secretrun = { version = "0.1.0", path = "../secretrun", features = ["residue-scan", "test-support"] }
 shake = { version = "0.1.0", path = "../../vendor/shake-0.1.0", features = ["protected-workspace"] }
 sponge-cursor = { version = "0.1.0", path = "../../vendor/sponge-cursor-0.1.0" }
 proptest = "1.12.0"

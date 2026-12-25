@@ -192,3 +192,21 @@ fn sealed_regions_must_fail_with_eio() {
         "other error accepted"
     );
 }
+
+#[test]
+fn stack_bounds_cover_live_locals_and_exclude_the_parent_stack() {
+    let parent = 0u8;
+    let address = std::ptr::from_ref(&parent).addr() as u64;
+    let (start, end) = super::own_stack();
+    assert!(start <= address && address < end);
+    std::thread::spawn(move || {
+        let own = 0u8;
+        let own_address = std::ptr::from_ref(&own).addr() as u64;
+        let (start, end) = super::own_stack();
+        assert!(start <= own_address && own_address < end);
+        assert!(address < start || address >= end);
+    })
+    .join()
+    .unwrap();
+    std::hint::black_box(&parent);
+}

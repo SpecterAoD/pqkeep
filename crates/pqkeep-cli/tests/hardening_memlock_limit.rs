@@ -6,6 +6,8 @@
 
 #[path = "../../secretrun/tests/common/allocator.rs"]
 mod allocator;
+#[path = "../../secretrun/tests/common/locked.rs"]
+mod locked_memory;
 
 #[test]
 fn locking_failure_refuses_secret_processing() {
@@ -13,7 +15,7 @@ fn locking_failure_refuses_secret_processing() {
     use pqkeep::passphrase::{INPUT_LIMIT_CHARS, Passphrase};
     use pqkeep::security::{CheckError, StrongPassphrase};
     use rustix::process::{Resource, Rlimit, getrlimit, setrlimit};
-    use secretrun::memlock;
+    use secretrun::LockError;
 
     let allowed = getrlimit(Resource::Memlock);
     let blocked = Rlimit {
@@ -23,13 +25,8 @@ fn locking_failure_refuses_secret_processing() {
     setrlimit(Resource::Memlock, blocked).unwrap();
 
     // Nothing is locked yet, otherwise a small secret could share a page that is already locked.
-    let before = memlock::stats();
-    assert_eq!(before.locked_pages, 0);
-    assert!(matches!(
-        SecretBytes::new(vec![1u8; 4096]),
-        Err(memlock::LockError)
-    ));
-    assert!(memlock::stats().failed_attempts > before.failed_attempts);
+    assert_eq!(locked_memory::locked_kib(), 0);
+    assert!(matches!(SecretBytes::new(vec![1u8; 4096]), Err(LockError)));
     assert!(matches!(
         rng::secret(aead::KEY_LEN),
         Err(pqkeep::Error::MemoryLock)

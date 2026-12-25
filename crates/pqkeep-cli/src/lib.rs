@@ -30,6 +30,8 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 mod crash_driver_tests;
 #[cfg(test)]
 mod crash_recovery_tests;
-
+#[cfg(test)]
+#[path = "../../secretrun/tests/common/locked.rs"]
+mod locked_memory;
 #[cfg(test)]
 mod rekey_crash_tests;

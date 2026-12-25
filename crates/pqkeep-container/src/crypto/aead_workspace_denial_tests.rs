@@ -5,7 +5,7 @@ use super::*;
 
 #[test]
 fn public_gcm_operations_deny_unavailable_locks_in_bounded_child() {
-    secretrun::locked_owner_test_support::isolated_test(
+    isolated_test(
         "crypto::aead::workspace_tests::cleanup::denial::gcm_denial_child",
         "PQKEEP_GCM_DENIAL_CHILD",
     );
@@ -19,7 +19,7 @@ fn gcm_denial_child() {
     // Public runtime-generated fixture; no private owner may retain locked pages.
     let key: Vec<u8> = (0..32).map(|i| u8::try_from(i * 3 + 1).unwrap()).collect();
     let sealed = seal(&key, b"public fixture", b"public aad").unwrap();
-    assert_eq!(memlock::stats().locked_pages, 0);
+    assert_eq!(locked_kib(), 0);
     setrlimit(
         Resource::Memlock,
         Rlimit {
@@ -37,5 +37,5 @@ fn gcm_denial_child() {
         open(&key, &sealed.nonce, &sealed.ciphertext, b"public aad"),
         Err(Error::MemoryLock)
     ));
-    assert_eq!(memlock::stats().locked_pages, 0);
+    assert_eq!(locked_kib(), 0);
 }

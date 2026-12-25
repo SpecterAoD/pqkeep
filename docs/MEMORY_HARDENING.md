@@ -8,7 +8,7 @@ below. Application code keeps
 ## Rules
 
 1. No secret instance and no processing of new secrets without full page locking.
-2. `SecretBytes` and typed `SecretBuffer` never grow; allocate and lock before input or writing.
+2. `SecretBytes` and `SecretWorkspace` never grow; allocate and lock before input or writing.
 3. Wiping on reuse and release stays in addition to locking: wipe → unlock → free.
 4. A lock or allocation failure returns a sanitized `MemoryLock` error, never an unlocked fallback.
 5. Container format and derivation bytes do not depend on the locking.
