@@ -25,9 +25,6 @@ not pristine upstream artifacts. Algorithms, constants and file-format bytes are
 | [`pqkeep-sha3`](https://crates.io/crates/pqkeep-sha3) 0.12.0 / [`pqkeep-shake`](https://crates.io/crates/pqkeep-shake) 0.1.0 | RustCrypto/hashes / sponges, MIT OR Apache-2.0 | Opt-in inline permutation scratch; borrowed XOF reader finalization and explicit wipe. |
 | [`pqkeep-keccak`](https://crates.io/crates/pqkeep-keccak) 0.2.2 | RustCrypto/sponges, MIT OR Apache-2.0 | Existing portable permutation with borrowed five-lane scratch. Ordinary backend dispatch preserved. |
 | [`pqkeep-sponge-cursor`](https://crates.io/crates/pqkeep-sponge-cursor) 0.1.0 | RustCrypto/sponges, MIT OR Apache-2.0 | Captured permutation closure; direct scalar byte accesses replace private arrays and three inherited pointer casts. |
-| [`pqkeep-aes`](https://crates.io/crates/pqkeep-aes) 0.9.2 | RustCrypto/block-ciphers, MIT OR Apache-2.0 | Borrowed AES-256 fixsliced key schedule, rounds and native-width batch scratch; ordinary hardware dispatch preserved. |
-| [`pqkeep-aes-gcm`](https://crates.io/crates/pqkeep-aes-gcm) 0.11.1 | RustCrypto/AEADs, MIT OR Apache-2.0 | Fixed protected AES-256/GCM workspace, original CTR32BE counters and authenticate-before-decrypt contract. |
-| [`pqkeep-ghash`](https://crates.io/crates/pqkeep-ghash) 0.6.0 / [`pqkeep-polyval`](https://crates.io/crates/pqkeep-polyval) 0.7.3 | RustCrypto/universal-hashes, MIT OR Apache-2.0 | Borrowed portable multiplication/reduction, GHASH reverse/mulX and fixed private intermediate storage. |
 | [`pqkeep-argon2`](https://crates.io/crates/pqkeep-argon2) 0.6.0 | RustCrypto/password-hashes, MIT OR Apache-2.0 | Borrowed complete operation storage and one prelocked worker per lane; final block/byte scratch wiped before return, including error/unwind; original parallel scheduler and AVX2 dispatch retained. |
 | [`pqkeep-blake2`](https://crates.io/crates/pqkeep-blake2) 0.11.0 | RustCrypto/hashes, MIT OR Apache-2.0 | Inline compression/message scratch, borrowed vector operations and lazy buffered output; ordinary APIs preserved. |
 | [`pqkeep-base64ct`](https://crates.io/crates/pqkeep-base64ct) 1.8.3 | RustCrypto/formats, MIT OR Apache-2.0 | Borrowed remainder scratch for private token encoding; shared original alphabet/padding, safe UTF-8 view, ordinary APIs preserved. |
@@ -209,30 +206,6 @@ Verification also protects confidential message/context hashes, mu and recompute
 challenges, using constant-time comparison. Explicit key wiping precedes payload
 unlock/free. Ordinary provider APIs remain compatibility/reference paths and are
 not used by the protected Root DSA operations. Native acceptance remains required.
-
-## Private AES/GCM storage / Private AES/GCM-Flächen
-
-DE: Die vier AES/GCM-Subsets enthalten alle Produktionsmodule und Original-Lizenzen.
-Nur Dev-/Test-/Bench-Targets sowie drei reine POLYVAL-Inline-Test-Suffixe fehlen.
-Neue geschützte Typen sind additiv: Root sperrt den vollständigen öffentlichen
-Anfangszustand vor Key-Schedule, GHASH-Schlüssel und Operationen. Private Produkte,
-Bit-Slicing-Scratch, Tagmaske, Keystream und AAD-Padding bleiben inline. Stream-AAD
-liegt in SecretBytes. Öffentliche Zähler und fertige Tags dürfen das Objekt verlassen.
-EN: The protected path uses the existing portable constant-time arithmetic, preserving
-native batch widths and CTR32BE. Ordinary APIs retain hardware dispatch. Existing
-upstream native unsafe code remains in the production subsets; the new protected
-path introduces no unsafe code. This is not an unsafe-free dependency claim.
-
-DE: protected-workspace von aes-gcm benötigt std für den Inline-Mutex. Das neue
-Objekt erhält Send/Sync und Unwind-Eigenschaften; belegter/vergifteter Zustand wird
-verweigert. Vergiftete Daten werden ausschließlich zum Löschen zugänglich. Die
-gewöhnliche API bleibt ohne dieses Feature no_std-fähig. Byteweises Zeroize benötigt
-keine implizite hybrid-array-Feature-Vereinheitlichung durch Root.
-EN: Explicit wipe and Drop cover all private fields before host unlock/free.
-Standalone consumers exercise both documented cpubits width overrides; this does
-not replace native ABI tests. Public-data x86 measurements show roughly 3.0–3.4x
-the hardware-accelerated registry provider's compute time, excluding owner locking.
-Native acceptance and the remaining Argon2/R6 matrix are still required.
 
 ## Private Argon2 storage / Private Argon2-Flächen
 

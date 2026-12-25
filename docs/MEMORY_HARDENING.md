@@ -18,7 +18,7 @@ below. Application code keeps
 | Boundary | Implementation |
 |---|---|
 | Argon2 | Caller-owned, typed, locked block storage passed to the RustCrypto API; the entire working allocation is wiped while locked. |
-| AES-GCM (key file) | Locked provider state; decryption in place in `SecretBytes`. `seal_locked` copies plaintext into locked work storage, encrypts it in place and only then produces a ciphertext `Vec`. |
+| AES-GCM (key file) | Unmodified `aes-gcm`, completely inside `run`; decryption in place in `SecretBytes`. Encryption works in place on a locked copy of the plaintext and only then produces a ciphertext `Vec`. |
 | age and OpenPGP private-key operations | Run on the locked, wiped secret stack with the secret heap scope; intermediate values of the providers stay in both. |
 | stdin passphrases | Raw duplicated OS handle, bounded direct reads into locked memory; no line buffering or read-ahead into the next secret. |
 | passphrase files | Owner, type and mode checks, bounded direct reads into locked storage. |

@@ -2,11 +2,12 @@
 #![allow(clippy::unwrap_used)]
 
 use super::*;
+use crate::locked_memory::{isolated_test, locked_kib};
 
 #[test]
 fn public_gcm_operations_deny_unavailable_locks_in_bounded_child() {
     isolated_test(
-        "crypto::aead::workspace_tests::cleanup::denial::gcm_denial_child",
+        "crypto::aead::vector_tests::denial::gcm_denial_child",
         "PQKEEP_GCM_DENIAL_CHILD",
     );
 }
@@ -28,7 +29,6 @@ fn gcm_denial_child() {
         },
     )
     .unwrap();
-    assert!(matches!(cipher(&key), Err(Error::MemoryLock)));
     assert!(matches!(
         seal(&key, b"public fixture", b"public aad"),
         Err(Error::MemoryLock)

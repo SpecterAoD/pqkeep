@@ -40,10 +40,9 @@ fn with_fresh_key<R>(f: impl FnOnce(&[u8; 32]) -> R) -> R {
 
 /// Direct AES-GCM computation without the secret stack, as a real workload that leaves copies of its key.
 fn seal_with_key(key: &[u8; 32]) -> usize {
-    use aes_gcm::ProtectedAes256Gcm;
-    use aes_gcm::aead::AeadInOut;
-    let mut gcm = ProtectedAes256Gcm::default();
-    gcm.initialize(black_box(key)).expect("initialize");
+    use aes_gcm::Aes256Gcm;
+    use aes_gcm::aead::{AeadInOut, KeyInit};
+    let gcm = Aes256Gcm::new(black_box(key).into());
     let mut buf = *b"plaintext";
     let tag = gcm
         .encrypt_inout_detached(&[0u8; 12].into(), b"aad", (&mut buf[..]).into())

@@ -230,8 +230,8 @@
           "stage": "existing"
         },
         {
-          "path": "crates/pqkeep-container/src/crypto/aead_workspace_tests.rs",
-          "symbol": "protected_gcm_matches_72_independent_boundary_vectors",
+          "path": "crates/pqkeep-container/src/crypto/aead_vector_tests.rs",
+          "symbol": "gcm_matches_72_independent_boundary_vectors",
           "kind": "rust-unit",
           "stage": "existing"
         },

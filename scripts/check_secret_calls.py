@@ -17,12 +17,13 @@ CRATES = ("pqkeep-container", "pqkeep-age", "pqkeep-openpgp", "pqkeep-cli")
 HARMLESS = {"clap", "clap_complete", "clap_mangen", "dialoguer", "getrandom", "libc", "nix", "rand", "rustix", "secretrun",
             "serde", "tempfile", "thiserror", "unicode-normalization", "zeroize"}
 # Calls that run their closure in `secretrun::run`.
-RUN = re.compile(r"(?<![\w.:])(?:secretrun::run|guarded::run|guarded::protected|protected|locked|crate::age_key::locked)\(")
+RUN = re.compile(r"(?<![\w.:])(?:secretrun::run|guarded::run|guarded::protected|protected|seal_in_run|locked|crate::age_key::locked)\(")
 # Where the names in RUN come from: the only file that may define them, and the end of the path in imports.
 WRAPPERS = {
     "secretrun": (None, ["secretrun"]),
     "guarded": ("pqkeep-container/crypto/mod.rs", ["crypto", "guarded"]),
     "protected": ("pqkeep-container/crypto/guarded.rs", ["guarded", "protected"]),
+    "seal_in_run": ("pqkeep-container/crypto/aead.rs", ["aead", "seal_in_run"]),
     "locked": ("pqkeep-age/age_key.rs", ["age_key", "locked"]),
 }
 # Functions that are only called inside `run` (crate, function).
@@ -41,9 +42,6 @@ INSIDE = {
 PATCHED = "patched provider with its own locked and wiped buffers; moves into run together with the patch"
 # Functions that may use other crates outside `run`, with the reason. Function `*`: the whole file.
 OUTSIDE = {
-    ("pqkeep-container/crypto/aead.rs", "cipher"): PATCHED,
-    ("pqkeep-container/crypto/aead.rs", "decrypt_in_place"): PATCHED,
-    ("pqkeep-container/crypto/aead.rs", "seal_locked"): PATCHED,
     ("pqkeep-container/crypto/kdf.rs", "argon2id"): PATCHED,
     ("pqkeep-container/crypto/kdf.rs", "protected_derive"): PATCHED,
     ("pqkeep-container/envelope/encoding.rs", "*"): "fields of the key file: public or encrypted",
