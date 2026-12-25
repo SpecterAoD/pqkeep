@@ -50,6 +50,8 @@ fn invalid_inputs_fail_and_leave_the_output_untouched() {
         iterations: 3,
         parallelism: 4,
     };
+    let random = crate::crypto::rng::array::<97>().unwrap();
+    let (secret, random) = random.split_at(32);
     // Output too short, salt too short, associated data too long, too little memory for the lanes.
     for (size, salt, ad, memory_kib) in [
         (3, 16, 0, 32),
@@ -62,8 +64,8 @@ fn invalid_inputs_fail_and_leave_the_output_untouched() {
             memory_kib,
             ..params
         };
-        let (salt, ad) = (vec![2; salt], vec![4; ad]);
-        assert!(argon2id(&[1; 32], &salt, &params, &[], &ad, &mut out).is_err());
+        let (salt, ad) = (&random[..salt], &random[32..32 + ad]);
+        assert!(argon2id(secret, salt, &params, &[], ad, &mut out).is_err());
         assert!(out.iter().all(|byte| *byte == 0xa5));
     }
 }
