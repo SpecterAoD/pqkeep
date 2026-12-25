@@ -4,6 +4,7 @@
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use super::{AEAD, FORMAT};
+use crate::crypto::rng;
 use secretrun::{Limits, Plain, measure};
 
 fn assert_fits<R: Plain>(limits: Limits, f: impl FnOnce() -> R) {
@@ -24,13 +25,11 @@ fn measured_heap_demand_fits_the_sizes() {
         let signature: ml_dsa::Signature<MlDsa87> = key.sign(b"message");
         signature.encode().len()
     });
+    let (key, nonce) = (rng::array::<32>().unwrap(), rng::array::<12>().unwrap());
     assert_fits(AEAD, || {
         use aes_gcm::{Aes256Gcm, KeyInit, aead::Aead};
-        let cipher = Aes256Gcm::new(&[3u8; 32].into());
-        let sealed = cipher.encrypt(&[1u8; 12].into(), &[1u8; 4096][..]).unwrap();
-        cipher
-            .decrypt(&[1u8; 12].into(), &sealed[..])
-            .unwrap()
-            .len()
+        let cipher = Aes256Gcm::new(&key.into());
+        let sealed = cipher.encrypt(&nonce.into(), &[1u8; 4096][..]).unwrap();
+        cipher.decrypt(&nonce.into(), &sealed[..]).unwrap().len()
     });
 }
