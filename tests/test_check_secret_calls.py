@@ -1,0 +1,52 @@
+"""Rule tests for scripts/check_secret_calls.py, including the real crates."""
+import script_path  # noqa: F401  (makes scripts/ importable)
+import unittest
+
+from check_secret_calls import ROOT, check, check_file
+
+
+def errors(source, crate="pqkeep-age", crates=("age",)):
+    return check_file(crate, "new.rs", source, set(crates))[0]
+
+
+class SecretCallTests(unittest.TestCase):
+    def test_real_crates_pass(self):
+        self.assertEqual([], check(ROOT))
+
+    def test_call_outside_run_fails(self):
+        for body in ("age::seed(s)", "::age::seed(s)", "let f = || age::seed(s); f()", "guarded::run(L, || 1); age::seed(s)"):
+            self.assertTrue(errors(f"fn f(s: &[u8]) {{ {body} }}"), body)
+
+    def test_call_inside_run_passes(self):
+        for call in ("secretrun::run(L, ", "guarded::run(guarded::FORMAT, ", "protected(", "crate::age_key::locked("):
+            self.assertEqual([], errors(f"fn f(s: &[u8]) {{ {call}|| {{ age::seed(s) }}) }}"), call)
+
+    def test_imported_names_are_found(self):
+        for use in ("age::Key", "age::{Io, x::{Key, Y}}", "age::x::{\n    Other as Key,\n}", "::age::Key"):
+            self.assertTrue(errors(f"use {use};\nfn f() {{ Key::new() }}"), use)
+        self.assertTrue(errors("use age::x::{self, Y};\nfn f() { x::new() }"))
+        self.assertTrue(errors("use age as other;\nfn f() { other::new() }"))
+        self.assertTrue(errors("use age::*;"))
+
+    def test_names_of_other_origin_pass(self):
+        self.assertEqual([], errors("use crate::age_key::Key;\nfn f() { Key::new(); my::age::x(); }"))
+
+    def test_comments_and_strings_do_not_count(self):
+        self.assertEqual([], errors('fn f<\'a>(x: &\'a u8) { /* age::x() */ g("age::x(", \'"\'); // age::x()\n }'))
+        self.assertTrue(errors('fn f() { g("guarded::run("); age::x() }'))
+
+    def test_similar_names_are_not_run(self):
+        for call in ("unprotected(", "x.protected(", "other::run(", "self.locked("):
+            self.assertTrue(errors(f"fn f() {{ {call}|| age::x()) }}"), call)
+
+    def test_functions_for_inside_only_are_called_inside_and_not_public(self):
+        self.assertEqual([], errors("pub(crate) fn identity() { age::x() }\nfn f() { protected(|| identity()) }"))
+        self.assertTrue(errors("fn f() { crate::age_key::identity(s) }"))
+        self.assertTrue(errors("pub fn identity() { age::x() }"))
+
+    def test_array_types_in_signatures(self):
+        self.assertTrue(errors("fn f(x: [u8; 4]) -> [u8; 2] { age::x() }"))
+
+
+if __name__ == "__main__":
+    unittest.main()
