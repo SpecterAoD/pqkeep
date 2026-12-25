@@ -13,8 +13,8 @@ include = ["src/**/*.rs", "Cargo.toml", "LICENSE"]
 # Linux only, so that other targets reach our `compile_error!`.
 [target.'cfg(target_os = "linux")'.dependencies]
 base64ct = { version = "1.8.3", path = "../../vendor/base64ct-1.8.3", features = ["alloc"] }
-# Not called directly: switches on wiping in the patched HMAC that `pgp` uses.
-hmac = { version = "0.13.0", path = "../../vendor/hmac-0.13.0", features = ["zeroize"] }
+# Not called directly: switches on wiping in the HMAC that `pgp` uses.
+hmac = { version = "0.13.0", features = ["zeroize"] }
 # RFC 9980; only used behind our pre-filter `pgp_filter`.
 pgp = { version = "=0.23.0", default-features = false, features = ["pqc"] }
 pqkeep-container = { version = "0.1.0", path = "../pqkeep-container" }
