@@ -1,0 +1,62 @@
+{
+  "generator": "Python hashlib / OpenSSL 3.0.13 30 Jan 2024",
+  "pattern": "byte[i] = (i * 29 + 7) & 255; lengths exercise rates 72/136/168",
+  "cases": [
+    {
+      "length": 0,
+      "sha3_256": "a7ffc6f8bf1ed76651c14756a061d662f580ff4de43b49fa82d80a4b80f8434a"
+    },
+    {
+      "length": 1,
+      "sha3_256": "5223f7670b3b9ba04f57d477478ae77a58190d89f21da0b0be774735e23f9c96"
+    },
+    {
+      "length": 7,
+      "sha3_256": "8eb957de175775001c06e2325109e879b1264000979086dbd2104695f026d5b2"
+    },
+    {
+      "length": 8,
+      "sha3_256": "0dd94d263ca26bc58f50a7d123934d00d0fb640c90f2a345bf287bf7fbf5c83d"
+    },
+    {
+      "length": 71,
+      "sha3_256": "66e4e71dc5a422b228cc8b6651bc3135f0ba9cc237fd9d7fdf2f4f1241d664eb"
+    },
+    {
+      "length": 72,
+      "sha3_256": "80473e2b6000a9351bc5e0161f50ca3d5b066edd3b6b64666c2fb52799367f36"
+    },
+    {
+      "length": 73,
+      "sha3_256": "bb751efbd96b760f1fc51018703dc2dcd8fa3261c461f79cd052c6df32eda72c"
+    },
+    {
+      "length": 135,
+      "sha3_256": "63f84db92886bfa3f64906f97d6be2dd928befdfd397abd92ef328de09d1757c"
+    },
+    {
+      "length": 136,
+      "sha3_256": "5358180254101cbbe0c69ca0cbbaecec7644d07ae7dc913a37c8115c444075d4"
+    },
+    {
+      "length": 137,
+      "sha3_256": "bb20e28b04f2b67095100eaee0c7321398cbac78a9df45f91f69785233a2b7a9"
+    },
+    {
+      "length": 167,
+      "sha3_256": "6e104cb773cbddba7446bb52415626e8ca70887e4850552418e7f396a37b7dc8"
+    },
+    {
+      "length": 168,
+      "sha3_256": "519f8c3e1614831c20b0aee874d127187464bbcf1d19e89c77a036e3c3c9c6a1"
+    },
+    {
+      "length": 169,
+      "sha3_256": "fb5379a3b91d5590dee1480aff1ac907623003475f227d13e019dcaff8970819"
+    },
+    {
+      "length": 511,
+      "sha3_256": "af922eeb24f27a7e143ec5f5b928f8489468e457fa16eaf7e7c6a11648f3338c"
+    }
+  ]
+}

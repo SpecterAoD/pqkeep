@@ -7,10 +7,7 @@ exclude = [
     "vendor/base64ct-1.8.3",
     "vendor/argon2-0.6.0", "vendor/blake2-0.11.0",
     "vendor/serde_json-1.0.157", "vendor/hkdf-0.13.0", "vendor/hmac-0.13.0",
-    "vendor/ml-kem-0.3.4",
-    "vendor/module-lattice-0.2.4", "vendor/shake-0.1.0", "vendor/sha3-0.12.0",
-    "vendor/keccak-0.2.2", "vendor/sponge-cursor-0.1.0", "fuzz",
-    "vendor/age-0.13.0", "vendor/age-core-0.13.0",
+    "vendor/age-0.13.0", "vendor/age-core-0.13.0", "fuzz",
 ]
 resolver = "3"
 
@@ -22,15 +19,9 @@ base64ct = { path = "vendor/base64ct-1.8.3" }
 hkdf = { path = "vendor/hkdf-0.13.0" }
 hmac = { path = "vendor/hmac-0.13.0" }
 age-core = { path = "vendor/age-core-0.13.0" }
-ml-kem = { path = "vendor/ml-kem-0.3.4" }
 # rPGP uses the same patched providers (locked workspaces, #479).
 argon2 = { path = "vendor/argon2-0.6.0" }
 blake2 = { path = "vendor/blake2-0.11.0" }
-keccak = { path = "vendor/keccak-0.2.2" }
-module-lattice = { path = "vendor/module-lattice-0.2.4" }
-sha3 = { path = "vendor/sha3-0.12.0" }
-shake = { path = "vendor/shake-0.1.0" }
-sponge-cursor = { path = "vendor/sponge-cursor-0.1.0" }
 
 # Overflow checks in release too; LTO and strip for smaller, hardened binaries.
 [profile.release]

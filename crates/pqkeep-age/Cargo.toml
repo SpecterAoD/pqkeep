@@ -13,8 +13,6 @@ include = ["src/**/*.rs", "Cargo.toml", "LICENSE"]
 # Linux only, so that other targets reach our `compile_error!`.
 [target.'cfg(target_os = "linux")'.dependencies]
 age = { version = "0.13.0", path = "../../vendor/age-0.13.0", default-features = false }
-# Not called directly: switches on the protected workspace of the ML-KEM that `age` uses.
-ml-kem = { version = "0.3.4", path = "../../vendor/ml-kem-0.3.4", default-features = false, features = ["zeroize", "protected-workspace"] }
 pqkeep-container = { version = "0.1.0", path = "../pqkeep-container" }
 secretrun = { version = "0.1.0", path = "../secretrun" }
 # Only for `test_support`.
@@ -22,7 +20,6 @@ tempfile = { version = "3.27.0", optional = true }
 
 [target.'cfg(target_os = "linux")'.dev-dependencies]
 libc = "0.2.191"
-module-lattice = { version = "0.2.4", path = "../../vendor/module-lattice-0.2.4", features = ["zeroize"] }
 pqkeep-container = { version = "0.1.0", path = "../pqkeep-container", features = ["test-support"] }
 rustix = { version = "1.1.6", default-features = false, features = ["std", "fs"] }
 tempfile = "3.27.0"
