@@ -4136,7 +4136,7 @@
       "claim_sources": [
         {
           "type": "doc",
-          "ref": "docs/MEMORY_HARDENING.md#memfd_secret-for-stack-and-heap-scope-480"
+          "ref": "docs/MEMORY_HARDENING.md#memfd_secret-for-stack-and-heap-region-480"
         },
         {
           "type": "issue",

@@ -1,18 +1,14 @@
-//! Locked buffers for secrets, secret stack and locked heap region. The buffers contain no
-//! `unsafe` code; the platform calls of page lock, stack and heap do.
+#![doc = include_str!("../README.md")]
 #![deny(unsafe_op_in_unsafe_fn)]
 
-// Only Linux on x86_64/aarch64 is supported (SPEC 8a rule 1); the platform crate refuses to build like
-// the library and binary, also without features.
+// Other targets refuse to build instead of running with less protection.
 #[cfg(not(target_os = "linux"))]
 compile_error!("secretrun: unsupported target OS (supported: Linux)");
 #[cfg(all(
     target_os = "linux",
     not(any(target_arch = "x86_64", target_arch = "aarch64"))
 ))]
-compile_error!(
-    "secretrun: unsupported target architecture (supported: Linux x86_64/aarch64; SPEC section 8a rule 1)"
-);
+compile_error!("secretrun: unsupported target architecture (supported: Linux x86_64/aarch64)");
 
 #[cfg(all(test, target_os = "linux"))]
 #[path = "../tests/common/locked.rs"]
