@@ -23,6 +23,28 @@ class WorkflowPolicyTests(unittest.TestCase):
     def test_unpinned(self):
         self.check(BASE.replace(PIN, "actions/checkout@v4"), "unpinned")
 
+    def test_quoted_and_inline_uses(self):
+        self.assertEqual([], audit(BASE.replace(PIN, f'"{PIN}"'), "test.yml"))
+        for step in ('- "uses": actions/checkout@v4', "- 'uses' : actions/checkout@v4", '- { uses: actions/checkout@v4 }',
+                     '- { name: x, "uses": "actions/checkout@v4" }'):
+            self.check(BASE + f"      {step}\n", "unpinned action: actions/checkout@v4")
+
+    def test_inline_and_quoted_write_permission(self):
+        for scope in ("permissions: { contents: write }", 'permissions: {"contents": "write"}',
+                      'permissions:\n      "contents": write', "permissions:\n      contents: 'write'",
+                      "permissions: 'write-all'"):
+            sample = PR + f"  publish:\n    runs-on: ubuntu-latest\n    {scope}\n"
+            self.check(sample, "without PR guard: publish")
+
+    def test_other_job_indentation_rejected(self):
+        for pad in (" ", "    "):
+            sample = PR.partition("jobs:")[0] + f"jobs:\n\n{pad}publish:\n{pad}  permissions:\n{pad}    contents: write\n"
+            self.check(sample, "jobs must be indented by two spaces")
+
+    def test_inline_job_and_block_after_jobs_rejected(self):
+        for extra in ("  publish: { permissions: { contents: write } }\n", "permissions: write-all\n"):
+            self.check(PR + extra, "jobs must be indented by two spaces")
+
     def test_missing_permissions(self):
         self.check(BASE.replace("permissions:\n  contents: read\n", ""), "permissions")
 
@@ -104,6 +126,7 @@ class WorkflowPolicyTests(unittest.TestCase):
 
     def test_checksum_must_be_in_the_same_step(self):
         # A check in another step, a fake check or a comment does not count.
+        self.check(BASE + "      - run: wget https://example.invalid/tool.tgz\n", "download without checksum")
         get = BASE + "      - run: curl -sSfL -o tool.tgz https://example.invalid/tool.tgz\n"
         self.check(get + "      - run: echo \"$SUM  tool.tgz\" | sha256sum -c -\n", "download without checksum")
         self.check(get + "      - run: sha256sum tool.tgz\n", "download without checksum")

@@ -16,9 +16,10 @@ printf 'pub fn ok() {}\n' > crates/x/src/lib.rs
 mkdir -p docs/images
 printf '\x89PNG\r\n\x1a\n\0\0\0' > docs/images/ok.png
 git add -A
-bash "$SCRIPT" > /dev/null || { echo "FEHLER: sauberes Repo abgelehnt / clean repo rejected"; exit 1; }
+bash "$SCRIPT" > /dev/null || { echo "ERROR: clean repo rejected"; exit 1; }
 
 printf '#[test]\nfn x() {}\n' > crates/x/src/inline.rs
+printf '#[tokio::test(flavor = "multi_thread")]\nasync fn x() {}\n' > crates/x/src/inline_args.rs
 printf 'mod tests {\n}\n' > crates/x/src/inline_mod.rs
 seq 1 301 | sed 's|^|// |' > crates/x/src/long.rs
 seq 1 401 | sed 's|^|// |' > crates/x/tests/long.rs
@@ -40,6 +41,7 @@ expect() {
 }
 [[ $code -eq 1 ]] || { echo "ERROR: exit $code instead of 1"; exit 1; }
 expect "crates/x/src/inline.rs: tests in production file"
+expect "crates/x/src/inline_args.rs: tests in production file"
 expect "crates/x/src/inline_mod.rs: tests in production file"
 expect "crates/x/src/long.rs: 301"
 expect "crates/x/tests/long.rs: 401"

@@ -36,8 +36,8 @@ while IFS= read -r -d '' f; do
       ;;
     *)
       check_file "$f" "$PROD_MAX"
-      # Test attributes (#[test], #[tokio::test] …) and inline test modules forbidden.
-      if grep -nE '#\[([a-z_]+::)?test\]|mod[[:space:]]+[a-z_]*tests?[[:space:]]*\{' "$f"; then
+      # Test attributes (#[test], #[tokio::test(…)] …) and inline test modules forbidden.
+      if grep -nE '#\[([A-Za-z0-9_]+::)*test[[:space:]]*(\]|\()|mod[[:space:]]+[a-z_]*tests?[[:space:]]*\{' "$f"; then
         report "$f: tests in production file"
       fi
       ;;
