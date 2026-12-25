@@ -7,6 +7,7 @@ Usage: python3 tests/test_check_binary.py
 import script_path  # noqa: F401  (makes scripts/ importable)
 import os
 import tempfile
+import unittest
 
 import check_binary as cb  # noqa: E402
 
@@ -31,6 +32,12 @@ def test_elf() -> None:
     assert not partial["BIND_NOW (Full RELRO)"] and not partial["PIE"]
     exec_stack = headers.replace("RW ", "RWE")
     assert not cb.elf_features(dynamic, exec_stack, header)["NX stack"]
+
+
+def load_tests(_loader, _tests, _pattern) -> unittest.TestSuite:
+    """`unittest discover` finds only classes; without this it skips the functions here."""
+    tests = [test for name, test in globals().items() if name.startswith("test_")]
+    return unittest.TestSuite(map(unittest.FunctionTestCase, tests))
 
 
 if __name__ == "__main__":

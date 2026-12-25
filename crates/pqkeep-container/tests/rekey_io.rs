@@ -115,6 +115,7 @@ fn rkey007_size_type_and_truncation_limits() {
 fn rkey007_unix_links_rejected_and_published_files_are_private() {
     use std::os::unix::{fs::PermissionsExt, fs::symlink};
     let f = common::rekey_fixture();
+    let before = fs::read(&f.source).unwrap();
     let alias = f.root.path().join("alias");
     symlink(&f.source, &alias).unwrap();
     assert!(RekeyFile::open(&alias, &[KEY]).is_err());
@@ -134,5 +135,7 @@ fn rkey007_unix_links_rejected_and_published_files_are_private() {
             0o600
         );
     }
-    assert!(fs::read(&hard).unwrap() == fs::read(&f.source).unwrap());
+    for path in [&hard, &f.source] {
+        assert!(fs::read(path).unwrap() == before, "linked source changed");
+    }
 }

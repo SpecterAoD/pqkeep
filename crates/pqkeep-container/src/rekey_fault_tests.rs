@@ -118,6 +118,12 @@ fn rkey008_backup_and_target_faults_preserve_old_or_complete_new_key() {
                 &new,
                 !backup_fault && point == Point::AfterPublish,
             );
+            // The backup comes first: a target fault always leaves it, a backup fault only once published.
+            assert_eq!(
+                files.backup.exists(),
+                !backup_fault || matches!(point, Point::AfterPublish | Point::BeforeRemoveFile),
+                "backup state after {point:?}"
+            );
             assert_no_temps(dir);
             assert_no_temps(backups);
         }

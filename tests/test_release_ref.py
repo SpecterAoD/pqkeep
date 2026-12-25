@@ -18,6 +18,9 @@ class RefTests(unittest.TestCase):
         self.git('init', '-q')
         self.git('config', 'user.name', 'Release test')
         self.git('config', 'user.email', 'test@example.invalid')
+        # The developer's own settings must not sign the unsigned fixtures.
+        self.git('config', 'commit.gpgsign', 'false')
+        self.git('config', 'tag.gpgsign', 'false')
         subprocess.run(['ssh-keygen', '-q', '-t', 'ed25519', '-N', '', '-f', 'key'], check=True)
         Path('.github').mkdir()
         Path('.github/allowed_signers').write_text('test@example.invalid ' + Path('key.pub').read_text())
