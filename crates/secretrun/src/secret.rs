@@ -1,7 +1,7 @@
 //! Container for secret bytes (seeds, derived keys, passphrases).
 //! The memory pages are locked (no unlocked fallback) and the content is
 //! overwritten on drop. Order: zero → unlock → free.
-//! See `docs/MEMORY_HARDENING.md`.
+//! See the README for the limits.
 //! Deliberately **no** `Debug`, `Display`, `Clone` or `Serialize`.
 
 use zeroize::{Zeroize, ZeroizeOnDrop};
