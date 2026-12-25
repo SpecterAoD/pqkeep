@@ -33,6 +33,7 @@ env:
 jobs:
   fuzz:
     name: fuzz (${{ matrix.target }})
+    timeout-minutes: 45
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false

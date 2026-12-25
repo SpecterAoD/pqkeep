@@ -30,6 +30,7 @@ env:
 jobs:
   build:
     name: Build (${{ matrix.target }})
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -152,7 +153,8 @@ jobs:
           retention-days: 14
 
   debian:
-    name: Debian-Installation ${{ matrix.arch }} (${{ matrix.name }})
+    name: Debian installation ${{ matrix.arch }} (${{ matrix.name }})
+    timeout-minutes: 15
     needs: build
     runs-on: ${{ matrix.runner }}
     strategy:
@@ -228,7 +230,8 @@ jobs:
   # Also runs in PRs and without permissions: checks the build artifacts against the
   # manifest. Only its result gets signed; candidate and test packages are not part of it.
   manifest:
-    name: Artefaktmanifest / artifact manifest
+    name: artifact manifest
+    timeout-minutes: 10
     needs: [build, debian]
     runs-on: ubuntu-latest
     env:

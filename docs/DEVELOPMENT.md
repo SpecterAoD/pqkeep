@@ -321,7 +321,7 @@ and without secrets the benefit is small.
 | Area | Setting |
 |---|---|
 | Ruleset `main` | no deletion, no force push, linear history, signed commits, pull request with squash only, all review threads resolved, 10 required checks; **no** bypass actors |
-| Required checks | `fmt / clippy / test` on `ubuntu-latest` and `ubuntu-22.04`, `MSRV`, `Zeilenlimits / line limits`, `Binär-Härtung / binary hardening (ubuntu-latest)`, `cargo-deny`, `gitleaks`, `changed areas`, `interop with other programs`, `upstream tests and compiler diagnostics` |
+| Required checks | `fmt / clippy / test` on `ubuntu-latest` and `ubuntu-22.04`, `MSRV`, `line limits`, `binary hardening (ubuntu-latest)`, `cargo-deny`, `gitleaks`, `changed areas`, `interop with other programs`, `upstream tests and compiler diagnostics` |
 | Ruleset tags `v*` | no deletion, update or force push; bypass for repository admins, who create the tags |
 | Ruleset archive | archived branches and tags cannot be changed or deleted |
 | CODEOWNERS | code owner review not required: with one maintainer it would block every merge |
@@ -329,7 +329,7 @@ and without secrets the benefit is small.
 | Actions | SHA pinning enforced, token "read", Actions cannot approve reviews |
 | Secrets | none, neither in the repository nor in the environment `release` |
 
-Do not make `Workflow-Prüfung / workflow policy` a required check: it runs only on workflow changes, and a required check
+Do not make `workflow policy` a required check: it runs only on workflow changes, and a required check
 that never starts blocks every other pull request.
 
 The settings do not protect against a takeover of the maintainer account; only a strong password and a second factor help
