@@ -7,7 +7,7 @@
   "aes",
   "pclmulqdq"
  ],
- "commit": "d48b9e7202b0dd2c2800d8549e942d7f35df34f8",
+ "commit": "42536f562aa7befdcd2be508eda94e2f75bb4034",
  "patterns": 84,
  "verdict": {
   "success": "passed",
@@ -51,12 +51,7 @@
     "r_hat2@0",
     "r_hat2@256",
     "r_hat2@504",
-    "s*u@0",
     "s*u@256",
-    "seed-d@0",
-    "seed-d@16",
-    "seed-d@24",
-    "seed-d@8",
     "shared@0",
     "shared@16",
     "shared@24",
@@ -125,7 +120,6 @@
     "r_hat2@0",
     "r_hat2@256",
     "r_hat2@504",
-    "s*u@0",
     "s*u@256",
     "seed-d@0",
     "seed-d@16",
@@ -169,31 +163,22 @@
     "demand",
     "null",
     "ok=true",
-    "stack=593",
-    "stack_clean=true",
-    "heap=0",
-    "allocations=0",
-    "heap_clean=true"
+    "stack=552",
+    "heap=0"
    ],
    [
     "demand",
     "success",
     "ok=true",
-    "stack=36240",
-    "stack_clean=true",
-    "heap=4160",
-    "allocations=4",
-    "heap_clean=true"
+    "stack=38112",
+    "heap=4160"
    ],
    [
     "demand",
     "rejected",
     "ok=true",
-    "stack=35856",
-    "stack_clean=true",
-    "heap=4160",
-    "allocations=4",
-    "heap_clean=true"
+    "stack=36832",
+    "heap=4160"
    ]
   ],
   "patched": [
@@ -201,51 +186,42 @@
     "demand",
     "null",
     "ok=true",
-    "stack=593",
-    "stack_clean=true",
-    "heap=0",
-    "allocations=0",
-    "heap_clean=true"
+    "stack=552",
+    "heap=0"
    ],
    [
     "demand",
     "success",
     "ok=true",
-    "stack=36584",
-    "stack_clean=true",
-    "heap=4160",
-    "allocations=4",
-    "heap_clean=true"
+    "stack=39224",
+    "heap=4160"
    ],
    [
     "demand",
     "rejected",
     "ok=true",
-    "stack=35864",
-    "stack_clean=true",
-    "heap=4160",
-    "allocations=4",
-    "heap_clean=true"
+    "stack=37832",
+    "heap=4160"
    ]
   ]
  },
  "time": {
   "B": {
    "keygen+encaps+decaps": {
-    "median_us": 876.4,
-    "peak_rss": "2228 kB"
+    "median_us": 882.2,
+    "peak_rss": "3628 kB"
    }
   },
   "C": {
    "keygen+encaps+decaps": {
-    "median_us": 2230.4,
-    "peak_rss": "2896 kB"
+    "median_us": 11786.1,
+    "peak_rss": "8276 kB"
    }
   },
   "D": {
    "keygen+encaps+decaps": {
-    "median_us": 2398.7,
-    "peak_rss": "2912 kB"
+    "median_us": 11801.0,
+    "peak_rss": "8276 kB"
    }
   }
  }

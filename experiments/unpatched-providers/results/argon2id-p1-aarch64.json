@@ -8,7 +8,7 @@
   "pmull",
   "sve"
  ],
- "commit": "d48b9e7202b0dd2c2800d8549e942d7f35df34f8",
+ "commit": "42536f562aa7befdcd2be508eda94e2f75bb4034",
  "patterns": 31,
  "verdict": {
   "success": "passed"
@@ -18,8 +18,11 @@
    "runs": 100,
    "runs_with_residue": 100,
    "patterns_in_every_run": [
-    "last-r0@512",
+    "before-last0@0",
+    "before-last0@1016",
+    "before-last0@512",
     "last0@0",
+    "last0@512",
     "tag@0",
     "tag@16",
     "tag@24",
@@ -56,21 +59,15 @@
     "demand",
     "null",
     "ok=true",
-    "stack=600",
-    "stack_clean=true",
-    "heap=0",
-    "allocations=0",
-    "heap_clean=true"
+    "stack=536",
+    "heap=0"
    ],
    [
     "demand",
     "success",
     "ok=true",
-    "stack=8768",
-    "stack_clean=true",
-    "heap=1048576",
-    "allocations=1",
-    "heap_clean=true"
+    "stack=9792",
+    "heap=1048576"
    ]
   ],
   "patched": [
@@ -78,41 +75,35 @@
     "demand",
     "null",
     "ok=true",
-    "stack=600",
-    "stack_clean=true",
-    "heap=0",
-    "allocations=0",
-    "heap_clean=true"
+    "stack=536",
+    "heap=0"
    ],
    [
     "demand",
     "success",
     "ok=true",
-    "stack=2472",
-    "stack_clean=true",
-    "heap=1056576",
-    "allocations=3",
-    "heap_clean=true"
+    "stack=2392",
+    "heap=1056576"
    ]
   ]
  },
  "time": {
   "B": {
    "64 MiB, t=3": {
-    "median_us": 81916.9,
-    "peak_rss": "67428 kB"
+    "median_us": 83586.1,
+    "peak_rss": "68004 kB"
    }
   },
   "C": {
    "64 MiB, t=3": {
-    "median_us": 156092.5,
-    "peak_rss": "67420 kB"
+    "median_us": 119322.6,
+    "peak_rss": "69540 kB"
    }
   },
   "D": {
    "64 MiB, t=3": {
-    "median_us": 158052.5,
-    "peak_rss": "67428 kB"
+    "median_us": 113079.8,
+    "peak_rss": "69668 kB"
    }
   }
  }

@@ -1,0 +1,233 @@
+{
+ "algorithm": "ml-kem-768",
+ "runs": 100,
+ "machine": "x86_64",
+ "kernel": "7.0.0-1020-azure",
+ "cpu_features": [
+  "aes",
+  "pclmulqdq",
+  "avx",
+  "avx2",
+  "avx512f",
+  "vaes",
+  "vpclmulqdq"
+ ],
+ "commit": "42536f562aa7befdcd2be508eda94e2f75bb4034",
+ "patterns": 84,
+ "verdict": {
+  "success": "passed",
+  "rejected": "passed"
+ },
+ "residue": {
+  "B/success": {
+   "runs": 100,
+   "runs_with_residue": 100,
+   "patterns_in_every_run": [
+    "e1@0",
+    "e1@256",
+    "e2@0",
+    "e2@256",
+    "enc-randomness@0",
+    "enc-randomness@16",
+    "enc-randomness@24",
+    "enc-randomness@8",
+    "kbar@0",
+    "kbar@16",
+    "kbar@24",
+    "kbar@8",
+    "message@0",
+    "message@16",
+    "message@24",
+    "message@8",
+    "mu@0",
+    "mu@256",
+    "r0@0",
+    "r0@256",
+    "r1@0",
+    "r1@256",
+    "r2@0",
+    "r2@256",
+    "r_hat0@0",
+    "r_hat0@256",
+    "r_hat0@504",
+    "r_hat1@0",
+    "r_hat1@256",
+    "r_hat1@504",
+    "r_hat2@0",
+    "r_hat2@256",
+    "r_hat2@504",
+    "s*u@256",
+    "shared@0",
+    "shared@16",
+    "shared@24",
+    "shared@8",
+    "t*r@0",
+    "t*r@256"
+   ],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "C/success": {
+   "runs": 100,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "D/success": {
+   "runs": 100,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "null/success": {
+   "runs": 100,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "B/rejected": {
+   "runs": 100,
+   "runs_with_residue": 100,
+   "patterns_in_every_run": [
+    "e1@0",
+    "e1@256",
+    "e2@0",
+    "e2@256",
+    "enc-randomness@0",
+    "enc-randomness@16",
+    "enc-randomness@24",
+    "enc-randomness@8",
+    "kbar-bad@0",
+    "kbar-bad@16",
+    "kbar-bad@24",
+    "kbar-bad@8",
+    "message@0",
+    "message@16",
+    "message@24",
+    "message@8",
+    "mu@0",
+    "mu@256",
+    "r0@0",
+    "r0@256",
+    "r1@0",
+    "r1@256",
+    "r2@0",
+    "r2@256",
+    "r_hat0@0",
+    "r_hat0@256",
+    "r_hat0@504",
+    "r_hat1@0",
+    "r_hat1@256",
+    "r_hat1@504",
+    "r_hat2@0",
+    "r_hat2@256",
+    "r_hat2@504",
+    "s*u@256",
+    "seed-d@0",
+    "seed-d@16",
+    "seed-d@24",
+    "seed-d@8",
+    "shared@0",
+    "shared@16",
+    "shared@24",
+    "shared@8",
+    "t*r@0",
+    "t*r@256"
+   ],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "C/rejected": {
+   "runs": 100,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "D/rejected": {
+   "runs": 100,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "null/rejected": {
+   "runs": 100,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  }
+ },
+ "demand": {
+  "original": [
+   [
+    "demand",
+    "null",
+    "ok=true",
+    "stack=552",
+    "heap=0"
+   ],
+   [
+    "demand",
+    "success",
+    "ok=true",
+    "stack=38112",
+    "heap=4160"
+   ],
+   [
+    "demand",
+    "rejected",
+    "ok=true",
+    "stack=36832",
+    "heap=4160"
+   ]
+  ],
+  "patched": [
+   [
+    "demand",
+    "null",
+    "ok=true",
+    "stack=552",
+    "heap=0"
+   ],
+   [
+    "demand",
+    "success",
+    "ok=true",
+    "stack=39224",
+    "heap=4160"
+   ],
+   [
+    "demand",
+    "rejected",
+    "ok=true",
+    "stack=37832",
+    "heap=4160"
+   ]
+  ]
+ },
+ "time": {
+  "B": {
+   "keygen+encaps+decaps": {
+    "median_us": 210.2,
+    "peak_rss": "4308 kB"
+   }
+  },
+  "C": {
+   "keygen+encaps+decaps": {
+    "median_us": 25563.6,
+    "peak_rss": "8876 kB"
+   }
+  },
+  "D": {
+   "keygen+encaps+decaps": {
+    "median_us": 25865.0,
+    "peak_rss": "8904 kB"
+   }
+  }
+ }
+}

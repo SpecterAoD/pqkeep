@@ -1,0 +1,143 @@
+{
+ "algorithm": "ml-dsa-65",
+ "runs": 100,
+ "machine": "x86_64",
+ "kernel": "7.0.0-44-generic",
+ "cpu_features": [
+  "aes",
+  "pclmulqdq"
+ ],
+ "commit": "42536f562aa7befdcd2be508eda94e2f75bb4034",
+ "patterns": 95,
+ "verdict": {
+  "success": "passed"
+ },
+ "residue": {
+  "B/success": {
+   "runs": 100,
+   "runs_with_residue": 100,
+   "patterns_in_every_run": [
+    "mldsa-k@0",
+    "mldsa-k@16",
+    "mldsa-k@24",
+    "mldsa-k@8",
+    "mldsa-rho1@0",
+    "mldsa-rho1@16",
+    "mldsa-rho1@24",
+    "mldsa-rho1@32",
+    "mldsa-rho1@40",
+    "mldsa-rho1@48",
+    "mldsa-rho1@56",
+    "mldsa-rho1@8",
+    "mldsa-rho2@0",
+    "mldsa-rho2@16",
+    "mldsa-rho2@24",
+    "mldsa-rho2@32",
+    "mldsa-rho2@40",
+    "mldsa-rho2@48",
+    "mldsa-rho2@56",
+    "mldsa-rho2@8",
+    "mldsa-s10@0",
+    "mldsa-s10@512",
+    "mldsa-s11@0",
+    "mldsa-s11@512",
+    "mldsa-seed@0",
+    "mldsa-seed@16",
+    "mldsa-seed@24",
+    "mldsa-seed@8",
+    "mldsa-t0_hat0@0",
+    "mldsa-t0_hat0@512",
+    "mldsa-t0_hat5@0",
+    "mldsa-t0_hat5@512",
+    "mldsa-y0@0",
+    "mldsa-y0@1016",
+    "mldsa-y0@512",
+    "mldsa-y1@0",
+    "mldsa-y1@1016",
+    "mldsa-y1@512",
+    "mldsa-y2@0",
+    "mldsa-y2@1016",
+    "mldsa-y2@512",
+    "mldsa-y3@0",
+    "mldsa-y3@512"
+   ],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "C/success": {
+   "runs": 100,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "D/success": {
+   "runs": 100,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "null/success": {
+   "runs": 100,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  }
+ },
+ "demand": {
+  "original": [
+   [
+    "demand",
+    "null",
+    "ok=true",
+    "stack=552",
+    "heap=0"
+   ],
+   [
+    "demand",
+    "success",
+    "ok=true",
+    "stack=140216",
+    "heap=190496"
+   ]
+  ],
+  "patched": [
+   [
+    "demand",
+    "null",
+    "ok=true",
+    "stack=552",
+    "heap=0"
+   ],
+   [
+    "demand",
+    "success",
+    "ok=true",
+    "stack=122440",
+    "heap=190496"
+   ]
+  ]
+ },
+ "time": {
+  "B": {
+   "key from seed+sign": {
+    "median_us": 2523.7,
+    "peak_rss": "4148 kB"
+   }
+  },
+  "C": {
+   "key from seed+sign": {
+    "median_us": 13665.3,
+    "peak_rss": "8568 kB"
+   }
+  },
+  "D": {
+   "key from seed+sign": {
+    "median_us": 14064.9,
+    "peak_rss": "8404 kB"
+   }
+  }
+ }
+}

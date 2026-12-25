@@ -1,0 +1,202 @@
+{
+ "algorithm": "base64-json",
+ "runs": 100,
+ "machine": "x86_64",
+ "kernel": "7.0.0-44-generic",
+ "cpu_features": [
+  "aes",
+  "pclmulqdq"
+ ],
+ "commit": "42536f562aa7befdcd2be508eda94e2f75bb4034",
+ "patterns": 9,
+ "verdict": {
+  "encode": "passed",
+  "decode": "passed",
+  "damaged": "passed"
+ },
+ "residue": {
+  "B/encode": {
+   "runs": 100,
+   "runs_with_residue": 100,
+   "patterns_in_every_run": [
+    "base64@16",
+    "base64@24",
+    "base64@32",
+    "base64@8"
+   ],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "C/encode": {
+   "runs": 100,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "D/encode": {
+   "runs": 100,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "null/encode": {
+   "runs": 100,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "B/decode": {
+   "runs": 100,
+   "runs_with_residue": 100,
+   "patterns_in_every_run": [
+    "base64@0",
+    "base64@16",
+    "base64@24",
+    "base64@32",
+    "base64@8"
+   ],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "C/decode": {
+   "runs": 100,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "D/decode": {
+   "runs": 100,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "null/decode": {
+   "runs": 100,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "B/damaged": {
+   "runs": 100,
+   "runs_with_residue": 100,
+   "patterns_in_every_run": [
+    "base64@0",
+    "base64@16",
+    "base64@24",
+    "base64@32",
+    "base64@8"
+   ],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "C/damaged": {
+   "runs": 100,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "D/damaged": {
+   "runs": 100,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "null/damaged": {
+   "runs": 100,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  }
+ },
+ "demand": {
+  "original": [
+   [
+    "demand",
+    "null",
+    "ok=true",
+    "stack=552",
+    "heap=0"
+   ],
+   [
+    "demand",
+    "encode",
+    "ok=true",
+    "stack=944",
+    "heap=10384"
+   ],
+   [
+    "demand",
+    "decode",
+    "ok=true",
+    "stack=1552",
+    "heap=6160"
+   ],
+   [
+    "demand",
+    "damaged",
+    "ok=true",
+    "stack=1488",
+    "heap=5264"
+   ]
+  ],
+  "patched": [
+   [
+    "demand",
+    "null",
+    "ok=true",
+    "stack=552",
+    "heap=0"
+   ],
+   [
+    "demand",
+    "encode",
+    "ok=true",
+    "stack=944",
+    "heap=10384"
+   ],
+   [
+    "demand",
+    "decode",
+    "ok=true",
+    "stack=1584",
+    "heap=6160"
+   ],
+   [
+    "demand",
+    "damaged",
+    "ok=true",
+    "stack=1520",
+    "heap=5264"
+   ]
+  ]
+ },
+ "time": {
+  "B": {
+   "encode 32 bytes": {
+    "median_us": 13.5,
+    "peak_rss": "3444 kB"
+   }
+  },
+  "C": {
+   "encode 32 bytes": {
+    "median_us": 10663.7,
+    "peak_rss": "8192 kB"
+   }
+  },
+  "D": {
+   "encode 32 bytes": {
+    "median_us": 10708.7,
+    "peak_rss": "8084 kB"
+   }
+  }
+ }
+}

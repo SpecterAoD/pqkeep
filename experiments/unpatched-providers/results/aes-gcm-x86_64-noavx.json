@@ -1,11 +1,13 @@
 {
+ "algorithm": "aes-gcm",
+ "runs": 100,
  "machine": "x86_64",
  "kernel": "7.0.0-44-generic",
  "cpu_features": [
   "aes",
   "pclmulqdq"
  ],
- "commit": "a1fccd8b7ad651f0fe2df5796b37b418850da4e3",
+ "commit": "42536f562aa7befdcd2be508eda94e2f75bb4034",
  "patterns": 90,
  "verdict": {
   "success": "passed",
@@ -132,31 +134,22 @@
     "demand",
     "null",
     "ok=true",
-    "stack=584",
-    "stack_clean=true",
-    "heap=4096",
-    "allocations=1",
-    "heap_clean=true"
+    "stack=552",
+    "heap=4096"
    ],
    [
     "demand",
     "success",
     "ok=true",
-    "stack=3784",
-    "stack_clean=true",
-    "heap=4096",
-    "allocations=1",
-    "heap_clean=true"
+    "stack=3800",
+    "heap=4096"
    ],
    [
     "demand",
     "wrong-tag",
     "ok=true",
-    "stack=3752",
-    "stack_clean=true",
-    "heap=4096",
-    "allocations=1",
-    "heap_clean=true"
+    "stack=3768",
+    "heap=4096"
    ]
   ],
   "patched": [
@@ -164,63 +157,54 @@
     "demand",
     "null",
     "ok=true",
-    "stack=584",
-    "stack_clean=true",
-    "heap=4096",
-    "allocations=1",
-    "heap_clean=true"
+    "stack=552",
+    "heap=4096"
    ],
    [
     "demand",
     "success",
     "ok=true",
-    "stack=4144",
-    "stack_clean=true",
-    "heap=4096",
-    "allocations=1",
-    "heap_clean=true"
+    "stack=4096",
+    "heap=4096"
    ],
    [
     "demand",
     "wrong-tag",
     "ok=true",
-    "stack=4080",
-    "stack_clean=true",
-    "heap=4096",
-    "allocations=1",
-    "heap_clean=true"
+    "stack=4032",
+    "heap=4096"
    ]
   ]
  },
  "time": {
   "B": {
    "4096": {
-    "median_us": 40.1,
-    "peak_rss": "2120 kB"
+    "median_us": 39.6,
+    "peak_rss": "3684 kB"
    },
    "1048576": {
-    "median_us": 10181.1,
-    "peak_rss": "3152 kB"
+    "median_us": 10152.3,
+    "peak_rss": "4840 kB"
    }
   },
   "C": {
    "4096": {
-    "median_us": 235.4,
-    "peak_rss": "2252 kB"
+    "median_us": 226.6,
+    "peak_rss": "3900 kB"
    },
    "1048576": {
-    "median_us": 10841.0,
-    "peak_rss": "3284 kB"
+    "median_us": 10863.0,
+    "peak_rss": "5228 kB"
    }
   },
   "D": {
    "4096": {
-    "median_us": 320.0,
-    "peak_rss": "2316 kB"
+    "median_us": 305.3,
+    "peak_rss": "3912 kB"
    },
    "1048576": {
-    "median_us": 28668.3,
-    "peak_rss": "3404 kB"
+    "median_us": 29179.8,
+    "peak_rss": "5068 kB"
    }
   }
  }

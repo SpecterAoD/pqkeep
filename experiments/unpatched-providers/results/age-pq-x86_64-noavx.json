@@ -1,24 +1,25 @@
 {
  "algorithm": "age-pq",
- "runs": 100,
+ "runs": 60,
  "machine": "x86_64",
  "kernel": "7.0.0-44-generic",
  "cpu_features": [
   "aes",
   "pclmulqdq"
  ],
- "commit": "5a44f644fb1f5df3d31ab0c7914d677cf8618487",
+ "commit": "42536f562aa7befdcd2be508eda94e2f75bb4034",
  "patterns": 207,
  "verdict": {
   "encrypt": "passed",
   "decrypt": "passed",
   "damaged": "passed",
-  "empty-chunk": "passed"
+  "empty-chunk": "passed",
+  "bad-mac": "passed"
  },
  "residue": {
   "B/encrypt": {
-   "runs": 100,
-   "runs_with_residue": 100,
+   "runs": 60,
+   "runs_with_residue": 60,
    "patterns_in_every_run": [
     "chunk2-poly-key@16",
     "chunk2-poly-key@24",
@@ -70,32 +71,32 @@
     "t*r@256"
    ],
    "patterns_in_some_runs": {},
-   "control_a_complete": 100
+   "control_a_complete": 60
   },
   "C/encrypt": {
-   "runs": 100,
+   "runs": 60,
    "runs_with_residue": 0,
    "patterns_in_every_run": [],
    "patterns_in_some_runs": {},
-   "control_a_complete": 100
+   "control_a_complete": 60
   },
   "D/encrypt": {
-   "runs": 100,
+   "runs": 60,
    "runs_with_residue": 0,
    "patterns_in_every_run": [],
    "patterns_in_some_runs": {},
-   "control_a_complete": 100
+   "control_a_complete": 60
   },
   "null/encrypt": {
-   "runs": 100,
+   "runs": 60,
    "runs_with_residue": 0,
    "patterns_in_every_run": [],
    "patterns_in_some_runs": {},
-   "control_a_complete": 100
+   "control_a_complete": 60
   },
   "B/decrypt": {
-   "runs": 100,
-   "runs_with_residue": 100,
+   "runs": 60,
+   "runs_with_residue": 60,
    "patterns_in_every_run": [
     "chunk2-poly-key@16",
     "chunk2-poly-key@24",
@@ -151,33 +152,37 @@
     "t*r@0",
     "t*r@256"
    ],
-   "patterns_in_some_runs": {},
-   "control_a_complete": 100
+   "patterns_in_some_runs": {
+    "prk-payload-hmac-inner@16": 33,
+    "prk-payload-hmac-inner@24": 33,
+    "prk-payload-hmac-outer@0": 27
+   },
+   "control_a_complete": 60
   },
   "C/decrypt": {
-   "runs": 100,
+   "runs": 60,
    "runs_with_residue": 0,
    "patterns_in_every_run": [],
    "patterns_in_some_runs": {},
-   "control_a_complete": 100
+   "control_a_complete": 60
   },
   "D/decrypt": {
-   "runs": 100,
+   "runs": 60,
    "runs_with_residue": 0,
    "patterns_in_every_run": [],
    "patterns_in_some_runs": {},
-   "control_a_complete": 100
+   "control_a_complete": 60
   },
   "null/decrypt": {
-   "runs": 100,
+   "runs": 60,
    "runs_with_residue": 0,
    "patterns_in_every_run": [],
    "patterns_in_some_runs": {},
-   "control_a_complete": 100
+   "control_a_complete": 60
   },
   "B/damaged": {
-   "runs": 100,
-   "runs_with_residue": 100,
+   "runs": 60,
+   "runs_with_residue": 60,
    "patterns_in_every_run": [
     "chunk2-poly-key@16",
     "chunk2-poly-key@24",
@@ -234,32 +239,32 @@
     "t*r@256"
    ],
    "patterns_in_some_runs": {},
-   "control_a_complete": 100
+   "control_a_complete": 60
   },
   "C/damaged": {
-   "runs": 100,
+   "runs": 60,
    "runs_with_residue": 0,
    "patterns_in_every_run": [],
    "patterns_in_some_runs": {},
-   "control_a_complete": 100
+   "control_a_complete": 60
   },
   "D/damaged": {
-   "runs": 100,
+   "runs": 60,
    "runs_with_residue": 0,
    "patterns_in_every_run": [],
    "patterns_in_some_runs": {},
-   "control_a_complete": 100
+   "control_a_complete": 60
   },
   "null/damaged": {
-   "runs": 100,
+   "runs": 60,
    "runs_with_residue": 0,
    "patterns_in_every_run": [],
    "patterns_in_some_runs": {},
-   "control_a_complete": 100
+   "control_a_complete": 60
   },
   "B/empty-chunk": {
-   "runs": 100,
-   "runs_with_residue": 100,
+   "runs": 60,
+   "runs_with_residue": 60,
    "patterns_in_every_run": [
     "chunk2-poly-key@16",
     "chunk2-poly-key@24",
@@ -315,29 +320,113 @@
     "t*r@0",
     "t*r@256"
    ],
-   "patterns_in_some_runs": {},
-   "control_a_complete": 100
+   "patterns_in_some_runs": {
+    "prk-payload-hmac-inner@16": 30
+   },
+   "control_a_complete": 60
   },
   "C/empty-chunk": {
-   "runs": 100,
+   "runs": 60,
    "runs_with_residue": 0,
    "patterns_in_every_run": [],
    "patterns_in_some_runs": {},
-   "control_a_complete": 100
+   "control_a_complete": 60
   },
   "D/empty-chunk": {
-   "runs": 100,
+   "runs": 60,
    "runs_with_residue": 0,
    "patterns_in_every_run": [],
    "patterns_in_some_runs": {},
-   "control_a_complete": 100
+   "control_a_complete": 60
   },
   "null/empty-chunk": {
-   "runs": 100,
+   "runs": 60,
    "runs_with_residue": 0,
    "patterns_in_every_run": [],
    "patterns_in_some_runs": {},
-   "control_a_complete": 100
+   "control_a_complete": 60
+  },
+  "B/bad-mac": {
+   "runs": 60,
+   "runs_with_residue": 60,
+   "patterns_in_every_run": [
+    "e1@0",
+    "e1@256",
+    "e2@0",
+    "e2@256",
+    "expanded-x@0",
+    "expanded-x@16",
+    "expanded-x@24",
+    "expanded-x@8",
+    "hpke-exporter@0",
+    "hpke-exporter@16",
+    "hpke-exporter@24",
+    "hpke-exporter@8",
+    "hpke-key@0",
+    "hpke-key@16",
+    "hpke-key@24",
+    "hpke-key@8",
+    "hpke-nonce@0",
+    "hpke-poly-key@16",
+    "hpke-poly-key@24",
+    "hpke-secret-hmac-inner@16",
+    "hpke-secret-hmac-inner@24",
+    "hpke-secret-hmac-inner@8",
+    "hpke-secret-hmac-outer@0",
+    "hpke-secret-hmac-outer@16",
+    "hpke-secret-hmac-outer@24",
+    "hpke-secret-hmac-outer@8",
+    "mac-key-hmac-inner@0",
+    "mac-key-hmac-inner@16",
+    "mac-key-hmac-inner@8",
+    "mu@0",
+    "mu@256",
+    "r0@0",
+    "r0@256",
+    "r1@0",
+    "r1@256",
+    "r2@0",
+    "r2@256",
+    "r_hat0@0",
+    "r_hat0@256",
+    "r_hat0@504",
+    "r_hat1@0",
+    "r_hat1@256",
+    "r_hat1@504",
+    "r_hat2@0",
+    "r_hat2@256",
+    "r_hat2@504",
+    "s*u@256",
+    "seed@0",
+    "seed@16",
+    "seed@24",
+    "seed@8",
+    "t*r@0",
+    "t*r@256"
+   ],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 60
+  },
+  "C/bad-mac": {
+   "runs": 60,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 60
+  },
+  "D/bad-mac": {
+   "runs": 60,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 60
+  },
+  "null/bad-mac": {
+   "runs": 60,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 60
   }
  },
  "demand": {
@@ -346,51 +435,43 @@
     "demand",
     "null",
     "ok=true",
-    "stack=17016",
-    "stack_clean=true",
-    "heap=0",
-    "allocations=0",
-    "heap_clean=true"
+    "stack=16936",
+    "heap=0"
    ],
    [
     "demand",
     "encrypt",
     "ok=true",
-    "stack=50800",
-    "stack_clean=true",
-    "heap=201744",
-    "allocations=30",
-    "heap_clean=true"
+    "stack=50816",
+    "heap=201744"
    ],
    [
     "demand",
     "decrypt",
     "ok=true",
-    "stack=60032",
-    "stack_clean=true",
-    "heap=344720",
-    "allocations=2162",
-    "heap_clean=true"
+    "stack=60144",
+    "heap=344720"
    ],
    [
     "demand",
     "damaged",
     "ok=true",
-    "stack=60016",
-    "stack_clean=true",
-    "heap=344720",
-    "allocations=2164",
-    "heap_clean=true"
+    "stack=59904",
+    "heap=344720"
    ],
    [
     "demand",
     "empty-chunk",
     "ok=true",
-    "stack=60032",
-    "stack_clean=true",
-    "heap=344720",
-    "allocations=2165",
-    "heap_clean=true"
+    "stack=60144",
+    "heap=344720"
+   ],
+   [
+    "demand",
+    "bad-mac",
+    "ok=true",
+    "stack=43552",
+    "heap=17040"
    ]
   ],
   "patched": [
@@ -398,113 +479,105 @@
     "demand",
     "null",
     "ok=true",
-    "stack=17016",
-    "stack_clean=true",
-    "heap=0",
-    "allocations=0",
-    "heap_clean=true"
+    "stack=16936",
+    "heap=0"
    ],
    [
     "demand",
     "encrypt",
     "ok=true",
-    "stack=51192",
-    "stack_clean=true",
-    "heap=136240",
-    "allocations=22",
-    "heap_clean=true"
+    "stack=51128",
+    "heap=136240"
    ],
    [
     "demand",
     "decrypt",
     "ok=true",
-    "stack=58344",
-    "stack_clean=true",
-    "heap=279136",
-    "allocations=1835",
-    "heap_clean=true"
+    "stack=58488",
+    "heap=279136"
    ],
    [
     "demand",
     "damaged",
     "ok=true",
-    "stack=58312",
-    "stack_clean=true",
-    "heap=279136",
-    "allocations=1838",
-    "heap_clean=true"
+    "stack=58216",
+    "heap=279136"
    ],
    [
     "demand",
     "empty-chunk",
     "ok=true",
-    "stack=58344",
-    "stack_clean=true",
-    "heap=279136",
-    "allocations=1838",
-    "heap_clean=true"
+    "stack=58488",
+    "heap=279136"
+   ],
+   [
+    "demand",
+    "bad-mac",
+    "ok=true",
+    "stack=41864",
+    "heap=16992"
    ]
   ]
  },
  "time": {
   "B": {
    "encrypt 1 MiB": {
-    "median_us": 9663.5,
-    "peak_rss": "72516 kB"
+    "median_us": 9676.0,
+    "peak_rss": "72604 kB"
    },
    "decrypt 1 MiB": {
-    "median_us": 10390.4,
-    "peak_rss": "72452 kB"
+    "median_us": 10312.1,
+    "peak_rss": "72668 kB"
    },
    "encrypt 64 MiB": {
-    "median_us": 588290.2,
-    "peak_rss": "136028 kB"
+    "median_us": 585848.7,
+    "peak_rss": "136244 kB"
    },
    "decrypt 64 MiB": {
-    "median_us": 429370.1,
-    "peak_rss": "135944 kB"
+    "median_us": 429073.0,
+    "peak_rss": "136164 kB"
    }
   },
   "C": {
    "encrypt 1 MiB": {
-    "median_us": 21302.2,
-    "peak_rss": "77036 kB"
+    "median_us": 21134.6,
+    "peak_rss": "77444 kB"
    },
    "decrypt 1 MiB": {
-    "median_us": 22304.0,
-    "peak_rss": "77036 kB"
+    "median_us": 21983.1,
+    "peak_rss": "77444 kB"
    },
    "encrypt 64 MiB": {
-    "median_us": 606830.0,
-    "peak_rss": "140640 kB"
+    "median_us": 605519.0,
+    "peak_rss": "141052 kB"
    },
    "decrypt 64 MiB": {
-    "median_us": 455348.9,
-    "peak_rss": "140640 kB"
+    "median_us": 453505.8,
+    "peak_rss": "141052 kB"
    }
   },
   "D": {
    "encrypt 1 MiB": {
-    "median_us": 21340.0,
-    "peak_rss": "76576 kB"
+    "median_us": 21121.9,
+    "peak_rss": "76816 kB"
    },
    "decrypt 1 MiB": {
-    "median_us": 22586.6,
-    "peak_rss": "76576 kB"
+    "median_us": 22109.0,
+    "peak_rss": "76816 kB"
    },
    "encrypt 64 MiB": {
-    "median_us": 592765.0,
-    "peak_rss": "139928 kB"
+    "median_us": 592117.2,
+    "peak_rss": "140376 kB"
    },
    "decrypt 64 MiB": {
-    "median_us": 468751.7,
-    "peak_rss": "139928 kB"
+    "median_us": 467064.7,
+    "peak_rss": "140376 kB"
    }
   }
  },
  "cold": {
   "encrypt": {
-   "exit -6: pqkeep secret heap: allocation still alive after the scope, aborting": 10
+   "exit -6: secretrun heap: allocation still alive after the scope, aborting": 10
   },
   "decrypt": {
    "exit 0: ": 10
@@ -513,7 +586,27 @@
    "exit 0: ": 10
   },
   "empty-chunk": {
-   "exit -6: pqkeep secret heap: allocation still alive after the scope, aborting": 10
+   "exit -6: secretrun heap: allocation still alive after the scope, aborting": 10
+  },
+  "bad-mac": {
+   "exit 0: ": 10
+  }
+ },
+ "full": {
+  "encrypt": {
+   "exit -6: memory allocation of 65536 bytes failed\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace": 10
+  },
+  "decrypt": {
+   "exit -6: memory allocation of 65552 bytes failed\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace": 10
+  },
+  "damaged": {
+   "exit -6: memory allocation of 65552 bytes failed\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace": 10
+  },
+  "empty-chunk": {
+   "exit -6: memory allocation of 65552 bytes failed\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace": 10
+  },
+  "bad-mac": {
+   "exit 0: ": 10
   }
  }
 }

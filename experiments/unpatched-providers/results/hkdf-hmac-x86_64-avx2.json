@@ -1,0 +1,176 @@
+{
+ "algorithm": "hkdf-hmac",
+ "runs": 100,
+ "machine": "x86_64",
+ "kernel": "7.0.0-1020-azure",
+ "cpu_features": [
+  "aes",
+  "pclmulqdq",
+  "avx",
+  "avx2",
+  "vaes",
+  "vpclmulqdq"
+ ],
+ "commit": "42536f562aa7befdcd2be508eda94e2f75bb4034",
+ "patterns": 28,
+ "verdict": {
+  "success": "passed",
+  "wrong-mac": "passed"
+ },
+ "residue": {
+  "B/success": {
+   "runs": 100,
+   "runs_with_residue": 100,
+   "patterns_in_every_run": [
+    "okm-hmac-inner@0",
+    "okm-hmac-inner@16",
+    "okm-hmac-inner@24",
+    "okm-hmac-inner@8",
+    "okm-hmac-outer@0",
+    "okm-hmac-outer@16",
+    "okm-hmac-outer@24",
+    "okm-hmac-outer@8",
+    "prk-hmac-inner@16",
+    "prk-hmac-inner@24",
+    "prk-hmac-outer@0",
+    "prk-hmac-outer@16",
+    "prk-hmac-outer@24",
+    "prk-hmac-outer@8"
+   ],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "C/success": {
+   "runs": 100,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "D/success": {
+   "runs": 100,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "null/success": {
+   "runs": 100,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "B/wrong-mac": {
+   "runs": 100,
+   "runs_with_residue": 100,
+   "patterns_in_every_run": [
+    "okm-hmac-inner@0",
+    "okm-hmac-inner@16",
+    "okm-hmac-inner@24",
+    "okm-hmac-inner@8",
+    "okm-hmac-outer@0",
+    "okm-hmac-outer@16",
+    "okm-hmac-outer@24",
+    "okm-hmac-outer@8",
+    "prk-hmac-inner@16",
+    "prk-hmac-inner@24",
+    "prk-hmac-outer@0",
+    "prk-hmac-outer@16",
+    "prk-hmac-outer@24",
+    "prk-hmac-outer@8"
+   ],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "C/wrong-mac": {
+   "runs": 100,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "D/wrong-mac": {
+   "runs": 100,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "null/wrong-mac": {
+   "runs": 100,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  }
+ },
+ "demand": {
+  "original": [
+   [
+    "demand",
+    "null",
+    "ok=true",
+    "stack=552",
+    "heap=0"
+   ],
+   [
+    "demand",
+    "success",
+    "ok=true",
+    "stack=1384",
+    "heap=0"
+   ],
+   [
+    "demand",
+    "wrong-mac",
+    "ok=true",
+    "stack=1384",
+    "heap=0"
+   ]
+  ],
+  "patched": [
+   [
+    "demand",
+    "null",
+    "ok=true",
+    "stack=552",
+    "heap=0"
+   ],
+   [
+    "demand",
+    "success",
+    "ok=true",
+    "stack=1384",
+    "heap=0"
+   ],
+   [
+    "demand",
+    "wrong-mac",
+    "ok=true",
+    "stack=1384",
+    "heap=0"
+   ]
+  ]
+ },
+ "time": {
+  "B": {
+   "extract+expand+verify": {
+    "median_us": 0.8,
+    "peak_rss": "3788 kB"
+   }
+  },
+  "C": {
+   "extract+expand+verify": {
+    "median_us": 12185.1,
+    "peak_rss": "8676 kB"
+   }
+  },
+  "D": {
+   "extract+expand+verify": {
+    "median_us": 12203.5,
+    "peak_rss": "8356 kB"
+   }
+  }
+ }
+}

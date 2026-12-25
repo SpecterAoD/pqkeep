@@ -1,0 +1,161 @@
+{
+ "algorithm": "hkdf-hmac",
+ "runs": 100,
+ "machine": "aarch64",
+ "kernel": "7.0.0-1020-azure",
+ "cpu_features": [
+  "aes",
+  "pmull",
+  "sve"
+ ],
+ "commit": "42536f562aa7befdcd2be508eda94e2f75bb4034",
+ "patterns": 28,
+ "verdict": {
+  "success": "passed",
+  "wrong-mac": "passed"
+ },
+ "residue": {
+  "B/success": {
+   "runs": 100,
+   "runs_with_residue": 100,
+   "patterns_in_every_run": [
+    "okm-hmac-inner@0",
+    "okm-hmac-inner@16",
+    "okm-hmac-inner@24",
+    "okm-hmac-inner@8",
+    "okm-hmac-outer@0",
+    "okm-hmac-outer@16",
+    "okm-hmac-outer@24",
+    "okm-hmac-outer@8"
+   ],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "C/success": {
+   "runs": 100,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "D/success": {
+   "runs": 100,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "null/success": {
+   "runs": 100,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "B/wrong-mac": {
+   "runs": 100,
+   "runs_with_residue": 100,
+   "patterns_in_every_run": [
+    "okm-hmac-inner@0",
+    "okm-hmac-inner@16",
+    "okm-hmac-inner@24",
+    "okm-hmac-inner@8",
+    "okm-hmac-outer@0",
+    "okm-hmac-outer@16",
+    "okm-hmac-outer@24",
+    "okm-hmac-outer@8"
+   ],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "C/wrong-mac": {
+   "runs": 100,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "D/wrong-mac": {
+   "runs": 100,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "null/wrong-mac": {
+   "runs": 100,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  }
+ },
+ "demand": {
+  "original": [
+   [
+    "demand",
+    "null",
+    "ok=true",
+    "stack=536",
+    "heap=0"
+   ],
+   [
+    "demand",
+    "success",
+    "ok=true",
+    "stack=1648",
+    "heap=0"
+   ],
+   [
+    "demand",
+    "wrong-mac",
+    "ok=true",
+    "stack=1648",
+    "heap=0"
+   ]
+  ],
+  "patched": [
+   [
+    "demand",
+    "null",
+    "ok=true",
+    "stack=536",
+    "heap=0"
+   ],
+   [
+    "demand",
+    "success",
+    "ok=true",
+    "stack=1648",
+    "heap=0"
+   ],
+   [
+    "demand",
+    "wrong-mac",
+    "ok=true",
+    "stack=1648",
+    "heap=0"
+   ]
+  ]
+ },
+ "time": {
+  "B": {
+   "extract+expand+verify": {
+    "median_us": 0.7,
+    "peak_rss": "2672 kB"
+   }
+  },
+  "C": {
+   "extract+expand+verify": {
+    "median_us": 4645.1,
+    "peak_rss": "7456 kB"
+   }
+  },
+  "D": {
+   "extract+expand+verify": {
+    "median_us": 4715.4,
+    "peak_rss": "7460 kB"
+   }
+  }
+ }
+}

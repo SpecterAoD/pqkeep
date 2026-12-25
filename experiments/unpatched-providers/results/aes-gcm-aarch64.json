@@ -1,4 +1,6 @@
 {
+ "algorithm": "aes-gcm",
+ "runs": 100,
  "machine": "aarch64",
  "kernel": "7.0.0-1020-azure",
  "cpu_features": [
@@ -6,7 +8,7 @@
   "pmull",
   "sve"
  ],
- "commit": "d36effdee72b0b8907dfacc62c2b03250c9a129b",
+ "commit": "42536f562aa7befdcd2be508eda94e2f75bb4034",
  "patterns": 90,
  "verdict": {
   "success": "passed",
@@ -93,8 +95,7 @@
     "polyval-h3/0",
     "polyval-h3/1",
     "polyval-h4/0",
-    "polyval-h4/1",
-    "tag-mask/0"
+    "polyval-h4/1"
    ],
    "patterns_in_some_runs": {},
    "control_a_complete": 100
@@ -195,8 +196,7 @@
     "polyval-h3/0",
     "polyval-h3/1",
     "polyval-h4/0",
-    "polyval-h4/1",
-    "tag-mask/0"
+    "polyval-h4/1"
    ],
    "patterns_in_some_runs": {},
    "control_a_complete": 100
@@ -229,31 +229,22 @@
     "demand",
     "null",
     "ok=true",
-    "stack=624",
-    "stack_clean=true",
-    "heap=4096",
-    "allocations=1",
-    "heap_clean=true"
+    "stack=576",
+    "heap=4096"
    ],
    [
     "demand",
     "success",
     "ok=true",
-    "stack=4288",
-    "stack_clean=true",
-    "heap=4096",
-    "allocations=1",
-    "heap_clean=true"
+    "stack=4224",
+    "heap=4096"
    ],
    [
     "demand",
     "wrong-tag",
     "ok=true",
-    "stack=4240",
-    "stack_clean=true",
-    "heap=4096",
-    "allocations=1",
-    "heap_clean=true"
+    "stack=4176",
+    "heap=4096"
    ]
   ],
   "patched": [
@@ -261,31 +252,22 @@
     "demand",
     "null",
     "ok=true",
-    "stack=624",
-    "stack_clean=true",
-    "heap=4096",
-    "allocations=1",
-    "heap_clean=true"
+    "stack=576",
+    "heap=4096"
    ],
    [
     "demand",
     "success",
     "ok=true",
-    "stack=4424",
-    "stack_clean=true",
-    "heap=4096",
-    "allocations=1",
-    "heap_clean=true"
+    "stack=4408",
+    "heap=4096"
    ],
    [
     "demand",
     "wrong-tag",
     "ok=true",
-    "stack=4328",
-    "stack_clean=true",
-    "heap=4096",
-    "allocations=1",
-    "heap_clean=true"
+    "stack=4312",
+    "heap=4096"
    ]
   ]
  },
@@ -293,31 +275,31 @@
   "B": {
    "4096": {
     "median_us": 1.9,
-    "peak_rss": "1752 kB"
+    "peak_rss": "2876 kB"
    },
    "1048576": {
-    "median_us": 428.6,
-    "peak_rss": "2784 kB"
+    "median_us": 429.7,
+    "peak_rss": "4224 kB"
    }
   },
   "C": {
    "4096": {
-    "median_us": 66.5,
-    "peak_rss": "1884 kB"
+    "median_us": 71.6,
+    "peak_rss": "3196 kB"
    },
    "1048576": {
-    "median_us": 501.7,
-    "peak_rss": "2916 kB"
+    "median_us": 512.4,
+    "peak_rss": "4480 kB"
    }
   },
   "D": {
    "4096": {
-    "median_us": 99.4,
-    "peak_rss": "1880 kB"
+    "median_us": 102.5,
+    "peak_rss": "3024 kB"
    },
    "1048576": {
-    "median_us": 8839.5,
-    "peak_rss": "2912 kB"
+    "median_us": 8890.9,
+    "peak_rss": "4248 kB"
    }
   }
  }

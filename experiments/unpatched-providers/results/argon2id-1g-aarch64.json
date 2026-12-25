@@ -1,0 +1,105 @@
+{
+ "algorithm": "argon2id-1g",
+ "runs": 20,
+ "machine": "aarch64",
+ "kernel": "7.0.0-1020-azure",
+ "cpu_features": [
+  "aes",
+  "pmull",
+  "sve"
+ ],
+ "commit": "42536f562aa7befdcd2be508eda94e2f75bb4034",
+ "patterns": 31,
+ "verdict": {
+  "success": "passed"
+ },
+ "residue": {
+  "B/success": {
+   "runs": 20,
+   "runs_with_residue": 20,
+   "patterns_in_every_run": [
+    "tag@0",
+    "tag@16",
+    "tag@24",
+    "tag@8"
+   ],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 20
+  },
+  "C/success": {
+   "runs": 20,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 20
+  },
+  "D/success": {
+   "runs": 20,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 20
+  },
+  "null/success": {
+   "runs": 20,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 20
+  }
+ },
+ "demand": {
+  "original": [
+   [
+    "demand",
+    "null",
+    "ok=true",
+    "stack=536",
+    "heap=0"
+   ],
+   [
+    "demand",
+    "success",
+    "ok=true",
+    "stack=9792",
+    "heap=1073741824"
+   ]
+  ],
+  "patched": [
+   [
+    "demand",
+    "null",
+    "ok=true",
+    "stack=536",
+    "heap=0"
+   ],
+   [
+    "demand",
+    "success",
+    "ok=true",
+    "stack=2392",
+    "heap=1073749824"
+   ]
+  ]
+ },
+ "time": {
+  "B": {
+   "1 GiB, t=4": {
+    "median_us": 2976126.4,
+    "peak_rss": "1051044 kB"
+   }
+  },
+  "C": {
+   "1 GiB, t=4": {
+    "median_us": 3608617.0,
+    "peak_rss": "1052580 kB"
+   }
+  },
+  "D": {
+   "1 GiB, t=4": {
+    "median_us": 3685174.1,
+    "peak_rss": "1052708 kB"
+   }
+  }
+ }
+}

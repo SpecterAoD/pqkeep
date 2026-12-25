@@ -1,0 +1,104 @@
+{
+ "algorithm": "x25519",
+ "runs": 100,
+ "machine": "x86_64",
+ "kernel": "7.0.0-44-generic",
+ "cpu_features": [
+  "aes",
+  "pclmulqdq"
+ ],
+ "commit": "42536f562aa7befdcd2be508eda94e2f75bb4034",
+ "patterns": 10,
+ "verdict": {
+  "success": "passed"
+ },
+ "residue": {
+  "B/success": {
+   "runs": 100,
+   "runs_with_residue": 100,
+   "patterns_in_every_run": [
+    "x25519-clamped@0",
+    "x25519-clamped@24",
+    "x25519@16",
+    "x25519@8"
+   ],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "C/success": {
+   "runs": 100,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "D/success": {
+   "runs": 100,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  },
+  "null/success": {
+   "runs": 100,
+   "runs_with_residue": 0,
+   "patterns_in_every_run": [],
+   "patterns_in_some_runs": {},
+   "control_a_complete": 100
+  }
+ },
+ "demand": {
+  "original": [
+   [
+    "demand",
+    "null",
+    "ok=true",
+    "stack=552",
+    "heap=0"
+   ],
+   [
+    "demand",
+    "success",
+    "ok=true",
+    "stack=2648",
+    "heap=0"
+   ]
+  ],
+  "patched": [
+   [
+    "demand",
+    "null",
+    "ok=true",
+    "stack=552",
+    "heap=0"
+   ],
+   [
+    "demand",
+    "success",
+    "ok=true",
+    "stack=2648",
+    "heap=0"
+   ]
+  ]
+ },
+ "time": {
+  "B": {
+   "exchange": {
+    "median_us": 256.5,
+    "peak_rss": "3492 kB"
+   }
+  },
+  "C": {
+   "exchange": {
+    "median_us": 10975.9,
+    "peak_rss": "8208 kB"
+   }
+  },
+  "D": {
+   "exchange": {
+    "median_us": 10859.3,
+    "peak_rss": "8020 kB"
+   }
+  }
+ }
+}

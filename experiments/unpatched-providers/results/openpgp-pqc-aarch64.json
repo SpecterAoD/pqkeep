@@ -8,7 +8,7 @@
   "pmull",
   "sve"
  ],
- "commit": "5a44f644fb1f5df3d31ab0c7914d677cf8618487",
+ "commit": "42536f562aa7befdcd2be508eda94e2f75bb4034",
  "patterns": 359,
  "verdict": {
   "encrypt": "passed",
@@ -113,6 +113,13 @@
     "ocb-l-dollar@8",
     "ocb-l-star@0",
     "ocb-l-star@8",
+    "plain@0",
+    "plain@128",
+    "plain@240",
+    "prk@0",
+    "prk@16",
+    "prk@24",
+    "prk@8",
     "r0@0",
     "r0@256",
     "r1@0",
@@ -187,12 +194,6 @@
     "kek-enc-rk2@8",
     "kek-enc-rk3@0",
     "kek-enc-rk3@8",
-    "kek-enc-rk4@0",
-    "kek-enc-rk4@8",
-    "kek-enc-rk5@0",
-    "kek-enc-rk5@8",
-    "kek-enc-rk6@0",
-    "kek-enc-rk6@8",
     "kek@0",
     "kek@16",
     "kek@24",
@@ -274,7 +275,10 @@
     "prk-hmac-outer@16",
     "prk-hmac-outer@24",
     "prk-hmac-outer@8",
+    "prk@0",
+    "prk@16",
     "prk@24",
+    "prk@8",
     "r0@0",
     "r0@256",
     "r1@0",
@@ -357,12 +361,6 @@
     "kek-enc-rk2@8",
     "kek-enc-rk3@0",
     "kek-enc-rk3@8",
-    "kek-enc-rk4@0",
-    "kek-enc-rk4@8",
-    "kek-enc-rk5@0",
-    "kek-enc-rk5@8",
-    "kek-enc-rk6@0",
-    "kek-enc-rk6@8",
     "kek@0",
     "kek@16",
     "kek@24",
@@ -444,7 +442,10 @@
     "prk-hmac-outer@16",
     "prk-hmac-outer@24",
     "prk-hmac-outer@8",
+    "prk@0",
+    "prk@16",
     "prk@24",
+    "prk@8",
     "r0@0",
     "r0@256",
     "r1@0",
@@ -569,51 +570,36 @@
     "demand",
     "null",
     "ok=true",
-    "stack=17040",
-    "stack_clean=true",
-    "heap=0",
-    "allocations=0",
-    "heap_clean=true"
+    "stack=16976",
+    "heap=0"
    ],
    [
     "demand",
     "encrypt",
     "ok=true",
-    "stack=70928",
-    "stack_clean=true",
-    "heap=1697824",
-    "allocations=104",
-    "heap_clean=true"
+    "stack=70368",
+    "heap=1697824"
    ],
    [
     "demand",
     "decrypt",
     "ok=true",
-    "stack=184104",
-    "stack_clean=true",
-    "heap=446992",
-    "allocations=194",
-    "heap_clean=true"
+    "stack=184040",
+    "heap=446992"
    ],
    [
     "demand",
     "damaged",
     "ok=true",
-    "stack=184088",
-    "stack_clean=true",
-    "heap=447056",
-    "allocations=190",
-    "heap_clean=true"
+    "stack=184024",
+    "heap=447056"
    ],
    [
     "demand",
     "sign",
     "ok=true",
-    "stack=170888",
-    "stack_clean=true",
-    "heap=354224",
-    "allocations=130",
-    "heap_clean=true"
+    "stack=170824",
+    "heap=354224"
    ]
   ],
   "patched": [
@@ -621,108 +607,107 @@
     "demand",
     "null",
     "ok=true",
-    "stack=17040",
-    "stack_clean=true",
-    "heap=0",
-    "allocations=0",
-    "heap_clean=true"
+    "stack=16976",
+    "heap=0"
    ],
    [
     "demand",
     "encrypt",
     "ok=true",
-    "stack=68552",
-    "stack_clean=true",
-    "heap=1697824",
-    "allocations=104",
-    "heap_clean=true"
+    "stack=67224",
+    "heap=1697824"
    ],
    [
     "demand",
     "decrypt",
     "ok=true",
-    "stack=142440",
-    "stack_clean=true",
-    "heap=446992",
-    "allocations=194",
-    "heap_clean=true"
+    "stack=142376",
+    "heap=446992"
    ],
    [
     "demand",
     "damaged",
     "ok=true",
-    "stack=142424",
-    "stack_clean=true",
-    "heap=447056",
-    "allocations=190",
-    "heap_clean=true"
+    "stack=142360",
+    "heap=447056"
    ],
    [
     "demand",
     "sign",
     "ok=true",
-    "stack=129224",
-    "stack_clean=true",
-    "heap=354224",
-    "allocations=130",
-    "heap_clean=true"
+    "stack=129160",
+    "heap=354224"
    ]
   ]
  },
  "time": {
   "B": {
    "encrypt 1 MiB": {
-    "median_us": 2159.3,
-    "peak_rss": "73952 kB"
+    "median_us": 2100.9,
+    "peak_rss": "74080 kB"
    },
    "decrypt 1 MiB": {
-    "median_us": 5503.9,
-    "peak_rss": "73952 kB"
+    "median_us": 5208.5,
+    "peak_rss": "74080 kB"
    },
    "encrypt 64 MiB": {
-    "median_us": 107398.5,
-    "peak_rss": "138336 kB"
+    "median_us": 106343.3,
+    "peak_rss": "138596 kB"
    },
    "decrypt 64 MiB": {
-    "median_us": 73435.6,
-    "peak_rss": "138152 kB"
+    "median_us": 72945.9,
+    "peak_rss": "138412 kB"
    }
   },
   "C": {
    "encrypt 1 MiB": {
-    "median_us": 8312.2,
-    "peak_rss": "78140 kB"
+    "median_us": 6137.9,
+    "peak_rss": "78336 kB"
    },
    "decrypt 1 MiB": {
-    "median_us": 10732.9,
-    "peak_rss": "78140 kB"
+    "median_us": 10540.4,
+    "peak_rss": "78336 kB"
    },
    "encrypt 64 MiB": {
-    "median_us": 114494.0,
-    "peak_rss": "142272 kB"
+    "median_us": 110468.1,
+    "peak_rss": "142648 kB"
    },
    "decrypt 64 MiB": {
-    "median_us": 84137.7,
-    "peak_rss": "142272 kB"
+    "median_us": 83635.3,
+    "peak_rss": "142648 kB"
    }
   },
   "D": {
    "encrypt 1 MiB": {
-    "median_us": 8347.4,
-    "peak_rss": "77804 kB"
+    "median_us": 5777.4,
+    "peak_rss": "78248 kB"
    },
    "decrypt 1 MiB": {
-    "median_us": 11537.3,
-    "peak_rss": "77804 kB"
+    "median_us": 10443.6,
+    "peak_rss": "78248 kB"
    },
    "encrypt 64 MiB": {
-    "median_us": 113388.4,
-    "peak_rss": "142240 kB"
+    "median_us": 111371.5,
+    "peak_rss": "142384 kB"
    },
    "decrypt 64 MiB": {
-    "median_us": 83795.6,
-    "peak_rss": "142240 kB"
+    "median_us": 83536.5,
+    "peak_rss": "142384 kB"
    }
+  }
+ },
+ "full": {
+  "encrypt": {
+   "exit -6: memory allocation of 6144 bytes failed\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace": 10
+  },
+  "decrypt": {
+   "exit -6: memory allocation of 5120 bytes failed\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace": 10
+  },
+  "damaged": {
+   "exit -6: memory allocation of 5120 bytes failed\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace": 10
+  },
+  "sign": {
+   "exit -6: memory allocation of 5120 bytes failed\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace": 10
   }
  }
 }
