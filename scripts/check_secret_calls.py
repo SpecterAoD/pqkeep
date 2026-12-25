@@ -101,9 +101,33 @@ def commas(text, start, end):
 def functions(text):
     """Name, `pub` and text (signature and body) of every function."""
     for match in FUNCTION.finditer(text):
-        body = re.compile(r"[;{]").search(re.sub(r"\[[^\[\]{}]*\]", lambda m: " " * len(m[0]), text), match.end())
-        if body and body[0] == "{":
-            yield match["name"], bool(match["pub"]), text[match.start(): closing(text, body.start())]
+        end = body_end(text, match.end())
+        if end:
+            yield match["name"], bool(match["pub"]), text[match.start(): end]
+
+
+def body_end(text, index):
+    """End of the function whose name ends at `index`, None for a declaration without a body."""
+    while index < len(text) and text[index] != ";":
+        if text[index] not in "([{":
+            index += 1
+            continue
+        end = closing(text, index)
+        # `<{ N }>` is a constant in a type, not the body.
+        if text[index] == "{" and not text[:index].rstrip().endswith("<") and not text[end:].lstrip().startswith(">"):
+            return end
+        index = end
+    return None
+
+
+def other_code(text):
+    """Macro definitions and initial values outside functions."""
+    for _, _, body in functions(text):
+        text = text.replace(body, " ")
+    for match in re.finditer(r"\bmacro_rules!\s*(\w+)\s*(?=[({\[])", text):
+        yield match[1], text[match.end(): closing(text, match.end())]
+    for match in re.finditer(r"\b(?:const|static)\s+(?:mut\s+)?(\w+)\s*:[^=;]*=", text):
+        yield match[1], text[match.end(): text.find(";", match.end())]
 
 
 def leaves(tree):
@@ -162,7 +186,7 @@ def check_file(crate, name, source, crates):
         errors.append(f"{crate}/{name}: no extern crate")
     if "*" in imports:
         errors += [f"{crate}/{name}: no glob imports next to other crates"]
-    for function, public, body in functions(text):
+    for function, public, body in [*functions(text), *((item, False, code) for item, code in other_code(text))]:
         body = without_runs(body)
         if (crate, function) in INSIDE:
             used.add((crate, function))

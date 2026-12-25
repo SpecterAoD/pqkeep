@@ -71,7 +71,17 @@ class SecretCallTests(unittest.TestCase):
         self.assertTrue(errors("pub fn identity() { age::x() }"))
 
     def test_array_types_in_signatures(self):
-        self.assertTrue(errors("fn f(x: [u8; 4]) -> [u8; 2] { age::x() }"))
+        for signature in ("x: [u8; 4]) -> [u8; 2]", "x: &[[u8; 32]; 2])", "x: [[[u8; 1]; 2]; 3]) -> Option<[[u8; 1]; 2]>",
+                          "x: u8) -> A<{ N }>", "x: u8) -> A<u8, { N }>"):
+            self.assertTrue(errors(f"fn f({signature} {{ age::x() }}"), signature)
+        self.assertEqual([], errors("trait T { fn f(x: [[u8; 1]; 2]); }"))
+
+    def test_code_outside_functions(self):
+        for item in ("macro_rules! m { ($s:expr) => { age::seed($s) }; }", "macro_rules! m { ($n:ident) => { fn $n() { age::x() } }; }",
+                     "macro_rules! m { ($n:ident) => { fn g() { age::x() } }; }", "macro_rules! m { () => { identity(s) }; }",
+                     "static X: Lazy<u8> = Lazy::new(|| age::x());", "const X: fn() = age::x;"):
+            self.assertTrue(errors(item), item)
+        self.assertEqual([], errors("macro_rules! m { ($s:expr) => { protected(|| age::seed($s)) }; }\nconst X: usize = 1;"))
 
 
 if __name__ == "__main__":
