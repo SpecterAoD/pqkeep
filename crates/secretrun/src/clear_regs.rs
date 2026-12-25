@@ -1,6 +1,7 @@
 //! Clear vector registers after a sensitive call (#384). Crypto code (AES-NI, SHA-3, lattice schemes) leaves key
-//! bytes in xmm/ymm or v registers; stack and heap do not affect that. `x86_64`: `vzeroall` (AVX) or `pxor` on xmm0–15;
-//! `aarch64`: `movi` on v0–v31. Not covered: AVX-512 (zmm16–31, k registers) and SVE, where a remainder is possible.
+//! bytes in xmm/ymm or v registers; stack and heap do not affect that. `x86_64`: `vzeroall` (AVX) or `pxor` on xmm0–15,
+//! with AVX-512 also zmm16–31 and the mask registers k0–k7; `aarch64`: `movi` on v0–v31. Not covered, a remainder is
+//! possible: SVE, AMX, x87/MMX and general registers.
 //! Other architectures refuse to build when this module is compiled; the general build
 //! refusal follows in #404.
 
@@ -40,7 +41,47 @@ pub fn clear_vector_registers() -> bool {
     } else {
         clear_sse();
     }
+    if std::is_x86_feature_detected!("avx512f") {
+        clear_avx512();
+    }
     true
+}
+
+/// `vzeroall` reaches only registers 0–15; this clears zmm16–31 and k0–k7. Only with AVX-512F.
+#[cfg(target_arch = "x86_64")]
+#[inline(never)]
+fn clear_avx512() {
+    // SAFETY: The caller checked AVX-512F. All vector and mask registers are clobbered in the C ABI; no memory access.
+    unsafe {
+        core::arch::asm!(
+            "vpxord zmm16, zmm16, zmm16",
+            "vpxord zmm17, zmm17, zmm17",
+            "vpxord zmm18, zmm18, zmm18",
+            "vpxord zmm19, zmm19, zmm19",
+            "vpxord zmm20, zmm20, zmm20",
+            "vpxord zmm21, zmm21, zmm21",
+            "vpxord zmm22, zmm22, zmm22",
+            "vpxord zmm23, zmm23, zmm23",
+            "vpxord zmm24, zmm24, zmm24",
+            "vpxord zmm25, zmm25, zmm25",
+            "vpxord zmm26, zmm26, zmm26",
+            "vpxord zmm27, zmm27, zmm27",
+            "vpxord zmm28, zmm28, zmm28",
+            "vpxord zmm29, zmm29, zmm29",
+            "vpxord zmm30, zmm30, zmm30",
+            "vpxord zmm31, zmm31, zmm31",
+            "kxorw k0, k0, k0",
+            "kxorw k1, k1, k1",
+            "kxorw k2, k2, k2",
+            "kxorw k3, k3, k3",
+            "kxorw k4, k4, k4",
+            "kxorw k5, k5, k5",
+            "kxorw k6, k6, k6",
+            "kxorw k7, k7, k7",
+            clobber_abi("sysv64"),
+            options(nostack, nomem, preserves_flags)
+        );
+    }
 }
 
 /// Fallback without AVX: `pxor` on xmm0–15.

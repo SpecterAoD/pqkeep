@@ -107,11 +107,24 @@ warning; if locking fails too, it still stops (tests `crates/pqkeep-cli/tests/cl
 
 ### Vector registers (#384)
 
-All vector registers are set to zero on every exit of `run`, also after a panic. `x86_64`: `vzeroall` (AVX) or `pxor` on xmm0–15; `aarch64`: `movi` on v0–v31; other
+All vector registers are set to zero on every exit of `run`, also after a panic. `x86_64`: `vzeroall` (AVX) or `pxor` on xmm0–15; `aarch64`: `movi` on v0–v31. With AVX-512 also zmm16–31 and the mask registers. Other
 architectures refuse to build (`compile_error!`, test `tests/test_unsupported_arch.py`; **unverified**: no
 mutation result, see QA1-CLAIM-001 in the [evidence matrix](EVIDENCE.md)). Not covered:
-AVX-512 (zmm16–31, mask registers) and SVE. After a panic the unwinder uses registers itself, so the test
+SVE, AMX, x87/MMX and general registers. The AVX-512 test reports `NOT TESTED` on a CPU without it. After a panic the unwinder uses registers itself, so the test
 only requires that the pattern of the call is gone.
+
+### Panic and abort (#382)
+
+Tests: `crates/secretrun/tests/panic_residue.rs`. The panic is raised while AES-256-GCM is working.
+
+- **Unwinding:** the search finds neither key nor plaintext afterwards; the same panic without `run` leaves both. The
+  thread stays usable. A destructor that panics while unwinding ends the process.
+- **Backtrace:** with `RUST_BACKTRACE` set, the default hook allocates in the region. The process then ends with a
+  message, because the region is full or the hook's cache is still alive.
+- **Abort:** nothing is wiped. Stack and region are excluded from core dumps: a dump taken in the
+  middle of the encryption did not contain key or plaintext, the same without `run` did (measured once by hand, Linux 7.0,
+  x86_64 without AVX). Registers are part of every dump and may hold secrets, as may everything outside stack
+  and region. Core dumps are the program's responsibility; PQKeep turns them off.
 
 ### Locked heap region (#384)
 
