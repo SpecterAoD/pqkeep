@@ -46,6 +46,18 @@ fn sequences() {
     }
 }
 
+/// The character at the turning point belongs to both directions (#397).
+#[test]
+fn sequences_after_a_change_of_direction() {
+    for insert in ["babcd", "cdcba", "212345", "xyxwv"] {
+        assert_reason(insert, Reason::Sequence);
+    }
+    for harmless in ["abab", "abcba", "121232"] {
+        let found = reasons(&format!("{BASE}{harmless}"));
+        assert!(!found.contains(&Reason::Sequence), "{harmless}: {found:?}");
+    }
+}
+
 #[test]
 fn keyboard_rows() {
     for insert in ["qwer", "wert", "trewq", "yxcv", "zxcv", "hjkl", "ölkj"] {

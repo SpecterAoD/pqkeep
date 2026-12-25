@@ -55,6 +55,7 @@ Published versions are summarised; the full text of each one is in its release a
 - **MSRV 1.89** (was 1.88), needed by rPGP 0.23.
 
 ### Fixed
+- **Passphrase check** (#397): sequences right after a change of direction (`babcd`) are recognised.
 - **age encryption to a full disk:** a short write inside the header is continued and reported as `StorageFull`
   instead of an unspecific I/O error.
 - **age and OpenPGP sources** (#397): encrypting and signing abort with `source_changed` if the source
