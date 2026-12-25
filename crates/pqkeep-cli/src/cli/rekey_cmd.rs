@@ -45,7 +45,7 @@ pub(super) fn run(m: &ArgMatches) -> CliResult {
     }
     loaded.check(&options).map_err(fail)?;
     for warning in loaded.warnings() {
-        eprintln!("{}", io::file_warning(*warning));
+        note!("{}", io::file_warning(*warning));
     }
     if options.overwrite == Overwrite::Yes
         && out.exists()
@@ -55,8 +55,8 @@ pub(super) fn run(m: &ArgMatches) -> CliResult {
     }
     let (old, new) = rekey_input::read(m)?;
     loaded.write(&options, &old, &new).map_err(fail)?;
-    println!("{}: {}", rekey_text::CHANGED, out.display());
-    eprintln!("{}", rekey_text::HINT);
+    out!("{}: {}", rekey_text::CHANGED, out.display())?;
+    note!("{}", rekey_text::HINT);
     Ok(())
 }
 

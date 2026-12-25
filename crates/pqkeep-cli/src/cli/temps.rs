@@ -106,11 +106,11 @@ fn check(target: &Path) {
     }
     let names: Vec<String> = found.iter().map(|l| shown(l.path())).collect();
     let header = "leftovers of earlier aborted runs found (temporary, possibly unencrypted data)";
-    eprintln!("{header} ({}):\n  {}", found.len(), names.join("\n  "));
+    note!("{header} ({}):\n  {}", found.len(), names.join("\n  "));
     let interactive = !super::unattended::batch() && std::io::stdin().is_terminal();
     if !interactive {
         let hint = "note: run interactively to remove them, or delete them yourself";
-        eprintln!("{hint}");
+        note!("{hint}");
         return;
     }
     let question = "remove these leftovers?";
@@ -122,7 +122,7 @@ fn check(target: &Path) {
     if yes {
         let failed = found.iter().filter(|p| remove(p).is_err()).count();
         let done = "leftovers removed";
-        eprintln!("{done}: {}/{}", found.len() - failed, found.len());
+        note!("{done}: {}/{}", found.len() - failed, found.len());
     }
 }
 

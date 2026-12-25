@@ -181,6 +181,9 @@ Exit codes and the JSON schema are a **stable interface**: an incompatible chang
 | 7 | `invalid_signature` | `pgp verify` |
 | 8 | `unprotected_target` | secret output would be readable by others |
 
+If standard output cannot be written, the exit code is 1; files already written are kept. A closed pipe
+(`pqkeep man | head`) ends without a message.
+
 ## JSON output
 
 `pqkeep inspect FILE --json` prints exactly one JSON object on one line. Only `inspect` offers JSON.
