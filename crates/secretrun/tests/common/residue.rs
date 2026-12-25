@@ -324,7 +324,7 @@ const THREAD_STACK: u64 = 2 << 20;
 fn own_stack() -> (u64, u64) {
     let marker = 0u8;
     let here = std::hint::black_box(&raw const marker) as usize as u64;
-    let regions = regions().0;
+    let regions = linux_read::readable_regions().0;
     let own = regions
         .iter()
         .position(|r| r.start <= here && here < r.end)
@@ -344,7 +344,7 @@ fn own_stack() -> (u64, u64) {
 // a lock/VMA boundary are not lost. Never include a neighboring heap allocation.
 fn stack_mappings(low: u64, high: u64) -> Vec<(u64, u64)> {
     let mut ranges: Vec<(u64, u64)> = Vec::new();
-    for region in regions().0 {
+    for region in linux_read::readable_regions().0 {
         let start = region.start.max(low);
         let end = region.end.min(high);
         if start >= end {
