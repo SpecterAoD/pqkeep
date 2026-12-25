@@ -1,36 +1,4 @@
 {
-  "hmac-0.13.0": [
-    {
-      "sha256": "f95b79dfe16ee900647bd0fc6f7cef97b51dd11781b35a24c06986a1e7c476a5",
-      "path": "src/simple.rs"
-    },
-    {
-      "path": "Cargo.toml",
-      "sha256": "137e3a5d1084cc132c19b823142d2c54409320e61412252be3bf469d15db96bb"
-    },
-    {
-      "path": "tests/protected_reuse.rs",
-      "sha256": "58afe4b5082f9be17456ed4ac4a876b7e1077c055eddf63ba2b357722691974c"
-    }
-  ],
-  "hkdf-0.13.0": [
-    {
-      "sha256": "a25ca0c28a5e075bb7e7a7e4aeb014ff7be4b4a28d976341c587a4ccb116d0b4",
-      "path": "Cargo.toml"
-    },
-    {
-      "sha256": "f061ac13eb0f5e50f910fbe3bb663996a9487da9ea392c16134d7d83847ac3ca",
-      "path": "README.md"
-    },
-    {
-      "sha256": "79f560f3e002851d91afa910898a23a1f4b94f81e3e3d04811f6fbb727118b5c",
-      "path": "src/in_place.rs"
-    },
-    {
-      "sha256": "4bdcd44f96cab18ab753094f5d7109e3e72ab47dee1a93e45bd2fcb99ee18657",
-      "path": "src/lib.rs"
-    }
-  ],
   "serde_json-1.0.157": [
     {
       "sha256": "bcaacd9b6582b67156fa1974f210743889a2da6837fd589fca89f973fc562bf9",

@@ -17,8 +17,6 @@ not pristine upstream artifacts. Algorithms, constants and file-format bytes are
 
 | Package | Upstream | Narrow patch / begrenzte Änderung |
 |---|---|---|
-| [`pqkeep-hmac`](https://crates.io/crates/pqkeep-hmac) 0.13.0 | RustCrypto/MACs, MIT OR Apache-2.0 | In-place rekey/finalize using caller-provided scratch; restore the inner keyed state after in-place finalize; zeroize opad on Drop and keyed state on explicit wipe. Existing API preserved. |
-| [`pqkeep-hkdf`](https://crates.io/crates/pqkeep-hkdf) 0.13.0 | RustCrypto/KDFs, MIT OR Apache-2.0 | Allocation-free first HKDF block over caller-owned HMAC/PRK/output. Same extract/expand steps; no hidden PRK or cloned keyed state. Existing API preserved. |
 | [`pqkeep-argon2`](https://crates.io/crates/pqkeep-argon2) 0.6.0 | RustCrypto/password-hashes, MIT OR Apache-2.0 | Borrowed complete operation storage and one prelocked worker per lane; final block/byte scratch wiped before return, including error/unwind; original parallel scheduler and AVX2 dispatch retained. |
 | [`pqkeep-blake2`](https://crates.io/crates/pqkeep-blake2) 0.11.0 | RustCrypto/hashes, MIT OR Apache-2.0 | Inline compression/message scratch, borrowed vector operations and lazy buffered output; ordinary APIs preserved. |
 | [`pqkeep-base64ct`](https://crates.io/crates/pqkeep-base64ct) 1.8.3 | RustCrypto/formats, MIT OR Apache-2.0 | Borrowed remainder scratch for private token encoding; shared original alphabet/padding, safe UTF-8 view, ordinary APIs preserved. |
@@ -32,22 +30,6 @@ The inherited decode/string unsafe remains outside the protected token path; one
 inherited encode UTF-8 cast is removed. No newly authored unsafe. Registry copies
 of the same version still serve unchanged transitive password-hash/DER APIs; Root
 never uses those APIs for private seed/token encoding. No global patch assumption.
-
-DE: Das aktuelle Format braucht genau 32 HKDF-Bytes = einen SHA3-256-Block. Der neue
-HKDF-Einstieg ist ausdrücklich darauf begrenzt, kein neuer allgemeiner KDF-Baukasten.
-HMAC-Zustand und Scratch/PRK/Ausgabe liegen in typisierten gesperrten SecretBuffer-Instanzen.
-Provider-Hashzustände verwenden aktiviertes SHA3-zeroize. Die Herkunft ist die Cargo-Registry
-der Versionsnummern aus dem Ausgangs-Lockfile; dessen Checksummen bleiben im Git-Verlauf.
-
-EN: Current formats need exactly one 32-byte SHA3-256 HKDF block. The added entry point is
-limited to that operation. HMAC state, scratch, PRK and output use locked typed SecretBuffer
-storage. SHA3 zeroize is enabled. Source originates from the versions in the baseline lockfile.
-
-DE: Tests vergleichen gegen die unveränderte Upstream-API an HMAC-Blockgrenzen und gegen
-bestehende unabhängige v2-KATs. Vollständige Linux-/Windows-Regressionsprüfungen und das
-Lizenzinventar sind vor Merge erforderlich. Kein Test darf eine fehlgeschlagene Sperre umgehen.
-EN: Test against unchanged upstream APIs at HMAC boundaries and existing independent v2 KATs;
-require full Linux/Windows regressions and license inventory before merge. Never bypass failed locks.
 
 DE: Direkte versionierte Pfadabhängigkeiten gelten auch für externe Consumer und den
 separaten Fuzz-Workspace; kein nur im Root wirksames Cargo-Patch. Das Projekt bleibt
