@@ -21,6 +21,18 @@ class SecretCallTests(unittest.TestCase):
         for call in ("secretrun::run(L, ", "guarded::run(guarded::FORMAT, ", "protected(", "crate::age_key::locked("):
             self.assertEqual([], errors(f"fn f(s: &[u8]) {{ {call}|| {{ age::seed(s) }}) }}"), call)
 
+    def test_arguments_evaluated_before_run_fail(self):
+        for args in ("{ let _ = age::seed(s); || true }", "age::seed(s), || true", "|| true, age::seed(s)",
+                     "|a, b| true, age::seed(s)", "age::seed", "protected(|| 1), age::seed(s)"):
+            self.assertTrue(errors(f"fn f(s: &[u8]) {{ locked({args}) }}"), args)
+        for args in ("|a, b| age::seed(a, b), 1", "move || { x(1, 2); age::seed(s) }", "L, || match age::seed(s) { _ => 1 }"):
+            self.assertEqual([], errors(f"fn f(s: &[u8]) {{ locked({args}) }}"), args)
+
+    def test_functions_for_inside_only_are_not_renamed(self):
+        for use in ("crate::age_key::identity as make", "crate::age_key::{recipient, identity as make}"):
+            self.assertTrue(errors(f"use {use};\nfn f() {{ make(s) }}"), use)
+        self.assertEqual([], errors("use crate::age_key::{identity, recipient as r};\nfn f() { r(s) }"))
+
     def test_imported_names_are_found(self):
         for use in ("age::Key", "age::{Io, x::{Key, Y}}", "age::x::{\n    Other as Key,\n}", "::age::Key"):
             self.assertTrue(errors(f"use {use};\nfn f() {{ Key::new() }}"), use)

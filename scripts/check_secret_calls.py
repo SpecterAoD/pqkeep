@@ -3,8 +3,8 @@
 
 A function that uses another crate outside a `run` call must be listed: in INSIDE (only called from within `run`,
 which is checked too) or in OUTSIDE (with the reason). The check reads the source text. It does not
-follow values: a method call on a value that a listed function received or returned is not seen. The residue tests
-cover the result."""
+follow values: a method call on a value that a listed function received or returned is not seen, nor a
+listed function passed on by name. The residue tests cover the result."""
 import re
 import sys
 import tomllib
@@ -53,6 +53,7 @@ OUTSIDE = {
     ("pqkeep-cli/cli/json_out.rs", "*"): "output of public fields",
 }
 STRIP = re.compile(r'//[^\n]*|/\*.*?\*/|b?r(#*)".*?"\1|b?"(?:\\.|[^"\\])*"|b?\'(?:\\[^\n]*?|[^\\\'\n])\'', re.DOTALL)
+CLOSURE = re.compile(r",?\s*(?:move\s+)?\|[^|]*\|")
 FUNCTION = re.compile(r"(?P<pub>\bpub\s+)?(?:const\s+|async\s+)*\bfn\s+(?P<name>\w+)")
 
 
@@ -67,11 +68,34 @@ def closing(text, start):
 
 
 def without_runs(text):
-    """`text` with the arguments of all `run` calls blanked."""
+    """`text` with the closures given to `run` calls blanked. Other arguments stay: they are evaluated before `run`."""
     while match := RUN.search(text):
-        end = closing(text, match.end() - 1)
-        text = text[: match.start()] + " " * (end - match.start()) + text[end:]
+        end = closing(text, match.end() - 1) - 1
+        kept, start = [], match.end()
+        for index in [*commas(text, start, end), end]:
+            argument = text[start:index]
+            kept.append(re.sub(r"[^,]", " ", argument) if CLOSURE.match(argument) else argument)
+            start = index
+        text = text[: match.start()] + " " * (match.end() - match.start()) + "".join(kept) + text[end:]
     return text
+
+
+def commas(text, start, end):
+    """Positions of the commas between the arguments in `text[start:end]`."""
+    index = start
+    while index < end:
+        if text[index] in "([{":
+            index = closing(text, index)
+            continue
+        if params := index == start and CLOSURE.match(text, index, end):
+            index = params.end()
+            continue
+        if text[index] == ",":
+            yield index
+            if params := CLOSURE.match(text, index, end):
+                index = params.end()
+                continue
+        index += 1
 
 
 def functions(text):
@@ -101,6 +125,8 @@ def check_file(crate, name, source, crates):
     inside = [f for c, f in INSIDE if c == crate]
     calls = re.compile(rf"(?<![\w.])(?<!fn )(?:{'|'.join(inside) or '$^'})\(")
     errors, used = [], set()
+    for path in re.findall(r"\buse\s+([^;]+);", text):
+        errors += [f"{crate}/{name}: {f} must not be renamed" for f in re.findall(r"(\w+)\s+as\b", path) if f in inside]
     if "*" in imports:
         errors += [f"{crate}/{name}: no glob imports next to other crates"]
     for function, public, body in functions(text):
