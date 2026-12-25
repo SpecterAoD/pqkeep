@@ -94,7 +94,8 @@ class SecretCallTests(unittest.TestCase):
 
     def test_array_types_in_signatures(self):
         for signature in ("x: [u8; 4]) -> [u8; 2]", "x: &[[u8; 32]; 2])", "x: [[[u8; 1]; 2]; 3]) -> Option<[[u8; 1]; 2]>",
-                          "x: u8) -> A<{ N }>", "x: u8) -> A<u8, { N }>"):
+                          "x: u8) -> A<{ N }>", "x: u8) -> A<u8, { N }>",
+                          "x: u8) -> A<u8, { N }, u16>"):
             self.assertTrue(errors(f"fn f({signature} {{ age::x() }}"), signature)
         self.assertEqual([], errors("trait T { fn f(x: [[u8; 1]; 2]); }"))
 

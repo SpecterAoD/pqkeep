@@ -141,8 +141,8 @@ def body_end(text, index):
             index += 1
             continue
         end = closing(text, index)
-        # `<{ N }>` is a constant in a type, not the body.
-        if text[index] == "{" and not text[:index].rstrip().endswith("<") and not text[end:].lstrip().startswith(">"):
+        # A constant in a type, `A<{ N }, u8>`, is followed by `,` or `>`, the body never is.
+        if text[index] == "{" and not text[end:].lstrip().startswith((",", ">")):
             return end
         index = end
     return None
