@@ -1,12 +1,12 @@
-"""DE: Release-Jobgraph und minimale Rechte. EN: Release job graph and minimum permissions."""
-import script_path  # noqa: F401  (DE: scripts/ importierbar. EN: makes scripts/ importable.)
+"""Release job graph and minimum permissions."""
+import script_path  # noqa: F401  (makes scripts/ importable)
 from pathlib import Path
 import re
 import unittest
 
 
 def contract(text):
-    """DE/EN: Absichtliche strukturelle Invarianten / deliberate structural invariants."""
+    """Deliberate structural invariants."""
     jobs = {m[1]: m[2] for m in re.finditer(r'(?ms)^  (\w+):\n(.*?)(?=^  \w+:\n|\Z)', text.split('\njobs:', 1)[1])}
     assert 'needs: [prepare, verify]' in jobs['draft']
     assert 'needs: [prepare, publish]' in jobs['verify']

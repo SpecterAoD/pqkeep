@@ -1,6 +1,5 @@
-"""DE: Regeltests für scripts/check_actions_policy.py (#181), inkl. der echten Workflows.
-EN: Rule tests for scripts/check_actions_policy.py (#181), incl. the real workflows."""
-import script_path  # noqa: F401  (DE: scripts/ importierbar. EN: makes scripts/ importable.)
+"""Rule tests for scripts/check_actions_policy.py (#181), incl. the real workflows."""
+import script_path  # noqa: F401  (makes scripts/ importable)
 import sys
 import unittest
 from pathlib import Path
@@ -24,11 +23,33 @@ class WorkflowPolicyTests(unittest.TestCase):
     def test_unpinned(self):
         self.check(BASE.replace(PIN, "actions/checkout@v4"), "unpinned")
 
+    def test_quoted_and_inline_uses(self):
+        self.assertEqual([], audit(BASE.replace(PIN, f'"{PIN}"'), "test.yml"))
+        for step in ('- "uses": actions/checkout@v4', "- 'uses' : actions/checkout@v4", '- { uses: actions/checkout@v4 }',
+                     '- { name: x, "uses": "actions/checkout@v4" }'):
+            self.check(BASE + f"      {step}\n", "unpinned action: actions/checkout@v4")
+
+    def test_inline_and_quoted_write_permission(self):
+        for scope in ("permissions: { contents: write }", 'permissions: {"contents": "write"}',
+                      'permissions:\n      "contents": write', "permissions:\n      contents: 'write'",
+                      "permissions: 'write-all'"):
+            sample = PR + f"  publish:\n    runs-on: ubuntu-latest\n    {scope}\n"
+            self.check(sample, "without PR guard: publish")
+
+    def test_other_job_indentation_rejected(self):
+        for pad in (" ", "    "):
+            sample = PR.partition("jobs:")[0] + f"jobs:\n\n{pad}publish:\n{pad}  permissions:\n{pad}    contents: write\n"
+            self.check(sample, "jobs must be indented by two spaces")
+
+    def test_inline_job_and_block_after_jobs_rejected(self):
+        for extra in ("  publish: { permissions: { contents: write } }\n", "permissions: write-all\n"):
+            self.check(PR + extra, "jobs must be indented by two spaces")
+
     def test_missing_permissions(self):
         self.check(BASE.replace("permissions:\n  contents: read\n", ""), "permissions")
 
     def test_privileged_trigger(self):
-        # DE: Block, Liste und Einzeiler. EN: Block, list and inline form.
+        # Block, list and inline form.
         for on in ("on:\n  pull_request_target:", "on: [push, pull_request_target]", "on: workflow_run",
                    "on:\n  - push\n  - workflow_run"):
             self.check(BASE.replace("on: [push]", on), "privileged trigger")
@@ -60,7 +81,7 @@ class WorkflowPolicyTests(unittest.TestCase):
         self.check(PR.replace("contents: read", "contents: write"), "top level")
 
     def test_guard_counts_per_job(self):
-        # DE: Der Ausschluss eines Jobs entlastet keinen anderen. EN: One job's guard covers no other.
+        # One job's guard covers no other.
         guarded = PR + WRITE_JOB.format("contents", GUARD)
         self.assertEqual([], audit(guarded, "release.yml"))
         both = guarded + WRITE_JOB.format("contents", "").replace("publish:", "extra:")
@@ -69,33 +90,21 @@ class WorkflowPolicyTests(unittest.TestCase):
         self.assertIn("extra", found[0])
 
     def test_reusable_workflow_without_write(self):
-        # DE: Wiederverwendbare Workflows bleiben beim Lesen. EN: Reusable workflows stay read-only.
+        # Reusable workflows stay read-only.
         reusable = BASE.replace("on: [push]", "on:\n  workflow_call:")
         self.assertEqual([], audit(reusable, "build.yml"))
         sample = reusable + WRITE_JOB.format("contents", "")
         self.check(sample, "reusable workflow requests write")
         self.check(reusable.replace("contents: read", "contents: write"), "reusable workflow requests write")
 
-    def test_preview_allows_sigstore_but_rejects_signpath_and_release_environment(self):
-        # DE: Keyless Sigstore ist für Vorschauen erlaubt, SignPath und release-Environment nicht.
-        # EN: Keyless Sigstore is allowed for previews, SignPath and release environment are not.
-        cosign = "      - run: cosign sign-blob --yes x\n"
-        self.assertEqual([], audit(BASE + cosign, "preview.yml"))
-        self.assertEqual([], audit(BASE + cosign, "other.yml"))
-        signpath = "      - run: signpath sign x\n"
-        self.assertTrue(any("SignPath" in x for x in audit(BASE + signpath, "preview.yml")))
-        env = BASE.replace("    runs-on: ubuntu-latest\n", "    runs-on: ubuntu-latest\n    environment: release\n")
-        self.assertTrue(any("release environment" in x for x in audit(env, "preview.yml")))
-        self.assertEqual([], audit("# kein Sigstore, kein SignPath\n" + BASE, "preview.yml"))
-
     def test_pr_secret_index_and_comment(self):
         pr = PR
         self.check(pr + "env:\n  KEY: ${{ secrets['API_KEY'] }}\n", "repository secrets")
-        # DE: Das Wort in einem Kommentar ist kein Fund. EN: The word in a comment is no finding.
+        # The word in a comment is no finding.
         self.assertEqual([], audit(pr.replace("permissions:", "# no secrets. here\npermissions:"), "t.yml"))
 
     def test_repository_workflows_pass(self):
-        # DE: Alle Workflows des Repositorys erfüllen die Regeln. EN: All repository workflows pass.
+        # All repository workflows pass.
         root = Path(__file__).resolve().parents[1] / ".github" / "workflows"
         files = sorted(root.glob("*.yml"))
         self.assertTrue(files)
@@ -103,21 +112,21 @@ class WorkflowPolicyTests(unittest.TestCase):
             self.assertEqual([], audit(path.read_text(encoding="utf-8"), path.name), path.name)
 
     def test_download_needs_checksum(self):
-        # DE: Download ohne Prüfung wird gemeldet. EN: Unverified download is reported.
+        # Unverified download is reported.
         get = "      - run: curl -sSfL -o tool.tgz https://example.invalid/tool.tgz\n"
         self.check(BASE + get, "download without checksum")
         self.check(BASE + get.replace("curl -sSfL -o", "wget -O"), "download without checksum")
-        # DE: Umleitung und Pipe sind auch Downloads. EN: Redirection and pipes are downloads too.
+        # Redirection and pipes are downloads too.
         self.check(BASE + "      - run: curl -sSfL https://example.invalid/t > t.tgz\n", "download without checksum")
         self.check(BASE + "      - run: curl -sSfL https://example.invalid/t | tar -xz\n", "download without checksum")
-        # DE: Prüfung im selben Schritt (auch mehrzeilig mit Fortsetzung). EN: Check in the same step.
+        # Check in the same step.
         ok = BASE + ("      - run: |\n          curl -sSfL -o tool.tgz \\\n            https://example.invalid/tool.tgz\n"
                      "          echo \"$SUM  tool.tgz\" | sha256sum -c -\n")
         self.assertEqual([], audit(ok, "test.yml"))
 
     def test_checksum_must_be_in_the_same_step(self):
-        # DE: Prüfung in einem anderen Schritt, Schein-Prüfung oder Kommentar zählt nicht.
-        # EN: A check in another step, a fake check or a comment does not count.
+        # A check in another step, a fake check or a comment does not count.
+        self.check(BASE + "      - run: wget https://example.invalid/tool.tgz\n", "download without checksum")
         get = BASE + "      - run: curl -sSfL -o tool.tgz https://example.invalid/tool.tgz\n"
         self.check(get + "      - run: echo \"$SUM  tool.tgz\" | sha256sum -c -\n", "download without checksum")
         self.check(get + "      - run: sha256sum tool.tgz\n", "download without checksum")

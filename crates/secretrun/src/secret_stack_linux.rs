@@ -1,0 +1,177 @@
+//! Linux: stack from `memfd_secret` (#480) behind a guard page, switch via `psm::on_stack`, per-thread pool.
+
+use super::{Probe, size_bytes, wipe};
+use crate::Error;
+use std::cell::RefCell;
+use std::io;
+use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
+
+/// Page size at run time (not 4 KiB everywhere).
+fn page_size() -> Result<usize, Error> {
+    // SAFETY: `sysconf` with a valid name has no further preconditions.
+    let size = unsafe { libc::sysconf(libc::_SC_PAGESIZE) };
+    usize::try_from(size)
+        .ok()
+        .filter(|s| *s >= 4096 && s.is_power_of_two())
+        .ok_or_else(|| Error::Map(io::Error::other("invalid system page size")))
+}
+
+const CANARY: u8 = 0xA5;
+
+struct Stack {
+    map: *mut u8,
+    usable: usize,
+    page: usize,
+    pid: libc::pid_t,
+    /// Weaker memory (`mlock`).
+    weaker: bool,
+}
+
+impl Stack {
+    fn new(usable: usize, page: usize, mlock: bool) -> Result<Self, Error> {
+        let total = usable + page;
+        // SAFETY: Reservation without access rights and without a fixed address; the result is checked for MAP_FAILED.
+        let map = unsafe {
+            libc::mmap(
+                core::ptr::null_mut(),
+                total,
+                libc::PROT_NONE,
+                libc::MAP_PRIVATE | libc::MAP_ANONYMOUS | libc::MAP_NORESERVE,
+                -1,
+                0,
+            )
+        };
+        if map == libc::MAP_FAILED {
+            return Err(Error::Map(io::Error::last_os_error()));
+        }
+        let map = map.cast::<u8>();
+        // The first page stays the guard page (PROT_NONE); behind it the usable part from memfd_secret.
+        // SAFETY: The usable part lies entirely in the mapping just reserved, behind the guard page.
+        let usable_base = unsafe { map.add(page) };
+        let weaker = match crate::secretmem_linux::map(usable, Some(usable_base), mlock) {
+            Ok((_, weaker)) => weaker,
+            Err(err) => {
+                release(map, total);
+                return Err(Error::mapping(err));
+            }
+        };
+        // SAFETY: getpid has no failure mode on Linux.
+        let pid = unsafe { libc::getpid() };
+        Ok(Self {
+            map,
+            usable,
+            page,
+            pid,
+            weaker,
+        })
+    }
+
+    /// Does the pooled stack fit? Weaker memory only if this call permits it.
+    fn reusable(&self, usable: usize, page: usize, pid: libc::pid_t, mlock: bool) -> bool {
+        self.usable >= usable && self.page == page && self.pid == pid && (!self.weaker || mlock)
+    }
+
+    fn base(&self) -> *mut u8 {
+        // SAFETY: The guard page is at the start of the mapping, the usable part begins behind it.
+        unsafe { self.map.add(self.page) }
+    }
+
+    fn wipe(&mut self) {
+        // SAFETY: The usable part is ours, is page-aligned and nothing is currently running on it as a stack.
+        unsafe { wipe(self.base(), self.usable) };
+    }
+
+    fn fill_canary(&mut self) {
+        // SAFETY: The usable part is ours and not in use right now.
+        unsafe { core::ptr::write_bytes(self.base(), CANARY, self.usable) };
+    }
+
+    /// Depth from the top to the first changed byte.
+    fn high_water(&self) -> usize {
+        let changed = (0..self.usable).find(|&at| {
+            // SAFETY: Our own stack, completely filled with the canary and currently suspended.
+            unsafe { core::ptr::read_volatile(self.base().add(at)) != CANARY }
+        });
+        self.usable - changed.unwrap_or(self.usable)
+    }
+
+    #[cfg(test)]
+    fn is_clean(&self) -> bool {
+        (0..self.usable).all(|at| {
+            // SAFETY: Our own stack was completely zeroed immediately before.
+            unsafe { core::ptr::read_volatile(self.base().add(at)) == 0 }
+        })
+    }
+}
+
+impl Drop for Stack {
+    fn drop(&mut self) {
+        // After `fork` the usable part is absent in the child (MADV_DONTFORK). Unrelated memory may live there
+        // by now: wipe nothing and release only the inherited guard page.
+        // SAFETY: getpid has no failure mode on Linux.
+        if self.pid == unsafe { libc::getpid() } {
+            self.wipe();
+            release(self.map, self.usable + self.page);
+        } else {
+            release(self.map, self.page);
+        }
+    }
+}
+
+/// Release after wiping or before private use (guard page and usable part); failure aborts the process.
+fn release(map: *mut u8, total: usize) {
+    crate::secretmem_linux::unmap(map, total);
+}
+
+std::thread_local! {
+    static POOL: RefCell<Option<Stack>> = const { RefCell::new(None) };
+}
+
+pub(super) fn run<R>(
+    size_kib: usize,
+    mlock: bool,
+    f: impl FnOnce() -> R,
+    probe: bool,
+) -> Result<(R, Probe), Error> {
+    let page = page_size()?;
+    let usable = size_bytes(size_kib, page)?;
+    // SAFETY: getpid has no failure mode on Linux. The mapping is not inherited across fork (MADV_DONTFORK).
+    let pid = unsafe { libc::getpid() };
+    let pooled = POOL.with(|pool| pool.borrow_mut().take());
+    // An unsuitable stack is released before the new one takes quota.
+    let pooled = pooled.filter(|stack| stack.reusable(usable, page, pid, mlock));
+    #[cfg(test)]
+    let fresh = pooled.is_none();
+    let mut stack = match pooled {
+        Some(stack) => stack,
+        None => Stack::new(usable, page, mlock)?,
+    };
+    if probe {
+        stack.fill_canary();
+    }
+    // SAFETY: `base..base + usable` is our locked, sufficiently large stack with a guard page and belongs to
+    // nobody else; `on_stack` switches only for the duration of the call, a panic is caught inside.
+    let outcome = unsafe {
+        psm::on_stack(stack.base(), stack.usable, || {
+            catch_unwind(AssertUnwindSafe(f))
+        })
+    };
+    let high_water = if probe { stack.high_water() } else { 0 };
+    stack.wipe();
+    let probe = Probe {
+        high_water,
+        #[cfg(test)]
+        clean: stack.is_clean(),
+        #[cfg(test)]
+        fresh,
+    };
+    POOL.with(|pool| *pool.borrow_mut() = Some(stack));
+    match outcome {
+        Ok(value) => Ok((value, probe)),
+        Err(payload) => resume_unwind(payload),
+    }
+}
+
+#[cfg(test)]
+#[path = "secret_stack_linux_tests.rs"]
+mod tests;

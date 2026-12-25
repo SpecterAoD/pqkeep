@@ -19,7 +19,6 @@ not pristine upstream artifacts. Algorithms, constants and file-format bytes are
 |---|---|---|
 | [`pqkeep-hmac`](https://crates.io/crates/pqkeep-hmac) 0.13.0 | RustCrypto/MACs, MIT OR Apache-2.0 | In-place rekey/finalize using caller-provided scratch; restore the inner keyed state after in-place finalize; zeroize opad on Drop and keyed state on explicit wipe. Existing API preserved. |
 | [`pqkeep-hkdf`](https://crates.io/crates/pqkeep-hkdf) 0.13.0 | RustCrypto/KDFs, MIT OR Apache-2.0 | Allocation-free first HKDF block over caller-owned HMAC/PRK/output. Same extract/expand steps; no hidden PRK or cloned keyed state. Existing API preserved. |
-| [`pqkeep-region`](https://crates.io/crates/pqkeep-region) 4.0.2 | darfink/region-rs, MIT | Safe current-process Windows working-set capacity request before VirtualLock; a failed `LockGuard` unlock terminates the process also in release builds. No token, account, privilege or machine-policy changes; errors are propagated. Existing lock API preserved. |
 | [`pqkeep-ml-kem`](https://crates.io/crates/pqkeep-ml-kem) 0.3.4 | RustCrypto/KEMs, Apache-2.0 OR MIT | Borrowed keygen and complete PKE operation workspaces, prelockable payloads, direct codecs/transforms and protected hash/XOF state; preserve legacy APIs and algorithms. |
 | [`pqkeep-module-lattice`](https://crates.io/crates/pqkeep-module-lattice) 0.2.4 | RustCrypto/KEMs, Apache-2.0 OR MIT | Borrowed codec destinations; shared original packing loops with scalar little-endian accesses instead of private conversion arrays. |
 | [`pqkeep-ml-dsa`](https://crates.io/crates/pqkeep-ml-dsa) 0.1.2 | RustCrypto/signatures, Apache-2.0 OR MIT | Borrowed keygen/sign/verification workspaces; fixed private payloads prelocked by Root; existing arithmetic and hedged randomness preserved. |
@@ -136,10 +135,6 @@ Lizenzinventar sind vor Merge erforderlich. Kein Test darf eine fehlgeschlagene 
 EN: Test against unchanged upstream APIs at HMAC boundaries and existing independent v2 KATs;
 require full Linux/Windows regressions and license inventory before merge. Never bypass failed locks.
 
-Windows references / Quellen:
-- https://learn.microsoft.com/en-us/windows/win32/api/memoryapi/nf-memoryapi-virtuallock
-- https://learn.microsoft.com/en-us/windows/win32/api/memoryapi/nf-memoryapi-setprocessworkingsetsize
-
 DE: Direkte versionierte Pfadabhängigkeiten gelten auch für externe Consumer und den
 separaten Fuzz-Workspace; kein nur im Root wirksames Cargo-Patch. Das Projekt bleibt
 `publish = false`. Vor einer Crates.io-Veröffentlichung (#71) müssen diese Provider
@@ -164,38 +159,19 @@ verify both original copies identical before extraction. No native BSD test clai
   ordinary algorithms and diagnostics. Private positions discarded before retention.
   DE/EN: SliceRead and iterative IgnoredAny scratch are bounded by input length,
   not recursion128. Extended numeric modes and disabled recursion limits are refused.
-- [`pqkeep-hyper`](https://crates.io/crates/pqkeep-hyper) 1.12.0: opt-in host-owned protected read/split/trailer buffers; retain existing
-  HTTP parser and framing, sanitized trailer errors, no payload Debug. Replace the old
-  unsafe benchmark length reset with explicit initialized synthetic fixture reset.
 - [`pqkeep-serde_json`](https://crates.io/crates/pqkeep-serde_json) 1.0.157: opt-in caller-locked bounded SliceRead scratch with a wipe-before-
   release callback. No parser/escape/algorithm replacement. Extended numeric modes are
   rejected by this entry point; even rejected pre-populated scratch is wiped before protection
   release. The ordinary upstream API stays available for public data.
-- [`pqkeep-axum`](https://crates.io/crates/pqkeep-axum) 0.8.9 and [`pqkeep-hyper-util`](https://crates.io/crates/pqkeep-hyper-util) 0.1.21: dependency-path bridges only, ensuring external consumers
-  and the fuzz workspace also select these exact providers, not a root-only Cargo patch.
 
 DE: Originalarchive gegen Ausgangs-Cargo.lock-Prüfsummen verifiziert. Original-Lizenztexte
-MIT (Hyper/hyper-util/Axum), MIT OR Apache-2.0 (serde_json) bleiben unverändert erhalten.
+MIT OR Apache-2.0 (serde_json) bleiben unverändert erhalten.
 Alle Originaldateien in upstream-sha256.json, jede konkrete Abweichung/Zusatzdatei in
 patches-sha256.json. Protokoll-/Speicherprüfungen und native CI vor Abnahme erforderlich;
 keine Root-only-Ausnahme, Scanner-Unterdrückung oder neue Privilegien.
 EN: Preserve original licenses and per-file provenance; actual native validation remains
 required. Package versions and parsing algorithms are unchanged. These are modified local
 providers and remain subject to the separate publication-route issue71, not crates.io releases.
-# Minimal Axum source subset / minimale Axum-Quellen
-
-DE: Der Main-basierte Folgeimport zu PR299 enthält nur den HTTP-/JSON-Adapter;
-`extract/ws.rs` und das unbenötigte ws-Feature wurden nicht aufgenommen. PQKeep
-hatte und hat keinen WebSocket-Endpunkt. Die übrigen ausgewählten Originaldateien
-bleiben gegen das gepinnte Upstream-Archiv gehasht, die Manifest-/Exportanpassungen
-im Patchregister erfasst. Keine Scanner-/Sonar-Ausnahmen und kein Hashersatz im
-WebSocket-Protokoll. Dieser Adapter bietet bewusst nicht alle optionalen Axum-Features.
-EN: The protected adapter imports a documented source subset. WebSockets are not
-part of PQKeep's existing HTTP/JSON contract; requesting the absent ws feature
-fails at Cargo resolution. Retain licenses and exact provenance for included files.
-The full original import remains preserved in PR299 and a verified protected bundle;
-see docs/en/security/archive/SOURCE_MINIMIZATION_PLAN.md. No history rewriting or hidden omission.
-
 DE: Der synchrone geschützte serde_json-Eingang redigiert nun auch Fehler, bevor ein
 Display-Wert in einen normalen Fehler-String formatiert werden könnte. Threadgebundener
 RAII-Scope wird bei Erfolg/Fehler/Unwind wiederhergestellt; normale Parseraufrufe behalten

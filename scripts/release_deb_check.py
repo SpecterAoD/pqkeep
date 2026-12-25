@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Debian-Inhalt vor Installation prüfen, ohne Dateien aus dem Archiv zu extrahieren."""
+"""Check Debian package contents before installation without extracting files from the archive."""
 
 import hashlib
 import io
@@ -13,14 +13,12 @@ from release_elf import check_header
 
 TARGETS = {"x86_64-unknown-linux-gnu": "amd64", "aarch64-unknown-linux-gnu": "arm64"}
 DOC = "usr/share/doc/pqkeep/"
-# DE: SHA-256 von packaging/debian/postinst (Manifest-/Prüfjobs checken nur scripts/ aus);
-#     test_release_deb.py hält Datei und Wert gleich.
-# EN: SHA-256 of packaging/debian/postinst (manifest/verification jobs only check out scripts/);
-#     test_release_deb.py keeps file and value in sync.
-POSTINST_SHA256 = "39e67593db9d2e51853d1dcd174b6344d2c4e9c7ebc2137ec6e8cd1e754567a0"
+# SHA-256 of packaging/debian/postinst (manifest/verification jobs only check out scripts/);
+# test_release_deb.py keeps file and value in sync.
+POSTINST_SHA256 = "db7fd36f4962fd7b00c0ad27bf6ec1a2823e47bd9a5ce822b50c7e3c181d9708"
 CAP = "cap_ipc_lock=p"
 REQUIRED = {
-    "usr/bin/pqkeep", "usr/share/man/man1/pqkeep.1.gz", "usr/share/man/de/man1/pqkeep.1.gz",
+    "usr/bin/pqkeep", "usr/share/man/man1/pqkeep.1.gz",
     "usr/share/bash-completion/completions/pqkeep", "usr/share/zsh/vendor-completions/_pqkeep",
     "usr/share/fish/vendor_completions.d/pqkeep.fish",
     *(DOC + name for name in ("LICENSE", "NOTICE", "README.md.gz", "LICENSES-wordlists.md",
@@ -33,34 +31,34 @@ DIRECTORIES |= {"", DOC + "rust-licenses/licenses"}
 
 
 def check_licenses(data: dict[str, bytes], target: str) -> None:
-    """Original-Lizenzdateien vollständig gegen das mitgelieferte Inventar prüfen."""
+    """Check all original license files against the shipped inventory."""
     inventory = json.loads(data[DOC + "license-inventory.json"])
     if inventory["target"] != target or not inventory["crates"]:
-        raise ValueError("Lizenzinventar fehlt oder gehört zum falschen Ziel")
+        raise ValueError("License inventory missing or for the wrong target")
     expected = {}
     for crate in inventory["crates"]:
         for name, digest in crate["license_files"].items():
             path = f"cargo-licenses/{crate['name']}-{crate['version']}/{name}"
             if path in expected:
-                raise ValueError("Doppelter Lizenzeintrag")
+                raise ValueError("Duplicate license entry")
             expected[path] = digest
     found = {}
     with tarfile.open(fileobj=io.BytesIO(data[DOC + "licenses.tar.gz"]), mode="r:gz") as archive:
         for member in archive:
             if (not member.isfile() or member.name not in expected or member.name in found
                     or member.mode != 0o644 or member.uid != 0 or member.gid != 0):
-                raise ValueError("Unerwarteter Eintrag im Original-Lizenzarchiv")
+                raise ValueError("Unexpected entry in the original license archive")
             found[member.name] = hashlib.sha256(archive.extractfile(member).read()).hexdigest()
     if found != expected:
-        raise ValueError("Original-Lizenzdateien fehlen oder wurden verändert")
+        raise ValueError("Original license files missing or changed")
     rust_files = {DOC + "rust-licenses/" + n: digest for n, digest in inventory["rust_license_files"].items()}
     actual = {n: hashlib.sha256(b).hexdigest() for n, b in data.items() if n.startswith(DOC + "rust-licenses/")}
     if rust_files != actual:
-        raise ValueError("Rust-Lizenzdateien fehlen oder wurden verändert")
+        raise ValueError("Rust license files missing or changed")
 
 
 def read_tar(data: bytes, control: bool = False) -> dict[str, bytes]:
-    """Nur reguläre, eindeutige Dateien und Verzeichnisse mit sicheren Paketrechten."""
+    """Only regular, unique files and directories with safe package permissions."""
     files, seen = {}, set()
     with tarfile.open(fileobj=io.BytesIO(data), mode="r:") as archive:
         for member in archive:
@@ -71,48 +69,48 @@ def read_tar(data: bytes, control: bool = False) -> dict[str, bytes]:
                   or str(PurePosixPath(name)) != name):
                 raise ValueError("Unsicherer Paketpfad")
             if name in seen or not (member.isdir() or member.isfile()):
-                raise ValueError("Doppelter Pfad, Link oder Sonderdatei im Paket")
+                raise ValueError("Duplicate path, link or special file in the package")
             if member.pax_headers:
-                raise ValueError("Zusätzliche Archivattribute sind nicht zulässig")
+                raise ValueError("Extra archive attributes are not allowed")
             if member.isdir() and name not in ({""} if control else DIRECTORIES):
-                raise ValueError("Unerwartetes Paketverzeichnis")
+                raise ValueError("Unexpected package directory")
             seen.add(name)
             executable = name == ("postinst" if control else "usr/bin/pqkeep")
             mode = 0o755 if member.isdir() or executable else 0o644
             if member.uid != 0 or member.gid != 0 or member.mode != mode:
-                raise ValueError(f"Falsche Eigentümer oder Rechte: {name}")
+                raise ValueError(f"Wrong owner or permissions: {name}")
             if member.isfile():
                 files[name] = archive.extractfile(member).read()
     return files
 
 
 def check_package(package: Path, arch: str, binary_sha256: str | None = None) -> dict[str, bytes]:
-    """Nur das bekannte postinst (#325), keine Conffiles; Inhalt, ELF-Ziel und MD5-Einträge prüfen."""
+    """Only the known postinst (#325), no conffiles; check content, ELF target and MD5 entries."""
     controls = read_tar(subprocess.check_output(["dpkg-deb", "--ctrl-tarfile", str(package)]), True)
     if set(controls) != {"control", "md5sums", "postinst"}:
-        raise ValueError("Unerwartete Steuerdateien oder Maintainerskripte")
+        raise ValueError("Unexpected control files or maintainer scripts")
     if hashlib.sha256(controls["postinst"]).hexdigest() != POSTINST_SHA256:
         raise ValueError("postinst weicht von packaging/debian/postinst ab")
     fields = dict(line.split(": ", 1) for line in controls["control"].decode().splitlines()
                   if line and not line.startswith(" ") and ": " in line)
     if fields.get("Package") != "pqkeep" or fields.get("Architecture") != arch:
-        raise ValueError("Paketname oder Architektur falsch")
+        raise ValueError("Wrong package name or architecture")
     if "libcap2-bin" not in fields.get("Depends", "").split(", "):
-        raise ValueError("Abhängigkeit libcap2-bin für postinst fehlt")
+        raise ValueError("Dependency libcap2-bin for postinst missing")
     data = read_tar(subprocess.check_output(["dpkg-deb", "--fsys-tarfile", str(package)]))
     extras = set(data) - REQUIRED
     if not REQUIRED <= set(data) or any(str(PurePosixPath(n).parent) != DOC + "rust-licenses/licenses"
                                         or not n.endswith(".txt") for n in extras):
-        raise ValueError("Fehlende oder unerwartete Paketdateien")
+        raise ValueError("Missing or unexpected package files")
     sums = controls["md5sums"].decode().splitlines()
     expected = [hashlib.md5(data[n], usedforsecurity=False).hexdigest() + "  " + n for n in sorted(data)]
     if sums != expected:
-        raise ValueError("Dateiprüfsummen fehlen oder weichen ab")
+        raise ValueError("File checksums missing or different")
     target = next(target for target, deb_arch in TARGETS.items() if deb_arch == arch)
     check_header(data["usr/bin/pqkeep"][:64], target)
     check_licenses(data, target)
     digest = hashlib.sha256(data["usr/bin/pqkeep"]).hexdigest()
     if binary_sha256 is not None and digest != binary_sha256:
-        raise ValueError("Binary im Debian-Paket wurde verändert")
-    print(f"Paket geprüft: {arch}, {len(data)} Dateien, Binary-SHA-256={digest}")
+        raise ValueError("Binary in the Debian package was changed")
+    print(f"Package checked: {arch}, {len(data)} files, binary SHA-256={digest}")
     return data

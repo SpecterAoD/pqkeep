@@ -1,18 +1,13 @@
 #!/usr/bin/env python3
-"""DE: Interop von `pqkeep age` mit dem offiziellen Go-age (#478), beide Richtungen.
-EN: Interop of `pqkeep age` with the official Go age (#478), both directions.
+"""Interop of `pqkeep age` with the official Go age (#478), both directions.
 
-DE: Lädt Go-age v1.4.0 (SHA-256 fest), erzeugt eine hybride Identität mit `age-keygen -pq`,
-    übernimmt sie per `pqkeep age import` in einen PQKeep-Schlüsselcontainer und prüft für sieben
-    Größen (0 bis 8 MiB): Go -> PQKeep und PQKeep -> Go, dazu falschen Schlüssel und Manipulation
-    (Exit 3, keine Ausgabe). Passphrasen entstehen zur Laufzeit.
-EN: Downloads Go age v1.4.0 (pinned SHA-256), creates a hybrid identity with `age-keygen -pq`,
+Downloads Go age v1.4.0 (pinned SHA-256), creates a hybrid identity with `age-keygen -pq`,
     imports it with `pqkeep age import` into a PQKeep key container and checks seven sizes
     (0 to 8 MiB): Go -> PQKeep and PQKeep -> Go, plus wrong key and tampering (exit 3, no output).
     Passphrases are generated at runtime.
 
-Aufruf / usage: python3 scripts/age_interop_go.py PQKEEP_BINARY [--dry-run]
-    --dry-run  DE: nur Go-age laden und prüfen / EN: only download and verify Go age
+Usage: python3 scripts/age_interop_go.py PQKEEP_BINARY [--dry-run]
+    --dry-run  only download and verify Go age
 """
 import hashlib
 import os
@@ -29,9 +24,9 @@ SIZES = [0, 1, 65_535, 65_536, 65_537, 196_609, 8 * 1024 * 1024]
 
 
 def verified(data: bytes, expected: str = AGE_SHA256) -> bytes:
-    """DE/EN: Nur das gepinnte Archiv / only the pinned archive."""
+    """Only the pinned archive."""
     if hashlib.sha256(data).hexdigest() != expected:
-        raise ValueError("Go-age-Prüfsumme weicht ab / Go age checksum mismatch")
+        raise ValueError("Go age checksum mismatch")
     return data
 
 
@@ -54,12 +49,12 @@ def key_container(pqkeep: str, age_dir: Path, work: Path) -> tuple:
     os.chmod(identity, 0o600)
     passphrase = run([pqkeep, "passphrase"]).stdout.strip()
     container = work / "age.key.json"
-    run([pqkeep, "--lang", "en", "age", "import", "--identity", str(identity), "-n", "interop",
+    run([pqkeep, "age", "import", "--identity", str(identity), "-n", "interop",
          "-o", str(container), "--passphrase-stdin"], stdin=passphrase + b"\n" + passphrase + b"\n")
     recipient = run([str(age_dir / "age-keygen"), "-y", str(identity)]).stdout.decode().strip()
     shown = run([pqkeep, "age", "recipient", str(container)]).stdout.decode().split(": ", 1)[1].strip()
     if shown != recipient:
-        raise AssertionError("Import änderte den Empfänger / import changed the recipient")
+        raise AssertionError("import changed the recipient")
     return identity, container, passphrase, recipient
 
 
@@ -90,7 +85,7 @@ def check_size(pqkeep, age_dir, keys, work, size):
         refused = work / f"refused-{size}"
         result = decrypt(pqkeep, container, passphrase, damaged, refused)
         if result.returncode != 3 or refused.exists():
-            raise AssertionError(f"Manipulation nicht abgelehnt / tampering accepted: {size}")
+            raise AssertionError(f"tampering accepted: {size}")
 
 
 def main(argv: list) -> int:
@@ -102,7 +97,7 @@ def main(argv: list) -> int:
     with tempfile.TemporaryDirectory(prefix="pqkeep-age-interop-") as tmp:
         work = Path(tmp)
         age_dir = fetch_age(work)
-        print("OK: Go-age v1.4.0 geprüft / verified")
+        print("OK: Go age v1.4.0 verified")
         if "--dry-run" in argv:
             return 0
         keys = key_container(pqkeep, age_dir, work)
@@ -113,8 +108,8 @@ def main(argv: list) -> int:
         refused = work / "wrong-key"
         result = decrypt(pqkeep, other[1], other[2], work / "go-1.age", refused)
         if result.returncode != 3 or refused.exists():
-            raise AssertionError("Falscher Schlüssel nicht abgelehnt / wrong key accepted")
-    print(f"OK: Interop Go-age <-> PQKeep, {len(SIZES)} Größen / sizes")
+            raise AssertionError("wrong key accepted")
+    print(f"OK: Interop Go-age <-> PQKeep, {len(SIZES)} sizes")
     return 0
 
 

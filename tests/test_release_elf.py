@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Positive und negative Ziel-/ABI-/Archivprüfungen ohne fremdes Binary auszuführen."""
+"""Positive and negative target/ABI/archive checks without running a foreign binary."""
 
-import script_path  # noqa: F401  (DE: scripts/ importierbar. EN: makes scripts/ importable.)
+import script_path  # noqa: F401  (makes scripts/ importable)
 import io
 from pathlib import Path
 import struct

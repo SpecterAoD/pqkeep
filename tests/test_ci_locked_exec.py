@@ -1,5 +1,5 @@
-"""DE: Keine lokale Rechteerhöhung, begrenzter CI-Aufruf. EN: Scoped CI elevation tests."""
-import script_path  # noqa: F401  (DE: scripts/ importierbar. EN: makes scripts/ importable.)
+"""Scoped CI elevation tests."""
+import script_path  # noqa: F401  (makes scripts/ importable)
 import os
 import unittest
 from unittest.mock import patch
@@ -8,54 +8,28 @@ import ci_locked_exec as runner
 
 
 class LockedRunnerTests(unittest.TestCase):
-    def test_every_skipped_residue_case_has_a_serial_profile_in_both_modes(self):
+    def test_every_skipped_residue_case_has_a_serial_profile(self):
         cases = ('secret_stack', 'secret_heap', 'memory_residue',
                  'memory_residue_aead_stack')
         for case in cases:
             profile = 'test-' + case.replace('_', '-')
-            for name in (profile, 'test-no-api-' + case.replace('_', '-')):
-                with self.subTest(name=name):
-                    command = runner.command_for(name)
-                    self.assertIn(case, command)
-                    self.assertEqual(command[-1], '--test-threads=1')
-                    if case in ('secret_stack', 'secret_heap'):
-                        self.assertEqual(command[-2], '--exact')
-                    else:
-                        self.assertEqual(command[-2], '--')
+            with self.subTest(profile=profile):
+                command = runner.command_for(profile)
+                self.assertIn(case, command)
+                self.assertEqual(command[-1], '--test-threads=1')
+                if case in ('secret_stack', 'secret_heap'):
+                    self.assertEqual(command[-2], '--exact')
+                else:
+                    self.assertEqual(command[-2], '--')
 
     def test_heap_regression_profile_is_fixed(self):
         self.assertEqual(runner.command_for('test-secret-heap'),
-                         ['cargo', 'test', '--locked', '--test', 'secret_heap',
+                         ['cargo', 'test', '--locked', '--all-features', '-p', 'secretrun', '--test', 'secret_heap',
                           'copies_stay_in_the_locked_region_and_are_gone_afterwards',
                           '--', '--exact', '--test-threads=1'])
 
-    def test_old_kernel_profile_requires_named_refusal(self):
-        self.assertEqual(runner.command_for('test-old-kernel-lib'),
-                         ['cargo', 'test', '--locked', '--lib'])
-        self.assertEqual(runner.command_for('test-old-kernel-refusal'),
-                         ['cargo', 'test', '--locked', '--test', 'landlock_fail_closed',
-                          'incomplete_landlock_abi_refuses_key_generation', '--',
-                          '--exact', '--ignored', '--test-threads=1'])
-        self.assertEqual(runner.evidence_for('test-old-kernel-refusal'),
-                         'incomplete_landlock_abi_refuses_key_generation')
-        with self.assertRaises(SystemExit):
-            run_profile('test-old-kernel-refusal', ['running 0 tests\n'])
-
-    def test_old_kernel_monitoring_keeps_fake_provider_cases(self):
-        self.assertEqual(runner.command_for('monitoring-fake'),
-                         [runner.sys.executable, 'tests/test_backup_monitoring.py',
-                          'MonitoringTests', '-v'])
-
-    def test_allocator_profiles_are_fixed(self):
-        self.assertEqual(runner.command_for('test-no-api'),
-                         ['cargo', 'test', '--locked', '--no-default-features',
-                          '--features', 'secret-alloc', *runner.RESIDUE_SKIP])
-        self.assertEqual(runner.command_for('test-no-alloc'),
-                         ['cargo', 'test', '--locked', '--no-default-features', '--lib',
-                          'allocator_tests'])
-
     def test_stack_regression_profile_is_fixed_and_local_unprivileged(self):
-        command = ['cargo', 'test', '--locked', '--test', 'secret_stack',
+        command = ['cargo', 'test', '--locked', '--all-features', '-p', 'secretrun', '--test', 'secret_stack',
                    'no_key_copy_stays_on_the_callers_stack',
                    '--', '--exact', '--test-threads=1']
         self.assertEqual(runner.command_for('test-secret-stack'), command)
@@ -98,20 +72,6 @@ class LockedRunnerTests(unittest.TestCase):
             execute.assert_called_once_with('cargo', ['cargo', 'test', '--locked',
                                                       *runner.RESIDUE_SKIP])
 
-    def test_windows_waits_and_propagates_failure_without_sudo(self):
-        with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true'}, clear=True), \
-                patch.object(runner.sys, 'platform', 'win32'), \
-                patch.object(runner.sys, 'argv', ['runner', 'test']), \
-                patch.object(runner.subprocess, 'run') as execute, \
-                patch.object(runner.os, 'execvp') as replace:
-            execute.return_value.returncode = 7
-            with self.assertRaises(SystemExit) as raised:
-                runner.main()
-            self.assertEqual(raised.exception.code, 7)
-            execute.assert_called_once_with(['cargo', 'test', '--locked',
-                                             *runner.RESIDUE_SKIP], check=False)
-            replace.assert_not_called()
-
     def test_unknown_profiles_and_extra_arguments_never_execute(self):
         for arguments in [['runner', 'sh'], ['runner', 'test;whoami'],
                           ['runner', 'smoke-../../file'], ['runner', 'test', '--help']]:
@@ -128,13 +88,13 @@ class LockedRunnerTests(unittest.TestCase):
     def test_fixed_fuzz_budget_and_toolchain(self):
         with patch.dict(os.environ, {'NIGHTLY': runner.NIGHTLY,
                                     'GITHUB_EVENT_NAME': 'pull_request'}, clear=True):
-            command = runner.command_for('fuzz-stream_tamper')
+            command = runner.command_for('fuzz-keyfile_parse')
             self.assertIn('-max_total_time=60', command)
-            self.assertIn('-max_len=270000', command)
+            self.assertIn('-max_len=65536', command)
             self.assertIn('+' + runner.NIGHTLY, command)
         with patch.dict(os.environ, {'NIGHTLY': 'unexpected'}, clear=True):
             with self.assertRaises(SystemExit):
-                runner.command_for('fuzz-stream_tamper')
+                runner.command_for('fuzz-keyfile_parse')
 
     def test_root_ci_never_runs_sudo_or_tests(self):
         with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true'}, clear=True), \
@@ -150,7 +110,7 @@ class LockedRunnerTests(unittest.TestCase):
 
 
 class FakeProcess:
-    """DE/EN: Ersatz für `subprocess.Popen` mit fester Ausgabe / Popen stand-in with fixed output."""
+    """Popen stand-in with fixed output."""
 
     def __init__(self, lines, code=0):
         self.stdout = iter(lines)
@@ -161,7 +121,7 @@ class FakeProcess:
 
 
 def run_profile(profile, lines, code=0):
-    """DE/EN: Führt ein Profil lokal mit fester Testausgabe aus / runs a profile with fixed output."""
+    """Runs a profile with fixed output."""
     with patch.dict(os.environ, {}, clear=True), patch.object(runner.sys, 'platform', 'linux'), \
             patch.object(runner.sys, 'argv', ['runner', profile]), \
             patch.object(runner.subprocess, 'Popen', return_value=FakeProcess(lines, code)) as start, \
@@ -172,8 +132,7 @@ def run_profile(profile, lines, code=0):
 
 
 class EvidenceProfileTests(unittest.TestCase):
-    """DE: Belegprofile scheitern, wenn ihr benannter Test nicht lief (SPEC 8a Regel 7).
-    EN: Evidence profiles fail when their named test did not run (SPEC 8a rule 7)."""
+    """Evidence profiles fail when their named test did not run (SPEC 8a rule 7)."""
 
     def test_zero_tests_run_is_a_failure(self):
         lines = ['running 0 tests\n', 'test result: ok. 0 passed; 0 failed\n']
@@ -184,12 +143,12 @@ class EvidenceProfileTests(unittest.TestCase):
     def test_other_test_passing_is_not_evidence(self):
         lines = ['test overflow_ends_abruptly_in_a_child_process ... ok\n']
         with self.assertRaises(SystemExit):
-            run_profile('test-no-api-memory-residue', lines)
+            run_profile('test-memory-residue', lines)
 
     def test_named_test_passing_is_accepted_with_or_without_module_path(self):
         cases = {
             'test-memory-residue': 'test no_secret_outside_locked_memory ... ok\r\n',
-            'test-no-api-secret-heap':
+            'test-secret-heap':
                 'test copies_stay_in_the_locked_region_and_are_gone_afterwards ... ok\n',
             'test-memory-residue-aead-stack':
                 'test tests::aead_leaves_no_key_or_plaintext_outside_locked_memory ... ok\n',

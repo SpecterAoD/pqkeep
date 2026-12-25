@@ -1,0 +1,46 @@
+[package]
+name = "pqkeep-openpgp"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+license = "Apache-2.0"
+# Not published before the external review (#71).
+publish = false
+description = "OpenPGP files and signatures with hybrid post-quantum keys from the PQKeep key container"
+repository = "https://github.com/SpecterAoD/pqkeep"
+include = ["src/**/*.rs", "Cargo.toml", "LICENSE"]
+
+# Linux only, so that other targets reach our `compile_error!`.
+[target.'cfg(target_os = "linux")'.dependencies]
+base64ct = { version = "1.8.3", path = "../../vendor/base64ct-1.8.3", features = ["alloc"] }
+# `hmac`, `ml-dsa` and `ml-kem` are not called directly: these entries switch on the protected workspaces and
+# wiping of the patched providers that `pgp` uses.
+hmac = { version = "0.13.0", path = "../../vendor/hmac-0.13.0", features = ["zeroize"] }
+ml-dsa = { version = "0.1.2", path = "../../vendor/ml-dsa-0.1.2", default-features = false, features = ["zeroize", "protected-workspace"] }
+ml-kem = { version = "0.3.4", path = "../../vendor/ml-kem-0.3.4", default-features = false, features = ["zeroize", "protected-workspace"] }
+# RFC 9980; only used behind our pre-filter `pgp_filter`.
+pgp = { version = "=0.23.0", default-features = false, features = ["pqc"] }
+pqkeep-container = { version = "0.1.0", path = "../pqkeep-container" }
+# System randomness (`SysRng`) for signatures.
+rand = { version = "0.10.3", default-features = false, features = ["sys_rng"] }
+
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+libc = "0.2.191"
+pqkeep-container = { version = "0.1.0", path = "../pqkeep-container", features = ["test-support"] }
+secretrun = { version = "0.1.0", path = "../secretrun" }
+tempfile = "3.27.0"
+zeroize = "1.9.1"
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+too_many_lines = "warn"

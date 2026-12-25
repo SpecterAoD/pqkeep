@@ -1,13 +1,11 @@
 #!/usr/bin/env python3
-"""Tests für release_package.py und release_smoke.py / tests for the release scripts.
+"""Tests for release_package.py and release_smoke.py: archive names, content and reproducibility
+(packing twice = bit-identical), refusal of foreign targets, and the smoke test dry run.
 
-DE: Prüft Archivnamen, Inhalt und Reproduzierbarkeit (zweimal packen = bitgleich) für tar.gz
-    (Windows-Ziele werden abgelehnt) sowie die Trockenlauf-Ausgabe des Rauchtests. Aufruf: python3 tests/test_release_scripts.py
-EN: Checks archive names, content and reproducibility (packing twice = bit-identical) (tar.gz only,
-    Windows targets are refused), and the smoke test dry run. Usage: python3 tests/test_release_scripts.py
+Usage: python3 tests/test_release_scripts.py
 """
 
-import script_path  # noqa: F401  (DE: scripts/ importierbar. EN: makes scripts/ importable.)
+import script_path  # noqa: F401  (makes scripts/ importable)
 import hashlib
 import os
 import sys
@@ -17,7 +15,6 @@ import tempfile
 import release_package as rp  # noqa: E402
 import release_smoke as rs  # noqa: E402
 import release_sbom as rb  # noqa: E402
-import release_sandbox as rsb  # noqa: E402
 
 
 def digest(path: str) -> str:
@@ -35,7 +32,7 @@ def test_names() -> None:
     for foreign in ("x86_64-pc-windows-msvc", "x86_64-apple-darwin"):
         try:
             rp.archive_name("0.1.0", foreign)
-            raise AssertionError(f"Fremdziel akzeptiert / foreign target accepted: {foreign}")
+            raise AssertionError(f"foreign target accepted: {foreign}")
         except ValueError:
             pass
         assert rp.main(["pqkeep", "0.1.0", foreign, "out", "--dry-run"]) == 2
@@ -51,7 +48,7 @@ def test_reproducible_and_content() -> None:
                 f.write(b"\x7fELF fake binary")
             a = pack(binary, target, os.path.join(tmp, "a"))
             b = pack(binary, target, os.path.join(tmp, "b"))
-            assert digest(a) == digest(b), f"nicht reproduzierbar / not reproducible: {target}"
+            assert digest(a) == digest(b), f"not reproducible: {target}"
             prefix = f"pqkeep-1.2.3-beta.1-{target}/"
             with tarfile.open(a) as t:
                 names = t.getnames()
@@ -79,7 +76,7 @@ def test_sbom_completion() -> None:
         json.dump({"spdxVersion": "SPDX-2.3"}, open(path, "w"))
         try:
             rb.main([path, "1.0.0", "t", "abc123"])
-            raise AssertionError("SPDX hätte abgelehnt werden müssen / should be rejected")
+            raise AssertionError("SPDX should be rejected")
         except ValueError:
             pass
 
@@ -90,75 +87,9 @@ def test_smoke_dry_run() -> None:
 
 
 
-def _probe(results: dict):
-    """DE/EN: Gefälschter pqkeep-Aufruf: Zusatzargumente → (Exit, stderr) / fake pqkeep call."""
-    calls = []
-
-    def call(extra):
-        calls.append(tuple(extra))
-        return results[tuple(extra)]
-    return call, calls
-
-
-def test_sandbox_full_kernel_runs_with_sandbox() -> None:
-    if not sys.platform.startswith("linux"):
-        return
-    call, calls = _probe({(): (0, "")})
-    assert rsb.extra_args(call, "6.12.0") == [] and calls == [()]
-
-
-def test_sandbox_old_kernel_needs_refusal_then_no_sandbox() -> None:
-    if not sys.platform.startswith("linux"):
-        return
-    refused = (1, "Error: sandbox could not be enabled (diagnosis: --no-sandbox)")
-    call, calls = _probe({(): refused, ("--no-sandbox",): (0, "")})
-    assert rsb.extra_args(call, "6.8.0-1073-azure") == ["--no-sandbox"]
-    assert calls == [(), ("--no-sandbox",)]
-
-
-def test_sandbox_refusal_on_full_kernel_fails() -> None:
-    if not sys.platform.startswith("linux"):
-        return
-    call, _ = _probe({(): (1, "Error: sandbox could not be enabled")})
-    try:
-        rsb.extra_args(call, "6.12.3")
-    except RuntimeError:
-        return
-    raise AssertionError("Ablehnung auf 6.12 akzeptiert / refusal on 6.12 accepted")
-
-
-def test_sandbox_other_error_on_old_kernel_fails() -> None:
-    if not sys.platform.startswith("linux"):
-        return
-    call, _ = _probe({(): (1, "Error: something else")})
-    try:
-        rsb.extra_args(call, "6.8.0")
-    except RuntimeError:
-        return
-    raise AssertionError("fremder Fehler akzeptiert / foreign error accepted")
-
-
-def test_sandbox_success_on_old_kernel_fails() -> None:
-    if not sys.platform.startswith("linux"):
-        return
-    call, _ = _probe({(): (0, "")})
-    try:
-        rsb.extra_args(call, "6.8.0")
-    except RuntimeError:
-        return
-    raise AssertionError("Lauf ohne volles Landlock akzeptiert / run without full Landlock accepted")
-
-
-def test_full_landlock_threshold() -> None:
-    if not sys.platform.startswith("linux"):
-        return
-    assert rsb.full_landlock("6.12.0") and rsb.full_landlock("7.0.1")
-    assert not rsb.full_landlock("6.11.9") and not rsb.full_landlock("5.15.0-1")
-
-
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):
             fn()
             print(f"ok  {name}")
-    print("alle Tests bestanden / all tests passed")
+    print("all tests passed")

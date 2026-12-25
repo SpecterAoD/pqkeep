@@ -1,5 +1,5 @@
-"""DE: Echte verdeckte PTY-Eingabe und Bestätigung. EN: Real hidden PTY input/confirmation."""
-import script_path  # noqa: F401  (DE: scripts/ importierbar. EN: makes scripts/ importable.)
+"""Real hidden PTY input/confirmation."""
+import script_path  # noqa: F401  (makes scripts/ importable)
 import os
 from pathlib import Path
 import select
@@ -16,14 +16,13 @@ class TerminalSecretTests(unittest.TestCase):
         import pty
         import termios
         binary = str(Path(os.environ.get('PQKEEP_BINARY', 'target/debug/pqkeep')).resolve())
-        secret = subprocess.check_output([binary, '--lang', 'en', 'passphrase'], timeout=30).strip()
+        secret = subprocess.check_output([binary, 'passphrase'], timeout=30).strip()
         with tempfile.TemporaryDirectory(prefix='pqkeep-terminal-') as tmp:
             master, slave = pty.openpty()
             self.addCleanup(os.close, master)
             self.addCleanup(os.close, slave)
             original_mode = termios.tcgetattr(slave)
-            child = subprocess.Popen([binary, '--lang', 'en', 'generate', '--algorithm',
-                                      'aes-256', '--name', 'PTY test', '--out', 'key.json'],
+            child = subprocess.Popen([binary, 'age', 'keygen', '--name', 'PTY test', '--out', 'key.json'],
                                      stdin=slave, stderr=slave, stdout=subprocess.PIPE, cwd=tmp)
             self.addCleanup(lambda: child.kill() if child.poll() is None else None)
             transcript = bytearray()
@@ -48,7 +47,7 @@ class TerminalSecretTests(unittest.TestCase):
             expect(b'Repeat passphrase: ')
             os.write(master, secret + b'x\r')
             expect(b'New passphrase: ')
-            # DE/EN: UTF-8-Zeichen vollständig zurücknehmen / remove whole UTF-8 character.
+            # Remove a whole UTF-8 character.
             os.write(master, secret)
             for byte in '🚀'.encode():
                 os.write(master, bytes([byte]))
@@ -57,11 +56,14 @@ class TerminalSecretTests(unittest.TestCase):
             expect(b'Repeat passphrase: ')
             os.write(master, secret + b'\r')
             child.communicate(timeout=180)
+            # Output after the last confirmation counts as well.
+            while select.select([master], [], [], 0)[0]:
+                transcript.extend(os.read(master, 4096))
             self.assertEqual(child.returncode, 0, 'interactive generation failed')
             self.assertEqual(termios.tcgetattr(slave), original_mode, 'terminal mode not restored')
             self.assertTrue((Path(tmp) / 'key.json').is_file())
             self.assertFalse(secret in transcript, 'terminal echoed the secret')
-            checked = subprocess.run([binary, '--lang', 'en', 'inspect', 'key.json'],
+            checked = subprocess.run([binary, 'inspect', 'key.json'],
                                      cwd=tmp, capture_output=True, timeout=30)
             self.assertEqual(checked.returncode, 0, 'generated key cannot be inspected')
 
@@ -75,8 +77,7 @@ class TerminalSecretTests(unittest.TestCase):
             self.addCleanup(os.close, master)
             self.addCleanup(os.close, slave)
             original = termios.tcgetattr(slave)
-            child = subprocess.Popen([binary, '--lang', 'en', 'generate', '--algorithm',
-                                      'aes-256', '--name', 'PTY cancel', '--out', 'key.json'],
+            child = subprocess.Popen([binary, 'age', 'keygen', '--name', 'PTY cancel', '--out', 'key.json'],
                                      stdin=slave, stderr=slave, stdout=subprocess.PIPE, cwd=tmp)
             self.addCleanup(lambda: child.kill() if child.poll() is None else None)
             transcript = bytearray()
@@ -99,8 +100,7 @@ class TerminalSecretTests(unittest.TestCase):
             master, slave = pty.openpty()
             self.addCleanup(os.close, master)
             self.addCleanup(os.close, slave)
-            child = subprocess.Popen([binary, '--lang', 'en', 'generate', '--algorithm',
-                                      'aes-256', '--name', 'PTY redirected', '--out', 'key.json'],
+            child = subprocess.Popen([binary, 'age', 'keygen', '--name', 'PTY redirected', '--out', 'key.json'],
                                      stdin=slave, stderr=subprocess.PIPE,
                                      stdout=subprocess.PIPE, cwd=tmp)
             self.addCleanup(lambda: child.kill() if child.poll() is None else None)
@@ -130,8 +130,7 @@ class TerminalSecretTests(unittest.TestCase):
             self.addCleanup(os.close, master)
             self.addCleanup(os.close, slave)
             original = termios.tcgetattr(slave)
-            child = subprocess.Popen([binary, '--lang', 'en', 'generate', '--algorithm',
-                                      'aes-256', '--name', 'PTY input fixture', '--out', 'key.json'],
+            child = subprocess.Popen([binary, 'age', 'keygen', '--name', 'PTY input fixture', '--out', 'key.json'],
                                      stdin=slave, stderr=slave, stdout=subprocess.PIPE, cwd=tmp)
             self.addCleanup(lambda: child.kill() if child.poll() is None else None)
             transcript = bytearray()
@@ -155,8 +154,7 @@ class TerminalSecretTests(unittest.TestCase):
         self._reject(b'\x1b')
 
     def test_invalid_and_truncated_utf8_restore_mode(self):
-        # DE: Enter nach unvollständigem UTF8 ist ungültig, kein Ersatzzeichen.
-        # EN: Enter after incomplete UTF8 is invalid, never a replacement character.
+        # Enter after incomplete UTF8 is invalid, never a replacement character.
         for payload in [b'\x80', b'\xc0\xaf', b'\xe2\r', b'\xed\xa0\x80', b'\xf4\x90\x80\x80']:
             with self.subTest(case=payload.hex()):
                 self._reject(payload)
@@ -170,8 +168,7 @@ class TerminalSecretTests(unittest.TestCase):
         import tty
         import termios
         slave, _ = self._reject(b'\x80' + os.urandom(12).hex().encode() + b'\n')
-        # DE: Nur eigene öffentliche Fixture beobachten; Modus war bereits geprüft.
-        # EN: Inspect only the own public fixture after restoration was checked.
+        # Inspect only the own public fixture after restoration was checked.
         tty.setraw(slave, termios.TCSANOW)
         self.assertFalse(select.select([slave], [], [], 0)[0], 'private suffix remained queued')
 

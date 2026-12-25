@@ -1,42 +1,24 @@
 #!/usr/bin/env python3
-"""Tests für check_binary.py (ohne echtes Binary) / tests for check_binary.py (no real binary).
+"""Tests for check_binary.py with sample readelf output and a file that is no ELF.
 
-DE: Prüft die PE-Auswertung mit künstlich erzeugten Headern und die ELF-Auswertung mit
-    beispielhafter readelf-Ausgabe. Aufruf: python3 tests/test_check_binary.py
-EN: Checks PE parsing with synthetic headers and ELF parsing with sample readelf output.
-    Usage: python3 tests/test_check_binary.py
+Usage: python3 tests/test_check_binary.py
 """
 
-import script_path  # noqa: F401  (DE: scripts/ importierbar. EN: makes scripts/ importable.)
+import script_path  # noqa: F401  (makes scripts/ importable)
 import os
-import struct
-import sys
+import tempfile
 
 import check_binary as cb  # noqa: E402
 
 
-def fake_pe(characteristics: int) -> bytes:
-    data = bytearray(1024)
-    data[0:2] = b"MZ"
-    struct.pack_into("<I", data, 0x3C, 0x80)
-    data[0x80:0x84] = b"PE\0\0"
-    struct.pack_into("<H", data, 0x80 + 24, 0x20B)
-    struct.pack_into("<H", data, 0x80 + 24 + 70, characteristics)
-    return bytes(data)
-
-
-def test_pe() -> None:
-    all_flags = sum(cb.PE_FLAGS.values())
-    assert all(cb.pe_features(fake_pe(all_flags)).values())
-    no_cfg = cb.pe_features(fake_pe(all_flags & ~0x4000))
-    assert not no_cfg["GUARD_CF (Control Flow Guard)"]
-    assert sum(no_cfg.values()) == 3
-    for bad in (b"XX" + bytes(100), fake_pe(0)[:0x80] + b"NOPE" + bytes(200)):
-        try:
-            cb.pe_features(bad)
-        except ValueError:
-            continue
-        raise AssertionError("ungültiges PE nicht erkannt / invalid PE not detected")
+def test_other_formats_are_refused() -> None:
+    with tempfile.TemporaryDirectory() as folder:
+        for name, data in (("pe", b"MZ" + bytes(200)), ("empty", b"")):
+            path = os.path.join(folder, name)
+            with open(path, "wb") as file:
+                file.write(data)
+            assert cb.main([path]) == 1
+            assert cb.main([path, "--dry-run"]) == 1
 
 
 def test_elf() -> None:
@@ -52,6 +34,6 @@ def test_elf() -> None:
 
 
 if __name__ == "__main__":
-    test_pe()
+    test_other_formats_are_refused()
     test_elf()
-    print("OK: check_binary.py verhält sich wie erwartet / behaves as expected")
+    print("OK: check_binary.py behaves as expected")

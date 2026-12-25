@@ -1,0 +1,180 @@
+//! Key derivation with Argon2id (RFC 9106). The parameters m, t, p and the
+//! salt are stored in the container later so that decryption works on other
+//! hardware. Bounds protect against weak parameters and against DoS via
+//! tampered headers.
+
+use argon2::{
+    Algorithm, Argon2, Block, OperationWorkspace, ParamsBuilder, Version, WorkerWorkspace,
+    WorkspaceInputs,
+};
+use secretrun::SecretState;
+
+use secretrun::SecretWorkspace;
+
+use crate::crypto::SecretBytes;
+use crate::{Error, Result};
+
+#[cfg(test)]
+#[path = "kdf_tests.rs"]
+mod kdf_tests;
+
+#[cfg(test)]
+#[path = "kdf_workspace_tests.rs"]
+mod kdf_workspace_tests;
+
+#[cfg(test)]
+#[path = "argon_hash_workspace_tests.rs"]
+mod hash_workspace_tests;
+
+#[cfg(test)]
+#[path = "argon_operation_workspace_tests.rs"]
+mod operation_workspace_tests;
+
+/// Derived key length (AES-256).
+pub const OUTPUT_LEN: usize = 32;
+/// Length of a newly generated salt.
+pub const SALT_LEN: usize = 32;
+/// Smallest accepted salt length.
+pub const MIN_SALT_LEN: usize = 16;
+/// Largest accepted salt length.
+pub const MAX_SALT_LEN: usize = 64;
+
+/// Memory lower bound: 64 MiB.
+pub const MIN_MEMORY_KIB: u32 = 64 * 1024;
+/// Memory upper bound: 1 GiB.
+pub const MAX_MEMORY_KIB: u32 = 1024 * 1024;
+/// Iterations lower bound.
+pub const MIN_ITERATIONS: u32 = 3;
+/// Iterations upper bound.
+pub const MAX_ITERATIONS: u32 = 10;
+/// Parallelism upper bound when reading.
+pub const MAX_PARALLELISM: u32 = 16;
+/// Parallelism of new keys. Argon2id runs on the calling thread only, because the protection of secret
+/// memory ends at other threads; more lanes would therefore only help an attacker.
+pub const PARALLELISM: u32 = 1;
+
+/// Argon2id parameters.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KdfParams {
+    /// Memory in KiB (m).
+    pub memory_kib: u32,
+    /// Iterations (t).
+    pub iterations: u32,
+    /// Parallelism (p).
+    pub parallelism: u32,
+}
+
+/// Predefined profiles.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum KdfProfile {
+    /// 256 MiB, t = 3.
+    #[default]
+    Standard,
+    /// 1 GiB, t = 4.
+    Hardened,
+}
+
+impl KdfProfile {
+    /// Parameters of the profile.
+    #[must_use]
+    pub fn params(self) -> KdfParams {
+        let (memory_kib, iterations) = match self {
+            Self::Standard => (256 * 1024, 3),
+            Self::Hardened => (1024 * 1024, 4),
+        };
+        KdfParams {
+            memory_kib,
+            iterations,
+            parallelism: PARALLELISM,
+        }
+    }
+}
+
+impl KdfParams {
+    /// Checks all bounds. Too weak parameters are rejected on read as well
+    /// (downgrade protection); too high ones prevent DoS.
+    ///
+    /// # Errors
+    /// [`Error::KdfParams`].
+    pub fn validate(&self) -> Result<()> {
+        let ok = (MIN_MEMORY_KIB..=MAX_MEMORY_KIB).contains(&self.memory_kib)
+            && (MIN_ITERATIONS..=MAX_ITERATIONS).contains(&self.iterations)
+            && (1..=MAX_PARALLELISM).contains(&self.parallelism);
+        if ok { Ok(()) } else { Err(Error::KdfParams) }
+    }
+}
+
+/// Derives a 32-byte key from passphrase and salt.
+///
+/// # Errors
+/// [`Error::KdfParams`], [`Error::InvalidInput`] (Salt/Passphrase), [`Error::Crypto`].
+pub fn derive(passphrase: &[u8], salt: &[u8], params: &KdfParams) -> Result<SecretBytes> {
+    params.validate()?;
+    if !(MIN_SALT_LEN..=MAX_SALT_LEN).contains(&salt.len()) {
+        return Err(Error::InvalidInput { field: "salt" });
+    }
+    if passphrase.is_empty() {
+        return Err(Error::InvalidInput {
+            field: "passphrase",
+        });
+    }
+    let mut key = SecretBytes::zeroed(OUTPUT_LEN)?;
+    argon2id(passphrase, salt, params, &[], &[], key.expose_mut())?;
+    Ok(key)
+}
+
+/// Argon2id core **without** bounds checks; call only via [`derive`].
+/// `secret` (K) and `ad` (X) per RFC 9106, empty = unused.
+/// Separate so that the official RFC 9106 test vector (32 KiB) can be checked internally.
+pub(crate) fn argon2id(
+    passphrase: &[u8],
+    salt: &[u8],
+    params: &KdfParams,
+    secret: &[u8],
+    ad: &[u8],
+    out: &mut [u8],
+) -> Result<()> {
+    let mut builder = ParamsBuilder::new();
+    builder
+        .m_cost(params.memory_kib)
+        .t_cost(params.iterations)
+        .p_cost(params.parallelism)
+        .output_len(out.len());
+    if ad.len() > argon2::Params::MAX_DATA_LEN {
+        return Err(Error::KdfParams);
+    }
+    let argon_params = builder.build().map_err(|_| Error::KdfParams)?;
+    let argon = if secret.is_empty() {
+        Argon2::new(Algorithm::Argon2id, Version::V0x13, argon_params)
+    } else {
+        Argon2::new_with_secret(secret, Algorithm::Argon2id, Version::V0x13, argon_params)
+            .map_err(|_| Error::KdfParams)?
+    };
+    protected_derive(&argon, passphrase, salt, ad, out)
+}
+
+fn protected_derive(
+    argon: &Argon2<'_>,
+    passphrase: &[u8],
+    salt: &[u8],
+    ad: &[u8],
+    out: &mut [u8],
+) -> Result<()> {
+    let mut blocks = SecretWorkspace::<Block>::zeroed(argon.params().block_count())?;
+    let mut work = SecretState::new(OperationWorkspace::default())?;
+    let lanes = usize::try_from(argon.params().p_cost()).map_err(|_| Error::KdfParams)?;
+    let mut workers = SecretWorkspace::<WorkerWorkspace>::zeroed(lanes)?;
+    argon
+        .hash_password_into_with_workspace(
+            WorkspaceInputs {
+                password: passphrase,
+                salt,
+                associated_data: ad,
+            },
+            out,
+            blocks.expose_mut(),
+            work.get_mut(),
+            workers.expose_mut(),
+        )
+        .map_err(|_| Error::Crypto)
+}

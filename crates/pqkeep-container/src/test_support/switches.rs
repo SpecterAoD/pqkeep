@@ -1,0 +1,72 @@
+//! Tests only (Linux): switches emulating file-system limits (#338) – no
+//! `/proc/self/fd`, no `renameat2(RENAME_NOREPLACE)`, hard links like vfat, FAT mount masks. Per
+//! thread while the returned value lives.
+use std::cell::Cell;
+use std::thread::LocalKey;
+
+thread_local! {
+    static NO_PROC: Cell<bool> = const { Cell::new(false) };
+    static NO_RENAME_NOREPLACE: Cell<bool> = const { Cell::new(false) };
+    static NO_HARD_LINKS: Cell<bool> = const { Cell::new(false) };
+    static MOUNT_MASKS: Cell<Option<(u32, u32)>> = const { Cell::new(None) };
+}
+
+struct Reset(&'static LocalKey<Cell<bool>>);
+
+impl Drop for Reset {
+    fn drop(&mut self) {
+        self.0.with(|f| f.set(false));
+    }
+}
+
+fn set(key: &'static LocalKey<Cell<bool>>) -> impl Drop {
+    key.with(|f| f.set(true));
+    Reset(key)
+}
+
+pub fn no_proc() -> bool {
+    NO_PROC.with(Cell::get)
+}
+
+pub fn no_rename_noreplace() -> bool {
+    NO_RENAME_NOREPLACE.with(Cell::get)
+}
+
+pub fn no_hard_links() -> bool {
+    NO_HARD_LINKS.with(Cell::get)
+}
+
+/// Treat `/proc/self/fd` as unavailable.
+pub fn without_proc() -> impl Drop {
+    set(&NO_PROC)
+}
+
+/// `renameat2(RENAME_NOREPLACE)` as on FAT.
+pub fn without_rename_noreplace() -> impl Drop {
+    set(&NO_RENAME_NOREPLACE)
+}
+
+/// Hard links fail with `EPERM` like vfat.
+pub fn hard_links_like_vfat() -> impl Drop {
+    set(&NO_HARD_LINKS)
+}
+
+/// Permissions as on FAT with `fmask`/`dmask`: the requested mode does not count.
+pub fn fat_masks(fmask: u32, dmask: u32) -> impl Drop {
+    struct Clear;
+    impl Drop for Clear {
+        fn drop(&mut self) {
+            MOUNT_MASKS.with(|m| m.set(None));
+        }
+    }
+    MOUNT_MASKS.with(|m| m.set(Some((fmask, dmask))));
+    Clear
+}
+
+/// Mode as a FAT mount with the set masks would show it.
+pub fn masked(mode: u32, is_dir: bool) -> u32 {
+    match MOUNT_MASKS.with(Cell::get) {
+        Some((fmask, dmask)) => (mode & !0o7777) | (0o777 & !if is_dir { dmask } else { fmask }),
+        None => mode,
+    }
+}

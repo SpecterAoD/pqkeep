@@ -1,0 +1,71 @@
+//! #149: a running, hardened `pqkeep` must not be readable or debuggable by another process of the same
+//! account (`PR_SET_DUMPABLE=0`). The child waits for its passphrase; the positive control is an
+//! unhardened process.
+
+#![allow(clippy::unwrap_used, clippy::expect_used)]
+
+use std::process::{Child, Command, Stdio};
+use std::time::{Duration, Instant};
+
+/// Starts `pqkeep age keygen` waiting for the passphrase on stdin (hardening runs at startup).
+fn waiting_pqkeep(dir: &std::path::Path) -> Child {
+    Command::new(env!("CARGO_BIN_EXE_pqkeep"))
+        .args(["age", "keygen", "-n", "Probe"])
+        .args(["-o", "probe.key.json", "--passphrase-stdin"])
+        .current_dir(dir)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .unwrap()
+}
+
+/// Waits until `exposed` is empty (hardening in place), at most 20 s; returns the last state.
+fn settle(mut exposed: impl FnMut() -> Vec<&'static str>) -> Vec<&'static str> {
+    let start = Instant::now();
+    loop {
+        let found = exposed();
+        if found.is_empty() || start.elapsed() > Duration::from_secs(20) {
+            return found;
+        }
+        std::thread::sleep(Duration::from_millis(200));
+    }
+}
+
+fn stop(mut child: Child) {
+    let _ = child.kill();
+    let _ = child.wait();
+}
+
+fn exposed(pid: u32) -> Vec<&'static str> {
+    // `/proc/<pid>/mem` requires the same check as ptrace (PTRACE_MODE_ATTACH).
+    let opened = std::fs::File::open(format!("/proc/{pid}/mem"));
+    if matches!(&opened, Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied) {
+        return Vec::new();
+    }
+    // Any other error is a measurement error.
+    opened.expect("probe measurement");
+    vec!["proc_mem"]
+}
+
+#[test]
+fn unhardened_process_is_exposed_positive_control() {
+    let child = Command::new("sleep").arg("30").spawn().unwrap();
+    std::thread::sleep(Duration::from_millis(500));
+    let found = exposed(child.id());
+    stop(child);
+    assert!(!found.is_empty(), "probe must see an unhardened process");
+}
+
+#[test]
+fn hardened_pqkeep_is_not_readable_by_the_same_account() {
+    let dir = tempfile::tempdir().unwrap();
+    let child = waiting_pqkeep(dir.path());
+    let pid = child.id();
+    let found = settle(|| exposed(pid));
+    stop(child);
+    assert!(
+        found.is_empty(),
+        "same-account process can open pqkeep with {found:?}"
+    );
+}

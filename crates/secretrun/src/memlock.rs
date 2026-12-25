@@ -1,0 +1,165 @@
+//! Locking memory pages holding secrets (`mlock`) page by page.
+//! Locking is per page, not per variable. A page counter prevents releasing one secret from unlocking
+//! another on the same page. Secret constructors reject incomplete locks.
+
+use std::collections::BTreeMap;
+use std::ops::Range;
+use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
+
+use zeroize::Zeroize;
+
+use crate::page_lock::{PageLock, page_size};
+use crate::secret_heap::outside;
+
+#[cfg(test)]
+#[path = "memlock_tests.rs"]
+mod memlock_tests;
+
+#[cfg(test)]
+#[path = "memlock_denial_tests.rs"]
+mod denial_tests;
+
+/// Locked pages: page address → (number of users, lock).
+type Registry = BTreeMap<usize, (usize, PageLock)>;
+
+fn registry() -> MutexGuard<'static, Registry> {
+    static PAGES: OnceLock<Mutex<Registry>> = OnceLock::new();
+    PAGES
+        .get_or_init(|| Mutex::new(BTreeMap::new()))
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Secret memory could not be allocated or locked completely; nothing is stored unprotected.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LockError;
+
+impl std::fmt::Display for LockError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("secret memory could not be locked")
+    }
+}
+
+impl std::error::Error for LockError {}
+
+/// Range whose pages are (partly) locked; releases on drop.
+pub(crate) struct LockedRange {
+    // Only the successful contiguous prefix, with no separate address allocation.
+    pages: Range<usize>,
+}
+
+impl LockedRange {
+    /// `true` if all pages could be locked.
+    pub fn complete(&self, addr: usize, len: usize) -> bool {
+        len == 0 || page_span(addr, len).is_some_and(|span| self.pages == span)
+    }
+
+    fn release(&mut self) {
+        let mut reg = registry();
+        for page in self.pages.clone().step_by(page_size()) {
+            let remove = reg.get_mut(&page).is_some_and(|entry| {
+                entry.0 -= 1;
+                entry.0 == 0
+            });
+            if remove {
+                // Removing releases the lock (drop of PageLock).
+                reg.remove(&page);
+            }
+        }
+        // Wipe the owned record; temporary compiler/stack copies remain open.
+        self.pages.start.zeroize();
+        self.pages.end.zeroize();
+    }
+}
+
+fn page_span(addr: usize, len: usize) -> Option<Range<usize>> {
+    if len == 0 {
+        return Some(0..0);
+    }
+    let size = page_size();
+    let last = addr.checked_add(len)?.checked_sub(1)?;
+    let end = (last - last % size).checked_add(size)?;
+    Some((addr - addr % size)..end)
+}
+
+fn acquire_page(reg: &mut Registry, page: usize) -> bool {
+    if let Some(entry) = reg.get_mut(&page) {
+        let Some(count) = entry.0.checked_add(1) else {
+            return false;
+        };
+        entry.0 = count;
+        return true;
+    }
+    let Some(lock) = PageLock::new(page) else {
+        return false;
+    };
+    // The registry outlives a heap region.
+    outside(|| reg.insert(page, (1, lock)));
+    true
+}
+
+/// Locks all pages of `[addr, addr + len)`; empty ranges are ignored.
+pub(crate) fn lock_range(addr: usize, len: usize) -> LockedRange {
+    let mut locked = LockedRange::empty();
+    locked.acquire(addr, len);
+    locked
+}
+
+impl LockedRange {
+    // Only public initial values before an optional metadata lock.
+    pub(crate) fn empty() -> Self {
+        Self { pages: 0..0 }
+    }
+
+    // Populate in place; preserve existing complete or partial lock ownership.
+    pub(crate) fn acquire(&mut self, addr: usize, len: usize) -> bool {
+        if self.pages != (0..0) {
+            return false;
+        }
+        if len == 0 {
+            return true;
+        }
+        let Some(span) = page_span(addr, len) else {
+            return false;
+        };
+        self.pages = span.start..span.start;
+        let size = page_size();
+        let mut reg = registry();
+        for page in span.step_by(size) {
+            if !acquire_page(&mut reg, page) {
+                break;
+            }
+            // The checked span already contains each full page without overflow.
+            self.pages.end = page + size;
+        }
+        self.complete(addr, len)
+    }
+}
+
+// The concrete destructor wipes both fields after releasing page references.
+impl zeroize::ZeroizeOnDrop for LockedRange {}
+
+impl Default for LockedRange {
+    fn default() -> Self {
+        Self::empty()
+    }
+}
+
+impl Zeroize for LockedRange {
+    fn zeroize(&mut self) {
+        self.release();
+    }
+}
+
+impl Drop for LockedRange {
+    fn drop(&mut self) {
+        self.release();
+    }
+}
+
+/// Is the address' page in our own count?
+#[cfg(test)]
+pub(crate) fn is_locked(addr: usize) -> bool {
+    let size = page_size();
+    registry().contains_key(&(addr - addr % size))
+}

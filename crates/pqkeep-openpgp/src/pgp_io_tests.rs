@@ -1,0 +1,172 @@
+//! `OpenPGP` file paths (#479): the checked source is the one decrypted.
+#![allow(clippy::unwrap_used)]
+
+use std::fs;
+use std::path::Path;
+
+use pqkeep_container::passphrase::NewPassphrase;
+use pqkeep_container::test_support::faults::{Action, Point, Scope};
+use pqkeep_container::test_support::fixture::{
+    assert_no_temps, min_params, new_passphrase, plan, rewrite_same_length,
+};
+
+/// `OpenPGP` key in a PQKeep container, unlocked (runtime test passphrase, smallest KDF parameters).
+fn pgp_key(dir: &Path) -> (pqkeep_container::envelope::UnlockedKey, u32) {
+    let pass = new_passphrase();
+    let meta = pqkeep_container::envelope::Metadata {
+        name: "PGP <pgp@example.org>".into(),
+        organization: None,
+        company: None,
+        department: None,
+        account_type: None,
+    };
+    let key = pqkeep_container::envelope::KeyFile::generate(
+        &pass,
+        crate::pgp_key::PGP_HYBRID,
+        &meta,
+        &min_params(),
+    )
+    .unwrap();
+    let path = dir.join("k.json");
+    pqkeep_container::envelope::save(&key, &path, pqkeep_container::envelope::Overwrite::No)
+        .unwrap();
+    let (key, _) = pqkeep_container::envelope::load(&path, &[crate::pgp_key::PGP_HYBRID]).unwrap();
+    let created = super::created_secs(key.created_utc()).unwrap();
+    (key.unlock(pass.passphrase()).unwrap(), created)
+}
+
+/// Moves `b.pgp` over the source.
+fn swap_in_other_message(path: &Path) {
+    fs::rename(path.parent().unwrap().join("b.pgp"), path).unwrap();
+}
+
+/// If the source is swapped after the pre-filter, PQKeep still decrypts the checked file (one handle,
+/// no second open by name). Codex finding P2 in PR #498.
+#[test]
+fn the_pre_filtered_handle_is_the_one_decrypted() {
+    let root = tempfile::tempdir().unwrap();
+    let dir = root.path();
+    let (key, created) = pgp_key(dir);
+    let cert = dir.join("k.asc");
+    super::pgp_export(&key, created, "PGP <pgp@example.org>", &cert).unwrap();
+    for (name, text) in [
+        ("a", &b"checked message"[..]),
+        ("b", &b"swapped message"[..]),
+    ] {
+        fs::write(dir.join(name), text).unwrap();
+        super::pgp_encrypt_file(&dir.join(name), &dir.join(format!("{name}.pgp")), &[&cert])
+            .unwrap();
+    }
+    let out = dir.join("out");
+    let scope = Scope::new(
+        dir,
+        plan(
+            Point::AfterSourceObserve,
+            Action::Run(swap_in_other_message),
+        ),
+    );
+    let result = super::pgp_decrypt_file(&dir.join("a.pgp"), &out, &key, created);
+    scope.finish();
+    result.unwrap();
+    assert!(!dir.join("b.pgp").exists(), "the swap happened");
+    assert_eq!(fs::read(&out).unwrap(), b"checked message");
+}
+
+/// Recipient count 1–64; 64 recipients (about 80 KiB of header) fit the pre-filter prefix.
+#[test]
+fn recipient_count_is_bounded_and_sixty_four_recipients_decrypt() {
+    let root = tempfile::tempdir().unwrap();
+    let dir = root.path();
+    let (key, created) = pgp_key(dir);
+    let cert = dir.join("k.asc");
+    super::pgp_export(&key, created, "PGP <pgp@example.org>", &cert).unwrap();
+    let plain = dir.join("plain");
+    fs::write(&plain, b"for many recipients").unwrap();
+    let refused = Err(pqkeep_container::Error::InvalidInput {
+        field: "recipients",
+    });
+    assert_eq!(
+        super::pgp_encrypt_file(&plain, &dir.join("none"), &[]),
+        refused
+    );
+    let many = vec![cert.as_path(); 65];
+    assert_eq!(
+        super::pgp_encrypt_file(&plain, &dir.join("65"), &many),
+        refused
+    );
+    let message = dir.join("64.pgp");
+    super::pgp_encrypt_file(&plain, &message, &many[..64]).unwrap();
+    assert!(
+        fs::metadata(&message).unwrap().len() > 64 * 1024,
+        "header beyond small prefixes"
+    );
+    let out = dir.join("out");
+    super::pgp_decrypt_file(&message, &out, &key, created).unwrap();
+    assert_eq!(fs::read(&out).unwrap(), b"for many recipients");
+}
+
+/// Read failures: framing/authentication = damaged, others (full region) = I/O.
+#[test]
+fn read_failures_are_classified() {
+    use std::io::{Error, ErrorKind};
+    for kind in [
+        ErrorKind::Other,
+        ErrorKind::InvalidInput,
+        ErrorKind::InvalidData,
+        ErrorKind::UnexpectedEof,
+    ] {
+        assert_eq!(
+            super::pgp_io::read_failure(&Error::from(kind)),
+            pqkeep_container::crypto::guarded::CRYPTO,
+            "{kind:?}"
+        );
+    }
+    for kind in [ErrorKind::OutOfMemory, ErrorKind::PermissionDenied] {
+        assert_ne!(
+            super::pgp_io::read_failure(&Error::from(kind)),
+            pqkeep_container::crypto::guarded::CRYPTO,
+            "{kind:?}"
+        );
+    }
+}
+
+#[test]
+fn creation_time_is_taken_from_the_container() {
+    assert_eq!(
+        super::created_secs("2026-12-21T00:00:00Z").unwrap(),
+        1_797_811_200
+    );
+    assert_eq!(super::created_secs("1970-01-01T00:00:02Z").unwrap(), 2);
+}
+
+/// Encrypting and signing abort if the source is rewritten at equal length while it is read (#397).
+#[test]
+fn encrypt_and_sign_abort_on_a_same_length_source_change() {
+    let root = tempfile::tempdir().unwrap();
+    let dir = root.path();
+    let (key, created) = pgp_key(dir);
+    let cert = dir.join("k.asc");
+    super::pgp_export(&key, created, "PGP <pgp@example.org>", &cert).unwrap();
+    let (source, target) = (dir.join("source"), dir.join("target"));
+    let encrypt = || super::pgp_encrypt_file(&source, &target, &[&cert]);
+    let sign = || super::pgp_sign_file(&source, &target, &key, created);
+    let operations: [&dyn Fn() -> pqkeep_container::Result<()>; 2] = [&encrypt, &sign];
+    for run in operations {
+        fs::write(&source, vec![b'A'; 300_000]).unwrap();
+        let scope = Scope::new(
+            dir,
+            plan(Point::AfterSourceOpen, Action::Run(rewrite_same_length)),
+        );
+        let result = run();
+        scope.finish();
+        let changed = pqkeep_container::Error::InvalidInput {
+            field: "source_changed",
+        };
+        assert_eq!(result, Err(changed));
+        assert!(!target.exists());
+        assert_no_temps(dir);
+        // Positive control: works when unchanged.
+        run().unwrap();
+        fs::remove_file(&target).unwrap();
+    }
+}

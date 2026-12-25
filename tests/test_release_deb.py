@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Negative Paket-/Versions-/Pfadtests; keine Systeminstallation."""
+"""Negative package/version/path tests; no system installation."""
 
-import script_path  # noqa: F401  (DE: scripts/ importierbar. EN: makes scripts/ importable.)
+import script_path  # noqa: F401  (makes scripts/ importable)
 import io
 import gzip
 import hashlib
@@ -52,11 +52,11 @@ class DebianTests(unittest.TestCase):
         self.assertEqual(hashlib.sha256(POSTINST.read_bytes()).hexdigest(), check.POSTINST_SHA256)
 
     def test_container_includes_filtered_parent_directories(self):
-        options = include_options({"usr/share/man/de/man1/pqkeep.1.gz": b"manual"})
-        self.assertEqual(options[::2], ["-o"] * 6)
+        options = include_options({"usr/share/man/man1/pqkeep.1.gz": b"manual"})
+        self.assertEqual(options[::2], ["-o"] * 5)
         self.assertEqual(options[1::2], ["Dpkg::Options::=--path-include=/" + path for path in
-                         ("usr", "usr/share", "usr/share/man", "usr/share/man/de",
-                          "usr/share/man/de/man1", "usr/share/man/de/man1/pqkeep.1.gz")])
+                         ("usr", "usr/share", "usr/share/man",
+                          "usr/share/man/man1", "usr/share/man/man1/pqkeep.1.gz")])
 
     def test_apache_reference_preserves_exceptions_and_rejects_changes(self):
         license_text = (Path(__file__).resolve().parents[1] / "LICENSE").read_text()
@@ -138,16 +138,9 @@ class DebianTests(unittest.TestCase):
     def test_binary_version_output(self):
         base = "0.1.0-beta.3"
         self.assertTrue(deb.binary_version_ok(f"pqkeep {base}", base))
-        self.assertTrue(deb.binary_version_ok(f"pqkeep {base}", base, True))
-        preview = f"pqkeep {base}+preview.20261123.a1b2c3d"
-        self.assertTrue(deb.binary_version_ok(preview, base, True))
-        self.assertTrue(deb.binary_version_ok(f"pqkeep {base}+preview", base, True))
-        # Ohne ausdrückliche Erlaubnis (Release-Läufe) wird ein Vorschau-Binary abgewiesen.
-        self.assertFalse(deb.binary_version_ok(preview, base))
-        self.assertFalse(deb.binary_version_ok(preview, base, False))
-        for bad in (f"pqkeep {base}+other", f"pqkeep {base}+preview.", f"pqkeep {base}+preview.a b",
-                    f"pqkeep 0.1.0+preview.x", f"pqkeep {base}+preview.{'a' * 41}"):
-            self.assertFalse(deb.binary_version_ok(bad, base, True), bad)
+        for bad in (f"pqkeep {base}+other", f"pqkeep {base}+preview.20261123.a1b2c3d", f"pqkeep {base}-x",
+                    "pqkeep 0.1.0", base, ""):
+            self.assertFalse(deb.binary_version_ok(bad, base), bad)
 
     def test_invalid_versions(self):
         for version in ("../1", "01.2.3", "1.2", "1.2.3+meta", "1.2.3-beta..1",

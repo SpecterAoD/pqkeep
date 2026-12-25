@@ -1,14 +1,8 @@
-# DE: Wöchentliche Mutationstests des Schutzcodes (#413, SPEC 8a Regel 7). Feste Bereiche aus
-#     `scripts/mutants_run.py`, aufgeteilt auf parallele Jobs; plattformabhängiger Code läuft auf seiner
-#     Plattform (Linux x86_64, Linux aarch64, Windows). `scripts/mutants_report.py` fasst zusammen: Eine
-#     Mutante gilt nur als überlebt, wenn sie überall überlebt, wo ihr Code übersetzt wurde; fehlende
-#     oder unvollständige Teile lassen den Lauf scheitern. Ergebnis als Kommentar im Sammel-Issue #425.
-#     Kein Lauf bei Pull Requests.
-# EN: Weekly mutation tests of the protection code (#413, SPEC 8a rule 7). Fixed areas from
-#     `scripts/mutants_run.py`, sharded across parallel jobs; platform-specific code runs on its
-#     platform (main-crate Windows branches on Windows). `scripts/mutants_report.py` merges the runs (missed only if missed everywhere the code
-#     was compiled; missing or incomplete shards fail) and comments the result on tracking issue #425.
-#     No pull-request runs.
+# Weekly mutation tests of the protection code (#413, SPEC 8a rule 7). Fixed areas from
+# `scripts/mutants_run.py`, sharded across parallel jobs; platform-specific code runs on x86_64 and
+# aarch64. `scripts/mutants_report.py` merges the runs (missed only if missed everywhere the code was
+# compiled; missing or incomplete shards fail) and comments the result on tracking issue #425.
+# No pull-request runs.
 name: Mutation tests
 
 on:
@@ -29,7 +23,7 @@ env:
 
 jobs:
   mutants:
-    name: Mutanten / mutants (${{ matrix.area }} ${{ matrix.k }}/${{ matrix.n }} ${{ matrix.os }})
+    name: mutants (${{ matrix.area }} ${{ matrix.k }}/${{ matrix.n }} ${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 330
     strategy:
@@ -68,14 +62,13 @@ jobs:
       - name: cargo-mutants
         run: cargo install --locked cargo-mutants --version "$CARGO_MUTANTS_VERSION"
         shell: bash
-      - name: Mutanten / mutants
+      - name: mutants
         shell: bash
         env:
           AREA: ${{ matrix.area }}
           SHARD: ${{ matrix.k }}/${{ matrix.n }}
         run: |
-          if command -v python3 >/dev/null; then py=python3; else py=python; fi
-          "$py" scripts/mutants_run.py "$AREA" "$SHARD" mutants-result
+          python3 scripts/mutants_run.py "$AREA" "$SHARD" mutants-result
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
@@ -85,7 +78,7 @@ jobs:
           retention-days: 14
 
   report:
-    name: Auswertung / report
+    name: report
     needs: mutants
     if: always()
     runs-on: ubuntu-latest
@@ -101,7 +94,7 @@ jobs:
         with:
           pattern: mutants-*
           path: runs
-      - name: Zusammenfassen / summarise
+      - name: summarise
         id: summary
         shell: bash
         run: |
@@ -114,7 +107,7 @@ jobs:
             --out report.md runs/*
           echo "code=$?" >> "$GITHUB_OUTPUT"
           cat report.md >> "$GITHUB_STEP_SUMMARY"
-      - name: Sammel-Issue / tracking issue
+      - name: tracking issue
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -122,10 +115,10 @@ jobs:
         run: |
           { echo "Lauf / run: $RUN_URL (Commit ${GITHUB_SHA::7})"; echo; cat report.md; } > comment.md
           gh issue comment "$TRACKING_ISSUE" --repo "$GITHUB_REPOSITORY" --body-file comment.md
-      - name: Ergebnis / result
+      - name: result
         shell: bash
         env:
           CODE: ${{ steps.summary.outputs.code }}
         run: |
-          # DE/EN: 1 = unvollständig, 2 = überlebte Mutanten / 1 = incomplete, 2 = missed mutants.
+          # 1 = incomplete, 2 = missed mutants.
           test "$CODE" = 0

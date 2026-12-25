@@ -1,5 +1,5 @@
-"""DE: Auswertung der Mutationsläufe (#413). EN: Report of the mutation runs (#413)."""
-import script_path  # noqa: F401  (DE: scripts/ importierbar. EN: makes scripts/ importable.)
+"""Report of the mutation runs (#413)."""
+import script_path  # noqa: F401  (makes scripts/ importable)
 import json
 import pathlib
 import tempfile
@@ -45,34 +45,33 @@ class MutantsReportTests(unittest.TestCase):
     def test_mutant_caught_on_another_platform_is_not_missed(self):
         runs = [write_run(self.tmp.name, 'x86', 'platform-linux', 'linux', '0/1',
                           {'missed': [ARM_BRANCH], 'caught': [LINUX_ONLY]}),
-                write_run(self.tmp.name, 'win', 'platform-windows', 'win32', '0/1',
+                write_run(self.tmp.name, 'arm', 'platform-linux-arm', 'linux-aarch64', '0/1',
                           {'caught': [ARM_BRANCH]})]
-        code = self.run_report(runs, ['platform-linux:linux:1', 'platform-windows:win32:1'])
+        code = self.run_report(runs, ['platform-linux:linux:1', 'platform-linux-arm:linux-aarch64:1'])
         self.assertEqual(code, 0)
         self.assertNotIn(ARM_BRANCH, self.out.read_text())
 
     def test_mutant_missed_everywhere_is_a_finding(self):
         runs = [write_run(self.tmp.name, 'a', 'platform-linux', 'linux', '0/1', {'missed': [GAP]}),
-                write_run(self.tmp.name, 'b', 'platform-windows', 'win32', '0/1', {'missed': [GAP]})]
-        code = self.run_report(runs, ['platform-linux:linux:1', 'platform-windows:win32:1'])
+                write_run(self.tmp.name, 'b', 'platform-linux-arm', 'linux-aarch64', '0/1', {'missed': [GAP]})]
+        code = self.run_report(runs, ['platform-linux:linux:1', 'platform-linux-arm:linux-aarch64:1'])
         self.assertEqual(code, 2)
-        self.assertIn(f'`{GAP}` (linux, win32)', self.out.read_text())
+        self.assertIn(f'`{GAP}` (linux, linux-aarch64)', self.out.read_text())
 
     def test_timeout_counts_as_detected(self):
         runs = [write_run(self.tmp.name, 'a', 'platform-linux', 'linux', '0/1', {'timeout': [GAP]}),
-                write_run(self.tmp.name, 'b', 'platform-windows', 'win32', '0/1', {'missed': [GAP]})]
-        code = self.run_report(runs, ['platform-linux:linux:1', 'platform-windows:win32:1'])
+                write_run(self.tmp.name, 'b', 'platform-linux-arm', 'linux-aarch64', '0/1', {'missed': [GAP]})]
+        code = self.run_report(runs, ['platform-linux:linux:1', 'platform-linux-arm:linux-aarch64:1'])
         self.assertEqual(code, 0)
-        self.assertIn('Erkannt / detected: 1 ·', self.out.read_text())
+        self.assertIn('detected: 1 ·', self.out.read_text())
 
     def test_missed_where_not_compiled_but_unviable_elsewhere_is_not_a_finding(self):
-        # DE: Linux-Code: unter Linux nicht übersetzbar, unter Windows gar nicht übersetzt (#425).
-        # EN: Linux code: unviable on Linux, not compiled at all on Windows (#425).
+        # x86_64 code: unviable on x86_64, not compiled at all on aarch64 (#425).
         runs = [write_run(self.tmp.name, 'a', 'main-hardening', 'linux', '0/1', {'unviable': [GAP]}),
-                write_run(self.tmp.name, 'b', 'main-hardening-windows', 'win32', '0/1', {'missed': [GAP]})]
-        code = self.run_report(runs, ['main-hardening:linux:1', 'main-hardening-windows:win32:1'])
+                write_run(self.tmp.name, 'b', 'main-hardening-arm', 'linux-aarch64', '0/1', {'missed': [GAP]})]
+        code = self.run_report(runs, ['main-hardening:linux:1', 'main-hardening-arm:linux-aarch64:1'])
         self.assertEqual(code, 0)
-        self.assertIn('Überlebt / missed: 0', self.out.read_text())
+        self.assertIn('missed: 0', self.out.read_text())
 
     def test_missing_shard_fails_even_without_missed_mutants(self):
         runs = [write_run(self.tmp.name, 'a', 'main-files', 'linux', '0/2', {'caught': [GAP]})]
@@ -93,7 +92,7 @@ class MutantsReportTests(unittest.TestCase):
 
         self.assertEqual(self.run_report([run], ['main-files:linux:1']), 1)
         self.assertIn('unreadable run a: ValueError', self.out.read_text())
-        self.assertIn('Erkannt / detected: 0', self.out.read_text())
+        self.assertIn('detected: 0', self.out.read_text())
 
     def test_exit_code_three_without_timeouts_fails(self):
         run = write_run(self.tmp.name, 'a', 'main-files', 'linux', '0/1', {'caught': [GAP]})

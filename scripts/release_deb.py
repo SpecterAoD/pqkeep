@@ -1,13 +1,11 @@
 #!/usr/bin/env python3
-"""Debian-Paket (CI-Kandidat oder Release) aus einem nativ geprüften GNU-Release-Binary erzeugen.
+"""Build a Debian package (CI candidate or release) from a natively checked GNU release binary.
 
-Keine Installation und keine Änderungen an Nutzerdateien. Einziges Maintainerskript ist
-`postinst`: es setzt nur `CAP_IPC_LOCK` auf `/usr/bin/pqkeep` (#325, gesperrter Speicher).
-Gemeinsame Paketlogik für amd64 und arm64; jede Architektur wird nativ gebaut und geprüft.
-`--release` ergibt die Paketversion ohne CI-Suffix (nur für signierte Tags), `--successor`
-ein höher sortierendes Testpaket für Upgrade-/Downgrade-Prüfungen, das nie veröffentlicht wird.
-`--allow-preview` erlaubt ein Vorschau-Binary (`+preview.<Kennung>` in `--version`); nur der
-Vorschau-Build setzt es, Release-Läufe nie – dort wird ein Vorschau-Binary abgewiesen.
+No installation and no changes to user files. The only maintainer script is
+`postinst`: it only sets `CAP_IPC_LOCK` on `/usr/bin/pqkeep` (#325, locked memory).
+Shared package logic for amd64 and arm64; each architecture is built and checked natively.
+`--release` yields the package version without CI suffix (signed tags only), `--successor`
+a higher-sorting test package for upgrade/downgrade checks that is never published.
 """
 
 import argparse
@@ -24,7 +22,6 @@ import tempfile
 
 import check_binary
 import release_elf
-import release_sandbox
 from release_deb_check import TARGETS, check_package
 from release_deb_licenses import write_licenses
 from release_package import EXTRA_FILES, epoch
@@ -35,10 +32,10 @@ CAP_DEPENDENCY = "libcap2-bin"
 
 
 def regular(path: Path) -> Path:
-    """Keine Symlinks, Sonderdateien oder fremd beschreibbaren Eingaben übernehmen."""
+    """Accept no symlinks, special files or inputs writable by others."""
     path = path.absolute()
     if any(p.is_symlink() for p in (path, *path.parents)) or not path.is_file():
-        raise ValueError(f"Reguläre Datei ohne Symlink erwartet: {path}")
+        raise ValueError(f"Regular file without symlink expected: {path}")
     if path.stat().st_mode & 0o022:
         raise ValueError(f"Unsichere Schreibrechte: {path}")
     return path
@@ -46,31 +43,26 @@ def regular(path: Path) -> Path:
 
 def deb_version(upstream: str, revision: str, stamp: int, sha: str,
                 release: bool = False, successor: bool = False) -> str:
-    """SemVer-Prerelease vor finaler Version; CI vor der Paketrevision, Testnachfolger danach."""
+    """SemVer prerelease before the final version; CI before the package revision, test successor after it."""
     pattern = r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z.-]+))?"
     match = re.fullmatch(pattern, upstream)
     if not match or not re.fullmatch(r"[1-9]\d*", revision):
-        raise ValueError("Ungültige Upstream-Version oder Paketrevision")
+        raise ValueError("Invalid upstream version or package revision")
     pre = match[4]
     if pre and any(not part or (part.isdigit() and len(part) > 1 and part[0] == "0")
                    for part in pre.split(".")):
-        raise ValueError("Ungültige Prerelease-Kennung")
+        raise ValueError("Invalid prerelease identifier")
     if not re.fullmatch(r"[0-9a-f]{7,40}", sha) or not 0 <= stamp <= 4102444800:
-        raise ValueError("Ungültiger Commit oder SOURCE_DATE_EPOCH")
+        raise ValueError("Invalid commit or SOURCE_DATE_EPOCH")
     date = datetime.fromtimestamp(stamp, timezone.utc).strftime("%Y%m%d%H%M%S")
     version = upstream.replace("-", "~", 1) if pre else upstream
     suffix = "" if release else f"~ci.{date}.{sha[:12]}"
     return f"{version}-{revision}{suffix}" + ("+test1" if successor else "")
 
 
-def binary_version_ok(output: str, upstream: str, allow_preview: bool = False) -> bool:
-    """`pqkeep --version` passt zu Cargo.toml; ein Vorschau-Binary (`+preview.<Kennung>` dahinter)
-    nur mit `allow_preview`, das allein der Vorschau-Build setzt."""
-    expected = "pqkeep " + upstream
-    if output == expected:
-        return True
-    preview = re.escape(expected) + r"\+preview(\.[0-9A-Za-z.-]{1,40})?"
-    return allow_preview and re.fullmatch(preview, output) is not None
+def binary_version_ok(output: str, upstream: str) -> bool:
+    """`pqkeep --version` must be exactly the version in crates/pqkeep-cli/Cargo.toml."""
+    return output == "pqkeep " + upstream
 
 
 def put(stage: Path, name: str, data: bytes, mode: int = 0o644) -> None:
@@ -81,44 +73,32 @@ def put(stage: Path, name: str, data: bytes, mode: int = 0o644) -> None:
     path.chmod(mode)
 
 
-def sandbox_extra(binary: Path) -> list[str]:
-    """DE/EN: `--no-sandbox` nur nach geprüfter Ablehnung (release_sandbox) / only after a checked refusal."""
-    def call(extra: list[str]) -> tuple[int, str]:
-        res = subprocess.run([str(binary), "--lang", "en", *extra, "passphrase"],
-                             stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
-        return res.returncode, res.stderr
-    return release_sandbox.extra_args(call)
-
-
 def docs(stage: Path, root: Path, binary: Path, version: str,
          metadata: dict, stamp: int, release: bool) -> None:
-    """Vorhandene Texte und CLI-Generatoren wiederverwenden, gzip ohne Zeitstempel."""
+    """Reuse existing texts and CLI generators, gzip without a timestamp."""
     for name, source in EXTRA_FILES:
         data = regular(root / source).read_bytes()
         if name == "README.md":
             name, data = name + ".gz", gzip.compress(data, compresslevel=9, mtime=0)
         put(stage, f"{DOC}/{name}", data)
-    # DE: Bauzeit-Generatoren ohne Geheimnisse; Sandbox-Modus wie in den Rauchtests (#411).
-    # EN: Build-time generators without secrets; sandbox mode as in the smoke tests (#411).
-    extra = sandbox_extra(binary)
-    for lang, directory in (("en", "man1"), ("de", "de/man1")):
-        data = subprocess.check_output([str(binary), "--lang", lang, *extra, "man"])
-        if b".TH" not in data:
-            raise ValueError("Manpage fehlt")
-        put(stage, f"usr/share/man/{directory}/pqkeep.1.gz", gzip.compress(data, mtime=0))
+    # Build-time generators without secrets.
+    data = subprocess.check_output([str(binary), "man"])
+    if b".TH" not in data:
+        raise ValueError("Man page missing")
+    put(stage, "usr/share/man/man1/pqkeep.1.gz", gzip.compress(data, mtime=0))
     completions = {"bash": "bash-completion/completions/pqkeep",
                    "zsh": "zsh/vendor-completions/_pqkeep",
                    "fish": "fish/vendor_completions.d/pqkeep.fish"}
     for shell, path in completions.items():
-        data = subprocess.check_output([str(binary), "--lang", "en", *extra, "completions", shell])
+        data = subprocess.check_output([str(binary), "completions", shell])
         if b"pqkeep" not in data:
-            raise ValueError("Completion fehlt")
+            raise ValueError("Completion missing")
         put(stage, "usr/share/" + path, data)
     notes = regular(root / "CHANGELOG.md").read_bytes()
     put(stage, f"{DOC}/changelog.gz", gzip.compress(notes, mtime=0))
     date = format_datetime(datetime.fromtimestamp(stamp, timezone.utc))
-    kind = ("unstable", "Release-Paket / release package") if release else (
-        "UNRELEASED", "Debian-CI-Kandidat / Debian CI candidate")
+    kind = ("unstable", "release package") if release else (
+        "UNRELEASED", "Debian CI candidate")
     changes = (f"pqkeep ({version}) {kind[0]}; urgency=medium\n\n"
                f"  * {kind[1]}; native GNU binary.\n\n"
                f" -- {metadata['maintainer']}  {date}\n")
@@ -127,27 +107,27 @@ def docs(stage: Path, root: Path, binary: Path, version: str,
 
 
 def dependencies(stage: Path, work: Path) -> str:
-    """Symbolabhängigkeiten mit der nativen dpkg-Datenbank bestimmen; Fehler sind fatal."""
+    """Determine symbol dependencies with the native dpkg database; errors are fatal."""
     (work / "debian").mkdir(exist_ok=True)
     (stage / "DEBIAN").mkdir(exist_ok=True)
     (work / "debian/control").write_text("Source: pqkeep\n\nPackage: pqkeep\nArchitecture: any\n")
     result = subprocess.check_output(
         ["dpkg-shlibdeps", "-O", "-e" + str(stage / "usr/bin/pqkeep")], cwd=work, text=True)
     if not result.startswith("shlibs:Depends=") or len(result.splitlines()) != 1:
-        raise ValueError("Unerwartete dpkg-shlibdeps-Ausgabe")
+        raise ValueError("Unexpected dpkg-shlibdeps output")
     depends = result.strip().removeprefix("shlibs:Depends=")
     parts = depends.split(", ")
     if not any(p.startswith("libc6 (") for p in parts) or not all(
         re.fullmatch(r"[a-z0-9][a-z0-9+.-]+(?: \(>= [0-9][A-Za-z0-9.+:~\-]*\))?", p)
         for p in parts
     ):
-        raise ValueError("Ungültige oder unvollständige Paketabhängigkeiten")
-    # DE/EN: `setcap` für postinst (#325) / `setcap` for postinst (#325).
+        raise ValueError("Invalid or incomplete package dependencies")
+    # `setcap` for postinst (#325).
     return depends + ", " + CAP_DEPENDENCY
 
 
 def control(stage: Path, arch: str, version: str, depends: str, metadata: dict) -> None:
-    """Metadaten und Dateiprüfsummen; keine Conffiles (postinst folgt danach, ohne Prüfsumme)."""
+    """Metadata and file checksums; no conffiles (postinst follows later, without a checksum)."""
     files = sorted(p for p in stage.rglob("*") if p.is_file())
     size = sum((p.stat().st_size + 1023) // 1024 for p in files)
     text = (f"Package: pqkeep\nVersion: {version}\nArchitecture: {arch}\n"
@@ -161,40 +141,40 @@ def control(stage: Path, arch: str, version: str, depends: str, metadata: dict) 
 
 
 def normalize(stage: Path, stamp: int) -> None:
-    """Einheitliche Rechte und Zeiten; keine Set-ID-Bits oder symbolischen Links."""
+    """Uniform permissions and times; no set-ID bits or symbolic links."""
     for path in [stage, *stage.rglob("*")]:
         if path.is_symlink() or not (path.is_file() or path.is_dir()):
-            raise ValueError("Unerwarteter Eintrag im Paketbaum")
+            raise ValueError("Unexpected entry in the package tree")
         executable = path in (stage / "usr/bin/pqkeep", stage / "DEBIAN/postinst")
         path.chmod(0o755 if path.is_dir() or executable else 0o644)
         os.utime(path, (stamp, stamp))
 
 
 def build(binary: Path, target: str, out: Path, sha: str, root: Path,
-          release: bool = False, successor: bool = False, allow_preview: bool = False) -> Path:
-    """Isoliert bauen und erst nach Erfolg atomar ohne Überschreiben bereitstellen."""
+          release: bool = False, successor: bool = False) -> Path:
+    """Build in isolation; provide the result atomically, without overwriting, only on success."""
     if os.geteuid() == 0:
         raise ValueError("Paketbau muss ohne Root-Rechte erfolgen")
     binary = regular(binary)
     release_elf.check_native(target)
     if release_elf.main([str(binary), target, "--native"]) or check_binary.main([str(binary)]):
-        raise ValueError("Binary-Ziel, ABI oder Härtung fehlerhaft")
+        raise ValueError("Wrong binary target, ABI or hardening")
     arch = TARGETS[target]
     if subprocess.check_output(["dpkg", "--print-architecture"], text=True).strip() != arch:
-        raise ValueError("dpkg-Architektur passt nicht zum Binary")
+        raise ValueError("dpkg architecture does not match the binary")
     metadata = json.loads(regular(root / "packaging/debian/metadata.json").read_text())
     if not re.fullmatch(r"[^<>\r\n]+ <[^<>\s]+@[^<>\s]+>", metadata["maintainer"]):
-        raise ValueError("Ungültiger Maintainer-Kontakt")
-    upstream = re.search(r'^version = "([^"]+)"$', (root / "Cargo.toml").read_text(), re.M)[1]
+        raise ValueError("Invalid maintainer contact")
+    upstream = re.search(r'^version = "([^"]+)"$', (root / "crates/pqkeep-cli/Cargo.toml").read_text(), re.M)[1]
     stamp = epoch()
     if "SOURCE_DATE_EPOCH" not in os.environ:
-        raise ValueError("SOURCE_DATE_EPOCH muss ausdrücklich gesetzt sein")
+        raise ValueError("SOURCE_DATE_EPOCH must be set explicitly")
     version = deb_version(upstream, metadata["revision"], stamp, sha, release, successor)
     if not binary_version_ok(subprocess.check_output([str(binary), "--version"], text=True).strip(),
-                             upstream, allow_preview):
-        raise ValueError("Binary-Version passt nicht zu Cargo.toml")
+                             upstream):
+        raise ValueError("Binary version does not match Cargo.toml")
     if any(p.is_symlink() for p in (out.absolute(), *out.absolute().parents)):
-        raise ValueError("Ausgabepfad enthält einen Symlink")
+        raise ValueError("Output path contains a symlink")
     out.mkdir(parents=True, exist_ok=True)
     destination = out.absolute() / f"pqkeep_{version}_{arch}.deb"
     if destination.exists():
@@ -226,13 +206,12 @@ def main() -> int:
     parser.add_argument("--ci-sha", required=True)
     parser.add_argument("--release", action="store_true")
     parser.add_argument("--successor", action="store_true")
-    parser.add_argument("--allow-preview", action="store_true")
     args = parser.parse_args()
     try:
         build(args.binary, args.target, args.out, args.ci_sha, Path(__file__).resolve().parents[1],
-              args.release, args.successor, args.allow_preview)
+              args.release, args.successor)
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
-        print(f"FEHLER: {error}")
+        print(f"ERROR: {error}")
         return 1
     return 0
 

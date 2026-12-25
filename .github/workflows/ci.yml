@@ -1,13 +1,9 @@
-# DE: CI: Format, Lints, Tests auf Linux (aktuell und Ubuntu 22.04 = Basis der Release-Builds)
-#     (x86_64 und ARM64), MSRV, Zeilenlimits, Binär-Härtung, cargo-deny, gitleaks (ganze Historie).
-#     Releases: release.yml. CodeQL: codeql.yml.
-# EN: CI: format, lints, tests on Linux (current and Ubuntu 22.04 = base of release builds)
-#     (x86_64 and ARM64), MSRV, line limits, binary hardening, cargo-deny, gitleaks (full history).
-#     Releases: release.yml. CodeQL: codeql.yml.
+# CI: format, lints, tests on Linux (current and Ubuntu 22.04 = base of release builds)
+# (x86_64 and ARM64), MSRV, line limits, binary hardening, cargo-deny, gitleaks (full history).
+# Releases: release.yml. CodeQL: codeql.yml.
 name: CI
 
-# DE: Push nur auf main; Branches laufen über den Pull Request (keine Doppelläufe).
-# EN: Push on main only; branches run via the pull request (no duplicate runs).
+# Push on main only; branches run via the pull request (no duplicate runs).
 on:
   push:
     branches: [main]
@@ -23,30 +19,50 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   MSRV: "1.89"
-  # DE/EN: Begrenzte gleichzeitige KDF-Arbeitspuffer / bound concurrent locked KDF workspaces.
+  # Bound concurrent locked KDF workspaces.
   RUST_TEST_THREADS: "2"
 
 jobs:
-  test:
-    name: fmt / clippy / test (${{ matrix.os }})
-    strategy:
-      fail-fast: false
-      matrix:
-        # DE: ubuntu-22.04 (glibc 2.35) ist die Basis der Linux-Release-Builds; auf
-        #     Kerneln ohne Landlock ABI V6 muss die CLI vor privater Arbeit ablehnen.
-        # EN: ubuntu-22.04 (glibc 2.35) is the Linux release-build base; on kernels
-        #     without Landlock ABI V6 the CLI must refuse before private work.
-        os: [ubuntu-latest, ubuntu-22.04, ubuntu-22.04-arm]
-    runs-on: ${{ matrix.os }}
+  # Pull requests that only change text or release files skip the Rust work (scripts/ci_changes.py).
+  # Only an explicit `false` skips. A required check, so that a failure here cannot pass as skipped jobs.
+  changes:
+    name: changed areas
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      rust: ${{ steps.decide.outputs.rust }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # DE: Toolchain laut rust-toolchain.toml über das vorinstallierte rustup.
-      # EN: Toolchain per rust-toolchain.toml via the preinstalled rustup.
+          fetch-depth: 2
+      - run: python3 -m unittest discover -s tests -p 'test_ci_changes.py' -v
+      - name: decide
+        id: decide
+        run: python3 scripts/ci_changes.py "$GITHUB_EVENT_NAME" >> "$GITHUB_OUTPUT"
+
+  test:
+    name: fmt / clippy / test (${{ matrix.os }})
+    needs: changes
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        # ubuntu-22.04 (glibc 2.35) is the Linux release-build base.
+        os: [ubuntu-latest, ubuntu-22.04, ubuntu-22.04-arm]
+    runs-on: ${{ matrix.os }}
+    # Skip steps, not the job: a skipped matrix job never reports its required checks.
+    env:
+      RUST: ${{ needs.changes.outputs.rust }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Toolchain per rust-toolchain.toml via the preinstalled rustup.
       - run: rustup show active-toolchain || rustup toolchain install
-      - name: Native ARM64-Umgebung
-        if: matrix.os == 'ubuntu-22.04-arm'
+        if: env.RUST != 'false'
+      - name: native ARM64 environment
+        if: env.RUST != 'false' && matrix.os == 'ubuntu-22.04-arm'
         shell: bash
         run: |
           test "$(uname -m)" = aarch64
@@ -55,99 +71,116 @@ jobs:
           getconf GNU_LIBC_VERSION
           rustc -vV
       - run: cargo fmt --check
-      # DE/EN: Isolierte Plattform-FFI nativ mit denselben strengen Regeln prüfen.
-      # EN: Check isolated platform FFI natively under the same strict rules.
-      - run: cargo fmt --check -p pqkeep-platform
-      - run: cargo clippy --all-targets --all-features --locked -p pqkeep-platform -- -D warnings
-      - run: cargo test --all-features --locked -p pqkeep-platform
+        if: env.RUST != 'false'
+      # Check isolated platform FFI natively under the same strict rules.
+      - run: cargo fmt --check -p secretrun
+        if: env.RUST != 'false'
+      - run: cargo clippy --all-targets --all-features --locked -p secretrun -- -D warnings
+        if: env.RUST != 'false'
+      - run: cargo fmt --check -p pqkeep-container
+        if: env.RUST != 'false'
+      - run: cargo clippy --all-targets --locked -p pqkeep-container -- -D warnings
+        if: env.RUST != 'false'
+      - run: cargo fmt --check -p pqkeep-age
+        if: env.RUST != 'false'
+      - run: cargo clippy --all-targets --locked -p pqkeep-age -- -D warnings
+        if: env.RUST != 'false'
+      - run: cargo fmt --check -p pqkeep-openpgp
+        if: env.RUST != 'false'
+      - run: cargo clippy --all-targets --locked -p pqkeep-openpgp -- -D warnings
+        if: env.RUST != 'false'
       - run: cargo clippy --all-targets --locked -- -D warnings
-      # DE: Reine CLI ohne API/Netzwerkcode muss baubar bleiben.
-      # EN: The pure CLI without API/network code must stay buildable.
-      - run: cargo clippy --all-targets --no-default-features --features secret-alloc --locked -- -D warnings
-      # DE/EN: Stackregression früh und ohne konkurrierende Mess-Threads prüfen.
-      - name: Geheimstack-Regression / secret stack regression
+        if: env.RUST != 'false'
+      # Check the stack regression early and without competing measuring threads.
+      - name: secret stack regression
+        if: env.RUST != 'false'
         shell: bash
         run: |
-          if command -v python3 >/dev/null; then py=python3; else py=python; fi
-          "$py" scripts/ci_locked_exec.py test-secret-stack
-      - name: Heap-Bereich-Regression / secret heap regression
+          python3 scripts/ci_locked_exec.py test-secret-stack
+      - name: secret heap regression
+        if: env.RUST != 'false'
         shell: bash
         run: |
-          if command -v python3 >/dev/null; then py=python3; else py=python; fi
-          "$py" scripts/ci_locked_exec.py test-secret-heap
-      # DE/EN: Prozessweite Scanner einzeln messen; parallele Test-Threads ändern die VMAs während des Scans.
-      - name: Rückstandsbelege / residue evidence
+          python3 scripts/ci_locked_exec.py test-secret-heap
+      # Measure process-wide scanners one at a time; parallel test threads change the VMAs during the scan.
+      - name: residue evidence
+        if: env.RUST != 'false'
         shell: bash
         run: |
-          if command -v python3 >/dev/null; then py=python3; else py=python; fi
-          "$py" scripts/ci_locked_exec.py test-memory-residue
-          "$py" scripts/ci_locked_exec.py test-memory-residue-aead-stack
-      - name: Tests mit gesperrtem Speicher / tests with locked memory
-        if: matrix.os == 'ubuntu-latest'
+          python3 scripts/ci_locked_exec.py test-memory-residue
+          python3 scripts/ci_locked_exec.py test-memory-residue-aead-stack
+      - name: tests with locked memory
+        if: env.RUST != 'false'
         shell: bash
         run: |
-          if command -v python3 >/dev/null; then py=python3; else py=python; fi
-          "$py" scripts/ci_locked_exec.py test
-      - name: Alte Kernel lehnen private Arbeit ab / old kernels refuse private work
-        if: matrix.os == 'ubuntu-22.04' || matrix.os == 'ubuntu-22.04-arm'
+          python3 scripts/ci_locked_exec.py test-secretrun
+          python3 scripts/ci_locked_exec.py test-container
+          python3 scripts/ci_locked_exec.py test-age
+          python3 scripts/ci_locked_exec.py test-openpgp
+          python3 scripts/ci_locked_exec.py test
+      # secretrun with an unmodified crates.io cipher; own workspace, so none of the patches apply.
+      - name: secretrun example
+        if: env.RUST != 'false'
         shell: bash
         run: |
-          python3 scripts/ci_locked_exec.py test-old-kernel-lib
-          python3 scripts/ci_locked_exec.py test-old-kernel-refusal
-      # DE: Laufzeit ohne API (#151). EN: Runtime without API (#151).
-      - name: Tests ohne API / tests without API
-        if: matrix.os == 'ubuntu-latest'
-        shell: bash
-        run: |
-          if command -v python3 >/dev/null; then py=python3; else py=python; fi
-          "$py" scripts/ci_locked_exec.py test-no-api-secret-stack
-          "$py" scripts/ci_locked_exec.py test-no-api-secret-heap
-          "$py" scripts/ci_locked_exec.py test-no-api-memory-residue
-          "$py" scripts/ci_locked_exec.py test-no-api-memory-residue-aead-stack
-          "$py" scripts/ci_locked_exec.py test-no-api
-      - name: Compilerdiagnosen / compile-fail snapshots
-        if: matrix.os == 'ubuntu-latest'
-        # DE: bash (-e) bricht beim ersten Fehler ab; pwsh wertet nur den letzten Exit-Code aus.
-        # EN: bash (-e) stops at the first failure; pwsh only checks the last exit code.
-        shell: bash
-        run: |
-          cargo +stable test --locked --test compile_fail_tests -- --ignored
-          cargo +stable test --locked --no-default-features --features secret-alloc --test compile_fail_tests -- --ignored
-          cargo +stable test --locked -p pqkeep-platform --all-features --test compile_fail_tests -- --ignored
-      # DE/EN: Ohne SecretAlloc verweigert AEAD die Arbeit (#386) / without SecretAlloc AEAD refuses to run (#386).
-      - name: AEAD ohne Allokator / AEAD without allocator
-        if: matrix.os == 'ubuntu-latest'
-        shell: bash
-        run: |
-          if command -v python3 >/dev/null; then py=python3; else py=python; fi
-          "$py" scripts/ci_locked_exec.py test-no-alloc
-      # DE/EN: Nicht unterstützte Ziele müssen den Bau verweigern (SPEC 8a Regel 1, #404); Proben: riscv64, FreeBSD, Windows.
-      - name: Nicht unterstützte Ziele / unsupported targets refuse to build
-        if: matrix.os == 'ubuntu-latest'
+          cargo fmt --check --manifest-path examples/aes-gcm/Cargo.toml
+          cargo clippy --all-targets --locked --manifest-path examples/aes-gcm/Cargo.toml -- -D warnings
+          python3 scripts/ci_locked_exec.py test-example-aes-gcm
+      # Unsupported targets must refuse to build (SPEC 8a rule 1, #404); probes: riscv64, FreeBSD, Windows.
+      - name: unsupported targets refuse to build
+        if: env.RUST != 'false' && matrix.os == 'ubuntu-latest'
         shell: bash
         run: |
           rustup target add riscv64gc-unknown-linux-gnu x86_64-unknown-freebsd x86_64-pc-windows-msvc
           python3 -m unittest discover -s tests -p 'test_unsupported_arch.py' -v
           python3 -m unittest discover -s tests -p 'test_unsupported_os.py' -v
-      - name: Gepinnte Provider / pinned providers
+      - name: pinned providers
         shell: bash
         run: |
-          if command -v python3 >/dev/null; then py=python3; else py=python; fi
-          "$py" scripts/check_vendor.py
-      - name: age-Upstream-Tests gegen unsere Patches / age upstream tests against our patches
-        if: matrix.os == 'ubuntu-latest'
+          python3 scripts/check_vendor.py
+      - name: attack matrix
         shell: bash
-        run: python3 scripts/vendor_age_tests.py
-      - name: Interop mit Go-age / interop with Go age
-        if: matrix.os == 'ubuntu-latest'
+        run: |
+          python3 scripts/check_attack_matrix.py
+          python3 scripts/evidence_matrix.py --check
+          python3 -m unittest discover -s tests -p 'test_attack_matrix.py' -v
+          python3 -m unittest discover -s tests -p 'test_evidence_matrix.py' -v
+      - name: expected failures
+        if: env.RUST != 'false'
+        shell: bash
+        run: |
+          python3 scripts/run_expected_failures.py
+      - name: script tests
+        run: |
+          python3 -m unittest discover -s tests -p 'test_ci_locked_exec.py' -v
+          python3 -m unittest discover -s tests -p 'test_mutants_*.py' -v
+      - name: hidden terminal input
+        if: env.RUST != 'false' && matrix.os == 'ubuntu-latest'
+        run: python3 scripts/ci_locked_exec.py terminal
+
+  interop:
+    name: interop with other programs
+    needs: changes
+    if: needs.changes.outputs.rust != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Toolchain per rust-toolchain.toml via the preinstalled rustup.
+      - run: rustup show active-toolchain || rustup toolchain install
+      - name: script tests
+        run: |
+          python3 -m unittest discover -s tests -p 'test_age_interop_go.py' -v
+          python3 -m unittest discover -s tests -p 'test_pgp_interop_sq.py' -v
+      - name: interop with Go age
         shell: bash
         run: |
           cargo build --locked
           python3 scripts/ci_locked_exec.py age-interop
-      # DE: Sequoia `sq` nur als externes Testwerkzeug (nicht gelinkt), gepinnte Version, reines RustCrypto-Backend.
-      # EN: Sequoia `sq` only as an external test tool (not linked), pinned version, pure RustCrypto backend.
-      - name: Interop mit Sequoia sq (OpenPGP RFC 9980) / interop with Sequoia sq
-        if: matrix.os == 'ubuntu-latest'
+      # Sequoia `sq` only as an external test tool (not linked), pinned version, pure RustCrypto backend.
+      - name: interop with Sequoia sq
         shell: bash
         run: |
           sudo apt-get update -q
@@ -155,56 +188,34 @@ jobs:
           cargo install --locked sequoia-sq --version =1.5.1 --no-default-features \
             --features crypto-rust,allow-experimental-crypto,allow-variable-time-crypto
           python3 scripts/ci_locked_exec.py pgp-interop
-      - name: Region-Guard-Fehlerpfad / region guard failure path
-        if: matrix.os == 'ubuntu-latest'
+
+  upstream:
+    name: upstream tests and compiler diagnostics
+    needs: changes
+    if: needs.changes.outputs.rust != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Toolchain per rust-toolchain.toml via the preinstalled rustup.
+      - run: rustup show active-toolchain || rustup toolchain install
+      - name: script tests
+        run: |
+          python3 -m unittest discover -s tests -p 'test_vendor_age_tests.py' -v
+      - name: compile-fail snapshots
         shell: bash
         run: |
-          cargo test --manifest-path vendor/region-4.0.2/Cargo.toml --lib lock::tests::failed_guard_drop_aborts -- --exact
-      - name: Angriffsmatrix / attack matrix
+          cargo +stable test --locked --test compile_fail_tests -- --ignored
+          cargo +stable test --locked -p secretrun --all-features --test compile_fail_tests -- --ignored
+      - name: age upstream tests against our patches
         shell: bash
-        run: |
-          if command -v python3 >/dev/null; then py=python3; else py=python; fi
-          "$py" scripts/check_attack_matrix.py
-          "$py" scripts/evidence_matrix.py --check
-          "$py" -m unittest discover -s tests -p 'test_attack_matrix.py' -v
-          "$py" -m unittest discover -s tests -p 'test_evidence_matrix.py' -v
-      - name: Erwartete Fehlschläge / expected failures
-        shell: bash
-        run: |
-          if command -v python3 >/dev/null; then py=python3; else py=python; fi
-          "$py" scripts/run_expected_failures.py
-      # DE: Beispiele nativ testen; fehlende Werkzeuge dürfen hier nicht übersprungen werden.
-      # EN: Test examples natively; missing tools must not be skipped here.
-      - name: Backup-Monitoring (Linux / Bash)
-        if: runner.os == 'Linux'
-        shell: bash
-        run: |
-          command -v jq
-          cargo build --locked --bin pqkeep
-          if [ "${{ matrix.os }}" = ubuntu-latest ]; then
-            python3 scripts/ci_locked_exec.py monitoring
-          else
-            python3 scripts/ci_locked_exec.py monitoring-fake
-          fi
-      - name: Verdeckte Terminaleingabe / hidden terminal input
-        if: runner.os == 'Linux'
-        run: |
-          python3 -m unittest discover -s tests -p 'test_ci_locked_exec.py' -v
-          python3 -m unittest discover -s tests -p 'test_mutants_*.py' -v
-          if [ "${{ matrix.os }}" = ubuntu-latest ]; then
-            python3 scripts/ci_locked_exec.py terminal
-          fi
-      # DE: Referenztests zu den Formaten v2 und v4 (nur Standardbibliothek; v4: PADMÉ, #316).
-      # EN: Reference tests for formats v2 and v4 (standard library only; v4: PADMÉ, #316).
-      - name: v2-Formatentwurf / v2 format draft
-        shell: bash
-        run: |
-          if command -v python3 >/dev/null; then py=python3; else py=python; fi
-          "$py" -m unittest discover -s tests -p 'test_v2_*.py' -v
-          "$py" -m unittest discover -s tests -p 'test_v4_*.py' -v
+        run: python3 scripts/vendor_age_tests.py
 
   msrv:
     name: MSRV
+    timeout-minutes: 30
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -212,10 +223,14 @@ jobs:
           persist-credentials: false
       - run: rustup toolchain install "$MSRV" --profile minimal
       - run: cargo "+$MSRV" check --all-targets --locked
-      - run: cargo "+$MSRV" check --locked -p pqkeep-platform --all-targets --all-features
+      - run: cargo "+$MSRV" check --locked -p secretrun --all-targets --all-features
+      - run: cargo "+$MSRV" check --locked -p pqkeep-container --all-targets
+      - run: cargo "+$MSRV" check --locked -p pqkeep-age --all-targets
+      - run: cargo "+$MSRV" check --locked -p pqkeep-openpgp --all-targets
 
   limits:
-    name: Zeilenlimits / line limits
+    name: line limits
+    timeout-minutes: 10
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -223,11 +238,14 @@ jobs:
           persist-credentials: false
       - run: bash scripts/check_limits.sh
       - run: bash tests/test_check_limits.sh
+      - run: python3 scripts/check_crates.py
+      - run: python3 -m unittest discover -s tests -p 'test_check_crates.py' -v
       - run: python3 tests/test_check_binary.py
       - run: python3 -m unittest discover -s tests -p 'test_release_elf.py' -v
 
   binary:
-    name: Binär-Härtung / binary hardening (${{ matrix.os }})
+    name: binary hardening (${{ matrix.os }})
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -242,11 +260,12 @@ jobs:
           persist-credentials: false
       - run: rustup show active-toolchain || rustup toolchain install
       - run: cargo build --release --locked
-      # DE: Linux: PIE, Full RELRO, NX. EN: Linux: PIE, full RELRO, NX.
+      # Linux: PIE, full RELRO, NX.
       - run: python3 scripts/check_binary.py target/release/pqkeep
 
   deny:
     name: cargo-deny
+    timeout-minutes: 15
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -257,25 +276,24 @@ jobs:
 
   gitleaks:
     name: gitleaks
+    timeout-minutes: 10
     runs-on: ubuntu-latest
     env:
       GITLEAKS_VERSION: "8.30.1"
-      # DE: SHA-256 des offiziellen Release-Archivs (Prüfsummendatei, GitHub-Digest und eigener
-      #     Hash am 07.11.2026 übereinstimmend). Kein Drittanbieter-Action-Code.
-      # EN: SHA-256 of the official release archive (checksum file, GitHub digest and own hash
-      #     matched on 2026-11-07). No third-party action code.
+      # SHA-256 of the official release archive (checksum file, GitHub digest and own hash
+      # matched on 2026-11-07). No third-party action code.
       GITLEAKS_SHA256: "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: gitleaks installieren / install
+      - name: install gitleaks
         run: |
           f="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
           curl --proto '=https' --tlsv1.3 -sSfL -o "$RUNNER_TEMP/$f" \
             "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$f"
           echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/$f" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/$f" -C "$RUNNER_TEMP" gitleaks
-      - name: gitleaks (ganze Historie / full history)
+      - name: gitleaks (full history)
         run: '"$RUNNER_TEMP/gitleaks" git --no-banner --redact --verbose --exit-code 1 .'

@@ -1,0 +1,19 @@
+# Protects the unmodified `aes-gcm` from crates.io. Own workspace, so that the patches of PQKeep do not apply here.
+[package]
+name = "secretrun-example-aes-gcm"
+version = "0.0.0"
+edition = "2024"
+publish = false
+default-run = "secretrun-example-aes-gcm"
+license = "MIT OR Apache-2.0"
+
+[workspace]
+
+[dependencies]
+aes-gcm = "0.11.1"
+secretrun = { path = "../../crates/secretrun" }
+
+# Used by the memory search in tests/residue.rs.
+[dev-dependencies]
+libc = "0.2"
+zeroize = "1"

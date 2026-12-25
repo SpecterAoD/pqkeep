@@ -1,47 +1,17 @@
 #!/usr/bin/env python3
-"""Prüft Härtungsmerkmale eines gebauten Binaries / checks hardening features of a built binary.
+"""Checks hardening features of a built Linux binary (ELF, via `readelf`): PIE, full RELRO
+(GNU_RELRO + BIND_NOW), non-executable stack. Exit 1 if a feature is missing or the file is no ELF.
 
-DE: Linux (ELF, über `readelf`): PIE, Full RELRO (GNU_RELRO + BIND_NOW), nicht ausführbarer Stack.
-    Windows (PE, ohne Zusatzwerkzeuge): ASLR (DYNAMIC_BASE, HIGH_ENTROPY_VA), DEP (NX_COMPAT),
-    Control Flow Guard (GUARD_CF). Exit 1, wenn ein Merkmal fehlt.
-EN: Linux (ELF, via `readelf`): PIE, full RELRO (GNU_RELRO + BIND_NOW), non-executable stack.
-    Windows (PE, no extra tools): ASLR (DYNAMIC_BASE, HIGH_ENTROPY_VA), DEP (NX_COMPAT),
-    Control Flow Guard (GUARD_CF). Exit 1 if a feature is missing.
-
-Aufruf / usage:  python3 scripts/check_binary.py <binary> [--dry-run]
-    --dry-run  DE: nur Merkmale anzeigen, immer Exit 0 / EN: only show features, always exit 0
+Usage:  python3 scripts/check_binary.py <binary> [--dry-run]
+    --dry-run  only show features, always exit 0 for an ELF file
 """
 
 import os
-import struct
 import subprocess
 import sys
 
-PE_FLAGS = {
-    "HIGH_ENTROPY_VA (ASLR 64 bit)": 0x0020,
-    "DYNAMIC_BASE (ASLR)": 0x0040,
-    "NX_COMPAT (DEP)": 0x0100,
-    "GUARD_CF (Control Flow Guard)": 0x4000,
-}
-
-
-def pe_features(data: bytes) -> dict:
-    """DE/EN: DllCharacteristics aus dem PE-Optional-Header lesen / read from PE optional header."""
-    if data[:2] != b"MZ":
-        raise ValueError("kein PE / not a PE file")
-    pe = struct.unpack_from("<I", data, 0x3C)[0]
-    if data[pe:pe + 4] != b"PE\0\0":
-        raise ValueError("PE-Signatur fehlt / PE signature missing")
-    optional = pe + 24
-    magic = struct.unpack_from("<H", data, optional)[0]
-    if magic not in (0x10B, 0x20B):
-        raise ValueError("unbekannter Optional Header / unknown optional header")
-    characteristics = struct.unpack_from("<H", data, optional + 70)[0]
-    return {name: bool(characteristics & bit) for name, bit in PE_FLAGS.items()}
-
-
 def elf_features(dynamic: str, headers: str, file_header: str) -> dict:
-    """DE/EN: Merkmale aus `readelf -d`, `-lW` und `-h` / features from readelf output."""
+    """Features from readelf output."""
     stack = [line for line in headers.splitlines() if "GNU_STACK" in line]
     return {
         "PIE": "DYN" in file_header and "PIE" in dynamic,
@@ -65,16 +35,16 @@ def main(argv: list) -> int:
         return 2
     path = args[0]
     with open(path, "rb") as f:
-        head = f.read(4096)
-    if head[:4] == b"\x7fELF":
-        features = elf_features(readelf(path, "-d"), readelf(path, "-lW"), readelf(path, "-h"))
-    else:
-        features = pe_features(head)
+        magic = f.read(4)
+    if magic != b"\x7fELF":
+        print(f"ERROR: {path}: not an ELF file", file=sys.stderr)
+        return 1
+    features = elf_features(readelf(path, "-d"), readelf(path, "-lW"), readelf(path, "-h"))
     missing = [name for name, ok in features.items() if not ok]
     for name, ok in features.items():
         print(f"{'OK  ' if ok else 'FEHLT/MISSING'} {name}")
     if missing and not dry_run:
-        print(f"FEHLER / ERROR: {path}: {', '.join(missing)}", file=sys.stderr)
+        print(f"ERROR: {path}: {', '.join(missing)}", file=sys.stderr)
         return 1
     return 0
 

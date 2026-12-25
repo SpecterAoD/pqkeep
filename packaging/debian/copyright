@@ -18,7 +18,7 @@ License: Apache-2.0
  On Debian systems the full license is available in
  /usr/share/common-licenses/Apache-2.0. A copy is also included in LICENSE.
 
-Files: data/wordlists/*
+Files: crates/pqkeep-cli/data/wordlists/*
 Copyright: Electronic Frontier Foundation
            Marek Palatinus, Pavol Rusnak, Aaron Voisine, Sean Bowe
            2022 dys2p

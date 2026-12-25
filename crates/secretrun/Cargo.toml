@@ -1,0 +1,43 @@
+[package]
+name = "secretrun"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+license = "MIT OR Apache-2.0"
+# Publication only after #98/#99 (#71).
+publish = false
+description = "Runs a function so that its copies of secrets stay in locked memory and are wiped afterwards (Linux)"
+repository = "https://github.com/SpecterAoD/pqkeep"
+readme = "README.md"
+keywords = ["memfd-secret", "mlock", "secret", "hardening", "linux"]
+categories = ["memory-management", "os::linux-apis"]
+include = ["src/**/*.rs", "Cargo.toml", "README.md", "UNSAFE.md", "LICENSE-APACHE", "LICENSE-MIT"]
+
+[dev-dependencies]
+rustix = { version = "1.1.6", default-features = false, features = ["std", "param", "process"] }
+trybuild.workspace = true
+# A real cipher as the workload of the secret stack test.
+aes-gcm = { version = "0.11.1", path = "../../vendor/aes-gcm-0.11.1", default-features = false, features = ["aes", "alloc", "zeroize", "protected-workspace"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "=0.2.191"
+zeroize = "1.9.1"
+
+# Supported targets only, so that others reach our `compile_error!` instead of failing in the C part of `psm`.
+[target.'cfg(all(target_os = "linux", any(target_arch = "x86_64", target_arch = "aarch64")))'.dependencies]
+psm = "=0.1.32"
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+missing_docs = "deny"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+undocumented_unsafe_blocks = "deny"
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+too_many_lines = "warn"

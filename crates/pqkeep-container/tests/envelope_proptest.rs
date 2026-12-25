@@ -1,0 +1,61 @@
+//! Property tests for the parser: arbitrary input and randomly mutated valid
+//! containers never cause a panic. Unlocking is not attempted for mutated but
+//! parseable containers (Argon2 would be too slow); `envelope_tamper.rs` covers that.
+
+// Tests may use unwrap/expect (also in helpers); production code may not.
+#![allow(clippy::unwrap_used, clippy::expect_used)]
+
+mod common;
+
+use std::sync::OnceLock;
+
+use pqkeep_container::envelope::KeyFile;
+use pqkeep_container::test_support::fixture::KEY;
+use proptest::prelude::*;
+
+fn valid_json() -> &'static str {
+    static JSON: OnceLock<String> = OnceLock::new();
+    JSON.get_or_init(|| {
+        let (file, _) = common::key_file();
+        file.to_json().unwrap()
+    })
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(512))]
+
+    #[test]
+    fn arbitrary_text_never_panics(text in ".{0,4096}") {
+        let _ = KeyFile::from_json(&text, &[KEY]);
+    }
+
+    #[test]
+    fn arbitrary_bytes_never_panic(bytes in proptest::collection::vec(any::<u8>(), 0..4096)) {
+        let text = String::from_utf8_lossy(&bytes);
+        let _ = KeyFile::from_json(&text, &[KEY]);
+    }
+
+    #[test]
+    fn mutated_valid_container_never_panics(
+        edits in proptest::collection::vec((any::<prop::sample::Index>(), any::<u8>(), 0u8..3), 1..8)
+    ) {
+        let mut bytes = valid_json().as_bytes().to_vec();
+        for (index, value, kind) in edits {
+            if bytes.is_empty() {
+                break;
+            }
+            let i = index.index(bytes.len());
+            match kind {
+                0 => bytes[i] = value,
+                1 => { bytes.remove(i); }
+                _ => bytes.insert(i, value),
+            }
+        }
+        let text = String::from_utf8_lossy(&bytes);
+        if let Ok(file) = KeyFile::from_json(&text, &[KEY]) {
+            // Whatever parses must serialise and parse again.
+            let again = KeyFile::from_json(&file.to_json().unwrap(), &[KEY]).unwrap();
+            prop_assert_eq!(again, file);
+        }
+    }
+}

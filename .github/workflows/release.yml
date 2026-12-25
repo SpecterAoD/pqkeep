@@ -1,18 +1,10 @@
-# DE: Release-Workflow (SPEC 5a). Auslöser:
-#     - signierter Tag `v*`: Tag-Signatur und Version werden geprüft, Ergebnis ist ein Release-ENTWURF,
-#       der erst nach vollständiger Prüfung entsteht und manuell veröffentlicht wird;
-#     - manuell (`workflow_dispatch`): Trockenlauf mit allen Schritten außer dem GitHub-Release;
-#     - Pull Requests, die diesen Workflow, die Release-Skripte oder Abhängigkeiten ändern: nur Build, Rauchtest,
-#       Paket und SBOM (ohne Attestation, Signatur, Veröffentlichung).
-#     `publish`: nur OIDC/Attestationsschreiben; `draft`: nur Release-Schreiben. Beide
-#     verlangen die Maintainer-Freigabe im bestehenden Environment `release`.
-# EN: Release workflow (SPEC 5a). Triggers:
+# Release workflow (SPEC 5a). Triggers:
 #     - signed tag `v*`: tag signature and version are checked, the result is a release DRAFT created only after complete verification and published manually;
 #     - manual (`workflow_dispatch`): dry run with all steps except the GitHub release;
 #     - pull requests changing this workflow, the release scripts or dependencies: build, smoke test, package
-#       and SBOM only (no attestation, signature, publishing).
-#     `publish`: OIDC/attestation writes only; `draft`: release writes only. Both require
-#     maintainer approval in the existing `release` environment.
+# and SBOM only (no attestation, signature, publishing).
+# `publish`: OIDC/attestation writes only; `draft`: release writes only. Both require
+# maintainer approval in the existing `release` environment.
 name: Release
 
 on:
@@ -27,11 +19,10 @@ on:
       - "tests/test_release_*.py"
       - "tests/script_path.py"
       - "scripts/check_binary.py"
-      - "tests/hardening_memlock.rs"
+      - "crates/secretrun/tests/hardening_memlock.rs"
       - "packaging/**"
       - "Cargo.lock"
-      - "docs/en/user/INSTALL.md"
-      - "docs/de/user/INSTALL.md"
+      - "docs/INSTALL.md"
 
 permissions:
   contents: read
@@ -47,7 +38,7 @@ env:
 jobs:
   prepare:
     timeout-minutes: 10
-    name: Vorbereitung / prepare
+    name: prepare
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.meta.outputs.version }}
@@ -59,7 +50,7 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Skript-Tests / script tests
+      - name: script tests
         run: |
           python3 tests/test_release_scripts.py
           python3 -m unittest discover -s tests -p 'test_release_trust*.py' -v
@@ -67,18 +58,16 @@ jobs:
           python3 -m unittest discover -s tests -p 'test_release_elf.py' -v
           python3 -m unittest discover -s tests -p 'test_release_deb*.py' -v
           python3 -m unittest discover -s tests -p 'test_release_manifest.py' -v
-      - name: Version, Zeitstempel, Tag-Signatur / version, timestamp, tag signature
+      - name: version, timestamp, tag signature
         id: meta
         run: python3 scripts/release_ref.py
 
-  # DE: Build, Pakete, Installationstests und Manifest liegen in build.yml (gemeinsam mit preview.yml).
-  #     Signierung und Veröffentlichung bleiben hier.
-  # EN: Build, packages, installation tests and manifest live in build.yml (shared with preview.yml).
-  #     Signing and publishing stay here.
+  # Build, packages, installation tests and manifest live in build.yml.
+  # Signing and publishing stay here.
   build:
     name: Build
     needs: prepare
-    uses: ./.github/workflows/build.yml # zizmor: ignore[self-repository] -- gleicher Commit wie der Aufrufer / same commit as the caller
+    uses: ./.github/workflows/build.yml # zizmor: ignore[self-repository] -- same commit as the caller
     with:
       version: ${{ needs.prepare.outputs.version }}
       epoch: ${{ needs.prepare.outputs.epoch }}
@@ -86,7 +75,7 @@ jobs:
 
   publish:
     timeout-minutes: 15
-    name: Signieren und bereitstellen / sign and stage
+    name: sign and stage
     needs: [prepare, build]
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
@@ -98,8 +87,7 @@ jobs:
     env:
       VERSION: ${{ needs.prepare.outputs.version }}
     steps:
-      # DE: Nur die Release-Notes werden aus dem Repository gebraucht.
-      # EN: Only the release notes are needed from the repository.
+      # Only the release notes are needed from the repository.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -130,24 +118,22 @@ jobs:
         with:
           subject-path: dist/pqkeep-${{ env.VERSION }}-arm64.deb
           sbom-path: dist/pqkeep-${{ env.VERSION }}-arm64.deb.cdx.json
-      - name: Prüfsummen / checksums
+      - name: checksums
         working-directory: dist
         run: sha256sum -- *.tar.gz *.deb *.cdx.json | sort -k2 > SHA256SUMS && cat SHA256SUMS
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
         with:
           cosign-release: ${{ env.COSIGN_VERSION }}
-      - name: Sigstore-Signaturen (ohne gespeicherte Schlüssel) / keyless signatures
+      - name: Sigstore keyless signatures
         working-directory: dist
         run: |
           for f in *.tar.gz *.deb SHA256SUMS; do
             cosign sign-blob --yes --bundle "$f.sigstore.json" "$f"
           done
           ls -l
-      # DE: Provenance aller Artefakte als Release-Anhang (#238; Scorecard „Signed-Releases“). Das
-      #     Bundle ist selbst signiert und wird im Job „Prüfung“ gegen jedes Artefakt geprüft.
-      # EN: Provenance of all artifacts as a release asset (#238; Scorecard "Signed-Releases"). The
-      #     bundle is itself signed and verified against every artifact in the "verification" job.
-      - name: Provenance als Anhang / provenance as asset
+      # Provenance of all artifacts as a release asset (#238; Scorecard "Signed-Releases"). The
+      # bundle is itself signed and verified against every artifact in the "verification" job.
+      - name: provenance as asset
         env:
           BUNDLE: ${{ steps.provenance.outputs.bundle-path }}
         run: cp -- "$BUNDLE" "dist/pqkeep-$VERSION.intoto.jsonl"
@@ -160,7 +146,7 @@ jobs:
 
   verify:
     timeout-minutes: 10
-    name: Prüfung / verification
+    name: verification
     needs: [prepare, publish]
     runs-on: ubuntu-latest
     permissions:
@@ -180,7 +166,7 @@ jobs:
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
         with:
           cosign-release: ${{ env.COSIGN_VERSION }}
-      - name: Vollständige Verifikation / complete verification
+      - name: complete verification
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_DIST: dist
@@ -188,7 +174,7 @@ jobs:
 
   draft:
     timeout-minutes: 10
-    name: Geprüfter Release-Entwurf / verified release draft
+    name: verified release draft
     needs: [prepare, verify]
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
@@ -212,12 +198,12 @@ jobs:
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
         with:
           cosign-release: ${{ env.COSIGN_VERSION }}
-      - name: Schreibgrenze erneut prüfen / reverify at write boundary
+      - name: reverify at write boundary
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_DIST: dist
         run: python3 scripts/release_trust.py
-      - name: Release-Entwurf / release draft
+      - name: release draft
         if: needs.prepare.outputs.is_tag == 'true'
         env:
           GH_TOKEN: ${{ github.token }}

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Tests der Hilfsfunktionen für den Paket-Lebenszyklus; keine Systeminstallation."""
+"""Tests of the package life cycle helpers; no system installation."""
 
-import script_path  # noqa: F401  (DE: scripts/ importierbar. EN: makes scripts/ importable.)
+import script_path  # noqa: F401  (makes scripts/ importable)
 from pathlib import Path
 import subprocess
 import tempfile
@@ -12,7 +12,7 @@ import release_deb_lifecycle as lifecycle
 
 
 def sample_package(work: Path) -> Path:
-    """Kleines synthetisches Paket; wird nur gelesen und umgepackt, nie installiert."""
+    """Small synthetic package; only read and repacked, never installed."""
     tree = work / "sample"
     (tree / "usr/bin").mkdir(parents=True)
     (tree / "usr/bin/pqkeep").write_bytes(b"synthetic binary " * 4096)
@@ -55,9 +55,9 @@ class LifecycleTests(unittest.TestCase):
             package = sample_package(work)
             original = package.read_bytes()
             damaged = fixtures.damaged(package, work)
-            self.assertEqual(set(damaged), {"abgeschnitten", "verfälscht"})
+            self.assertEqual(set(damaged), {"truncated", "tampered"})
             self.assertEqual(package.read_bytes(), original)
-            self.assertEqual(len(damaged["verfälscht"].read_bytes()), len(original))
+            self.assertEqual(len(damaged["tampered"].read_bytes()), len(original))
             for path in damaged.values():
                 self.assertNotEqual(path.read_bytes(), original)
                 result = subprocess.run(["dpkg-deb", "--fsys-tarfile", str(path)], capture_output=True)

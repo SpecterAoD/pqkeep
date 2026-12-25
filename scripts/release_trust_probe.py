@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""DE: Reale Gegenproben an einem signierten Bündel; nur temporäre Kopien verändern.
-EN: Real verification probes against a signed bundle; modify temporary copies only."""
+"""Real verification probes against a signed bundle; modify temporary copies only."""
 import os
 import sys
 import hashlib
@@ -14,11 +13,11 @@ from release_trust import verify
 
 
 def expect_failure(label, operation):
-    """DE/EN: Unerwartete Annahme ist ein Testfehler / unexpected acceptance fails the test."""
+    """Unexpected acceptance fails the test."""
     try:
         operation()
     except (OSError, ValueError, subprocess.SubprocessError):
-        print(f'Abgewiesen / rejected: {label}', flush=True)
+        print(f'rejected: {label}', flush=True)
         return
     raise AssertionError(f'Accepted invalid case: {label}')
 
@@ -32,7 +31,7 @@ def run(dist, version, repo, ref, commit):
         values = dict(dist=dist, version=version, repo=repo, ref=ref, commit=commit)
         values[field] = bad
         expect_failure(label, lambda: verify(**values))
-    expect_failure('workflow', lambda: verify(dist, version, repo, ref, commit, workflow='preview'))
+    expect_failure('workflow', lambda: verify(dist, version, repo, ref, commit, workflow='ci'))
     with tempfile.TemporaryDirectory(prefix='pqkeep-trust-') as tmp:
         copy = Path(tmp) / 'dist'
         shutil.copytree(dist, copy)

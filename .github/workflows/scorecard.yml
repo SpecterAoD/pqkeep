@@ -1,13 +1,8 @@
-# DE: OpenSSF Scorecard (#185): bewertet die Lieferketten-Sicherheit des Repositorys (Token-Rechte,
-#     Pinning, Branch-Schutz, signierte Releases, Fuzzing …) und veröffentlicht das Ergebnis für das
-#     Kennzeichen in der README; Funde erscheinen unter Security → Code scanning. Läuft nur auf
-#     `main`, wöchentlich und bei Änderungen am Branch-Schutz – nie für Pull Requests, daher ohne
-#     fremden Code. Schreibrechte nur im Job: SARIF hochladen, OIDC für die Veröffentlichung.
-# EN: OpenSSF Scorecard (#185): rates the repository's supply-chain security (token permissions,
-#     pinning, branch protection, signed releases, fuzzing …) and publishes the result for the README
-#     badge; findings appear under Security → Code scanning. Runs only on `main`, weekly and on
-#     branch protection changes – never for pull requests, so no foreign code. Write permissions in
-#     the job only: upload SARIF, OIDC for publishing.
+# OpenSSF Scorecard (#185): rates the repository's supply-chain security (token permissions,
+# pinning, branch protection, signed releases, fuzzing …) and publishes the result for the README
+# badge; findings appear under Security → Code scanning. Runs only on `main`, weekly and on
+# branch protection changes – never for pull requests, so no foreign code. Write permissions in
+# the job only: upload SARIF, OIDC for publishing.
 name: Scorecard
 
 on:
@@ -40,6 +35,6 @@ jobs:
           results_file: results.sarif
           results_format: sarif
           publish_results: true
-      - uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+      - uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: results.sarif

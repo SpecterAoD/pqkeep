@@ -1,13 +1,12 @@
-# DE: Wöchentliche Versions-Updates; neue Versionen erst nach 7 Tagen vorschlagen (cooldown), damit
-#     kurz nach Veröffentlichung entdeckte Schadversionen nicht sofort hereinkommen.
-#     Sicherheitsupdates gelten nicht als Versions-Updates und kommen ohne Wartezeit.
-# EN: Weekly version updates; propose new versions only after 7 days (cooldown) so malicious
-#     versions found shortly after release do not come in immediately. Security updates are not
-#     version updates and arrive without waiting.
+# Weekly version updates; propose new versions only after 7 days (cooldown) so malicious
+# versions found shortly after release do not come in immediately. Security updates are not
+# version updates and arrive without waiting.
 version: 2
 updates:
   - package-ecosystem: "cargo"
-    directory: "/"
+    directories:
+      - "/"
+      - "/examples/aes-gcm"
     schedule:
       interval: "weekly"
     cooldown:
@@ -18,8 +17,7 @@ updates:
       interval: "weekly"
     cooldown:
       default-days: 7
-    # DE: Alle Schritte von codeql-action müssen dieselbe Version haben (sonst bricht analyze ab).
-    # EN: All codeql-action steps must share one version (otherwise analyze fails).
+    # All codeql-action steps must share one version (otherwise analyze fails).
     groups:
       codeql-action:
         patterns:

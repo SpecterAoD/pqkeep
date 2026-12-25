@@ -1,0 +1,101 @@
+//! Shared test helpers. Passphrases are generated at runtime (no secrets in the repo).
+
+// Helpers are not #[test] functions; unwrap deliberately allowed here.
+#![allow(dead_code, clippy::unwrap_used)]
+
+#[path = "../../../secretrun/tests/common/allocator.rs"]
+mod allocator;
+#[path = "../../../pqkeep-container/tests/common/rekey.rs"]
+pub mod rekey;
+#[path = "../../../secretrun/tests/common/residue.rs"]
+pub mod residue;
+
+use pqkeep::passphrase::Passphrase;
+use pqkeep::security::{StrongPassphrase, generator};
+use pqkeep_container::test_support::fixture::min_params;
+
+/// Random strong passphrase from the generator.
+pub fn random_passphrase() -> StrongPassphrase {
+    generator::generate(&generator::Options::default()).unwrap()
+}
+
+/// Normalised passphrase from text (for variants in negative tests).
+pub fn passphrase(text: &str) -> Passphrase {
+    Passphrase::new(text).unwrap()
+}
+
+/// Copy with one flipped bit at `i`.
+pub fn flip(data: &[u8], i: usize) -> Vec<u8> {
+    let mut out = data.to_vec();
+    out[i] ^= 0x01;
+    out
+}
+
+/// Key file with minimal parameters; returns file and passphrase.
+pub fn key_file(
+    algorithm: pqkeep::crypto::KeyAlgorithm,
+) -> (pqkeep::envelope::KeyFile, StrongPassphrase) {
+    let pass = random_passphrase();
+    let meta = pqkeep::envelope::Metadata {
+        name: "Test User".to_owned(),
+        organization: Some("Example Org".to_owned()),
+        company: None,
+        department: Some("IT-Sicherheit".to_owned()),
+        account_type: Some("service".to_owned()),
+    };
+    let file = pqkeep::envelope::KeyFile::generate(&pass, algorithm, &meta, &min_params()).unwrap();
+    (file, pass)
+}
+
+/// Rekey fixture with generated passphrases.
+pub fn rekey_fixture(algorithm: pqkeep::crypto::KeyAlgorithm) -> rekey::Fixture<StrongPassphrase> {
+    rekey::Fixture::new(algorithm, random_passphrase(), random_passphrase())
+}
+
+/// Names of all entries of a directory (for "no leftovers" checks).
+pub fn dir_names(dir: &std::path::Path) -> Vec<String> {
+    let mut names: Vec<String> = std::fs::read_dir(dir)
+        .unwrap()
+        .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+        .collect();
+    names.sort();
+    names
+}
+
+/// Runs `pqkeep` (stdin as text).
+/// Returns (exit code, stdout, stderr).
+pub fn pqkeep(args: &[&str], stdin: &str, cwd: &std::path::Path) -> (i32, String, String) {
+    use std::io::Write;
+    use std::process::{Command, Stdio};
+    let mut child = Command::new(env!("CARGO_BIN_EXE_pqkeep"))
+        .args(args)
+        .current_dir(cwd)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    // If pqkeep exits before reading (e.g. target exists), the pipe is closed –
+    // not a test failure (used to fail sporadically with "broken pipe").
+    if let Err(e) = child.stdin.take().unwrap().write_all(stdin.as_bytes()) {
+        assert_eq!(e.kind(), std::io::ErrorKind::BrokenPipe, "{e}");
+    }
+    let out = child.wait_with_output().unwrap();
+    (
+        out.status.code().unwrap_or(-1),
+        String::from_utf8_lossy(&out.stdout).into_owned(),
+        String::from_utf8_lossy(&out.stderr).into_owned(),
+    )
+}
+
+/// Checks that no word of a help text meets the passphrase rules.
+pub fn assert_no_secret_like_words(text: &str) {
+    let edge = |c: char| ".,:;!?()[]\"'„“<>".contains(c);
+    for word in text.split_whitespace().map(|w| w.trim_matches(edge)) {
+        if word.is_empty() {
+            continue;
+        }
+        let strong = StrongPassphrase::try_from(Passphrase::new(word).unwrap());
+        assert!(strong.is_err(), "{word}");
+    }
+}

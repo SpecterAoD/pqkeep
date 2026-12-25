@@ -1,7 +1,5 @@
 # Security policy
 
-**English** | [Deutsch](SECURITY.de.md)
-
 ### Reporting a vulnerability
 
 Please **do not** open a public issue. Use GitHub's private reporting:
@@ -26,13 +24,13 @@ Reporters are credited in the advisory unless they prefer otherwise.
 
 ### Scope
 
-In scope: cryptographic misuse, weaknesses in the key container or `.pqkf` file format, parser
-issues (crashes, resource exhaustion), passphrase handling, REST API authentication and limits,
-sandbox escapes, supply-chain issues in this repository.
+In scope: cryptographic misuse, weaknesses in the key container, age or OpenPGP
+processing, parser issues (crashes, resource exhaustion), passphrase handling,
+gaps in memory or process hardening, supply-chain issues in this repository.
 
 Out of scope: a compromised host (malware, keyloggers), hardware side channels, vulnerabilities in
 upstream crates without a PQKeep-specific impact (please report those upstream), findings that
-require deliberately disabling protections (e.g. `--no-sandbox`).
+require deliberately disabling protections (e.g. `--allow-without-secretmem`).
 
 ### Supported versions
 
@@ -45,6 +43,4 @@ and FIPS 204 but are not FIPS 140 validated. Zeroization is best effort: `zeroiz
 removal of copies outside managed buffers.
 Required secret memory locking must succeed before sensitive processing; there is no unlocked
 fallback. See
-[`docs/en/reference/THREAT_MODEL.md`](docs/en/reference/THREAT_MODEL.md).
-
----
+[`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md).

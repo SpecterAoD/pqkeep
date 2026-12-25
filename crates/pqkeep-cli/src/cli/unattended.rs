@@ -1,0 +1,133 @@
+//! Unattended operation (S3): `--passphrase-file <path>` and `--batch`. The passphrase file must be a
+//! regular file (no link), at most 4 KiB, one line, readable by the owner only (no group/other
+//! permissions) and owned by the calling user or root (systemd `LoadCredential=`). `--batch` never
+//! prompts but aborts with a clear message. No environment variables.
+
+use std::fs::{self, File, OpenOptions};
+use std::io::Read;
+use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
+use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
+use std::sync::atomic::{AtomicBool, Ordering};
+
+use clap::ArgMatches;
+use pqkeep::crypto::SecretBytes;
+use pqkeep::passphrase::Passphrase;
+
+use super::io::{CliResult, Failure, code};
+
+/// Maximum size of the passphrase file.
+const MAX_FILE: u64 = 4096;
+
+static BATCH: AtomicBool = AtomicBool::new(false);
+static PASS_FILE: OnceLock<PathBuf> = OnceLock::new();
+
+// Messages.
+const INVALID: &str = "Passphrase file invalid (not a regular file, a link, larger than 4 KiB, more than one line or not UTF-8).";
+const PERMS: &str = "Passphrase file has too open permissions or a foreign owner – please \"chmod 600\" (own user or root only).";
+const CONFLICT: &str = "--passphrase-file and --passphrase-stdin are mutually exclusive.";
+const INPUT_NEEDED: &str = "--batch: input would be required. Please pass --passphrase-file or --passphrase-stdin, or --force --yes.";
+
+/// Take over global options after parsing.
+pub fn configure(m: &ArgMatches) {
+    BATCH.store(m.get_flag("batch"), Ordering::Relaxed);
+    if let Some(p) = m.get_one::<PathBuf>("passphrase-file") {
+        let _ = PASS_FILE.set(p.clone());
+    }
+}
+
+/// Never prompt?
+pub fn batch() -> bool {
+    BATCH.load(Ordering::Relaxed)
+}
+
+/// "Input required" error in batch mode.
+pub fn batch_failure() -> Failure {
+    Failure::new(code::USAGE, INPUT_NEEDED)
+}
+
+/// Configured passphrase file.
+pub fn pass_file() -> Option<&'static Path> {
+    PASS_FILE.get().map(PathBuf::as_path)
+}
+
+/// Open without following links; a link yields `InvalidInput` (#338 part 3).
+fn open(path: &Path) -> std::io::Result<File> {
+    // `O_NONBLOCK`: a FIFO without writer does not block opening.
+    OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+        .open(path)
+        .map_err(|e| match e.raw_os_error() {
+            Some(libc::ELOOP) => std::io::ErrorKind::InvalidInput.into(),
+            _ => e,
+        })
+}
+
+/// Permissions and owner. The mask `0o077` (group/other) is clearer than `trailing_zeros`.
+#[allow(clippy::verbose_bit_mask)]
+fn permissions_ok(meta: &fs::Metadata) -> bool {
+    let euid = rustix::process::geteuid().as_raw();
+    meta.mode() & 0o077 == 0 && (meta.uid() == euid || meta.uid() == 0)
+}
+
+/// Reads the passphrase from the file if `--passphrase-file` is set.
+pub fn read_pass_file(from_stdin: bool) -> Option<CliResult<Passphrase>> {
+    let path = pass_file()?;
+    if from_stdin {
+        return Some(Err(Failure::new(code::USAGE, CONFLICT)));
+    }
+    Some(read_checked(path))
+}
+
+fn read_checked(path: &Path) -> CliResult<Passphrase> {
+    let invalid = || Failure::new(code::USAGE, INVALID);
+    let io = |e: std::io::Error| Failure::from_error(&e.into());
+    // Before opening: regular files only (no link, FIFO, device, socket).
+    if !fs::symlink_metadata(path)
+        .map_err(io)?
+        .file_type()
+        .is_file()
+    {
+        return Err(invalid());
+    }
+    let file = open(path).map_err(|_| invalid())?;
+    let meta = file.metadata().map_err(io)?;
+    if !meta.is_file() {
+        return Err(invalid());
+    }
+    if !permissions_ok(&meta) {
+        return Err(Failure::new(code::USAGE, PERMS));
+    }
+    let mut buf = SecretBytes::zeroed(usize::try_from(MAX_FILE + 1).map_err(|_| invalid())?)
+        .map_err(|e| Failure::from_error(&e.into()))?;
+    let mut file = file;
+    let mut len = 0;
+    while len < buf.len() {
+        match file.read(&mut buf.expose_mut()[len..]) {
+            Ok(0) => break,
+            Ok(n) => len += n,
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
+            Err(e) => return Err(io(e)),
+        }
+    }
+    if len as u64 > MAX_FILE {
+        return Err(invalid());
+    }
+    if buf.expose()[..len].ends_with(b"\n") {
+        len -= 1;
+        if buf.expose()[..len].ends_with(b"\r") {
+            len -= 1;
+        }
+    }
+    let line = &buf.expose()[..len];
+    if line.contains(&b'\n') || line.contains(&b'\r') {
+        return Err(invalid());
+    }
+    let text = std::str::from_utf8(line).map_err(|_| invalid())?;
+    Passphrase::new(text).map_err(|e| Failure::from_error(&e))
+}
+
+#[cfg(test)]
+#[path = "unattended_tests.rs"]
+mod unattended_tests;

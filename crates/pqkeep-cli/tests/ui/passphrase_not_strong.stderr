@@ -1,0 +1,7 @@
+error[E0308]: mismatched types
+ --> tests/ui/passphrase_not_strong.rs:6:35
+  |
+6 |         let _: StrongPassphrase = p;
+  |                ----------------   ^ expected `StrongPassphrase`, found `Passphrase`
+  |                |
+  |                expected due to this

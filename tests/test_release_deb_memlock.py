@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""DE: Memlock-Vorlagen (#480): ausreichender Wert, in Archiv und Debian-Paket, nie automatisch aktiv.
-EN: Memlock templates (#480): sufficient value, in archive and Debian package, never activated automatically."""
+"""Memlock templates (#480): sufficient value, in archive and Debian package, never activated automatically."""
 
-import script_path  # noqa: F401  (DE: scripts/ importierbar. EN: makes scripts/ importable.)
+import script_path  # noqa: F401  (makes scripts/ importable)
 from pathlib import Path
 import re
 import unittest
@@ -12,14 +11,13 @@ from release_package import EXTRA_FILES
 
 ROOT = Path(__file__).resolve().parents[1]
 MIB = 1024 * 1024
-# DE: Profil hardened (1 GiB Argon2id) plus Reserve für memfd_secret mehrerer Vorgänge.
-# EN: Profile hardened (1 GiB Argon2id) plus headroom for memfd_secret of several operations.
+# Profile hardened (1 GiB Argon2id) plus headroom for memfd_secret of several operations.
 NEEDED = (1024 + 128) * MIB
 NAMES = ("memlock-limits.conf", "memlock-systemd.conf")
 
 
 def settings(name: str) -> list[str]:
-    """DE: Wirksame Zeilen ohne Kommentare. EN: Effective lines without comments."""
+    """Effective lines without comments."""
     lines = (ROOT / "packaging/linux" / name).read_text(encoding="utf-8").splitlines()
     return [line for line in lines if line.strip() and not line.startswith("#")]
 

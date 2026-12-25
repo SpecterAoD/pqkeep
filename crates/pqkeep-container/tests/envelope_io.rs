@@ -1,0 +1,109 @@
+//! File access: atomic writing, no overwriting without consent, mode 0600 and permission warning,
+//! size limit, paths with spaces and Unicode.
+
+// Tests may use unwrap/expect (also in helpers); production code may not.
+#![allow(clippy::unwrap_used, clippy::expect_used)]
+
+mod common;
+
+use std::path::{Path, PathBuf};
+
+use pqkeep_container::Error;
+use pqkeep_container::envelope::{self, MAX_FILE_BYTES, Overwrite};
+use pqkeep_container::passphrase::NewPassphrase;
+use pqkeep_container::test_support::fixture::KEY;
+
+fn leftover_temp_files(dir: &Path) -> Vec<PathBuf> {
+    std::fs::read_dir(dir)
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .filter(|p| p.to_string_lossy().contains(".tmp-"))
+        .collect()
+}
+
+#[test]
+fn save_and_load_roundtrip() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("Schlüssel mit Leerzeichen.json");
+    let (file, pass) = common::key_file();
+    envelope::save(&file, &path, Overwrite::No).unwrap();
+    let (loaded, warnings) = envelope::load(&path, &[KEY]).unwrap();
+    assert_eq!(loaded, file);
+    assert_eq!(warnings, vec![]);
+    assert!(loaded.unlock(pass.passphrase()).is_ok());
+    assert_eq!(leftover_temp_files(dir.path()), Vec::<PathBuf>::new());
+}
+
+#[test]
+fn no_overwrite_without_consent() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("key.json");
+    let (first, _) = common::key_file();
+    let (second, _) = common::key_file();
+    envelope::save(&first, &path, Overwrite::No).unwrap();
+    let err = envelope::save(&second, &path, Overwrite::No).err();
+    assert_eq!(err, Some(Error::Io(std::io::ErrorKind::AlreadyExists)));
+    assert_eq!(envelope::load(&path, &[KEY]).unwrap().0, first, "unchanged");
+    assert_eq!(leftover_temp_files(dir.path()), Vec::<PathBuf>::new());
+
+    envelope::save(&second, &path, Overwrite::Yes).unwrap();
+    assert_eq!(envelope::load(&path, &[KEY]).unwrap().0, second);
+    assert_eq!(leftover_temp_files(dir.path()), Vec::<PathBuf>::new());
+}
+
+#[test]
+fn nested_and_unicode_paths() {
+    let dir = tempfile::tempdir().unwrap();
+    let sub = dir.path().join("Ordner ä").join("Unterordner");
+    std::fs::create_dir_all(&sub).unwrap();
+    let path = sub.join("schlüssel.json");
+    envelope::write_atomic(&path, b"{}", Overwrite::No).unwrap();
+    assert_eq!(std::fs::read(&path).unwrap(), b"{}");
+}
+
+#[test]
+fn missing_directory_and_no_filename() {
+    let dir = tempfile::tempdir().unwrap();
+    let missing = dir.path().join("gibt-es-nicht").join("k.json");
+    let err = envelope::write_atomic(&missing, b"x", Overwrite::No).err();
+    assert_eq!(err, Some(Error::Io(std::io::ErrorKind::NotFound)));
+    let err = envelope::write_atomic(Path::new(".."), b"x", Overwrite::No).err();
+    assert_eq!(err, Some(Error::InvalidInput { field: "path" }));
+}
+
+#[test]
+fn oversized_and_invalid_files_rejected() {
+    let dir = tempfile::tempdir().unwrap();
+    let big = dir.path().join("big.json");
+    std::fs::write(&big, vec![b' '; MAX_FILE_BYTES + 10]).unwrap();
+    assert_eq!(
+        envelope::load(&big, &[KEY]).err(),
+        Some(Error::InvalidInput { field: "file" })
+    );
+    let binary = dir.path().join("bin.json");
+    std::fs::write(&binary, [0xFF, 0xFE, 0x00]).unwrap();
+    assert!(envelope::load(&binary, &[KEY]).is_err());
+    let missing = dir.path().join("nope.json");
+    assert_eq!(
+        envelope::load(&missing, &[KEY]).err(),
+        Some(Error::Io(std::io::ErrorKind::NotFound))
+    );
+}
+
+#[test]
+fn mode_0600_and_permission_warning() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("key.json");
+    let (file, _) = common::key_file();
+    envelope::save(&file, &path, Overwrite::No).unwrap();
+    let mode = std::fs::metadata(&path).unwrap().permissions().mode() & 0o777;
+    assert_eq!(mode, 0o600);
+
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).unwrap();
+    let (_, warnings) = envelope::load(&path, &[KEY]).unwrap();
+    assert_eq!(
+        warnings,
+        vec![envelope::FileWarning::PermissiveMode { mode: 0o644 }]
+    );
+}

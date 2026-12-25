@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Prüft GNU/Linux-Release-Ziel, glibc-Basis und optional die Archividentität.
+"""Checks the GNU/Linux release target, the glibc baseline and optionally the archive identity.
 
-Ergänzt check_binary.py; ersetzt oder lockert dessen Härtungsprüfung nicht.
---native verlangt einen Linux-Host derselben ISA. Das ersetzt keinen Smoke-Test.
---archive vergleicht das verpackte Programm ohne Extraktion mit dem geprüften Binary.
+Complements check_binary.py; does not replace or relax its hardening check.
+--native requires a Linux host of the same ISA. This does not replace a smoke test.
+--archive compares the packed program with the checked binary without extracting it.
 """
 
 import argparse
@@ -26,52 +26,52 @@ GLIBC_MAX = (2, 35, 0)
 
 
 def check_header(data: bytes, target: str) -> None:
-    """ELF64, Little Endian, PIE-Typ und numerische Maschinenkennung prüfen."""
+    """Check ELF64, little endian, PIE type and the numeric machine ID."""
     if len(data) < 64 or data[:7] != b"\x7fELF\x02\x01\x01":
-        raise ValueError("ELF64 Little Endian erwartet")
+        raise ValueError("ELF64 little endian expected")
     kind, machine = struct.unpack_from("<HH", data, 16)
     if kind != 3 or machine != TARGETS[target][0]:
-        raise ValueError(f"ELF-Typ/Maschine passt nicht zu {target}")
+        raise ValueError(f"ELF type/machine does not match {target}")
 
 
 def check_abi(headers: str, versions: str, target: str) -> str:
-    """Passenden GNU-Loader und ausschließlich glibc-Symbolversionen bis 2.35 zulassen."""
+    """Allow only the matching GNU loader and glibc symbol versions up to 2.35."""
     loaders = re.findall(r"Requesting program interpreter:\s*([^\]]+)\]", headers)
     if loaders != [TARGETS[target][2]]:
-        raise ValueError("GNU-Loader fehlt oder passt nicht zum Ziel")
+        raise ValueError("GNU loader missing or wrong for the target")
     names = set(re.findall(r"\bName:\s+(GLIBC_\S+)", versions))
     if not names:
         raise ValueError("Keine glibc-Symbolanforderungen gefunden")
     parsed = []
     for name in names:
         if not re.fullmatch(r"GLIBC_\d+\.\d+(?:\.\d+)?", name):
-            raise ValueError(f"Nicht unterstützte glibc-Anforderung: {name}")
+            raise ValueError(f"Unsupported glibc requirement: {name}")
         parts = tuple(int(x) for x in name.removeprefix("GLIBC_").split("."))
         version = parts + (0,) * (3 - len(parts))
         if version > GLIBC_MAX:
-            raise ValueError(f"{name} überschreitet die Release-Basis glibc 2.35")
+            raise ValueError(f"{name} exceeds the release baseline glibc 2.35")
         parsed.append((version, name))
     return max(parsed)[1]
 
 
 def check_native(target: str) -> None:
-    """Linux und passende Host-ISA verlangen; Emulation allein damit nicht ausschließen."""
+    """Require Linux and the matching host ISA; this alone does not rule out emulation."""
     if platform.system() != "Linux" or platform.machine() != TARGETS[target][1]:
-        raise ValueError(f"Kein nativer Linux-Host für {target}")
+        raise ValueError(f"No native Linux host for {target}")
 
 
 def check_archive(binary: Path, archive: Path) -> str:
-    """Reguläres Einzel-Binary im erwarteten Archivpfad bytegenau vergleichen."""
+    """Compare the single regular binary at the expected archive path byte by byte."""
     expected = f"{archive.name.removesuffix('.tar.gz')}/pqkeep"
     with tarfile.open(archive, "r:gz") as tar:
         matches = [m for m in tar.getmembers() if m.name == expected]
         if len(matches) != 1 or not matches[0].isfile():
-            raise ValueError("Archiv-Binary fehlt, ist doppelt oder keine reguläre Datei")
+            raise ValueError("Archive binary missing, duplicate or not a regular file")
         with tar.extractfile(matches[0]) as source:
             packaged = source.read()
     original = binary.read_bytes()
     if packaged != original:
-        raise ValueError("Archiv-Binary weicht vom geprüften Binary ab")
+        raise ValueError("Archive binary differs from the checked binary")
     return hashlib.sha256(original).hexdigest()
 
 
@@ -94,7 +94,7 @@ def main(argv=None) -> int:
             digest = check_archive(args.binary, args.archive)
         print(f"OK: {args.target}, {abi}, SHA-256={digest}, native={args.native}")
     except (OSError, ValueError, tarfile.TarError, subprocess.CalledProcessError) as err:
-        print(f"FEHLER: {err}")
+        print(f"ERROR: {err}")
         return 1
     return 0
 

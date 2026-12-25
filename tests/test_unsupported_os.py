@@ -1,8 +1,5 @@
-"""DE: Nicht unterstützte Betriebssysteme und Architekturen müssen den Bau verweigern (SPEC 8a Regel 1, #404):
-Bibliothek, Binärdatei und Plattform-Crate; auch Windows (ADR Linux-Server first). Fehlt ein rustup-Ziel, scheitert der Test, statt
-übersprungen zu werden.
-EN: Unsupported operating systems and architectures must refuse to build (SPEC 8a rule 1, #404): the library,
-both binaries and the platform crate. If a rustup target is missing, the test fails instead of being skipped."""
+"""Unsupported operating systems and architectures must refuse to build (SPEC 8a rule 1, #404): library,
+binary and platform crate. If a rustup target is missing, the test fails instead of being skipped."""
 
 import os
 import subprocess
@@ -12,8 +9,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 FOREIGN_OS = 'x86_64-unknown-freebsd'
 FOREIGN_ARCH = 'riscv64gc-unknown-linux-gnu'
-# DE: Windows ist eingefroren und verweigert den Bau wie jedes fremde OS (ADR Linux-Server first).
-# EN: Windows is frozen and refuses to build like every foreign OS (ADR Linux server first).
 WINDOWS = 'x86_64-pc-windows-msvc'
 OS_MESSAGE = 'unsupported target OS'
 ARCH_MESSAGE = 'unsupported target architecture'
@@ -44,16 +39,25 @@ class UnsupportedTargetTests(unittest.TestCase):
                 with self.subTest(target=target, args=args):
                     self.assert_refused(check(target, *args), OS_MESSAGE, f'{target} {" ".join(args)}')
 
-    def test_platform_crate_refuses_a_foreign_os(self):
+    def test_library_crates_refuse_a_foreign_os(self):
         for target in (FOREIGN_OS, WINDOWS):
-            for args in (['-p', 'pqkeep-platform'], ['-p', 'pqkeep-platform', '--all-features']):
+            for args in (['-p', 'secretrun'], ['-p', 'secretrun', '--all-features'],
+                         ['-p', 'pqkeep-container'], ['-p', 'pqkeep-age'],
+                         ['-p', 'pqkeep-openpgp']):
                 with self.subTest(target=target, args=args):
                     self.assert_refused(check(target, *args), OS_MESSAGE, f'{target} {" ".join(args)}')
 
     def test_platform_crate_refuses_a_foreign_architecture(self):
-        # DE: Ohne Features, damit kein C-Teil (psm) vor der Sperre scheitert.
-        # EN: Without features so that no C part (psm) fails before the refusal.
-        self.assert_refused(check(FOREIGN_ARCH, '-p', 'pqkeep-platform'), ARCH_MESSAGE, FOREIGN_ARCH)
+        # The C part (psm) is a dependency of the supported targets only, so it cannot fail before the refusal.
+        self.assert_refused(check(FOREIGN_ARCH, '-p', 'secretrun'), ARCH_MESSAGE, FOREIGN_ARCH)
+
+    def test_injected_faults_refuse_a_release_build(self):
+        for package in ('pqkeep-container', 'pqkeep-age'):
+            result = subprocess.run(['cargo', 'check', '--locked', '--release', '-p', package,
+                                     '--features', 'test-support'], cwd=ROOT, capture_output=True, text=True,
+                                    check=False, env=dict(os.environ, CARGO_TERM_COLOR='never'))
+            with self.subTest(package=package):
+                self.assert_refused(result, 'not for release builds', 'test-support in a release build')
 
 
 if __name__ == '__main__':

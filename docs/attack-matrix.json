@@ -1,0 +1,4148 @@
+{
+  "schema_version": 2,
+  "matrix_version": "4.0.0",
+  "reviewed_source_commit": "2e0581b59bb9d17575ef03ee35dd134f2d665e1f",
+  "cases": [
+    {
+      "id": "QA1-CRY-001",
+      "kind": "attack",
+      "category": "Crypto",
+      "component_paths": [
+        "crates/pqkeep-container/src/crypto/aead.rs",
+        "crates/pqkeep-container/src/crypto/protect.rs"
+      ],
+      "scenario": {
+        "de": "Chiffrat/Tag/Nonce/AAD kippen",
+        "en": "Flip ciphertext, tag, nonce or associated-data bits."
+      },
+      "expected_behavior": {
+        "de": "Authentifizierung scheitert, kein Secret zurück",
+        "en": "authentication fails, no secret returned"
+      },
+      "boundary": {
+        "de": "Einzelne AEAD-Eingaben, kein allgemeiner Seitenkanalnachweis.",
+        "en": "Individual AEAD inputs; not a general side-channel proof."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64",
+        "linux-arm64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Nur synthetische Testdaten; OS-/Featurebedingungen der referenzierten Tests beachten.",
+        "en": "Synthetic test data only; observe OS/feature conditions of referenced tests."
+      },
+      "test_refs": [
+        {
+          "path": "crates/pqkeep-cli/tests/crypto_tamper.rs",
+          "symbol": "every_ciphertext_and_tag_byte",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-cli/tests/crypto_tamper.rs",
+          "symbol": "every_nonce_byte",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-cli/tests/crypto_tamper.rs",
+          "symbol": "every_aad_byte",
+          "kind": "rust-integration",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest",
+            "ubuntu-22.04",
+            "ubuntu-22.04-arm"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P1",
+      "issues": [
+        151
+      ],
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
+      "retired": false,
+      "replacement": null
+    },
+    {
+      "id": "QA1-CRY-002",
+      "kind": "attack",
+      "category": "Crypto",
+      "component_paths": [
+        "crates/pqkeep-container/src/crypto/protect.rs",
+        "crates/pqkeep-age/src/age_io.rs",
+        "crates/pqkeep-openpgp/src/pgp_io.rs"
+      ],
+      "scenario": {
+        "de": "Falsche Passphrase oder falscher Empfängerschlüssel",
+        "en": "Supply a wrong passphrase or recipient key."
+      },
+      "expected_behavior": {
+        "de": "Decrypt-Fehler bzw. öffentliche Typ/Empfängerfehler; kein Ziel",
+        "en": "no output; public prechecks may differ"
+      },
+      "boundary": {
+        "de": "Die Prüfung der Schlüsselart hat einen eigenen Fehler; Geheimnisfehler sind generisch.",
+        "en": "The key-kind check has a distinct error; secret failures are generic."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64",
+        "linux-arm64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Nur synthetische Testdaten; OS-/Featurebedingungen der referenzierten Tests beachten.",
+        "en": "Synthetic test data only; observe OS/feature conditions of referenced tests."
+      },
+      "test_refs": [
+        {
+          "path": "crates/pqkeep-age/tests/age_interop.rs",
+          "symbol": "hybrid_roundtrip_with_key_container_and_rejects_bad_inputs",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-age/tests/age_interop.rs",
+          "symbol": "only_age_key_containers_decrypt_age_files",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-openpgp/tests/pgp_interop.rs",
+          "symbol": "round_trip_through_the_key_container_and_failures_are_exit_3",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-cli/tests/envelope_tamper.rs",
+          "symbol": "wrong_passphrase_fails",
+          "kind": "rust-integration",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest",
+            "ubuntu-22.04",
+            "ubuntu-22.04-arm"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P1",
+      "issues": [
+        151
+      ],
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
+      "retired": false,
+      "replacement": null
+    },
+    {
+      "id": "QA1-CRY-003",
+      "kind": "attack",
+      "category": "Crypto",
+      "component_paths": [
+        "crates/pqkeep-container/src/crypto/kdf.rs",
+        "crates/pqkeep-container/src/crypto/aead.rs"
+      ],
+      "scenario": {
+        "de": "Falsche Primitive/Verdrahtung",
+        "en": "Use the wrong cryptographic primitive or wire its inputs incorrectly."
+      },
+      "expected_behavior": {
+        "de": "Vergleich mit unabhängigen, bezeichneten Vektoren",
+        "en": "compare independent named vectors"
+      },
+      "boundary": {
+        "de": "Vektorauszüge, keine FIPS-140-Validierung und kein externes Audit.",
+        "en": "Selected vectors, not FIPS 140 validation or an external audit."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64",
+        "linux-arm64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Nur synthetische Testdaten; OS-/Featurebedingungen der referenzierten Tests beachten.",
+        "en": "Synthetic test data only; observe OS/feature conditions of referenced tests."
+      },
+      "test_refs": [
+        {
+          "path": "crates/pqkeep-container/tests/crypto_kat.rs",
+          "symbol": "argon2id_reference_vectors_via_public_api",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-container/src/crypto/kdf_tests.rs",
+          "symbol": "rfc9106_argon2id_vector",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-container/src/crypto/kdf_tests.rs",
+          "symbol": "rfc9106_vector_detects_changed_inputs",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-container/src/crypto/aead_workspace_tests.rs",
+          "symbol": "protected_gcm_matches_72_independent_boundary_vectors",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-container/src/crypto/argon_operation_workspace_tests.rs",
+          "symbol": "protected_argon2_matches_76_c_reference_geometries_and_covers_every_lane",
+          "kind": "rust-unit",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest",
+            "ubuntu-22.04",
+            "ubuntu-22.04-arm"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P1",
+      "issues": [
+        151
+      ],
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
+      "retired": false,
+      "replacement": null
+    },
+    {
+      "id": "QA1-CRY-004",
+      "kind": "attack",
+      "category": "Crypto",
+      "component_paths": [
+        "crates/pqkeep-container/src/crypto/kdf.rs"
+      ],
+      "scenario": {
+        "de": "KDF unter Minimum/über Maximum",
+        "en": "Supply KDF parameters below minimum or above maximum."
+      },
+      "expected_behavior": {
+        "de": "Ablehnen vor Ableitung",
+        "en": "reject before derivation"
+      },
+      "boundary": {
+        "de": "Prüft Parametergrenzen, keinen echten Allocator-OOM.",
+        "en": "Checks parameter bounds, not actual allocator OOM."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64",
+        "linux-arm64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Nur synthetische Testdaten; OS-/Featurebedingungen der referenzierten Tests beachten.",
+        "en": "Synthetic test data only; observe OS/feature conditions of referenced tests."
+      },
+      "test_refs": [
+        {
+          "path": "crates/pqkeep-container/tests/crypto_kdf.rs",
+          "symbol": "boundary_values_accepted",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-container/tests/crypto_kdf.rs",
+          "symbol": "out_of_bounds_rejected_before_derivation",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-container/tests/envelope_reject.rs",
+          "symbol": "kdf_bounds_enforced_on_read",
+          "kind": "rust-integration",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest",
+            "ubuntu-22.04",
+            "ubuntu-22.04-arm"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P1",
+      "issues": [
+        151
+      ],
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
+      "retired": false,
+      "replacement": null
+    },
+    {
+      "id": "QA1-CRY-006",
+      "kind": "attack",
+      "category": "Crypto",
+      "component_paths": [
+        "crates/pqkeep-container/src/crypto/rng.rs"
+      ],
+      "scenario": {
+        "de": "RNG/Nonce-Wiederholung",
+        "en": "Repeat OS randomness, salts or nonces."
+      },
+      "expected_behavior": {
+        "de": "Neue Zufallswerte; Stichproben sind kein Kollisionsbeweis",
+        "en": "fresh values; samples not proof"
+      },
+      "boundary": {
+        "de": "Stichproben belegen beobachtete Unterschiede, keine mathematische Kollisionsfreiheit.",
+        "en": "Samples show observed differences, not mathematical collision freedom."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64",
+        "linux-arm64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Nur synthetische Testdaten; OS-/Featurebedingungen der referenzierten Tests beachten.",
+        "en": "Synthetic test data only; observe OS/feature conditions of referenced tests."
+      },
+      "test_refs": [
+        {
+          "path": "crates/pqkeep-container/tests/crypto_nonce.rs",
+          "symbol": "nonces_are_unique",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-container/tests/crypto_nonce.rs",
+          "symbol": "random_salts_are_unique",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-cli/tests/crypto_protect.rs",
+          "symbol": "fresh_salt_nonce_and_ciphertext_each_time",
+          "kind": "rust-integration",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest",
+            "ubuntu-22.04",
+            "ubuntu-22.04-arm"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P2",
+      "issues": [
+        151
+      ],
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Stichproben belegen beobachtete Unterschiede, keine mathematische Kollisionsfreiheit.",
+        "en": "Samples show observed differences, not mathematical collision freedom."
+      },
+      "next_evidence": {
+        "de": "Konkrete fehlende Variante im verknüpften Issue prüfen; keine Produktänderung in #151.",
+        "en": "Review the missing variant in the linked issue; no production change in #151."
+      },
+      "retired": false,
+      "replacement": null
+    },
+    {
+      "id": "QA1-FMT-001",
+      "kind": "attack",
+      "category": "Container",
+      "component_paths": [
+        "crates/pqkeep-container/src/envelope/parse.rs"
+      ],
+      "scenario": {
+        "de": "JSON-Garbage, unbekannte/doppelte Felder, große Länge",
+        "en": "Supply malformed JSON, unknown/duplicate fields or excessive input lengths."
+      },
+      "expected_behavior": {
+        "de": "Begrenzter Parser, Fehler ohne Panik",
+        "en": "bounded parser, no panic"
+      },
+      "boundary": {
+        "de": "Property-Tests parsen; mutierte Schlüsseldateien werden nicht allgemein entsperrt.",
+        "en": "Property tests parse; mutated key files are not generally unlocked."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64",
+        "linux-arm64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Nur synthetische Testdaten; OS-/Featurebedingungen der referenzierten Tests beachten.",
+        "en": "Synthetic test data only; observe OS/feature conditions of referenced tests."
+      },
+      "test_refs": [
+        {
+          "path": "crates/pqkeep-container/tests/envelope_reject.rs",
+          "symbol": "unknown_and_missing_fields",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-container/tests/envelope_reject.rs",
+          "symbol": "wrong_types_and_overflow",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-container/tests/envelope_reject.rs",
+          "symbol": "size_limit_and_garbage",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-container/tests/envelope_reject.rs",
+          "symbol": "duplicate_keys_rejected",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-container/tests/envelope_proptest.rs",
+          "symbol": "arbitrary_text_never_panics",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-container/tests/envelope_proptest.rs",
+          "symbol": "arbitrary_bytes_never_panic",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-container/tests/envelope_proptest.rs",
+          "symbol": "mutated_valid_container_never_panics",
+          "kind": "rust-integration",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest",
+            "ubuntu-22.04",
+            "ubuntu-22.04-arm"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P1",
+      "issues": [
+        151
+      ],
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
+      "retired": false,
+      "replacement": null
+    },
+    {
+      "id": "QA1-FMT-003",
+      "kind": "attack",
+      "category": "Container",
+      "component_paths": [
+        "crates/pqkeep-container/src/envelope/parse.rs",
+        "crates/pqkeep-age/src/age_io.rs",
+        "crates/pqkeep-openpgp/src/pgp_filter.rs",
+        "crates/pqkeep-container/src/io/output.rs"
+      ],
+      "scenario": {
+        "de": "Manipulation der Schlüsseldatei, einer age-Datei oder einer OpenPGP-Nachricht",
+        "en": "Tamper with the key file, an age file or an OpenPGP message."
+      },
+      "expected_behavior": {
+        "de": "Fehler, kein veröffentlichtes Ziel, normale Fehlerreste entfernt",
+        "en": "error, no published output, ordinary cleanup"
+      },
+      "boundary": {
+        "de": "Jedes Byte je einer kleinen Datei; keine Aussage über größere Dateien.",
+        "en": "Every byte of one small file each; no statement about larger files."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64",
+        "linux-arm64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Nur synthetische Testdaten; OS-/Featurebedingungen der referenzierten Tests beachten.",
+        "en": "Synthetic test data only; observe OS/feature conditions of referenced tests."
+      },
+      "test_refs": [
+        {
+          "path": "crates/pqkeep-cli/tests/envelope_tamper.rs",
+          "symbol": "metadata_and_time_are_authenticated",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-cli/tests/envelope_tamper.rs",
+          "symbol": "swapped_public_key_with_matching_key_id_detected",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-cli/tests/envelope_tamper.rs",
+          "symbol": "crypto_fields_are_authenticated",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-cli/tests/envelope_tamper.rs",
+          "symbol": "algorithm_swap_rejected",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-cli/tests/integrity_headers.rs",
+          "symbol": "every_flipped_byte_of_an_age_file_is_refused",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-cli/tests/integrity_headers.rs",
+          "symbol": "every_flipped_byte_of_an_openpgp_message_is_refused",
+          "kind": "rust-integration",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest",
+            "ubuntu-22.04",
+            "ubuntu-22.04-arm"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P1",
+      "issues": [
+        151,
+        335
+      ],
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
+      "retired": false,
+      "replacement": null
+    },
+    {
+      "id": "QA1-FMT-009",
+      "kind": "attack",
+      "category": "Container",
+      "component_paths": [
+        "crates/pqkeep-container/src/envelope/parse.rs",
+        "crates/pqkeep-openpgp/src/pgp_filter.rs"
+      ],
+      "scenario": {
+        "de": "Fuzzing der Parser mit beliebigen Eingaben",
+        "en": "Fuzz parsers with arbitrary malformed input."
+      },
+      "expected_behavior": {
+        "de": "Keine Panik und Einhaltung der Zielinvarianten innerhalb des begrenzten Laufbudgets.",
+        "en": "No panic and target invariants hold within the bounded campaign."
+      },
+      "boundary": {
+        "de": "Nur Linux x86_64, begrenztes Laufbudget und 64-KiB-Maxinput.",
+        "en": "Linux x86_64 only, bounded campaigns and a 64-KiB input ceiling."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Nur synthetische Testdaten; OS-/Featurebedingungen der referenzierten Tests beachten.",
+        "en": "Synthetic test data only; observe OS/feature conditions of referenced tests."
+      },
+      "test_refs": [
+        {
+          "path": "fuzz/fuzz_targets/keyfile_parse.rs",
+          "symbol": "fuzz_target!",
+          "kind": "fuzz",
+          "stage": "existing"
+        },
+        {
+          "path": "fuzz/fuzz_targets/passphrase.rs",
+          "symbol": "fuzz_target!",
+          "kind": "fuzz",
+          "stage": "existing"
+        },
+        {
+          "path": "fuzz/fuzz_targets/pgp_filter.rs",
+          "symbol": "fuzz_target!",
+          "kind": "fuzz",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/fuzz.yml",
+          "job": "fuzz",
+          "matrix_filter": [
+            "ubuntu-latest"
+          ],
+          "gate": "optional",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P2",
+      "issues": [
+        151,
+        153
+      ],
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Nur Linux x86_64, begrenztes Laufbudget und 64-KiB-Maxinput.",
+        "en": "Linux x86_64 only, bounded campaigns and a 64-KiB input ceiling."
+      },
+      "next_evidence": {
+        "de": "Konkrete fehlende Variante im verknüpften Issue prüfen; keine Produktänderung in #151.",
+        "en": "Review the missing variant in the linked issue; no production change in #151."
+      },
+      "retired": false,
+      "replacement": null
+    },
+    {
+      "id": "QA1-FS-002",
+      "kind": "attack",
+      "category": "Filesystem",
+      "component_paths": [
+        "crates/pqkeep-container/src/io/source_open.rs",
+        "crates/pqkeep-cli/src/cli/unattended.rs"
+      ],
+      "scenario": {
+        "de": "Statischer Symlink als Quelle oder Passphrase-Datei",
+        "en": "Supply a static symlink as source or passphrase file."
+      },
+      "expected_behavior": {
+        "de": "Ablehnen",
+        "en": "reject"
+      },
+      "boundary": {
+        "de": "Schlüsseldateien dürfen Links sein; Austausch zwischen Prüfung und Öffnen: QA1-FS-008.",
+        "en": "Key files may be links; replacement between check and open: QA1-FS-008."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64",
+        "linux-arm64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Nur synthetische Testdaten; OS-/Featurebedingungen der referenzierten Tests beachten.",
+        "en": "Synthetic test data only; observe OS/feature conditions of referenced tests."
+      },
+      "test_refs": [
+        {
+          "path": "crates/pqkeep-container/src/io/race_source_tests.rs",
+          "symbol": "source_swapped_after_observation_is_refused",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-age/src/source_kind_tests.rs",
+          "symbol": "encryption_refuses_links_and_fifos_as_source",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-cli/src/cli/unattended_tests.rs",
+          "symbol": "links_are_rejected",
+          "kind": "rust-unit",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest",
+            "ubuntu-22.04",
+            "ubuntu-22.04-arm"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P1",
+      "issues": [
+        151
+      ],
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
+      "retired": false,
+      "replacement": null
+    },
+    {
+      "id": "QA1-FS-004",
+      "kind": "attack",
+      "category": "Filesystem",
+      "component_paths": [
+        "crates/pqkeep-container/src/fsutil.rs",
+        "crates/pqkeep-container/src/io/output.rs"
+      ],
+      "scenario": {
+        "de": "Bestehendes Ziel überschreiben",
+        "en": "Attempt to overwrite an existing output target."
+      },
+      "expected_behavior": {
+        "de": "Statische Ziele erhalten; Schlüssel nur mit explizitem Overwrite",
+        "en": "preserve static targets, explicit key overwrite only"
+      },
+      "boundary": {
+        "de": "Statische vorhandene Ziele; gleichzeitig angelegte Ziele: QA1-FS-008.",
+        "en": "Existing static targets; targets created concurrently: QA1-FS-008."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64",
+        "linux-arm64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Nur synthetische Testdaten; OS-/Featurebedingungen der referenzierten Tests beachten.",
+        "en": "Synthetic test data only; observe OS/feature conditions of referenced tests."
+      },
+      "test_refs": [
+        {
+          "path": "crates/pqkeep-age/tests/age_output.rs",
+          "symbol": "existing_targets_stay_and_new_ones_are_private",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-container/tests/envelope_io.rs",
+          "symbol": "no_overwrite_without_consent",
+          "kind": "rust-integration",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest",
+            "ubuntu-22.04",
+            "ubuntu-22.04-arm"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P1",
+      "issues": [
+        151
+      ],
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
+      "retired": false,
+      "replacement": null
+    },
+    {
+      "id": "QA1-FS-005",
+      "kind": "attack",
+      "category": "Filesystem",
+      "component_paths": [
+        "crates/pqkeep-container/src/envelope/io.rs",
+        "crates/pqkeep-cli/src/cli/unattended.rs"
+      ],
+      "scenario": {
+        "de": "Zu offene Unix-Rechte",
+        "en": "Load or create sensitive files with overly permissive Unix modes."
+      },
+      "expected_behavior": {
+        "de": "0600; Warnung beim Schlüssel, Fehler bei der Passphrase-Datei",
+        "en": "0600; warn for the key file, refuse the passphrase file"
+      },
+      "boundary": {
+        "de": "Schlüsseldateien warnen bei offenen Rechten; Passphrase-Dateien werden abgelehnt.",
+        "en": "Key files warn for loose modes; passphrase files are refused."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64",
+        "linux-arm64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Nur synthetische Testdaten; OS-/Featurebedingungen der referenzierten Tests beachten.",
+        "en": "Synthetic test data only; observe OS/feature conditions of referenced tests."
+      },
+      "test_refs": [
+        {
+          "path": "crates/pqkeep-container/tests/envelope_io.rs",
+          "symbol": "mode_0600_and_permission_warning",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-cli/tests/cli_unattended.rs",
+          "symbol": "open_permissions_and_conflicts_are_rejected",
+          "kind": "rust-integration",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest",
+            "ubuntu-22.04",
+            "ubuntu-22.04-arm"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P1",
+      "issues": [
+        151
+      ],
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
+      "retired": false,
+      "replacement": null
+    },
+    {
+      "id": "QA1-FS-007",
+      "kind": "attack",
+      "category": "Filesystem",
+      "component_paths": [
+        "crates/pqkeep-container/src/fsutil.rs",
+        "crates/pqkeep-container/src/io/output.rs"
+      ],
+      "scenario": {
+        "de": "Rechteentzug/Read-only/ENOSPC während Schreiben",
+        "en": "Revoke permissions, use a read-only filesystem or exhaust disk space during writes."
+      },
+      "expected_behavior": {
+        "de": "Fehler, alte Daten erhalten; konkrete Zeitpunkte noch offen",
+        "en": "preserve old data; write-point evidence pending"
+      },
+      "boundary": {
+        "de": "Voller Datenträger nur eingespeist; Rechteentzug und schreibgeschütztes Dateisystem ungetestet.",
+        "en": "A full disk is injected only; permission revocation and a read-only filesystem are untested."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automatable",
+      "platforms": [
+        "linux-x86_64",
+        "linux-arm64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Nur synthetische Testdaten; OS-/Featurebedingungen der referenzierten Tests beachten.",
+        "en": "Synthetic test data only; observe OS/feature conditions of referenced tests."
+      },
+      "test_refs": [
+        {
+          "path": "crates/pqkeep-age/tests/age_output.rs",
+          "symbol": "missing_source_and_missing_directory_are_reported",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-age/src/age_io_tests.rs",
+          "symbol": "age_encrypt_io_failures_leave_no_final_or_temporary_file",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-age/src/age_io_tests.rs",
+          "symbol": "age_decrypt_io_failures_leave_no_plaintext_file",
+          "kind": "rust-unit",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [],
+      "priority": "P1",
+      "issues": [
+        151,
+        152,
+        153
+      ],
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Voller Datenträger nur eingespeist; Rechteentzug und schreibgeschütztes Dateisystem ungetestet.",
+        "en": "A full disk is injected only; permission revocation and a read-only filesystem are untested."
+      },
+      "next_evidence": {
+        "de": "Konkrete fehlende Variante im verknüpften Issue prüfen; keine Produktänderung in #151.",
+        "en": "Review the missing variant in the linked issue; no production change in #151."
+      },
+      "retired": false,
+      "replacement": null
+    },
+    {
+      "id": "QA1-FS-008",
+      "kind": "attack",
+      "category": "Filesystem",
+      "component_paths": [
+        "docs/THREAT_MODEL.md",
+        "crates/pqkeep-cli/src/cli/unprotected_target.rs",
+        "crates/pqkeep-cli/src/cli/temps.rs",
+        "crates/pqkeep-cli/src/cli/unattended.rs",
+        "crates/pqkeep-container/src/io/leftover.rs",
+        "crates/pqkeep-container/src/io/output.rs",
+        "crates/pqkeep-container/src/io/output_guard.rs",
+        "crates/pqkeep-container/src/io/source_open.rs",
+        "crates/pqkeep-container/src/fs_identity.rs",
+        "crates/pqkeep-container/src/fs_policy.rs",
+        "crates/pqkeep-container/src/fsutil.rs"
+      ],
+      "scenario": {
+        "de": "Source-Austausch/gleichzeitige Zielanlage/FAT-Fallback",
+        "en": "Replace a source file between check/open, race target publication or use the FAT fallback."
+      },
+      "expected_behavior": {
+        "de": "Geprüfte Quellen lesen oder abbrechen; konkurrierend angelegte Ziele erhalten; Austausch von Temporärausgaben darf Schreiben oder Veröffentlichung nicht umleiten; Aufräumen entfernt nur eigene Objekte; geheime Ausgaben nur, wo andere sie nicht lesen können.",
+        "en": "Read checked sources or fail, preserve targets created concurrently, prevent temporary output replacement from redirecting writes or publication, clean up only own objects, and write secret outputs only where others cannot read them."
+      },
+      "boundary": {
+        "de": "Deterministische Haltepunkte unter Linux: Quellersatz, Dateiziel, Temporärdateitausch und erzwungener Rückfall ohne Hardlinks.",
+        "en": "Deterministic checkpoints on Linux: source replacement, file target, temporary file replacement and forced no-hard-link fallback."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64",
+        "linux-arm64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Nur synthetische Testdaten; OS-/Featurebedingungen der referenzierten Tests beachten.",
+        "en": "Synthetic test data only; observe OS/feature conditions of referenced tests."
+      },
+      "test_refs": [
+        {
+          "path": "crates/pqkeep-cli/src/cli/io_tests.rs",
+          "symbol": "unprotected_target_has_a_distinct_exit_code_and_batch_guidance",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-cli/src/cli/unprotected_target_tests.rs",
+          "symbol": "confirmation_retries_once_with_scoped_opt_in",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-cli/src/cli/unattended_tests.rs",
+          "symbol": "open_refuses_a_link_without_following_it",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-cli/src/cli/temps_tests.rs",
+          "symbol": "removal_is_bound_to_the_inspected_leftover",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-age/src/race_tests.rs",
+          "symbol": "fallback_without_hard_links_never_overwrites",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-age/src/race_tests.rs",
+          "symbol": "swapped_temp_file_is_never_published",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-age/src/race_tests.rs",
+          "symbol": "unnamed_temp_leaves_no_name_after_failure",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-age/src/race_tests.rs",
+          "symbol": "foreign_file_under_the_temporary_name_is_neither_used_nor_removed",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-age/src/race_tests.rs",
+          "symbol": "key_file_without_hard_links_needs_an_unshared_directory",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-age/src/race_tests.rs",
+          "symbol": "key_file_without_atomic_publishing_never_replaces_a_target",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-age/src/race_tests.rs",
+          "symbol": "output_without_proc_needs_an_unshared_directory",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-age/src/race_tests.rs",
+          "symbol": "link_by_handle_reports_the_real_cause",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-age/src/fat_mask_tests.rs",
+          "symbol": "plaintext_is_refused_where_others_could_read_it",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-age/src/fat_mask_tests.rs",
+          "symbol": "key_file_is_refused_where_others_could_read_it",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-age/src/fat_mask_tests.rs",
+          "symbol": "public_data_is_written_where_others_can_read_it",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-age/src/fat_mask_tests.rs",
+          "symbol": "unprotected_file_requires_explicit_opt_in_and_does_not_leak_between_threads",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-container/src/io/race_source_tests.rs",
+          "symbol": "source_swapped_after_observation_is_refused",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-age/src/source_kind_tests.rs",
+          "symbol": "encryption_refuses_links_and_fifos_as_source",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-age/src/age_io_tests.rs",
+          "symbol": "age_encrypt_racing_target_is_never_overwritten",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-age/src/age_io_tests.rs",
+          "symbol": "age_decrypt_racing_target_is_never_overwritten",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-age/src/age_io_tests.rs",
+          "symbol": "age_encrypt_aborts_on_a_same_length_source_change",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-openpgp/src/pgp_io_tests.rs",
+          "symbol": "encrypt_and_sign_abort_on_a_same_length_source_change",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-cli/tests/source_fifo.rs",
+          "symbol": "a_key_file_may_be_a_link_but_not_a_fifo",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-cli/tests/source_fifo.rs",
+          "symbol": "age_refuses_a_fifo",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-cli/tests/source_fifo.rs",
+          "symbol": "openpgp_refuses_a_fifo",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-cli/tests/source_fifo.rs",
+          "symbol": "cli_inspect_refuses_a_fifo_with_a_clear_message",
+          "kind": "rust-integration",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest",
+            "ubuntu-22.04",
+            "ubuntu-22.04-arm"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P1",
+      "issues": [
+        151,
+        152,
+        153,
+        338,
+        397,
+        412
+      ],
+      "can_fail_evidence": [
+        {
+          "type": "negative-control",
+          "ref": "crates/pqkeep-age/src/race_tests.rs::link_by_handle_reports_the_real_cause",
+          "run": "#397: fails on the code before the fix (252b51b, Linux laptop) and passes after it (test moved to this file since)"
+        },
+        {
+          "type": "negative-control",
+          "ref": "crates/pqkeep-cli/src/cli/temps_tests.rs::removal_is_bound_to_the_inspected_leftover",
+          "run": "PR #447: fails on the code before the fix on Linux (foreign directory removed), passes after 9761123"
+        },
+        {
+          "type": "negative-control",
+          "ref": "crates/pqkeep-age/src/fat_mask_tests.rs::unprotected_file_requires_explicit_opt_in_and_does_not_leak_between_threads",
+          "run": "PR #454: Linux red run fails with readable_by_others before opt-in; passes after 9870b4a (test moved to this file since)"
+        },
+        {
+          "type": "negative-control",
+          "ref": "crates/pqkeep-cli/src/cli/io_tests.rs::unprotected_target_has_a_distinct_exit_code_and_batch_guidance",
+          "run": "PR #455: Linux red run fails with exit code 1 instead of 8; the opt-in flag parser test also fails with UnknownArgument"
+        },
+        {
+          "type": "negative-control",
+          "ref": "crates/pqkeep-age/src/age_io_tests.rs::age_encrypt_aborts_on_a_same_length_source_change",
+          "run": "#397: Linux x86_64: failed on 8730eb5 plus the checkpoint only, passes with the check"
+        },
+        {
+          "type": "negative-control",
+          "ref": "crates/pqkeep-openpgp/src/pgp_io_tests.rs::encrypt_and_sign_abort_on_a_same_length_source_change",
+          "run": "#397: Linux x86_64: failed on 8730eb5 plus the checkpoint only, passes with the check"
+        }
+      ],
+      "gap": {
+        "de": "Gleich lange Änderungen während des Lesens werden nur über die Zeitstempel erkannt (Kernel-Takt, mmap vor Rückschreiben bleiben unbemerkt). exFAT, CIFS/SMB, ntfs3 und ntfs-3g nur in manuellen Läufen (#459, THREAT_MODEL). Prozesse unter dem eigenen Konto und root liegen außerhalb des Bedrohungsmodells.",
+        "en": "Equal-length changes while reading are detected only by timestamps (kernel tick and mmap before write-back stay unnoticed). exFAT, CIFS/SMB, ntfs3 and ntfs-3g only in manual runs (#459, THREAT_MODEL). Processes of our own account and root are out of scope."
+      },
+      "next_evidence": {
+        "de": "Mutationslauf für `fs_policy.rs`, `fs_identity.rs` und `source_open.rs`.",
+        "en": "Mutation run for `fs_policy.rs`, `fs_identity.rs` and `source_open.rs`."
+      },
+      "retired": false,
+      "replacement": null
+    },
+    {
+      "id": "QA1-MEM-001",
+      "kind": "attack",
+      "category": "Memory",
+      "component_paths": [
+        "crates/secretrun/src/secret.rs",
+        "crates/pqkeep-cli/src/hardening/mod.rs",
+        "crates/secretrun/src/memlock.rs"
+      ],
+      "scenario": {
+        "de": "Secret im Debug/Clone oder ungenullter expliziter Puffer",
+        "en": "Expose a secret through Debug/Clone or leave an explicitly wiped buffer uncleared."
+      },
+      "expected_behavior": {
+        "de": "SecretBytes ohne Debug/Clone; explizites Nullen",
+        "en": "no Debug/Clone, explicit zeroing"
+      },
+      "boundary": {
+        "de": "Typ- und explizite Pufferprüfung; kein Lesen freigegebenen Speichers, keine vollständige Lebensdauergarantie.",
+        "en": "Type and explicit-buffer checks; no read of freed memory or full lifetime guarantee."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64",
+        "linux-arm64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Nur synthetische Testdaten; OS-/Featurebedingungen der referenzierten Tests beachten. Compilerdiagnosen werden mit Stable-Rust unter Linux x86_64 verglichen.",
+        "en": "Synthetic test data only; observe OS/feature conditions of referenced tests. Compiler diagnostics are compared with stable Rust on Linux x86_64."
+      },
+      "test_refs": [
+        {
+          "path": "crates/pqkeep-cli/tests/crypto_zeroize.rs",
+          "symbol": "secret_types_are_zeroize_on_drop",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-cli/tests/crypto_zeroize.rs",
+          "symbol": "zeroize_clears_slice",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-cli/tests/crypto_zeroize.rs",
+          "symbol": "secret_bytes_zeroize_empties_content",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/secretrun/tests/compile_fail_tests.rs",
+          "symbol": "secret_type_contracts",
+          "kind": "rust-integration",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest",
+            "ubuntu-22.04",
+            "ubuntu-22.04-arm"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        },
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "upstream",
+          "matrix_filter": [
+            "ubuntu-latest"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P1",
+      "issues": [
+        151,
+        148
+      ],
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
+      "retired": false,
+      "replacement": null
+    },
+    {
+      "id": "QA1-MEM-002",
+      "kind": "attack",
+      "category": "Memory",
+      "component_paths": [
+        "crates/secretrun/src/secret.rs",
+        "crates/pqkeep-cli/src/hardening/mod.rs",
+        "crates/secretrun/src/memlock.rs"
+      ],
+      "scenario": {
+        "de": "Secret-Kopien nach Drop/Cancel/Panic, Argon2/FFI",
+        "en": "Retain secret copies after Drop, cancellation or panic, including Argon2/FFI buffers."
+      },
+      "expected_behavior": {
+        "de": "Best effort benennen; keine Garantie für Register/FFI/Abort",
+        "en": "no full wipe guarantee"
+      },
+      "boundary": {
+        "de": "Compiler-/Crate-/FFI-Kopien und Abort ohne Drop nicht vollständig nachweisbar.",
+        "en": "Compiler/crate/FFI copies and abort without Drop are not fully proven."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automatable",
+      "platforms": [
+        "linux-x86_64",
+        "linux-arm64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Nur synthetische Testdaten; OS-/Featurebedingungen der referenzierten Tests beachten.",
+        "en": "Synthetic test data only; observe OS/feature conditions of referenced tests."
+      },
+      "test_refs": [
+        {
+          "path": "crates/pqkeep-cli/tests/crypto_zeroize.rs",
+          "symbol": "secret_types_are_zeroize_on_drop",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-cli/tests/crypto_zeroize.rs",
+          "symbol": "zeroize_clears_slice",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-cli/tests/crypto_zeroize.rs",
+          "symbol": "secret_bytes_zeroize_empties_content",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-cli/tests/crypto_zeroize.rs",
+          "symbol": "secret_bytes_keeps_content_until_dropped",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/secretrun/src/memlock_tests.rs",
+          "symbol": "shared_page_stays_locked_until_last_release",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/secretrun/src/memlock_tests.rs",
+          "symbol": "empty_range_locks_nothing",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/secretrun/src/memlock_tests.rs",
+          "symbol": "range_over_page_boundary_locks_both_pages",
+          "kind": "rust-unit",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest",
+            "ubuntu-22.04",
+            "ubuntu-22.04-arm"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P1",
+      "issues": [
+        147,
+        148
+      ],
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Compiler-/Crate-/FFI-Kopien und Abort ohne Drop nicht vollständig nachweisbar.",
+        "en": "Compiler/crate/FFI copies and abort without Drop are not fully proven."
+      },
+      "next_evidence": {
+        "de": "Konkrete fehlende Variante im verknüpften Issue prüfen; keine Produktänderung in #151.",
+        "en": "Review the missing variant in the linked issue; no production change in #151."
+      },
+      "retired": false,
+      "replacement": null
+    },
+    {
+      "id": "QA1-MEM-003",
+      "kind": "attack",
+      "category": "Memory",
+      "component_paths": [
+        "crates/secretrun/src/secret.rs",
+        "crates/pqkeep-cli/src/hardening/mod.rs",
+        "crates/secretrun/src/memlock.rs"
+      ],
+      "scenario": {
+        "de": "Swap/fehlgeschlagenes mlock",
+        "en": "Observe swapped secrets or force memory locking to fail."
+      },
+      "expected_behavior": {
+        "de": "Lock/Release nachweisen; ohne vollständige Sperre keine Secret-Verarbeitung",
+        "en": "lock/release; refuse secret processing without complete page locks"
+      },
+      "boundary": {
+        "de": "Sperrfehler zählen und Geheimnisse ablehnen; der Null-Limit-Test hat keine Ausnahme für root.",
+        "en": "Count lock failures and refuse secret instances; the zero-limit test has no root exception."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64",
+        "linux-arm64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Nur synthetische Testdaten; OS-/Featurebedingungen der referenzierten Tests beachten.",
+        "en": "Synthetic test data only; observe OS/feature conditions of referenced tests."
+      },
+      "test_refs": [
+        {
+          "path": "crates/secretrun/tests/hardening_memlock.rs",
+          "symbol": "secrets_are_locked_and_released",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-cli/tests/hardening_memlock_limit.rs",
+          "symbol": "locking_failure_refuses_secret_processing",
+          "kind": "rust-integration",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest",
+            "ubuntu-22.04",
+            "ubuntu-22.04-arm"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P1",
+      "issues": [
+        147,
+        148
+      ],
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Sperrfehler zählen und Geheimnisse ablehnen; der Null-Limit-Test hat keine Ausnahme für root.",
+        "en": "Count lock failures and refuse secret instances; the zero-limit test has no root exception."
+      },
+      "next_evidence": {
+        "de": "Konkrete fehlende Variante im verknüpften Issue prüfen; keine Produktänderung in #151.",
+        "en": "Review the missing variant in the linked issue; no production change in #151."
+      },
+      "retired": false,
+      "replacement": null
+    },
+    {
+      "id": "QA1-MEM-004",
+      "kind": "attack",
+      "category": "Memory",
+      "component_paths": [
+        "crates/secretrun/src/secret.rs",
+        "crates/pqkeep-cli/src/hardening/mod.rs",
+        "crates/secretrun/src/memlock.rs"
+      ],
+      "scenario": {
+        "de": "Linux Core Dump",
+        "en": "Obtain a Linux core dump from a dumpable process."
+      },
+      "expected_behavior": {
+        "de": "RLIMIT_CORE=0, NotDumpable gesetzt; kein vollständiger Crash-Test",
+        "en": "settings verified, no full crash test"
+      },
+      "boundary": {
+        "de": "Linux-Einstellungen geprüft, kein realer Dump-/Debugger-Angriff und keine Garantie gegen Admin.",
+        "en": "Linux settings checked, not a real dump/debugger attack or protection from administrators."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64",
+        "linux-arm64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Nur synthetische Testdaten; OS-/Featurebedingungen der referenzierten Tests beachten.",
+        "en": "Synthetic test data only; observe OS/feature conditions of referenced tests."
+      },
+      "test_refs": [
+        {
+          "path": "crates/pqkeep-cli/tests/hardening_process.rs",
+          "symbol": "harden_process_applies_and_is_idempotent",
+          "kind": "rust-integration",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest",
+            "ubuntu-22.04",
+            "ubuntu-22.04-arm"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P1",
+      "issues": [
+        149
+      ],
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
+      "retired": false,
+      "replacement": null
+    },
+    {
+      "id": "QA1-MEM-006",
+      "kind": "attack",
+      "category": "Memory",
+      "component_paths": [
+        "crates/secretrun/src/secret.rs",
+        "crates/pqkeep-cli/src/hardening/mod.rs",
+        "crates/secretrun/src/memlock.rs"
+      ],
+      "scenario": {
+        "de": "Echter Allocator-/OS-OOM",
+        "en": "Trigger actual allocator or operating-system out-of-memory failure."
+      },
+      "expected_behavior": {
+        "de": "Kein Datenverlust als Prüfziel, Verhalten nicht belegt",
+        "en": "data preservation target, unproven"
+      },
+      "boundary": {
+        "de": "KDF-Budget ist Prävention, kein echter OS-/Allocator-OOM-Nachweis.",
+        "en": "KDF budgeting is prevention, not actual OS/allocator OOM evidence."
+      },
+      "implementation_state": "documented-only",
+      "coverage_status": "missing",
+      "automation": "automatable",
+      "platforms": [
+        "linux-x86_64",
+        "linux-arm64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Nur synthetische Testdaten; OS-/Featurebedingungen der referenzierten Tests beachten.",
+        "en": "Synthetic test data only; observe OS/feature conditions of referenced tests."
+      },
+      "test_refs": [],
+      "ci_refs": [],
+      "priority": "P1",
+      "issues": [
+        147,
+        152
+      ],
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "KDF-Budget ist Prävention, kein echter OS-/Allocator-OOM-Nachweis.",
+        "en": "KDF budgeting is prevention, not actual OS/allocator OOM evidence."
+      },
+      "next_evidence": {
+        "de": "Konkrete fehlende Variante im verknüpften Issue prüfen; keine Produktänderung in #151.",
+        "en": "Review the missing variant in the linked issue; no production change in #151."
+      },
+      "retired": false,
+      "replacement": null
+    },
+    {
+      "id": "QA1-ISO-004",
+      "kind": "attack",
+      "category": "Isolation",
+      "component_paths": [
+        "crates/pqkeep-cli/src/hardening/mod.rs"
+      ],
+      "scenario": {
+        "de": "Geerbte Handles, Cross-User-Speicher-/Prozesszugriff",
+        "en": "Inherit secret-bearing handles or access another user/process memory."
+      },
+      "expected_behavior": {
+        "de": "Kein zusätzlicher Secret-Zugriff als Ziel; umfassender Nachweis offen",
+        "en": "isolation target, full evidence missing"
+      },
+      "boundary": {
+        "de": "Bestehende Kindprozess-Tests prüfen Argumente/Cleanup, keine vollständigen Handle-/Cross-User-Grenzen.",
+        "en": "Existing child-process tests check arguments/cleanup, not full inherited-handle/cross-user boundaries."
+      },
+      "implementation_state": "not-implemented",
+      "coverage_status": "missing",
+      "automation": "automatable",
+      "platforms": [
+        "linux-x86_64",
+        "linux-arm64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Nur synthetische Testdaten; OS-/Featurebedingungen der referenzierten Tests beachten.",
+        "en": "Synthetic test data only; observe OS/feature conditions of referenced tests."
+      },
+      "test_refs": [],
+      "ci_refs": [],
+      "priority": "P1",
+      "issues": [
+        150
+      ],
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Bestehende Kindprozess-Tests prüfen Argumente/Cleanup, keine vollständigen Handle-/Cross-User-Grenzen.",
+        "en": "Existing child-process tests check arguments/cleanup, not full inherited-handle/cross-user boundaries."
+      },
+      "next_evidence": {
+        "de": "Konkrete fehlende Variante im verknüpften Issue prüfen; keine Produktänderung in #151.",
+        "en": "Review the missing variant in the linked issue; no production change in #151."
+      },
+      "retired": false,
+      "replacement": null
+    },
+    {
+      "id": "QA1-REC-002",
+      "kind": "attack",
+      "category": "Recovery",
+      "component_paths": [
+        "crates/pqkeep-container/src/io/output.rs",
+        "crates/pqkeep-cli/src/cli/temps.rs"
+      ],
+      "scenario": {
+        "de": "Benutzer bricht eine Mehrfachaktion ab (Strg+C in der CLI)",
+        "en": "Cancel a multi-file operation (Ctrl+C in the CLI)."
+      },
+      "expected_behavior": {
+        "de": "Eigene Reste entfernen, fremde Temp-Datei erhalten",
+        "en": "cleanup own, preserve foreign temporary file"
+      },
+      "boundary": {
+        "de": "Kein Test; nur der Prozessabbruch (QA1-REC-003, QA1-REC-010) ist geprüft.",
+        "en": "No test; only process termination (QA1-REC-003, QA1-REC-010) is covered."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "missing",
+      "automation": "automatable",
+      "platforms": [
+        "linux-x86_64",
+        "linux-arm64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Nur synthetische Testdaten; OS-/Featurebedingungen der referenzierten Tests beachten.",
+        "en": "Synthetic test data only; observe OS/feature conditions of referenced tests."
+      },
+      "test_refs": [],
+      "ci_refs": [],
+      "priority": "P1",
+      "issues": [
+        151,
+        152
+      ],
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Ein Abbruchtest der CLI (Strg+C) fehlt.",
+        "en": "A CLI cancellation test (Ctrl+C) is missing."
+      },
+      "next_evidence": {
+        "de": "Konkrete fehlende Variante im verknüpften Issue prüfen; keine Produktänderung in #151.",
+        "en": "Review the missing variant in the linked issue; no production change in #151."
+      },
+      "retired": false,
+      "replacement": null
+    },
+    {
+      "id": "QA1-REC-003",
+      "kind": "attack",
+      "category": "Recovery",
+      "component_paths": [
+        "crates/pqkeep-cli/src/cli/temps.rs",
+        "crates/pqkeep-container/src/io/output.rs",
+        "crates/pqkeep-container/src/fsutil.rs"
+      ],
+      "scenario": {
+        "de": "SIGKILL, Panic-Abort, Stromausfall vor/nach Publish",
+        "en": "Kill or abort the process, or lose power before/after output publication."
+      },
+      "expected_behavior": {
+        "de": "Alte Daten erhalten; temporären Klartext und dauerhaften Publish getrennt bewerten",
+        "en": "separate preservation, residual plaintext, durability"
+      },
+      "boundary": {
+        "de": "Drop läuft bei SIGKILL/Abort nicht; temporärer Klartext kann bleiben, Dauerhaftigkeit ist nicht bewiesen.",
+        "en": "Drop does not run on SIGKILL/abort; temporary plaintext may remain and durability is unproven."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64",
+        "linux-arm64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Nur synthetische Testdaten; OS-/Featurebedingungen der referenzierten Tests beachten.",
+        "en": "Synthetic test data only; observe OS/feature conditions of referenced tests."
+      },
+      "test_refs": [
+        {
+          "path": "crates/pqkeep-cli/tests/integrity_kill.rs",
+          "symbol": "killed_decrypt_never_publishes_the_target",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-age/src/race_tests.rs",
+          "symbol": "unnamed_temp_leaves_no_name_after_failure",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-cli/src/cli/temps_tests.rs",
+          "symbol": "finds_only_old_matching_leftovers",
+          "kind": "rust-unit",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest",
+            "ubuntu-22.04",
+            "ubuntu-22.04-arm"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P1",
+      "issues": [
+        152,
+        335,
+        338
+      ],
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Ziele sind namenlos (O_TMPFILE), nach Kill kein Rest (Test). Benannte Reste (Dateisysteme ohne O_TMPFILE) werden beim nächsten erfolgreichen Lauf erkannt und nur nach Rückfrage entfernt (Test). Offen: physische Reste nach Stromausfall.",
+        "en": "Targets are unnamed (O_TMPFILE), no leftover after a kill (tested). Named leftovers (file systems without O_TMPFILE) are detected on the next successful run and removed only after confirmation (tested). Open: physical remnants after power loss."
+      },
+      "next_evidence": {
+        "de": "Physische Reste nach Stromausfall lassen sich nicht ausschließen; Vollverschlüsselung empfohlen.",
+        "en": "Physical remnants after power loss cannot be ruled out; full-disk encryption recommended."
+      },
+      "retired": false,
+      "replacement": null
+    },
+    {
+      "id": "QA1-API-003",
+      "kind": "attack",
+      "category": "CLI/API",
+      "component_paths": [
+        "crates/pqkeep-cli/src/cli/mod.rs"
+      ],
+      "scenario": {
+        "de": "Ungültige CLI-Eingaben, falscher Schlüssel, Secret in Ausgabe",
+        "en": "Supply invalid CLI input or wrong keys, or expose input secrets in output."
+      },
+      "expected_behavior": {
+        "de": "Fehlercodes, batch ohne Prompt, keine Eingabe-Secrets",
+        "en": "exit codes, no batch prompts, no echoed input secrets"
+      },
+      "boundary": {
+        "de": "Endliche CLI-Fehler-/Ausgabevarianten; keine vollständige Secret-Pfadanalyse.",
+        "en": "Finite CLI error/output variants; not a complete secret-path analysis."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64",
+        "linux-arm64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Nur synthetische Testdaten; OS-/Featurebedingungen der referenzierten Tests beachten.",
+        "en": "Synthetic test data only; observe OS/feature conditions of referenced tests."
+      },
+      "test_refs": [
+        {
+          "path": "crates/pqkeep-cli/tests/error_messages.rs",
+          "symbol": "messages_are_non_empty_and_distinct",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-cli/tests/error_messages.rs",
+          "symbol": "invalid_input_shows_field_name_only",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-cli/tests/error_messages.rs",
+          "symbol": "io_error_does_not_leak_path",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-cli/tests/error_messages.rs",
+          "symbol": "io_conversion_keeps_kind",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-cli/tests/cli_json.rs",
+          "symbol": "inspect_reports_both_key_kinds_and_errors",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-cli/tests/cli_json.rs",
+          "symbol": "help_lists_json_and_all_exit_codes",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-cli/tests/cli_unattended.rs",
+          "symbol": "age_round_trip_with_a_passphrase_file_outside_the_work_folder",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-cli/tests/cli_unattended.rs",
+          "symbol": "open_permissions_and_conflicts_are_rejected",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-cli/tests/cli_unattended.rs",
+          "symbol": "batch_never_prompts",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-cli/tests/cli_unattended.rs",
+          "symbol": "pgp_sign_uses_the_global_passphrase_file",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-cli/tests/cli_keys.rs",
+          "symbol": "inspect_shows_metadata_not_secrets",
+          "kind": "rust-integration",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest",
+            "ubuntu-22.04",
+            "ubuntu-22.04-arm"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P1",
+      "issues": [
+        151,
+        147
+      ],
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Endliche CLI-Fehler-/Ausgabevarianten; keine vollständige Secret-Pfadanalyse.",
+        "en": "Finite CLI error/output variants; not a complete secret-path analysis."
+      },
+      "next_evidence": {
+        "de": "Konkrete fehlende Variante im verknüpften Issue prüfen; keine Produktänderung in #151.",
+        "en": "Review the missing variant in the linked issue; no production change in #151."
+      },
+      "retired": false,
+      "replacement": null
+    },
+    {
+      "id": "QA1-PLT-001",
+      "kind": "attack",
+      "category": "Platforms",
+      "component_paths": [
+        ".github/workflows/ci.yml"
+      ],
+      "scenario": {
+        "de": "Native Plattformregression unter Linux x86_64/ARM64",
+        "en": "Introduce a native Linux x86_64/ARM64 regression."
+      },
+      "expected_behavior": {
+        "de": "Native Tests unter Linux x86_64 und ARM64.",
+        "en": "Native tests on Linux x86_64 and ARM64."
+      },
+      "boundary": {
+        "de": "Testanzahlen enthalten Probe-Einstiege und zählen cfg-/interne Auslassungen nicht.",
+        "en": "Test counts include probe entry points and do not count cfg/internal skips."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64",
+        "linux-arm64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Nur synthetische Testdaten; OS-/Featurebedingungen der referenzierten Tests beachten.",
+        "en": "Synthetic test data only; observe OS/feature conditions of referenced tests."
+      },
+      "test_refs": [
+        {
+          "path": "crates/pqkeep-cli/tests/binary_smoke.rs",
+          "symbol": "version_and_no_args",
+          "kind": "rust-integration",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest",
+            "ubuntu-22.04",
+            "ubuntu-22.04-arm"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P1",
+      "issues": [
+        151
+      ],
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
+      "retired": false,
+      "replacement": null
+    },
+    {
+      "id": "QA1-PLT-002",
+      "kind": "attack",
+      "category": "Platforms",
+      "component_paths": [
+        ".github/workflows/ci.yml"
+      ],
+      "scenario": {
+        "de": "Größere ARM64-Seiten",
+        "en": "Run memory locking on ARM64 kernels with larger pages."
+      },
+      "expected_behavior": {
+        "de": "Seitengröße beachten; 64-KiB-VM-Nachweis fehlt",
+        "en": "page-aware, 64-KiB proof missing"
+      },
+      "boundary": {
+        "de": "Native ARM64-CI bisher nur 4096-Byte-Seiten; 64-KiB-VM-Nachweis fehlt.",
+        "en": "Native ARM64 CI has only used 4096-byte pages; 64-KiB VM evidence missing."
+      },
+      "implementation_state": "documented-only",
+      "coverage_status": "manual",
+      "automation": "manual",
+      "platforms": [
+        "linux-arm64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Nur synthetische Testdaten; OS-/Featurebedingungen der referenzierten Tests beachten.",
+        "en": "Synthetic test data only; observe OS/feature conditions of referenced tests."
+      },
+      "test_refs": [
+        {
+          "path": "crates/secretrun/tests/hardening_memlock.rs",
+          "symbol": "secrets_are_locked_and_released",
+          "kind": "rust-integration",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [],
+      "priority": "P2",
+      "issues": [
+        151,
+        147
+      ],
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Native ARM64-CI bisher nur 4096-Byte-Seiten; 64-KiB-VM-Nachweis fehlt.",
+        "en": "Native ARM64 CI has only used 4096-byte pages; 64-KiB VM evidence missing."
+      },
+      "next_evidence": {
+        "de": "Konkrete fehlende Variante im verknüpften Issue prüfen; keine Produktänderung in #151.",
+        "en": "Review the missing variant in the linked issue; no production change in #151."
+      },
+      "retired": false,
+      "replacement": null
+    },
+    {
+      "id": "QA1-PLT-004",
+      "kind": "attack",
+      "category": "Platforms",
+      "component_paths": [
+        ".github/workflows/ci.yml"
+      ],
+      "scenario": {
+        "de": "Fehlende Release-Härtung",
+        "en": "Build release binaries without expected hardening flags."
+      },
+      "expected_behavior": {
+        "de": "PIE/RELRO/NX bzw. ASLR/DEP/CFG prüfen",
+        "en": "inspect binary flags"
+      },
+      "boundary": {
+        "de": "Statische Binärmerkmale, kein vollständiger Exploit-/Reproduzierbarkeitsnachweis.",
+        "en": "Static binary properties, not a complete exploit or reproducibility proof."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Nur synthetische Testdaten; OS-/Featurebedingungen der referenzierten Tests beachten.",
+        "en": "Synthetic test data only; observe OS/feature conditions of referenced tests."
+      },
+      "test_refs": [
+        {
+          "path": "tests/test_check_binary.py",
+          "symbol": "test_elf",
+          "kind": "python",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "binary",
+          "matrix_filter": [
+            "ubuntu-latest"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P2",
+      "issues": [
+        151,
+        154
+      ],
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
+      "retired": false,
+      "replacement": null
+    },
+    {
+      "id": "QA1-REC-005",
+      "kind": "attack",
+      "category": "Recovery",
+      "component_paths": [
+        "crates/pqkeep-container/src/envelope/io.rs",
+        "crates/pqkeep-container/src/fsutil.rs"
+      ],
+      "scenario": {
+        "de": "Deterministische Schreibfehler bei gültigen Schlüsseldateien",
+        "en": "Deterministic write failures with valid key files"
+      },
+      "expected_behavior": {
+        "de": "Vor Commit alte gültige Datei erhalten, Fehler melden; nach Commit nur vollständige gültige Ausgabe",
+        "en": "Preserve the old valid file before commit and report errors; after commit only complete valid output"
+      },
+      "boundary": {
+        "de": "Exklusive Testordner, normale Fehlerrückgabe; keine Crash-/Stromausfallgarantie.",
+        "en": "Exclusive test roots, ordinary error return; no crash/power-loss guarantee."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64",
+        "linux-arm64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Nur synthetische Testdaten; OS-/Featurebedingungen der referenzierten Tests beachten.",
+        "en": "Synthetic test data only; observe OS/feature conditions of referenced tests."
+      },
+      "test_refs": [
+        {
+          "path": "crates/pqkeep-container/src/envelope/fault_tests.rs",
+          "symbol": "rec005_success_and_postcommit_states_are_valid",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-container/src/envelope/fault_tests.rs",
+          "symbol": "rec005_short_interrupted_and_zero_writes",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-container/src/envelope/fault_tests.rs",
+          "symbol": "rec005_os_errors_and_messages_expose_no_secrets",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-container/src/envelope/fault_tests.rs",
+          "symbol": "rec005_precommit_failures_preserve_keys",
+          "kind": "rust-unit",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest",
+            "ubuntu-22.04",
+            "ubuntu-22.04-arm"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P1",
+      "issues": [
+        152
+      ],
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
+      "retired": false,
+      "replacement": null
+    },
+    {
+      "id": "QA1-REC-015",
+      "kind": "attack",
+      "category": "Recovery",
+      "component_paths": [
+        "crates/pqkeep-container/src/fsutil.rs",
+        "crates/pqkeep-container/src/envelope/io.rs",
+        "crates/pqkeep-cli/src/crash_driver_tests.rs"
+      ],
+      "scenario": {
+        "de": "Fehlerplan: Thread-/Root-Isolation, exakte Bytes, Wiederholbarkeit und RAII",
+        "en": "Fault plans: thread/root isolation, exact bytes, repeatability and RAII"
+      },
+      "expected_behavior": {
+        "de": "Nur gewählte Operation treffen; unbenutzte Pläne scheitern, Unwinding restauriert; alter Writer übernimmt keinen neuen Plan",
+        "en": "Affect only the selected operation; reject unused plans, restore on unwinding, do not attach an old writer to a new plan"
+      },
+      "boundary": {
+        "de": "Nur cfg(test)-Libbinary; Eltern-/Symlink-Ausbruchprobe Unix-only; keine produktive Hook-Schnittstelle.",
+        "en": "Only the cfg(test) lib binary; parent/symlink escape probe is Unix-only; no production hook interface."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64",
+        "linux-arm64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Nur synthetische Testdaten; OS-/Featurebedingungen der referenzierten Tests beachten.",
+        "en": "Synthetic test data only; observe OS/feature conditions of referenced tests."
+      },
+      "test_refs": [
+        {
+          "path": "crates/pqkeep-container/src/fault_scope_tests.rs",
+          "symbol": "rec015_repeated_fault_has_same_trace_and_state",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-container/src/fault_scope_tests.rs",
+          "symbol": "rec015_scopes_are_thread_and_root_isolated",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-container/src/fault_scope_tests.rs",
+          "symbol": "rec015_occurrence_and_flush_are_observed",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-container/src/fault_scope_tests.rs",
+          "symbol": "rec015_partial_write_hits_exact_byte_boundary",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-container/src/fault_scope_tests.rs",
+          "symbol": "rec015_rejects_unreached_nested_and_zero_occurrence_plans",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-container/src/fault_scope_tests.rs",
+          "symbol": "rec015_parent_and_symlink_paths_cannot_escape_root",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-container/src/fault_scope_tests.rs",
+          "symbol": "rec015_unwinding_restores_scope_and_detaches_open_writer",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-container/src/fault_scope_tests.rs",
+          "symbol": "rec015_sequence_requires_every_fault_and_restores_after_failure",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-cli/src/crash_driver_tests.rs",
+          "symbol": "rec015_child_guard_reaps_on_parent_unwinding",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-cli/src/crash_driver_tests.rs",
+          "symbol": "rec015_unreached_child_point_is_failure_not_skip",
+          "kind": "rust-unit",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest",
+            "ubuntu-22.04",
+            "ubuntu-22.04-arm"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P1",
+      "issues": [
+        152
+      ],
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
+      "retired": false,
+      "replacement": null
+    },
+    {
+      "id": "QA1-REC-007",
+      "kind": "attack",
+      "category": "Recovery",
+      "component_paths": [
+        "crates/pqkeep-age/src/age_io.rs",
+        "crates/pqkeep-container/src/io/output.rs",
+        "crates/pqkeep-container/src/fsutil.rs"
+      ],
+      "scenario": {
+        "de": "Verschlüsselung: Fehler bei Write/Flush/Sync/Publish und Größen um die Blockgrenze",
+        "en": "Encryption: write/flush/sync/publish failures and sizes around the chunk limit"
+      },
+      "expected_behavior": {
+        "de": "Quelle bleibt erhalten, kein Teilziel, keine Reste",
+        "en": "Preserve the source, no partial target, no leftovers"
+      },
+      "boundary": {
+        "de": "Eingespeiste Fehler, kein echtes FAT.",
+        "en": "Injected failures only, no real FAT."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64",
+        "linux-arm64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Nur synthetische Testdaten; OS-/Featurebedingungen der referenzierten Tests beachten.",
+        "en": "Synthetic test data only; observe OS/feature conditions of referenced tests."
+      },
+      "test_refs": [
+        {
+          "path": "crates/pqkeep-age/src/fault_tests.rs",
+          "symbol": "rec007_failures_before_publication_leave_nothing",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-age/src/fault_tests.rs",
+          "symbol": "sizes_around_the_chunk_limit_survive_the_round_trip",
+          "kind": "rust-unit",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest",
+            "ubuntu-22.04",
+            "ubuntu-22.04-arm"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P2",
+      "issues": [
+        152
+      ],
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
+      "retired": false,
+      "replacement": null
+    },
+    {
+      "id": "QA1-REC-008",
+      "kind": "attack",
+      "category": "Recovery",
+      "component_paths": [
+        "crates/pqkeep-age/src/age_io.rs",
+        "crates/pqkeep-container/src/io/output.rs"
+      ],
+      "scenario": {
+        "de": "Fehler nach der Veröffentlichung, Rückfall ohne Hardlinks und später Authentisierungsfehler",
+        "en": "Failures after publication, no-hard-link fallback and late authentication failure"
+      },
+      "expected_behavior": {
+        "de": "Vollständiges Ziel oder keines; Quelle unverändert",
+        "en": "A complete target or none; source unchanged"
+      },
+      "boundary": {
+        "de": "Normale Fehlerrückgabe; kein Kill.",
+        "en": "Ordinary error return; no kill."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64",
+        "linux-arm64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Nur synthetische Testdaten; OS-/Featurebedingungen der referenzierten Tests beachten.",
+        "en": "Synthetic test data only; observe OS/feature conditions of referenced tests."
+      },
+      "test_refs": [
+        {
+          "path": "crates/pqkeep-age/src/fault_tests.rs",
+          "symbol": "rec008_failures_after_publication_leave_a_complete_target",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-age/src/fault_tests.rs",
+          "symbol": "rec008_fallback_without_hard_links_publishes_or_leaves_nothing",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-age/src/fault_tests.rs",
+          "symbol": "late_authentication_failure_never_publishes",
+          "kind": "rust-unit",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest",
+            "ubuntu-22.04",
+            "ubuntu-22.04-arm"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P2",
+      "issues": [
+        152
+      ],
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
+      "retired": false,
+      "replacement": null
+    },
+    {
+      "id": "QA1-REC-009",
+      "kind": "attack",
+      "category": "Recovery",
+      "component_paths": [
+        "crates/pqkeep-container/src/io/output.rs"
+      ],
+      "scenario": {
+        "de": "Primärer Write/Sync/Auth-Fehler plus sekundärer remove-Fehler",
+        "en": "Primary write/sync/authentication error plus secondary remove error"
+      },
+      "expected_behavior": {
+        "de": "Primären Fehler melden, gültige Ziele und Fremddateien erhalten; eigene Reste nicht automatisch übernehmen",
+        "en": "Report the primary error, preserve valid targets and foreign files; never adopt own remnants automatically"
+      },
+      "boundary": {
+        "de": "Reguläre Fehler-Rückkehr mit weiterem Aufruf im selben Prozess; kein Prozess-Neustart oder sicheres Löschen.",
+        "en": "Ordinary error return with another call in the same process; no process restart or secure erasure."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64",
+        "linux-arm64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Nur synthetische Testdaten; OS-/Featurebedingungen der referenzierten Tests beachten.",
+        "en": "Synthetic test data only; observe OS/feature conditions of referenced tests."
+      },
+      "test_refs": [
+        {
+          "path": "crates/pqkeep-age/src/fault_tests.rs",
+          "symbol": "rec009_cleanup_failure_keeps_the_primary_error",
+          "kind": "rust-unit",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest",
+            "ubuntu-22.04",
+            "ubuntu-22.04-arm"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P2",
+      "issues": [
+        152
+      ],
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
+      "retired": false,
+      "replacement": null
+    },
+    {
+      "id": "QA1-REC-014",
+      "kind": "attack",
+      "category": "Recovery",
+      "component_paths": [
+        "crates/pqkeep-container/src/fsutil.rs"
+      ],
+      "scenario": {
+        "de": "Injizierter Fehler bei Unix-Elternordner-Synchronisation nach Publish",
+        "en": "Injected Unix parent-directory synchronization error after publication"
+      },
+      "expected_behavior": {
+        "de": "Bestehender Best-effort-Vertrag: gültige veröffentlichte Ausgabe, erfolgreicher Aufruf",
+        "en": "Existing best-effort contract: valid published output, successful return"
+      },
+      "boundary": {
+        "de": "Nur eingespeister Fehler; keine Aussage zur Dauerhaftigkeit nach Stromausfall.",
+        "en": "Injected failure only; no statement about durability after power loss."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64",
+        "linux-arm64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Nur synthetische Testdaten; OS-/Featurebedingungen der referenzierten Tests beachten.",
+        "en": "Synthetic test data only; observe OS/feature conditions of referenced tests."
+      },
+      "test_refs": [
+        {
+          "path": "crates/pqkeep-age/src/fault_tests.rs",
+          "symbol": "rec014_directory_sync_is_best_effort_after_publication",
+          "kind": "rust-unit",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest",
+            "ubuntu-22.04",
+            "ubuntu-22.04-arm"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P2",
+      "issues": [
+        152
+      ],
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
+      "retired": false,
+      "replacement": null
+    },
+    {
+      "id": "QA1-REC-010",
+      "kind": "attack",
+      "category": "Recovery",
+      "component_paths": [
+        "crates/pqkeep-container/src/fsutil.rs",
+        "crates/pqkeep-container/src/envelope/io.rs",
+        "crates/pqkeep-container/src/io/output.rs"
+      ],
+      "scenario": {
+        "de": "Bestätigter Prozessabbruch vor Commit: Schlüsseldatei, Chiffrat, Klartext",
+        "en": "Acknowledged process termination before commit: key file, ciphertext, plaintext"
+      },
+      "expected_behavior": {
+        "de": "Alter gültiger Schlüssel bleibt; vor Commit kein neues Ziel; SIGKILL zählt nie als Erfolg",
+        "en": "Old valid key preserved; no new final target before commit; SIGKILL never counts as success"
+      },
+      "boundary": {
+        "de": "Eigene libtest-Kindprozesse: vor Open/nach Create/nach einem Byte/vor Publish.",
+        "en": "Own libtest children: before open/after create/after one byte/before publish."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64",
+        "linux-arm64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Nur synthetische Testdaten; OS-/Featurebedingungen der referenzierten Tests beachten.",
+        "en": "Synthetic test data only; observe OS/feature conditions of referenced tests."
+      },
+      "test_refs": [
+        {
+          "path": "crates/pqkeep-cli/src/crash_recovery_tests.rs",
+          "symbol": "rec010_011_key_replace_crashes_preserve_valid_state",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-cli/src/crash_recovery_tests.rs",
+          "symbol": "rec010_011_new_key_crashes_leave_absent_or_valid_target",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-cli/src/crash_recovery_tests.rs",
+          "symbol": "rec010_011_encrypt_crashes_preserve_the_source_and_restart_safely",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-cli/src/crash_recovery_tests.rs",
+          "symbol": "rec010_011_decrypt_crashes_never_publish_partial_plaintext",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-cli/src/crash_recovery_tests.rs",
+          "symbol": "rec010_control_releases_checkpoint_and_reports_success",
+          "kind": "rust-unit",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest",
+            "ubuntu-22.04",
+            "ubuntu-22.04-arm"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P2",
+      "issues": [
+        152
+      ],
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
+      "retired": false,
+      "replacement": null
+    },
+    {
+      "id": "QA1-REC-011",
+      "kind": "attack",
+      "category": "Recovery",
+      "component_paths": [
+        "crates/pqkeep-container/src/fsutil.rs",
+        "crates/pqkeep-container/src/envelope/io.rs",
+        "crates/pqkeep-container/src/io/output.rs"
+      ],
+      "scenario": {
+        "de": "Bestätigter Prozessabbruch direkt nach Hardlink oder Rename",
+        "en": "Acknowledged termination immediately after hardlink or rename"
+      },
+      "expected_behavior": {
+        "de": "Vollständiges gültiges Ziel erneut öffnen; Kind liefert keinen Erfolg/Done-Marker",
+        "en": "Reopen a complete valid target; killed child emits no success/done marker"
+      },
+      "boundary": {
+        "de": "Prozessabsturz bei laufendem Kernel; keine OS-/Stromausfall-/Cache-Dauerhaftigkeit.",
+        "en": "Process termination with running kernel; no OS/power-loss/cache durability."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64",
+        "linux-arm64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Nur synthetische Testdaten; OS-/Featurebedingungen der referenzierten Tests beachten.",
+        "en": "Synthetic test data only; observe OS/feature conditions of referenced tests."
+      },
+      "test_refs": [
+        {
+          "path": "crates/pqkeep-cli/src/crash_recovery_tests.rs",
+          "symbol": "rec010_011_key_replace_crashes_preserve_valid_state",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-cli/src/crash_recovery_tests.rs",
+          "symbol": "rec010_011_new_key_crashes_leave_absent_or_valid_target",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-cli/src/crash_recovery_tests.rs",
+          "symbol": "rec010_011_encrypt_crashes_preserve_the_source_and_restart_safely",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-cli/src/crash_recovery_tests.rs",
+          "symbol": "rec010_011_decrypt_crashes_never_publish_partial_plaintext",
+          "kind": "rust-unit",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest",
+            "ubuntu-22.04",
+            "ubuntu-22.04-arm"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P2",
+      "issues": [
+        152
+      ],
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
+      "retired": false,
+      "replacement": null
+    },
+    {
+      "id": "QA1-REC-012",
+      "kind": "attack",
+      "category": "Recovery",
+      "component_paths": [
+        "crates/pqkeep-container/src/fsutil.rs",
+        "crates/pqkeep-container/src/envelope/io.rs",
+        "crates/pqkeep-container/src/io/output.rs"
+      ],
+      "scenario": {
+        "de": "Neuer Prozess mit eigenen/fremden Temporärresten nach einem Abbruch",
+        "en": "Fresh process with own/foreign temporary leftovers after termination"
+      },
+      "expected_behavior": {
+        "de": "Gültige Ziele lesbar; Reste und fremde Dateien werden nie übernommen oder verändert",
+        "en": "Valid targets stay readable; leftovers and foreign files are never adopted or modified"
+      },
+      "boundary": {
+        "de": "Frischer libtest-Prozess; kein Aufräumdienst beim Start.",
+        "en": "Fresh libtest process; no startup recovery service."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64",
+        "linux-arm64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Nur synthetische Testdaten; OS-/Featurebedingungen der referenzierten Tests beachten.",
+        "en": "Synthetic test data only; observe OS/feature conditions of referenced tests."
+      },
+      "test_refs": [
+        {
+          "path": "crates/pqkeep-cli/src/crash_recovery_tests.rs",
+          "symbol": "rec010_011_key_replace_crashes_preserve_valid_state",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-cli/src/crash_recovery_tests.rs",
+          "symbol": "rec010_011_new_key_crashes_leave_absent_or_valid_target",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-cli/src/crash_recovery_tests.rs",
+          "symbol": "rec010_011_encrypt_crashes_preserve_the_source_and_restart_safely",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-cli/src/crash_recovery_tests.rs",
+          "symbol": "rec010_011_decrypt_crashes_never_publish_partial_plaintext",
+          "kind": "rust-unit",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest",
+            "ubuntu-22.04",
+            "ubuntu-22.04-arm"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P2",
+      "issues": [
+        152
+      ],
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
+      "retired": false,
+      "replacement": null
+    },
+    {
+      "id": "QA1-REC-013",
+      "kind": "attack",
+      "category": "Recovery",
+      "component_paths": [
+        "crates/pqkeep-container/src/fsutil.rs",
+        "crates/pqkeep-container/src/envelope/io.rs",
+        "crates/pqkeep-container/src/io/output.rs"
+      ],
+      "scenario": {
+        "de": "Drei Core-Speicheroperationen und vorhandenes CLI-Cleanup nach Kindabbruch",
+        "en": "Three core save operations and existing CLI cleanup after child termination"
+      },
+      "expected_behavior": {
+        "de": "Erste Operation gültig, zweite nicht veröffentlicht, dritte nicht begonnen; Cleanup erhält Fertiges/Fremdes",
+        "en": "First operation valid, second unpublished, third unstarted; cleanup preserves completed/foreign files"
+      },
+      "boundary": {
+        "de": "Testgesteuerte Folge echter Envelope-Aufrufe, kein produktiver Batch-/UI-Abbruchbeweis; CLI-Cleanup-Kind erzeugt synthetische Reste.",
+        "en": "Test-driven sequence of real envelope calls, not a production batch/UI cancellation proof; CLI cleanup child creates synthetic remnants."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64",
+        "linux-arm64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Nur synthetische Testdaten; OS-/Featurebedingungen der referenzierten Tests beachten.",
+        "en": "Synthetic test data only; observe OS/feature conditions of referenced tests."
+      },
+      "test_refs": [
+        {
+          "path": "crates/pqkeep-cli/src/crash_recovery_tests.rs",
+          "symbol": "rec013_multistage_kill_distinguishes_committed_pending_and_unstarted",
+          "kind": "rust-unit",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest",
+            "ubuntu-22.04",
+            "ubuntu-22.04-arm"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P2",
+      "issues": [
+        152
+      ],
+      "can_fail_evidence": [],
+      "gap": {
+        "de": "Kann-scheitern-Beleg fehlt (#405).",
+        "en": "Can-fail evidence missing (#405)."
+      },
+      "next_evidence": {
+        "de": "Negativkontrolle oder Mutation mit Laufnachweis ergänzen (#405).",
+        "en": "Add a negative control or mutation with run evidence (#405)."
+      },
+      "retired": false,
+      "replacement": null
+    },
+    {
+      "id": "QA1-CLAIM-001",
+      "kind": "claim",
+      "category": "Platforms",
+      "component_paths": [
+        "crates/secretrun/src/clear_regs.rs",
+        ".github/workflows/ci.yml",
+        "tests/test_unsupported_arch.py"
+      ],
+      "scenario": {
+        "de": "Plattform-Crate mit Registerlöschung für eine nicht unterstützte Architektur übersetzen (riscv64).",
+        "en": "Compile the platform crate's register clearing for an unsupported architecture (riscv64)."
+      },
+      "expected_behavior": {
+        "de": "`rustc` weist `clear_regs.rs` für riscv64 mit „unsupported target architecture“ ab; die allgemeine Bauverweigerung der Crate ist eine eigene Aussage unter #404.",
+        "en": "`rustc` rejects `clear_regs.rs` for riscv64 with \"unsupported target architecture\"; the general crate build refusal is a separate claim under #404."
+      },
+      "boundary": {
+        "de": "Belegt nur `clear_regs.rs`, das nur unter Linux gebaut wird; die allgemeine Bauverweigerung nicht unterstützter Ziele folgt in #404.",
+        "en": "Covers `clear_regs.rs` only, which is compiled only on Linux; the general build refusal for unsupported targets follows in #404."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Rust-Ziel `riscv64gc-unknown-linux-gnu` (nur `rust-std`) in der CI installiert.",
+        "en": "Rust target `riscv64gc-unknown-linux-gnu` (rust-std only) installed in CI."
+      },
+      "test_refs": [
+        {
+          "kind": "python",
+          "path": "tests/test_unsupported_arch.py",
+          "symbol": "UnsupportedArchTests::test_clear_regs_refuses_riscv64",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P1",
+      "issues": [
+        404,
+        425
+      ],
+      "gap": {
+        "de": "Kein Mutationsergebnis nach SPEC 8a Regel 7: cargo-mutants erzeugt für den `compile_error!`-Block keine Mutante; Hand-Mutationen (3/3 erkannt) genügen der Regel nicht (Entscheidung des Maintainers, 06.12.2026). Daher unbelegt.",
+        "en": "No mutation result under SPEC section 8a rule 7: cargo-mutants generates no mutant for the `compile_error!` block; hand mutations (3/3 caught) do not satisfy the rule (maintainer decision, 2026-12-06). Therefore unverified."
+      },
+      "next_evidence": {
+        "de": "Mutationsbeleg durch das Mutationswerkzeug aus #413 für diesen Block oder eine vom Maintainer freigegebene Regel für Code ohne erzeugbare Mutanten.",
+        "en": "Mutation evidence from the #413 mutation tooling for this block, or a maintainer-approved rule for code without generatable mutants."
+      },
+      "retired": false,
+      "replacement": null,
+      "can_fail_evidence": [
+        {
+          "type": "negative-control",
+          "ref": "tests/test_unsupported_arch.py::test_clear_regs_refuses_riscv64",
+          "run": "PR #428: the test fails on clear_regs.rs from 1910310^ (rustc exit 0) and passes on the change (rustc exit 1 with the expected message)"
+        },
+        {
+          "type": "mutation",
+          "ref": "crates/secretrun/src/clear_regs.rs: compile_error! block (hand mutations; cargo-mutants generates no mutant for it)",
+          "run": "PR #428 on bedfdd5: removing the compile_error! block, adding riscv64 to its cfg and changing its message each fail tests/test_unsupported_arch.py (3/3 caught)"
+        }
+      ],
+      "claim_sources": [
+        {
+          "type": "doc",
+          "ref": "docs/MEMORY_HARDENING.md#vector-registers-384"
+        },
+        {
+          "type": "issue",
+          "ref": "#404"
+        }
+      ]
+    },
+    {
+      "id": "QA1-CLAIM-002",
+      "kind": "claim",
+      "category": "File I/O",
+      "component_paths": [
+        "crates/pqkeep-container/src/fs_policy.rs",
+        "crates/pqkeep-container/src/envelope/io.rs",
+        "crates/pqkeep-container/src/io/output.rs",
+        "crates/pqkeep-container/src/io/output_guard.rs",
+        "crates/pqkeep-container/src/own_group.rs",
+        "crates/pqkeep-container/src/fsutil.rs",
+        "crates/pqkeep-container/src/fs_identity.rs",
+        "crates/pqkeep-container/src/error.rs",
+        "crates/pqkeep-container/src/io/leftover.rs",
+        "crates/pqkeep-cli/src/cli/temps.rs"
+      ],
+      "scenario": {
+        "de": "Schlüsseldatei in einem fremd beschreibbaren Ordner anlegen oder ersetzen; eine fremde Datei unter den Temporärnamen schieben.",
+        "en": "Create or replace a key file in a foreign-writable directory; substitute a foreign file under the temporary name."
+      },
+      "expected_behavior": {
+        "de": "Anlegen/Ersetzen wird bevor die betroffene Datei angelegt oder ersetzt wird (ein Rekey an Ort und Stelle kann seine Sicherung schon geschrieben haben) mit `shared_directory` abgelehnt; die untergeschobene Datei wird weder benutzt noch entfernt. Eine Zugriffs-ACL mit Schreibmaske zählt als fremd beschreibbar. Eigene Ordner mit privater Gruppe (umask 0002) ohne ACL mit Schreibmaske und Sticky-Ordner von root bleiben nutzbar.",
+        "en": "Creating/replacing is refused with `shared_directory` before the affected file is staged or replaced (an in-place rekey may already have written its backup); the substituted file is neither used nor removed. An access ACL whose mask grants write counts as foreign-writable. Own directories with a private group (umask 0002) without a write-mask ACL and root's sticky directories stay usable."
+      },
+      "boundary": {
+        "de": "Angreifer ist ein anderes Konto; Prozesse des eigenen Kontos und root sind außerhalb des Bedrohungsmodells. Andere Konten mit derselben primären Gruppe (gleiche GID) werden nicht erkannt.",
+        "en": "The attacker is another account; processes of our own account and root are out of scope. Other accounts sharing the primary group (same GID) are not detected."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Tests laufen als normales Konto in temporären Ordnern mit gesetzten Rechten.",
+        "en": "Tests run as a regular account in temporary directories with set modes."
+      },
+      "test_refs": [
+        {
+          "kind": "rust-unit",
+          "path": "crates/pqkeep-container/src/envelope/io_race_338_tests.rs",
+          "symbol": "race_338_new_key_in_world_writable_directory_is_refused_without_trace",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/pqkeep-container/src/envelope/io_race_338_tests.rs",
+          "symbol": "race_338_replacing_a_key_in_world_writable_directory_is_refused",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/pqkeep-container/src/envelope/io_race_338_tests.rs",
+          "symbol": "race_338_acl_write_for_another_account_is_foreign_writable",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-cli/tests/cli_shared_dir.rs",
+          "symbol": "generate_in_world_writable_directory_is_refused_with_message",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/pqkeep-container/src/envelope/io_race_338_tests.rs",
+          "symbol": "race_338_acl_is_detected_regardless_of_the_runner_group",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/pqkeep-container/src/fs_policy_tests.rs",
+          "symbol": "a_fifo_as_parent_does_not_block",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/pqkeep-container/src/fs_policy_tests.rs",
+          "symbol": "sticky_directories_still_let_others_create_names",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/pqkeep-cli/src/cli/unattended_tests.rs",
+          "symbol": "open_refuses_a_link_without_following_it",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/pqkeep-cli/src/cli/temps_tests.rs",
+          "symbol": "removal_is_bound_to_the_inspected_leftover",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/pqkeep-container/src/io/leftover_465_tests.rs",
+          "symbol": "own_leftover_is_own",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/pqkeep-container/src/io/leftover_465_tests.rs",
+          "symbol": "swapped_object_is_not_the_bound_leftover",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/pqkeep-container/src/io/leftover_465_tests.rs",
+          "symbol": "root_owned_file_is_not_own",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-age/src/race_tests.rs",
+          "symbol": "fallback_without_hard_links_never_overwrites",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-age/src/race_tests.rs",
+          "symbol": "swapped_temp_file_is_never_published",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-age/src/race_tests.rs",
+          "symbol": "unnamed_temp_leaves_no_name_after_failure",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-age/src/race_tests.rs",
+          "symbol": "foreign_file_under_the_temporary_name_is_neither_used_nor_removed",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-age/src/race_tests.rs",
+          "symbol": "key_file_without_hard_links_needs_an_unshared_directory",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-age/src/race_tests.rs",
+          "symbol": "key_file_without_atomic_publishing_never_replaces_a_target",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-age/src/race_tests.rs",
+          "symbol": "output_without_proc_needs_an_unshared_directory",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-age/src/race_tests.rs",
+          "symbol": "link_by_handle_reports_the_real_cause",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-age/src/fat_mask_tests.rs",
+          "symbol": "plaintext_is_refused_where_others_could_read_it",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-age/src/fat_mask_tests.rs",
+          "symbol": "key_file_is_refused_where_others_could_read_it",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-age/src/fat_mask_tests.rs",
+          "symbol": "public_data_is_written_where_others_can_read_it",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-age/src/fat_mask_tests.rs",
+          "symbol": "unprotected_file_requires_explicit_opt_in_and_does_not_leak_between_threads",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-container/src/io/race_source_tests.rs",
+          "symbol": "source_swapped_after_observation_is_refused",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-age/src/source_kind_tests.rs",
+          "symbol": "encryption_refuses_links_and_fifos_as_source",
+          "kind": "rust-unit",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P1",
+      "issues": [
+        338,
+        465
+      ],
+      "gap": {
+        "de": "Kein Mutationsergebnis (SPEC 8a Regel 7); daher unbelegt.",
+        "en": "No mutation result (SPEC section 8a rule 7); therefore unverified."
+      },
+      "next_evidence": {
+        "de": "Mutationslauf aus #413 für `fs_policy.rs` und die Aufräumwege.",
+        "en": "Mutation run from #413 for `fs_policy.rs` and the cleanup paths."
+      },
+      "retired": false,
+      "replacement": null,
+      "can_fail_evidence": [
+        {
+          "type": "negative-control",
+          "ref": "crates/pqkeep-container/src/envelope/io_race_338_tests.rs",
+          "run": "#338 PR 1: the tests of this file at that time fail on main d62ffa1 and pass with the change"
+        },
+        {
+          "type": "negative-control",
+          "ref": "crates/pqkeep-container/src/envelope/io_race_338_tests.rs::race_338_acl_write_for_another_account_is_foreign_writable",
+          "run": "#338 PR 1: fails on bd37ce3 (before the ACL check), passes after"
+        },
+        {
+          "type": "mutation",
+          "ref": "crates/pqkeep-container/src/io/output.rs ensure_bindable_parent; crates/pqkeep-container/src/fs_policy.rs O_DIRECTORY/is_dir",
+          "run": "#434 review: removing either guard makes race_338_without_proc_directory_output_needs_an_unshared_parent / a_fifo_as_parent_does_not_block fail (test names of that time)"
+        },
+        {
+          "type": "mutation",
+          "ref": "crates/pqkeep-container/src/fs_policy.rs ensure_private; crates/pqkeep-container/src/fsutil.rs EPERM rule",
+          "run": "#338 part 2 (test names of that time): dropping the EPERM rule fails race_338_key_and_factor_without_hard_links_use_the_guarded_fallback; disabling fs_policy::ensure_private fails all six refusal tests in race_338_fat_mask_tests; #338 part 3: on the code before the fix race_338_single_file_is_observed_once and open_refuses_a_link_without_following_it fail (ELOOP); #338 part 4: on the code before the fix removal_is_bound_to_the_inspected_leftover, backup_never_follows_a_link and a_concurrent_runs_temp_file_is_left_alone fail"
+        }
+      ],
+      "claim_sources": [
+        {
+          "type": "doc",
+          "ref": "docs/THREAT_MODEL.md#output-targets"
+        },
+        {
+          "type": "issue",
+          "ref": "#338"
+        }
+      ]
+    },
+    {
+      "id": "QA1-CLAIM-004",
+      "kind": "claim",
+      "category": "Memory",
+      "component_paths": [
+        "crates/pqkeep-cli/src/hardening/mod.rs"
+      ],
+      "scenario": {
+        "de": "Ein anderer Prozess desselben Kontos ohne Sonderrechte öffnet einen laufenden, gehärteten `pqkeep` zum Lesen oder Schreiben des Speichers.",
+        "en": "Another process of the same account without special privileges opens a running, hardened `pqkeep` to read or write its memory."
+      },
+      "expected_behavior": {
+        "de": "`PR_SET_DUMPABLE=0` verweigert `/proc/<pid>/mem` und ptrace.",
+        "en": "`PR_SET_DUMPABLE=0` refuses `/proc/<pid>/mem` and ptrace."
+      },
+      "boundary": {
+        "de": "root ist außerhalb des Bedrohungsmodells. Kindprozesse und Handle-Vererbung: #150.",
+        "en": "root is out of scope. Child processes and handle inheritance: #150."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Kein root.",
+        "en": "Not root."
+      },
+      "test_refs": [
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-cli/tests/process_access.rs",
+          "symbol": "hardened_pqkeep_is_not_readable_by_the_same_account",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-cli/tests/process_access.rs",
+          "symbol": "unhardened_process_is_exposed_positive_control",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-cli/tests/hardening_process.rs",
+          "symbol": "harden_process_applies_and_is_idempotent",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P1",
+      "issues": [
+        149,
+        404
+      ],
+      "gap": {
+        "de": "Fremdkonto, root und Core-Datei nur per Handtest (Raspberry Pi, aarch64).",
+        "en": "Foreign account, root and core file only by hand test (Raspberry Pi, aarch64)."
+      },
+      "next_evidence": {
+        "de": "Mutationslauf für `crates/pqkeep-cli/src/hardening/mod.rs`.",
+        "en": "Mutation run for `crates/pqkeep-cli/src/hardening/mod.rs`."
+      },
+      "retired": false,
+      "replacement": null,
+      "can_fail_evidence": [],
+      "claim_sources": [
+        {
+          "type": "doc",
+          "ref": "docs/MEMORY_HARDENING.md#process-hardening"
+        },
+        {
+          "type": "issue",
+          "ref": "#149"
+        }
+      ]
+    },
+    {
+      "id": "QA1-CLAIM-005",
+      "kind": "claim",
+      "category": "Interop",
+      "component_paths": [
+        "crates/pqkeep-age/src/age_io.rs",
+        "crates/pqkeep-age/src/age_key.rs",
+        "crates/pqkeep-cli/src/cli/age_cmd.rs"
+      ],
+      "scenario": {
+        "de": "Hybride age-Dateien (`mlkem768x25519`) werden mit `pqkeep age` ver- und entschlüsselt; Angreifer manipulieren oder kürzen Dateien, liefern falsche Schlüssel, erzwingen Schreibfehler, setzen ein Ziel dazwischen oder suchen Rückstände im Prozessspeicher.",
+        "en": "Hybrid age files (`mlkem768x25519`) are encrypted and decrypted with `pqkeep age`; attackers tamper with or truncate files, supply wrong keys, force write failures, race a target in or look for residue in process memory."
+      },
+      "expected_behavior": {
+        "de": "Identität nur im PQKeep-Container (kein Klartext); Ausgabe erst nach authentifiziertem Ende, ohne Überschreiben; falscher Schlüssel/Manipulation = Exit 3 ohne Ausgabe, volle Platte = E/A-Fehler; kein Klartext- oder Seed-Byte außerhalb gesperrten Speichers; Upstream-age-Tests samt C2SP-Testkit bestehen gegen die Patches.",
+        "en": "Identity only in the PQKeep container (no plaintext); output only after authenticated end, never overwriting; wrong key/tampering = exit 3 without output, full disk = I/O error; no plaintext or seed byte outside locked memory; upstream age tests incl. the C2SP test kit pass against the patches."
+      },
+      "boundary": {
+        "de": "Interop mit dem offiziellen Go-age v1.4.0 (feste Prüfsumme) in der CI auf ubuntu-latest; ARM64 nur über die CI-Matrix der Rust-Tests; nur das synchrone Profil, kein Armor/Ordner/stdin.",
+        "en": "Interop with the official Go age v1.4.0 (pinned checksum) in CI on ubuntu-latest; ARM64 only via the CI matrix of the Rust tests; synchronous profile only, no armor/directories/stdin."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Linux, memlock ≥ 1 GiB; Testschlüssel und -passphrasen zur Laufzeit erzeugt.",
+        "en": "Linux, memlock ≥ 1 GiB; test keys and passphrases generated at runtime."
+      },
+      "test_refs": [
+        {
+          "kind": "rust-unit",
+          "path": "crates/pqkeep-age/src/age_io_tests.rs",
+          "symbol": "age_decrypt_io_failures_leave_no_plaintext_file",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/pqkeep-age/src/age_io_tests.rs",
+          "symbol": "age_encrypt_io_failures_leave_no_final_or_temporary_file",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/pqkeep-age/src/age_io_tests.rs",
+          "symbol": "age_decrypt_racing_target_is_never_overwritten",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/pqkeep-age/src/age_io_tests.rs",
+          "symbol": "age_process_exit_before_publish_leaves_no_output_on_tmpfile_filesystem",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-age/tests/age_interop.rs",
+          "symbol": "hybrid_roundtrip_with_key_container_and_rejects_bad_inputs",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-age/tests/age_interop.rs",
+          "symbol": "import_refuses_readable_or_invalid_identity_files",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-age/tests/age_interop.rs",
+          "symbol": "only_age_key_containers_decrypt_age_files",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-age/tests/age_memory_residue.rs",
+          "symbol": "product_age_file_path_leaves_no_plaintext_in_unlocked_memory",
+          "stage": "existing"
+        },
+        {
+          "kind": "python",
+          "path": "tests/test_vendor_age_tests.py",
+          "symbol": "test_any_vendored_difference_is_reported",
+          "stage": "existing"
+        },
+        {
+          "kind": "python",
+          "path": "tests/test_age_interop_go.py",
+          "symbol": "test_only_the_pinned_archive_is_accepted",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-age/tests/age_interop.rs",
+          "symbol": "sixty_four_recipients_round_trip_within_the_locked_heap",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-age/tests/age_interop.rs",
+          "symbol": "truncated_header_or_nonce_is_a_decryption_failure",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        },
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "interop",
+          "matrix_filter": [
+            "ubuntu-latest"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        },
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "upstream",
+          "matrix_filter": [
+            "ubuntu-latest"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P1",
+      "issues": [
+        478
+      ],
+      "gap": {
+        "de": "Mutationsbereich `main-files` enthält `age_io.rs`/`age_key.rs`, Ergebnis erst nach dem nächsten Wochenlauf (#425); kein unabhängiges Review.",
+        "en": "Mutation area `main-files` includes `age_io.rs`/`age_key.rs`; result only after the next weekly run (#425); no independent review."
+      },
+      "next_evidence": {
+        "de": "Wochenlauf `main-files` auswerten; überlebende Mutanten sind Funde.",
+        "en": "Review the weekly `main-files` run; surviving mutants are findings."
+      },
+      "retired": false,
+      "replacement": null,
+      "can_fail_evidence": [
+        {
+          "type": "negative-control",
+          "ref": "crates/pqkeep-age/src/age_io_tests.rs::age_decrypt_io_failures_leave_no_plaintext_file",
+          "run": "#478: before the fix a full disk returned Err(Decrypt) (exit 3) on decrypt and Err(Crypto) on encrypt; Io(StorageFull) after"
+        },
+        {
+          "type": "negative-control",
+          "ref": "crates/pqkeep-age/tests/age_memory_residue.rs::product_age_file_path_leaves_no_plaintext_in_unlocked_memory",
+          "run": "#478: scanner positive controls for plaintext, chunk boundary and seed bytes must hit before the child runs"
+        }
+      ],
+      "claim_sources": [
+        {
+          "type": "doc",
+          "ref": "docs/AGE.md#no-plaintext-identities"
+        },
+        {
+          "type": "doc",
+          "ref": "docs/AGE.md#authenticated-output-only"
+        },
+        {
+          "type": "doc",
+          "ref": "docs/AGE.md#locked-memory"
+        },
+        {
+          "type": "issue",
+          "ref": "#478"
+        }
+      ]
+    },
+    {
+      "id": "QA1-CLAIM-006",
+      "kind": "claim",
+      "category": "Interop",
+      "component_paths": [
+        "crates/pqkeep-openpgp/src/pgp_filter.rs",
+        "crates/pqkeep-openpgp/src/pgp_io.rs",
+        "crates/pqkeep-openpgp/src/pgp_cert.rs",
+        "crates/pqkeep-openpgp/src/pgp_key.rs",
+        "crates/pqkeep-cli/src/cli/pgp_cmd.rs",
+        "crates/pqkeep-openpgp/src/pgp_verify.rs",
+        "crates/pqkeep-openpgp/src/pgp_validity.rs"
+      ],
+      "scenario": {
+        "de": "OpenPGP-Dateien, Zertifikate und Signaturen nach RFC 9980 mit `pqkeep pgp`; Angreifer liefern klassische oder manipulierte Pakete, falsche Schlüssel, manipulierte Daten oder suchen Rückstände im Prozessspeicher.",
+        "en": "RFC 9980 OpenPGP files, certificates and signatures with `pqkeep pgp`; attackers supply classic or malformed packets, wrong keys, tampered data or look for residue in process memory."
+      },
+      "expected_behavior": {
+        "de": "Nur v6-Pakete mit RFC-9980-Verfahren erreichen rPGP; Schlüssel nur im PQKeep-Container; Ausgabe erst nach authentifiziertem Ende ohne Überschreiben; falscher Schlüssel/Manipulation = Exit 3; Signaturen nur mit dem passenden Zertifikat und einem zum Signieren zugelassenen Schlüssel gültig (Signier-Flag), der bei der Signatur gültig war (`--strict`: auch jetzt), als kompromittiert widerrufene nie; Verschlüsseln nur an jetzt gültige Zertifikate und Verschlüsselungs-Unterschlüssel; entschlüsselt wird das vorgeprüfte Handle; voller gesperrter Bereich = Abbruch „out of memory“ ohne Ausgabe; kein Klartext- oder Seed-Byte außerhalb gesperrten Speichers.",
+        "en": "Only v6 packets with RFC 9980 algorithms reach rPGP; keys only in the PQKeep container; output only after authenticated end without overwriting; wrong key/tampering = exit 3; signatures valid only with the matching certificate and a key allowed to sign (sign flag) that was valid when signing (`--strict`: also now), never one revoked as compromised; encryption only to certificates and encryption subkeys valid now; the pre-filtered handle is the one decrypted; a full locked region stops with out of memory and no output; no plaintext or seed byte outside locked memory."
+      },
+      "boundary": {
+        "de": "rPGP kompiliert klassische Verfahren weiterhin (Weg B, Anfrage rPGP #981); nur ML-DSA-65+Ed25519/ML-KEM-768+X25519; Sequoia-Interop in der CI (Verschlüsseln bis 8 MiB beide Richtungen, Signaturen, Ablauf und Widerruf, große Nachricht); Rückdatieren mit gestohlenem abgelaufenem Schlüssel erkennt nur `--strict` oder ein Widerruf als kompromittiert; Widerruf von Benutzerkennungen nicht ausgewertet.",
+        "en": "rPGP still compiles classic algorithms (option B, rPGP inquiry #981); only ML-DSA-65+Ed25519/ML-KEM-768+X25519; Sequoia interop in CI (encryption up to 8 MiB both ways, signatures, expiry and revocation, large message); backdating with a stolen expired key is caught only by `--strict` or a revocation as compromised; user-ID revocations not evaluated."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Linux, memlock ≥ 1 GiB; Testschlüssel und -passphrasen zur Laufzeit erzeugt.",
+        "en": "Linux, memlock ≥ 1 GiB; test keys and passphrases generated at runtime."
+      },
+      "test_refs": [
+        {
+          "kind": "rust-unit",
+          "path": "crates/pqkeep-openpgp/src/pgp_filter_tests.rs",
+          "symbol": "rfc9980_certificates_pass_and_classic_algorithms_are_refused",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/pqkeep-openpgp/src/pgp_filter_tests.rs",
+          "symbol": "rfc9980_messages_pass_and_everything_else_is_refused",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/pqkeep-openpgp/src/pgp_filter_tests.rs",
+          "symbol": "packet_framing_is_strict",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/pqkeep-openpgp/src/pgp_key_tests.rs",
+          "symbol": "rebuilt_certificate_keeps_its_fingerprint_and_passes_the_pre_filter",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-openpgp/tests/pgp_interop.rs",
+          "symbol": "round_trip_through_the_key_container_and_failures_are_exit_3",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-openpgp/tests/pgp_interop.rs",
+          "symbol": "detached_signatures_verify_and_tampering_is_detected",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-openpgp/tests/pgp_interop.rs",
+          "symbol": "classic_certificates_are_refused_before_use",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-openpgp/tests/pgp_interop.rs",
+          "symbol": "a_certification_only_primary_key_is_not_accepted_for_data_signatures",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/pqkeep-age/src/age_io_tests.rs",
+          "symbol": "an_exhausted_region_is_reported_as_out_of_memory",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/pqkeep-openpgp/src/pgp_filter_tests.rs",
+          "symbol": "outer_padding_is_refused_and_messages_start_with_a_pkesk",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/pqkeep-openpgp/src/pgp_io_tests.rs",
+          "symbol": "the_pre_filtered_handle_is_the_one_decrypted",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-openpgp/tests/pgp_subkeys.rs",
+          "symbol": "each_usable_signing_subkey_is_found_by_its_fingerprint",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-openpgp/tests/pgp_subkeys.rs",
+          "symbol": "revoked_or_authentication_only_subkeys_do_not_sign",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-openpgp/tests/pgp_subkeys.rs",
+          "symbol": "encryption_skips_revoked_subkeys_and_accepts_either_encryption_flag",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/pqkeep-openpgp/src/pgp_filter_tests.rs",
+          "symbol": "recipient_and_packet_limits_are_exact",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/pqkeep-openpgp/src/pgp_io_tests.rs",
+          "symbol": "recipient_count_is_bounded_and_sixty_four_recipients_decrypt",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-openpgp/tests/pgp_memory_residue.rs",
+          "symbol": "product_pgp_file_path_leaves_no_plaintext_in_unlocked_memory",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-openpgp/tests/pgp_validity.rs",
+          "symbol": "a_valid_certificate_encrypts_and_verifies_under_both_rules",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-openpgp/tests/pgp_validity.rs",
+          "symbol": "an_expired_certificate_only_keeps_signatures_from_its_lifetime",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-openpgp/tests/pgp_validity.rs",
+          "symbol": "a_superseded_or_retired_certificate_keeps_older_signatures",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-openpgp/tests/pgp_validity.rs",
+          "symbol": "a_compromised_or_unexplained_revocation_ends_every_signature",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-openpgp/tests/pgp_validity.rs",
+          "symbol": "expired_future_or_too_old_signatures_are_refused",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-openpgp/tests/pgp_validity.rs",
+          "symbol": "the_newest_self_signature_decides_in_any_order",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-openpgp/tests/pgp_validity.rs",
+          "symbol": "a_future_self_signature_does_not_hide_a_valid_older_one",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-openpgp/tests/pgp_validity.rs",
+          "symbol": "a_lapsed_self_signature_does_not_hide_a_valid_older_one",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-openpgp/tests/pgp_validity.rs",
+          "symbol": "subkeys_follow_the_same_rules",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/pqkeep-openpgp/src/pgp_validity_tests.rs",
+          "symbol": "a_key_ends_exactly_at_its_expiry",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/pqkeep-openpgp/src/pgp_validity_tests.rs",
+          "symbol": "clock_skew_is_accepted_only_up_to_the_limit",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/pqkeep-openpgp/src/pgp_validity_tests.rs",
+          "symbol": "a_revocation_counts_from_its_own_time",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/pqkeep-openpgp/src/pgp_validity_tests.rs",
+          "symbol": "the_strictest_revocation_wins_in_any_order",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P1",
+      "issues": [
+        479,
+        499
+      ],
+      "gap": {
+        "de": "Mutationsbereich enthält die OpenPGP-Dateien, Ergebnis erst nach dem nächsten Wochenlauf (#425); kein unabhängiges Review.",
+        "en": "Mutation area includes the OpenPGP files; result only after the next weekly run (#425); no independent review."
+      },
+      "next_evidence": {
+        "de": "Wochenlauf `main-files` auswerten; Fuzz-Lauf `pgp_filter`.",
+        "en": "Review the weekly `main-files` run; fuzz run `pgp_filter`."
+      },
+      "retired": false,
+      "replacement": null,
+      "can_fail_evidence": [
+        {
+          "type": "negative-control",
+          "ref": "crates/pqkeep-openpgp/tests/pgp_memory_residue.rs::product_pgp_file_path_leaves_no_plaintext_in_unlocked_memory",
+          "run": "#479: found ML-DSA seed bytes on the regular stack before public_from_secret moved into locked memory (red), green after"
+        },
+        {
+          "type": "negative-control",
+          "ref": "crates/pqkeep-openpgp/tests/pgp_interop.rs::round_trip_through_the_key_container_and_failures_are_exit_3",
+          "run": "#479: tampered OCB tag returned Io(Other) before the read-error classification (red), Decrypt after"
+        },
+        {
+          "type": "negative-control",
+          "ref": "crates/pqkeep-openpgp/tests/pgp_validity.rs::an_expired_certificate_only_keeps_signatures_from_its_lifetime",
+          "run": "#499: 6 of 7 tests failed before expiry and revocation were evaluated (red), green after"
+        }
+      ],
+      "claim_sources": [
+        {
+          "type": "doc",
+          "ref": "docs/PGP.md#keys-only-in-the-pqkeep-container"
+        },
+        {
+          "type": "doc",
+          "ref": "docs/PGP.md#only-rfc-9980-algorithms"
+        },
+        {
+          "type": "doc",
+          "ref": "docs/PGP.md#authenticated-output-only"
+        },
+        {
+          "type": "doc",
+          "ref": "docs/PGP.md#locked-memory"
+        },
+        {
+          "type": "issue",
+          "ref": "#479"
+        },
+        {
+          "type": "doc",
+          "ref": "docs/PGP.md#expiry-and-revocation"
+        },
+        {
+          "type": "issue",
+          "ref": "#499"
+        }
+      ]
+    },
+    {
+      "id": "QA1-CLAIM-007",
+      "kind": "claim",
+      "category": "Memory",
+      "component_paths": [
+        "crates/secretrun/src/secretmem_linux.rs",
+        "crates/pqkeep-cli/src/cli/secretmem.rs",
+        "crates/secretrun/src/memlock.rs"
+      ],
+      "scenario": {
+        "de": "Ein Angreifer liest Geheimstack oder Geheimheap über die Kernel-Direktabbildung (`/proc/<pid>/mem`), oder `memfd_secret` ist nicht verfügbar bzw. das Kontingent erschöpft und PQKeep soll unbemerkt schwächer arbeiten.",
+        "en": "An attacker reads the secret stack or secret heap through the kernel direct map (`/proc/<pid>/mem`), or `memfd_secret` is unavailable or its quota exhausted and PQKeep is meant to run weaker unnoticed."
+      },
+      "expected_behavior": {
+        "de": "Lesen scheitert mit EIO; ohne `memfd_secret` läuft nichts und PQKeep endet mit klarem Hinweis statt SIGBUS; nur `--allow-without-secretmem` erlaubt gesperrten normalen Speicher, mit Warnung und nie ungesperrt.",
+        "en": "Reading fails with EIO; without `memfd_secret` nothing runs and PQKeep exits with a clear hint instead of SIGBUS; only `--allow-without-secretmem` permits locked ordinary memory, with a warning and never unlocked."
+      },
+      "boundary": {
+        "de": "Nur Stack und Heap-Bereich; der Argon2-Arbeitsspeicher bleibt `mlock`. Kein Schutz gegen Code im Prozess selbst oder einen kompromittierten Kernel. Das Kontingent gilt pro Benutzer.",
+        "en": "Stack and heap scope only; the Argon2 workspace stays `mlock`. No protection against code in the process itself or a compromised kernel. The quota is per user."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Linux mit `memfd_secret` und ausreichendem memlock-Limit.",
+        "en": "Linux with `memfd_secret` and a sufficient memlock limit."
+      },
+      "test_refs": [
+        {
+          "kind": "rust-unit",
+          "path": "crates/secretrun/src/secret_stack_linux_tests.rs",
+          "symbol": "the_secret_stack_cannot_be_read_through_proc_self_mem",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/secretrun/src/secret_heap_linux_tests.rs",
+          "symbol": "the_region_cannot_be_read_through_proc_self_mem",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/secretrun/src/secretmem_linux_tests.rs",
+          "symbol": "a_region_larger_than_the_limit_is_refused_without_a_crash",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/secretrun/src/secretmem_linux_tests.rs",
+          "symbol": "a_quota_taken_by_other_regions_is_refused_without_a_crash",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/secretrun/src/secretmem_linux_tests.rs",
+          "symbol": "a_taken_quota_is_refused_while_the_caller_blocks_sigbus",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/secretrun/src/secretmem_linux_tests.rs",
+          "symbol": "the_locked_fallback_needs_explicit_permission",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/secretrun/src/secretmem_linux_tests.rs",
+          "symbol": "the_fallback_never_returns_unlocked_memory",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-cli/tests/cli_secretmem_fallback.rs",
+          "symbol": "the_fallback_is_refused_by_default_and_warns_when_allowed",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P1",
+      "issues": [
+        480
+      ],
+      "gap": {
+        "de": "Mutationslauf für die Änderungen aus #480 steht aus; Debian 13 und Ubuntu 24.04 nicht eigens geprüft; kein unabhängiges Review.",
+        "en": "Mutation run for the #480 changes is pending; Debian 13 and Ubuntu 24.04 not separately verified; no independent review."
+      },
+      "next_evidence": {
+        "de": "Mutationslauf auswerten; Prüfung auf Debian 13 und Ubuntu 24.04.",
+        "en": "Review the mutation run; verify on Debian 13 and Ubuntu 24.04."
+      },
+      "retired": false,
+      "replacement": null,
+      "can_fail_evidence": [
+        {
+          "type": "negative-control",
+          "ref": "crates/secretrun/src/secret_heap_linux_tests.rs::the_region_cannot_be_read_through_proc_self_mem",
+          "run": "#480: before the change the region was readable through /proc/self/mem (64 bytes of 0x5a returned)"
+        },
+        {
+          "type": "negative-control",
+          "ref": "crates/pqkeep-cli/tests/cli_secretmem_fallback.rs::the_fallback_is_refused_by_default_and_warns_when_allowed",
+          "run": "#480: before the option existed the test failed on the missing hint and option (exit 1)"
+        }
+      ],
+      "claim_sources": [
+        {
+          "type": "doc",
+          "ref": "docs/MEMORY_HARDENING.md#memfd_secret-for-stack-and-heap-region-480"
+        },
+        {
+          "type": "issue",
+          "ref": "#480"
+        }
+      ]
+    }
+  ]
+}

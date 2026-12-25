@@ -1,11 +1,9 @@
-//! DE: OpenPGP-Vorprüfung (#479): nie Panik, für jede Art; eine zugelassene Nachricht endet mit
-//! genau einem SEIPD-Paket und hat mindestens einen Empfänger.
-//! EN: OpenPGP pre-filter (#479): never panic for any kind; an accepted message ends with exactly
+//! OpenPGP pre-filter (#479): never panic for any kind; an accepted message ends with exactly
 //! one SEIPD packet and has at least one recipient.
 #![no_main]
 
 use libfuzzer_sys::fuzz_target;
-use pqkeep::files::pgp_filter::{Kind, check};
+use pqkeep::openpgp::pgp_filter::{Kind, check};
 
 fuzz_target!(|data: &[u8]| {
     for kind in [Kind::Certificate, Kind::Message, Kind::Signature] {

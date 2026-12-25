@@ -1,16 +1,13 @@
 #!/usr/bin/env python3
-"""Verpackt ein Release-Binary reproduzierbar / packages a release binary reproducibly.
+"""Packages a release binary reproducibly.
 
-DE: Erzeugt `pqkeep-<version>-<ziel>.tar.gz` (nur Linux, ADR Linux-Server first) mit Binary, LICENSE,
-    NOTICE, README.md und den Lizenztexten der eingebetteten Wortlisten (LICENSES-wordlists.md). Feste Reihenfolge, feste Zeitstempel (SOURCE_DATE_EPOCH), keine
-    Benutzer-/Gruppennamen – gleiche Eingaben ergeben ein bitgleiches Archiv.
-EN: Creates `pqkeep-<version>-<target>.tar.gz` (Linux only, ADR Linux server first) with binary, LICENSE,
+Creates `pqkeep-<version>-<target>.tar.gz` (Linux only, ADR Linux server first) with binary, LICENSE,
     NOTICE, README.md and the licence texts of the embedded word lists (LICENSES-wordlists.md). Fixed order, fixed timestamps (SOURCE_DATE_EPOCH), no user/group
     names – equal inputs give a bit-identical archive.
 
-Aufruf / usage:
+Usage:
     python3 scripts/release_package.py <binary> <version> <target> <out-dir> [--dry-run]
-    --dry-run  DE: nur Archivname und Inhalt anzeigen / EN: only show archive name and content
+    --dry-run  only show archive name and content
 """
 
 import gzip
@@ -19,42 +16,39 @@ import os
 import sys
 import tarfile
 
-# DE: (Name im Archiv, Pfad im Repo). Die Wortlisten sind ins Binary eingebettet; ihre Lizenzen
-#     (MIT, BSD-3-Clause, CC BY 4.0) verlangen die Weitergabe der Lizenztexte.
-# EN: (name in archive, path in repo). The word lists are embedded in the binary; their licences
-#     (MIT, BSD-3-Clause, CC BY 4.0) require distributing the licence texts.
+# (name in archive, path in repo). The word lists are embedded in the binary; their licences
+# (MIT, BSD-3-Clause, CC BY 4.0) require distributing the licence texts.
 EXTRA_FILES = [
     ("LICENSE", "LICENSE"),
     ("NOTICE", "NOTICE"),
     ("README.md", "README.md"),
-    ("LICENSES-wordlists.md", "data/wordlists/LICENSES.md"),
-    # DE: Vorlagen für das memlock-Limit (#480), nur zum Einrichten von Hand.
-    # EN: Templates for the memlock limit (#480), for manual setup only.
+    ("LICENSES-wordlists.md", "crates/pqkeep-cli/data/wordlists/LICENSES.md"),
+    # Templates for the memlock limit (#480), for manual setup only.
     ("memlock-limits.conf", "packaging/linux/memlock-limits.conf"),
     ("memlock-systemd.conf", "packaging/linux/memlock-systemd.conf"),
 ]
 
 
 def epoch() -> int:
-    """DE/EN: SOURCE_DATE_EPOCH oder 0 / SOURCE_DATE_EPOCH or 0."""
+    """SOURCE_DATE_EPOCH or 0."""
     return int(os.environ.get("SOURCE_DATE_EPOCH", "0"))
 
 
 def archive_name(version: str, target: str) -> str:
-    """DE/EN: Dateiname des Archivs; nur Linux-Ziele / archive file name; Linux targets only."""
+    """Archive file name; Linux targets only."""
     if not target.endswith("-unknown-linux-gnu"):
-        raise ValueError(f"Nur Linux-Ziele / Linux targets only: {target}")
+        raise ValueError(f"Linux targets only: {target}")
     return f"pqkeep-{version}-{target}.tar.gz"
 
 
 def binaries(binary: str, target: str) -> list:
-    """DE/EN: Programme des Pakets / package programs (nur `pqkeep`, ADR Linux server first)."""
+    """Package programs (only `pqkeep`, ADR Linux server first)."""
     del target
     return [binary]
 
 
 def members(binary: str, root: str, target: str = "") -> list:
-    """DE/EN: (Name im Archiv, Pfad, Modus) in fester Reihenfolge / in fixed order."""
+    """(name in the archive, path, mode) in fixed order."""
     items = [(os.path.basename(b), b, 0o755) for b in binaries(binary, target)]
     items += [(name, os.path.join(root, src), 0o644) for name, src in EXTRA_FILES]
     return sorted(items)
@@ -71,7 +65,7 @@ def write_tar_gz(path: str, prefix: str, items: list, mtime: int) -> None:
             info.uname = info.gname = ""
             tar.addfile(info, io.BytesIO(data))
     with open(path, "wb") as out:
-        # DE: Kein Dateiname/Zeitstempel im gzip-Kopf. EN: No file name/timestamp in gzip header.
+        # No file name/timestamp in gzip header.
         with gzip.GzipFile(filename="", mode="wb", fileobj=out, mtime=mtime, compresslevel=9) as gz:
             gz.write(raw.getvalue())
 
