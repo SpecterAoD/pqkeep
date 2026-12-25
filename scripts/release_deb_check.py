@@ -13,10 +13,6 @@ from release_elf import check_header
 
 TARGETS = {"x86_64-unknown-linux-gnu": "amd64", "aarch64-unknown-linux-gnu": "arm64"}
 DOC = "usr/share/doc/pqkeep/"
-# SHA-256 of packaging/debian/postinst (manifest/verification jobs only check out scripts/);
-# test_release_deb.py keeps file and value in sync.
-POSTINST_SHA256 = "e199443955a7f07746f10354799f66bccd7de1cc3d615bbd2989e43ca13d6b6c"
-CAP = "cap_ipc_lock=p"
 REQUIRED = {
     "usr/bin/pqkeep", "usr/share/man/man1/pqkeep.1.gz",
     "usr/share/bash-completion/completions/pqkeep", "usr/share/zsh/vendor-completions/_pqkeep",
@@ -75,7 +71,7 @@ def read_tar(data: bytes, control: bool = False) -> dict[str, bytes]:
             if member.isdir() and name not in ({""} if control else DIRECTORIES):
                 raise ValueError("Unexpected package directory")
             seen.add(name)
-            executable = name == ("postinst" if control else "usr/bin/pqkeep")
+            executable = not control and name == "usr/bin/pqkeep"
             mode = 0o755 if member.isdir() or executable else 0o644
             if member.uid != 0 or member.gid != 0 or member.mode != mode:
                 raise ValueError(f"Wrong owner or permissions: {name}")
@@ -85,18 +81,14 @@ def read_tar(data: bytes, control: bool = False) -> dict[str, bytes]:
 
 
 def check_package(package: Path, arch: str, binary_sha256: str | None = None) -> dict[str, bytes]:
-    """Only the known postinst (#325), no conffiles; check content, ELF target and MD5 entries."""
+    """No maintainer scripts, no conffiles; check content, ELF target and MD5 entries."""
     controls = read_tar(subprocess.check_output(["dpkg-deb", "--ctrl-tarfile", str(package)]), True)
-    if set(controls) != {"control", "md5sums", "postinst"}:
+    if set(controls) != {"control", "md5sums"}:
         raise ValueError("Unexpected control files or maintainer scripts")
-    if hashlib.sha256(controls["postinst"]).hexdigest() != POSTINST_SHA256:
-        raise ValueError("postinst weicht von packaging/debian/postinst ab")
     fields = dict(line.split(": ", 1) for line in controls["control"].decode().splitlines()
                   if line and not line.startswith(" ") and ": " in line)
     if fields.get("Package") != "pqkeep" or fields.get("Architecture") != arch:
         raise ValueError("Wrong package name or architecture")
-    if "libcap2-bin" not in fields.get("Depends", "").split(", "):
-        raise ValueError("Dependency libcap2-bin for postinst missing")
     data = read_tar(subprocess.check_output(["dpkg-deb", "--fsys-tarfile", str(package)]))
     extras = set(data) - REQUIRED
     if not REQUIRED <= set(data) or any(str(PurePosixPath(n).parent) != DOC + "rust-licenses/licenses"

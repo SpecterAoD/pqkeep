@@ -12,7 +12,7 @@ import ci_changes
 
 class NeedsRustTests(unittest.TestCase):
     def test_text_and_release_files_skip(self):
-        paths = ['README.md', 'docs/SPEC.md', '.github/workflows/fuzz.yml', 'packaging/debian/postinst',
+        paths = ['README.md', 'docs/SPEC.md', '.github/workflows/fuzz.yml', 'packaging/debian/metadata.json',
                  'scripts/release_deb.py', 'tests/test_release_deb.py']
         self.assertFalse(ci_changes.needs_rust('pull_request', paths))
 

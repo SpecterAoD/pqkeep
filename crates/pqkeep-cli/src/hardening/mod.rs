@@ -42,7 +42,6 @@ mod platform {
     use super::HardeningReport;
 
     pub(super) fn harden() -> HardeningReport {
-        raise_lock_capability();
         let zero = Rlimit {
             current: Some(0),
             maximum: Some(0),
@@ -64,21 +63,6 @@ mod platform {
                 Ok((0, 0))
             ),
             not_dumpable: matches!(dumpable_behavior(), Ok(DumpableBehavior::NotDumpable)),
-        }
-    }
-
-    /// The Debian package grants `CAP_IPC_LOCK` as "permitted" only (#325) so the program also
-    /// starts where the capability is missing (containers) instead of failing with `EPERM`. Here it
-    /// is made effective for this thread – if permitted – before any further threads. Nothing else
-    /// changes; without it `RLIMIT_MEMLOCK` applies as before.
-    fn raise_lock_capability() {
-        use rustix::thread::{CapabilitySet, capabilities, set_capabilities};
-        if let Ok(mut sets) = capabilities(None)
-            && sets.permitted.contains(CapabilitySet::IPC_LOCK)
-            && !sets.effective.contains(CapabilitySet::IPC_LOCK)
-        {
-            sets.effective |= CapabilitySet::IPC_LOCK;
-            let _ = set_capabilities(None, sets);
         }
     }
 }
