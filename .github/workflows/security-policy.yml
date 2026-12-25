@@ -3,7 +3,7 @@
 # actionlint (syntax, shell checks) and zizmor (injection, permissions, pinning; offline). Read
 # permissions only, no secrets. Tools at fixed versions; zizmor also hash-checked
 # (.github/zizmor-requirements.txt), actionlint via the Go checksum database.
-name: Workflow-Prüfung / workflow policy
+name: workflow policy
 
 on:
   push:
@@ -28,7 +28,7 @@ permissions:
 
 jobs:
   policy:
-    name: Workflow-Prüfung / workflow policy
+    name: workflow policy
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

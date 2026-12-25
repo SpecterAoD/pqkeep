@@ -25,6 +25,7 @@ concurrency:
 jobs:
   analyze:
     name: CodeQL (${{ matrix.language }})
+    timeout-minutes: 45
     runs-on: ubuntu-latest
     permissions:
       contents: read

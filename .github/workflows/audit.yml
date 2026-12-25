@@ -1,6 +1,6 @@
 # Weekly check for new security advisories (RustSec), even without code changes.
 # cargo-deny uses the same database as cargo-audit. Can be started manually.
-name: Wöchentliches Audit / weekly audit
+name: weekly audit
 
 on:
   schedule:
@@ -13,6 +13,7 @@ permissions:
 jobs:
   advisories:
     name: cargo-deny advisories
+    timeout-minutes: 10
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

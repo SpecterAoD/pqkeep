@@ -23,7 +23,7 @@ env:
 
 jobs:
   mutants:
-    name: Mutanten / mutants (${{ matrix.area }} ${{ matrix.k }}/${{ matrix.n }} ${{ matrix.os }})
+    name: mutants (${{ matrix.area }} ${{ matrix.k }}/${{ matrix.n }} ${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 330
     strategy:
@@ -78,7 +78,7 @@ jobs:
           retention-days: 14
 
   report:
-    name: Auswertung / report
+    name: report
     needs: mutants
     if: always()
     runs-on: ubuntu-latest
