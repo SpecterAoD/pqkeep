@@ -11,5 +11,4 @@ pub use key_algorithm::KeyAlgorithm;
 pub use secretrun::SecretBytes;
 
 #[cfg(test)]
-#[path = "hash_workspace_tests.rs"]
-mod hash_workspace_tests;
+mod sha3_vector_tests;

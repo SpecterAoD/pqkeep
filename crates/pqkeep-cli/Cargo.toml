@@ -55,9 +55,9 @@ trybuild.workspace = true
 base64ct = { version = "1.8.3", path = "../../vendor/base64ct-1.8.3", features = ["alloc"] }
 # Without `zeroize` here: the test shows that the library crates switch it on.
 ml-dsa = { version = "0.1.2", default-features = false }
-ml-kem = { version = "0.3.4", path = "../../vendor/ml-kem-0.3.4", default-features = false }
+ml-kem = { version = "0.3.4", default-features = false }
 serde = { version = "1.0.230", features = ["derive"] }
-sha3 = { version = "0.12.0", path = "../../vendor/sha3-0.12.0", features = ["zeroize", "protected-workspace"] }
+sha3 = "0.12.0"
 hex = "0.4"
 tempfile = "3.27.0"
 

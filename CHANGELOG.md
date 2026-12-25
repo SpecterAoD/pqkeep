@@ -42,6 +42,7 @@ Published versions are summarised; the full text of each one is in its release a
   Keys with a higher `p` can still be opened.
 - **AES-GCM without own patches:** the original crates `aes`, `aes-gcm`, `ghash` and `polyval`, run completely in `secretrun`.
 - **ML-DSA without own patch:** the original crate `ml-dsa`, run completely in `secretrun`.
+- **ML-KEM and SHA-3 without own patches:** the original crates `ml-kem`, `module-lattice`, `sha3`, `shake`, `keccak` and `sponge-cursor`, secrets only in `secretrun`.
 - **Library split:** the key container is the crate `crates/pqkeep-container`, age files are `crates/pqkeep-age`,
   OpenPGP is `crates/pqkeep-openpgp`, the program is `crates/pqkeep-cli`; the package `pqkeep` still offers their modules.
 - **Library API for key algorithms:** `KeyAlgorithm` is a description instead of an enum, with `AGE_HYBRID` and
