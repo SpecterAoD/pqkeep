@@ -32,6 +32,10 @@ name = "compile_fail_tests"
 required-features = ["secret-heap"]
 
 [[test]]
+name = "inner_allocator"
+required-features = ["secret-heap"]
+
+[[test]]
 name = "secret_heap"
 required-features = ["secret-heap", "residue-scan"]
 

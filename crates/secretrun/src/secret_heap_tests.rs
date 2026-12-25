@@ -8,7 +8,7 @@ use std::hint::black_box;
 use std::sync::{Mutex, PoisonError};
 
 #[global_allocator]
-static ALLOC: SecretAlloc = SecretAlloc;
+static ALLOC: SecretAlloc = SecretAlloc::system();
 
 /// The test harness captures hook output in a growing buffer that would live in the region, so a panic test runs
 /// with a silent hook; the hook is process-wide, hence one shared lock for all such tests.

@@ -11,7 +11,7 @@ pub(super) struct Active {
     pub(super) len: usize,
     pub(super) used: Cell<usize>,
     pub(super) allocations: Cell<usize>,
-    /// Allocations go to the system (see `outside`).
+    /// Allocations go to the inner allocator (see `outside`).
     pub(super) bypass: Cell<bool>,
     /// Free lists per size class (`reuse`).
     pub(super) free: [Cell<usize>; reuse::CLASSES],
@@ -29,9 +29,37 @@ pub(super) fn set_active(region: *const Active) {
     ACTIVE.with(|a| a.set(region));
 }
 
-/// Global allocator: from the locked region while the thread has one, otherwise from the system. Install only via
-/// `#[global_allocator] static A: SecretAlloc = SecretAlloc;` in a program or test.
-pub struct SecretAlloc;
+/// Global allocator: from the locked region while the thread has one, otherwise from the inner allocator `A`. Install
+/// only via `#[global_allocator]` in a program or test:
+///
+/// ```
+/// use secretrun::secret_heap::SecretAlloc;
+///
+/// #[global_allocator]
+/// static ALLOCATOR: SecretAlloc = SecretAlloc::system();
+/// # fn main() {}
+/// ```
+///
+/// A program with its own allocator wraps it: `static A: SecretAlloc<MiMalloc> = SecretAlloc::new(MiMalloc);`.
+pub struct SecretAlloc<A = System> {
+    inner: A,
+}
+
+impl SecretAlloc {
+    /// Uses the system allocator outside a region.
+    #[must_use]
+    pub const fn system() -> Self {
+        Self::new(System)
+    }
+}
+
+impl<A> SecretAlloc<A> {
+    /// Uses `inner` outside a region.
+    #[must_use]
+    pub const fn new(inner: A) -> Self {
+        Self { inner }
+    }
+}
 
 /// Make a freed class block of the own region reusable; otherwise only count.
 fn reclaim(slot: usize, address: *mut u8, layout: Layout) {
@@ -59,19 +87,19 @@ fn in_region(address: *mut u8) -> Option<usize> {
 
 // SAFETY: Allocations in the region are aligned and do not overlap: a block is zeroed and handed out again (`reuse`) only
 // after the thread owning the region has freed it, the rest is overwritten only after `live == 0`;
-// everything else goes to `System`.
-unsafe impl GlobalAlloc for SecretAlloc {
+// everything else goes to the inner allocator, which upholds the contract itself.
+unsafe impl<A: GlobalAlloc> GlobalAlloc for SecretAlloc<A> {
     unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
         let current = active();
         if current.is_null() {
             // SAFETY: The preconditions of `GlobalAlloc::alloc` hold unchanged.
-            return unsafe { System.alloc(layout) };
+            return unsafe { self.inner.alloc(layout) };
         }
         // SAFETY: `ACTIVE` points to a live `Active` of this thread, and only during `run`.
         let region = unsafe { &*current };
         if region.bypass.get() {
             // SAFETY: The preconditions of `GlobalAlloc::alloc` hold unchanged.
-            return unsafe { System.alloc(layout) };
+            return unsafe { self.inner.alloc(layout) };
         }
         // Class blocks: free list first, else the full class size with alignment 16 from the stack.
         let (size, align) = match reuse::class(layout) {
@@ -110,7 +138,7 @@ unsafe impl GlobalAlloc for SecretAlloc {
             return;
         }
         // SAFETY: By precondition, pointer and layout come from `alloc`, and not from the region.
-        unsafe { System.dealloc(address, layout) };
+        unsafe { self.inner.dealloc(address, layout) };
     }
 
     unsafe fn alloc_zeroed(&self, layout: Layout) -> *mut u8 {
@@ -118,7 +146,7 @@ unsafe impl GlobalAlloc for SecretAlloc {
         // SAFETY: `ACTIVE` points to a live `Active` of this thread, and only during `run`.
         if current.is_null() || unsafe { (*current).bypass.get() } {
             // SAFETY: The preconditions of `GlobalAlloc::alloc_zeroed` hold unchanged.
-            return unsafe { System.alloc_zeroed(layout) };
+            return unsafe { self.inner.alloc_zeroed(layout) };
         }
         // SAFETY: The preconditions hold unchanged; the region is zeroed anyway, zeroing again stays as a safeguard.
         let block = unsafe { self.alloc(layout) };
@@ -133,8 +161,8 @@ unsafe impl GlobalAlloc for SecretAlloc {
         let owner = in_region(address);
         let current = active();
         if current.is_null() && owner.is_none() {
-            // SAFETY: The preconditions of `GlobalAlloc::realloc` hold unchanged; the block belongs to the system allocator.
-            return unsafe { System.realloc(address, layout, new_size) };
+            // SAFETY: The preconditions of `GlobalAlloc::realloc` hold unchanged; the block belongs to the inner allocator.
+            return unsafe { self.inner.realloc(address, layout, new_size) };
         }
         // A region block is grown only by the thread that owns its region; otherwise it would be copied into the
         // normal heap. Null keeps the old block valid (an infallible allocation aborts).

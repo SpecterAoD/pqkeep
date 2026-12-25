@@ -135,9 +135,10 @@ in a heap scope with sizes of their own.
 ### Allocator requirement
 
 The heap scope needs `SecretAlloc` as the global allocator. Only the program installs it, with
-`#[global_allocator] static A: SecretAlloc = SecretAlloc;`; the libraries never do. If it is missing, the operations
+`#[global_allocator] static A: SecretAlloc = SecretAlloc::system();`; the libraries never do. If it is missing, the operations
 fail with `Error::AllocatorMissing` (test `crates/pqkeep-cli/tests/secret_heap_missing.rs`). A program with another global
-allocator cannot combine it with `SecretAlloc` yet (#402).
+allocator wraps it, for example `static A: SecretAlloc<MiMalloc> = SecretAlloc::new(MiMalloc);`; the scope behaves the
+same, everything outside it goes to the wrapped allocator (test `crates/secretrun/tests/inner_allocator.rs`, #402).
 
 ## Tests
 

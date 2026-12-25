@@ -32,7 +32,7 @@ pub use error::{Error, Result};
 // Programs install the allocator themselves (see `Error::AllocatorMissing`); this one serves the unit tests only.
 #[cfg(test)]
 #[global_allocator]
-static ALLOCATOR: secretrun::secret_heap::SecretAlloc = secretrun::secret_heap::SecretAlloc;
+static ALLOCATOR: secretrun::secret_heap::SecretAlloc = secretrun::secret_heap::SecretAlloc::system();
 
 #[cfg(test)]
 #[path = "envelope/fault_tests.rs"]

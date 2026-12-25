@@ -121,7 +121,7 @@ impl Drop for Outside<'_> {
     }
 }
 
-/// Runs `f` with allocations of this thread going to the system, also inside a region. For buffers that lock and
+/// Runs `f` with allocations of this thread going to the inner allocator, also inside a region. For buffers that lock and
 /// overwrite themselves (`SecretBytes` and relatives): they stay outside, only the provider's temporaries land in the
 /// region. Outside a region it just calls `f`. A block allocated in the call may outlive the region; a block from the
 /// region cannot be grown there (null).
