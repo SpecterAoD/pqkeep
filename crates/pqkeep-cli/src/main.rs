@@ -9,7 +9,8 @@ use std::process::ExitCode;
 // The library never installs an allocator; without this one every secret operation fails with
 // `Error::AllocatorMissing`.
 #[global_allocator]
-static ALLOCATOR: secretrun::secret_heap::SecretAlloc = secretrun::secret_heap::SecretAlloc;
+static ALLOCATOR: secretrun::secret_heap::SecretAlloc =
+    secretrun::secret_heap::SecretAlloc::system();
 
 fn main() -> ExitCode {
     cli::run()

@@ -15,7 +15,7 @@ pub enum Error {
     MemoryLock,
     /// `SecretAlloc` is not installed as the global allocator; processing is refused.
     #[error(
-        "allocator SecretAlloc missing (#[global_allocator] static A: SecretAlloc = SecretAlloc;)"
+        "allocator SecretAlloc missing (#[global_allocator] static A: SecretAlloc = SecretAlloc::system();)"
     )]
     AllocatorMissing,
     /// Invalid input; `field` is a fixed name, never the value.

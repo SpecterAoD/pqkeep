@@ -48,6 +48,7 @@ Published versions are summarised; the full text of each one is in its release a
   the key container accepts `StrongPassphrase` or, visibly, `UncheckedPassphrase`.
 - **Global allocator** (#402): the library no longer installs `SecretAlloc`, the feature `secret-alloc` is gone.
   Programs using the library declare it themselves; without it operations fail with `Error::AllocatorMissing`.
+  It can wrap another allocator: `SecretAlloc::system()` or `SecretAlloc::new(inner)`.
 - **Locked heap region reuses freed blocks** (#479): they are wiped on release, so large streams no longer
   exhaust the region.
 - **License of the hardening library:** `crates/secretrun` is `MIT OR Apache-2.0`; everything else stays Apache-2.0.

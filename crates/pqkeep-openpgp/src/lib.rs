@@ -33,4 +33,5 @@ pub use pgp_verify::{pgp_verify_file, pgp_verify_file_strict};
 // Programs install the allocator themselves (see `Error::AllocatorMissing`); this one serves the unit tests only.
 #[cfg(test)]
 #[global_allocator]
-static ALLOCATOR: secretrun::secret_heap::SecretAlloc = secretrun::secret_heap::SecretAlloc;
+static ALLOCATOR: secretrun::secret_heap::SecretAlloc =
+    secretrun::secret_heap::SecretAlloc::system();
