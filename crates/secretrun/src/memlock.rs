@@ -1,4 +1,4 @@
-//! Locking memory pages holding secrets (`mlock`) via the `region` crate – without own `unsafe` code.
+//! Locking memory pages holding secrets (`mlock`) page by page.
 //! Locking is per page, not per variable. A page counter prevents releasing one secret from unlocking
 //! another on the same page. Secret constructors reject incomplete locks.
 
@@ -6,9 +6,9 @@ use std::collections::BTreeMap;
 use std::ops::Range;
 use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
 
-use region::LockGuard;
 use zeroize::Zeroize;
 
+use crate::page_lock::{PageLock, page_size};
 use crate::secret_heap::outside;
 
 #[cfg(test)]
@@ -20,7 +20,7 @@ mod memlock_tests;
 mod denial_tests;
 
 /// Locked pages: page address → (number of users, lock).
-type Registry = BTreeMap<usize, (usize, LockGuard)>;
+type Registry = BTreeMap<usize, (usize, PageLock)>;
 
 fn registry() -> MutexGuard<'static, Registry> {
     static PAGES: OnceLock<Mutex<Registry>> = OnceLock::new();
@@ -56,13 +56,13 @@ impl LockedRange {
 
     fn release(&mut self) {
         let mut reg = registry();
-        for page in self.pages.clone().step_by(region::page::size()) {
+        for page in self.pages.clone().step_by(page_size()) {
             let remove = reg.get_mut(&page).is_some_and(|entry| {
                 entry.0 -= 1;
                 entry.0 == 0
             });
             if remove {
-                // Removing releases the lock (drop of LockGuard).
+                // Removing releases the lock (drop of PageLock).
                 reg.remove(&page);
             }
         }
@@ -76,13 +76,13 @@ fn page_span(addr: usize, len: usize) -> Option<Range<usize>> {
     if len == 0 {
         return Some(0..0);
     }
-    let size = region::page::size();
+    let size = page_size();
     let last = addr.checked_add(len)?.checked_sub(1)?;
     let end = (last - last % size).checked_add(size)?;
     Some((addr - addr % size)..end)
 }
 
-fn acquire_page(reg: &mut Registry, page: usize, size: usize) -> bool {
+fn acquire_page(reg: &mut Registry, page: usize) -> bool {
     if let Some(entry) = reg.get_mut(&page) {
         let Some(count) = entry.0.checked_add(1) else {
             return false;
@@ -90,24 +90,12 @@ fn acquire_page(reg: &mut Registry, page: usize, size: usize) -> bool {
         entry.0 = count;
         return true;
     }
-    if let Ok(guard) = region::lock(std::ptr::without_provenance::<u8>(page), size) {
-        // The registry outlives a heap region.
-        outside(|| reg.insert(page, (1, guard)));
-        true
-    } else {
-        false
-    }
-}
-
-/// Prepare lock capacity for `bytes`.
-fn prepare_capacity(bytes: usize) -> bool {
-    region::prepare_lock_capacity(bytes).is_ok()
-}
-
-fn lock_capacity(pages: usize, span: &Range<usize>) -> Option<usize> {
-    pages
-        .checked_mul(region::page::size())?
-        .checked_add(span.len())
+    let Some(lock) = PageLock::new(page) else {
+        return false;
+    };
+    // The registry outlives a heap region.
+    outside(|| reg.insert(page, (1, lock)));
+    true
 }
 
 /// Locks all pages of `[addr, addr + len)`; empty ranges are ignored.
@@ -135,14 +123,10 @@ impl LockedRange {
             return false;
         };
         self.pages = span.start..span.start;
-        let size = region::page::size();
+        let size = page_size();
         let mut reg = registry();
-        let total = lock_capacity(reg.len(), &span);
-        if total.is_none_or(|n| !prepare_capacity(n)) {
-            return false;
-        }
         for page in span.step_by(size) {
-            if !acquire_page(&mut reg, page, size) {
+            if !acquire_page(&mut reg, page) {
                 break;
             }
             // The checked span already contains each full page without overflow.
@@ -176,6 +160,6 @@ impl Drop for LockedRange {
 /// Is the address' page in our own count?
 #[cfg(test)]
 pub(crate) fn is_locked(addr: usize) -> bool {
-    let size = region::page::size();
+    let size = page_size();
     registry().contains_key(&(addr - addr % size))
 }

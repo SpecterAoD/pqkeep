@@ -2,6 +2,7 @@
 #![allow(clippy::unwrap_used)]
 
 use super::{is_locked, lock_range, registry};
+use crate::page_lock::page_size;
 
 #[test]
 fn partial_os_denial_is_cleaned_up_in_isolated_child() {
@@ -32,7 +33,7 @@ fn partial_os_denial_child() {
         "1"
     );
     assert!(registry().is_empty());
-    let size = region::page::size();
+    let size = page_size();
     let buffer = vec![0u8; 4 * size];
     let base = buffer.as_ptr().addr();
     let first = base - base % size + size;
