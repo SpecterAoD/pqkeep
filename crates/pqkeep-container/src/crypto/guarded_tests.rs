@@ -1,5 +1,6 @@
 //! Measured heap demand of the providers stays below half of the chosen sizes. The stack only has to fit: without
-//! optimisation ML-DSA-87 already takes 321 KiB of the 512 KiB.
+//! optimisation ML-DSA-87 takes 319 KiB of the 512 KiB with the `alloc` feature, as `pgp` builds it. Without that
+//! feature the matrices go on the stack, 1.1 MiB, and the run ends at the guard page.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use super::{AEAD, FORMAT};
