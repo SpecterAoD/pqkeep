@@ -146,11 +146,10 @@ fn run_keyed(name: &str, args: &ArgMatches) -> CliResult {
     let (key, created, user) = unlocked(args)?;
     let out = path_of(args, "out")?;
     match name {
-        "export" => pqkeep::openpgp::pgp_export(&key, created, &user, out).and_then(|()| {
-            let fingerprint = pqkeep::openpgp::pgp_key::fingerprint(&key.public_key, created)?;
-            println!("OpenPGP fingerprint: {fingerprint}");
-            Ok(())
-        }),
+        "export" => {
+            pqkeep::openpgp::pgp_export(&key, created, &user, out).map_err(fail)?;
+            return print_fingerprint(&key.public_key, created);
+        }
         "decrypt" => {
             pqkeep::openpgp::pgp_decrypt_file(path_of(args, "source")?, out, &key, created)
         }
@@ -160,13 +159,10 @@ fn run_keyed(name: &str, args: &ArgMatches) -> CliResult {
 }
 
 /// Print the `OpenPGP` v6 fingerprint (without unlocking).
-fn print_fingerprint(key: &pqkeep::envelope::KeyFile) -> CliResult {
-    let fail = |e: pqkeep::Error| Failure::from_error(&e);
-    let created = pqkeep::openpgp::created_secs(key.created_utc()).map_err(fail)?;
-    let fingerprint =
-        pqkeep::openpgp::pgp_key::fingerprint(key.public_key(), created).map_err(fail)?;
-    println!("OpenPGP fingerprint: {fingerprint}");
-    Ok(())
+fn print_fingerprint(public: &[u8], created: u32) -> CliResult {
+    let fingerprint = pqkeep::openpgp::pgp_key::fingerprint(public, created)
+        .map_err(|e| Failure::from_error(&e))?;
+    out!("OpenPGP fingerprint: {fingerprint}")
 }
 
 pub(super) fn run(m: &ArgMatches) -> CliResult {
@@ -174,7 +170,8 @@ pub(super) fn run(m: &ArgMatches) -> CliResult {
     match m.subcommand() {
         Some(("keygen", args)) => {
             let key = super::keys::protect_new(args, pqkeep::PGP_HYBRID, None)?;
-            print_fingerprint(&key)
+            let created = pqkeep::openpgp::created_secs(key.created_utc()).map_err(fail)?;
+            print_fingerprint(key.public_key(), created)
         }
         Some((name @ ("export" | "decrypt" | "sign"), args)) => run_keyed(name, args),
         Some(("encrypt", args)) => {
@@ -202,8 +199,7 @@ pub(super) fn run(m: &ArgMatches) -> CliResult {
                 path_of(args, "cert")?,
             )
             .map_err(fail)?;
-            println!("[VERIFIED] {fingerprint}");
-            Ok(())
+            out!("[VERIFIED] {fingerprint}")
         }
         _ => Err(Failure::new(code::USAGE, "")),
     }

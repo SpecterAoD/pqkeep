@@ -13,7 +13,7 @@ pub(super) fn load_key(m: &ArgMatches, path: &Path) -> CliResult<UnlockedKey> {
     let fail = |e: pqkeep::Error| Failure::from_error(&e);
     let (key, warnings) = envelope::load(path, &pqkeep::KEY_ALGORITHMS).map_err(fail)?;
     for w in warnings {
-        eprintln!("{}: {}", text::MSG_WARNING, file_warning(w));
+        note!("{}: {}", text::MSG_WARNING, file_warning(w));
     }
     open_key(m, &key)
 }

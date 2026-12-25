@@ -183,7 +183,7 @@ pub fn finish(result: CliResult) -> ExitCode {
         Err(mut f) => {
             // Empty message = details have already been printed.
             if !f.message.is_empty() {
-                eprintln!("{}: {}", text::MSG_ERROR, f.message);
+                note!("{}: {}", text::MSG_ERROR, f.message);
             }
             f.message.zeroize();
             ExitCode::from(f.code)

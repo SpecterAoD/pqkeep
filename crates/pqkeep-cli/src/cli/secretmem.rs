@@ -8,7 +8,7 @@ const WARNING: &str = "WARNING: --allow-without-secretmem permits weaker memory 
 /// Applies the option before any secret is handled.
 pub fn configure(allow: bool) {
     if allow {
-        eprintln!("{WARNING}");
+        note!("{WARNING}");
     }
     secretrun::allow_without_secretmem(allow);
 }

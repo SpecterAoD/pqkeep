@@ -2,6 +2,12 @@
 //! On start: process hardening, warning when root.
 //! Without a command clap shows the help.
 
+// They panic if the reader is gone (#508); use `out!` and `note!`.
+#![deny(clippy::print_stdout, clippy::print_stderr)]
+
+#[macro_use]
+mod output;
+
 mod age_cmd;
 mod args;
 mod help;
@@ -30,6 +36,7 @@ mod unlock;
 mod unprotected_target;
 mod validate;
 
+use std::ffi::OsString;
 use std::io::IsTerminal;
 
 use clap::ArgMatches;
@@ -45,10 +52,10 @@ pub fn run() -> ExitCode {
     let report = hardening::harden_process();
     if !report.complete() {
         // Refuse before argv/secret ingress instead of merely warning.
-        eprintln!("process protection unavailable");
+        note!("process protection unavailable");
         return ExitCode::FAILURE;
     }
-    let argv: Vec<String> = std::env::args().collect();
+    let argv: Vec<OsString> = std::env::args_os().collect();
     warn_if_root();
     let result = execute(&argv, report);
     finish(result)
@@ -56,7 +63,7 @@ pub fn run() -> ExitCode {
 
 fn print_hardening(report: HardeningReport) {
     let lock = memlock::stats();
-    eprintln!(
+    note!(
         "{}: core_dumps_disabled={} not_dumpable={} locked_pages={} failed_locks={}",
         text::MSG_HARDENING,
         report.core_dumps_disabled,
@@ -89,27 +96,23 @@ fn dispatch(matches: &ArgMatches) -> CliResult {
         Some(("age", m)) => age_cmd::run(m),
         Some(("pgp", m)) => pgp_cmd::run(m),
         Some(("help", m)) => help::help(m),
-        Some(("completions", m)) => {
-            help::completions(m);
-            Ok(())
-        }
+        Some(("completions", m)) => help::completions(m),
         Some(("man", _)) => help::man(),
         _ => Err(Failure::new(code::USAGE, "")),
     }
 }
 
 /// Parses and runs a command.
-fn execute(argv: &[String], report: HardeningReport) -> CliResult {
+fn execute(argv: &[OsString], report: HardeningReport) -> CliResult {
     let matches = match args::build().try_get_matches_from(argv) {
         Ok(m) => m,
         Err(e) => {
             if e.use_stderr() {
-                eprintln!("{}", text::MSG_USAGE_ERROR);
+                note!("{}", text::MSG_USAGE_ERROR);
                 let _ = e.print();
                 return Err(Failure::new(code::USAGE, ""));
             }
-            let _ = e.print();
-            return Ok(());
+            return output::written(e.print());
         }
     };
     unattended::configure(&matches);
@@ -140,6 +143,6 @@ fn execute(argv: &[String], report: HardeningReport) -> CliResult {
 
 fn warn_if_root() {
     if rustix::process::geteuid().is_root() {
-        eprintln!("{}", text::MSG_ROOT_WARNING);
+        note!("{}", text::MSG_ROOT_WARNING);
     }
 }

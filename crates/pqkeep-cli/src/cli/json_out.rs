@@ -52,7 +52,7 @@ pub fn emit(command: &str, body: Map<String, Value>, exit: u8) -> CliResult {
     out.insert("ok".into(), (exit == code::OK).into());
     out.insert("exit_code".into(), exit.into());
     out.extend(body);
-    println!("{}", Value::Object(out));
+    out!("{}", Value::Object(out))?;
     if exit == code::OK {
         Ok(())
     } else {
