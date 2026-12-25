@@ -2,8 +2,6 @@
 //! bytes in xmm/ymm or v registers; stack and heap do not affect that. `x86_64`: `vzeroall` (AVX) or `pxor` on xmm0–15,
 //! with AVX-512 also zmm16–31 and the mask registers k0–k7; `aarch64`: `movi` on v0–v31. Not covered, a remainder is
 //! possible: SVE, AMX, x87/MMX and general registers.
-//! Other architectures refuse to build when this module is compiled; the general build
-//! refusal follows in #404.
 
 /// Calls `asm!` with the template and operands and declares all vector registers as clobbered. The compiler thus also
 /// saves and restores the registers the ABI guarantees to the caller.
@@ -30,7 +28,7 @@ macro_rules! vector_asm {
     };
 }
 
-/// Sets all vector registers to 0 and returns `true`; on other architectures this module does not build (#404).
+/// Sets all vector registers to 0 and returns `true`; on other architectures this module does not build.
 #[cfg(target_arch = "x86_64")]
 #[inline(never)]
 #[allow(clippy::must_use_candidate)] // result may be ignored
@@ -100,7 +98,7 @@ fn clear_sse() {
     }
 }
 
-/// Sets all vector registers to 0 and returns `true`; on other architectures this module does not build (#404).
+/// Sets all vector registers to 0 and returns `true`; on other architectures this module does not build.
 #[cfg(target_arch = "aarch64")]
 #[inline(never)]
 #[allow(clippy::must_use_candidate)] // result may be ignored
@@ -121,12 +119,10 @@ pub fn clear_vector_registers() -> bool {
     true
 }
 
-// Only x86_64 and aarch64 are supported (SPEC 8a rule 1, #404); on other architectures this module does not
+// Only x86_64 and aarch64 are supported; on other architectures this module does not
 // build instead of running without register clearing.
 #[cfg(not(any(target_arch = "x86_64", target_arch = "aarch64")))]
-compile_error!(
-    "secretrun: unsupported target architecture (supported: x86_64, aarch64; SPEC section 8a rule 1, #404)"
-);
+compile_error!("secretrun: unsupported target architecture (supported: x86_64, aarch64)");
 
 #[cfg(all(test, any(target_arch = "x86_64", target_arch = "aarch64")))]
 #[path = "clear_regs_tests.rs"]

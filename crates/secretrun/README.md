@@ -1,9 +1,115 @@
 # secretrun
 
-Hardening library for [PQKeep](https://github.com/SpecterAoD/pqkeep): locked
-buffers for secrets, secret stack and heap region. This is the only place with `unsafe`; every `unsafe` block is
-justified (`SAFETY`), the main program stays `forbid(unsafe_code)`. Not a standalone library for
-third parties: the API follows PQKeep's needs and may change.
+Runs a function so that the copies of keys and plaintext it makes on stack, heap and in vector registers stay in
+locked memory and are overwritten afterwards. The code inside, for example a cipher from crates.io, needs no change.
+
+Linux on `x86_64` and aarch64 only; other targets refuse to build. Not yet published and not audited.
+
+## What it does not protect
+
+- **root with code execution**, a compromised kernel, or malicious code in the same process.
+- **Side channels** such as timing, cache or speculative execution.
+- **Other threads.** Only the calling thread is covered. A cipher that computes on a thread pool leaves copies there.
+  `async` code cannot run inside.
+- **Copies before and after the call.** A key that was in a `Vec` or `String` before stays there. Read it straight into
+  `SecretBytes`.
+- **Kernel buffers** of files, pipes and terminals.
+- **Forced end of the process.** `SIGKILL`, `abort` and a panic with `panic = "abort"` wipe nothing. Stack and heap region
+  are excluded from core dumps, registers and all other memory are not.
+- **Registers other than vector registers**: general registers, x87/MMX, SVE and AMX are not cleared.
+- **The buffers `SecretBytes`, `SecretWorkspace` and `SecretState`** are locked with `mlock` only: they are not swapped,
+  but root can read them.
+- **Hibernation** writes `mlock`ed memory to disk.
+
+## Use
+
+```rust
+use secretrun::{Limits, SecretAlloc, SecretBytes, run};
+
+#[global_allocator]
+static ALLOCATOR: SecretAlloc = SecretAlloc::system();
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let mut key = SecretBytes::zeroed(32)?;
+    key.expose_mut().fill(7); // read the key straight into the buffer instead
+    let sum = run(Limits::kib(64, 64), || {
+        let copy = key.expose().to_vec(); // in the locked region, wiped when freed
+        copy.iter().map(|&byte| u32::from(byte)).sum::<u32>()
+    })?;
+    assert_eq!(sum, 32 * 7);
+    Ok(())
+}
+```
+
+[`examples/aes-gcm`](https://github.com/SpecterAoD/pqkeep/tree/main/examples/aes-gcm) protects the unmodified `aes-gcm`
+from crates.io, and its test searches the process memory afterwards.
+
+1. **Allocator.** The program, not a library, installs `SecretAlloc`. Another allocator is wrapped with
+   `SecretAlloc::new(inner)`. Without it, `run` returns `Error::AllocatorMissing`.
+2. **Return value.** Only values without pointers (`Plain`: numbers, arrays, tuples, `Option`) can leave the call; the
+   compiler rejects `Vec`, `Box` and references. Write larger results into a buffer created before.
+3. **Nothing may stay alive.** An allocation of the call that outlives it ends the process, for example a lazily filled
+   cache. Fill such caches with one harmless call before.
+4. **Limits.** `measure` reports what a call needs; add a margin. Setup time grows with the heap size.
+
+### Errors and process end
+
+`run` returns an error, without having run the function, if the allocator is missing, the call is nested, a size is out of
+range, too many calls are active, or the memory cannot be mapped or locked. It never continues with less protection. Where
+`memfd_secret` is missing, `Limits::allow_mlock(true)` permits `mlock`ed memory for that call; root can read that.
+
+The process ends if the stack is too small (guard page), if the heap region is full and the code does not handle a failed
+allocation, or if an allocation outlives the call. A panic is raised again after wiping, with a fixed message. With
+`RUST_BACKTRACE` set, the default panic hook keeps memory of the call, so the process ends instead.
+
+### Locked memory
+
+The kernel counts the memory against `RLIMIT_MEMLOCK` (`ulimit -l`, often 8 MiB), per user for `memfd_secret`. Each thread
+keeps its last stack for reuse.
+
+## Evidence
+
+"Not found" means: a search of the readable process memory for at least 16 consecutive bytes of the value, plain, did
+not find it. It says nothing about registers, kernel memory, values during the call or other encodings. All rows run in CI
+on `x86_64` (glibc 2.35 and a newer one) and aarch64 unless noted.
+
+| Promise | Test | Result | Known gap |
+|---|---|---|---|
+| No copy of key or plaintext found after AES-256-GCM from crates.io | `examples/aes-gcm/tests/residue.rs` | not found; the same call without `run` leaves both | one cipher, one message size |
+| No key copy found on the caller's stack | `tests/secret_stack.rs` | not found | |
+| Heap copies are only in the region and gone afterwards | `tests/secret_heap.rs` | not found | |
+| No copy found after a panic inside the cipher | `tests/panic_residue.rs` | not found; without `run` both are | unwinding only |
+| Vector registers are zero after the call | `src/clear_regs_tests.rs`, `src/secret_stack_tests.rs` | passed | AVX-512 only where the CPU has it, else `NOT TESTED` |
+| Stack and region cannot be read through `/proc/self/mem` | `src/secret_stack_linux_tests.rs`, `src/secret_heap_linux_tests.rs` | read fails with `EIO` | `memfd_secret` only |
+| A quota that is too small is an error, not a crash | `src/secretmem_linux_tests.rs` | passed | |
+| Weaker memory only with permission, never unlocked | `src/secretmem_linux_tests.rs` | passed | |
+| Pages of a buffer stay locked until its last owner is gone | `src/memlock_tests.rs`, `src/page_lock_tests.rs` | passed | |
+| A forked child does not reuse the stack | `src/secret_stack_linux_tests.rs` | passed | |
+| Values with pointers cannot leave the call | `tests/compile_fail_tests.rs` | rejected by the compiler | Ubuntu `x86_64` only; addresses cast to integers pass |
+| Leftover allocation, full region or stack overflow end the process | `tests/secret_heap.rs`, `tests/secret_stack.rs` | passed | |
+| A core dump does not contain stack and region | none | by hand once, `x86_64`, Linux 7.0: key and plaintext absent, present without `run` | not in CI |
+
+Every `unsafe` block is listed with its reason and test in [UNSAFE.md](https://github.com/SpecterAoD/pqkeep/blob/main/crates/secretrun/UNSAFE.md).
+
+## Cost
+
+Median of 501 calls. Intel Celeron N3350 (no AVX), Linux 7.0.0, rustc 1.100.1, 2026-12-25. Command, in `examples/aes-gcm`:
+`cargo run --release --bin cost`.
+
+| Call | Direct | In `run` |
+|---|---|---|
+| AES-256-GCM, 64 bytes | 1.1 µs | 178 µs |
+| AES-256-GCM, 4 KiB | 37 µs | 215 µs |
+| AES-256-GCM, 1 MiB | 9.7 ms | 10.4 ms |
+
+This call needs 2.7 KiB of stack and no heap; the limits are 64 KiB each, plus the locked pages of each
+`SecretBytes`. An empty call takes 0.2 ms with 64 KiB of heap, 2.7 ms with 1 MiB and 42 ms with 16 MiB. Put many small
+operations into one call.
+
+## Versions
+
+Before 1.0, a minor version may change the interface; a patch version does not. A higher minimum Rust version
+(now 1.89) needs a minor version.
 
 ## License
 
