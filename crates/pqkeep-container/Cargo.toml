@@ -30,6 +30,8 @@ unicode-normalization = "0.1.26"
 zeroize = "1.9.1"
 
 [target.'cfg(target_os = "linux")'.dev-dependencies]
+# The tests also use the allocating interface.
+aes-gcm = { version = "0.11.1", default-features = false, features = ["aes", "alloc", "zeroize"] }
 hex = "0.4"
 # The integration tests use the small key files of `test_support`.
 pqkeep-container = { version = "0.1.0", path = ".", features = ["test-support"] }
