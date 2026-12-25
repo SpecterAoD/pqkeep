@@ -58,7 +58,8 @@ def write_tar_gz(path: str, prefix: str, items: list, mtime: int) -> None:
     raw = io.BytesIO()
     with tarfile.open(fileobj=raw, mode="w", format=tarfile.PAX_FORMAT) as tar:
         for name, src, mode in items:
-            data = open(src, "rb").read()
+            with open(src, "rb") as source:
+                data = source.read()
             info = tarfile.TarInfo(f"{prefix}/{name}")
             info.size, info.mtime, info.mode = len(data), mtime, mode
             info.uid = info.gid = 0

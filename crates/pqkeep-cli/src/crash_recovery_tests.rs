@@ -214,6 +214,7 @@ fn rec010_011_encrypt_crashes_preserve_the_source_and_restart_safely() {
         let restart = Request::new(root, op, None);
         quiet(&driver::run(&restart, Some(case.credentials()), false));
         case.assert_valid(&root.join("valid"));
+        assert!(fs::read(&case.source).unwrap() == source, "source changed");
         assert!(stale(root) == left, "leftover changed");
     }
 }
@@ -260,13 +261,16 @@ fn rec013_multistage_kill_distinguishes_committed_pending_and_unstarted() {
             request.occurrence = 2;
         }
         quiet(&driver::run(&request, Some(keys.credentials()), true));
-        keys.assert_valid(&root.path().join("first.json"), &keys.new);
+        let first = root.path().join("first.json");
+        keys.assert_valid(&first, &keys.new);
+        let committed = fs::read(&first).unwrap();
         assert!(!root.path().join("second.json").exists());
         assert!(!root.path().join("third.json").exists());
         let left = stale(root.path());
         assert_eq!(left.len(), usize::from(point == Point::BeforePublish));
         let restart = Request::new(root.path(), Operation::VerifyMany, None);
         quiet(&driver::run(&restart, Some(keys.credentials()), false));
+        assert!(fs::read(&first).unwrap() == committed, "first key changed");
         assert!(stale(root.path()) == left, "leftover changed");
     }
 }

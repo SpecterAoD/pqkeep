@@ -18,7 +18,13 @@ class TrustTests(unittest.TestCase):
         inventory.assert_called_once_with(ARGS[0], ARGS[1])
         calls = [x.args[0] for x in execute.call_args_list]
         self.assertEqual(17, len(calls))
-        self.assertEqual(5, sum(x[0] == 'cosign' for x in calls))
+        artifacts = sorted(trust.manifest.names(ARGS[1], ('archive', 'deb')))
+        self.assertEqual(4, len(artifacts))
+        self.assertEqual(sorted(artifacts + [trust.manifest.SUMS]),
+                         sorted(x[-1] for x in calls if x[0] == 'cosign'))
+        # Three different attestation checks for each artifact, none twice.
+        self.assertEqual(sorted(artifacts * 3), sorted(x[3] for x in calls if x[0] == 'gh'))
+        self.assertEqual(17, len(set(map(tuple, calls))))
         for command in calls:
             self.assertIn('https://github.com/owner/repo/.github/workflows/release.yml@refs/heads/main', command)
             if command[0] == 'gh':

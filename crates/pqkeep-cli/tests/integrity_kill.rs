@@ -75,8 +75,12 @@ fn start_and_kill(d: &Path, line: &str) {
     while !writing(d, before) {
         let running = child.try_wait().unwrap().is_none();
         assert!(running, "finished too fast");
-        let waited = start.elapsed() < Duration::from_secs(120);
-        assert!(waited, "no output");
+        let timed_out = start.elapsed() >= Duration::from_secs(120);
+        if timed_out {
+            child.kill().unwrap();
+            child.wait().unwrap();
+        }
+        assert!(!timed_out, "no output");
         std::thread::sleep(Duration::from_millis(2));
     }
     child.kill().unwrap();

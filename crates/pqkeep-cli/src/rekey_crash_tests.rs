@@ -41,9 +41,12 @@ fn crash_case(keys: &Keys, backup_phase: bool, point: Point) {
     keys.assert_no_secrets(&String::from_utf8_lossy(&captured.out));
     keys.assert_no_secrets(&String::from_utf8_lossy(&captured.err));
     let published = !backup_phase && point == Point::AfterPublish;
-    if !published {
-        assert!(fs::read(&target).unwrap() == before, "old key lost");
-    }
+    // Every rekey draws a new salt and nonce, so a committed target never equals the old file.
+    assert_eq!(
+        fs::read(&target).unwrap() == before,
+        !published,
+        "target does not match the commit state"
+    );
     assert_identity(keys, &target);
     assert_eq!(
         backup.exists(),
