@@ -5,7 +5,6 @@ default-members = ["crates/pqkeep-cli"]
 exclude = [
     "examples/aes-gcm",
     "vendor/base64ct-1.8.3",
-    "vendor/argon2-0.6.0", "vendor/blake2-0.11.0",
     "vendor/serde_json-1.0.157",
     "vendor/age-0.13.0", "vendor/age-core-0.13.0", "fuzz",
 ]
@@ -17,9 +16,6 @@ trybuild = "=1.0.128"
 [patch.crates-io]
 base64ct = { path = "vendor/base64ct-1.8.3" }
 age-core = { path = "vendor/age-core-0.13.0" }
-# rPGP uses the same patched providers (locked workspaces, #479).
-argon2 = { path = "vendor/argon2-0.6.0" }
-blake2 = { path = "vendor/blake2-0.11.0" }
 
 # Overflow checks in release too; LTO and strip for smaller, hardened binaries.
 [profile.release]

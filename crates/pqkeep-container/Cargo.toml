@@ -13,10 +13,8 @@ include = ["src/**/*.rs", "Cargo.toml", "LICENSE"]
 # Linux only, so that other targets reach our `compile_error!`.
 [target.'cfg(target_os = "linux")'.dependencies]
 aes-gcm = { version = "0.11.1", default-features = false, features = ["aes", "zeroize"] }
-argon2 = { version = "0.6.0", path = "../../vendor/argon2-0.6.0", default-features = false, features = ["alloc", "zeroize", "protected-workspace"] }
+argon2 = { version = "0.6.0", default-features = false, features = ["alloc", "zeroize"] }
 base64ct = { version = "1.8.3", path = "../../vendor/base64ct-1.8.3", features = ["alloc"] }
-# Not called directly: switches on the protected workspace of the BLAKE2 that Argon2id uses.
-blake2 = { version = "0.11.0", path = "../../vendor/blake2-0.11.0", default-features = false, features = ["zeroize", "protected-workspace"] }
 getrandom = { version = "0.4.3", features = ["sys_rng"] }
 libc = "0.2.191"
 nix = { version = "0.32.0", default-features = false, features = ["user"] }

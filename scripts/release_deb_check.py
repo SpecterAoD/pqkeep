@@ -15,7 +15,7 @@ TARGETS = {"x86_64-unknown-linux-gnu": "amd64", "aarch64-unknown-linux-gnu": "ar
 DOC = "usr/share/doc/pqkeep/"
 # SHA-256 of packaging/debian/postinst (manifest/verification jobs only check out scripts/);
 # test_release_deb.py keeps file and value in sync.
-POSTINST_SHA256 = "db7fd36f4962fd7b00c0ad27bf6ec1a2823e47bd9a5ce822b50c7e3c181d9708"
+POSTINST_SHA256 = "e199443955a7f07746f10354799f66bccd7de1cc3d615bbd2989e43ca13d6b6c"
 CAP = "cap_ipc_lock=p"
 REQUIRED = {
     "usr/bin/pqkeep", "usr/share/man/man1/pqkeep.1.gz",

@@ -62,7 +62,7 @@ fn check_profile(profile: &str) {
     assert_eq!(out.status.code(), Some(1), "{err}");
     assert!(err.contains("allowed: 8 MiB"), "{err}");
     assert!(
-        err.contains("cap_ipc_lock+p") && err.contains("INSTALL.md"),
+        err.contains("LimitMEMLOCK") && err.contains("INSTALL.md"),
         "{err}"
     );
     assert_eq!(common::dir_names(dir.path()), [] as [String; 0]);

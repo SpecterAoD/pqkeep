@@ -3,15 +3,10 @@
 //! hardware. Bounds protect against weak parameters and against DoS via
 //! tampered headers.
 
-use argon2::{
-    Algorithm, Argon2, Block, OperationWorkspace, ParamsBuilder, Version, WorkerWorkspace,
-    WorkspaceInputs,
-};
-use secretrun::SecretState;
+use argon2::{Algorithm, Argon2, AssociatedData, ParamsBuilder, Version};
+use secretrun::Limits;
 
-use secretrun::SecretWorkspace;
-
-use crate::crypto::SecretBytes;
+use crate::crypto::{SecretBytes, guarded};
 use crate::{Error, Result};
 
 #[cfg(test)]
@@ -19,16 +14,8 @@ use crate::{Error, Result};
 mod kdf_tests;
 
 #[cfg(test)]
-#[path = "kdf_workspace_tests.rs"]
-mod kdf_workspace_tests;
-
-#[cfg(test)]
-#[path = "argon_hash_workspace_tests.rs"]
-mod hash_workspace_tests;
-
-#[cfg(test)]
-#[path = "argon_operation_workspace_tests.rs"]
-mod operation_workspace_tests;
+#[path = "argon_vector_tests.rs"]
+mod vector_tests;
 
 /// Derived key length (AES-256).
 pub const OUTPUT_LEN: usize = 32;
@@ -134,47 +121,26 @@ pub(crate) fn argon2id(
     ad: &[u8],
     out: &mut [u8],
 ) -> Result<()> {
-    let mut builder = ParamsBuilder::new();
-    builder
-        .m_cost(params.memory_kib)
-        .t_cost(params.iterations)
-        .p_cost(params.parallelism)
-        .output_len(out.len());
-    if ad.len() > argon2::Params::MAX_DATA_LEN {
-        return Err(Error::KdfParams);
+    let memory = usize::try_from(params.memory_kib).map_err(|_| Error::KdfParams)?;
+    // Measured: 10 KiB of stack, on the heap exactly the memory of the parameters.
+    let limits = Limits::kib(64, memory + 64);
+    let derived = guarded::run(limits, || {
+        // `None`: the crate refuses the parameters.
+        let argon_params = ParamsBuilder::new()
+            .m_cost(params.memory_kib)
+            .t_cost(params.iterations)
+            .p_cost(params.parallelism)
+            .output_len(out.len())
+            .data(AssociatedData::new(ad).ok()?)
+            .build()
+            .ok()?;
+        let argon =
+            Argon2::new_with_secret(secret, Algorithm::Argon2id, Version::V0x13, argon_params);
+        Some(argon.is_ok_and(|argon| argon.hash_password_into(passphrase, salt, out).is_ok()))
+    })?;
+    match derived {
+        Some(true) => Ok(()),
+        Some(false) => Err(Error::Crypto),
+        None => Err(Error::KdfParams),
     }
-    let argon_params = builder.build().map_err(|_| Error::KdfParams)?;
-    let argon = if secret.is_empty() {
-        Argon2::new(Algorithm::Argon2id, Version::V0x13, argon_params)
-    } else {
-        Argon2::new_with_secret(secret, Algorithm::Argon2id, Version::V0x13, argon_params)
-            .map_err(|_| Error::KdfParams)?
-    };
-    protected_derive(&argon, passphrase, salt, ad, out)
-}
-
-fn protected_derive(
-    argon: &Argon2<'_>,
-    passphrase: &[u8],
-    salt: &[u8],
-    ad: &[u8],
-    out: &mut [u8],
-) -> Result<()> {
-    let mut blocks = SecretWorkspace::<Block>::zeroed(argon.params().block_count())?;
-    let mut work = SecretState::new(OperationWorkspace::default())?;
-    let lanes = usize::try_from(argon.params().p_cost()).map_err(|_| Error::KdfParams)?;
-    let mut workers = SecretWorkspace::<WorkerWorkspace>::zeroed(lanes)?;
-    argon
-        .hash_password_into_with_workspace(
-            WorkspaceInputs {
-                password: passphrase,
-                salt,
-                associated_data: ad,
-            },
-            out,
-            blocks.expose_mut(),
-            work.get_mut(),
-            workers.expose_mut(),
-        )
-        .map_err(|_| Error::Crypto)
 }

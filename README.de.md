@@ -79,8 +79,8 @@ Public-Key-Verschlüsselung brechen können („jetzt sammeln, später entschlü
   halbfertigen Ausgaben.
 - **Härtung:** Geheimnisse in gesperrtem Speicher, Geheimstack und -Heap in `memfd_secret` (#480),
   Überschreiben nach Gebrauch, keine Core-Dumps. Fehlt ein Schutz, bricht PQKeep ab
-  ([`docs/MEMORY_HARDENING.md`](docs/MEMORY_HARDENING.md)). Das Sperren braucht bis
-  zu 1 GiB; das Debian-Paket gibt `/usr/bin/pqkeep` dafür `CAP_IPC_LOCK`, Limits und Vorlagen:
+  ([`docs/MEMORY_HARDENING.md`](docs/MEMORY_HARDENING.md)). **Vor der ersten
+  Nutzung das memlock-Limit anheben:** Eine Passphrase braucht 256 MiB bis 1 GiB, üblich sind 8 MiB. Vorlagen:
   [`docs/INSTALL.md`](docs/INSTALL.md#locked-memory-memlock).
 
 ### Befehlsübersicht

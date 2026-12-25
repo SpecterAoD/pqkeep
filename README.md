@@ -75,8 +75,8 @@ stay confidential even once quantum computers can break today's common public-ke
 - **Interface:** command line with built-in help, unattended mode, no partial output.
 - **Hardening:** secrets in locked memory, secret stack and heap in `memfd_secret` (#480), wiping after use,
   no core dumps. If a protection is missing, PQKeep stops
-  ([`docs/MEMORY_HARDENING.md`](docs/MEMORY_HARDENING.md)). Locking needs up to
-  1 GiB; the Debian package grants `/usr/bin/pqkeep` `CAP_IPC_LOCK` for this, limits and templates:
+  ([`docs/MEMORY_HARDENING.md`](docs/MEMORY_HARDENING.md)). **Raise the memlock
+  limit before the first use:** a passphrase needs 256 MiB to 1 GiB, usual is 8 MiB. Templates:
   [`docs/INSTALL.md`](docs/INSTALL.md#locked-memory-memlock).
 
 ### Command overview

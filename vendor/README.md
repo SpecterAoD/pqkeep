@@ -17,8 +17,6 @@ not pristine upstream artifacts. Algorithms, constants and file-format bytes are
 
 | Package | Upstream | Narrow patch / begrenzte Änderung |
 |---|---|---|
-| [`pqkeep-argon2`](https://crates.io/crates/pqkeep-argon2) 0.6.0 | RustCrypto/password-hashes, MIT OR Apache-2.0 | Borrowed complete operation storage and one prelocked worker per lane; final block/byte scratch wiped before return, including error/unwind; original parallel scheduler and AVX2 dispatch retained. |
-| [`pqkeep-blake2`](https://crates.io/crates/pqkeep-blake2) 0.11.0 | RustCrypto/hashes, MIT OR Apache-2.0 | Inline compression/message scratch, borrowed vector operations and lazy buffered output; ordinary APIs preserved. |
 | [`pqkeep-base64ct`](https://crates.io/crates/pqkeep-base64ct) 1.8.3 | RustCrypto/formats, MIT OR Apache-2.0 | Borrowed remainder scratch for private token encoding; shared original alphabet/padding, safe UTF-8 view, ordinary APIs preserved. |
 
 DE: Der Token-Einstieg leiht exakt sieben vorab gesperrte SecretBytes an Base64.
@@ -73,32 +71,3 @@ RAII-Scope wird bei Erfolg/Fehler/Unwind wiederhergestellt; normale Parseraufruf
 ihre bisherigen Fehlermeldungen. Kein beweglicher/async gespeicherter Schutz-Scope.
 EN: Protected parsing prevents pre-sanitization error-message copies; formatter probes
 and ordinary-error restoration tests exercise the actual provider error constructor.
-
-## Private Argon2 storage / Private Argon2-Flächen
-
-DE: Beide Subsets enthalten alle Produktionsmodule und Original-Lizenzen; nur
-Dev-/Test-/Bench-Targets und zwei reine Argon2-Inline-Test-Suffixe fehlen. Root
-sperrt Blockspeicher, vollständigen Operationszustand und sämtliche Lane-Worker
-vor privater Verarbeitung. AD wird direkt geliehen, nicht mehr privat in Params
-kopiert. BLAKE2b Initial-/Final-/long-Hash, Erst-/Schlussblöcke und R/Ergebnis sind
-feste Inline-Flächen. Private Byte-/Vektorkonvertierungen geben keine Arrays zurück.
-EN: Shared original arithmetic uses borrowed scalar/vector destinations. Compression
-message words, four working vectors and the gathered message vector are inline.
-Little-endian word framing writes directly into the prelocked lazy buffer. Default
-state/constructors contain public IV/zero values; ordinary APIs remain compatible.
-
-DE: Der originale Segment-Scheduler und seine Bounds-/Alias-Prüfungen bleiben
-byteidentisch. Exklusive Worker-Slice-Leihe und eigener Inline-Mutex je Lane
-bewahren die bisherige Parallelität; keine globale Serialisierung oder kleinere
-Parameter. Belegung/Gift werden verweigert, Giftzustand nur gelöscht. Fortschritt
-und tatsächliche AVX2-Auswahl können ohne private Inhalte validiert werden.
-EN: Two existing AVX2 unsafe sites accept borrowed R/output instead of returning
-a private Block. The same feature detection and target-feature boundary remain;
-no additional unsafe boundary. New protected modules and Root add no unsafe code.
-Inherited allocator/segment unsafe remains for existing APIs. This is not a formal
-soundness proof or an unsafe-free dependency claim. Native acceptance is required.
-
-DE: Aktueller R6-Gesamtstand: [Provider-Abnahmematrix](../docs/en/security/archive/PROVIDER_LIFETIME_VALIDATION.md).
-Frühere OPEN-/Teilnachweise hier sind historische Zwischenstände.
-EN: The current complete matrix supersedes earlier scoped provider status,
-without asserting complete R7/R8 or whole-issue147 remediation.

@@ -236,8 +236,8 @@
           "stage": "existing"
         },
         {
-          "path": "crates/pqkeep-container/src/crypto/argon_operation_workspace_tests.rs",
-          "symbol": "protected_argon2_matches_76_c_reference_geometries_and_covers_every_lane",
+          "path": "crates/pqkeep-container/src/crypto/argon_vector_tests.rs",
+          "symbol": "argon2id_matches_76_c_reference_vectors",
           "kind": "rust-unit",
           "stage": "existing"
         }
@@ -4030,8 +4030,8 @@
         "en": "Reading fails with EIO; without `memfd_secret` nothing runs and PQKeep exits with a clear hint instead of SIGBUS; only `--allow-without-secretmem` permits locked ordinary memory, with a warning and never unlocked."
       },
       "boundary": {
-        "de": "Nur Stack und Heap-Bereich; der Argon2-Arbeitsspeicher bleibt `mlock`. Kein Schutz gegen Code im Prozess selbst oder einen kompromittierten Kernel. Das Kontingent gilt pro Benutzer.",
-        "en": "Stack and heap scope only; the Argon2 workspace stays `mlock`. No protection against code in the process itself or a compromised kernel. The quota is per user."
+        "de": "Nur Stack und Heap-Bereich, einschließlich des Argon2-Arbeitsspeichers; `SecretBytes` bleibt `mlock`. Kein Schutz gegen Code im Prozess selbst oder einen kompromittierten Kernel. Das Kontingent gilt pro Benutzer.",
+        "en": "Stack and heap scope only, including the Argon2 memory; `SecretBytes` stays `mlock`. No protection against code in the process itself or a compromised kernel. The quota is per user."
       },
       "implementation_state": "implemented",
       "coverage_status": "partial",
