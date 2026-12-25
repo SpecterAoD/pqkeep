@@ -4,7 +4,7 @@
 post-quantum hybrid algorithms of [RFC 9980](https://www.rfc-editor.org/rfc/rfc9980.html):
 ML-DSA-65+Ed25519 for signatures and ML-KEM-768+X25519 for encryption (#479).
 The OpenPGP implementation is [rPGP](https://github.com/rpgp/rpgp)
-0.23 (MIT/Apache-2.0) on PQKeep's patched cryptographic providers.
+0.23 (MIT/Apache-2.0) on unmodified cryptographic crates.
 
 ## Commands
 

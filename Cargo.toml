@@ -4,8 +4,6 @@ members = ["crates/pqkeep-age", "crates/pqkeep-cli", "crates/pqkeep-container", 
 default-members = ["crates/pqkeep-cli"]
 exclude = [
     "examples/aes-gcm",
-    "vendor/base64ct-1.8.3",
-    "vendor/serde_json-1.0.157",
     "vendor/age-0.13.0", "vendor/age-core-0.13.0", "fuzz",
 ]
 resolver = "3"
@@ -14,7 +12,6 @@ resolver = "3"
 trybuild = "=1.0.128"
 
 [patch.crates-io]
-base64ct = { path = "vendor/base64ct-1.8.3" }
 age-core = { path = "vendor/age-core-0.13.0" }
 
 # Overflow checks in release too; LTO and strip for smaller, hardened binaries.

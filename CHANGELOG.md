@@ -49,6 +49,7 @@ Published versions are summarised; the full text of each one is in its release a
   `secretrun`. Its working memory (256 MiB or 1 GiB) is now `memfd_secret` and counts against the memlock limit, which
   `CAP_IPC_LOCK` does not lift: **raise the limit before the first use**, also with the Debian package
   ([INSTALL.md](docs/INSTALL.md#locked-memory-memlock)). Creating and opening a key takes longer.
+- **Base64 and JSON without own patches:** the original crates `base64ct` and `serde_json`; they see only public or encrypted data.
 - **Library split:** the key container is the crate `crates/pqkeep-container`, age files are `crates/pqkeep-age`,
   OpenPGP is `crates/pqkeep-openpgp`, the program is `crates/pqkeep-cli`; the package `pqkeep` still offers their modules.
 - **Library API for key algorithms:** `KeyAlgorithm` is a description instead of an enum, with `AGE_HYBRID` and

@@ -110,7 +110,7 @@ arguments – only a hidden prompt, `--passphrase-stdin` or `--passphrase-file` 
 
 ### Security at a glance
 
-- No own primitives: age and rPGP on top of the RustCrypto crates, partly as narrowly patched copies
+- No own primitives: age and rPGP on top of the unmodified RustCrypto crates; only age itself has a small patch
   ([`vendor/README.md`](vendor/README.md)).
 - Known-answer tests for Argon2id (RFC 9106) and AES-256-GCM, interoperability tests with Go age and
   Sequoia in CI, property-based tests and fuzzing for parsers.

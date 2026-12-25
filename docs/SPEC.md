@@ -65,7 +65,7 @@ Memory hardening for secrets on Linux servers, in pure Rust, and tools built on 
 
 - **Hybrid only:** asymmetric keys are hybrid, in the kinds defined by age (`mlkem768x25519`) and OpenPGP (RFC 9980: ML-DSA-65+Ed25519, ML-KEM-768+X25519). There are no own key kinds and no own signature or file encryption formats.
 - **Private keys** are stored as a compact **seed** and re-derived on loading.
-- **Provider state:** lock fixed provider state and workspaces before private data enters them, borrow inputs and outputs, wipe completely before unlock and free. Ordinary private provider APIs are never a resource fallback. Compiler, register and OS limits are stated explicitly.
+- **Provider state:** lock fixed provider state and workspaces before private data enters them, borrow inputs and outputs, wipe completely before unlock and free. Unmodified crates handle private data only inside `secretrun::run`. Compiler, register and OS limits are stated explicitly.
 - **Container encryption:** AES-256-GCM, 96-bit nonce random from the OS CSPRNG, **new salt and new key per encryption**. Header and metadata are authenticated as **AAD**.
 - **Key derivation:** Argon2id.
   - Computed on the calling thread only (no `parallel` feature), because the protection of secret memory ends at other threads. New keys use `p` = 1; more lanes would only help an attacker.
@@ -97,9 +97,8 @@ The check, the generator and the word lists belong to the CLI. The container cra
 | Randomness | OS CSPRNG only | `getrandom` 0.4 |
 | Erasing secrets | `Zeroize`/`ZeroizeOnDrop` | `zeroize` 1.9 |
 
-Several providers are narrowly patched copies of the RustCrypto originals (memory hardening;
-algorithms, constants and output bytes unchanged). Sources and changes:
-[`vendor/README.md`](../vendor/README.md). OpenPGP input passes our own filter first, which
+The providers are the original crates; only `age` and `age-core` are patched ([`vendor/README.md`](../vendor/README.md)).
+OpenPGP input passes our own filter first, which
 accepts only the packets and algorithms listed above ([PGP.md](PGP.md)).
 
 age and rPGP implement published formats with hybrid recipients and are tested against other implementations (Go age,

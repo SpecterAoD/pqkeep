@@ -27,8 +27,8 @@ below. Application code keeps
 | passphrase assessment | Character, pattern and dictionary copies use locked buffers; only non-secret assessment metadata is kept. |
 | normalization | NFKC output goes directly into pre-locked storage. |
 
-The table describes specific allocations; complete process-wide coverage has not been established. Provider patches are
-documented in [`vendor/README.md`](../vendor/README.md).
+The table describes specific allocations; complete process-wide coverage has not been established. The two remaining
+provider patches are documented in [`vendor/README.md`](../vendor/README.md).
 
 ## Locked buffers
 
