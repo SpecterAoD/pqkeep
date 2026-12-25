@@ -97,6 +97,8 @@ Full threat model: [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md); CI and releas
 - **Crate boundaries:** dependencies only point downwards, and `secretrun` knows nothing about PQKeep
   (`scripts/check_crates.py`, runs in the CI).
 - **No `unsafe`** outside `secretrun` (same check), no `unwrap`/`expect` in production code.
+- **Other crates** get secrets only inside `secretrun::run`. `scripts/check_secret_calls.py` (runs in the CI) lists
+  every function that uses them elsewhere, with the reason.
 - **Secrets** only in the secret types (`crates/secretrun/src/secret*.rs`); never in `Debug`, errors, logs,
   arguments or environment variables.
 - **New system call?** Check that the systemd unit in [`docs/INSTALL.md`](docs/INSTALL.md#servers)

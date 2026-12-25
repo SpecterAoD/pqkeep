@@ -240,6 +240,8 @@ jobs:
       - run: bash tests/test_check_limits.sh
       - run: python3 scripts/check_crates.py
       - run: python3 -m unittest discover -s tests -p 'test_check_crates.py' -v
+      - run: python3 scripts/check_secret_calls.py
+      - run: python3 tests/test_check_secret_calls.py
       - run: python3 tests/test_check_binary.py
       - run: python3 -m unittest discover -s tests -p 'test_release_elf.py' -v
 
