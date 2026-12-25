@@ -39,11 +39,8 @@ INSIDE = {
     ("pqkeep-openpgp", "signed"),
     ("pqkeep-openpgp", "signed_key"),
 }
-PATCHED = "patched provider with its own locked and wiped buffers; moves into run together with the patch"
 # Functions that may use other crates outside `run`, with the reason. Function `*`: the whole file.
 OUTSIDE = {
-    ("pqkeep-container/crypto/kdf.rs", "argon2id"): PATCHED,
-    ("pqkeep-container/crypto/kdf.rs", "protected_derive"): PATCHED,
     ("pqkeep-container/envelope/encoding.rs", "*"): "fields of the key file: public or encrypted",
     ("pqkeep-container/envelope/parse.rs", "*"): "fields of the key file: public or encrypted",
     ("pqkeep-container/envelope/keyfile.rs", "fingerprint"): "hash of the public key",

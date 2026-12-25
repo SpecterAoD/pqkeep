@@ -58,8 +58,8 @@ tar xzf pqkeep-<version>-x86_64-unknown-linux-gnu.tar.gz
 ./pqkeep-<version>-x86_64-unknown-linux-gnu/pqkeep --version
 ```
 
-An archive installs nothing: copy the program into a folder on your search path. The archives bring neither man pages nor
-the `CAP_IPC_LOCK` capability; see [Locked memory](#locked-memory-memlock) for details.
+An archive installs nothing: copy the program into a folder on your search path. The archives bring no man pages. Before
+using passphrases, raise the memlock limit: [Locked memory](#locked-memory-memlock).
 
 ### Shell completions and man page for archives
 
@@ -138,22 +138,21 @@ man "$HOME/.local/share/man/man1/pqkeep.1"
 
 ### Locked memory (memlock)
 
-PQKeep keeps secrets in two kinds of protected memory, and both count against the "memlock" limit
-(`ulimit -l`, often only 8 MiB):
+PQKeep keeps secrets in locked memory that counts against the "memlock" limit (`ulimit -l`, often only 8 MiB).
+**That default is too small for every operation with a passphrase; raise the limit before the first use.**
 
-| Memory | Used for | Demand | Does `CAP_IPC_LOCK` lift the limit? |
-|---|---|---|---|
-| locked pages (`mlock`) | secret buffers and the Argon2id workspace | 256 MiB (`standard`), 1 GiB (`hardened`) | yes |
-| `memfd_secret` (#480) | stack and heap while a cryptographic call runs | 128 KiB per running call, about 4.5 MiB for age and OpenPGP files; **all processes of the user together** | **no** |
+| Memory | Used for | Demand |
+|---|---|---|
+| `memfd_secret` (#480) | everything a cryptographic call computes | Argon2id: 256 MiB (`standard`) or 1 GiB (`hardened`); age and OpenPGP files: about 4.5 MiB; **all processes of the user together** |
+| locked pages (`mlock`) | buffers for keys and passphrases | a few pages |
 
 `memfd_secret` memory is removed from the kernel's own mapping, so not even root can read it through
 `/proc/<pid>/mem`. **If the limit is too small PQKeep is not insecure:** it stops ("secret memory could
 not be locked …", naming limit and remedy) instead of running with less protection. PQKeep never raises
 the limit itself.
 
-**Best option: raise the limit.** It covers both kinds and several operations at once
-(with 8 MiB a second age or OpenPGP operation of the same user already fails). Templates ship in the
-archive and under `/usr/share/doc/pqkeep/`; nothing is activated automatically:
+**Raise the limit.** 1200 MiB is enough for one operation with the profile `hardened` or four with `standard`
+at the same time. Templates ship in the archive and under `/usr/share/doc/pqkeep/`; nothing is activated automatically:
 
 - **Users:** [`memlock-limits.conf`](../packaging/linux/memlock-limits.conf) →
   `/etc/security/limits.d/90-pqkeep.conf` (1200 MiB for the group `pqkeep`, after a new login).
@@ -164,23 +163,14 @@ archive and under `/usr/share/doc/pqkeep/`; nothing is activated automatically:
 
 Trade-off: whoever has the limit can lock up to 1200 MiB of RAM that cannot be swapped out.
 
-**Without raising it – only for the Argon2id workspace:**
-
-- **Debian package:** `postinst` gives only `/usr/bin/pqkeep` `CAP_IPC_LOCK` on every install and
-  upgrade (`setcap cap_ipc_lock+p`, package `libcap2-bin`). It is only "permitted"; pqkeep enables it
-  itself at startup, so the program also starts where the capability is unavailable (e.g. Docker
-  containers); the normal limit then applies. Permanent, for all users, no group and no re-login; other
-  programs and limits stay unchanged. Check: `getcap /usr/bin/pqkeep` → `cap_ipc_lock=p`. Removing the
-  package removes it as well.
-- **tar.gz:** once `sudo setcap cap_ipc_lock+p /path/to/pqkeep` (again after replacing the binary;
-  not on `nosuid` file systems).
-- The capability only allows locking memory; Linux then treats the program more strictly (e.g.
-  `LD_PRELOAD` is ignored).
-
 **Weaker, only by explicit choice:** `--allow-without-secretmem` lets PQKeep use merely locked memory
 (`mlock`) where `memfd_secret` is missing (kernel without `CONFIG_SECRETMEM`, switched off as in Debian 12's kernel 6.1, or a container policy that blocks the call) or its
 quota is exhausted, and prints a warning every time. Such memory is not swapped and not in dumps of the
 process, but root and kernel read bugs can reach it. If it cannot be locked either, PQKeep still stops.
+
+`mlock` obeys the same limit unless the program has `CAP_IPC_LOCK`. The Debian package gives it to `/usr/bin/pqkeep`
+only (`getcap /usr/bin/pqkeep` → `cap_ipc_lock=p`); it helps **only together with this option**, because it does not lift
+the limit for `memfd_secret`.
 
 ### Servers
 

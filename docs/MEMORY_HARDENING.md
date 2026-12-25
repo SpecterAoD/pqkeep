@@ -17,7 +17,7 @@ below. Application code keeps
 
 | Boundary | Implementation |
 |---|---|
-| Argon2 | Caller-owned, typed, locked block storage passed to the RustCrypto API; the entire working allocation is wiped while locked. |
+| Argon2id | Unmodified `argon2`, completely inside `run`, including its working memory of up to 1 GiB. |
 | AES-GCM (key file) | Unmodified `aes-gcm`, completely inside `run`; decryption in place in `SecretBytes`. Encryption works in place on a locked copy of the plaintext and only then produces a ciphertext `Vec`. |
 | age and OpenPGP private-key operations | Run on the locked, wiped secret stack with the secret heap scope; intermediate values of the providers stay in both. |
 | stdin passphrases | Raw duplicated OS handle, bounded direct reads into locked memory; no line buffering or read-ahead into the next secret. |
@@ -36,17 +36,16 @@ Every `SecretBytes` buffer is locked with `mlock` when it is created, before a s
 reference counter per page ensures that releasing one secret never unlocks another one on the same page.
 Release order: wipe → unlock → free. A failed lock returns `Error::MemoryLock` and no object. The
 descriptors of the buffers (`SecretState`, `SecretWorkspace`) are locked as well before they are filled.
-Buffers never grow. The Argon2 workspace is locked as a whole.
+Buffers never grow.
 
 `SecretBytes::new(Vec)` takes over a buffer of the caller: PQKeep does not copy it, but cannot protect it
 retroactively either.
 
-Linux needs a sufficient `RLIMIT_MEMLOCK` or `CAP_IPC_LOCK`; the Debian package grants the capability only
-to `/usr/bin/pqkeep` ([INSTALL.md](INSTALL.md#locked-memory-memlock), #325). Without either, a
-message names limit and remedy. Hibernation writes locked memory to disk as well: use full-disk
+Linux needs a sufficient `RLIMIT_MEMLOCK` ([INSTALL.md](INSTALL.md#locked-memory-memlock), #325); without it a message
+names limit and remedy. Hibernation writes locked memory to disk as well: use full-disk
 encryption or avoid hibernation.
 
-The budget must cover all secrets alive at the same time and the entire Argon2id workspace. The program raises neither
+The budget must cover all secrets alive at the same time and the entire Argon2id working memory. The program raises neither
 limits nor privileges and never reduces the Argon2id parameters.
 
 Terminal input is read with `rustix` directly into locked memory, without a buffered reader. Raw
@@ -91,7 +90,7 @@ This section describes how PQKeep uses it.
 
 Both are `memfd_secret` memory: removed from the kernel's direct map, never swapped, excluded from dumps and not
 inherited by a forked child. `/proc/<pid>/mem` (also for root), `ptrace` and kernel read bugs through the direct map do not
-reach them. The `SecretBytes` buffers including the Argon2id workspace are **not** covered; those stay `mlock`ed.
+reach them. This includes the working memory of Argon2id. The `SecretBytes` buffers are **not** covered; those stay `mlock`ed.
 
 The kernel charges the memory per user against `RLIMIT_MEMLOCK`; `CAP_IPC_LOCK` does not lift this. Without
 `memfd_secret` or quota nothing runs. Only `--allow-without-secretmem` permits merely locked memory, with a warning; if

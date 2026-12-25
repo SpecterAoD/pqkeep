@@ -2,11 +2,12 @@
 #![allow(clippy::unwrap_used)]
 
 use super::*;
+use crate::locked_memory::{isolated_test, locked_kib};
 
 #[test]
 fn argon_entry_points_deny_unavailable_locks_in_bounded_child() {
     isolated_test(
-        "crypto::kdf::operation_workspace_tests::cleanup::denial::argon_denial_child",
+        "crypto::kdf::vector_tests::denial::argon_denial_child",
         "PQKEEP_ARGON_DENIAL_CHILD",
     );
 }

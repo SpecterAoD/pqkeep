@@ -37,8 +37,8 @@ Limits of this result:
 - Work that a crate moves to its own threads is not protected. Argon2id is therefore built without `parallel`.
 - age and OpenPGP as a whole, HKDF, HMAC, ML-DSA, X25519 and Ed25519 are not covered by the table. No patch
   is removed before the calls that depend on it have been measured.
-- Argon2id was searched with 1 MiB. `run` allows 512 MiB of heap, the strongest profile needs 1 GiB.
-  Passing that block in as a separately locked buffer is planned but not measured.
+- The table shows Argon2id with 1 MiB. Later runs with 256 MiB (100 runs) and 1 GiB (20 runs), completely inside `run`,
+  found none either.
 
 ## Decision
 

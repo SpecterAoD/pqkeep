@@ -44,6 +44,10 @@ Published versions are summarised; the full text of each one is in its release a
 - **ML-DSA without own patch:** the original crate `ml-dsa`, run completely in `secretrun`.
 - **ML-KEM and SHA-3 without own patches:** the original crates `ml-kem`, `module-lattice`, `sha3`, `shake`, `keccak` and `sponge-cursor`, secrets only in `secretrun`.
 - **HKDF and HMAC without own patches:** the original crates `hkdf` and `hmac`, run completely in `secretrun` (used by age and OpenPGP).
+- **Argon2id without own patches** (**incompatible**): the original crates `argon2` and `blake2`, run completely in
+  `secretrun`. Its working memory (256 MiB or 1 GiB) is now `memfd_secret` and counts against the memlock limit, which
+  `CAP_IPC_LOCK` does not lift: **raise the limit before the first use**, also with the Debian package
+  ([INSTALL.md](docs/INSTALL.md#locked-memory-memlock)). Creating and opening a key takes longer.
 - **Library split:** the key container is the crate `crates/pqkeep-container`, age files are `crates/pqkeep-age`,
   OpenPGP is `crates/pqkeep-openpgp`, the program is `crates/pqkeep-cli`; the package `pqkeep` still offers their modules.
 - **Library API for key algorithms:** `KeyAlgorithm` is a description instead of an enum, with `AGE_HYBRID` and

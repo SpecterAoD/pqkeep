@@ -12,7 +12,7 @@ use std::{fmt, io};
 pub struct Limits {
     /// Stack size in KiB, 16 KiB to 8 MiB.
     pub stack_kib: usize,
-    /// Heap region size in KiB, 64 KiB to 512 MiB.
+    /// Heap region size in KiB, 64 KiB to 1025 MiB.
     pub heap_kib: usize,
     /// See [`Limits::allow_mlock`].
     pub mlock_allowed: bool,

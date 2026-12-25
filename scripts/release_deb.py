@@ -2,7 +2,7 @@
 """Build a Debian package (CI candidate or release) from a natively checked GNU release binary.
 
 No installation and no changes to user files. The only maintainer script is
-`postinst`: it only sets `CAP_IPC_LOCK` on `/usr/bin/pqkeep` (#325, locked memory).
+`postinst`: it only sets `CAP_IPC_LOCK` on `/usr/bin/pqkeep` (#325, for `--allow-without-secretmem`).
 Shared package logic for amd64 and arm64; each architecture is built and checked natively.
 `--release` yields the package version without CI suffix (signed tags only), `--successor`
 a higher-sorting test package for upgrade/downgrade checks that is never published.

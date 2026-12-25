@@ -80,20 +80,23 @@ def bounding_has_ipc_lock() -> bool:
 
 
 def low_limit(work: Path, source: Path, phrase: str) -> None:
-    """Usual 8 MiB limit (#325): without the capability a safe abort with a remedy; the installed
-    program always starts (no EPERM) and creates keys where CAP_IPC_LOCK is permitted."""
+    """Usual 8 MiB limit (#325): a safe abort with a remedy. Only with the explicit weaker option does the
+    installed program create keys, where the container permits its CAP_IPC_LOCK."""
     scratch = work / "low-limit"
     scratch.mkdir(mode=0o700)
     nobody = pwd.getpwnam("nobody")
     os.chown(scratch, nobody.pw_uid, nobody.pw_gid)
-    for binary, ok in ((str(source), False), ("/usr/bin/pqkeep", bounding_has_ipc_lock())):
+    installed, weaker = "/usr/bin/pqkeep", ["--allow-without-secretmem"]
+    cases = ((str(source), [], False), (installed, [], False),
+             (str(source), weaker, False), (installed, weaker, bounding_has_ipc_lock()))
+    for number, (binary, options, ok) in enumerate(cases):
         result = subprocess.run(
-            ["prlimit", LOW_LIMIT, "runuser", "-u", "nobody", "--", binary, "age", "keygen",
-             "--name", "Low limit", "--passphrase-stdin", "--out", str(scratch / f"{ok}.key.json")],
+            ["prlimit", LOW_LIMIT, "runuser", "-u", "nobody", "--", binary, *options, "age", "keygen",
+             "--name", "Low limit", "--passphrase-stdin", "--out", str(scratch / f"{number}.key.json")],
             input=phrase, text=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, cwd=scratch)
-        hint = result.returncode == 1 and "cap_ipc_lock+p" in result.stderr
+        hint = result.returncode == 1 and "LimitMEMLOCK" in result.stderr
         if (result.returncode == 0) != ok or (not ok and not hint):
-            raise ValueError(f"8-MiB-Limit: {binary} Exit {result.returncode}: {result.stderr.strip()}")
+            raise ValueError(f"8 MiB limit: {binary} {options} exit {result.returncode}: {result.stderr.strip()}")
     print(f"8 MiB limit passed (CAP_IPC_LOCK available in the container: {bounding_has_ipc_lock()})")
 
 
