@@ -61,6 +61,7 @@ OUTSIDE = {
     ("pqkeep-cli/cli/json_out.rs", "*"): "output of public fields",
 }
 STRIP = re.compile(r'//[^\n]*|/\*.*?\*/|b?r(#*)".*?"\1|b?"(?:\\.|[^"\\])*"|b?\'(?:\\[^\n]*?|[^\\\'\n])\'', re.DOTALL)
+METHOD = re.compile(r"\(\s*(?:&\s*(?:'\w+\s+)?)?(?:mut\s+)?self\b(?!\s*::)")
 CLOSURE = re.compile(r",?\s*(?:move\s+)?\|[^|]*\|")
 FUNCTION = re.compile(r"(?P<pub>\bpub\s+)?(?:const\s+|async\s+)*\bfn\s+(?P<name>\w+)")
 
@@ -231,16 +232,22 @@ def check_file(crate, name, source, crates):
                 errors.append(f"{crate}/{name}: {parts[-1]} must not be renamed")
             if public and parts[0] in crates | imports:
                 errors.append(f"{crate}/{name}: {local} of another crate must not be re-exported")
+    for local, target in re.findall(r"\bpub\b(?:\s*\([^)]*\))?\s+type\s+(\w+)[^=;]*=([^;]+);", text):
+        if uses.search(target):
+            errors.append(f"{crate}/{name}: {local} of another crate must not be re-exported")
     if re.search(r"\bextern\s+crate\b", text):
         errors.append(f"{crate}/{name}: no extern crate")
     if "*" in imports:
         errors += [f"{crate}/{name}: no glob imports next to other crates"]
     for function, public, body in [*functions(text), *((item, False, code) for item, code in other_code(text))]:
+        method = METHOD.search(body.partition("{")[0])
         body = without_runs(body)
         if (crate, function) in INSIDE:
             used.add((crate, function))
             if public:
                 errors.append(f"{crate}/{name}: {function} is only for calls inside run, it must not be pub")
+            if method:
+                errors.append(f"{crate}/{name}: {function} is only for calls inside run, a method must not have its name")
             continue
         if calls.search(body):
             errors.append(f"{crate}/{name}: {function} calls {calls.search(body)[0][:-1]} outside run")

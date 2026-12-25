@@ -52,9 +52,10 @@ class SecretCallTests(unittest.TestCase):
             self.assertTrue(errors(f"{items}\nfn f() {{ Key::new() }}"), items)
 
     def test_hidden_providers_fail(self):
-        for item in ("pub use age::Key;", "pub(crate) use age::{x, y};", "extern crate age as other;"):
+        for item in ("pub use age::Key;", "pub(crate) use age::{x, y};", "extern crate age as other;", "pub(crate) type Key = age::pq::Key;",
+                     "use age::pq;\npub type Key<'a> = Option<pq::Key<'a>>;"):
             self.assertTrue(errors(item), item)
-        self.assertEqual([], errors("pub use crate::age_key::Key;"))
+        self.assertEqual([], errors("pub use crate::age_key::Key;\npub type A = u8;\ntype Key = age::Key;"))
 
     def test_spelling_of_calls_to_inside_only_functions(self):
         for call in ("identity /* derive */ (s)", "identity\n(s)", "identity::<T>(s)"):
@@ -83,6 +84,12 @@ class SecretCallTests(unittest.TestCase):
         self.assertEqual([], errors("pub(crate) fn identity() { age::x() }\nfn f() { protected(|| identity()) }"))
         self.assertTrue(errors("fn f() { crate::age_key::identity(s) }"))
         self.assertTrue(errors("pub fn identity() { age::x() }"))
+
+    def test_methods_do_not_count_as_functions_for_inside_only(self):
+        for receiver in ("&self", "self", "mut self", "&mut self", "&'a self", "self: Box<Self>"):
+            self.assertTrue(errors(f"impl Key {{ fn identity<'a>({receiver}, s: &[u8]) {{ age::x(s) }} }}"), receiver)
+        self.assertEqual([], errors("impl Key { fn identity(s: &[u8]) { age::x(s, self::y) } }"))
+        self.assertTrue(errors("fn f() { Key::identity(s) }"))
 
     def test_array_types_in_signatures(self):
         for signature in ("x: [u8; 4]) -> [u8; 2]", "x: &[[u8; 32]; 2])", "x: [[[u8; 1]; 2]; 3]) -> Option<[[u8; 1]; 2]>",
