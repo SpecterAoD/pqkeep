@@ -249,6 +249,13 @@ If a service really must decrypt or sign, give it the passphrase as a systemd cr
 PQKeep never reads passphrases from environment variables: they would be visible in `/proc`, crash reports and
 child processes. Options for unattended use and exit codes: [KEYS.md](KEYS.md#unattended-options).
 
+#### If you do not trust the hoster
+
+Whoever runs the host of a virtual machine can read its memory, including what PQKeep locks. PQKeep cannot prevent
+this. Keep the key off that server (recipient only, see above). If it must be used there, run PQKeep in a
+confidential VM (AMD SEV-SNP or Intel TDX), which encrypts the memory against the host, and check the VM's
+attestation before you hand over the passphrase. PQKeep does not check it, and this setup is **not tested**.
+
 #### Check your backups
 
 Only a restore proves that a backup works. Decrypt one regularly on the trusted machine and load it:
