@@ -114,8 +114,8 @@ verwenden; `--passphrase-file` wird nicht unterstützt. Siehe [`docs/KEYS.md`](d
 
 ### Sicherheit auf einen Blick
 
-- Keine eigenen Primitive: age und rPGP auf Basis der RustCrypto-Crates, teils als eng begrenzt gepatchte
-  Kopien ([`vendor/README.md`](vendor/README.md)).
+- Keine eigenen Primitive: age und rPGP auf Basis der unveränderten RustCrypto-Crates; nur age selbst hat einen kleinen
+  Patch ([`vendor/README.md`](vendor/README.md)).
 - Known-Answer-Tests für Argon2id (RFC 9106) und AES-256-GCM, Interoperabilitätstests mit Go-age und
   Sequoia in der CI, eigenschaftsbasierte Tests und Fuzzing für Parser.
 - Die Schlüsseldatei authentisiert ihren gesamten Header; strenges Parsen, Downgrade-Prüfungen.

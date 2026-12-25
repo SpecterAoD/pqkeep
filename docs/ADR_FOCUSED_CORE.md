@@ -35,8 +35,8 @@ Limits of this result:
 - "None found" means not found by this test. It does not see registers, kernel buffers, values during the
   computation, other encodings, or fragments below 8 bytes.
 - Work that a crate moves to its own threads is not protected. Argon2id is therefore built without `parallel`.
-- age and OpenPGP as a whole, HKDF, HMAC, ML-DSA, X25519 and Ed25519 are not covered by the table. No patch
-  is removed before the calls that depend on it have been measured.
+- age and OpenPGP as a whole, HKDF, HMAC, ML-DSA, X25519 and Ed25519 are not covered by the table. They
+  were measured later with the same method (branch as above, commit `d2f9aae`); only then were the patches removed.
 - The table shows Argon2id with 1 MiB. Later runs with 256 MiB (100 runs) and 1 GiB (20 runs), completely inside `run`,
   found none either.
 
