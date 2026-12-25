@@ -197,6 +197,12 @@ def leaves(tree):
     yield parts, alias.strip() or parts[-1]
 
 
+def leads_to(parts, crates, names):
+    """Whether the import path `parts` starts in one of `crates` or, also relative to a module, at one of the local `names`."""
+    local = next((part for part in parts if part not in ("self", "super", "crate")), "")
+    return parts[0] in crates or local in names
+
+
 def imported(text, crates):
     """Local names for items of `crates`: imports, imports through imported names, and type aliases."""
     uses = [leaf for tree in re.findall(r"\buse\s+([^;]+);", text) for leaf in leaves(tree)]
@@ -205,8 +211,7 @@ def imported(text, crates):
     while names != before:
         before = set(names)
         for parts, name in uses:
-            local = next((i for i, part in enumerate(parts) if part not in ("self", "super", "crate")), 0)
-            if parts[0] in crates or parts[local] in names:
+            if leads_to(parts, crates, names):
                 names.add(name)
         names |= {name for name, target in aliases if provider(crates, names).search(target)}
     return names - {"_"}
@@ -230,7 +235,7 @@ def check_file(crate, name, source, crates):
         for parts, local in leaves(tree):
             if parts[-1] in inside and local != parts[-1]:
                 errors.append(f"{crate}/{name}: {parts[-1]} must not be renamed")
-            if public and parts[0] in crates | imports:
+            if public and leads_to(parts, crates, imports):
                 errors.append(f"{crate}/{name}: {local} of another crate must not be re-exported")
     for local, target in re.findall(r"\bpub\b(?:\s*\([^)]*\))?\s+type\s+(\w+)[^=;]*=([^;]+);", text):
         if uses.search(target):

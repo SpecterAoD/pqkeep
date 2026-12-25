@@ -53,7 +53,8 @@ class SecretCallTests(unittest.TestCase):
 
     def test_hidden_providers_fail(self):
         for item in ("pub use age::Key;", "pub(crate) use age::{x, y};", "extern crate age as other;", "pub(crate) type Key = age::pq::Key;",
-                     "use age::pq;\npub type Key<'a> = Option<pq::Key<'a>>;"):
+                     "use age::pq;\npub type Key<'a> = Option<pq::Key<'a>>;",
+                     "use age::pq; pub(crate) use self::pq::Key;", "use age::pq; pub use {self::pq::{Io, Key as K}, std::fmt};"):
             self.assertTrue(errors(item), item)
         self.assertEqual([], errors("pub use crate::age_key::Key;\npub type A = u8;\ntype Key = age::Key;"))
 
