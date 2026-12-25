@@ -2,62 +2,35 @@
 //! guard page (an overflow ends the process abruptly, not silently), is locked against swapping and excluded from dumps
 //! (`mmap` with `psm::on_stack`). A panic in the call is caught on the
 //! foreign stack and re-raised after switching back. Afterwards the vector registers are cleared (#384); heap memory used by the
-//! call stays in the normal heap.
+//! call is the job of `secret_heap`.
 
-use std::fmt;
-use std::io;
+use crate::Error;
 
 #[path = "secret_stack_linux.rs"]
 mod imp;
 
 /// Smallest and largest permitted stack size in KiB.
-pub const MIN_KIB: usize = 16;
+pub(crate) const MIN_KIB: usize = 16;
 /// Largest permitted stack size in KiB.
-pub const MAX_KIB: usize = 8 * 1024;
+pub(crate) const MAX_KIB: usize = 8 * 1024;
 
-/// Failure to provide the secret stack; the call was not executed then.
-#[derive(Debug)]
-pub enum SecretStackError {
-    /// Size outside [`MIN_KIB`]..=[`MAX_KIB`].
-    Size,
-    /// Memory could not be provided.
-    Map(io::Error),
-    /// Memory could not be locked (no run unlocked).
-    Lock(io::Error),
-    /// Not possible on this thread.
-    Unsupported,
-}
-
-impl fmt::Display for SecretStackError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Size => f.write_str("secret stack size out of range"),
-            Self::Map(e) => write!(f, "secret stack memory unavailable: {e}"),
-            Self::Lock(e) => write!(f, "secret stack could not be locked: {e}"),
-            Self::Unsupported => f.write_str("secret stack unsupported on this thread"),
-        }
-    }
-}
-
-impl std::error::Error for SecretStackError {}
-
-/// Measurements of a run (tests only): depth used, completely overwritten, fresh stack created.
+/// Measurements of a run.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Probe {
+pub(crate) struct Probe {
     /// Stack depth used in bytes (measured with a pattern).
     pub high_water: usize,
     /// The whole stack was zero after wiping.
+    #[cfg(test)]
     pub clean: bool,
-    /// Stack size in KiB.
-    pub stack_kib: usize,
     /// A fresh stack was created.
+    #[cfg(test)]
     pub fresh: bool,
 }
 
 /// Checks the size and returns bytes (page rounded).
-pub(crate) fn size_bytes(size_kib: usize, page: usize) -> Result<usize, SecretStackError> {
+pub(crate) fn size_bytes(size_kib: usize, page: usize) -> Result<usize, Error> {
     if !(MIN_KIB..=MAX_KIB).contains(&size_kib) {
-        return Err(SecretStackError::Size);
+        return Err(Error::Size);
     }
     Ok((size_kib * 1024).div_ceil(page) * page)
 }
@@ -87,31 +60,28 @@ impl Drop for ClearRegisters {
     }
 }
 
-/// Runs `f` on the secret stack. A panic in `f` is re-raised.
+/// Runs `f` on the secret stack; `mlock` permits weaker memory. A panic in `f` is re-raised.
 ///
 /// # Errors
-/// [`SecretStackError`], without running `f`.
-pub fn run<R>(size_kib: usize, f: impl FnOnce() -> R) -> Result<R, SecretStackError> {
+/// [`Error`], without running `f`.
+pub(crate) fn run<R>(size_kib: usize, mlock: bool, f: impl FnOnce() -> R) -> Result<R, Error> {
     let _regs = ClearRegisters;
-    imp::run(size_kib, f, false).map(|(value, _)| value)
+    imp::run(size_kib, mlock, f, false).map(|(value, _)| value)
 }
 
-/// Like [`run`] plus measurements (tests only; pre-fills the stack with a pattern).
+/// Like [`run`] plus measurements (pre-fills the stack with a pattern).
 ///
 /// # Errors
-/// [`SecretStackError`], without running `f`.
-pub fn run_probed<R>(
+/// [`Error`], without running `f`.
+pub(crate) fn run_probed<R>(
     size_kib: usize,
+    mlock: bool,
     f: impl FnOnce() -> R,
-) -> Result<(R, Probe), SecretStackError> {
+) -> Result<(R, Probe), Error> {
     let _regs = ClearRegisters;
-    imp::run(size_kib, f, true).and_then(|(value, probe)| {
-        probe
-            .map(|p| (value, p))
-            .ok_or(SecretStackError::Unsupported)
-    })
+    imp::run(size_kib, mlock, f, true)
 }
 
 #[cfg(test)]
 #[path = "secret_stack_tests.rs"]
-mod tests;
+pub(crate) mod tests;

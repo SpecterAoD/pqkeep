@@ -1,18 +1,19 @@
 //! Linux: stack from `memfd_secret` (#480) behind a guard page, switch via `psm::on_stack`, per-thread pool.
 
-use super::{Probe, SecretStackError, size_bytes, wipe};
+use super::{Probe, size_bytes, wipe};
+use crate::Error;
 use std::cell::RefCell;
 use std::io;
 use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
 
 /// Page size at run time (not 4 KiB everywhere).
-fn page_size() -> Result<usize, SecretStackError> {
+fn page_size() -> Result<usize, Error> {
     // SAFETY: `sysconf` with a valid name has no further preconditions.
     let size = unsafe { libc::sysconf(libc::_SC_PAGESIZE) };
     usize::try_from(size)
         .ok()
         .filter(|s| *s >= 4096 && s.is_power_of_two())
-        .ok_or_else(|| SecretStackError::Map(io::Error::other("invalid system page size")))
+        .ok_or_else(|| Error::Map(io::Error::other("invalid system page size")))
 }
 
 const CANARY: u8 = 0xA5;
@@ -22,12 +23,12 @@ struct Stack {
     usable: usize,
     page: usize,
     pid: libc::pid_t,
-    /// Weaker memory from the permitted fallback.
+    /// Weaker memory (`mlock`).
     weaker: bool,
 }
 
 impl Stack {
-    fn new(usable: usize, page: usize) -> Result<Self, SecretStackError> {
+    fn new(usable: usize, page: usize, mlock: bool) -> Result<Self, Error> {
         let total = usable + page;
         // SAFETY: Reservation without access rights and without a fixed address; the result is checked for MAP_FAILED.
         let map = unsafe {
@@ -41,21 +42,17 @@ impl Stack {
             )
         };
         if map == libc::MAP_FAILED {
-            return Err(SecretStackError::Map(io::Error::last_os_error()));
+            return Err(Error::Map(io::Error::last_os_error()));
         }
         let map = map.cast::<u8>();
         // The first page stays the guard page (PROT_NONE); behind it the usable part from memfd_secret.
         // SAFETY: The usable part lies entirely in the mapping just reserved, behind the guard page.
         let usable_base = unsafe { map.add(page) };
-        let weaker = match crate::secretmem_linux::map_graded(usable, Some(usable_base)) {
+        let weaker = match crate::secretmem_linux::map(usable, Some(usable_base), mlock) {
             Ok((_, weaker)) => weaker,
             Err(err) => {
                 release(map, total);
-                return Err(if err.kind() == io::ErrorKind::OutOfMemory {
-                    SecretStackError::Lock(err)
-                } else {
-                    SecretStackError::Map(err)
-                });
+                return Err(Error::mapping(err));
             }
         };
         // SAFETY: getpid has no failure mode on Linux.
@@ -69,12 +66,9 @@ impl Stack {
         })
     }
 
-    /// Does the pooled stack fit? Weaker memory only while the fallback is permitted.
-    fn reusable(&self, usable: usize, page: usize, pid: libc::pid_t) -> bool {
-        self.usable >= usable
-            && self.page == page
-            && self.pid == pid
-            && (!self.weaker || crate::secretmem_linux::fallback_allowed())
+    /// Does the pooled stack fit? Weaker memory only if this call permits it.
+    fn reusable(&self, usable: usize, page: usize, pid: libc::pid_t, mlock: bool) -> bool {
+        self.usable >= usable && self.page == page && self.pid == pid && (!self.weaker || mlock)
     }
 
     fn base(&self) -> *mut u8 {
@@ -101,6 +95,7 @@ impl Stack {
         self.usable - changed.unwrap_or(self.usable)
     }
 
+    #[cfg(test)]
     fn is_clean(&self) -> bool {
         (0..self.usable).all(|at| {
             // SAFETY: Our own stack was completely zeroed immediately before.
@@ -134,20 +129,22 @@ std::thread_local! {
 
 pub(super) fn run<R>(
     size_kib: usize,
+    mlock: bool,
     f: impl FnOnce() -> R,
     probe: bool,
-) -> Result<(R, Option<Probe>), SecretStackError> {
+) -> Result<(R, Probe), Error> {
     let page = page_size()?;
     let usable = size_bytes(size_kib, page)?;
     // SAFETY: getpid has no failure mode on Linux. The mapping is not inherited across fork (MADV_DONTFORK).
     let pid = unsafe { libc::getpid() };
     let pooled = POOL.with(|pool| pool.borrow_mut().take());
-    let (mut stack, fresh) = match pooled {
-        Some(s) if s.reusable(usable, page, pid) => (s, false),
-        other => {
-            drop(other);
-            (Stack::new(usable, page)?, true)
-        }
+    // An unsuitable stack is released before the new one takes quota.
+    let pooled = pooled.filter(|stack| stack.reusable(usable, page, pid, mlock));
+    #[cfg(test)]
+    let fresh = pooled.is_none();
+    let mut stack = match pooled {
+        Some(stack) => stack,
+        None => Stack::new(usable, page, mlock)?,
     };
     if probe {
         stack.fill_canary();
@@ -161,12 +158,13 @@ pub(super) fn run<R>(
     };
     let high_water = if probe { stack.high_water() } else { 0 };
     stack.wipe();
-    let probe = probe.then(|| Probe {
+    let probe = Probe {
         high_water,
+        #[cfg(test)]
         clean: stack.is_clean(),
-        stack_kib: stack.usable / 1024,
+        #[cfg(test)]
         fresh,
-    });
+    };
     POOL.with(|pool| *pool.borrow_mut() = Some(stack));
     match outcome {
         Ok(value) => Ok((value, probe)),

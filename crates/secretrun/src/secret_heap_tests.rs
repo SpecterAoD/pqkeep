@@ -3,12 +3,24 @@
 // Tests may use unwrap/expect/panic.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use super::{MAX_KIB, MIN_KIB, SecretAlloc, SecretHeapError, outside, scope, scope_probed};
+use super::{MAX_KIB, MIN_KIB, Plain, Probe, SecretAlloc, outside};
+use crate::Error;
 use std::hint::black_box;
 use std::sync::{Mutex, PoisonError};
 
 #[global_allocator]
 static ALLOC: SecretAlloc = SecretAlloc::system();
+
+pub(crate) fn scope_probed<R: Plain>(
+    kib: usize,
+    f: impl FnOnce() -> R,
+) -> Result<(R, Probe), Error> {
+    super::scope(kib, false, f)
+}
+
+pub(crate) fn scope<R: Plain>(kib: usize, f: impl FnOnce() -> R) -> Result<R, Error> {
+    scope_probed(kib, f).map(|(value, _)| value)
+}
 
 /// The test harness captures hook output in a growing buffer that would live in the region, so a panic test runs
 /// with a silent hook; the hook is process-wide, hence one shared lock for all such tests.
@@ -35,7 +47,6 @@ fn allocations_inside_the_scope_are_counted_and_wiped() {
     assert!(probe.allocations >= 1);
     assert!(probe.high_water >= 4096);
     assert!(probe.clean);
-    assert_eq!(probe.arena_kib, 64);
 }
 
 #[test]
@@ -62,7 +73,7 @@ fn size_is_checked_before_the_call_runs() {
         let result = scope(kib, || {
             ran = true;
         });
-        assert!(matches!(result, Err(SecretHeapError::Size)), "{kib}");
+        assert!(matches!(result, Err(Error::Size)), "{kib}");
     }
     assert!(!ran);
 }

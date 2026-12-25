@@ -3,6 +3,7 @@
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use crate::memlock::{self, LockError, LockedRange};
+use crate::secret_heap::outside;
 
 #[cfg(test)]
 #[path = "secret_state_tests.rs"]
@@ -29,7 +30,7 @@ impl<T: ZeroizeOnDrop> SecretState<T> {
     /// [`LockError`] if the memory cannot be allocated or locked.
     pub fn new(public_value: T) -> Result<Self, LockError> {
         let mut inner = Vec::new();
-        inner.try_reserve_exact(1).map_err(|_| LockError)?;
+        outside(|| inner.try_reserve_exact(1)).map_err(|_| LockError)?;
         inner.push(public_value);
         let bytes = inner
             .capacity()

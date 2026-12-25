@@ -2,7 +2,7 @@
 //! Nonce: 96 bits, freshly drawn from the OS CSPRNG for every encryption.
 //! The tag comparison is constant-time inside the crate.
 //!
-//! Key schedule, encryption and decryption run in `secretrun::hardened::run` (secret stack, locked heap
+//! Key schedule, encryption and decryption run in `secretrun::run` (secret stack, locked heap
 //! region, register clearing; #386). Buffers and state are locked beforehand, only the computation runs inside.
 
 use aes_gcm::ProtectedAes256Gcm as Aes256Gcm;

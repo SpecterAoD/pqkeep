@@ -2,7 +2,8 @@
 #![allow(clippy::unwrap_used)]
 
 use super::{Arena, DENY_PAGE_SIZE};
-use crate::secret_heap::{SecretHeapError, scope};
+use crate::Error;
+use crate::secret_heap::tests::scope;
 use std::process::Command;
 
 #[test]
@@ -46,7 +47,7 @@ fn unavailable_page_size_refuses_private_operation() {
     let result = scope(64, || ran = true);
     DENY_PAGE_SIZE.with(|deny| deny.set(false));
     assert!(!ran, "private work ran with a guessed page size");
-    assert!(matches!(result, Err(SecretHeapError::Map(_))));
+    assert!(matches!(result, Err(Error::Map(_))));
 }
 
 /// Reads `len` bytes at `address` through `/proc/self/mem` (how a ptrace-capable process reads).
@@ -69,7 +70,7 @@ fn the_region_cannot_be_read_through_proc_self_mem() {
         seen, control,
         "positive control: ordinary memory is readable"
     );
-    let arena = Arena::new(64 * 1024).unwrap();
+    let arena = Arena::new(64 * 1024, false).unwrap();
     // SAFETY: Our own region of 64 KiB, just created.
     unsafe { arena.base().write_bytes(0x5a, 64) };
     let read = read_through_proc(arena.base().addr(), 64);

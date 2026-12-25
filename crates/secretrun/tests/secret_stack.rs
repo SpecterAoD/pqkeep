@@ -11,7 +11,7 @@
 mod common;
 
 use common::residue::{StackProbe, inverted};
-use secretrun::secret_stack;
+use secretrun::{Limits, run};
 use std::hint::black_box;
 use std::os::unix::process::ExitStatusExt;
 
@@ -82,7 +82,7 @@ fn no_key_copy_stays_on_the_callers_stack() {
     std::thread::spawn(move || {
         let mut probe = StackProbe::new();
         let len = deep(6, || {
-            secret_stack::run(64, || black_box(seal_with_fresh_key())).expect("secret stack")
+            run(Limits::kib(64, 64), || black_box(seal_with_fresh_key())).expect("secret stack")
         });
         assert!(len > 0);
         assert_eq!(
@@ -136,9 +136,7 @@ fn recurse(depth: usize) -> usize {
 fn overflow_ends_abruptly_in_a_child_process() {
     if std::env::var_os(CHILD).is_some() {
         // Child process: 16 KiB stack, 1000 frames of 1 KiB each; must end at the guard page.
-        let _ = secret_stack::run(secret_stack::MIN_KIB, || {
-            black_box(recurse(black_box(1000)))
-        });
+        let _ = run(Limits::kib(16, 64), || black_box(recurse(black_box(1000))));
         return;
     }
     let status = std::process::Command::new(std::env::current_exe().unwrap())

@@ -4,6 +4,7 @@ use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use super::secret_state::SecretState;
 use crate::memlock::{self, LockError, LockedRange};
+use crate::secret_heap::outside;
 
 /// Fixed-size buffer whose pages stay locked until its content is wiped. It never reallocates.
 pub struct SecretBuffer<T: Zeroize> {
@@ -75,7 +76,7 @@ impl<T: Zeroize> SecretBuffer<T> {
         if self.inner.capacity() != 0 {
             return Err(LockError);
         }
-        self.inner.try_reserve_exact(len).map_err(|_| LockError)?;
+        outside(|| self.inner.try_reserve_exact(len)).map_err(|_| LockError)?;
         match Self::lock_allocation(&mut self.inner) {
             Ok(lock) => self.lock = Some(lock),
             Err(error) => {

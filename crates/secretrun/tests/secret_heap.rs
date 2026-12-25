@@ -13,8 +13,7 @@
 mod common;
 
 use common::residue::scan;
-use secretrun::secret_heap;
-use secretrun::secret_stack;
+use secretrun::{Error, Limits, Plain, run};
 use std::hint::black_box;
 use std::os::unix::process::ExitStatusExt;
 use std::sync::atomic::{AtomicU8, Ordering};
@@ -65,19 +64,16 @@ fn copies_stay_in_the_locked_region_and_are_gone_afterwards() {
     drop(black_box(control));
 
     let worker = std::thread::spawn(|| {
-        secret_stack::run(64, || {
-            secret_heap::scope(256, || {
-                let data: Vec<u8> = (0..16).map(pattern_byte).collect();
-                black_box(&data);
-                COPY.store(data.as_ptr().addr(), Ordering::Release);
-                PHASE.store(1, Ordering::Release);
-                wait_for(2);
-                black_box(&data);
-                data.len()
-            })
-            .expect("heap scope (RLIMIT_MEMLOCK?)")
+        run(Limits::kib(64, 256), || {
+            let data: Vec<u8> = (0..16).map(pattern_byte).collect();
+            black_box(&data);
+            COPY.store(data.as_ptr().addr(), Ordering::Release);
+            PHASE.store(1, Ordering::Release);
+            wait_for(2);
+            black_box(&data);
+            data.len()
         })
-        .expect("secret stack")
+        .expect("hardened call (RLIMIT_MEMLOCK?)")
     });
     wait_for_start();
     let during = scan(&[&needle]).remove(0);
@@ -102,6 +98,11 @@ fn copies_stay_in_the_locked_region_and_are_gone_afterwards() {
 
 fn wait_for_start() {
     wait_for(1);
+}
+
+/// A call with a small heap region; the stack has room for the panic hook.
+fn small<R: Plain>(f: impl FnOnce() -> R) -> Result<R, Error> {
+    run(Limits::kib(512, 64), f)
 }
 
 fn child_status(test: &str, mode: &str) -> std::process::Output {
@@ -134,7 +135,7 @@ fn assert_killed(out: &std::process::Output, what: &str) {
 #[test]
 fn a_full_region_ends_the_process() {
     if in_child("full") {
-        let _ = secret_heap::scope(64, || black_box(vec![1u8; 1 << 20]).len());
+        let _ = small(|| black_box(vec![1u8; 1 << 20]).len());
         return;
     }
     assert_killed(
@@ -146,7 +147,7 @@ fn a_full_region_ends_the_process() {
 #[test]
 fn an_allocation_left_alive_ends_the_process() {
     if in_child("leak") {
-        let _ = secret_heap::scope(64, || {
+        let _ = small(|| {
             let leaked: &'static mut u64 = Box::leak(Box::new(7u64));
             black_box(leaked);
         });
@@ -161,7 +162,7 @@ fn an_allocation_left_alive_ends_the_process() {
 #[test]
 fn a_panic_with_the_default_hook_is_reported() {
     if in_child("panic") {
-        let _ = secret_heap::scope(64, || -> u8 { panic!("boom {}", black_box(1)) });
+        let _ = small(|| -> u8 { panic!("boom {}", black_box(1)) });
         return;
     }
     let out = child_status("a_panic_with_the_default_hook_is_reported", "panic");
@@ -174,7 +175,7 @@ fn a_panic_with_the_default_hook_is_reported() {
 #[test]
 fn an_allocation_held_by_another_thread_ends_the_process() {
     if in_child("thread") {
-        let _ = secret_heap::scope(64, || {
+        let _ = small(|| {
             let held = Box::new([7u8; 64]);
             std::thread::spawn(move || {
                 black_box(&held);
@@ -207,7 +208,7 @@ impl Drop for Bomb {
 fn a_panicking_payload_destructor_ends_the_process() {
     if in_child("bomb") {
         let _ = std::panic::catch_unwind(|| {
-            let _ = secret_heap::scope(64, || -> u8 { std::panic::panic_any(Bomb) });
+            let _ = small(|| -> u8 { std::panic::panic_any(Bomb) });
         });
         // Reachable only if the process did not abort.
         println!("still alive");
@@ -221,7 +222,7 @@ fn a_panicking_payload_destructor_ends_the_process() {
 #[test]
 fn growing_a_region_block_on_another_thread_fails_instead_of_copying() {
     if in_child("grow") {
-        let _ = secret_heap::scope(64, || {
+        let _ = small(|| {
             let mut data: Vec<u8> = Vec::with_capacity(8);
             data.extend_from_slice(&[7u8; 8]);
             std::thread::spawn(move || {

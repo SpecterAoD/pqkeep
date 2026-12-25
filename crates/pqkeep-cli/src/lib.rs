@@ -21,8 +21,7 @@ pub const KEY_ALGORITHMS: [crypto::KeyAlgorithm; 2] = [AGE_HYBRID, PGP_HYBRID];
 // Programs install the allocator themselves (see `Error::AllocatorMissing`); this one serves the unit tests only.
 #[cfg(test)]
 #[global_allocator]
-static ALLOCATOR: secretrun::secret_heap::SecretAlloc =
-    secretrun::secret_heap::SecretAlloc::system();
+static ALLOCATOR: secretrun::SecretAlloc = secretrun::SecretAlloc::system();
 
 /// Library version (from `Cargo.toml`).
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

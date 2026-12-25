@@ -48,7 +48,7 @@ class UnsupportedTargetTests(unittest.TestCase):
                     self.assert_refused(check(target, *args), OS_MESSAGE, f'{target} {" ".join(args)}')
 
     def test_platform_crate_refuses_a_foreign_architecture(self):
-        # Without features so that no C part (psm) fails before the refusal.
+        # The C part (psm) is a dependency of the supported targets only, so it cannot fail before the refusal.
         self.assert_refused(check(FOREIGN_ARCH, '-p', 'secretrun'), ARCH_MESSAGE, FOREIGN_ARCH)
 
     def test_injected_faults_refuse_a_release_build(self):

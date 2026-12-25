@@ -3,17 +3,6 @@
 //! anyway); the kernel accounts the quota per user against `RLIMIT_MEMLOCK`.
 
 use std::io;
-use std::sync::atomic::{AtomicBool, Ordering};
-
-/// Explicitly permitted fallback to `mlock`.
-static FALLBACK: AtomicBool = AtomicBool::new(false);
-
-/// Permits, process-wide, the weaker memory (`mmap` + `mlock`) if `memfd_secret` is missing or its quota is
-/// insufficient. Default: off (refuse). That memory is still locked and excluded from dumps, but reachable
-/// through the direct map for root and kernel read bugs.
-pub fn allow_without_secretmem(allow: bool) {
-    FALLBACK.store(allow, Ordering::SeqCst);
-}
 
 fn quota_exhausted() -> io::Error {
     io::Error::new(
@@ -43,28 +32,18 @@ fn advise(base: *mut libc::c_void, len: usize, advice: i32) -> bool {
 }
 
 /// Creates a readable and writable mapping of `len` bytes (multiple of the page size); with `at` it replaces
-/// exactly that own reserved range (`MAP_FIXED`).
+/// exactly that own reserved range (`MAP_FIXED`). `mlock` permits the weaker memory if `memfd_secret` is missing or its
+/// quota is insufficient; the flag in the result tells whether it was used.
 ///
 /// # Errors
 /// `memfd_secret` is missing or a step fails; nothing is left behind (with `at` the caller's
 /// reservation stays).
-pub(crate) fn map(len: usize, at: Option<*mut u8>) -> io::Result<*mut u8> {
-    map_graded(len, at).map(|(base, _)| base)
-}
-
-/// Like [`map`]; `true` means: weaker memory from the fallback. Whoever keeps the mapping checks
-/// [`fallback_allowed`] before every further use.
-pub(crate) fn map_graded(len: usize, at: Option<*mut u8>) -> io::Result<(*mut u8, bool)> {
+pub(crate) fn map(len: usize, at: Option<*mut u8>, mlock: bool) -> io::Result<(*mut u8, bool)> {
     match map_secret(len, at) {
         // Only after explicit permission.
-        Err(_) if fallback_allowed() => map_locked(len, at).map(|base| (base, true)),
+        Err(_) if mlock => map_locked(len, at).map(|base| (base, true)),
         result => result.map(|base| (base, false)),
     }
-}
-
-/// Is the weaker memory currently permitted?
-pub(crate) fn fallback_allowed() -> bool {
-    FALLBACK.load(Ordering::SeqCst)
 }
 
 /// Weaker replacement: anonymous memory locked with `mlock`; if locking fails there is no memory.

@@ -2,7 +2,7 @@
 //! X-Wing seed is stored (encrypted like every key); derivations run on a locked stack and
 //! heap. There are no plaintext identity files.
 
-use secretrun::secret_heap;
+use secretrun::Plain;
 
 use pqkeep_container::crypto::{KeyAlgorithm, SecretBytes, guarded, rng};
 use pqkeep_container::{Error, Result};
@@ -22,7 +22,7 @@ fn seed_array(seed: &[u8]) -> Result<&[u8; SEED_LEN]> {
 }
 
 /// Runs `f` on a locked stack and heap.
-pub(crate) fn locked<R: secret_heap::Plain>(f: impl FnOnce() -> R) -> Result<R> {
+pub(crate) fn locked<R: Plain>(f: impl FnOnce() -> R) -> Result<R> {
     guarded::run(guarded::FORMAT, f)
 }
 

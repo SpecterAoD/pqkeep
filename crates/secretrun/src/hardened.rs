@@ -1,59 +1,142 @@
-//! One entry point for sensitive calls (#386, step 2): secret stack ([`crate::secret_stack`]), locked heap region
-//! ([`crate::secret_heap`]) and vector register clearing in one call. The caller chooses the sizes ([`Sizes`]).
-//! The heap region is the inner layer: the stack pool allocates its own blocks, which would outlive the region. The return
-//! value must be pointer-free ([`Plain`]). The program installs [`SecretAlloc`](crate::secret_heap::SecretAlloc) itself as the global allocator; without it
-//! nothing runs (`NotInstalled`).
+//! The entry point [`run`]: secret stack, locked heap region and vector register clearing in one call (#386). The heap
+//! region is the inner layer: the stack pool allocates its own blocks, which would outlive the region.
 
-use crate::secret_heap::{self, Plain, SecretHeapError};
-use crate::secret_stack::{self, SecretStackError};
-use std::fmt;
+use crate::secret_heap::{self, Plain};
+use crate::secret_stack;
+use std::{fmt, io};
 
-/// Sizes of the secret stack and the heap region in KiB, chosen by the caller from the measured demand of its own call
-/// ([`secret_stack::run_probed`], [`secret_heap::scope_probed`]) plus margin. A size out of range is an error.
+/// Sizes of the secret stack and the heap region for one [`run`], chosen by the caller from the measured demand
+/// ([`measure`]) plus margin.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Sizes {
-    /// Stack size, [`secret_stack::MIN_KIB`]..=[`secret_stack::MAX_KIB`].
+#[non_exhaustive]
+pub struct Limits {
+    /// Stack size in KiB, 16 KiB to 8 MiB.
     pub stack_kib: usize,
-    /// Heap region size, [`secret_heap::MIN_KIB`]..=[`secret_heap::MAX_KIB`].
+    /// Heap region size in KiB, 64 KiB to 512 MiB.
     pub heap_kib: usize,
+    /// See [`Limits::allow_mlock`].
+    pub mlock_allowed: bool,
 }
 
-/// Setup failure; `f` was not run then.
+impl Limits {
+    /// Sizes in KiB; [`run`] checks them.
+    #[must_use]
+    pub const fn kib(stack: usize, heap: usize) -> Self {
+        Self {
+            stack_kib: stack,
+            heap_kib: heap,
+            mlock_allowed: false,
+        }
+    }
+
+    /// Permits weaker memory (`mmap` + `mlock`) if `memfd_secret` is missing or its quota is insufficient. Default: off,
+    /// [`run`] returns an error. That memory is still locked and excluded from dumps, but reachable through the kernel's
+    /// direct map for root and kernel read bugs.
+    #[must_use]
+    pub const fn allow_mlock(mut self, allow: bool) -> Self {
+        self.mlock_allowed = allow;
+        self
+    }
+}
+
+/// Setup failure; the call was not executed then.
 #[derive(Debug)]
-pub enum HardenedError {
-    /// Secret stack unavailable.
-    Stack(SecretStackError),
-    /// Heap region unavailable (also `NotInstalled`).
-    Heap(SecretHeapError),
+#[non_exhaustive]
+pub enum Error {
+    /// [`SecretAlloc`](crate::SecretAlloc) is not the global allocator.
+    AllocatorMissing,
+    /// This thread is already inside [`run`].
+    Nested,
+    /// A size in [`Limits`] is out of range.
+    Size,
+    /// Too many concurrent calls in the process.
+    Busy,
+    /// Memory could not be provided.
+    Map(io::Error),
+    /// Memory could not be locked (`RLIMIT_MEMLOCK`).
+    Lock(io::Error),
 }
 
-impl fmt::Display for HardenedError {
+impl Error {
+    /// Failure of the memory mapping: an exhausted quota or another cause.
+    pub(crate) fn mapping(error: io::Error) -> Self {
+        if error.kind() == io::ErrorKind::OutOfMemory {
+            Self::Lock(error)
+        } else {
+            Self::Map(error)
+        }
+    }
+}
+
+impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Stack(e) => e.fmt(f),
-            Self::Heap(e) => e.fmt(f),
+            Self::AllocatorMissing => f.write_str("SecretAlloc is not the global allocator"),
+            Self::Nested => f.write_str("a hardened call is already active on this thread"),
+            Self::Size => f.write_str("secret stack or heap size out of range"),
+            Self::Busy => f.write_str("too many concurrent hardened calls"),
+            Self::Map(e) => write!(f, "secret memory unavailable: {e}"),
+            Self::Lock(e) => write!(f, "secret memory could not be locked: {e}"),
         }
     }
 }
 
-impl std::error::Error for HardenedError {
+impl std::error::Error for Error {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
-            Self::Stack(e) => Some(e),
-            Self::Heap(e) => Some(e),
+            Self::Map(e) | Self::Lock(e) => Some(e),
+            _ => None,
         }
     }
 }
 
-/// Runs `f` on the secret stack with a locked heap region and wipes stack, region and vector registers afterwards. A
-/// panic in `f` is re-raised with a fixed message. Buffers that lock themselves belong in [`secret_heap::outside`].
+/// Demand of a call, from [`measure`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct Usage {
+    /// Deepest stack use in bytes.
+    pub stack_bytes: usize,
+    /// Bytes taken from the heap region (reused blocks count once).
+    pub heap_bytes: usize,
+}
+
+/// Runs `f` on a secret stack, with its heap allocations in a locked region, and wipes stack, region and vector
+/// registers afterwards. The return value must be pointer-free ([`Plain`]).
+///
+/// The program must install [`SecretAlloc`](crate::SecretAlloc) as its global allocator. Buffers of this crate
+/// ([`SecretBytes`](crate::SecretBytes) and relatives) lock themselves, stay outside the region and may outlive the call.
 ///
 /// # Errors
-/// [`HardenedError`], without running `f`.
-pub fn run<R: Plain>(sizes: Sizes, f: impl FnOnce() -> R) -> Result<R, HardenedError> {
-    let inner = secret_stack::run(sizes.stack_kib, || secret_heap::scope(sizes.heap_kib, f))
-        .map_err(HardenedError::Stack)?;
-    inner.map_err(HardenedError::Heap)
+/// [`Error`], without running `f`.
+///
+/// # Panics
+/// A panic in `f` is raised again with a fixed message, after wiping.
+///
+/// # Aborts
+/// The process ends if the stack overflows (guard page), if an infallible allocation does not fit into the region, or if
+/// an allocation of the call is still alive afterwards (`Box::leak`, caches, other threads).
+pub fn run<R: Plain>(limits: Limits, f: impl FnOnce() -> R) -> Result<R, Error> {
+    let mlock = limits.mlock_allowed;
+    secret_stack::run(limits.stack_kib, mlock, || {
+        secret_heap::scope(limits.heap_kib, mlock, f).map(|(value, _)| value)
+    })?
+}
+
+/// Like [`run`], and reports the demand of `f` to choose [`Limits`]. Slower; for development and tests.
+///
+/// # Errors
+/// As [`run`].
+pub fn measure<R: Plain>(limits: Limits, f: impl FnOnce() -> R) -> Result<(R, Usage), Error> {
+    let mlock = limits.mlock_allowed;
+    let (inner, stack) = secret_stack::run_probed(limits.stack_kib, mlock, || {
+        secret_heap::scope(limits.heap_kib, mlock, f)
+    })?;
+    let (value, heap) = inner?;
+    let usage = Usage {
+        stack_bytes: stack.high_water,
+        heap_bytes: heap.high_water,
+    };
+    Ok((value, usage))
 }
 
 #[cfg(test)]

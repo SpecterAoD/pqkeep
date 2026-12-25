@@ -18,42 +18,29 @@ trybuild.workspace = true
 # A real cipher as the workload of the secret stack test.
 aes-gcm = { version = "0.11.1", path = "../../vendor/aes-gcm-0.11.1", default-features = false, features = ["aes", "alloc", "zeroize", "protected-workspace"] }
 
-# Linux only, so that other targets reach our `compile_error!` instead of failing in the C part of `psm`.
 [target.'cfg(target_os = "linux")'.dependencies]
 libc = "=0.2.191"
 region = { version = "4.0.2", path = "../../vendor/region-4.0.2" }
 rustix = { version = "1.1.6", default-features = false, features = ["std", "process"] }
 zeroize = "1.9.1"
-# Only for the `secret-stack` feature.
-psm = { version = "=0.1.32", optional = true }
 
-[[test]]
-name = "compile_fail_tests"
-required-features = ["secret-heap"]
-
-[[test]]
-name = "inner_allocator"
-required-features = ["secret-heap"]
+# Supported targets only, so that others reach our `compile_error!` instead of failing in the C part of `psm`.
+[target.'cfg(all(target_os = "linux", any(target_arch = "x86_64", target_arch = "aarch64")))'.dependencies]
+psm = "=0.1.32"
 
 [[test]]
 name = "secret_heap"
-required-features = ["secret-heap", "residue-scan"]
+required-features = ["residue-scan"]
 
 [[test]]
 name = "secret_stack"
-required-features = ["secret-heap", "residue-scan"]
+required-features = ["residue-scan"]
 
 [features]
 # Residue tests only: scans own process memory.
 residue-scan = []
 # Only for tests: checks that buffers of other crates lie in locked pages.
 test-support = []
-# Secret stack for sensitive calls (#383).
-secret-stack = ["dep:psm"]
-# Locked heap scope for sensitive calls (#384).
-secret-heap = ["secret-stack"]
-# Entry point stack + heap region (#386).
-hardened = ["secret-heap"]
 
 [lints.rust]
 unsafe_op_in_unsafe_fn = "deny"

@@ -33,7 +33,7 @@ pub(super) fn set_active(region: *const Active) {
 /// only via `#[global_allocator]` in a program or test:
 ///
 /// ```
-/// use secretrun::secret_heap::SecretAlloc;
+/// use secretrun::SecretAlloc;
 ///
 /// #[global_allocator]
 /// static ALLOCATOR: SecretAlloc = SecretAlloc::system();
@@ -67,7 +67,7 @@ fn reclaim(slot: usize, address: *mut u8, layout: Layout) {
     if current.is_null() {
         return;
     }
-    // SAFETY: `ACTIVE` points to a live `Active` of this thread, and only during `run`.
+    // SAFETY: `ACTIVE` points to a live `Active` of this thread, and only during `scope`.
     let region = unsafe { &*current };
     if region.slot != slot || region.bypass.get() {
         return;
@@ -95,7 +95,7 @@ unsafe impl<A: GlobalAlloc> GlobalAlloc for SecretAlloc<A> {
             // SAFETY: The preconditions of `GlobalAlloc::alloc` hold unchanged.
             return unsafe { self.inner.alloc(layout) };
         }
-        // SAFETY: `ACTIVE` points to a live `Active` of this thread, and only during `run`.
+        // SAFETY: `ACTIVE` points to a live `Active` of this thread, and only during `scope`.
         let region = unsafe { &*current };
         if region.bypass.get() {
             // SAFETY: The preconditions of `GlobalAlloc::alloc` hold unchanged.
@@ -143,7 +143,7 @@ unsafe impl<A: GlobalAlloc> GlobalAlloc for SecretAlloc<A> {
 
     unsafe fn alloc_zeroed(&self, layout: Layout) -> *mut u8 {
         let current = active();
-        // SAFETY: `ACTIVE` points to a live `Active` of this thread, and only during `run`.
+        // SAFETY: `ACTIVE` points to a live `Active` of this thread, and only during `scope`.
         if current.is_null() || unsafe { (*current).bypass.get() } {
             // SAFETY: The preconditions of `GlobalAlloc::alloc_zeroed` hold unchanged.
             return unsafe { self.inner.alloc_zeroed(layout) };
@@ -169,7 +169,7 @@ unsafe impl<A: GlobalAlloc> GlobalAlloc for SecretAlloc<A> {
         let mine = if current.is_null() {
             None
         } else {
-            // SAFETY: `ACTIVE` points to a live `Active` of this thread, and only during `run`.
+            // SAFETY: `ACTIVE` points to a live `Active` of this thread, and only during `scope`.
             let region = unsafe { &*current };
             (!region.bypass.get()).then_some(region.slot)
         };

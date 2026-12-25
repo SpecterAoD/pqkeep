@@ -3115,8 +3115,8 @@
         "en": "`rustc` rejects `clear_regs.rs` for riscv64 with \"unsupported target architecture\"; the general crate build refusal is a separate claim under #404."
       },
       "boundary": {
-        "de": "Belegt nur `clear_regs.rs`, das nur mit Feature `secret-stack` unter Linux gebaut wird; die allgemeine Bauverweigerung nicht unterstützter Ziele folgt in #404.",
-        "en": "Covers `clear_regs.rs` only, which is compiled only with feature `secret-stack` on Linux; the general build refusal for unsupported targets follows in #404."
+        "de": "Belegt nur `clear_regs.rs`, das nur unter Linux gebaut wird; die allgemeine Bauverweigerung nicht unterstützter Ziele folgt in #404.",
+        "en": "Covers `clear_regs.rs` only, which is compiled only on Linux; the general build refusal for unsupported targets follows in #404."
       },
       "implementation_state": "implemented",
       "coverage_status": "partial",

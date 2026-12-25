@@ -1,6 +1,6 @@
 //! Linux: region from `memfd_secret` (#480, see `secretmem_linux`).
 
-use super::SecretHeapError;
+use crate::Error;
 use std::io;
 
 /// Largest alignment a request may have.
@@ -23,15 +23,13 @@ fn query_page_size() -> libc::c_long {
 }
 
 /// Page size at run time (not 4 KiB everywhere).
-pub(super) fn page_size() -> Result<usize, SecretHeapError> {
+pub(super) fn page_size() -> Result<usize, Error> {
     let size = query_page_size();
     let error = (size <= 0).then(io::Error::last_os_error);
     usize::try_from(size)
         .ok()
         .filter(|s| *s >= MIN_PAGE && s.is_power_of_two())
-        .ok_or_else(|| {
-            SecretHeapError::Map(error.unwrap_or_else(|| io::Error::other("invalid page size")))
-        })
+        .ok_or_else(|| Error::Map(error.unwrap_or_else(|| io::Error::other("invalid page size"))))
 }
 
 /// The secret region; unmapped (`munmap`) on drop.
@@ -42,14 +40,8 @@ pub(super) struct Arena {
 
 impl Arena {
     /// `len` is a multiple of the page size.
-    pub(super) fn new(len: usize) -> Result<Self, SecretHeapError> {
-        let base = crate::secretmem_linux::map(len, None).map_err(|e| {
-            if e.kind() == io::ErrorKind::OutOfMemory {
-                SecretHeapError::Lock(e)
-            } else {
-                SecretHeapError::Map(e)
-            }
-        })?;
+    pub(super) fn new(len: usize, mlock: bool) -> Result<Self, Error> {
+        let (base, _) = crate::secretmem_linux::map(len, None, mlock).map_err(Error::mapping)?;
         Ok(Self { base, len })
     }
 
@@ -58,6 +50,7 @@ impl Arena {
     }
 
     /// Are the first `used` bytes all zero?
+    #[cfg(test)]
     pub(super) fn is_zero(&self, used: usize) -> bool {
         (0..used.min(self.len)).all(|at| {
             // SAFETY: Our own, fully zeroed region; no other thread writes to it.

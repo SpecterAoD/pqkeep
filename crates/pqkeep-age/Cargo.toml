@@ -16,7 +16,7 @@ age = { version = "0.13.0", path = "../../vendor/age-0.13.0", default-features =
 # Not called directly: switches on the protected workspace of the ML-KEM that `age` uses.
 ml-kem = { version = "0.3.4", path = "../../vendor/ml-kem-0.3.4", default-features = false, features = ["zeroize", "protected-workspace"] }
 pqkeep-container = { version = "0.1.0", path = "../pqkeep-container" }
-secretrun = { version = "0.1.0", path = "../secretrun", features = ["hardened"] }
+secretrun = { version = "0.1.0", path = "../secretrun" }
 # Only for `test_support`.
 tempfile = { version = "3.27.0", optional = true }
 

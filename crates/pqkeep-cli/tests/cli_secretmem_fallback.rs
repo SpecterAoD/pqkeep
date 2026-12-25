@@ -7,11 +7,18 @@ mod common;
 
 use std::io::Write;
 use std::process::{Command, Output, Stdio};
-use std::sync::mpsc;
+use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
+use std::time::Duration;
+
+use secretrun::Limits;
 
 /// Quota held by the test; as an `mlock` limit it is enough for the child's Argon2id (256 MiB).
 const HELD_KIB: usize = 280 * 1024;
 const LIMIT: usize = HELD_KIB * 1024;
+
+const PAUSE: Duration = Duration::from_millis(10);
+static HOLDING: AtomicBool = AtomicBool::new(false);
+static DONE: AtomicBool = AtomicBool::new(false);
 
 fn keygen(dir: &std::path::Path, pass: &str, extra: &[&str]) -> Output {
     let mut child = Command::new("prlimit")
@@ -41,28 +48,29 @@ fn the_fallback_is_refused_by_default_and_warns_when_allowed() {
     let pass = pass.as_ref().expose_str();
 
     // The holder takes the quota in its own thread.
-    let (ready, wait_ready) = mpsc::sync_channel::<()>(1);
-    let (done, wait_done) = mpsc::sync_channel::<()>(1);
-    let holder = std::thread::spawn(move || {
-        secretrun::secret_heap::scope(HELD_KIB, move || {
-            // Channel memory must not live in the region.
-            secretrun::secret_heap::outside(move || {
-                ready.send(()).unwrap();
-                let _ = wait_done.recv();
-            });
+    let holder = std::thread::spawn(|| {
+        secretrun::run(Limits::kib(64, HELD_KIB), || {
+            HOLDING.store(true, SeqCst);
+            while !DONE.load(SeqCst) {
+                std::thread::sleep(PAUSE);
+            }
         })
         .is_ok()
     });
-    wait_ready
-        .recv()
-        .expect("holder could not take the quota (memlock limit too low for this test)");
+    while !HOLDING.load(SeqCst) {
+        assert!(
+            !holder.is_finished(),
+            "holder could not take the quota (memlock limit too low for this test)"
+        );
+        std::thread::sleep(PAUSE);
+    }
 
     let refused = keygen(dir.path(), pass, &[]);
     let refused_err = String::from_utf8_lossy(&refused.stderr).into_owned();
     let names = common::dir_names(dir.path());
     let allowed = keygen(dir.path(), pass, &["--allow-without-secretmem"]);
     let allowed_err = String::from_utf8_lossy(&allowed.stderr).into_owned();
-    done.send(()).unwrap();
+    DONE.store(true, SeqCst);
     assert!(holder.join().unwrap());
 
     assert_eq!(refused.status.code(), Some(1), "{refused_err}");
