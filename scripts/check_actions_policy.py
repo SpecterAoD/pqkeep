@@ -16,12 +16,15 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 WORKFLOWS = ROOT / ".github" / "workflows"
-SHA_ACTION = re.compile(r"^\s*-?\s*uses:\s*([^\s#]+)", re.MULTILINE)
+# Keys and values may be quoted and may stand in an inline mapping (`{ uses: … }`).
+KEY = r"(?m)(?:^\s*(?:-\s*)?|[{,]\s*)[\"']?"
+SHA_ACTION = re.compile(KEY + r"uses[\"']?\s*:\s*[\"']?([^\s#\"',}]+)")
 PERMISSION = re.compile(r"(?m)^permissions:\s*(?:\{\s*\}|\n(?:[ \t]+[^\n]+\n)+)")
 ON_BLOCK = re.compile(r"(?m)^(?:on|'on'|\"on\"):[^\n]*\n(?:(?:[ \t]+[^\n]*|[ \t]*)\n)*")
 EVENT = re.compile(r"[A-Za-z_]+")
 PRIVILEGED = ("pull_request_target", "workflow_run")
 JOB = re.compile(r"(?m)^  (?![ #-])[^\n]*:[ \t]*(?:#[^\n]*)?\n(?:(?:   [^\n]*|[ \t]*)\n)*")
+JOB_HEAD = re.compile(r"  [\"']?[A-Za-z_][\w-]*[\"']?:[ \t]*(?:#.*)?")
 GUARD = re.compile(r"(?m)^    if:\s*github\.event_name != 'pull_request'\s*$")
 UNSAFE = (
     (re.compile(r"toJSON\s*\(\s*secrets\s*\)", re.I), "secret serialization"),
@@ -31,10 +34,11 @@ SECRET_EXPR = re.compile(r"\$\{\{[^}]*\bsecrets\s*[.\[]")
 # Downloads need a checksum in the same `run` step (#185): output via option, redirection or
 # pipe counts as a download; comments do not count as a check.
 RUN_KEY = re.compile(r"^(\s*)(?:-\s+)?run:\s*(.*)$")
-DOWNLOAD = re.compile(r"\b(?:curl|wget)\b[^\n]*(?:\s-[a-zA-Z]*[oO]\b|--output\b|--remote-name\b|>|\|)")
+# `wget` writes a file without any option.
+DOWNLOAD = re.compile(r"\b(?:curl|wget)\b[^\n]*(?:\s-[a-zA-Z]*[oO]\b|--output\b|--remote-name\b|>|\|)"
+                      r"|\bwget\b[^\n]*(?:://|\$)")
 CHECKSUM = re.compile(r"sha256sum\s+(?:-c|--check)\b|--require-hashes\b|shasum\s+-a\s*256\s+-c\b")
-WRITE_SCOPE = re.compile(r"(?m)^\s*(?:permissions:\s*write-all\b|[a-z-]+:\s*write\b)")
-CODEQL_SCOPE = re.compile(r"(?m)^\s*security-events:\s*write\b")
+WRITE_SCOPE = re.compile(KEY + r"([a-z-]+)[\"']?\s*:\s*[\"']?write\b")
 
 
 def events(text: str) -> set[str]:
@@ -55,10 +59,19 @@ def unguarded_writes(text: str, name: str) -> list[str]:
         writes = WRITE_SCOPE.findall(part)
         if not writes or (label != "top level" and GUARD.search(part)):
             continue
-        if name == "codeql.yml" and all(CODEQL_SCOPE.fullmatch(w) for w in writes):
+        if name == "codeql.yml" and set(writes) == {"security-events"}:
             continue
         found.append(label)
     return found
+
+
+def jobs_readable(text: str) -> bool:
+    """`unguarded_writes` finds jobs by their indentation; any other layout would hide them."""
+    _, found, jobs = text.partition("\njobs:")
+    first, *lines = jobs.split("\n")
+    lines = [line for line in lines if line.strip() and not line.lstrip().startswith("#")]
+    heads = lines[:1] + [line for line in lines[1:] if not line.startswith("   ")]
+    return bool(found and lines) and not first.split("#", 1)[0].strip() and all(map(JOB_HEAD.fullmatch, heads))
 
 
 def run_steps(text: str) -> list[str]:
@@ -88,6 +101,8 @@ def audit(text: str, name: str) -> list[str]:
     problems: list[str] = []
     if not PERMISSION.search(text):
         problems.append("missing explicit top-level permissions")
+    if not jobs_readable(text):
+        problems.append("jobs must be indented by two spaces and come last")
     for action in SHA_ACTION.findall(text):
         if action.startswith("./"):
             continue

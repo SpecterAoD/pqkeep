@@ -56,6 +56,9 @@ class TerminalSecretTests(unittest.TestCase):
             expect(b'Repeat passphrase: ')
             os.write(master, secret + b'\r')
             child.communicate(timeout=180)
+            # Output after the last confirmation counts as well.
+            while select.select([master], [], [], 0)[0]:
+                transcript.extend(os.read(master, 4096))
             self.assertEqual(child.returncode, 0, 'interactive generation failed')
             self.assertEqual(termios.tcgetattr(slave), original_mode, 'terminal mode not restored')
             self.assertTrue((Path(tmp) / 'key.json').is_file())
