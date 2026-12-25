@@ -62,8 +62,16 @@ class SecretCallTests(unittest.TestCase):
         self.assertTrue(errors('fn f() { g("guarded::run("); age::x() }'))
 
     def test_similar_names_are_not_run(self):
-        for call in ("unprotected(", "x.protected(", "other::run(", "self.locked("):
+        for call in ("unprotected(", "x.protected(", "other::run(", "self.locked(", "other::locked(", "other::protected(",
+                     "other::guarded::run(", "crate::other::locked("):
             self.assertTrue(errors(f"fn f() {{ {call}|| age::x()) }}"), call)
+
+    def test_other_meanings_of_the_run_names_fail(self):
+        for item in ("fn locked(f: impl FnOnce()) { f() }", "mod guarded { }\nfn f() { guarded::run(L, || 1) }", "use crate::other::locked;", "use other::call as protected;",
+                     "use other as secretrun;", "fn f() { let locked = |g| g(); locked(|| 1) }", "fn f(protected: impl Fn(u8)) { protected(1) }"):
+            self.assertTrue(errors(item), item)
+        self.assertEqual([], errors("use crate::age_key::locked;\nuse pqkeep_container::crypto::{guarded, guarded::protected};"))
+        self.assertEqual([], errors("fn f(protected: &[u8]) { let locked = protected.len(); }"))
 
     def test_functions_for_inside_only_are_called_inside_and_not_public(self):
         self.assertEqual([], errors("pub(crate) fn identity() { age::x() }\nfn f() { protected(|| identity()) }"))
@@ -79,7 +87,8 @@ class SecretCallTests(unittest.TestCase):
     def test_code_outside_functions(self):
         for item in ("macro_rules! m { ($s:expr) => { age::seed($s) }; }", "macro_rules! m { ($n:ident) => { fn $n() { age::x() } }; }",
                      "macro_rules! m { ($n:ident) => { fn g() { age::x() } }; }", "macro_rules! m { () => { identity(s) }; }",
-                     "static X: Lazy<u8> = Lazy::new(|| age::x());", "const X: fn() = age::x;"):
+                     "static X: Lazy<u8> = Lazy::new(|| age::x());", "const X: fn() = age::x;",
+                     "static X: Lazy<u8> = Lazy::new(|| { let s = [0; 32]; age::seed(&s); });"):
             self.assertTrue(errors(item), item)
         self.assertEqual([], errors("macro_rules! m { ($s:expr) => { protected(|| age::seed($s)) }; }\nconst X: usize = 1;"))
 

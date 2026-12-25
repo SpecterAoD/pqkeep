@@ -2,7 +2,8 @@
 """Checks that code of other crates only touches secrets inside `secretrun::run`. Usage: `python3 scripts/check_secret_calls.py`.
 
 A function that uses another crate outside a `run` call must be listed: in INSIDE (only called from within `run`,
-which is checked too) or in OUTSIDE (with the reason). The check reads the source text. It does not
+which is checked too) or in OUTSIDE (with the reason). The check reads the source text as rustfmt
+formats it and is meant to catch mistakes, not code that hides from it. It does not
 follow values: a method call on a value that a listed function received or returned is not seen, nor a
 listed function passed on by name. The residue tests cover the result."""
 import re
@@ -16,7 +17,14 @@ CRATES = ("pqkeep-container", "pqkeep-age", "pqkeep-openpgp", "pqkeep-cli")
 HARMLESS = {"clap", "clap_complete", "clap_mangen", "dialoguer", "getrandom", "libc", "nix", "rand", "rustix", "secretrun",
             "serde", "tempfile", "thiserror", "unicode-normalization", "zeroize"}
 # Calls that run their closure in `secretrun::run`.
-RUN = re.compile(r"(?<![\w.])(?:secretrun::run|guarded::run|guarded::protected|protected|locked|age_key::locked)\(")
+RUN = re.compile(r"(?<![\w.:])(?:secretrun::run|guarded::run|guarded::protected|protected|locked|crate::age_key::locked)\(")
+# Where the names in RUN come from: the only file that may define them, and the end of the path in imports.
+WRAPPERS = {
+    "secretrun": (None, ["secretrun"]),
+    "guarded": ("pqkeep-container/crypto/mod.rs", ["crypto", "guarded"]),
+    "protected": ("pqkeep-container/crypto/guarded.rs", ["guarded", "protected"]),
+    "locked": ("pqkeep-age/age_key.rs", ["age_key", "locked"]),
+}
 # Functions that are only called inside `run` (crate, function).
 INSIDE = {
     ("pqkeep-age", "encrypt_inner"),
@@ -127,7 +135,28 @@ def other_code(text):
     for match in re.finditer(r"\bmacro_rules!\s*(\w+)\s*(?=[({\[])", text):
         yield match[1], text[match.end(): closing(text, match.end())]
     for match in re.finditer(r"\b(?:const|static)\s+(?:mut\s+)?(\w+)\s*:[^=;]*=", text):
-        yield match[1], text[match.end(): text.find(";", match.end())]
+        yield match[1], text[match.end(): initial_value_end(text, match.end())]
+
+
+def initial_value_end(text, index):
+    """Position of the semicolon that ends the value starting at `index`."""
+    while text[index] != ";":
+        index = closing(text, index) if text[index] in "([{" else index + 1
+    return index
+
+
+def false_wrappers(place, text):
+    """Definitions and imports that give a name in RUN another meaning."""
+    names = "|".join(WRAPPERS)
+    for found in re.findall(rf"\b(?:fn|mod|let|let\s+mut)\s+({names})\b|\b({names})\s*:(?!:)", text):
+        name = found[0] or found[1]
+        called = any(call[0].startswith((f"{name}(", f"{name}::")) for call in RUN.finditer(text))
+        if called and place != WRAPPERS[name][0]:
+            yield f"{place}: {name} is defined here, but the check takes it for the protected call"
+    for tree in re.findall(r"\buse\s+([^;]+);", text):
+        for parts, name in leaves(tree):
+            if name in WRAPPERS and parts[-len(WRAPPERS[name][1]):] != WRAPPERS[name][1]:
+                yield f"{place}: {name} is imported from elsewhere, but the check takes it for the protected call"
 
 
 def leaves(tree):
@@ -175,7 +204,7 @@ def check_file(crate, name, source, crates):
     uses = provider(crates, imports)
     inside = [f for c, f in INSIDE if c == crate]
     calls = re.compile(rf"(?<![\w.])(?<!fn )(?:{'|'.join(inside) or '$^'})\s*(?:::\s*<[^()]*>\s*)?\(")
-    errors, used = [], set()
+    errors, used = list(false_wrappers(f"{crate}/{name}", text)), set()
     for public, tree in re.findall(r"(\bpub\b(?:\s*\([^)]*\))?\s+)?\buse\s+([^;]+);", text):
         for parts, local in leaves(tree):
             if parts[-1] in inside and local != parts[-1]:
