@@ -5,7 +5,7 @@
 mod residue;
 
 use aes_gcm::Aes256Gcm;
-use aes_gcm::aead::{AeadInOut, KeyInit};
+use aes_gcm::aead::{AeadInOut, Generate, KeyInit};
 use secretrun::SecretBytes;
 use secretrun_example_aes_gcm::{open, seal};
 use std::hint::black_box;
@@ -20,6 +20,10 @@ fn text_byte(i: usize) -> u8 {
     0x3A ^ (i as u8).wrapping_mul(29)
 }
 
+fn nonce() -> [u8; 12] {
+    Generate::generate()
+}
+
 /// Locked buffer that never had a copy elsewhere.
 fn filled(len: usize, byte: fn(usize) -> u8) -> SecretBytes {
     let mut buffer = SecretBytes::zeroed(len).unwrap();
@@ -31,8 +35,9 @@ fn filled(len: usize, byte: fn(usize) -> u8) -> SecretBytes {
 
 fn protected() {
     let (key, mut message) = (filled(32, key_byte), filled(128, text_byte));
-    let tag = seal(&key, [7; 12], &mut message).unwrap().unwrap();
-    assert!(open(&key, [7; 12], &mut message, tag).unwrap());
+    let nonce = nonce();
+    let tag = seal(&key, nonce, &mut message).unwrap().unwrap();
+    assert!(open(&key, nonce, &mut message, tag).unwrap());
 }
 
 /// The same work without `run`, some frames deeper than the search, which would overwrite it otherwise.
@@ -46,7 +51,7 @@ fn direct(levels: usize) {
         let cipher = Aes256Gcm::new_from_slice(key.expose()).unwrap();
         // Never freed: a freed copy may be overwritten by the search itself, and the control must not depend on that.
         let text = message.expose().to_vec().leak();
-        let nonce = [7u8; 12].into();
+        let nonce = nonce().into();
         let sealed = cipher.encrypt_inout_detached(&nonce, b"", message.expose_mut().into());
         black_box((&cipher, text, sealed.is_ok()));
     }
@@ -92,7 +97,8 @@ fn the_search_finds_key_and_plaintext_only_without_run() {
 #[test]
 fn a_wrong_tag_is_refused() {
     let (key, mut message) = (filled(32, key_byte), filled(128, text_byte));
-    let mut tag = seal(&key, [7; 12], &mut message).unwrap().unwrap();
+    let nonce = nonce();
+    let mut tag = seal(&key, nonce, &mut message).unwrap().unwrap();
     tag[0] ^= 1;
-    assert!(!open(&key, [7; 12], &mut message, tag).unwrap());
+    assert!(!open(&key, nonce, &mut message, tag).unwrap());
 }

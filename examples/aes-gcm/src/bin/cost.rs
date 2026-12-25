@@ -3,18 +3,18 @@
 #![forbid(unsafe_code)]
 
 use aes_gcm::Aes256Gcm;
-use aes_gcm::aead::{AeadInOut, KeyInit};
+use aes_gcm::aead::{AeadInOut, Generate, KeyInit};
 use secretrun::{Limits, SecretBytes, measure, run};
 use secretrun_example_aes_gcm::seal;
 use std::error::Error;
 use std::hint::black_box;
 use std::time::Instant;
 
-fn encrypt(key: &SecretBytes, message: &mut SecretBytes) -> bool {
+fn encrypt(key: &SecretBytes, nonce: [u8; 12], message: &mut SecretBytes) -> bool {
     Aes256Gcm::new_from_slice(key.expose()).is_ok_and(|cipher| {
         let data = message.expose_mut().into();
         cipher
-            .encrypt_inout_detached(&[7; 12].into(), b"", data)
+            .encrypt_inout_detached(&nonce.into(), b"", data)
             .is_ok()
     })
 }
@@ -35,11 +35,13 @@ fn median(mut call: impl FnMut()) -> f64 {
 
 fn main() -> Result<(), Box<dyn Error>> {
     let key = SecretBytes::from_slice(&[7; 32])?;
+    // One nonce for all calls: only the time matters here, nothing encrypted leaves the program.
+    let nonce = <[u8; 12]>::try_generate()?;
     for len in [64, 4096, 1 << 20] {
         let mut message = SecretBytes::zeroed(len)?;
-        let direct = median(|| assert!(encrypt(&key, &mut message)));
-        let inside = median(|| assert!(matches!(seal(&key, [7; 12], &mut message), Ok(Some(_)))));
-        let (_, usage) = measure(Limits::kib(64, 64), || encrypt(&key, &mut message))?;
+        let direct = median(|| assert!(encrypt(&key, nonce, &mut message)));
+        let inside = median(|| assert!(matches!(seal(&key, nonce, &mut message), Ok(Some(_)))));
+        let (_, usage) = measure(Limits::kib(64, 64), || encrypt(&key, nonce, &mut message))?;
         println!("{len:>7} bytes: direct {direct:.1} us, in run {inside:.1} us, {usage:?}");
     }
     for (stack, heap) in [(16, 64), (64, 64), (256, 1024), (1024, 16 * 1024)] {

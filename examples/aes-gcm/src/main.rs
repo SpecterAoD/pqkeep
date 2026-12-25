@@ -1,6 +1,7 @@
 //! Encrypts and decrypts a message with a random key.
 #![forbid(unsafe_code)]
 
+use aes_gcm::aead::Generate;
 use secretrun::SecretBytes;
 use secretrun_example_aes_gcm::{open, seal};
 use std::error::Error;
@@ -10,10 +11,8 @@ use std::io::Read;
 fn main() -> Result<(), Box<dyn Error>> {
     // Read straight into locked memory; a key that was elsewhere before leaves its copy there.
     let mut key = SecretBytes::zeroed(32)?;
-    let mut nonce = [0u8; 12];
-    let mut random = File::open("/dev/urandom")?;
-    random.read_exact(key.expose_mut())?;
-    random.read_exact(&mut nonce)?;
+    File::open("/dev/urandom")?.read_exact(key.expose_mut())?;
+    let nonce = <[u8; 12]>::try_generate()?;
 
     let mut message = SecretBytes::from_slice(b"attack at dawn")?;
     let tag = seal(&key, nonce, &mut message)?.ok_or("encryption failed")?;
