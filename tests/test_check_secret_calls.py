@@ -40,6 +40,20 @@ class SecretCallTests(unittest.TestCase):
         self.assertTrue(errors("use age as other;\nfn f() { other::new() }"))
         self.assertTrue(errors("use age::*;"))
 
+    def test_indirect_names_are_found(self):
+        for items in ("use age::pq; use pq::Identity as Key;", "use pq::Key; use age::pq;", "use age::pq; use self::pq::Key;",
+                      "use {std::fmt, age::Key};", "type Key = age::pq::Identity;", "use age::pq; type Key<'a> = pq::Identity;"):
+            self.assertTrue(errors(f"{items}\nfn f() {{ Key::new() }}"), items)
+
+    def test_hidden_providers_fail(self):
+        for item in ("pub use age::Key;", "pub(crate) use age::{x, y};", "extern crate age as other;"):
+            self.assertTrue(errors(item), item)
+        self.assertEqual([], errors("pub use crate::age_key::Key;"))
+
+    def test_spelling_of_calls_to_inside_only_functions(self):
+        for call in ("identity /* derive */ (s)", "identity\n(s)", "identity::<T>(s)"):
+            self.assertTrue(errors(f"fn f() {{ {call} }}"), call)
+
     def test_names_of_other_origin_pass(self):
         self.assertEqual([], errors("use crate::age_key::Key;\nfn f() { Key::new(); my::age::x(); }"))
 

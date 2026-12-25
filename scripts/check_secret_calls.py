@@ -106,27 +106,60 @@ def functions(text):
             yield match["name"], bool(match["pub"]), text[match.start(): closing(text, body.start())]
 
 
+def leaves(tree):
+    """Path and local name of every import in the `use` tree `tree`."""
+    head, group, _ = tree.partition("{")
+    if group:
+        start, end = len(head) + 1, closing(tree, len(head)) - 1
+        for index in [*commas(tree, start, end), end]:
+            if tree[start:index].strip():
+                yield from leaves(head + tree[start:index])
+            start = index + 1
+        return
+    path, _, alias = re.sub(r"\s+", " ", tree).partition(" as ")
+    parts = [part.strip() for part in path.split("::") if part.strip()]
+    if parts[-1] == "self":
+        parts.pop()
+    yield parts, alias.strip() or parts[-1]
+
+
 def imported(text, crates):
-    """Names that `use` brings in from `crates`."""
-    names = set()
-    for path in re.findall(r"\buse\s+([^;]+);", text):
-        if re.match(r"(?:::)?(\w+)", path)[1] in crates:
-            names |= {m[1] for m in re.finditer(r"(\w+)\s*(?=[,}]|$)", path)} - {"self", "_"}
-            names |= set(re.findall(r"(\w+)::\{\s*self", path)) | set(re.findall(r"\*", path))
-    return names
+    """Local names for items of `crates`: imports, imports through imported names, and type aliases."""
+    uses = [leaf for tree in re.findall(r"\buse\s+([^;]+);", text) for leaf in leaves(tree)]
+    aliases = re.findall(r"\btype\s+(\w+)[^=;]*=([^;]+);", text)
+    names, before = set(), None
+    while names != before:
+        before = set(names)
+        for parts, name in uses:
+            local = next((i for i, part in enumerate(parts) if part not in ("self", "super", "crate")), 0)
+            if parts[0] in crates or parts[local] in names:
+                names.add(name)
+        names |= {name for name, target in aliases if provider(crates, names).search(target)}
+    return names - {"_"}
+
+
+def provider(crates, names):
+    """Matches a path into one of `crates` or one of the local `names`."""
+    roots = "|".join(sorted(crates)) or "$^"
+    return re.compile("|".join([rf"(?<!\w)(?<!\w::)(?:{roots})\s*::", *(rf"\b{name}\b" for name in sorted(names - {"*"}))]))
 
 
 def check_file(crate, name, source, crates):
     """Violations in one file and the list entries it uses."""
     text = STRIP.sub(lambda m: " " * len(m[0]), source)
     imports = imported(text, crates)
-    words = sorted(imports - {"*"})
-    uses = re.compile("|".join([rf"(?<!\w)(?<!\w::)(?:{'|'.join(sorted(crates)) or '$^'})::", *(rf"\b{w}\b" for w in words)]))
+    uses = provider(crates, imports)
     inside = [f for c, f in INSIDE if c == crate]
-    calls = re.compile(rf"(?<![\w.])(?<!fn )(?:{'|'.join(inside) or '$^'})\(")
+    calls = re.compile(rf"(?<![\w.])(?<!fn )(?:{'|'.join(inside) or '$^'})\s*(?:::\s*<[^()]*>\s*)?\(")
     errors, used = [], set()
-    for path in re.findall(r"\buse\s+([^;]+);", text):
-        errors += [f"{crate}/{name}: {f} must not be renamed" for f in re.findall(r"(\w+)\s+as\b", path) if f in inside]
+    for public, tree in re.findall(r"(\bpub\b(?:\s*\([^)]*\))?\s+)?\buse\s+([^;]+);", text):
+        for parts, local in leaves(tree):
+            if parts[-1] in inside and local != parts[-1]:
+                errors.append(f"{crate}/{name}: {parts[-1]} must not be renamed")
+            if public and parts[0] in crates | imports:
+                errors.append(f"{crate}/{name}: {local} of another crate must not be re-exported")
+    if re.search(r"\bextern\s+crate\b", text):
+        errors.append(f"{crate}/{name}: no extern crate")
     if "*" in imports:
         errors += [f"{crate}/{name}: no glob imports next to other crates"]
     for function, public, body in functions(text):
