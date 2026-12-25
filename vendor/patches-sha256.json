@@ -31,36 +31,6 @@
       "path": "src/lib.rs"
     }
   ],
-  "region-4.0.2": [
-    {
-      "sha256": "6e112fdcea93362be7e4d71263b6d75562ca9a096f8e5c63c368a211d6f63286",
-      "path": "Cargo.toml"
-    },
-    {
-      "sha256": "a2d39f2e0a7bc3973fa3fb693bfc54b2ce5389e6795aedab05ca3bf779256405",
-      "path": "src/lib.rs"
-    },
-    {
-      "sha256": "1d69f87df2e8d4a551294a91e5dc047203ceb01cf4df24e974b86249a6289ec4",
-      "path": "src/os/bsd_protection.rs"
-    },
-    {
-      "sha256": "64e406779f3a57d9e20fb192af317d65959ff4e93e026bb7967b3b2cfa33362f",
-      "path": "src/os/freebsd.rs"
-    },
-    {
-      "sha256": "90e206e97c69b7b7f58f60cf15dbfeda6a5815aeca8f9c2d1e5381d7601b2c12",
-      "path": "src/os/netbsd.rs"
-    },
-    {
-      "sha256": "f718e58dcb471b79182caa3db75bf73ce012f547960f2ca1f041f9bbb818287a",
-      "path": "src/os/windows.rs"
-    },
-    {
-      "path": "src/lock.rs",
-      "sha256": "d179b20440820c1e1a36c807fc03f3d70ed6afa1f9319bbcc03d13b7c0b47e8a"
-    }
-  ],
   "serde_json-1.0.157": [
     {
       "sha256": "bcaacd9b6582b67156fa1974f210743889a2da6837fd589fca89f973fc562bf9",

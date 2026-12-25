@@ -1,5 +1,5 @@
-//! Locked buffers for secrets, secret stack and locked heap region. The buffers and page locks contain no
-//! `unsafe` code; the platform calls of stack and heap do.
+//! Locked buffers for secrets, secret stack and locked heap region. The buffers contain no
+//! `unsafe` code; the platform calls of page lock, stack and heap do.
 #![deny(unsafe_op_in_unsafe_fn)]
 
 // Only Linux on x86_64/aarch64 is supported (SPEC 8a rule 1); the platform crate refuses to build like
@@ -20,6 +20,8 @@ mod locked_memory;
 #[cfg(target_os = "linux")]
 #[forbid(unsafe_code)]
 mod memlock;
+#[cfg(target_os = "linux")]
+mod page_lock;
 #[cfg(target_os = "linux")]
 #[forbid(unsafe_code)]
 mod secret;

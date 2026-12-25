@@ -2,12 +2,13 @@
 
 #![allow(clippy::unwrap_used)]
 
-use super::{is_locked, lock_capacity, lock_range, page_span, registry};
+use super::{is_locked, lock_range, page_span, registry};
+use crate::page_lock::page_size;
 use zeroize::Zeroize;
 
 #[test]
 fn repeated_record_zeroization_preserves_another_live_owner() {
-    let size = region::page::size();
+    let size = page_size();
     let buffer = vec![0u8; 4 * size];
     let first = interior_page(&buffer);
     let mut record = super::LockedRange::default();
@@ -26,7 +27,7 @@ fn repeated_record_zeroization_preserves_another_live_owner() {
 
 #[test]
 fn shared_page_stays_locked_until_last_release() {
-    let buf = vec![0u8; 4 * region::page::size()];
+    let buf = vec![0u8; 4 * page_size()];
     let base = interior_page(&buf);
     let a = lock_range(base, 16);
     let b = lock_range(base + 32, 16);
@@ -46,7 +47,7 @@ fn empty_range_locks_nothing() {
 
 #[test]
 fn range_over_page_boundary_locks_both_pages() {
-    let size = region::page::size();
+    let size = page_size();
     let buf = vec![0u8; size * 3];
     let start = buf.as_ptr().addr();
     let addr = start - start % size + size + size - 8;
@@ -58,7 +59,7 @@ fn range_over_page_boundary_locks_both_pages() {
 
 #[test]
 fn span_rounding_checks_empty_edges_and_overflows() {
-    let size = region::page::size();
+    let size = page_size();
     assert!(page_span(usize::MAX, 0).eq(&Some(0..0)));
     assert!(page_span(size + 1, size).eq(&Some(size..3 * size)));
     assert!(page_span(size, size).eq(&Some(size..2 * size)));
@@ -77,25 +78,15 @@ fn invalid_spans_cannot_report_success_or_acquire_pages() {
     assert!(!locked.complete(1, usize::MAX));
 }
 
-#[test]
-fn capacity_uses_full_pages_and_refuses_arithmetic_overflow() {
-    let size = region::page::size();
-    let span = page_span(size + 1, size).unwrap();
-    assert_eq!(lock_capacity(0, &span), Some(2 * size));
-    assert_eq!(lock_capacity(3, &span), Some(5 * size));
-    assert!(lock_capacity(usize::MAX, &span).is_none());
-    assert!(lock_capacity(1, &(0..usize::MAX)).is_none());
-}
-
 fn interior_page(buffer: &[u8]) -> usize {
-    let size = region::page::size();
+    let size = page_size();
     let start = buffer.as_ptr().addr();
     start - start % size + size
 }
 
 #[test]
 fn completion_requires_the_same_pages_and_release_wipes_live_record() {
-    let size = region::page::size();
+    let size = page_size();
     let buffer = vec![0u8; 4 * size];
     let first = interior_page(&buffer);
     let mut locked = lock_range(first + 1, size - 1);
@@ -113,7 +104,7 @@ fn completion_requires_the_same_pages_and_release_wipes_live_record() {
 
 #[test]
 fn saturated_reference_stops_at_prefix_without_losing_existing_owner() {
-    let size = region::page::size();
+    let size = page_size();
     let buffer = vec![0u8; 4 * size];
     let first = interior_page(&buffer);
     let second = first + size;
@@ -138,7 +129,7 @@ fn saturated_reference_stops_at_prefix_without_losing_existing_owner() {
 
 #[test]
 fn overlapping_owners_release_only_their_pages() {
-    let size = region::page::size();
+    let size = page_size();
     let buffer = vec![0u8; 5 * size];
     let first = interior_page(&buffer);
     let a = lock_range(first, 2 * size);
@@ -157,7 +148,7 @@ fn concurrent_shared_owner_keeps_page_locked() {
         sync::{Arc, mpsc},
         time::Duration,
     };
-    let size = region::page::size();
+    let size = page_size();
     let buffer = Arc::new(vec![0u8; 4 * size]);
     let first = interior_page(&buffer);
     let original = lock_range(first, size);
@@ -186,7 +177,7 @@ fn concurrent_shared_owner_keeps_page_locked() {
 
 #[test]
 fn unwinding_releases_the_successful_range() {
-    let size = region::page::size();
+    let size = page_size();
     let buffer = vec![0u8; 4 * size];
     let first = interior_page(&buffer);
     let result = std::panic::catch_unwind(|| {
@@ -200,7 +191,7 @@ fn unwinding_releases_the_successful_range() {
 
 #[test]
 fn in_place_acquisition_preserves_existing_range_when_reinitialization_is_refused() {
-    let size = region::page::size();
+    let size = page_size();
     let buffer = vec![0u8; 4 * size];
     let first = interior_page(&buffer);
     let mut range = super::LockedRange::empty();

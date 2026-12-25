@@ -14,7 +14,7 @@ use secretrun::SecretBytes;
 fn secrets_are_locked_and_released() {
     let before = locked_kib();
     // Secret spanning 3 pages.
-    let size = 3 * region::page::size();
+    let size = 3 * rustix::param::page_size();
     let secret = SecretBytes::new(vec![0x5A; size]).unwrap();
     locked(secret.expose());
     assert!(locked_kib() >= before + size as u64 / 1024, "VmLck");
