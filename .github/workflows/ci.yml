@@ -204,6 +204,7 @@ jobs:
       - name: script tests
         run: |
           python3 -m unittest discover -s tests -p 'test_vendor_age_tests.py' -v
+          python3 -m unittest discover -s tests -p 'test_check_vendor.py' -v
       - name: compile-fail snapshots
         shell: bash
         run: |

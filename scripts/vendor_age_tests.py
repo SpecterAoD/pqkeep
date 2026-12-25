@@ -25,7 +25,12 @@ ROOT = Path(__file__).resolve().parents[1]
 VENDOR = ROOT / "vendor"
 PATCHES = VENDOR / "patches" / "issue-478"
 # Upstream features for the testkit/vector tests; the product uses none of them.
-FEATURES = "armor,async,legacy,scrypt,p256-tag,ssh"
+FEATURES = "armor,async,cli-common,legacy,p256-tag,plugin,scrypt,ssh"
+# Upstream tests that cannot pass with the patch, each with its reason. Printed on every run.
+SKIPPED = {
+    "cli_common::error::tests::invalid_recipient_encoding_names_the_recipient_and_reason":
+        "expects the English message; the patch removes the translations and returns message IDs",
+}
 WORKSPACE = """[workspace]
 members = ["age-0.13.0", "age-core-0.13.0"]
 resolver = "3"
@@ -105,9 +110,12 @@ def main(argv: list) -> int:
         runs = [["cargo", "test", "-p", "age", "--features", FEATURES],
                 # Doc examples need scrypt; they are part of the first run.
                 ["cargo", "test", "-p", "age", "--no-default-features", "--lib", "--tests"],
-                ["cargo", "test", "-p", "age-core"]]
+                ["cargo", "test", "-p", "age-core", "--features", "plugin"]]
+        for name, reason in SKIPPED.items():
+            print(f"SKIPPED: {name}: {reason}", flush=True)
+        skip = [argument for name in SKIPPED for argument in ("--skip", name)]
         for command in runs:
-            subprocess.run(command, cwd=work, check=True)
+            subprocess.run([*command, "--", *skip], cwd=work, check=True)
     print("OK: upstream tests")
     return 0
 

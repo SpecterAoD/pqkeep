@@ -1,5 +1,5 @@
-# Weekly check for new security advisories (RustSec), even without code changes.
-# cargo-deny uses the same database as cargo-audit. Can be started manually.
+# Weekly, even without code changes: new security advisories (RustSec) and the upstream tests of the patched
+# age crates. cargo-deny uses the same database as cargo-audit. Can be started manually.
 name: weekly audit
 
 on:
@@ -21,3 +21,16 @@ jobs:
           persist-credentials: false
       - run: cargo install --locked cargo-deny --version 0.20.2
       - run: cargo deny check advisories
+
+  vendor:
+    name: age upstream tests against our patches
+    timeout-minutes: 45
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Toolchain per rust-toolchain.toml via the preinstalled rustup.
+      - run: rustup show active-toolchain || rustup toolchain install
+      - run: python3 scripts/check_vendor.py
+      - run: python3 scripts/vendor_age_tests.py
