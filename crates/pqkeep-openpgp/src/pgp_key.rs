@@ -15,6 +15,7 @@ use pgp::types::{
     PublicParams, SecretParams, Timestamp,
 };
 use rand::{CryptoRng, rngs::SysRng};
+use secretrun::Public;
 
 use pqkeep_container::crypto::{KeyAlgorithm, SecretBytes, guarded, rng};
 use pqkeep_container::{Error, Result};
@@ -74,10 +75,10 @@ pub fn public_from_secret(secret: &[u8]) -> Result<Vec<u8>> {
         return Err(invalid("length"));
     }
     // Derivation only on the locked stack/heap (seed copies are made there).
-    let (ok, public) = guarded::run(guarded::FORMAT, || {
+    let (ok, Public(public)) = guarded::run(guarded::FORMAT, || {
         let mut out = [0u8; PUBLIC_LEN];
         let ok = derive_public(secret, &mut out).is_ok();
-        (ok, out)
+        (ok, Public(out))
     })?;
     if ok {
         Ok(public.to_vec())

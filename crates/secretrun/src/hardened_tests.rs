@@ -5,7 +5,7 @@
 
 use super::{Error, Limits, measure, run};
 use crate::SecretBytes;
-use crate::secret_heap::tests::silenced;
+use crate::secret_heap::{Public, tests::silenced};
 use crate::{secret_heap, secret_stack};
 use std::hint::black_box;
 
@@ -14,7 +14,10 @@ const SMALL: Limits = Limits::kib(64, 64);
 #[test]
 fn different_sizes_return_the_value() {
     for (stack_kib, heap_kib) in [(64, 64), (128, 512), (512, 4096)] {
-        assert_eq!(run(Limits::kib(stack_kib, heap_kib), || 7u32).unwrap(), 7);
+        assert_eq!(
+            run(Limits::kib(stack_kib, heap_kib), || Public(7u32)).unwrap(),
+            Public(7)
+        );
     }
 }
 
@@ -41,15 +44,15 @@ fn heap_and_stack_are_both_in_use() {
     let sum = run(SMALL, || {
         let v = black_box(vec![3u8; 1000]);
         let local = black_box([5u8; 2000]);
-        v.iter().map(|b| u32::from(*b)).sum::<u32>() + u32::from(local[0])
+        Public(v.iter().map(|b| u32::from(*b)).sum::<u32>() + u32::from(local[0]))
     })
     .unwrap();
-    assert_eq!(sum, 3005);
+    assert_eq!(sum, Public(3005));
 }
 
 #[test]
 fn nested_calls_are_refused() {
-    let inner = run(SMALL, || matches!(run(SMALL, || 1u8), Err(Error::Nested))).unwrap();
+    let inner = run(SMALL, || matches!(run(SMALL, || ()), Err(Error::Nested))).unwrap();
     assert!(inner);
 }
 
@@ -69,10 +72,10 @@ fn a_locked_buffer_created_inside_survives_the_call() {
 fn the_demand_of_a_call_is_measured() {
     let (len, usage) = measure(SMALL, || {
         let local = black_box([5u8; 8192]);
-        black_box(vec![3u8; 10_000]).len() + local.len()
+        Public(black_box(vec![3u8; 10_000]).len() + local.len())
     })
     .unwrap();
-    assert_eq!(len, 18_192);
+    assert_eq!(len, Public(18_192));
     assert!((8192..64 * 1024).contains(&usage.stack_bytes), "{usage:?}");
     assert!((10_000..64 * 1024).contains(&usage.heap_bytes), "{usage:?}");
 }
@@ -80,7 +83,7 @@ fn the_demand_of_a_call_is_measured() {
 #[test]
 fn a_panic_is_re_raised_with_the_fixed_message() {
     let caught =
-        silenced(|| std::panic::catch_unwind(|| run(SMALL, || -> u8 { panic!("secret text") })));
+        silenced(|| std::panic::catch_unwind(|| run(SMALL, || -> bool { panic!("secret text") })));
     let payload = caught.unwrap_err();
     let text = payload.downcast_ref::<&str>().copied().unwrap_or_default();
     assert_eq!(text, "panic inside secret heap scope");
