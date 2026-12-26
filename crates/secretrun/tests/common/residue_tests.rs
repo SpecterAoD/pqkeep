@@ -27,6 +27,22 @@ fn snapshot_is_retried_after_its_own_buffer_moves() {
 }
 
 #[test]
+fn snapshot_is_retried_after_a_merge_between_two_reads() {
+    const MERGED: &str =
+        "1000-4000 ---p 00000000 00:00 0\nSize: 12 kB\n1000-6000 rw-p 00000000 00:00 0\n";
+    const WHOLE: &str =
+        "1000-6000 rw-p 00000000 00:00 0\nSize: 20 kB\n6000-7000 r--p 00000000 00:00 0\n";
+    let mut reads = 0;
+    let text = super::linux_read::stable_snapshot(|buffer| {
+        reads += 1;
+        buffer.push_str(if reads == 1 { MERGED } else { WHOLE });
+    });
+    assert_eq!((reads, text.as_str()), (2, WHOLE));
+    let never_whole = || super::linux_read::stable_snapshot(|buffer| buffer.push_str(MERGED));
+    assert!(std::panic::catch_unwind(never_whole).is_err());
+}
+
+#[test]
 fn vanished_mapping_requires_a_new_complete_scan() {
     let mut scans = 0;
     let result = super::linux_read::retry_vanished(|| {
