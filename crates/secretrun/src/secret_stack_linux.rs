@@ -1,4 +1,4 @@
-//! Linux: stack from `memfd_secret` (#480) behind a guard page, switch via `psm::on_stack`, per-thread pool.
+//! Linux: stack from `memfd_secret` (#480) behind a guard zone, switch via `psm::on_stack`, per-thread pool.
 
 use super::{Probe, size_bytes, wipe};
 use crate::Error;
@@ -9,18 +9,21 @@ use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
 
 const CANARY: u8 = 0xA5;
 
+/// Inaccessible bytes below the stack, a multiple of every page size. Code without stack probes (C, assembly) can
+/// skip a single page with one large frame. Linux keeps 256 pages free below the main stack, also 1 MiB with 4 KiB pages.
+const GUARD: usize = 1 << 20;
+
 struct Stack {
     map: *mut u8,
     usable: usize,
-    page: usize,
     pid: libc::pid_t,
     /// Weaker memory (`mlock`).
     weaker: bool,
 }
 
 impl Stack {
-    fn new(usable: usize, page: usize, mlock: bool) -> Result<Self, Error> {
-        let total = usable + page;
+    fn new(usable: usize, mlock: bool) -> Result<Self, Error> {
+        let total = GUARD + usable;
         // SAFETY: Reservation without access rights and without a fixed address; the result is checked for MAP_FAILED.
         let map = unsafe {
             libc::mmap(
@@ -36,9 +39,9 @@ impl Stack {
             return Err(Error::Map(io::Error::last_os_error()));
         }
         let map = map.cast::<u8>();
-        // The first page stays the guard page (PROT_NONE); behind it the usable part from memfd_secret.
-        // SAFETY: The usable part lies entirely in the mapping just reserved, behind the guard page.
-        let usable_base = unsafe { map.add(page) };
+        // The start stays the guard zone (PROT_NONE); behind it the usable part from memfd_secret.
+        // SAFETY: The usable part lies entirely in the mapping just reserved, behind the guard zone.
+        let usable_base = unsafe { map.add(GUARD) };
         let weaker = match crate::secretmem_linux::map(usable, Some(usable_base), mlock) {
             Ok((_, weaker)) => weaker,
             Err(err) => {
@@ -51,20 +54,19 @@ impl Stack {
         Ok(Self {
             map,
             usable,
-            page,
             pid,
             weaker,
         })
     }
 
     /// Does the pooled stack fit? Weaker memory only if this call permits it.
-    fn reusable(&self, usable: usize, page: usize, pid: libc::pid_t, mlock: bool) -> bool {
-        self.usable >= usable && self.page == page && self.pid == pid && (!self.weaker || mlock)
+    fn reusable(&self, usable: usize, pid: libc::pid_t, mlock: bool) -> bool {
+        self.usable >= usable && self.pid == pid && (!self.weaker || mlock)
     }
 
     fn base(&self) -> *mut u8 {
-        // SAFETY: The guard page is at the start of the mapping, the usable part begins behind it.
-        unsafe { self.map.add(self.page) }
+        // SAFETY: The guard zone is at the start of the mapping, the usable part begins behind it.
+        unsafe { self.map.add(GUARD) }
     }
 
     fn wipe(&mut self) {
@@ -98,18 +100,18 @@ impl Stack {
 impl Drop for Stack {
     fn drop(&mut self) {
         // After `fork` the usable part is absent in the child (MADV_DONTFORK). Unrelated memory may live there
-        // by now: wipe nothing and release only the inherited guard page.
+        // by now: wipe nothing and release only the inherited guard zone.
         // SAFETY: getpid has no failure mode on Linux.
         if self.pid == unsafe { libc::getpid() } {
             self.wipe();
-            release(self.map, self.usable + self.page);
+            release(self.map, GUARD + self.usable);
         } else {
-            release(self.map, self.page);
+            release(self.map, GUARD);
         }
     }
 }
 
-/// Release after wiping or before private use (guard page and usable part); failure aborts the process.
+/// Release after wiping or before private use (guard zone and usable part); failure aborts the process.
 fn release(map: *mut u8, total: usize) {
     crate::secretmem_linux::unmap(map, total);
 }
@@ -124,23 +126,22 @@ pub(super) fn run<R>(
     f: impl FnOnce() -> R,
     probe: bool,
 ) -> Result<(R, Probe), Error> {
-    let page = page_size()?;
-    let usable = size_bytes(size_kib, page)?;
+    let usable = size_bytes(size_kib, page_size()?)?;
     // SAFETY: getpid has no failure mode on Linux. The mapping is not inherited across fork (MADV_DONTFORK).
     let pid = unsafe { libc::getpid() };
     let pooled = POOL.with(|pool| pool.borrow_mut().take());
     // An unsuitable stack is released before the new one takes quota.
-    let pooled = pooled.filter(|stack| stack.reusable(usable, page, pid, mlock));
+    let pooled = pooled.filter(|stack| stack.reusable(usable, pid, mlock));
     #[cfg(test)]
     let fresh = pooled.is_none();
     let mut stack = match pooled {
         Some(stack) => stack,
-        None => Stack::new(usable, page, mlock)?,
+        None => Stack::new(usable, mlock)?,
     };
     if probe {
         stack.fill_canary();
     }
-    // SAFETY: `base..base + usable` is our locked, sufficiently large stack with a guard page and belongs to
+    // SAFETY: `base..base + usable` is our locked, sufficiently large stack with a guard zone and belongs to
     // nobody else; `on_stack` switches only for the duration of the call, a panic is caught inside.
     let outcome = unsafe {
         psm::on_stack(stack.base(), stack.usable, || {

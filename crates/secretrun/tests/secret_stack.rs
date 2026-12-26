@@ -134,7 +134,7 @@ fn recurse(depth: usize) -> usize {
 #[test]
 fn overflow_ends_abruptly_in_a_child_process() {
     if std::env::var_os(CHILD).is_some() {
-        // Child process: 16 KiB stack, 1000 frames of 1 KiB each; must end at the guard page.
+        // Child process: 16 KiB stack, 1000 frames of 1 KiB each; must end at the guard zone.
         let _ = run(Limits::kib(16, 64), || black_box(recurse(black_box(1000))));
         return;
     }
@@ -157,4 +157,30 @@ fn overflow_ends_abruptly_in_a_child_process() {
         status.signal().is_some(),
         "expected termination by a signal, got {status:?}"
     );
+}
+
+/// Code without stack probes (C, assembly) can skip a single guard page with one large frame.
+#[test]
+fn one_mebibyte_below_the_stack_is_inaccessible() {
+    let local = run(Limits::kib(16, 64), || {
+        let mut local = 0u8;
+        std::ptr::from_mut(black_box(&mut local)).addr()
+    })
+    .unwrap();
+    // The thread keeps its stack for the next call, so it is still mapped here.
+    let maps = std::fs::read_to_string("/proc/self/maps").unwrap();
+    let mapping = |at: usize| {
+        maps.lines().find_map(|line| {
+            let (range, rest) = line.split_once(' ')?;
+            let (start, end) = range.split_once('-')?;
+            let start = usize::from_str_radix(start, 16).ok()?;
+            let end = usize::from_str_radix(end, 16).ok()?;
+            (start..end).contains(&at).then_some((start, rest))
+        })
+    };
+    let (bottom, stack) = mapping(local).unwrap();
+    assert!(stack.starts_with("rw"), "control: {stack}");
+    let (start, below) = mapping(bottom - 1).unwrap();
+    assert!(below.starts_with("---p"), "{below}");
+    assert!(bottom - start >= 1 << 20, "{} bytes", bottom - start);
 }
