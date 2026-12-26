@@ -4482,6 +4482,108 @@
           "ref": "#147"
         }
       ]
+    },
+    {
+      "id": "QA1-CLAIM-011",
+      "kind": "claim",
+      "category": "Memory",
+      "component_paths": [
+        "crates/secretrun/src/hardened.rs",
+        "crates/secretrun/src/secret_heap.rs",
+        "crates/secretrun/src/secret_heap/registry.rs"
+      ],
+      "scenario": {
+        "de": "Ein Programm ruft `run` ohne `SecretAlloc`, verschachtelt, mit unzulässiger Größe oder als 65. gleichzeitigen Aufruf auf.",
+        "en": "A program calls `run` without `SecretAlloc`, nested, with a size out of range or as the 65th concurrent call."
+      },
+      "expected_behavior": {
+        "de": "`run` meldet einen Fehler, die übergebene Funktion läuft nicht.",
+        "en": "`run` returns an error and the given function does not run."
+      },
+      "boundary": {
+        "de": "Nur diese Ablehnungen; zu wenig sperrbarer Speicher ist eigens geprüft.",
+        "en": "Only these refusals; too little lockable memory is tested separately."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64",
+        "linux-arm64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Linux mit `memfd_secret`, mindestens 16 MiB sperrbarer Speicher.",
+        "en": "Linux with `memfd_secret`, at least 16 MiB of lockable memory."
+      },
+      "test_refs": [
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-cli/tests/secret_heap_missing.rs",
+          "symbol": "a_missing_global_allocator_is_reported_and_nothing_runs",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/secretrun/src/hardened_tests.rs",
+          "symbol": "nested_calls_are_refused",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/secretrun/src/hardened_tests.rs",
+          "symbol": "each_size_reaches_its_own_part",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/secretrun/tests/too_many_calls.rs",
+          "symbol": "one_call_too_many_is_refused_without_running",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest",
+            "ubuntu-22.04",
+            "ubuntu-22.04-arm"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P1",
+      "issues": [
+        98
+      ],
+      "gap": {
+        "de": "Gegenprobe durch geänderten Code nur für die Zahl der Aufrufe festgehalten.",
+        "en": "A counter-test with changed code is recorded only for the number of calls."
+      },
+      "next_evidence": {
+        "de": "Keine geplant.",
+        "en": "None planned."
+      },
+      "retired": false,
+      "replacement": null,
+      "can_fail_evidence": [
+        {
+          "type": "negative-control",
+          "ref": "crates/secretrun/tests/too_many_calls.rs::one_call_too_many_is_refused_without_running",
+          "run": "fails with 63 or 65 slots and when a finished call does not free its slot (x86_64, Linux 7.0, 2026-12-26)"
+        }
+      ],
+      "claim_sources": [
+        {
+          "type": "issue",
+          "ref": "#98"
+        }
+      ]
     }
   ]
 }
