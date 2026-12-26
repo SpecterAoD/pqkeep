@@ -62,9 +62,10 @@ from crates.io, and its test searches the process memory afterwards.
 range, 64 other calls are active, or the memory cannot be mapped or locked. It never continues with less protection.
 Where `memfd_secret` is missing, `Limits::allow_mlock(true)` permits `mlock`ed memory for that call; root can read that.
 
-The process ends if the stack is too small (guard page), if the heap region is full and the code does not handle a failed
-allocation, or if an allocation outlives the call. A panic is raised again after wiping, with a fixed message. With
-`RUST_BACKTRACE` set, the default panic hook keeps memory of the call, so the process ends instead.
+The process ends if the stack is too small (the 1 MiB below it is inaccessible), if the heap region is full and the code
+does not handle a failed allocation, or if an allocation outlives the call. A single frame of more than 1 MiB in code
+without stack probes (C, assembly) can still skip the inaccessible part. A panic is raised again after wiping, with a fixed
+message. With `RUST_BACKTRACE` set, the default panic hook keeps memory of the call, so the process ends instead.
 
 ### Locked memory
 
@@ -91,6 +92,7 @@ on `x86_64` (glibc 2.35 and a newer one) and aarch64 unless noted.
 | A quota that is too small is an error, not a crash | `src/secretmem_linux_tests.rs` | passed | |
 | Weaker memory only with permission, never unlocked | `src/secretmem_linux_tests.rs` | passed | |
 | Pages of a buffer stay locked until its last owner is gone | `src/memlock_tests.rs`, `src/page_lock_tests.rs` | passed | |
+| Dropping a buffer made from memory of the call does not unlock that memory | `tests/region_lock.rs` | passed | |
 | A forked child has neither stack nor region and does not reuse them | `tests/process_boundaries.rs`, `src/secret_stack_linux_tests.rs` | passed | |
 | Values with pointers cannot leave the call | `tests/compile_fail_tests.rs` | rejected by the compiler | Ubuntu `x86_64` only; addresses cast to integers pass |
 | A nested call, a size out of range and the 65th concurrent call are refused without running | `src/hardened_tests.rs`, `tests/too_many_calls.rs` | passed | |

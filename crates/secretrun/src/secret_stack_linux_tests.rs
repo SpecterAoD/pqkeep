@@ -101,7 +101,7 @@ fn a_forked_child_never_reuses_the_parents_unlocked_pool() {
 }
 
 /// In the child the usable part is a hole. An unrelated mapping landing there survives discarding the inherited
-/// pool (only the inherited guard page is released).
+/// pool (only the inherited guard zone is released).
 #[test]
 fn discarding_an_inherited_pool_keeps_a_mapping_in_the_childs_hole() {
     const CHILD: &str = "SECRETRUN_480_FORK_HOLE_CHILD";
@@ -126,7 +126,7 @@ fn discarding_an_inherited_pool_keeps_a_mapping_in_the_childs_hole() {
         assert_eq!(
             libc::WEXITSTATUS(status),
             0,
-            "1: no hole, 2: guard page leaked, 3: foreign mapping destroyed, 4: run failed, 5: content changed"
+            "1: no hole, 2: guard zone leaked, 3: foreign mapping destroyed, 4: run failed, 5: content changed"
         );
         return;
     }

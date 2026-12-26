@@ -4026,8 +4026,8 @@
         "en": "An attacker reads the secret stack or secret heap through the kernel direct map (`/proc/<pid>/mem`), or `memfd_secret` is unavailable or its quota exhausted and PQKeep is meant to run weaker unnoticed."
       },
       "expected_behavior": {
-        "de": "Lesen scheitert mit EIO; ohne `memfd_secret` läuft nichts und PQKeep endet mit klarem Hinweis statt SIGBUS; nur `--allow-without-secretmem` erlaubt gesperrten normalen Speicher, mit Warnung und nie ungesperrt.",
-        "en": "Reading fails with EIO; without `memfd_secret` nothing runs and PQKeep exits with a clear hint instead of SIGBUS; only `--allow-without-secretmem` permits locked ordinary memory, with a warning and never unlocked."
+        "de": "Lesen scheitert mit EIO; ohne `memfd_secret` läuft nichts und PQKeep endet mit klarem Hinweis statt SIGBUS; nur `--allow-without-secretmem` erlaubt gesperrten normalen Speicher, mit Warnung und nie ungesperrt; ein darin angelegter und freigegebener `SecretBytes`-Puffer entsperrt nichts.",
+        "en": "Reading fails with EIO; without `memfd_secret` nothing runs and PQKeep exits with a clear hint instead of SIGBUS; only `--allow-without-secretmem` permits locked ordinary memory, with a warning and never unlocked; a `SecretBytes` buffer made from that memory and dropped unlocks nothing."
       },
       "boundary": {
         "de": "Nur Stack und Heap-Bereich, einschließlich des Argon2-Arbeitsspeichers; `SecretBytes` bleibt `mlock`. Kein Schutz gegen Code im Prozess selbst oder einen kompromittierten Kernel. Das Kontingent gilt pro Benutzer.",
@@ -4094,6 +4094,12 @@
           "path": "crates/pqkeep-cli/tests/cli_secretmem_fallback.rs",
           "symbol": "the_fallback_is_refused_by_default_and_warns_when_allowed",
           "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/secretrun/tests/region_lock.rs",
+          "symbol": "a_dropped_buffer_leaves_the_region_locked",
+          "stage": "existing"
         }
       ],
       "ci_refs": [
@@ -4131,6 +4137,11 @@
           "type": "negative-control",
           "ref": "crates/pqkeep-cli/tests/cli_secretmem_fallback.rs::the_fallback_is_refused_by_default_and_warns_when_allowed",
           "run": "#480: before the option existed the test failed on the missing hint and option (exit 1)"
+        },
+        {
+          "type": "negative-control",
+          "ref": "crates/secretrun/tests/region_lock.rs::a_dropped_buffer_leaves_the_region_locked",
+          "run": "fails when the buffer locks pages of the call itself: the region is unlocked during the call (x86_64, Linux 7.0 and aarch64, Linux 6.12, 2026-12-26)"
         }
       ],
       "claim_sources": [
@@ -4672,6 +4683,94 @@
         {
           "type": "doc",
           "ref": "docs/MEMORY_HARDENING.md#vector-registers-384"
+        }
+      ]
+    },
+    {
+      "id": "QA1-CLAIM-013",
+      "kind": "claim",
+      "category": "Memory",
+      "component_paths": [
+        "crates/secretrun/src/secret_stack_linux.rs"
+      ],
+      "scenario": {
+        "de": "Code in `run` läuft über das Ende des Geheimstacks hinaus, auch mit einem großen Rahmen ohne Stack-Probe (C, Assembler).",
+        "en": "Code in `run` runs past the end of the secret stack, also with one large frame without stack probes (C, assembly)."
+      },
+      "expected_behavior": {
+        "de": "Das 1 MiB unter dem Stack ist nicht zugreifbar; der Prozess endet durch ein Signal.",
+        "en": "The 1 MiB below the stack is inaccessible; the process ends by a signal."
+      },
+      "boundary": {
+        "de": "Rahmen bis 1 MiB.",
+        "en": "Frames up to 1 MiB."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64",
+        "linux-arm64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Linux mit `memfd_secret`.",
+        "en": "Linux with `memfd_secret`."
+      },
+      "test_refs": [
+        {
+          "kind": "rust-integration",
+          "path": "crates/secretrun/tests/secret_stack.rs",
+          "symbol": "one_mebibyte_below_the_stack_is_inaccessible",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/secretrun/tests/secret_stack.rs",
+          "symbol": "overflow_ends_abruptly_in_a_child_process",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest",
+            "ubuntu-22.04",
+            "ubuntu-22.04-arm"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P1",
+      "issues": [
+        383
+      ],
+      "gap": {
+        "de": "Ein einzelner Rahmen über 1 MiB ohne Stack-Probe kann den Bereich überspringen.",
+        "en": "A single frame of more than 1 MiB without stack probes can skip the zone."
+      },
+      "next_evidence": {
+        "de": "Keine geplant.",
+        "en": "None planned."
+      },
+      "retired": false,
+      "replacement": null,
+      "can_fail_evidence": [
+        {
+          "type": "negative-control",
+          "ref": "crates/secretrun/tests/secret_stack.rs::one_mebibyte_below_the_stack_is_inaccessible",
+          "run": "fails with a single guard page: 4096 bytes on x86_64 (Linux 7.0), 2026-12-26"
+        }
+      ],
+      "claim_sources": [
+        {
+          "type": "doc",
+          "ref": "docs/SECRETRUN.md#approach"
         }
       ]
     },

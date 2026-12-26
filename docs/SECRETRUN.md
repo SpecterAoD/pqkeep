@@ -13,8 +13,8 @@ patched RustCrypto and serialization crates for this until December 2026. They a
 
 The caller wraps the whole operation; the crates inside stay unmodified.
 
-1. `run` switches to its own stack with a guard page. The memory comes from `memfd_secret`, or, only if the caller
-   allows it, from `mmap` with `mlock`.
+1. `run` switches to its own stack; the 1 MiB below it is inaccessible. The memory comes from `memfd_secret`, or, only if
+   the caller allows it, from `mmap` with `mlock`.
 2. The global allocator serves allocations of the calling thread from a second region of the same kind.
 3. When the closure returns or unwinds, heap region, vector registers and stack are wiped, in this order. The registers
    come before leaving the secret stack, so that a signal during the wipe finds nothing in them.

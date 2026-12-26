@@ -36,7 +36,7 @@ pub fn locked<T: ?Sized>(value: &T) {
     assert!(is_locked(base) && is_locked(base + len - 1));
 }
 
-/// Locked memory of the process in KiB (`VmLck`), including `memfd_secret`.
+/// Memory of the process locked with `mlock` in KiB (`VmLck`); `memfd_secret` does not count here.
 pub fn locked_kib() -> u64 {
     let status = std::fs::read_to_string("/proc/self/status").unwrap();
     status
