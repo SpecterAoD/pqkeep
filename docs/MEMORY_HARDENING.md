@@ -59,6 +59,8 @@ or confirmed, the program exits before it handles arguments or passphrases. No o
 account can then attach with `ptrace` or read `/proc/<pid>/mem`; root still can.
 
 PQKeep starts no other programs (test `tests/test_no_child_process.py`), so no child process can inherit a secret.
+If a program built on the libraries starts one, open key, source and output files are closed in it
+(test `open_files_are_not_inherited`); the same holds for PQKeep's copies of stdin and stdout.
 Passphrases are not accepted as arguments, and a usage error does not repeat a typed value
 (test `usage_errors_do_not_repeat_values`). The argument itself still is in `/proc` and in the shell history.
 

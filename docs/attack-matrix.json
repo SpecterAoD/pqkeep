@@ -4236,15 +4236,19 @@
       "kind": "claim",
       "category": "Memory",
       "component_paths": [
-        "crates/secretrun/src/secretmem_linux.rs"
+        "crates/secretrun/src/secretmem_linux.rs",
+        "crates/pqkeep-container/src/fsutil.rs",
+        "crates/pqkeep-container/src/io/source_open.rs",
+        "crates/pqkeep-cli/src/cli/secret_input.rs",
+        "crates/pqkeep-cli/src/security/output.rs"
       ],
       "scenario": {
         "de": "Ein anderer Prozess liest während `run` von außen mit, der Prozess ruft `fork` auf, oder ein Kindprozess erbt Deskriptoren.",
         "en": "Another process reads from outside during `run`, the process calls `fork`, or a child process inherits descriptors."
       },
       "expected_behavior": {
-        "de": "`/proc/<pid>/mem`, `process_vm_readv` und `ptrace` liefern Geheimstack und Heap-Bereich nicht, auch wenn der Prozess sich anhängen darf; ein Kind nach `fork` hat beide nicht; kein Deskriptor des Geheimspeichers bleibt offen.",
-        "en": "`/proc/<pid>/mem`, `process_vm_readv` and `ptrace` do not return secret stack and heap region, even for a process allowed to attach; a forked child has neither; no descriptor of the secret memory stays open."
+        "de": "`/proc/<pid>/mem`, `process_vm_readv` und `ptrace` liefern Geheimstack und Heap-Bereich nicht, auch wenn der Prozess sich anhängen darf; ein Kind nach `fork` hat beide nicht; kein Deskriptor des Geheimspeichers bleibt offen; Schlüssel-, Quell- und Ausgabedateien und Kopien von stdin/stdout sind in Kindprozessen geschlossen.",
+        "en": "`/proc/<pid>/mem`, `process_vm_readv` and `ptrace` do not return secret stack and heap region, even for a process allowed to attach; a forked child has neither; no descriptor of the secret memory stays open; key, source and output files and copies of stdin/stdout are closed in child processes."
       },
       "boundary": {
         "de": "Lesen von außen nur mit `memfd_secret`; erlaubter `mlock`-Speicher und `SecretBytes` sind für denselben Benutzer lesbar. Ein angehängter Debugger kann Register lesen und Code ausführen.",
@@ -4281,6 +4285,18 @@
           "kind": "rust-integration",
           "path": "crates/secretrun/tests/process_boundaries.rs",
           "symbol": "no_descriptor_of_the_secret_memory_stays_open",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/pqkeep-container/src/io/inherit_tests.rs",
+          "symbol": "open_files_are_not_inherited",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/pqkeep-cli/src/cli/secret_input_tests.rs",
+          "symbol": "copies_of_the_standard_streams_are_not_inherited",
           "stage": "existing"
         }
       ],
@@ -4326,6 +4342,16 @@
           "type": "negative-control",
           "ref": "crates/secretrun/tests/process_boundaries.rs::no_descriptor_of_the_secret_memory_stays_open",
           "run": "without closing the descriptor `/secretmem` is listed in `/proc/<pid>/fd` (x86_64, Linux 7.0, 2026-12-26)"
+        },
+        {
+          "type": "negative-control",
+          "ref": "crates/pqkeep-container/src/io/inherit_tests.rs::open_files_are_not_inherited",
+          "run": "a plain copy of the descriptor is inherited; without `O_CLOEXEC` on the unnamed output file the test fails (x86_64, Linux 7.0, 2026-12-26)"
+        },
+        {
+          "type": "negative-control",
+          "ref": "crates/pqkeep-cli/src/cli/secret_input_tests.rs::copies_of_the_standard_streams_are_not_inherited",
+          "run": "with a plain `dup` for stdin or stdout the test fails (x86_64, Linux 7.0, 2026-12-26)"
         }
       ],
       "claim_sources": [
