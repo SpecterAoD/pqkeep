@@ -102,9 +102,10 @@ fn dispatch(matches: &ArgMatches) -> CliResult {
 fn execute(argv: &[OsString], report: HardeningReport) -> CliResult {
     let matches = match args::build().try_get_matches_from(argv) {
         Ok(m) => m,
-        Err(e) => {
+        Err(mut e) => {
             if e.use_stderr() {
                 note!("{}", text::MSG_USAGE_ERROR);
+                hide_values(&mut e);
                 let _ = e.print();
                 return Err(Failure::new(code::USAGE, ""));
             }
@@ -135,6 +136,30 @@ fn execute(argv: &[OsString], report: HardeningReport) -> CliResult {
     )?;
     temps::after(&matches);
     Ok(())
+}
+
+/// Removes typed values from a usage error: a passphrase in the wrong place must not end up in a log.
+/// Option names stay, as far as they look like one (lowercase letters and hyphens).
+fn hide_values(error: &mut clap::Error) {
+    use clap::error::{ContextKind, ContextValue, ErrorKind};
+    let mut kinds = vec![ContextKind::InvalidSubcommand, ContextKind::InvalidValue];
+    if error.kind() == ErrorKind::UnknownArgument {
+        kinds.push(ContextKind::InvalidArg);
+    }
+    for kind in kinds {
+        let Some(ContextValue::String(typed)) = error.get(kind) else {
+            continue;
+        };
+        let option_name =
+            typed.starts_with('-') && typed.chars().all(|c| c == '-' || c.is_ascii_lowercase());
+        // An empty value is no value: clap then says that one is missing.
+        if !typed.is_empty() && !option_name {
+            let hidden = ContextValue::String("<not shown>".to_owned());
+            error.insert(kind, hidden);
+            // Tips such as "use '-- <typed>'".
+            error.remove(ContextKind::Suggested);
+        }
+    }
 }
 
 fn warn_if_root() {
