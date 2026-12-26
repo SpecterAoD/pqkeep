@@ -12,8 +12,10 @@ mod common;
 
 use common::residue::{StackProbe, inverted};
 use secretrun::{Limits, run};
+use std::cell::RefCell;
 use std::hint::black_box;
 use std::os::unix::process::ExitStatusExt;
+use std::sync::mpsc;
 
 const PATTERN: usize = 16;
 const CHILD: &str = "SECRETRUN_SECRET_STACK_CHILD";
@@ -183,4 +185,27 @@ fn one_mebibyte_below_the_stack_is_inaccessible() {
     let (start, below) = mapping(bottom - 1).unwrap();
     assert!(below.starts_with("---p"), "{below}");
     assert!(bottom - start >= 1 << 20, "{} bytes", bottom - start);
+}
+
+struct RunsOnDrop(mpsc::Sender<bool>);
+
+impl Drop for RunsOnDrop {
+    fn drop(&mut self) {
+        let result = run(Limits::kib(16, 64), || black_box(7u8));
+        let _ = self.0.send(result.is_ok_and(|value| value == 7));
+    }
+}
+
+/// A thread destroys its variables in reverse order: the stack it keeps is gone before `VALUE` calls `run`.
+#[test]
+fn run_works_in_a_destructor_while_the_thread_ends() {
+    thread_local!(static VALUE: RefCell<Option<RunsOnDrop>> = const { RefCell::new(None) });
+    let (sender, receiver) = mpsc::channel();
+    std::thread::spawn(move || {
+        VALUE.set(Some(RunsOnDrop(sender)));
+        run(Limits::kib(16, 64), || ()).unwrap();
+    })
+    .join()
+    .unwrap();
+    assert_eq!(receiver.recv(), Ok(true));
 }
