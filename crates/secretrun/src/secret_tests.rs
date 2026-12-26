@@ -27,6 +27,7 @@ fn caller_allocation_is_adopted_without_payload_copy() {
     let value = SecretBytes::new(source).unwrap();
     assert!(std::ptr::eq(value.expose().as_ptr(), pointer));
     assert_eq!(value.expose(), &[17; 32]);
+    assert!(!value.is_empty());
     value.assert_metadata_locked();
 }
 
