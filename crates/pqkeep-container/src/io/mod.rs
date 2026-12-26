@@ -1,6 +1,8 @@
 //! File access shared by all formats: opening sources without races, writing outputs through
 //! temporary files, leftovers of interrupted runs.
 
+#[cfg(test)]
+mod inherit_tests;
 mod leftover;
 mod output;
 mod output_guard;
