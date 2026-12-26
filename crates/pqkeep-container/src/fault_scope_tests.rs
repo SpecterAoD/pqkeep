@@ -226,3 +226,19 @@ fn rec015_sequence_requires_every_fault_and_restores_after_failure() {
     );
     scope.finish();
 }
+
+/// The switch for named temporary files ends with its value; later tests on the thread are unaffected.
+#[test]
+fn named_temps_only_lasts_as_long_as_its_value() {
+    let dir = tempfile::tempdir().unwrap();
+    let unnamed = || {
+        crate::fsutil::open_unnamed(&dir.path().join(".probe"))
+            .unwrap()
+            .is_some()
+    };
+    assert!(unnamed(), "O_TMPFILE unavailable");
+    let named = crate::fsutil::named_temps_only();
+    assert!(!unnamed());
+    drop(named);
+    assert!(unnamed());
+}

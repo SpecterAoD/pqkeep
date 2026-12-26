@@ -159,6 +159,19 @@ fn rec008_fallback_without_hard_links_publishes_or_leaves_nothing() {
     }
 }
 
+/// Only a file system without hard links leads to the rename fallback, no other failure.
+#[test]
+fn other_link_failures_do_not_use_the_fallback() {
+    let _named = named_temps_only();
+    for run in Run::both(100) {
+        let (result, trace) = run.with(vec![plan(Point::BeforeHardLink, Action::Fail(DENIED))]);
+        assert_eq!(result, Err(Error::Io(ErrorKind::PermissionDenied)));
+        assert!(!trace.contains(&Point::BeforeRename), "fallback used");
+        assert!(!run.out.exists());
+        assert_no_temps(run.root());
+    }
+}
+
 #[test]
 fn sizes_around_the_chunk_limit_survive_the_round_trip() {
     for size in [0, 1, 65_535, 65_536, SIZE] {

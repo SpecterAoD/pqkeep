@@ -115,6 +115,36 @@ fn unnamed_temp_leaves_no_name_after_failure() {
     assert_eq!(names, ["age.key.json", "encrypted", "source"]);
 }
 
+fn swap_target(temp: &Path) {
+    let target = temp.with_file_name("out");
+    fs::rename(&target, temp.with_file_name("moved")).unwrap();
+    fs::write(target, FOREIGN).unwrap();
+}
+
+/// A target swapped right after publishing is an error, never a success; the foreign file stays and
+/// our moved plaintext is emptied.
+#[test]
+fn swapped_target_after_publishing_is_reported() {
+    for hard_links in [true, false] {
+        let case = AgeCase::new(100);
+        case.encrypt().unwrap();
+        let key = case.unlock();
+        let out = case.root.path().join("out");
+        let _vfat = (!hard_links).then(hard_links_like_vfat);
+        let _named = (!hard_links).then(named_temps_only);
+        let scope = Scope::new(
+            case.root.path(),
+            plan(Point::AfterPublish, Action::Run(swap_target)),
+        );
+        let result = age_decrypt_file(&case.encrypted, &out, &key);
+        scope.finish();
+        assert_eq!(result, Err(Error::Io(ErrorKind::InvalidData)));
+        assert_eq!(fs::read(&out).unwrap(), FOREIGN);
+        let moved = fs::metadata(case.root.path().join("moved")).unwrap();
+        assert_eq!(moved.len(), 0, "plaintext left under the moved name");
+    }
+}
+
 fn occupy(temp: &Path) {
     fs::write(temp, FOREIGN).unwrap();
 }
