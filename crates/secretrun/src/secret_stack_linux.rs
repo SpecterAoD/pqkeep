@@ -2,19 +2,10 @@
 
 use super::{Probe, size_bytes, wipe};
 use crate::Error;
+use crate::secret_heap::page_size;
 use std::cell::RefCell;
 use std::io;
 use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
-
-/// Page size at run time (not 4 KiB everywhere).
-fn page_size() -> Result<usize, Error> {
-    // SAFETY: `sysconf` with a valid name has no further preconditions.
-    let size = unsafe { libc::sysconf(libc::_SC_PAGESIZE) };
-    usize::try_from(size)
-        .ok()
-        .filter(|s| *s >= 4096 && s.is_power_of_two())
-        .ok_or_else(|| Error::Map(io::Error::other("invalid system page size")))
-}
 
 const CANARY: u8 = 0xA5;
 

@@ -11,7 +11,7 @@ behaviour. Miri cannot run these calls (own stack, `memfd_secret`, inline assemb
 | `src/clear_regs.rs` | 4 | Inline assembly that zeroes the vector registers (AVX, AVX-512, SSE, aarch64). No memory access; all registers are declared as clobbered. | `clear_regs_tests.rs` |
 | `src/page_lock.rs` | 3 | `sysconf`, `mlock`, `munlock` for one page. The kernel checks the address. | `page_lock_tests.rs`, `memlock_tests.rs` |
 | `src/secretmem_linux.rs` | 11 | Creates, checks and releases the mappings: `memfd_secret`, `mmap`, `mlock`, `madvise`, `getrlimit`, `close`, `munmap`. A system call touches each page first, so that a missing quota is an error and not `SIGBUS`. One block only simulates a refusal in tests. | `secretmem_linux_tests.rs` |
-| `src/secret_stack_linux.rs` | 12 | Guard page and stack address, the switch to the own stack (`psm::on_stack`), wiping, the fill pattern that `measure` counts, `getpid` to detect a fork. | `secret_stack_linux_tests.rs`, `secret_stack_tests.rs`, `tests/secret_stack.rs` |
+| `src/secret_stack_linux.rs` | 11 | Guard page and stack address, the switch to the own stack (`psm::on_stack`), wiping, the fill pattern that `measure` counts, `getpid` to detect a fork. | `secret_stack_linux_tests.rs`, `secret_stack_tests.rs`, `tests/secret_stack.rs` |
 | `src/secret_stack.rs` | 2 | `wipe`: volatile writes the compiler must not remove. | `used_depth_is_measured_and_the_whole_stack_is_wiped` |
 | `src/secret_heap.rs` | 2 | Access to the active region of this thread; wiping it when nothing in it is alive. | `secret_heap_tests.rs`, `tests/secret_heap.rs` |
 | `src/secret_heap_linux.rs` | 4 | Page size, `write` to `stderr` before an abort. Two blocks only exist in tests. | `secret_heap_linux_tests.rs`, `tests/secret_heap.rs` |

@@ -85,3 +85,29 @@ fn a_panic_is_re_raised_with_the_fixed_message() {
     let text = payload.downcast_ref::<&str>().copied().unwrap_or_default();
     assert_eq!(text, "panic inside secret heap scope");
 }
+
+#[test]
+fn errors_name_the_reason_and_the_cause() {
+    use std::error::Error as _;
+    let denied = || std::io::Error::from_raw_os_error(libc::EPERM);
+    for (error, text, cause) in [
+        (Error::AllocatorMissing, "global allocator", false),
+        (Error::Nested, "already active", false),
+        (Error::Size, "out of range", false),
+        (Error::Busy, "too many", false),
+        (
+            Error::Map(denied()),
+            "unavailable: Operation not permitted",
+            true,
+        ),
+        (
+            Error::Lock(denied()),
+            "locked: Operation not permitted",
+            true,
+        ),
+    ] {
+        assert!(error.to_string().contains(text), "{error}");
+        assert_eq!(error.source().is_some(), cause, "{error}");
+    }
+    assert!(crate::LockError.to_string().contains("could not be locked"));
+}

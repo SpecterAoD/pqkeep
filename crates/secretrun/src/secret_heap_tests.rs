@@ -323,12 +323,20 @@ fn small_and_sixteen_aligned_blocks_are_reused() {
     assert!(reused);
 }
 
-/// Largest class is 1 MiB.
+/// Largest class is 1 MiB; a larger block is wiped only at the end of the call.
 #[test]
-fn requests_above_one_mib_are_not_rounded_up() {
-    let ((), probe) = scope_probed(4096, || free(raw((1 << 20) + 16, 8))).unwrap();
-    assert!(probe.high_water >= (1 << 20) + 16, "positive control");
+fn requests_above_one_mib_are_not_rounded_up_and_wiped_at_the_end() {
+    let size = (1 << 20) + 16;
+    let ((), probe) = scope_probed(4096, || {
+        let block = raw(size, 8);
+        // SAFETY: The block has `size` bytes.
+        unsafe { block.1.write_bytes(0xA7, size) };
+        free(block);
+    })
+    .unwrap();
+    assert!(probe.high_water >= size, "positive control");
     assert!(probe.high_water < (1 << 20) + 4096, "{}", probe.high_water);
+    assert!(probe.clean);
 }
 
 /// Reuse at a later offset.
