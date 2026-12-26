@@ -80,6 +80,9 @@ Published versions are summarised; the full text of each one is in its release a
 - **Usage errors no longer repeat typed values** (#147): a passphrase in the wrong place does not reach a log through the
   error message. The names of misspelled options are still shown.
 - **Debian packages build again:** missing license texts of three dependencies are supplied per exact version.
+- **Security, buffers from memory of a call:** dropping a `SecretBytes` made from a `Vec` inside `run` unlocked its pages
+  while the call was still running, if `Limits::allow_mlock` was set and `memfd_secret` was missing (also in
+  0.2.0-beta.1). With `memfd_secret`, `SecretBytes::new` failed there and now works. PQKeep itself makes no such buffers.
 
 ## [0.2.0-beta.1] – 2026-12-18
 
