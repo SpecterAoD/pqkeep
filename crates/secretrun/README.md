@@ -110,8 +110,9 @@ operations into one call.
 
 ## Versions
 
-Before 1.0, a minor version may change the interface; a patch version does not. A higher minimum Rust version
-(now 1.89) needs a minor version.
+Before 1.0, a minor version may change the interface; a patch version does not. A weaker protection, a higher minimum
+Rust version (now 1.89) or a dropped platform also needs a minor version. All rules:
+[VERSIONS.md](https://github.com/SpecterAoD/pqkeep/blob/main/docs/VERSIONS.md).
 
 ## License
 
