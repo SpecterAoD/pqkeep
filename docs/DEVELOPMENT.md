@@ -229,7 +229,7 @@ runs as an unprivileged user; package management happens only in the disposable 
 | Case | Required statement |
 |---|---|
 | Lintian | no overrides, no error |
-| First install | dependencies resolvable; files, permissions (root:root, 0755/0644) and content as packaged; clean `dpkg --verify`; help DE/EN; smoke test |
+| First install | dependencies resolvable; files, permissions (root:root, 0755/0644) and content as packaged; clean `dpkg --verify`; help; smoke test |
 | Reinstall | same version again; state and files correct |
 | Upgrade | candidate → successor test package (same binary, later version) |
 | Downgrade | successor → candidate, explicitly with `--allow-downgrades` |
