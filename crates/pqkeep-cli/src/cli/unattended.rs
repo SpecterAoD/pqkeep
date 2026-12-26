@@ -11,7 +11,7 @@ use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use clap::ArgMatches;
-use pqkeep::crypto::SecretBytes;
+use pqkeep::crypto::guarded;
 use pqkeep::passphrase::Passphrase;
 
 use super::io::{CliResult, Failure, code};
@@ -99,8 +99,8 @@ fn read_checked(path: &Path) -> CliResult<Passphrase> {
     if !permissions_ok(&meta) {
         return Err(Failure::new(code::USAGE, PERMS));
     }
-    let mut buf = SecretBytes::zeroed(usize::try_from(MAX_FILE + 1).map_err(|_| invalid())?)
-        .map_err(|e| Failure::from_error(&e.into()))?;
+    let mut buf = guarded::zeroed(usize::try_from(MAX_FILE + 1).map_err(|_| invalid())?)
+        .map_err(|e| Failure::from_error(&e))?;
     let mut file = file;
     let mut len = 0;
     while len < buf.len() {

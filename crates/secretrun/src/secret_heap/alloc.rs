@@ -11,8 +11,6 @@ pub(super) struct Active {
     pub(super) len: usize,
     pub(super) used: Cell<usize>,
     pub(super) allocations: Cell<usize>,
-    /// Allocations go to the inner allocator (see `outside`).
-    pub(super) bypass: Cell<bool>,
     /// Free lists per size class (`reuse`).
     pub(super) free: [Cell<usize>; reuse::CLASSES],
 }
@@ -69,7 +67,7 @@ fn reclaim(slot: usize, address: *mut u8, layout: Layout) {
     }
     // SAFETY: `ACTIVE` points to a live `Active` of this thread, and only during `scope`.
     let region = unsafe { &*current };
-    if region.slot != slot || region.bypass.get() {
+    if region.slot != slot {
         return;
     }
     if let Some((index, size)) = reuse::class(layout) {
@@ -97,10 +95,6 @@ unsafe impl<A: GlobalAlloc> GlobalAlloc for SecretAlloc<A> {
         }
         // SAFETY: `ACTIVE` points to a live `Active` of this thread, and only during `scope`.
         let region = unsafe { &*current };
-        if region.bypass.get() {
-            // SAFETY: The preconditions of `GlobalAlloc::alloc` hold unchanged.
-            return unsafe { self.inner.alloc(layout) };
-        }
         // Class blocks: free list first, else the full class size with alignment 16 from the stack.
         let (size, align) = match reuse::class(layout) {
             Some((index, size)) => {
@@ -147,9 +141,7 @@ unsafe impl<A: GlobalAlloc> GlobalAlloc for SecretAlloc<A> {
     }
 
     unsafe fn alloc_zeroed(&self, layout: Layout) -> *mut u8 {
-        let current = active();
-        // SAFETY: `ACTIVE` points to a live `Active` of this thread, and only during `scope`.
-        if current.is_null() || unsafe { (*current).bypass.get() } {
+        if active().is_null() {
             // SAFETY: The preconditions of `GlobalAlloc::alloc_zeroed` hold unchanged.
             return unsafe { self.inner.alloc_zeroed(layout) };
         }
@@ -175,8 +167,7 @@ unsafe impl<A: GlobalAlloc> GlobalAlloc for SecretAlloc<A> {
             None
         } else {
             // SAFETY: `ACTIVE` points to a live `Active` of this thread, and only during `scope`.
-            let region = unsafe { &*current };
-            (!region.bypass.get()).then_some(region.slot)
+            Some(unsafe { (*current).slot })
         };
         if owner.is_some_and(|slot| mine != Some(slot)) {
             return ptr::null_mut();

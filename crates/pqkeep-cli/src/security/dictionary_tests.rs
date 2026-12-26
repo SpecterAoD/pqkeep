@@ -3,18 +3,17 @@
 
 use super::*;
 use crate::locked_memory;
+use zeroize::Zeroize;
 
-fn locked<T: Zeroize>(buffer: &SecretWorkspace<T>) {
+fn locked<T>(buffer: &SecretWorkspace<T>) {
     locked_memory::locked(buffer.expose());
 }
 
 #[test]
 fn word_span_owner_is_locked_before_population_and_after_explicit_wiping() {
-    let mut spans = SecretWorkspace::<WordSpan>::with_capacity(1).unwrap();
-    spans
-        .push_preallocated(WordSpan { start: 3, end: 8 })
-        .unwrap();
+    let mut spans = SecretWorkspace::<WordSpan>::zeroed(1).unwrap();
     locked(&spans);
+    spans.expose_mut()[0] = WordSpan { start: 3, end: 8 };
     assert_eq!(spans.expose()[0].range(), 3..8);
     spans.zeroize();
     assert!(spans.expose().is_empty());
@@ -62,7 +61,4 @@ fn maximum_nonoverlapping_span_capacity_is_filled_and_locked() {
     for (index, span) in found.expose().iter().enumerate() {
         assert_eq!(span.range(), index * 4..index * 4 + 4);
     }
-    let mut span = WordSpan { start: 3, end: 8 };
-    span.zeroize();
-    assert_eq!(span.range(), 0..0);
 }

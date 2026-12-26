@@ -1,4 +1,5 @@
-//! A crash in the middle of [`run`]: the core dump written by the kernel must not contain the stack and the heap region.
+//! A crash in the middle of [`run`]: the core dump written by the kernel must not contain the stack, the heap
+//! region and a buffer.
 //! Every case crashes its own process. Only memory is searched; registers are not covered by the promise.
 
 // Tests may use unwrap/expect.
@@ -11,7 +12,7 @@
 
 use aes_gcm::aead::{AeadInOut, KeyInit};
 use rustix::process::{Resource, Rlimit, getrlimit, setrlimit};
-use secretrun::{Limits, SecretAlloc, run};
+use secretrun::{Limits, SecretAlloc, SecretBytes, run};
 use std::hint::black_box;
 use std::os::unix::process::ExitStatusExt;
 use std::path::Path;
@@ -34,6 +35,10 @@ fn text_byte(i: usize) -> u8 {
     0x3A ^ (i as u8).wrapping_mul(29)
 }
 
+fn buffer_byte(i: usize) -> u8 {
+    0x6D ^ (i as u8).wrapping_mul(53)
+}
+
 fn marker_byte(i: usize) -> u8 {
     0x95 ^ (i as u8).wrapping_mul(41)
 }
@@ -50,6 +55,13 @@ fn seal_and_crash() {
     std::process::abort();
 }
 
+fn filled(mut buffer: SecretBytes) -> SecretBytes {
+    for (i, byte) in buffer.expose_mut().iter_mut().enumerate() {
+        *byte = buffer_byte(i);
+    }
+    buffer
+}
+
 fn crash(mode: &str) {
     let maximum = getrlimit(Resource::Core).maximum;
     let core = Rlimit {
@@ -63,14 +75,22 @@ fn crash(mode: &str) {
     let marker: Vec<u8> = (0..64).map(marker_byte).collect();
     black_box(marker.leak());
     match mode {
-        "direct" => seal_and_crash(),
-        "secretmem" => run(LIMITS, seal_and_crash).unwrap(),
+        "direct" => {
+            let ordinary: Vec<u8> = (0..64).map(buffer_byte).collect();
+            black_box(ordinary.leak());
+            seal_and_crash();
+        }
+        "secretmem" => {
+            let _buffer = filled(SecretBytes::zeroed(64).unwrap());
+            run(LIMITS, seal_and_crash).unwrap();
+        }
         _ => {
             // Without a free descriptor there is no `memfd_secret`, so the permitted `mlock` memory is used.
             let mut files = getrlimit(Resource::Nofile);
             files.current = Some(0);
             setrlimit(Resource::Nofile, files).unwrap();
             assert!(run(LIMITS, || ()).is_err(), "memfd_secret still works");
+            let _buffer = filled(SecretBytes::zeroed_allow_mlock(64, true).unwrap());
             run(LIMITS.allow_mlock(true), seal_and_crash).unwrap();
         }
     }
@@ -130,12 +150,13 @@ fn memory(core: &[u8]) -> Vec<&[u8]> {
         .collect()
 }
 
-/// Are the first half of the key, a part of the plaintext and the marker in the dump?
-fn found(core: &[u8]) -> [bool; 3] {
+/// Are the first half of the key, a part of the plaintext, of the buffer and the marker in the dump?
+fn found(core: &[u8]) -> [bool; 4] {
     let segments = memory(core);
     [
         (key_byte as fn(usize) -> u8, 0),
         (text_byte, 64),
+        (buffer_byte, 16),
         (marker_byte, 16),
     ]
     .map(|(byte, from)| {
@@ -147,21 +168,24 @@ fn found(core: &[u8]) -> [bool; 3] {
 }
 
 #[test]
-fn a_core_dump_contains_neither_stack_nor_region() {
+fn a_core_dump_contains_neither_stack_region_nor_buffer() {
     if let Ok(mode) = std::env::var(CHILD) {
         crash(&mode);
         return;
     }
     for (mode, expected) in [
-        ("direct", [true, true, true]),
-        ("secretmem", [false, false, true]),
-        ("mlock", [false, false, true]),
+        ("direct", [true; 4]),
+        ("secretmem", [false, false, false, true]),
+        ("mlock", [false, false, false, true]),
     ] {
         let dir = Path::new(env!("CARGO_TARGET_TMPDIR"))
             .join(format!("core-{}-{mode}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let child = Command::new(std::env::current_exe().unwrap())
-            .args(["--exact", "a_core_dump_contains_neither_stack_nor_region"])
+            .args([
+                "--exact",
+                "a_core_dump_contains_neither_stack_region_nor_buffer",
+            ])
             .args(["--nocapture", "--test-threads=1"])
             .env(CHILD, mode)
             .current_dir(&dir)
@@ -175,7 +199,11 @@ fn a_core_dump_contains_neither_stack_nor_region() {
         let core = core_of(pid, &dir);
         std::fs::remove_dir_all(&dir).unwrap();
         match core {
-            Ok(core) => assert_eq!(found(&core), expected, "{mode}: key, plaintext, marker"),
+            Ok(core) => assert_eq!(
+                found(&core),
+                expected,
+                "{mode}: key, plaintext, buffer, marker"
+            ),
             Err(reason) if std::env::var_os(REQUIRED).is_none() => {
                 println!("NOT TESTED: {reason}");
                 return;

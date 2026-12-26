@@ -7,16 +7,16 @@ use std::collections::HashSet;
 use std::ops::Range;
 use std::sync::OnceLock;
 
-use crate::crypto::SecretBytes;
+use crate::crypto::{SecretBytes, guarded};
 use crate::{Error, Result};
 use secretrun::SecretWorkspace;
-use zeroize::Zeroize;
 
 #[cfg(test)]
 #[path = "dictionary_tests.rs"]
 mod tests;
 
 /// Internal confidential character span.
+#[derive(Clone, Copy, Default)]
 pub(super) struct WordSpan {
     pub start: usize,
     pub end: usize,
@@ -25,13 +25,6 @@ pub(super) struct WordSpan {
 impl WordSpan {
     pub(super) fn range(&self) -> Range<usize> {
         self.start..self.end
-    }
-}
-
-impl Zeroize for WordSpan {
-    fn zeroize(&mut self) {
-        self.start.zeroize();
-        self.end.zeroize();
     }
 }
 
@@ -86,18 +79,19 @@ pub fn len() -> usize {
 }
 
 fn encode(low: &[char]) -> Result<(SecretBytes, SecretWorkspace<usize>)> {
-    // Lock per-character metadata too, before its first write.
+    // The per-character metadata is secret too.
     let capacity = low.iter().map(|c| c.len_utf8()).sum();
-    let mut text = SecretBytes::zeroed(capacity)?;
-    let mut offsets = SecretWorkspace::zeroed(low.len() + 1)?;
+    let mut text = guarded::zeroed(capacity)?;
+    let mut offsets = guarded::zeroed(low.len() + 1)?;
+    let (bytes, starts) = (text.expose_mut(), offsets.expose_mut());
     let mut written = 0;
     for (index, &c) in low.iter().enumerate() {
-        offsets.expose_mut()[index] = written;
+        starts[index] = written;
         let n = c.len_utf8();
-        c.encode_utf8(&mut text.expose_mut()[written..written + n]);
+        c.encode_utf8(&mut bytes[written..written + n]);
         written += n;
     }
-    offsets.expose_mut()[low.len()] = written;
+    starts[low.len()] = written;
     Ok((text, offsets))
 }
 
@@ -107,7 +101,9 @@ pub(super) fn find(low: &[char], marked: &[bool]) -> Result<SecretWorkspace<Word
     let offsets = offsets.expose();
     let text = std::str::from_utf8(text.expose()).map_err(|_| Error::Crypto)?;
     // Every non-overlapping word consumes at least four characters.
-    let mut found = SecretWorkspace::with_capacity(low.len() / MIN_WORD_CHARS)?;
+    let mut found = guarded::zeroed(low.len() / MIN_WORD_CHARS)?;
+    let spans = found.expose_mut();
+    let mut count = 0;
     let mut i = 0;
     while i < low.len() {
         let longest = (MIN_WORD_CHARS..=MAX_WORD_CHARS.min(low.len() - i))
@@ -117,14 +113,16 @@ pub(super) fn find(low: &[char], marked: &[bool]) -> Result<SecretWorkspace<Word
             });
         match longest {
             Some(n) => {
-                found.push_preallocated(WordSpan {
+                spans[count] = WordSpan {
                     start: i,
                     end: i + n,
-                })?;
+                };
+                count += 1;
                 i += n;
             }
             None => i += 1,
         }
     }
+    found.truncate(count);
     Ok(found)
 }

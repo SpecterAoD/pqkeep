@@ -1,32 +1,32 @@
 //! Lock checks against the kernel, shared by the tests of all crates. No secret or address output.
 #![allow(dead_code, clippy::unwrap_used, clippy::missing_panics_doc)]
 
-/// Does the kernel mark the mapping at `address` as locked? Reads line by line: the caller may run in a small heap region.
+/// Does `address` lie in `memfd_secret` memory (never swapped, unreadable from outside)? Permitted `mlock` memory does not
+/// count. Reads line by line: the caller may run in a small heap region.
 pub fn is_locked(address: usize) -> bool {
     use std::io::BufRead;
-    let mut maps = std::io::BufReader::new(std::fs::File::open("/proc/self/smaps").unwrap());
+    let mut maps = std::io::BufReader::new(std::fs::File::open("/proc/self/maps").unwrap());
     let mut line = String::new();
-    let mut selected = false;
     while maps.read_line(&mut line).unwrap() > 0 {
-        if let Some(flags) = line.strip_prefix("VmFlags:") {
-            if selected {
-                return flags.split_whitespace().any(|flag| flag == "lo");
-            }
-        } else if let Some(range) = line.split_whitespace().next()
-            && let Some((first, last)) = range.split_once('-')
+        if let Some((first, last)) = line.split_whitespace().next().unwrap().split_once('-')
             && let (Ok(first), Ok(last)) = (
                 usize::from_str_radix(first, 16),
                 usize::from_str_radix(last, 16),
             )
+            && first <= address
+            && address < last
         {
-            selected = first <= address && address < last;
+            return line
+                .split_whitespace()
+                .nth(5)
+                .is_some_and(|name| name.starts_with("/secretmem"));
         }
         line.clear();
     }
     false
 }
 
-/// Asserts that the first and last byte of `value` lie in locked pages; an empty value has none.
+/// Asserts that the first and last byte of `value` lie in `memfd_secret` memory; an empty value has none.
 pub fn locked<T: ?Sized>(value: &T) {
     let len = size_of_val(value);
     if len == 0 {

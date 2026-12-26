@@ -9,12 +9,12 @@ behaviour. Miri cannot run these calls (own stack, `memfd_secret`, inline assemb
 | File | Count | What and why | Test |
 |---|---|---|---|
 | `src/clear_regs.rs` | 4 | Inline assembly that zeroes the vector registers (AVX, AVX-512, SSE, aarch64). No memory access; all registers are declared as clobbered. | `clear_regs_tests.rs` |
-| `src/page_lock.rs` | 3 | `sysconf`, `mlock`, `munlock` for one page. The kernel checks the address. | `page_lock_tests.rs`, `memlock_tests.rs` |
+| `src/secret_buffer.rs` | 9 | The buffers: length and elements in an own mapping, `Send`/`Sync` as for `Vec`, wiping before the release, `getpid` to detect a fork. | `secret_buffer_tests.rs`, `tests/process_boundaries.rs` |
 | `src/secretmem_linux.rs` | 11 | Creates, checks and releases the mappings: `memfd_secret`, `mmap`, `mlock`, `madvise`, `getrlimit`, `close`, `munmap`. A system call touches each page first, so that a missing quota is an error and not `SIGBUS`. One block only simulates a refusal in tests. | `secretmem_linux_tests.rs` |
 | `src/secret_stack_linux.rs` | 11 | Guard zone and stack address, the switch to the own stack (`psm::on_stack`), wiping, the fill pattern that `measure` counts, `getpid` to detect a fork. | `secret_stack_linux_tests.rs`, `secret_stack_tests.rs`, `tests/secret_stack.rs` |
 | `src/secret_stack.rs` | 2 | `wipe`: volatile writes the compiler must not remove. | `used_depth_is_measured_and_the_whole_stack_is_wiped` |
-| `src/secret_heap.rs` | 2 | Access to the active region of this thread; wiping it when nothing in it is alive. | `secret_heap_tests.rs`, `tests/secret_heap.rs` |
+| `src/secret_heap.rs` | 1 | Wiping the region when nothing in it is alive. | `secret_heap_tests.rs`, `tests/secret_heap.rs` |
 | `src/secret_heap_linux.rs` | 4 | Page size, `write` to `stderr` before an abort. Two blocks only exist in tests. | `secret_heap_linux_tests.rs`, `tests/secret_heap.rs` |
-| `src/secret_heap/alloc.rs` | 19 | `GlobalAlloc`: hands out blocks of the region inside a call and passes everything else on to the inner allocator. | `secret_heap_tests.rs`, `tests/inner_allocator.rs`, `tests/secret_heap.rs` |
+| `src/secret_heap/alloc.rs` | 17 | `GlobalAlloc`: hands out blocks of the region inside a call and passes everything else on to the inner allocator. | `secret_heap_tests.rs`, `tests/inner_allocator.rs`, `tests/secret_heap.rs` |
 | `src/secret_heap/reuse.rs` | 3 | The list of freed blocks, stored in the wiped blocks themselves. | `a_reused_block_is_wiped_before_it_is_handed_out`, `a_block_at_a_later_offset_is_reused_at_its_address`, `a_block_of_another_region_is_never_reused_by_the_freeing_thread` |
 | `src/secret_heap/plain.rs` | 7 | `Plain` promises that a type contains no pointer; implemented for numbers, and for arrays, tuples, `Option` and `Public` of them. Implementing it for a type with pointers is the caller's `unsafe` and breaks `run`. | `tests/compile_fail_tests.rs` |

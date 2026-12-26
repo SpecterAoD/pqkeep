@@ -143,8 +143,7 @@ PQKeep keeps secrets in locked memory that counts against the "memlock" limit (`
 
 | Memory | Used for | Demand |
 |---|---|---|
-| `memfd_secret` (#480) | everything a cryptographic call computes | Argon2id: 256 MiB (`standard`) or 1 GiB (`hardened`); age and OpenPGP files: about 4.5 MiB; **all processes of the user together** |
-| locked pages (`mlock`) | buffers for keys and passphrases | a few pages |
+| `memfd_secret` (#480) | everything a cryptographic call computes, and the buffers for keys and passphrases | Argon2id: 256 MiB (`standard`) or 1 GiB (`hardened`); age and OpenPGP files: about 4.5 MiB; buffers: at least one page each; **all processes of the user together** |
 
 `memfd_secret` memory is removed from the kernel's own mapping, so not even root can read it through
 `/proc/<pid>/mem`; root can still take control of the program and make it write the key out. **If the limit

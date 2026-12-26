@@ -14,29 +14,9 @@ compile_error!("secretrun: unsupported target architecture (supported: Linux x86
 #[path = "../tests/common/locked.rs"]
 mod locked_memory;
 #[cfg(target_os = "linux")]
-#[forbid(unsafe_code)]
-mod memlock;
-#[cfg(target_os = "linux")]
-mod page_lock;
-#[cfg(target_os = "linux")]
-#[forbid(unsafe_code)]
-mod secret;
-#[cfg(target_os = "linux")]
-#[forbid(unsafe_code)]
 mod secret_buffer;
-#[cfg(all(test, target_os = "linux"))]
-mod secret_buffer_tests;
 #[cfg(target_os = "linux")]
-#[forbid(unsafe_code)]
-mod secret_state;
-#[cfg(target_os = "linux")]
-#[forbid(unsafe_code)]
-mod secret_workspace;
-#[cfg(target_os = "linux")]
-pub use {
-    memlock::LockError, secret::SecretBytes, secret_state::SecretState,
-    secret_workspace::SecretWorkspace,
-};
+pub use secret_buffer::{LockError, SecretBytes, SecretWorkspace};
 
 #[cfg(target_os = "linux")]
 mod clear_regs;

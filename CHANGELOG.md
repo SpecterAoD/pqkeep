@@ -38,6 +38,12 @@ Published versions are summarised; the full text of each one is in its release a
 - **Secret stack and heap in `memfd_secret`** (#480): removed from the kernel's direct map, unreadable through
   `/proc/<pid>/mem` even for root. Its quota counts per user against `RLIMIT_MEMLOCK`, `CAP_IPC_LOCK` does not
   lift it; if it is missing or exhausted PQKeep stops. See [INSTALL.md](docs/INSTALL.md#locked-memory-memlock).
+- **Secret buffers in `memfd_secret`** instead of `mlock`ed memory, like stack and heap: other processes and core dumps do
+  not get them, a forked child has none and ends if it accesses one, and the kernel keeps hibernation off while one
+  exists. Each buffer takes at least one page of the `RLIMIT_MEMLOCK` quota. Without `memfd_secret`, commands that only
+  hold a passphrase now need `--allow-without-secretmem` too.
+- **Library API for buffers** (**incompatible**): `SecretBytes` is now `SecretWorkspace<u8>`. `SecretBytes::new(Vec)`,
+  `with_capacity`, `push_preallocated` and `SecretState` are gone; use `zeroed` or `from_slice`.
 - **Argon2id runs on one thread** and new keys use `p` = 1 instead of the number of cores: the protection of
   secret memory ends at other threads. Creating and opening a key takes longer on machines with several cores.
   Keys with a higher `p` can still be opened.
@@ -92,7 +98,7 @@ Published versions are summarised; the full text of each one is in its release a
 - **Debian packages build again:** missing license texts of three dependencies are supplied per exact version.
 - **Security, buffers from memory of a call:** dropping a `SecretBytes` made from a `Vec` inside `run` unlocked its pages
   while the call was still running, if `Limits::allow_mlock` was set and `memfd_secret` was missing (also in
-  0.2.0-beta.1). With `memfd_secret`, `SecretBytes::new` failed there and now works. PQKeep itself makes no such buffers.
+  0.2.0-beta.1). Such buffers no longer exist. PQKeep itself made none.
 - **Known limits now documented:** a process that may attach can make PQKeep write the key out; memory that does not come
   from the Rust allocator is not covered by `run`; its return value and values captured by value lie on the normal stack
   and are not wiped; a signal during the passphrase input leaves the terminal without echo.

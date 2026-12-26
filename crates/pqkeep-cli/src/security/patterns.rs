@@ -3,6 +3,7 @@
 //! not count towards the entropy estimate.
 
 use crate::Result;
+use crate::crypto::guarded;
 use secretrun::SecretWorkspace;
 
 #[cfg(test)]
@@ -50,7 +51,7 @@ pub(super) fn find(chars: &[char]) -> Result<Found> {
     let low = low.expose();
     let leet = super::locked::chars(low.iter().map(|&c| unleet(c)))?;
     let leet = leet.expose();
-    let mut marked = mask(chars.len())?;
+    let mut marked = guarded::zeroed(chars.len())?;
     let repetition = mark_runs(low, marked.expose_mut(), |a, b| a == b);
     let sequence = mark_runs(low, marked.expose_mut(), |a, b| {
         a.is_alphanumeric() && b.is_alphanumeric() && (a as u32).abs_diff(b as u32) == 1
@@ -58,7 +59,7 @@ pub(super) fn find(chars: &[char]) -> Result<Found> {
     let keyboard = mark_substrings(low, KEYBOARD_ROWS, true, marked.expose_mut());
     // Blocklisted words always reduce entropy; rejection only if they make up at
     // least a third (otherwise ordinary sentences such as "... test ..." would fail).
-    let mut words = mask(chars.len())?;
+    let mut words = guarded::zeroed(chars.len())?;
     mark_substrings(low, BLOCKLIST, false, words.expose_mut());
     mark_substrings(leet, BLOCKLIST, false, words.expose_mut());
     let covered = words.expose().iter().filter(|w| **w).count();
@@ -78,10 +79,6 @@ pub(super) fn find(chars: &[char]) -> Result<Found> {
     .filter_map(|(hit, reason)| hit.then_some(reason))
     .collect();
     Ok(Found { marked, reasons })
-}
-
-fn mask(len: usize) -> Result<SecretWorkspace<bool>> {
-    Ok(SecretWorkspace::zeroed(len)?)
 }
 
 /// Marks runs ≥ `MIN_RUN` where adjacent characters satisfy `rel`.

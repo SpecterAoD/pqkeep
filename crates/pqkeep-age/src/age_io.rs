@@ -7,7 +7,7 @@ use std::path::Path;
 use age::{Decryptor, Encryptor};
 
 use pqkeep_container::crypto::SecretBytes;
-use pqkeep_container::crypto::guarded::{CRYPTO, OK, Outcome, io, outcome, protected};
+use pqkeep_container::crypto::guarded::{self, CRYPTO, OK, Outcome, io, outcome, protected};
 use pqkeep_container::envelope::UnlockedKey;
 use pqkeep_container::io::OutputFile;
 use pqkeep_container::io::TempOutput;
@@ -158,9 +158,9 @@ pub fn age_import_identity(identity_file: &Path) -> Result<SecretBytes> {
             field: "identity_file",
         });
     }
-    let mut text = SecretBytes::zeroed(len)?;
+    let mut text = guarded::zeroed(len)?;
     file.read_exact(text.expose_mut())?;
-    let mut seed = SecretBytes::zeroed(crate::age_key::SEED_LEN)?;
+    let mut seed = guarded::zeroed(crate::age_key::SEED_LEN)?;
     let line = std::str::from_utf8(text.expose())
         .ok()
         .and_then(single_identity_line)

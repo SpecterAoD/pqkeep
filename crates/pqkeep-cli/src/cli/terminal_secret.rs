@@ -2,7 +2,7 @@
 
 use dialoguer::console::Term;
 use pqkeep::Error;
-use pqkeep::crypto::SecretBytes;
+use pqkeep::crypto::{SecretBytes, guarded};
 use pqkeep::passphrase::{INPUT_LIMIT_CHARS, Passphrase};
 
 use super::io::{CliResult, Failure, code};
@@ -20,9 +20,9 @@ impl Session {
     fn new(confirm: bool) -> pqkeep::Result<Self> {
         Ok(Self {
             input: Input::new()?,
-            first: SecretBytes::zeroed(INPUT_LIMIT_CHARS * 4)?,
+            first: guarded::zeroed(INPUT_LIMIT_CHARS * 4)?,
             second: if confirm {
-                Some(SecretBytes::zeroed(INPUT_LIMIT_CHARS * 4)?)
+                Some(guarded::zeroed(INPUT_LIMIT_CHARS * 4)?)
             } else {
                 None
             },
