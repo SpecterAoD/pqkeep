@@ -12,7 +12,7 @@
 [![Sponsor](https://img.shields.io/badge/Sponsor-%E2%9D%A4-db61a2?logo=githubsponsors)](https://github.com/sponsors/SpecterAoD)
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-Buy%20me%20a%20coffee-ff5e5b?logo=kofi&logoColor=white)](https://ko-fi.com/specteraod)
 
-> **Status: Beta (`v0.2.0-beta.1`) – nicht geprüft (kein Audit), nicht FIPS-140-validiert.**
+> **Status: Beta (`v0.3.0-beta.1`) – nicht geprüft (kein Audit), nicht FIPS-140-validiert.**
 > Formate und Optionen können sich vor 1.0 noch ändern. Bitte schütze mit PQKeep keine
 > Geheimnisse, die du nicht verlieren darfst. Siehe [Stand und Grenzen](#stand-und-grenzen).
 
@@ -131,7 +131,7 @@ verwenden; `--passphrase-file` wird nicht unterstützt. Siehe [`docs/KEYS.md`](d
 
 ### Stand und Grenzen
 
-- **Entwicklungsstand:** Beta (`v0.2.0-beta.1`), aktive Entwicklung. Formate und Optionen
+- **Entwicklungsstand:** Beta (`v0.3.0-beta.1`), aktive Entwicklung. Formate und Optionen
   können sich bis 1.0 ändern. Änderungen: [`CHANGELOG.md`](CHANGELOG.md).
 - **Audit:** Es gab noch kein externes Sicherheitsaudit; eine unabhängige Prüfung ist vor 1.0
   geplant.
