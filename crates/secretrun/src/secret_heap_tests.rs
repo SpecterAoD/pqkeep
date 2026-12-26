@@ -3,7 +3,7 @@
 // Tests may use unwrap/expect/panic.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use super::{MAX_KIB, MIN_KIB, Plain, Probe, SecretAlloc, outside};
+use super::{MAX_KIB, MIN_KIB, Plain, Probe, Public, SecretAlloc, outside};
 use crate::Error;
 use std::hint::black_box;
 use std::sync::{Mutex, PoisonError};
@@ -60,10 +60,10 @@ fn nothing_is_taken_from_the_region_outside_a_scope() {
 fn the_return_value_is_passed_on() {
     let value = scope(64, || {
         let text = String::from("abc").repeat(10);
-        (text.len() as u64, [1u8, 2, 3])
+        (text.len() as u64, Public([1u8, 2, 3]))
     })
     .expect("scope");
-    assert_eq!(value, (30, [1, 2, 3]));
+    assert_eq!(value, (30, Public([1, 2, 3])));
 }
 
 #[test]

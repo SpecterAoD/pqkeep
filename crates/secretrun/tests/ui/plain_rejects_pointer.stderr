@@ -1,9 +1,12 @@
-error[E0277]: the trait bound `*const u8: Plain` is not satisfied
+error[E0277]: `*const u8` cannot be returned from a hardened call
  --> tests/ui/plain_rejects_pointer.rs:2:13
   |
 2 |     let _ = secretrun::run(secretrun::Limits::kib(64, 64), || core::ptr::null::<u8>());
-  |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the trait `Plain` is not implemented for `*const u8`
+  |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the return value of this call is not wiped
   |
+  = help: the trait `Plain` is not implemented for `*const u8`
+  = note: write a secret into a `SecretBytes` created before the call
+  = note: wrap an array that is not secret: `Public([..])`
 help: the trait `Plain` is implemented for `u8`
  --> src/secret_heap/plain.rs
   |

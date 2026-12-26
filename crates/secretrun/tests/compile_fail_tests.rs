@@ -8,6 +8,7 @@ fn plain_return_contract() {
     cases.compile_fail("tests/ui/plain_rejects_slice.rs");
     cases.compile_fail("tests/ui/plain_rejects_box.rs");
     cases.compile_fail("tests/ui/plain_rejects_pointer.rs");
+    cases.compile_fail("tests/ui/plain_rejects_array.rs");
 }
 
 #[test]

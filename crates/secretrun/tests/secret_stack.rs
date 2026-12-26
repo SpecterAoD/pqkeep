@@ -11,7 +11,7 @@
 mod common;
 
 use common::residue::{StackProbe, inverted};
-use secretrun::{Limits, SecretBytes, run};
+use secretrun::{Limits, Public, SecretBytes, run};
 use std::cell::RefCell;
 use std::hint::black_box;
 use std::os::unix::process::ExitStatusExt;
@@ -138,11 +138,12 @@ fn a_result_written_into_a_buffer_leaves_no_copy_on_the_callers_stack() {
     })
     .join()
     .unwrap();
-    // The same result as an array lies on the caller's stack: `Plain` does not keep secrets in.
+    // The same result, wrongly marked as public, lies on the caller's stack.
     std::thread::spawn(move || {
         let mut probe = StackProbe::new();
         let hits = deep(6, || {
-            let key = run(Limits::kib(64, 64), || with_fresh_key(|key| *key)).unwrap();
+            let Public(key) =
+                run(Limits::kib(64, 64), || with_fresh_key(|key| Public(*key))).unwrap();
             black_box(&key);
             probe.count(&returned)
         });

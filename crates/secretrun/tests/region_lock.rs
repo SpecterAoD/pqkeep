@@ -7,7 +7,7 @@ mod locked_memory;
 
 use locked_memory::{is_locked, locked_kib};
 use rustix::process::{Resource, Rlimit, getrlimit, setrlimit};
-use secretrun::{Limits, SecretAlloc, SecretBytes, run};
+use secretrun::{Limits, Public, SecretAlloc, SecretBytes, run};
 
 #[global_allocator]
 static ALLOC: SecretAlloc = SecretAlloc::system();
@@ -48,9 +48,12 @@ fn a_dropped_buffer_leaves_the_region_locked() {
         assert!(run(LIMITS, || ()).is_err(), "memfd_secret still works");
         let mlock = run(LIMITS.allow_mlock(true), || {
             setrlimit(Resource::Nofile, files).unwrap();
-            buffers_in_the_region(page)
+            Public(buffers_in_the_region(page))
         });
-        assert_eq!((secretmem.unwrap(), mlock.unwrap()), (true, [true; 3]));
+        assert_eq!(
+            (secretmem.unwrap(), mlock.unwrap()),
+            (true, Public([true; 3]))
+        );
     })
     .join()
     .unwrap();

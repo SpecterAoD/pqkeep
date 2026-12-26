@@ -2,7 +2,7 @@
 //! X-Wing seed is stored (encrypted like every key); derivations run on a locked stack and
 //! heap. There are no plaintext identity files.
 
-use secretrun::Plain;
+use secretrun::{Plain, Public};
 
 use pqkeep_container::crypto::{KeyAlgorithm, SecretBytes, guarded, rng};
 use pqkeep_container::{Error, Result};
@@ -32,7 +32,7 @@ pub(crate) fn locked<R: Plain>(f: impl FnOnce() -> R) -> Result<R> {
 /// Wrong seed length, memory lock.
 pub fn public_from_seed(seed: &[u8]) -> Result<Vec<u8>> {
     let seed = seed_array(seed)?;
-    let (ok, public) = locked(|| {
+    let (ok, Public(public)) = locked(|| {
         let mut out = [0u8; PUBLIC_LEN];
         let derived = age::pq::Identity::from_seed(seed)
             .ok()
@@ -42,7 +42,7 @@ pub fn public_from_seed(seed: &[u8]) -> Result<Vec<u8>> {
         if let Some(bytes) = derived {
             out.copy_from_slice(&bytes);
         }
-        (ok, out)
+        (ok, Public(out))
     })?;
     if ok {
         Ok(public.to_vec())
