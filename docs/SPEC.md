@@ -126,6 +126,7 @@ derivation: values that are too weak are a downgrade, values that are too high e
 | Argon2id, 76 parameter sets; profile `hardened` | libargon2 |
 | AES-256-GCM | Python `cryptography` |
 | SHA3-256 | Python `hashlib` |
+| Key file, format version 1 | own Python program after KEY_CONTAINER.md (libargon2, `cryptography`) |
 
 The RFC vector uses 32 KiB, below our minimum, and therefore runs against the core without the limit check; the
 reference vector covers the public path. A round trip alone would not notice a wrong variant, because encrypting and
