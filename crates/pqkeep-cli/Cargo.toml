@@ -1,12 +1,11 @@
 [package]
 name = "pqkeep"
-version = "0.2.0-beta.1"
+version = "0.3.0-beta.1"
 edition = "2024"
 rust-version = "1.89"
 license = "Apache-2.0"
 description = "Post-quantum hybrid age and OpenPGP keys in a hardened, passphrase-protected key container: CLI and library"
 repository = "https://github.com/SpecterAoD/pqkeep"
-documentation = "https://docs.rs/pqkeep"
 readme = "../../README.md"
 keywords = ["post-quantum", "age", "openpgp", "encryption", "cli"]
 categories = ["cryptography", "command-line-utilities"]
