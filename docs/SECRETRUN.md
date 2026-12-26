@@ -28,16 +28,16 @@ which would also cover `no_std`.
 
 ```rust
 use aes_gcm::{Aes256Gcm, aead::{AeadInOut, KeyInit}};
-use secretrun::{Error, Limits, SecretAlloc, SecretBytes, run};
+use secretrun::{Error, Limits, Public, SecretAlloc, SecretBytes, run};
 
 #[global_allocator]
 static ALLOCATOR: SecretAlloc = SecretAlloc::system();
 
-fn seal(key: &SecretBytes, nonce: [u8; 12], message: &mut SecretBytes) -> Result<Option<[u8; 16]>, Error> {
+fn seal(key: &SecretBytes, nonce: [u8; 12], message: &mut SecretBytes) -> Result<Option<Public<[u8; 16]>>, Error> {
     run(Limits::kib(64, 64), || {
         let cipher = Aes256Gcm::new_from_slice(key.expose()).ok()?;
         let tag = cipher.encrypt_inout_detached(&nonce.into(), b"", message.expose_mut().into());
-        tag.ok().map(Into::into)
+        tag.ok().map(|tag| Public(tag.into())) // arrays leave the call only if marked as public
     })
 }
 ```
@@ -48,7 +48,7 @@ Complete program with test: [`examples/aes-gcm`](../examples/aes-gcm).
 
 - Linux with `std` on `x86_64` and aarch64 only. The program must install the allocator.
 - The return value and values captured by value lie on the normal stack and are not wiped. Secrets go in and out through
-  `SecretBytes`; the compiler cannot check that.
+  `SecretBytes`. The compiler rejects returned arrays that are not marked `Public`, but not numbers or captured copies.
 - Only the calling thread. Argon2 with its `parallel` feature leaves copies in the `rayon` threads.
 - General registers, x87/MMX, SVE and AMX are not cleared.
 - **Signals.** A handler installed with `SA_ONSTACK` makes the kernel save the registers of the interrupted code on the
