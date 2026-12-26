@@ -2,4 +2,20 @@
 # `scripts/mutants_run.py`. Equivalent mutants (unchanged behaviour) are excluded only with a
 # written reason in tracking issue #425 and maintainer approval; every entry names the comment.
 # Test gaps are never excluded but closed with a test.
-exclude_re = []
+# Reasons: https://github.com/SpecterAoD/pqkeep/issues/425#issuecomment-8097829727 (approved 2026-12-26).
+# The patterns name file and function, not the line.
+exclude_re = [
+    # Flags without common bits: `^` gives the same value as `|`.
+    'secretrun/src/secretmem_linux\.rs:.* replace \| with \^ in map_(locked|secret)$',
+    'pqkeep-container/src/fsutil\.rs:.* replace \| with \^ in open_unnamed$',
+    'pqkeep-container/src/io/source_open\.rs:.* replace \| with \^ in open_(nofollow|regular)$',
+    'pqkeep-container/src/io/leftover\.rs:.* replace \| with \^ in open_bound$',
+    # Linux ignores the descriptor with `MAP_ANONYMOUS`.
+    'secretrun/src/secretmem_linux\.rs:.* delete - in map_locked$',
+    # At equal length nothing is wiped and the length stays the same.
+    'secretrun/src/secret_buffer\.rs:.* replace < with <= in SecretBuffer<T>::truncate$',
+    # Only a shortcut: without a region `lookup` finds nothing.
+    'secretrun/src/secret_heap/registry\.rs:.* replace any -> bool with true$',
+    # Never called by PQKeep; `File::flush` does nothing on Linux, `sync_all` writes the data.
+    'pqkeep-age/src/age_io\.rs:.* replace <impl Write for WholeWrites<.*>>::flush -> .* with Ok\(\(\)\)$',
+]
