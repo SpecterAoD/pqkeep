@@ -1,7 +1,7 @@
 # Release process
 
 For the maintainer. Implementation: `.github/workflows/release.yml`; requirements: SPEC 5a;
-checklist: [release checklist](#release-checklist) (below).
+checklist: [release checklist](#release-checklist) (below); version numbers: [VERSIONS.md](VERSIONS.md).
 
 **Dry run:** Actions → Release → Run workflow (`main`); after build, package installation tests and
 the manifest check, approve the `release` environment when asked;

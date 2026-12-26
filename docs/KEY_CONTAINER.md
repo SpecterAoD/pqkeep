@@ -43,7 +43,7 @@ This document describes the **key file** (`*.key.json`, version 1), the only fil
 | Field | Content | Check when reading |
 |---|---|---|
 | `magic` | `PQKEEP-KEY` | exact |
-| `format_version` | `1` | only `1` (downgrade protection, newer versions: "not supported") |
+| `format_version` | `1` | only `1` (downgrade protection, newer versions: "unsupported") |
 | `algorithm` | `AGE-MLKEM768X25519` (32-byte X-Wing seed for `pqkeep age`, #478), `PGP-MLDSA65ED25519-MLKEM768X25519` (160 bytes of RFC 9980 key material for `pqkeep pgp`, #479) | known ID |
 | `key_id` | SHA3-256 of the public key | 64 hex characters, lowercase only; must match the public key |
 | `created_utc` | RFC 3339, UTC only: `YYYY-MM-DDThh:mm:ssZ` | strict (no offset, no fractions, valid date, 1970–9999) |
