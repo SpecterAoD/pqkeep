@@ -1,10 +1,11 @@
 //! `SecretAlloc` around an allocator other than `System` (#402): outside a scope everything goes to the inner
 //! allocator, inside it nothing does, and blocks of the inner allocator return to it.
 
-use secretrun::{Limits, SecretAlloc, SecretBytes, run};
+use secretrun::{Limits, SecretAlloc, SecretBytes, SecretState, run};
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
 use std::hint::black_box;
+use zeroize::ZeroizeOnDrop;
 
 /// Bytes in front of each block and its alignment (the test harness needs 128); `System` would reject a block that is freed without passing through [`Shifted`].
 const SHIFT: usize = 256;
@@ -12,6 +13,9 @@ const SHIFT: usize = 256;
 std::thread_local! {
     static ALLOCATED: Cell<usize> = const { Cell::new(0) };
     static FREED: Cell<usize> = const { Cell::new(0) };
+    /// Address of a block to inspect when it is freed, and how many of its bytes were not zero then.
+    static WATCHED: Cell<usize> = const { Cell::new(0) };
+    static LEFT: Cell<Option<usize>> = const { Cell::new(None) };
 }
 
 /// Inner allocator with its own block layout and a counter per thread.
@@ -48,6 +52,12 @@ unsafe impl GlobalAlloc for Shifted {
             return;
         };
         count(&FREED);
+        if WATCHED.try_with(Cell::get) == Ok(address as usize) {
+            // SAFETY: The block still belongs to the caller; the watching tests fill it completely.
+            let bytes = unsafe { std::slice::from_raw_parts(address, layout.size()) };
+            LEFT.set(Some(bytes.iter().filter(|b| **b != 0).count()));
+            WATCHED.set(0);
+        }
         // SAFETY: `address` comes from `alloc` above.
         unsafe { System.dealloc(address.sub(SHIFT), outer) };
     }
@@ -111,4 +121,34 @@ fn a_locked_buffer_inside_a_scope_uses_the_inner_allocator() {
     })
     .unwrap();
     assert_eq!(kept.unwrap().expose(), [7; 100]);
+}
+
+/// Promises to wipe itself, but does not.
+struct Careless([u8; 4096]);
+
+impl ZeroizeOnDrop for Careless {}
+
+/// Bytes that were not zero when the block at `address` was freed by dropping `owner`.
+fn left_after_drop<T>(address: *const u8, owner: T) -> Option<usize> {
+    LEFT.set(None);
+    WATCHED.set(address as usize);
+    drop(owner);
+    WATCHED.set(0);
+    LEFT.get()
+}
+
+#[test]
+fn owned_secret_memory_is_zero_before_it_is_freed() {
+    let plain = black_box(vec![7u8; 4096]);
+    let control = left_after_drop(plain.as_ptr(), plain);
+    assert_eq!(control, Some(4096), "positive control");
+
+    let mut state = SecretState::new(Careless([0; 4096])).unwrap();
+    state.get_mut().0.fill(7);
+    let address = std::ptr::from_ref(black_box(state.get())).cast();
+    assert_eq!(left_after_drop(address, state), Some(0), "SecretState");
+
+    let bytes = SecretBytes::from_slice(&[7; 4096]).unwrap();
+    let address = black_box(bytes.expose()).as_ptr();
+    assert_eq!(left_after_drop(address, bytes), Some(0), "SecretBytes");
 }

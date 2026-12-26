@@ -77,6 +77,8 @@ Published versions are summarised; the full text of each one is in its release a
   leaving a copy in an unlocked buffer, and reports a write error instead of panicking. Key files must be
   regular files (links are fine): a named pipe is refused instead of blocking forever, and so are process
   substitution and a piped `/dev/stdin`.
+- **Usage errors no longer repeat typed values** (#147): a passphrase in the wrong place does not reach a log through the
+  error message. The names of misspelled options are still shown.
 - **Debian packages build again:** missing license texts of three dependencies are supplied per exact version.
 
 ## [0.2.0-beta.1] – 2026-12-18
