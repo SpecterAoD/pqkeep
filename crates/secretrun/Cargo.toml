@@ -20,12 +20,12 @@ trybuild = "=1.0.128"
 aes-gcm = { version = "0.11.1", default-features = false, features = ["aes", "alloc", "zeroize"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
-libc = "=0.2.191"
+libc = "0.2.191"
 zeroize = "1.9.1"
 
 # Supported targets only, so that others reach our `compile_error!` instead of failing in the C part of `psm`.
 [target.'cfg(all(target_os = "linux", any(target_arch = "x86_64", target_arch = "aarch64")))'.dependencies]
-psm = "=0.1.32"
+psm = "0.1.32"
 
 [lints.rust]
 unsafe_op_in_unsafe_fn = "deny"

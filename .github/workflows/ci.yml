@@ -130,6 +130,10 @@ jobs:
           cargo fmt --check --manifest-path examples/aes-gcm/Cargo.toml
           cargo clippy --all-targets --locked --manifest-path examples/aes-gcm/Cargo.toml -- -D warnings
           python3 scripts/ci_locked_exec.py test-example-aes-gcm
+      # Builds secretrun from the package contents alone, with none of the patches (#71).
+      - name: secretrun package
+        if: env.RUST != 'false' && matrix.os == 'ubuntu-latest'
+        run: cargo package --locked -p secretrun
       # Unsupported targets must refuse to build (SPEC 8a rule 1, #404); probes: riscv64, FreeBSD, Windows.
       - name: unsupported targets refuse to build
         if: env.RUST != 'false' && matrix.os == 'ubuntu-latest'
