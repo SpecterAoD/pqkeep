@@ -84,6 +84,11 @@ pub(crate) fn outside<R>(f: impl FnOnce() -> R) -> R {
     f()
 }
 
+/// Does `address` lie in the region of a running call, of any thread?
+pub(crate) fn in_region(address: usize) -> bool {
+    registry::any() && registry::lookup(address).is_some()
+}
+
 /// Reports and aborts without blocking
 /// and without touching the region.
 fn abort_with(message: &[u8]) -> ! {

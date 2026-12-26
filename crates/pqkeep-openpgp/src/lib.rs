@@ -14,6 +14,10 @@ mod pgp_cert_tests;
 pub mod pgp_filter;
 #[cfg(test)]
 mod pgp_filter_tests;
+#[cfg(test)]
+#[path = "../tests/pgp_fixture/mod.rs"]
+#[allow(dead_code)] // shared with `tests/pgp_validity.rs`, which uses the rest
+mod pgp_fixture;
 mod pgp_io;
 #[cfg(test)]
 mod pgp_io_tests;

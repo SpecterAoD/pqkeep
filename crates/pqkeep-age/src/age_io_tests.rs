@@ -274,3 +274,63 @@ fn age_encrypt_aborts_on_a_same_length_source_change() {
     // Positive control: works when unchanged.
     crate::age_encrypt_file(&source, &target, &[&recipient]).unwrap();
 }
+
+#[test]
+fn recipient_count_is_bounded() {
+    let case = crate::test_support::AgeCase::new(100);
+    let refused = Err(pqkeep_container::Error::InvalidInput {
+        field: "recipients",
+    });
+    for count in [0, 65] {
+        let recipients = vec![case.recipient.as_str(); count];
+        let result = crate::age_encrypt_file(&case.source, &case.encrypted, &recipients);
+        assert_eq!(result, refused, "{count}");
+        assert!(!case.encrypted.exists());
+    }
+    let recipients = vec![case.recipient.as_str(); 64];
+    crate::age_encrypt_file(&case.source, &case.encrypted, &recipients).unwrap();
+    case.assert_valid(&case.root.path().join("restored"));
+}
+
+/// Only a truncated file counts as damaged; other read errors keep their cause.
+#[test]
+fn read_errors_of_the_age_header_keep_their_cause() {
+    let reported = |kind: ErrorKind| {
+        pqkeep_container::crypto::guarded::outcome(
+            crate::age_io::age_error(age::DecryptError::Io(kind.into())),
+            pqkeep_container::Error::Decrypt,
+        )
+    };
+    let denied = ErrorKind::PermissionDenied;
+    assert_eq!(reported(denied), Err(pqkeep_container::Error::Io(denied)));
+    assert_eq!(
+        reported(ErrorKind::UnexpectedEof),
+        Err(pqkeep_container::Error::Decrypt)
+    );
+}
+
+/// 1 to 4096 bytes; a comment fills the file up to the tested size.
+#[test]
+fn identity_file_size_is_bounded() {
+    use age::secrecy::ExposeSecret;
+    use std::os::unix::fs::PermissionsExt;
+
+    let root = tempfile::tempdir().unwrap();
+    let path = root.path().join("identity.txt");
+    let identity = age::pq::Identity::generate().to_string();
+    for (size, accepted) in [(0, false), (4096, true), (4097, false)] {
+        let mut text = Vec::new();
+        if size > 0 {
+            text.extend_from_slice(identity.expose_secret().as_bytes());
+            text.extend_from_slice(b"\n#");
+            text.resize(size, b'x');
+        }
+        fs::write(&path, text).unwrap();
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o600)).unwrap();
+        let result = crate::age_import_identity(&path);
+        let refused = pqkeep_container::Error::InvalidInput {
+            field: "identity_file",
+        };
+        assert_eq!(result.err(), (!accepted).then_some(refused), "{size}");
+    }
+}

@@ -85,7 +85,7 @@ pub fn age_encrypt_file(source: &Path, target: &Path, recipients: &[&str]) -> Re
     output.publish()
 }
 
-fn age_error(error: age::DecryptError) -> Outcome {
+pub(crate) fn age_error(error: age::DecryptError) -> Outcome {
     match error {
         // A truncated header/nonce is a damaged file (exit 3), not a file-system failure.
         age::DecryptError::Io(error) if error.kind() == ErrorKind::UnexpectedEof => CRYPTO,

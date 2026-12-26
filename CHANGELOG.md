@@ -85,6 +85,9 @@ Published versions are summarised; the full text of each one is in its release a
 - **Security, stack overflow:** 1 MiB below the secret stack is inaccessible instead of one page. Before, also in
   0.2.0-beta.1, a large frame in code without stack probes (C, assembly) could skip that page and write into other memory.
 - **Debian packages build again:** missing license texts of three dependencies are supplied per exact version.
+- **Security, buffers from memory of a call:** dropping a `SecretBytes` made from a `Vec` inside `run` unlocked its pages
+  while the call was still running, if `Limits::allow_mlock` was set and `memfd_secret` was missing (also in
+  0.2.0-beta.1). With `memfd_secret`, `SecretBytes::new` failed there and now works. PQKeep itself makes no such buffers.
 
 ## [0.2.0-beta.1] – 2026-12-18
 

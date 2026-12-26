@@ -37,11 +37,15 @@ fn require_protection(protected: bool) -> Result<()> {
 
 fn me() -> Me {
     static ME: std::sync::OnceLock<Me> = std::sync::OnceLock::new();
-    *ME.get_or_init(|| Me {
-        uid: rustix::process::geteuid().as_raw(),
-        gid: rustix::process::getegid().as_raw(),
-        // Unknown → not private (fail closed).
-        group_private: crate::own_group::own_group_is_private().unwrap_or(false),
+    *ME.get_or_init(|| {
+        let uid = rustix::process::geteuid().as_raw();
+        let gid = rustix::process::getegid().as_raw();
+        Me {
+            uid,
+            gid,
+            // Unknown → not private (fail closed).
+            group_private: crate::own_group::group_is_private(uid, gid).unwrap_or(false),
+        }
     })
 }
 
@@ -113,7 +117,8 @@ pub(crate) fn ensure_no_foreign_names_io(path: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
-fn parent_of(path: &Path) -> &Path {
+/// Directory of `path`; for a bare name the current one.
+pub(crate) fn parent_of(path: &Path) -> &Path {
     path.parent()
         .filter(|p| !p.as_os_str().is_empty())
         .unwrap_or(Path::new("."))

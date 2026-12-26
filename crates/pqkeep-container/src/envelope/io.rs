@@ -58,13 +58,6 @@ pub fn load(path: &Path, known: &[KeyAlgorithm]) -> Result<(KeyFile, Vec<FileWar
 }
 
 /// Reads at most 64 KiB + 1 as text.
-///
-/// # Errors
-/// [`Error::Io`], [`Error::InvalidInput`] (`file`).
-pub fn read_limited(path: &Path) -> Result<String> {
-    read_bounded(open_regular(path)?)
-}
-
 fn read_bounded(file: File) -> Result<String> {
     let mut text = String::new();
     // Read at most limit + 1 (no TOCTOU via the file size).

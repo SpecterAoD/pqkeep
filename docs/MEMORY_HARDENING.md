@@ -41,7 +41,8 @@ descriptors of the buffers (`SecretState`, `SecretWorkspace`) are locked as well
 Buffers never grow.
 
 `SecretBytes::new(Vec)` takes over a buffer of the caller: PQKeep does not copy it, but cannot protect it
-retroactively either.
+retroactively either. Inside `run` such a buffer lies in the memory of the call. That memory is locked as a whole, so the
+buffer takes no lock of its own (test `crates/secretrun/tests/region_lock.rs`).
 
 Linux needs a sufficient `RLIMIT_MEMLOCK` ([INSTALL.md](INSTALL.md#locked-memory-memlock), #325); without it a message
 names limit and remedy. Hibernation writes locked memory to disk as well: use full-disk
