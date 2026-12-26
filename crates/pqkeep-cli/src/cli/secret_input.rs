@@ -15,7 +15,7 @@ pub(super) fn stdin_file() -> std::io::Result<File> {
 }
 
 // Intentional disclosure directly to the OS, without stdout staging.
-pub(super) fn stdout_file() -> std::io::Result<impl std::io::Write> {
+pub(super) fn stdout_file() -> std::io::Result<File> {
     pqkeep::security::output::stdout()
 }
 
