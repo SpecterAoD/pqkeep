@@ -59,8 +59,8 @@ Published versions are summarised; the full text of each one is in its release a
 - **Global allocator** (#402): the library no longer installs `SecretAlloc`, the feature `secret-alloc` is gone.
   Programs using the library declare it themselves; without it operations fail with `Error::AllocatorMissing`.
   It can wrap another allocator: `SecretAlloc::system()` or `SecretAlloc::new(inner)`.
-- **`run` returns arrays only as `Public([..])`:** a key returned as `[u8; 32]` was left on the normal stack; it no longer
-  compiles. PQKeep itself returned only authentication tags and public keys this way.
+- **`run` returns numbers and arrays only as `Public(..)`:** a key returned as `[u8; 32]` was left on the normal stack; it
+  no longer compiles. PQKeep itself returned only status codes, authentication tags and public keys.
 - **Locked heap region reuses freed blocks** (#479): they are wiped on release, so large streams no longer
   exhaust the region.
 - **License of the hardening library:** `crates/secretrun` is `MIT OR Apache-2.0`; everything else stays Apache-2.0.

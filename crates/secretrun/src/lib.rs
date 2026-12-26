@@ -53,5 +53,5 @@ mod secretmem_linux;
 #[cfg(target_os = "linux")]
 pub use {
     hardened::{Error, Limits, Usage, measure, run},
-    secret_heap::{Plain, Public, SecretAlloc},
+    secret_heap::{Plain, Public, Returned, SecretAlloc},
 };

@@ -4,7 +4,7 @@
 use std::io::ErrorKind;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use secretrun::{Limits, Plain};
+use secretrun::{Limits, Public, Returned};
 
 use crate::{Error, Result};
 
@@ -26,7 +26,7 @@ pub fn allow_without_secretmem(allow: bool) {
 ///
 /// # Errors
 /// Without the allocator [`Error::AllocatorMissing`], otherwise [`Error::MemoryLock`].
-pub fn run<R: Plain>(limits: Limits, f: impl FnOnce() -> R) -> Result<R> {
+pub fn run<R: Returned>(limits: Limits, f: impl FnOnce() -> R) -> Result<R> {
     let limits = limits.allow_mlock(MLOCK_ALLOWED.load(Ordering::SeqCst));
     secretrun::run(limits, f).map_err(|e| match e {
         secretrun::Error::AllocatorMissing => Error::AllocatorMissing,
@@ -35,11 +35,11 @@ pub fn run<R: Plain>(limits: Limits, f: impl FnOnce() -> R) -> Result<R> {
 }
 
 /// Result leaving the locked scope, pointer-free: 0 ok, 1 crypto, 2+ I/O kind.
-pub type Outcome = u8;
+pub type Outcome = Public<u8>;
 /// Success.
-pub const OK: Outcome = 0;
+pub const OK: Outcome = Public(0);
 /// Failure of a cryptographic operation; the caller chooses the reported error.
-pub const CRYPTO: Outcome = 1;
+pub const CRYPTO: Outcome = Public(1);
 const KINDS: [ErrorKind; 10] = [
     ErrorKind::Other,
     // Locked region full (provider using `try_reserve`).
@@ -61,7 +61,7 @@ pub fn io(error: &std::io::Error) -> Outcome {
         .iter()
         .position(|kind| *kind == error.kind())
         .unwrap_or(0);
-    u8::try_from(index).map_or(2, |index| index + 2)
+    Public(u8::try_from(index).map_or(2, |index| index + 2))
 }
 
 /// Runs `f` with [`FORMAT`] and decodes its outcome; `crypto` is the error for [`CRYPTO`].
@@ -80,7 +80,7 @@ pub fn outcome(code: Outcome, crypto: Error) -> Result<()> {
     match code {
         OK => Ok(()),
         CRYPTO => Err(crypto),
-        code => Err(Error::Io(KINDS[usize::from(code - 2)])),
+        Public(code) => Err(Error::Io(KINDS[usize::from(code - 2)])),
     }
 }
 

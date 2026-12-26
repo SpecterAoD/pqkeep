@@ -4,7 +4,7 @@
 
 use aes_gcm::Aes256Gcm;
 use aes_gcm::aead::{AeadInOut, Generate, KeyInit};
-use secretrun::{Limits, SecretBytes, measure, run};
+use secretrun::{Limits, Public, SecretBytes, measure, run};
 use secretrun_example_aes_gcm::seal;
 use std::error::Error;
 use std::hint::black_box;
@@ -47,8 +47,8 @@ fn main() -> Result<(), Box<dyn Error>> {
     for (stack, heap) in [(16, 64), (64, 64), (256, 1024), (1024, 16 * 1024)] {
         let empty = median(|| {
             assert!(matches!(
-                run(Limits::kib(stack, heap), || black_box(7)),
-                Ok(7)
+                run(Limits::kib(stack, heap), || Public(black_box(7))),
+                Ok(Public(7))
             ))
         });
         println!("empty call, stack {stack} KiB, heap {heap} KiB: {empty:.1} us");

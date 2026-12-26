@@ -4882,12 +4882,12 @@
         "en": "A secret result (for example a derived key) leaves `run`."
       },
       "expected_behavior": {
-        "de": "In einen vorher angelegten `SecretBytes` geschrieben, hinterlässt es keine Kopie auf dem Stack des Aufrufers; als Array ohne `Public` lehnt der Compiler es ab.",
-        "en": "Written into a `SecretBytes` created before, it leaves no copy on the caller's stack; as an array without `Public` the compiler rejects it."
+        "de": "In einen vorher angelegten `SecretBytes` geschrieben, hinterlässt es keine Kopie auf dem Stack des Aufrufers; als Zahl oder Array ohne `Public` lehnt der Compiler es ab.",
+        "en": "Written into a `SecretBytes` created before, it leaves no copy on the caller's stack; as a number or an array without `Public` the compiler rejects it."
       },
       "boundary": {
-        "de": "Rückgabewerte und per Wert eingefangene Werte liegen auf dem normalen Stack und werden nicht überschrieben; der Compiler erkennt nicht, ob eine Zahl oder ein `Public`-Wert geheim ist.",
-        "en": "Return values and values captured by value lie on the normal stack and are not wiped; the compiler cannot see whether a number or a `Public` value is secret."
+        "de": "Rückgabewerte und per Wert eingefangene Werte liegen auf dem normalen Stack und werden nicht überschrieben; der Compiler erkennt nicht, ob ein `Public`-Wert geheim ist.",
+        "en": "Return values and values captured by value lie on the normal stack and are not wiped; the compiler cannot see whether a `Public` value is secret."
       },
       "implementation_state": "implemented",
       "coverage_status": "partial",
@@ -4944,8 +4944,8 @@
         383
       ],
       "gap": {
-        "de": "Zahlen (auch `u128`) und per Wert eingefangene Geheimnisse lehnt der Compiler nicht ab.",
-        "en": "The compiler does not reject numbers (`u128` included) or secrets captured by value."
+        "de": "Per Wert eingefangene Geheimnisse lehnt der Compiler nicht ab.",
+        "en": "The compiler does not reject secrets captured by value."
       },
       "next_evidence": {
         "de": "Keine geplant.",
@@ -4962,7 +4962,7 @@
         {
           "type": "negative-control",
           "ref": "crates/secretrun/tests/compile_fail_tests.rs::plain_return_contract",
-          "run": "the same array was accepted before `Public` existed, x86_64, 2026-12-26"
+          "run": "the same array and the same number were accepted before `Public` existed, x86_64, 2026-12-26"
         }
       ],
       "claim_sources": [

@@ -32,7 +32,7 @@ mod reuse;
 pub use alloc::SecretAlloc;
 use alloc::{Active, active, set_active};
 pub(crate) use imp::page_size;
-pub use plain::{Plain, Public};
+pub use plain::{Plain, Public, Returned};
 
 /// Smallest permitted size in KiB.
 pub(crate) const MIN_KIB: usize = 64;
@@ -143,12 +143,12 @@ fn release(region: &Active, arena: &imp::Arena) -> Probe {
 }
 
 /// Runs `f` with a locked heap region and returns its measurements; `mlock` permits weaker memory. The return value must
-/// contain no pointers ([`Plain`]). A panic in `f` is re-raised with a fixed message (the payload is dropped inside the
+/// contain no pointers ([`Returned`]). A panic in `f` is re-raised with a fixed message (the payload is dropped inside the
 /// region).
 ///
 /// # Errors
 /// [`Error`], without running `f`.
-pub(crate) fn scope<R: Plain>(
+pub(crate) fn scope<R: Returned>(
     size_kib: usize,
     mlock: bool,
     f: impl FnOnce() -> R,

@@ -1,3 +1,5 @@
+use secretrun::{Limits, run};
+
 fn main() {
-    let _ = secretrun::run(secretrun::Limits::kib(64, 64), || Some([0u8; 32]));
+    let _ = run(Limits::kib(64, 64), || Some([0u8; 32]));
 }

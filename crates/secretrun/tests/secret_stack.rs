@@ -83,9 +83,12 @@ fn no_key_copy_stays_on_the_callers_stack() {
     std::thread::spawn(move || {
         let mut probe = StackProbe::new();
         let len = deep(6, || {
-            run(Limits::kib(64, 64), || black_box(seal_with_fresh_key())).expect("secret stack")
+            run(Limits::kib(64, 64), || {
+                Public(black_box(seal_with_fresh_key()))
+            })
+            .expect("secret stack")
         });
-        assert!(len > 0);
+        assert!(len.0 > 0);
         assert_eq!(
             probe.count(&needle),
             0,
@@ -170,7 +173,9 @@ fn recurse(depth: usize) -> usize {
 fn overflow_ends_abruptly_in_a_child_process() {
     if std::env::var_os(CHILD).is_some() {
         // Child process: 16 KiB stack, 1000 frames of 1 KiB each; must end at the guard zone.
-        let _ = run(Limits::kib(16, 64), || black_box(recurse(black_box(1000))));
+        let _ = run(Limits::kib(16, 64), || {
+            Public(black_box(recurse(black_box(1000))))
+        });
         return;
     }
     let status = std::process::Command::new(std::env::current_exe().unwrap())
@@ -197,9 +202,9 @@ fn overflow_ends_abruptly_in_a_child_process() {
 /// Code without stack probes (C, assembly) can skip a single guard page with one large frame.
 #[test]
 fn one_mebibyte_below_the_stack_is_inaccessible() {
-    let local = run(Limits::kib(16, 64), || {
+    let Public(local) = run(Limits::kib(16, 64), || {
         let mut local = 0u8;
-        std::ptr::from_mut(black_box(&mut local)).addr()
+        Public(std::ptr::from_mut(black_box(&mut local)).addr())
     })
     .unwrap();
     // The thread keeps its stack for the next call, so it is still mapped here.
@@ -224,8 +229,8 @@ struct RunsOnDrop(mpsc::Sender<bool>);
 
 impl Drop for RunsOnDrop {
     fn drop(&mut self) {
-        let result = run(Limits::kib(16, 64), || black_box(7u8));
-        let _ = self.0.send(result.is_ok_and(|value| value == 7));
+        let result = run(Limits::kib(16, 64), || black_box(true));
+        let _ = self.0.send(result.is_ok_and(|value| value));
     }
 }
 

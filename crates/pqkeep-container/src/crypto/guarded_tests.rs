@@ -5,9 +5,9 @@
 
 use super::{AEAD, FORMAT};
 use crate::crypto::rng;
-use secretrun::{Limits, Plain, measure};
+use secretrun::{Limits, Public, Returned, measure};
 
-fn assert_fits<R: Plain>(limits: Limits, f: impl FnOnce() -> R) {
+fn assert_fits<R: Returned>(limits: Limits, f: impl FnOnce() -> R) {
     let (_, usage) = measure(limits, f).expect("hardened call (RLIMIT_MEMLOCK?)");
     assert!(usage.heap_bytes > 0, "nothing measured: {usage:?}");
     assert!(
@@ -23,13 +23,13 @@ fn measured_heap_demand_fits_the_sizes() {
         use ml_dsa::{MlDsa87, SigningKey, signature::Signer};
         let key = SigningKey::<MlDsa87>::from_seed(&ml_dsa::Seed::try_from(&seed[..]).unwrap());
         let signature: ml_dsa::Signature<MlDsa87> = key.sign(b"message");
-        signature.encode().len()
+        Public(signature.encode().len())
     });
     let (key, nonce) = (rng::array::<32>().unwrap(), rng::array::<12>().unwrap());
     assert_fits(AEAD, || {
         use aes_gcm::{Aes256Gcm, KeyInit, aead::Aead};
         let cipher = Aes256Gcm::new(&key.into());
         let sealed = cipher.encrypt(&nonce.into(), &[1u8; 4096][..]).unwrap();
-        cipher.decrypt(&nonce.into(), &sealed[..]).unwrap().len()
+        Public(cipher.decrypt(&nonce.into(), &sealed[..]).unwrap().len())
     });
 }

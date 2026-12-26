@@ -1,24 +1,18 @@
-error[E0277]: `&[u8]` cannot be returned from a hardened call
- --> tests/ui/plain_rejects_slice.rs:2:13
+error[E0277]: `&[u8]` is not known to be free of pointers
+ --> tests/ui/plain_rejects_slice.rs:4:13
   |
-2 |     let _ = secretrun::run(secretrun::Limits::kib(64, 64), || &[1u8, 2][..]);
-  |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the return value of this call is not wiped
+4 |     let _ = run(Limits::kib(64, 64), || Public(&[1u8, 2][..]));
+  |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ may point into memory that is gone after the call
   |
   = help: the trait `Plain` is not implemented for `&[u8]`
-  = note: write a secret into a `SecretBytes` created before the call
-  = note: wrap an array that is not secret: `Public([..])`
-  = help: the following other types implement trait `Plain`:
-            ()
-            (A, B)
-            (A, B, C)
-            Option<T>
-            Public<[T; N]>
-            bool
-            char
-            f32
-          and $N others
+help: the trait `Plain` is implemented for `[T; N]`
+ --> src/secret_heap/plain.rs
+  |
+  | unsafe impl<T: Plain, const N: usize> Plain for [T; N] {}
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = note: required for `Public<&[u8]>` to implement `Returned`
 note: required by a bound in `run`
  --> src/hardened.rs
   |
-  | pub fn run<R: Plain>(limits: Limits, f: impl FnOnce() -> R) -> Result<R, Error> {
-  |               ^^^^^ required by this bound in `run`
+  | pub fn run<R: Returned>(limits: Limits, f: impl FnOnce() -> R) -> Result<R, Error> {
+  |               ^^^^^^^^ required by this bound in `run`

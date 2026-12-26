@@ -22,7 +22,7 @@ pub fn seal(
     let tag = run(LIMITS, || {
         let cipher = Aes256Gcm::new_from_slice(key.expose()).ok()?;
         let tag = cipher.encrypt_inout_detached(&nonce.into(), b"", message.expose_mut().into());
-        tag.ok().map(|tag| Public(tag.into())) // an array leaves the call only if marked as public
+        tag.ok().map(|tag| Public(tag.into())) // leaves the call only if marked as public
     })?;
     Ok(tag.map(|Public(tag)| tag))
 }

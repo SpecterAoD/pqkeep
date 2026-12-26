@@ -3,7 +3,7 @@
 // Tests may use unwrap/expect/panic.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use super::{MAX_KIB, MIN_KIB, Plain, Probe, Public, SecretAlloc, outside};
+use super::{MAX_KIB, MIN_KIB, Probe, Public, Returned, SecretAlloc, outside};
 use crate::Error;
 use std::hint::black_box;
 use std::sync::{Mutex, PoisonError};
@@ -11,14 +11,14 @@ use std::sync::{Mutex, PoisonError};
 #[global_allocator]
 static ALLOC: SecretAlloc = SecretAlloc::system();
 
-pub(crate) fn scope_probed<R: Plain>(
+pub(crate) fn scope_probed<R: Returned>(
     kib: usize,
     f: impl FnOnce() -> R,
 ) -> Result<(R, Probe), Error> {
     super::scope(kib, false, f)
 }
 
-pub(crate) fn scope<R: Plain>(kib: usize, f: impl FnOnce() -> R) -> Result<R, Error> {
+pub(crate) fn scope<R: Returned>(kib: usize, f: impl FnOnce() -> R) -> Result<R, Error> {
     scope_probed(kib, f).map(|(value, _)| value)
 }
 
@@ -40,10 +40,10 @@ fn allocations_inside_the_scope_are_counted_and_wiped() {
     let (len, probe) = scope_probed(64, || {
         let mut data = vec![0xA7u8; 4096];
         black_box(&mut data);
-        data.len()
+        Public(data.len())
     })
     .expect("scope (RLIMIT_MEMLOCK?)");
-    assert_eq!(len, 4096);
+    assert_eq!(len, Public(4096));
     assert!(probe.allocations >= 1);
     assert!(probe.high_water >= 4096);
     assert!(probe.clean);
@@ -51,7 +51,7 @@ fn allocations_inside_the_scope_are_counted_and_wiped() {
 
 #[test]
 fn nothing_is_taken_from_the_region_outside_a_scope() {
-    let (_, probe) = scope_probed(64, || 1u8).expect("scope");
+    let ((), probe) = scope_probed(64, || ()).expect("scope");
     assert_eq!(probe.allocations, 0);
     assert_eq!(probe.high_water, 0);
 }
@@ -60,10 +60,10 @@ fn nothing_is_taken_from_the_region_outside_a_scope() {
 fn the_return_value_is_passed_on() {
     let value = scope(64, || {
         let text = String::from("abc").repeat(10);
-        (text.len() as u64, Public([1u8, 2, 3]))
+        (Public(text.len() as u64), Public([1u8, 2, 3]))
     })
     .expect("scope");
-    assert_eq!(value, (30, Public([1, 2, 3])));
+    assert_eq!(value, (Public(30), Public([1, 2, 3])));
 }
 
 #[test]
@@ -80,16 +80,16 @@ fn size_is_checked_before_the_call_runs() {
 
 #[test]
 fn a_nested_scope_is_refused() {
-    let inner = scope(64, || scope(64, || 1u8).is_err()).expect("scope");
+    let inner = scope(64, || scope(64, || ()).is_err()).expect("scope");
     assert!(inner);
-    assert!(scope(64, || 1u8).is_ok(), "the outer scope cleaned up");
+    assert!(scope(64, || ()).is_ok(), "the outer scope cleaned up");
 }
 
 #[test]
 fn a_panic_is_passed_on_with_a_fixed_message_and_the_thread_recovers() {
     let caught = silenced(|| {
         std::panic::catch_unwind(|| {
-            let _ = scope(64, || -> u8 { panic!("secret-text-{}", 7) });
+            let _ = scope(64, || -> bool { panic!("secret-text-{}", 7) });
         })
     })
     .expect_err("panic expected");
@@ -97,7 +97,7 @@ fn a_panic_is_passed_on_with_a_fixed_message_and_the_thread_recovers() {
         caught.downcast_ref::<&str>().copied(),
         Some("panic inside secret heap scope")
     );
-    let (_, probe) = scope_probed(64, || 1u8).expect("scope after a panic");
+    let ((), probe) = scope_probed(64, || ()).expect("scope after a panic");
     assert_eq!(probe.allocations, 0);
 }
 
@@ -118,10 +118,10 @@ fn growing_vectors_stay_valid_across_reallocations() {
         for i in 0..20_000u32 {
             data.push(i);
         }
-        data.iter().map(|&v| u64::from(v)).sum::<u64>()
+        Public(data.iter().map(|&v| u64::from(v)).sum::<u64>())
     })
     .expect("scope");
-    assert_eq!(sum, 199_990_000);
+    assert_eq!(sum, Public(199_990_000));
 }
 
 #[test]
@@ -157,10 +157,10 @@ fn allocations_made_outside_do_not_use_the_region_and_may_outlive_it() {
 
 #[test]
 fn the_region_is_used_again_after_outside_also_after_a_panic() {
-    let (_, probe) = silenced(|| {
+    let ((), probe) = silenced(|| {
         scope_probed(64, || {
             let _ = std::panic::catch_unwind(|| outside(|| -> u8 { panic!("inside outside") }));
-            black_box(vec![1u8; 128]).len()
+            black_box(vec![1u8; 128]);
         })
     })
     .expect("scope");
@@ -230,7 +230,7 @@ fn freed_blocks_are_reused_so_streaming_stays_bounded() {
 /// A reused block is wiped (positive control: before the release it holds the pattern).
 #[test]
 fn a_reused_block_is_wiped_before_it_is_handed_out() {
-    let (same, before, after) = scope(MIN_KIB, || {
+    let (same, Public(before), after) = scope(MIN_KIB, || {
         let layout = std::alloc::Layout::from_size_align(64, 8).unwrap();
         // SAFETY: Valid layout; blocks are written and read only within their size.
         unsafe {
@@ -241,7 +241,7 @@ fn a_reused_block_is_wiped_before_it_is_handed_out() {
             let second = std::alloc::alloc(layout);
             let after = (0..64).all(|i| *second.add(i) == 0);
             std::alloc::dealloc(second, layout);
-            (first == second, before, after)
+            (first == second, Public(before), after)
         }
     })
     .unwrap();
