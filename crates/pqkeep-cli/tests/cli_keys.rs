@@ -57,6 +57,32 @@ fn inspect_shows_metadata_not_secrets() {
     assert!(!out.contains(&pass), "never print passphrase");
 }
 
+/// A name can hold characters that reorder or hide text; the terminal must not get them (pentest 8).
+#[test]
+fn hidden_characters_in_names_and_paths_are_escaped() {
+    let dir = tempfile::tempdir().unwrap();
+    let (name, file) = ("a\u{202e}b\u{200b}ä", "k\u{202e}\u{9b}.json");
+    let mut args = vec!["age", "keygen", "--name", name, "--company", name];
+    args.extend(["--out", file, "--passphrase-stdin"]);
+    let (code, out, err) = common::pqkeep(&args, &format!("{}\n", new_pass()), dir.path());
+    assert_eq!(code, 0, "{err}");
+    assert!(out.contains("k\\u{202e}\\u{9b}.json"), "{out:?}");
+    let (code, text, _) = common::pqkeep(&["inspect", file], "", dir.path());
+    assert_eq!(code, 0);
+    assert_eq!(text.matches("a\\u{202e}b\\u{200b}ä").count(), 2, "{text:?}");
+    let (code, json, _) = common::pqkeep(&["inspect", file, "--json"], "", dir.path());
+    assert_eq!(code, 0);
+    let value: serde_json::Value = serde_json::from_str(&json).unwrap();
+    assert_eq!(value["metadata"]["name"], name, "the value stays exact");
+    assert_eq!(value["file"], file);
+    for shown in [out, text, json] {
+        assert!(
+            !shown.contains(['\u{202e}', '\u{200b}', '\u{9b}']),
+            "{shown:?}"
+        );
+    }
+}
+
 #[test]
 fn age_recipient_matches_the_key_file() {
     let dir = tempfile::tempdir().unwrap();

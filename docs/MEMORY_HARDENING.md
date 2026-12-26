@@ -90,7 +90,7 @@ the kernel sets the dumpable flag again, so a child program has to set it itself
 - **Wiping:** secret types wipe on drop. Derived keys are released right after their last use. The
   compiler may still copy values into registers or onto the stack; safe Rust cannot fully prevent this. The
   secret stack below limits it.
-- **Panic = abort (release):** destructors do not run, so nothing is wiped, but the memory returns to the
+- **Panic = abort (release):** destructors do not run, so PQKeep wipes nothing, but the memory returns to the
   operating system and core dumps are off. `SIGKILL` behaves the same. Temporary plaintext may remain, see
   [fault tests](DEVELOPMENT.md#faults-and-crash-recovery).
 - **Binary:** CI checks the release binary for PIE, full RELRO and a non-executable stack.

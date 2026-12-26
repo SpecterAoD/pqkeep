@@ -26,6 +26,8 @@ encryption instead of deletion; PQKeep deliberately does not delete originals.
 
 **Checking identity:** before encrypting for someone, compare the age recipient or the OpenPGP fingerprint over
 a second channel, for example by phone.
+A name in a key file proves nothing. In names and paths PQKeep prints control characters and characters that are
+invisible or change the writing direction as `\u{…}`; it does not detect look-alike letters.
 
 ## Rekey
 
