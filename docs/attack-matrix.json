@@ -4230,6 +4230,114 @@
           "ref": "#98"
         }
       ]
+    },
+    {
+      "id": "QA1-CLAIM-009",
+      "kind": "claim",
+      "category": "Memory",
+      "component_paths": [
+        "crates/secretrun/src/secretmem_linux.rs"
+      ],
+      "scenario": {
+        "de": "Ein anderer Prozess liest während `run` von außen mit, der Prozess ruft `fork` auf, oder ein Kindprozess erbt Deskriptoren.",
+        "en": "Another process reads from outside during `run`, the process calls `fork`, or a child process inherits descriptors."
+      },
+      "expected_behavior": {
+        "de": "`/proc/<pid>/mem`, `process_vm_readv` und `ptrace` liefern Geheimstack und Heap-Bereich nicht, auch wenn der Prozess sich anhängen darf; ein Kind nach `fork` hat beide nicht; kein Deskriptor des Geheimspeichers bleibt offen.",
+        "en": "`/proc/<pid>/mem`, `process_vm_readv` and `ptrace` do not return secret stack and heap region, even for a process allowed to attach; a forked child has neither; no descriptor of the secret memory stays open."
+      },
+      "boundary": {
+        "de": "Lesen von außen nur mit `memfd_secret`; erlaubter `mlock`-Speicher und `SecretBytes` sind für denselben Benutzer lesbar. Ein angehängter Debugger kann Register lesen und Code ausführen.",
+        "en": "Reading from outside with `memfd_secret` only; permitted `mlock` memory and `SecretBytes` are readable for the same user. An attached debugger can read registers and run code."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64",
+        "linux-arm64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Linux mit `memfd_secret`; der lesende Prozess ist der Elternprozess (Yama).",
+        "en": "Linux with `memfd_secret`; the reading process is the parent (Yama)."
+      },
+      "test_refs": [
+        {
+          "kind": "rust-integration",
+          "path": "crates/secretrun/tests/process_boundaries.rs",
+          "symbol": "another_process_cannot_read_stack_and_region",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/secretrun/tests/process_boundaries.rs",
+          "symbol": "a_forked_process_has_neither_stack_nor_region",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/secretrun/tests/process_boundaries.rs",
+          "symbol": "no_descriptor_of_the_secret_memory_stays_open",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest",
+            "ubuntu-22.04",
+            "ubuntu-22.04-arm"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P1",
+      "issues": [
+        150
+      ],
+      "gap": {
+        "de": "Lesen als anderer Benutzer und als root nicht getestet.",
+        "en": "Reading as another user and as root is not tested."
+      },
+      "next_evidence": {
+        "de": "Lesen als root in einer Test-VM.",
+        "en": "Read as root in a test VM."
+      },
+      "retired": false,
+      "replacement": null,
+      "can_fail_evidence": [
+        {
+          "type": "negative-control",
+          "ref": "crates/secretrun/tests/process_boundaries.rs::another_process_cannot_read_stack_and_region",
+          "run": "the same probes return the values from ordinary and from permitted `mlock` memory"
+        },
+        {
+          "type": "negative-control",
+          "ref": "crates/secretrun/tests/process_boundaries.rs::a_forked_process_has_neither_stack_nor_region",
+          "run": "with `MADV_DONTFORK` removed both are mapped in the child (x86_64, Linux 7.0, 2026-12-26)"
+        },
+        {
+          "type": "negative-control",
+          "ref": "crates/secretrun/tests/process_boundaries.rs::no_descriptor_of_the_secret_memory_stays_open",
+          "run": "without closing the descriptor `/secretmem` is listed in `/proc/<pid>/fd` (x86_64, Linux 7.0, 2026-12-26)"
+        }
+      ],
+      "claim_sources": [
+        {
+          "type": "doc",
+          "ref": "docs/MEMORY_HARDENING.md#memfd_secret-for-stack-and-heap-region-480"
+        },
+        {
+          "type": "issue",
+          "ref": "#150"
+        }
+      ]
     }
   ]
 }
