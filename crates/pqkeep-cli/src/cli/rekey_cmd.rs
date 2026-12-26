@@ -55,7 +55,8 @@ pub(super) fn run(m: &ArgMatches) -> CliResult {
     }
     let (old, new) = rekey_input::read(m)?;
     loaded.write(&options, &old, &new).map_err(fail)?;
-    out!("{}: {}", rekey_text::CHANGED, out.display())?;
+    let shown = super::output::visible(&out.to_string_lossy());
+    out!("{}: {shown}", rekey_text::CHANGED)?;
     note!("{}", rekey_text::HINT);
     Ok(())
 }
