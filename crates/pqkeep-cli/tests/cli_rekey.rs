@@ -193,10 +193,10 @@ fn an_unknown_format_version_is_refused_and_the_file_stays_unchanged() {
     let (code, _, err) = run(&f, &args, &input(&f));
     assert_ne!(code, 0);
     assert!(err.contains("unsupported"), "{err}");
-    assert!(std::fs::read_to_string(&f.source).unwrap() == other);
+    assert_eq!(std::fs::read_to_string(&f.source).unwrap(), other);
     assert!(!f.backup.exists());
     // Control: the same call replaces the file with the known version.
     std::fs::write(&f.source, &current).unwrap();
     assert_eq!(run(&f, &args, &input(&f)).0, 0);
-    assert!(std::fs::read_to_string(&f.source).unwrap() != current);
+    assert_ne!(std::fs::read_to_string(&f.source).unwrap(), current);
 }
