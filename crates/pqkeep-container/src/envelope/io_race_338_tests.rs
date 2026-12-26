@@ -62,7 +62,9 @@ fn race_338_own_group_writable_directory_follows_the_private_group() {
     chmod(root.path(), 0o775);
     let keys = Keys::new(KEY);
     let result = save(&keys.old, &root.path().join("key.json"), Overwrite::No);
-    if crate::own_group::own_group_is_private().unwrap() {
+    let uid = rustix::process::geteuid().as_raw();
+    let gid = rustix::process::getegid().as_raw();
+    if crate::own_group::group_is_private(uid, gid).unwrap() {
         result.unwrap();
     } else {
         shared_refusal(&result);

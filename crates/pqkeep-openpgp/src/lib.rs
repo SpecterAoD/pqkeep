@@ -14,6 +14,9 @@ mod pgp_cert_tests;
 pub mod pgp_filter;
 #[cfg(test)]
 mod pgp_filter_tests;
+#[cfg(test)]
+#[path = "../tests/pgp_fixture/mod.rs"]
+mod pgp_fixture;
 mod pgp_io;
 #[cfg(test)]
 mod pgp_io_tests;

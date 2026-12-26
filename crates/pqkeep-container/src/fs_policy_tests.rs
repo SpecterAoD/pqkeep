@@ -111,3 +111,11 @@ fn a_fifo_as_parent_does_not_block() {
         .expect("blocked on the FIFO");
     assert!(refused);
 }
+
+#[test]
+fn a_bare_name_lies_in_the_current_directory() {
+    use std::path::Path;
+    assert_eq!(super::parent_of(Path::new("name")), Path::new("."));
+    assert_eq!(super::parent_of(Path::new("dir/name")), Path::new("dir"));
+    assert_eq!(super::parent_of(Path::new("/name")), Path::new("/"));
+}
