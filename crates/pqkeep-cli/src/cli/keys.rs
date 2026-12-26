@@ -8,6 +8,7 @@ use pqkeep::crypto::kdf::KdfProfile;
 use pqkeep::envelope::{self, KeyFile, Metadata, Overwrite};
 
 use super::io::{CliResult, Failure, allow_overwrite, code, fingerprint, read_passphrase};
+use super::output::visible;
 use super::text;
 
 fn s(m: &ArgMatches, id: &str) -> Option<String> {
@@ -66,7 +67,7 @@ pub(super) fn protect_new(
     .map_err(fail)?;
     drop((strong, seed));
     envelope::save(&key, &out, overwrite).map_err(fail)?;
-    out!("{}: {}", text::MSG_CREATED, out.display())?;
+    out!("{}: {}", text::MSG_CREATED, visible(&out.to_string_lossy()))?;
     out!("{}: {}", text::LBL_ALGORITHM, alg.id())?;
     out!(
         "{}: {}",
@@ -78,7 +79,7 @@ pub(super) fn protect_new(
 }
 
 fn print_meta(meta: &Metadata) -> CliResult {
-    out!("{}: {}", text::LBL_NAME, meta.name)?;
+    out!("{}: {}", text::LBL_NAME, visible(&meta.name))?;
     let optional = [
         (text::LBL_ORGANIZATION, &meta.organization),
         (text::LBL_COMPANY, &meta.company),
@@ -87,7 +88,7 @@ fn print_meta(meta: &Metadata) -> CliResult {
     ];
     for (label, value) in optional {
         if let Some(v) = value {
-            out!("{label}: {v}")?;
+            out!("{label}: {}", visible(v))?;
         }
     }
     Ok(())
