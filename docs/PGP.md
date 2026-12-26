@@ -86,8 +86,8 @@ other processes of the user; see [INSTALL.md](INSTALL.md#locked-memory-memlock).
 
 ## Limits
 
-- Only ML-DSA-65+Ed25519 and ML-KEM-768+X25519. ML-DSA-87+Ed448 / ML-KEM-1024+X448 and SLH-DSA may
-  follow (#495). Classic OpenPGP keys and messages (RSA, ECC) are refused.
+- Only ML-DSA-65+Ed25519 and ML-KEM-768+X25519. ML-DSA-87+Ed448 / ML-KEM-1024+X448 may
+  follow as an explicit choice (#501). Classic OpenPGP keys and messages (RSA, ECC) are refused.
 - rPGP still compiles its classic algorithms; PQKeep never uses them and refuses such data before
   rPGP parses it. Whether they can be compiled out is being discussed with rPGP
   ([discussion #981](https://github.com/rpgp/rpgp/discussions/981)).

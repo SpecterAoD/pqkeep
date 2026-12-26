@@ -34,10 +34,10 @@ flowchart TD
 | `crates/pqkeep-container/src/{fsutil,fs_identity,fs_policy}.rs` | Publishing without replacing, file identity, directory and permission rules | `fsutil.rs` |
 | `crates/pqkeep-container/src/error.rs` | Central error type without secrets | |
 | `crates/pqkeep-cli/src/security/` | Passphrase strength (NFKC, patterns, word lists, entropy), generator | `mod.rs`, `policy.rs` |
-| `crates/pqkeep-cli/src/hardening/` | Memory locking, process hardening | `mod.rs` |
+| `crates/pqkeep-cli/src/hardening/` | Process hardening: no core dumps, not dumpable | `mod.rs` |
 | `crates/pqkeep-cli/src/cli/` | Commands, prompts, help texts, `--json` | `mod.rs`, `args.rs` |
 | `crates/secretrun/` | The only place with `unsafe` of our own: secret types and page locks (without `unsafe`), secret stack and heap, register clearing. Every block has a `SAFETY` comment | `src/lib.rs` |
-| `vendor/` | 20 narrowly patched copies of upstream crates; algorithms unchanged | `vendor/README.md` |
+| `vendor/` | Patched copies of two upstream crates (`age`, `age-core`); algorithms unchanged | `vendor/README.md` |
 | `crates/pqkeep-age/tests/`, `crates/pqkeep-openpgp/tests/` | Integration tests of the file formats | |
 | `crates/pqkeep-container/tests/` | Integration tests of the key container; known-answer vectors in `kat/` | `common/mod.rs` |
 | `crates/pqkeep-cli/tests/` | Tests of the program and across crates, grouped by prefix | `common/mod.rs` |
