@@ -15,8 +15,10 @@ Linux on `x86_64` and aarch64 only; other targets refuse to build. Not yet publi
   `async` code cannot run inside.
 - **Memory that does not come from the Rust allocator:** `malloc` in C code, `mmap`, and variables that are `static` or
   `thread_local`. What the code inside writes there stays there after the call.
-- **Copies before and after the call.** A key that was in a `Vec` or `String` before stays there. Read it straight into
-  `SecretBytes`.
+- **Copies before and after the call.** A key that was in a `Vec` or `String` before stays there; `SecretBytes::new`
+  locks a `Vec`, but does not find earlier copies. Read the key straight into `SecretBytes`.
+- **Values that cross the call.** The return value, and everything the closure captures by value (`move`), lies on the
+  caller's normal stack and is not wiped.
 - **Kernel buffers** of files, pipes and terminals.
 - **Forced end of the process.** `SIGKILL`, `abort` and a panic with `panic = "abort"` wipe nothing. Stack and heap region
   are excluded from core dumps, registers and all other memory are not.
@@ -54,8 +56,9 @@ from crates.io, and its test searches the process memory afterwards.
 
 1. **Allocator.** The program, not a library, installs `SecretAlloc`. Another allocator is wrapped with
    `SecretAlloc::new(inner)`. Without it, `run` returns `Error::AllocatorMissing`.
-2. **Return value.** Only values without pointers (`Plain`: numbers, arrays, tuples, `Option`) can leave the call; the
-   compiler rejects `Vec`, `Box` and references. Write larger results into a buffer created before.
+2. **Values in and out.** Capture a reference to `SecretBytes`, not a copy of the key. **Never return a secret, not even
+   as `[u8; 32]`:** write it into a `SecretBytes` created before. The compiler only rejects pointers (`Vec`, `Box`,
+   references); it accepts `Plain` values (numbers, arrays, tuples, `Option`) and cannot see whether they are secret.
 3. **Nothing may stay alive.** An allocation of the call that outlives it ends the process, for example a lazily filled
    cache. Fill such caches with one harmless call before.
 4. **Limits.** `measure` reports what a call needs; add a margin. Setup time grows with the heap size.
@@ -86,6 +89,7 @@ on `x86_64` (glibc 2.35 and a newer one) and aarch64 unless noted.
 |---|---|---|---|
 | No copy of key or plaintext found after AES-256-GCM from crates.io | `examples/aes-gcm/tests/residue.rs` | not found; the same call without `run` leaves both | one cipher, one message size |
 | No key copy found on the caller's stack | `tests/secret_stack.rs` | not found | |
+| A secret result written into a `SecretBytes` leaves no copy on the caller's stack | `tests/secret_stack.rs` | not found; returned as an array it is | |
 | Heap copies are only in the region and gone afterwards | `tests/secret_heap.rs` | not found | |
 | No copy found after a panic inside the cipher | `tests/panic_residue.rs` | not found; without `run` both are | unwinding only |
 | Vector registers are zero after the call | `src/clear_regs_tests.rs`, `src/secret_stack_tests.rs` | passed | AVX-512 only where the CPU has it, else `NOT TESTED` |

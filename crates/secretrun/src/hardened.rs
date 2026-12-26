@@ -103,6 +103,9 @@ pub struct Usage {
 /// Runs `f` on a secret stack, with its heap allocations in a locked region, and wipes stack, region and vector
 /// registers afterwards. The return value must be pointer-free ([`Plain`]).
 ///
+/// The return value and everything `f` captures by value lie on the caller's normal stack and are not wiped. Never return
+/// a secret: capture references, and write the result into a [`SecretBytes`](crate::SecretBytes) created before.
+///
 /// The program must install [`SecretAlloc`](crate::SecretAlloc) as its global allocator. Buffers of this crate
 /// ([`SecretBytes`](crate::SecretBytes) and relatives) lock themselves, stay outside the region and may outlive the call.
 ///
