@@ -4674,6 +4674,94 @@
           "ref": "docs/MEMORY_HARDENING.md#vector-registers-384"
         }
       ]
+    },
+    {
+      "id": "QA1-CLAIM-013",
+      "kind": "claim",
+      "category": "Memory",
+      "component_paths": [
+        "crates/secretrun/src/secret_stack_linux.rs"
+      ],
+      "scenario": {
+        "de": "Code in `run` läuft über das Ende des Geheimstacks hinaus, auch mit einem großen Rahmen ohne Stack-Probe (C, Assembler).",
+        "en": "Code in `run` runs past the end of the secret stack, also with one large frame without stack probes (C, assembly)."
+      },
+      "expected_behavior": {
+        "de": "Das 1 MiB unter dem Stack ist nicht zugreifbar; der Prozess endet durch ein Signal.",
+        "en": "The 1 MiB below the stack is inaccessible; the process ends by a signal."
+      },
+      "boundary": {
+        "de": "Rahmen bis 1 MiB.",
+        "en": "Frames up to 1 MiB."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64",
+        "linux-arm64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Linux mit `memfd_secret`.",
+        "en": "Linux with `memfd_secret`."
+      },
+      "test_refs": [
+        {
+          "kind": "rust-integration",
+          "path": "crates/secretrun/tests/secret_stack.rs",
+          "symbol": "one_mebibyte_below_the_stack_is_inaccessible",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/secretrun/tests/secret_stack.rs",
+          "symbol": "overflow_ends_abruptly_in_a_child_process",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest",
+            "ubuntu-22.04",
+            "ubuntu-22.04-arm"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P1",
+      "issues": [
+        383
+      ],
+      "gap": {
+        "de": "Ein einzelner Rahmen über 1 MiB ohne Stack-Probe kann den Bereich überspringen.",
+        "en": "A single frame of more than 1 MiB without stack probes can skip the zone."
+      },
+      "next_evidence": {
+        "de": "Keine geplant.",
+        "en": "None planned."
+      },
+      "retired": false,
+      "replacement": null,
+      "can_fail_evidence": [
+        {
+          "type": "negative-control",
+          "ref": "crates/secretrun/tests/secret_stack.rs::one_mebibyte_below_the_stack_is_inaccessible",
+          "run": "fails with a single guard page: 4096 bytes on x86_64 (Linux 7.0), 2026-12-26"
+        }
+      ],
+      "claim_sources": [
+        {
+          "type": "doc",
+          "ref": "docs/SECRETRUN.md#approach"
+        }
+      ]
     }
   ]
 }

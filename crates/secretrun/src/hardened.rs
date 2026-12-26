@@ -114,7 +114,7 @@ pub struct Usage {
 /// message.
 ///
 /// # Aborts
-/// The process ends if the stack overflows (guard page), if an infallible allocation does not fit into the region, or if
+/// The process ends if the stack overflows (guard zone), if an infallible allocation does not fit into the region, or if
 /// an allocation of the call is still alive afterwards (`Box::leak`, caches, other threads). A panic in `f` ends it too if
 /// the hook keeps memory: the default hook does with `RUST_BACKTRACE` set, and under `cargo test` without `--nocapture`.
 ///

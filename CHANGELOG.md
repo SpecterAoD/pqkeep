@@ -82,6 +82,8 @@ Published versions are summarised; the full text of each one is in its release a
 - **Security, signal during the wipe:** `run` clears the vector registers before it leaves the secret stack. Before,
   also in 0.2.0-beta.1, a signal during the wipe could make the kernel save register contents, possibly key bytes, on
   the normal stack, unless its handler used `SA_ONSTACK`. PQKeep itself installs no signal handler.
+- **Security, stack overflow:** 1 MiB below the secret stack is inaccessible instead of one page. Before, also in
+  0.2.0-beta.1, a large frame in code without stack probes (C, assembly) could skip that page and write into other memory.
 - **Debian packages build again:** missing license texts of three dependencies are supplied per exact version.
 
 ## [0.2.0-beta.1] – 2026-12-18

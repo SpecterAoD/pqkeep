@@ -62,9 +62,10 @@ from crates.io, and its test searches the process memory afterwards.
 range, 64 other calls are active, or the memory cannot be mapped or locked. It never continues with less protection.
 Where `memfd_secret` is missing, `Limits::allow_mlock(true)` permits `mlock`ed memory for that call; root can read that.
 
-The process ends if the stack is too small (guard page), if the heap region is full and the code does not handle a failed
-allocation, or if an allocation outlives the call. A panic is raised again after wiping, with a fixed message. With
-`RUST_BACKTRACE` set, the default panic hook keeps memory of the call, so the process ends instead.
+The process ends if the stack is too small (the 1 MiB below it is inaccessible), if the heap region is full and the code
+does not handle a failed allocation, or if an allocation outlives the call. A single frame of more than 1 MiB in code
+without stack probes (C, assembly) can still skip the inaccessible part. A panic is raised again after wiping, with a fixed
+message. With `RUST_BACKTRACE` set, the default panic hook keeps memory of the call, so the process ends instead.
 
 ### Locked memory
 
