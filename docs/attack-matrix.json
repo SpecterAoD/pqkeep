@@ -4143,6 +4143,93 @@
           "ref": "#480"
         }
       ]
+    },
+    {
+      "id": "QA1-CLAIM-008",
+      "kind": "claim",
+      "category": "Memory",
+      "component_paths": [
+        "crates/secretrun/src/secretmem_linux.rs"
+      ],
+      "scenario": {
+        "de": "Ein Prozess stürzt innerhalb von `run` ab und der Kernel schreibt einen Speicherauszug.",
+        "en": "A process crashes inside `run` and the kernel writes a core dump."
+      },
+      "expected_behavior": {
+        "de": "Der Auszug enthält weder Geheimstack noch Heap-Bereich, mit `memfd_secret` und mit erlaubtem `mlock`-Speicher.",
+        "en": "The dump contains neither the secret stack nor the heap region, with `memfd_secret` and with permitted `mlock` memory."
+      },
+      "boundary": {
+        "de": "Nur Speichersegmente; Register und übriger Speicher (auch `SecretBytes`) sind nicht ausgenommen.",
+        "en": "Memory segments only; registers and all other memory (including `SecretBytes`) are not excluded."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64",
+        "linux-arm64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Der Speicherauszug ist lesbar (`core_pattern` = `core` oder systemd-coredump).",
+        "en": "The core dump is readable (`core_pattern` = `core` or systemd-coredump)."
+      },
+      "test_refs": [
+        {
+          "kind": "rust-integration",
+          "path": "crates/secretrun/tests/core_dump.rs",
+          "symbol": "a_core_dump_contains_neither_stack_nor_region",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest",
+            "ubuntu-22.04",
+            "ubuntu-22.04-arm"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P1",
+      "issues": [
+        98,
+        150
+      ],
+      "gap": {
+        "de": "Ein Verfahren (AES-256-GCM); mit `memfd_secret` lässt der Kernel die Seiten auch ohne `MADV_DONTDUMP` aus, der Hinweis ist dort nicht einzeln belegt.",
+        "en": "One cipher (AES-256-GCM); with `memfd_secret` the kernel omits the pages even without `MADV_DONTDUMP`, so the hint is not proven separately there."
+      },
+      "next_evidence": {
+        "de": "Übrige Prozessgrenzen (#150).",
+        "en": "Remaining process boundaries (#150)."
+      },
+      "retired": false,
+      "replacement": null,
+      "can_fail_evidence": [
+        {
+          "type": "negative-control",
+          "ref": "crates/secretrun/tests/core_dump.rs::a_core_dump_contains_neither_stack_nor_region",
+          "run": "without `run` key and plaintext are in the dump; with `MADV_DONTDUMP` removed the `mlock` case fails (x86_64, Linux 7.0, 2026-12-26)"
+        }
+      ],
+      "claim_sources": [
+        {
+          "type": "doc",
+          "ref": "docs/MEMORY_HARDENING.md#memfd_secret-for-stack-and-heap-region-480"
+        },
+        {
+          "type": "issue",
+          "ref": "#98"
+        }
+      ]
     }
   ]
 }

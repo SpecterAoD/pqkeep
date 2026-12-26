@@ -89,7 +89,7 @@ on `x86_64` (glibc 2.35 and a newer one) and aarch64 unless noted.
 | A forked child does not reuse the stack | `src/secret_stack_linux_tests.rs` | passed | |
 | Values with pointers cannot leave the call | `tests/compile_fail_tests.rs` | rejected by the compiler | Ubuntu `x86_64` only; addresses cast to integers pass |
 | Leftover allocation, full region or stack overflow end the process | `tests/secret_heap.rs`, `tests/secret_stack.rs` | passed | |
-| A core dump does not contain stack and region | none | by hand once, `x86_64`, Linux 7.0: key and plaintext absent, present without `run` | not in CI |
+| A core dump does not contain stack and region | `tests/core_dump.rs` | key and plaintext absent with `memfd_secret` and with permitted `mlock` memory; present without `run` | memory only, one cipher; without access to the dump `NOT TESTED` |
 
 Every `unsafe` block is listed with its reason and test in [UNSAFE.md](https://github.com/SpecterAoD/pqkeep/blob/main/crates/secretrun/UNSAFE.md).
 

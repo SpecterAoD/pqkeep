@@ -112,7 +112,11 @@ jobs:
       - name: tests with locked memory
         if: env.RUST != 'false'
         shell: bash
+        env:
+          SECRETRUN_CORE_REQUIRED: 1
         run: |
+          # `tests/core_dump.rs` reads the dumps of its own crashed processes.
+          sudo sysctl -w kernel.core_pattern=core
           python3 scripts/ci_locked_exec.py test-secretrun
           python3 scripts/ci_locked_exec.py test-container
           python3 scripts/ci_locked_exec.py test-age
