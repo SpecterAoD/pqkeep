@@ -26,6 +26,8 @@ encryption instead of deletion; PQKeep deliberately does not delete originals.
 
 **Checking identity:** before encrypting for someone, compare the age recipient or the OpenPGP fingerprint over
 a second channel, for example by phone.
+A name in a key file proves nothing. In names and paths PQKeep prints control characters and characters that are
+invisible or change the writing direction as `\u{…}`; it does not detect look-alike letters.
 
 ## Rekey
 
@@ -132,6 +134,9 @@ passphrases tend to be too high. 128 bits are about 20 random characters or 10 r
 The word lists in `crates/pqkeep-cli/data/wordlists/` hold about 38,500 words: EFF (English, CC BY 4.0 – approved
 exception), BIP-39 (10 languages, MIT), dys2p (German, BSD-3) and Björn Albers (German, MIT). Examples:
 "Hund-Katze-Maus-2024!" ≈ 70 bits → rejected, "Kaffee Tasse Wolke Garten Fenster Brot 7!" ≈ 105 bits.
+
+**No echo after a signal:** if something ends PQKeep by a signal (e.g. `kill`) while it asks for a passphrase, the
+terminal keeps hiding what you type. `stty sane` restores it. Ctrl-C at the prompt is not affected.
 
 **Limit:** this is a heuristic. It cannot recognise well-known quotes, lyrics or personal data. The safest choice
 is the generator.

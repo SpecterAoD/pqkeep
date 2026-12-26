@@ -79,15 +79,21 @@ Published versions are summarised; the full text of each one is in its release a
   substitution and a piped `/dev/stdin`.
 - **Usage errors no longer repeat typed values** (#147): a passphrase in the wrong place does not reach a log through the
   error message. The names of misspelled options are still shown.
+- **Names and paths in the output:** characters that are invisible or change the writing direction, and control
+  characters in paths, appear as `\u{…}` (in JSON as `\uXXXX`, same value). A key name could hide or reorder text.
 - **Security, signal during the wipe:** `run` clears the vector registers before it leaves the secret stack. Before,
   also in 0.2.0-beta.1, a signal during the wipe could make the kernel save register contents, possibly key bytes, on
   the normal stack, unless its handler used `SA_ONSTACK`. PQKeep itself installs no signal handler.
 - **Security, stack overflow:** 1 MiB below the secret stack is inaccessible instead of one page. Before, also in
   0.2.0-beta.1, a large frame in code without stack probes (C, assembly) could skip that page and write into other memory.
+- **`run` in a destructor of a thread-local variable** works while the thread ends instead of ending the process.
 - **Debian packages build again:** missing license texts of three dependencies are supplied per exact version.
 - **Security, buffers from memory of a call:** dropping a `SecretBytes` made from a `Vec` inside `run` unlocked its pages
   while the call was still running, if `Limits::allow_mlock` was set and `memfd_secret` was missing (also in
   0.2.0-beta.1). With `memfd_secret`, `SecretBytes::new` failed there and now works. PQKeep itself makes no such buffers.
+- **Known limits now documented:** a process that may attach can make PQKeep write the key out; memory that does not come
+  from the Rust allocator is not covered by `run`; its return value and values captured by value lie on the normal stack
+  and are not wiped; a signal during the passphrase input leaves the terminal without echo.
 
 ## [0.2.0-beta.1] – 2026-12-18
 

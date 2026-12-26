@@ -4,6 +4,9 @@
 /// pointers are `Copy`), hence a trait of its own for numbers, and arrays, tuples and options
 /// of them.
 ///
+/// Free of pointers does not mean harmless: the value lands on the caller's normal stack and is not wiped. Return no
+/// secrets, not even as an array.
+///
 /// # Safety
 /// The type must contain no pointer, reference or handle, directly or indirectly.
 pub unsafe trait Plain: Copy + 'static {}

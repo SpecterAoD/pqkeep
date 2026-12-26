@@ -129,9 +129,13 @@ pub(super) fn run<R>(
     let usable = size_bytes(size_kib, page_size()?)?;
     // SAFETY: getpid has no failure mode on Linux. The mapping is not inherited across fork (MADV_DONTFORK).
     let pid = unsafe { libc::getpid() };
-    let pooled = POOL.with(|pool| pool.borrow_mut().take());
+    // While the thread ends, the pool may be gone: then a fresh stack, released below.
+    let pooled = POOL.try_with(|pool| pool.borrow_mut().take());
     // An unsuitable stack is released before the new one takes quota.
-    let pooled = pooled.filter(|stack| stack.reusable(usable, pid, mlock));
+    let pooled = pooled
+        .ok()
+        .flatten()
+        .filter(|stack| stack.reusable(usable, pid, mlock));
     #[cfg(test)]
     let fresh = pooled.is_none();
     let mut stack = match pooled {
@@ -160,7 +164,7 @@ pub(super) fn run<R>(
         #[cfg(test)]
         fresh,
     };
-    POOL.with(|pool| *pool.borrow_mut() = Some(stack));
+    let _ = POOL.try_with(|pool| *pool.borrow_mut() = Some(stack));
     match outcome {
         Ok(value) => Ok((value, probe)),
         Err(payload) => resume_unwind(payload),

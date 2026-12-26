@@ -103,6 +103,9 @@ pub struct Usage {
 /// Runs `f` on a secret stack, with its heap allocations in a locked region, and wipes stack, region and vector
 /// registers afterwards. The return value must be pointer-free ([`Plain`]).
 ///
+/// The return value and everything `f` captures by value lie on the caller's normal stack and are not wiped. Never return
+/// a secret: capture references, and write the result into a [`SecretBytes`](crate::SecretBytes) created before.
+///
 /// The program must install [`SecretAlloc`](crate::SecretAlloc) as its global allocator. Buffers of this crate
 /// ([`SecretBytes`](crate::SecretBytes) and relatives) lock themselves, stay outside the region and may outlive the call.
 ///
@@ -118,7 +121,7 @@ pub struct Usage {
 /// an allocation of the call is still alive afterwards (`Box::leak`, caches, other threads). A panic in `f` ends it too if
 /// the hook keeps memory: the default hook does with `RUST_BACKTRACE` set, and under `cargo test` without `--nocapture`.
 ///
-/// Nothing is wiped when the process ends this way, or by a panic with `panic = "abort"`.
+/// This crate wipes nothing when the process ends this way, or by a panic with `panic = "abort"`.
 pub fn run<R: Plain>(limits: Limits, f: impl FnOnce() -> R) -> Result<R, Error> {
     let mlock = limits.mlock_allowed;
     secret_stack::run(limits.stack_kib, mlock, || {
