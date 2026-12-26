@@ -18,3 +18,7 @@ the Rust code.
 - **`argon2id.json`** (Argon2id 1.3): 76 vectors from the system C library libargon2-1
   0~20190702+dfsg-4build1; binary SHA-256, input formulas and sources are in the file. Lanes
   1/2/4/8/16, passes 1/2/3, outputs 4/16/32/64/65/128/1024, with and without secret and associated data.
+- **`keyfile_v1.json`** (key file, format version 1): written by `keyfile_v1.py` from [KEY_CONTAINER.md](../../../../docs/KEY_CONTAINER.md)
+  with the system library libargon2 0~20190702+dfsg-4build1 and Python `cryptography` 41.0.7. Valid files, files protected in a
+  different way (Argon2i, other domain tag, header not authenticated) and other format versions. The key kind is the one
+  of the tests, `TEST-SHA3-256`: the "public key" is the SHA3-256 of the content.

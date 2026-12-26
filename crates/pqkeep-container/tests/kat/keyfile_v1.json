@@ -1,0 +1,209 @@
+{
+ "source": "keyfile_v1.py; content = 32 bytes (i*29+3)&255",
+ "valid": [
+  {
+   "name": "all metadata, phrase changed by NFKC",
+   "phrase": "\ufb01xed Test Phrase \uff21 No. 1",
+   "file": {
+    "magic": "PQKEEP-KEY",
+    "format_version": 1,
+    "algorithm": "TEST-SHA3-256",
+    "key_id": "5b678bcd022cbb463654e7616251233d1bf3472051b4a0a79d9702e3597ff087",
+    "created_utc": "2026-11-06T20:00:00Z",
+    "metadata": {
+     "name": "J\u00f6rg Example",
+     "organization": "Example Org",
+     "company": "Example Ltd",
+     "department": "IT security",
+     "account_type": "service"
+    },
+    "public_key": "cRZUrXtTi0uSLca6OxMkwEZeN6vGTgeCOU3kRG/cmWQ=",
+    "kdf": {
+     "algorithm": "argon2id",
+     "version": 19,
+     "memory_kib": 65536,
+     "iterations": 3,
+     "parallelism": 1,
+     "salt": "BRYnOElaa3yNnq/A0eLzBBUmN0hZanuMna6/0OHyAxQ="
+    },
+    "cipher": {
+     "algorithm": "aes-256-gcm",
+     "nonce": "Cx4xRFdqfZCjtsnc",
+     "ciphertext": "X/XLv4TR2RxArVmjx/J6nC9ttevQwfImkWgDGv1hP8QPzCu8OImUCBvUL9lE10cF"
+    }
+   }
+  },
+  {
+   "name": "name only, 16-byte salt, 2 lanes",
+   "phrase": "Fixed Test Phrase No. 2",
+   "file": {
+    "magic": "PQKEEP-KEY",
+    "format_version": 1,
+    "algorithm": "TEST-SHA3-256",
+    "key_id": "5b678bcd022cbb463654e7616251233d1bf3472051b4a0a79d9702e3597ff087",
+    "created_utc": "1970-01-01T00:00:00Z",
+    "metadata": {
+     "name": "A"
+    },
+    "public_key": "cRZUrXtTi0uSLca6OxMkwEZeN6vGTgeCOU3kRG/cmWQ=",
+    "kdf": {
+     "algorithm": "argon2id",
+     "version": 19,
+     "memory_kib": 65537,
+     "iterations": 4,
+     "parallelism": 2,
+     "salt": "BRYnOElaa3yNnq/A0eLzBA=="
+    },
+    "cipher": {
+     "algorithm": "aes-256-gcm",
+     "nonce": "Cx4xRFdqfZCjtsnc",
+     "ciphertext": "QFkT4kS2+tgQc5G2eAt0MvZNLxNwmnIGDsbLYtecdUkZpyxc2W+ebEDUrgHJQq2I"
+    }
+   }
+  }
+ ],
+ "undecryptable": [
+  {
+   "name": "Argon2i instead of Argon2id",
+   "phrase": "Fixed Test Phrase No. 2",
+   "file": {
+    "magic": "PQKEEP-KEY",
+    "format_version": 1,
+    "algorithm": "TEST-SHA3-256",
+    "key_id": "5b678bcd022cbb463654e7616251233d1bf3472051b4a0a79d9702e3597ff087",
+    "created_utc": "1970-01-01T00:00:00Z",
+    "metadata": {
+     "name": "A"
+    },
+    "public_key": "cRZUrXtTi0uSLca6OxMkwEZeN6vGTgeCOU3kRG/cmWQ=",
+    "kdf": {
+     "algorithm": "argon2id",
+     "version": 19,
+     "memory_kib": 65537,
+     "iterations": 4,
+     "parallelism": 2,
+     "salt": "BRYnOElaa3yNnq/A0eLzBA=="
+    },
+    "cipher": {
+     "algorithm": "aes-256-gcm",
+     "nonce": "Cx4xRFdqfZCjtsnc",
+     "ciphertext": "HkENntR2Ms7MLMlcVvIuUwebmnrMAnoqAxuMn5txlarFu0lmfFkYZtjsCMAl3U2y"
+    }
+   }
+  },
+  {
+   "name": "other domain tag",
+   "phrase": "Fixed Test Phrase No. 2",
+   "file": {
+    "magic": "PQKEEP-KEY",
+    "format_version": 1,
+    "algorithm": "TEST-SHA3-256",
+    "key_id": "5b678bcd022cbb463654e7616251233d1bf3472051b4a0a79d9702e3597ff087",
+    "created_utc": "1970-01-01T00:00:00Z",
+    "metadata": {
+     "name": "A"
+    },
+    "public_key": "cRZUrXtTi0uSLca6OxMkwEZeN6vGTgeCOU3kRG/cmWQ=",
+    "kdf": {
+     "algorithm": "argon2id",
+     "version": 19,
+     "memory_kib": 65537,
+     "iterations": 4,
+     "parallelism": 2,
+     "salt": "BRYnOElaa3yNnq/A0eLzBA=="
+    },
+    "cipher": {
+     "algorithm": "aes-256-gcm",
+     "nonce": "Cx4xRFdqfZCjtsnc",
+     "ciphertext": "QFkT4kS2+tgQc5G2eAt0MvZNLxNwmnIGDsbLYtecdUnVS6hlwpCIbNEqmIdTsRhf"
+    }
+   }
+  },
+  {
+   "name": "header not authenticated",
+   "phrase": "Fixed Test Phrase No. 2",
+   "file": {
+    "magic": "PQKEEP-KEY",
+    "format_version": 1,
+    "algorithm": "TEST-SHA3-256",
+    "key_id": "5b678bcd022cbb463654e7616251233d1bf3472051b4a0a79d9702e3597ff087",
+    "created_utc": "1970-01-01T00:00:00Z",
+    "metadata": {
+     "name": "A"
+    },
+    "public_key": "cRZUrXtTi0uSLca6OxMkwEZeN6vGTgeCOU3kRG/cmWQ=",
+    "kdf": {
+     "algorithm": "argon2id",
+     "version": 19,
+     "memory_kib": 65537,
+     "iterations": 4,
+     "parallelism": 2,
+     "salt": "BRYnOElaa3yNnq/A0eLzBA=="
+    },
+    "cipher": {
+     "algorithm": "aes-256-gcm",
+     "nonce": "Cx4xRFdqfZCjtsnc",
+     "ciphertext": "QFkT4kS2+tgQc5G2eAt0MvZNLxNwmnIGDsbLYtecdUlGYRR3XhLEZWyUM7DRSvAK"
+    }
+   }
+  }
+ ],
+ "unsupported": [
+  {
+   "name": "format version 0",
+   "phrase": "Fixed Test Phrase No. 2",
+   "file": {
+    "magic": "PQKEEP-KEY",
+    "format_version": 0,
+    "algorithm": "TEST-SHA3-256",
+    "key_id": "5b678bcd022cbb463654e7616251233d1bf3472051b4a0a79d9702e3597ff087",
+    "created_utc": "1970-01-01T00:00:00Z",
+    "metadata": {
+     "name": "A"
+    },
+    "public_key": "cRZUrXtTi0uSLca6OxMkwEZeN6vGTgeCOU3kRG/cmWQ=",
+    "kdf": {
+     "algorithm": "argon2id",
+     "version": 19,
+     "memory_kib": 65537,
+     "iterations": 4,
+     "parallelism": 2,
+     "salt": "BRYnOElaa3yNnq/A0eLzBA=="
+    },
+    "cipher": {
+     "algorithm": "aes-256-gcm",
+     "nonce": "Cx4xRFdqfZCjtsnc",
+     "ciphertext": "QFkT4kS2+tgQc5G2eAt0MvZNLxNwmnIGDsbLYtecdUkZZFzd7bdfwR+DHKOLX7Zj"
+    }
+   }
+  },
+  {
+   "name": "format version 2",
+   "phrase": "Fixed Test Phrase No. 2",
+   "file": {
+    "magic": "PQKEEP-KEY",
+    "format_version": 2,
+    "algorithm": "TEST-SHA3-256",
+    "key_id": "5b678bcd022cbb463654e7616251233d1bf3472051b4a0a79d9702e3597ff087",
+    "created_utc": "1970-01-01T00:00:00Z",
+    "metadata": {
+     "name": "A"
+    },
+    "public_key": "cRZUrXtTi0uSLca6OxMkwEZeN6vGTgeCOU3kRG/cmWQ=",
+    "kdf": {
+     "algorithm": "argon2id",
+     "version": 19,
+     "memory_kib": 65537,
+     "iterations": 4,
+     "parallelism": 2,
+     "salt": "BRYnOElaa3yNnq/A0eLzBA=="
+    },
+    "cipher": {
+     "algorithm": "aes-256-gcm",
+     "nonce": "Cx4xRFdqfZCjtsnc",
+     "ciphertext": "QFkT4kS2+tgQc5G2eAt0MvZNLxNwmnIGDsbLYtecdUkY4r3fhAbcm6EseecPZYG1"
+    }
+   }
+  }
+ ]
+}

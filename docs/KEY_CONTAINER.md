@@ -70,6 +70,22 @@ never leads to a crash (property tests).
   every encryption. The AAD starts with the domain tag `PQKeep/protect/v1`; the nonce is bound by GCM. A wrong
   passphrase and tampering are deliberately indistinguishable.
 
+### Exact bytes
+
+`u32` and `u64` are little endian; `field(x)` is the length of `x` as `u64`, followed by `x`.
+
+- **Key:** Argon2id version 0x13 over the passphrase (Unicode NFKC, UTF-8) and the salt, 32 bytes, no secret and no
+  associated data.
+- **Ciphertext:** AES-256-GCM of the private part, followed by the 16-byte tag.
+- **AAD:** `"PQKeep/protect/v1"` and one zero byte, `field(algorithm)`, `memory_kib`, `iterations` and `parallelism` as
+  `u32`, `field(salt)`, `field(header)`.
+- **`header`:** `field(magic)`, `format_version` as `u32`, `field(key_id as 32 bytes)`, `field(created_utc)`, then `name`,
+  `organization`, `company`, `department`, `account_type` in this order (one byte 1 and `field(value)`, or one byte 0 if not
+  set), then `field(public_key)`. Text is UTF-8, binary data is not Base64-encoded here.
+
+Fixed example files, valid and invalid, are in
+[`keyfile_v1.json`](../crates/pqkeep-container/tests/kat/README.md), written by a program without Rust code.
+
 ## File
 
 - Written atomically in a directory that other accounts cannot write to: temporary file next to the
