@@ -145,9 +145,10 @@ verwenden; `--passphrase-file` wird nicht unterstützt. Siehe [`docs/KEYS.md`](d
 
 PQKeep wird von einem Maintainer mit Hilfe eines KI-Assistenten (Claude von Anthropic)
 entwickelt, der den Großteil von Code und Dokumentation nach Vorgabe des Maintainers schreibt.
-Jede Änderung folgt der Spezifikation ([`docs/SPEC.md`](docs/SPEC.md)), wird vorher geplant und
-freigegeben, läuft per Pull Request durch die CI unter Linux (Formatierung, Lints,
-Tests, Known-Answer-Tests, Abhängigkeitsprüfung) und wird nur vom Maintainer gemergt.
+Jede Änderung folgt der Spezifikation ([`docs/SPEC.md`](docs/SPEC.md)) und einem vom Maintainer
+freigegebenen Plan und läuft per Pull Request durch die CI unter Linux (Formatierung, Lints,
+Tests, Known-Answer-Tests, Abhängigkeitsprüfung) und ein automatisches Review. Gemergt wird vom Maintainer
+oder, im Rahmen eines freigegebenen Plans, vom Assistenten, und nur bei grüner CI ohne offene Funde.
 KI-gestützte Commits tragen einen `Co-Authored-By`-Vermerk. Das ersetzt kein unabhängiges
 Sicherheitsreview.
 
