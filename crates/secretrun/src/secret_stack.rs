@@ -1,5 +1,5 @@
 //! Run sensitive calls on their own locked stack and overwrite it completely afterwards (#383). The stack has a
-//! guard page (an overflow ends the process abruptly, not silently), is locked against swapping and excluded from dumps
+//! guard zone (an overflow ends the process abruptly, not silently), is locked against swapping and excluded from dumps
 //! (`mmap` with `psm::on_stack`). A panic in the call is caught on the
 //! foreign stack and re-raised after switching back. Afterwards the vector registers are cleared (#384); heap memory used by the
 //! call is the job of `secret_heap`.
