@@ -210,3 +210,27 @@ fn stack_bounds_cover_live_locals_and_exclude_the_parent_stack() {
     .unwrap();
     std::hint::black_box(&parent);
 }
+
+/// A kernel can merge the stack with a mapping right above it. That mapping may vanish during the search.
+#[test]
+fn stack_bounds_exclude_a_merged_neighbour() {
+    let size = usize::try_from(super::THREAD_STACK).unwrap();
+    let above: Vec<Vec<u8>> = (0..8).map(|_| vec![1u8; size]).collect();
+    let threads: Vec<_> = (0..8)
+        .map(|_| {
+            std::thread::Builder::new()
+                .stack_size(size)
+                .spawn(|| {
+                    let (start, end) = super::own_stack();
+                    std::thread::sleep(std::time::Duration::from_millis(100));
+                    end - start
+                })
+                .unwrap()
+        })
+        .collect();
+    for thread in threads {
+        let found = thread.join().unwrap();
+        assert!(found <= super::THREAD_STACK, "{found} bytes");
+    }
+    std::hint::black_box(&above);
+}

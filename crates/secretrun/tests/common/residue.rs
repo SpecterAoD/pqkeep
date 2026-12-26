@@ -319,8 +319,16 @@ mod tests;
 /// Spawned threads get at least this much stack; less means the mapping is split and the search would miss a part.
 const THREAD_STACK: u64 = 2 << 20;
 
-/// Bounds of the calling thread's stack: the mapping around a live local, between guard pages. The main thread's stack
-/// still grows, so its range reaches down to the next mapping.
+/// More than glibc puts above the first frame of a thread: thread-local variables and its own thread data.
+const THREAD_DATA: u64 = 64 << 10;
+
+thread_local! {
+    static ABOVE_ALL_FRAMES: u8 = const { 0 };
+}
+
+/// Bounds of the calling thread's stack: from the guard page up to the thread-local variables, which glibc puts above
+/// the first frame. The end of the mapping is no bound, the kernel can merge it with a neighbour. The main thread's
+/// stack still grows, so its range reaches down to the next mapping.
 fn own_stack() -> (u64, u64) {
     let marker = 0u8;
     let here = std::hint::black_box(&raw const marker) as usize as u64;
@@ -333,11 +341,16 @@ fn own_stack() -> (u64, u64) {
     if region.name == "[stack]" {
         return (own.checked_sub(1).map_or(0, |i| regions[i].end), region.end);
     }
+    let end = ABOVE_ALL_FRAMES.with(|above| std::ptr::from_ref(above).addr() as u64);
     assert!(
-        region.end - region.start >= THREAD_STACK,
+        here < end && end <= region.end,
+        "thread data not above the stack"
+    );
+    assert!(
+        end - region.start >= THREAD_STACK - THREAD_DATA,
         "split stack mapping"
     );
-    (region.start, region.end)
+    (region.start, end)
 }
 
 // Current readable stack parts only; merge adjacent VMAs so patterns spanning
