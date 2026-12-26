@@ -4,7 +4,8 @@ Which of the 17 patches PQKeep carried until December 2026 would fit the
 [RustCrypto rules](https://github.com/RustCrypto/meta/blob/26190bf28ff4523f2fd8cd3c41c0327ce9a5bd06/AGENTS.md)?
 PQKeep no longer needs any of them, because [`secretrun`](SECRETRUN.md) protects the unmodified crates.
 
-**Contact with RustCrypto is made by the maintainer only.** Nothing here has been submitted.
+State on 2026-12-26: candidate 1 is submitted as [MACs#292](https://github.com/RustCrypto/MACs/pull/292); measurements for candidate 2 are
+added to [password-hashes#957](https://github.com/RustCrypto/password-hashes/issues/957).
 
 Read on 2026-12-26 at these commits: MACs `a6aa941`, KDFs `4195fe8`, password-hashes `b26f94f`, KEMs `0efc282`,
 signatures `32a8d31`, block-ciphers `f57bf6f`, AEADs `48829f5`, universal-hashes `eeae3f3`, hashes `05a57b2`, XOFs `1e2fcf9`,
@@ -22,7 +23,7 @@ sponges `b8020aa`, utils `16f2335`, formats `5c1cd0e`.
 
 | Patch | What it did | Fits? | State upstream |
 |---|---|---|---|
-| hmac | caller's scratch; wipe `opad` on drop | scratch: no. Owned key block: **yes** | `Hmac` done ([MACs#287](https://github.com/RustCrypto/MACs/pull/287)); `SimpleHmac` open, see candidate 1 |
+| hmac | caller's scratch; wipe `opad` on drop | scratch: no. Owned key block: **yes** | `Hmac` done ([MACs#287](https://github.com/RustCrypto/MACs/pull/287)); `SimpleHmac` submitted, see candidate 1 |
 | argon2 | caller's memory; wipe blocks | scratch: no. Owned heap blocks: **yes** | known, open ([password-hashes#957](https://github.com/RustCrypto/password-hashes/issues/957)), see candidate 2 |
 | hkdf | first block without own copies | no | declined twice ([KDFs#215](https://github.com/RustCrypto/KDFs/issues/215), [#224](https://github.com/RustCrypto/KDFs/pull/224)) |
 | aes | caller's scratch for the portable backend | no | key schedule is wiped on drop; temporaries declined ([block-ciphers#606](https://github.com/RustCrypto/block-ciphers/issues/606)) |
@@ -59,8 +60,7 @@ fields are not. All other MACs of that repository wipe their state.
 
 `Argon2::hash_password_into` allocates the blocks itself; `Blocks::drop` frees them unwiped even with `zeroize`.
 
-- **Already reported** on 2026-11-25 as password-hashes#957 by somebody else, who offers a pull request. No answer and no pull
-  request yet. The rules allow a contribution to that issue, not a second one.
+- **Already reported** on 2026-11-25 as password-hashes#957 by somebody else, who offers a pull request. No pull request yet. The rules allow a contribution to that issue, not a second one.
 - **Change:** 6 lines in `Blocks::drop` plus one test, no dependency change.
 - **Tested** on `x86_64` Linux: the test inspects the memory right before it is freed. Before: 1,044,503 of 1,048,576
   bytes are not zero; after: 0. All `argon2` tests pass with Rust 1.87 and 1.100.1.
