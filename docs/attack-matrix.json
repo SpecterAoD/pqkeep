@@ -4674,6 +4674,100 @@
           "ref": "docs/MEMORY_HARDENING.md#vector-registers-384"
         }
       ]
+    },
+    {
+      "id": "QA1-CLAIM-014",
+      "kind": "claim",
+      "category": "CLI",
+      "component_paths": [
+        "crates/pqkeep-cli/src/cli/output.rs"
+      ],
+      "scenario": {
+        "de": "Schlüsselname oder Pfad mit Steuerzeichen, unsichtbaren Zeichen oder Zeichen für die Schreibrichtung.",
+        "en": "Key name or path with control characters, invisible characters or characters that change the writing direction."
+      },
+      "expected_behavior": {
+        "de": "Das Programm gibt sie als `\\u{…}` aus, in JSON als `\\uXXXX` mit unverändertem Wert.",
+        "en": "The program prints them as `\\u{…}`, in JSON as `\\uXXXX` with the value unchanged."
+      },
+      "boundary": {
+        "de": "Nur Ausgaben des Programms `pqkeep`; die Zeichen bleiben in der Schlüsseldatei erlaubt (außer Steuerzeichen).",
+        "en": "Only output of the program `pqkeep`; the characters stay allowed in the key file (except control characters)."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64",
+        "linux-arm64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Keine.",
+        "en": "None."
+      },
+      "test_refs": [
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-cli/tests/cli_keys.rs",
+          "symbol": "hidden_characters_in_names_and_paths_are_escaped",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/pqkeep-cli/src/cli/output_tests.rs",
+          "symbol": "hidden_characters_are_escaped",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/pqkeep-cli/src/cli/output_tests.rs",
+          "symbol": "json_values_stay_the_same",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest",
+            "ubuntu-22.04",
+            "ubuntu-22.04-arm"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P2",
+      "issues": [
+        98
+      ],
+      "gap": {
+        "de": "Ähnlich aussehende Buchstaben (z. B. kyrillisches а) werden nicht erkannt.",
+        "en": "Look-alike letters (e.g. Cyrillic а) are not detected."
+      },
+      "next_evidence": {
+        "de": "Keine geplant.",
+        "en": "None planned."
+      },
+      "retired": false,
+      "replacement": null,
+      "can_fail_evidence": [
+        {
+          "type": "negative-control",
+          "ref": "crates/pqkeep-cli/tests/cli_keys.rs::hidden_characters_in_names_and_paths_are_escaped",
+          "run": "fails on main 9e25b2f (x86_64, 2026-12-26): U+202E, U+200B and U+009B reach stdout unescaped"
+        }
+      ],
+      "claim_sources": [
+        {
+          "type": "doc",
+          "ref": "docs/KEYS.md#looking-after-keys"
+        }
+      ]
     }
   ]
 }
