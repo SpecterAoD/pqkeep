@@ -11,7 +11,7 @@
 mod common;
 
 use common::residue::{StackProbe, inverted};
-use secretrun::{Limits, run};
+use secretrun::{Limits, SecretBytes, run};
 use std::cell::RefCell;
 use std::hint::black_box;
 use std::os::unix::process::ExitStatusExt;
@@ -115,6 +115,38 @@ fn no_key_copy_stays_on_the_callers_stack() {
             hits >= 1,
             "the probe does not see the live direct-call control ({hits})"
         );
+    })
+    .join()
+    .unwrap();
+}
+
+#[test]
+fn a_result_written_into_a_buffer_leaves_no_copy_on_the_callers_stack() {
+    let needle = key_prefix();
+    let returned = needle.clone();
+    std::thread::spawn(move || {
+        let mut out = SecretBytes::zeroed(32).unwrap();
+        let mut probe = StackProbe::new();
+        deep(6, || {
+            run(Limits::kib(64, 64), || {
+                with_fresh_key(|key| out.expose_mut().copy_from_slice(key));
+            })
+            .expect("secret stack");
+        });
+        assert_eq!(inverted(&out.expose()[..PATTERN]), needle, "result");
+        assert_eq!(probe.count(&needle), 0, "copy on the caller's stack");
+    })
+    .join()
+    .unwrap();
+    // The same result as an array lies on the caller's stack: `Plain` does not keep secrets in.
+    std::thread::spawn(move || {
+        let mut probe = StackProbe::new();
+        let hits = deep(6, || {
+            let key = run(Limits::kib(64, 64), || with_fresh_key(|key| *key)).unwrap();
+            black_box(&key);
+            probe.count(&returned)
+        });
+        assert!(hits >= 1, "the returned key was not found");
     })
     .join()
     .unwrap();

@@ -91,6 +91,9 @@ Published versions are summarised; the full text of each one is in its release a
 - **Security, buffers from memory of a call:** dropping a `SecretBytes` made from a `Vec` inside `run` unlocked its pages
   while the call was still running, if `Limits::allow_mlock` was set and `memfd_secret` was missing (also in
   0.2.0-beta.1). With `memfd_secret`, `SecretBytes::new` failed there and now works. PQKeep itself makes no such buffers.
+- **Known limits now documented:** a process that may attach can make PQKeep write the key out; memory that does not come
+  from the Rust allocator is not covered by `run`; its return value and values captured by value lie on the normal stack
+  and are not wiped; a signal during the passphrase input leaves the terminal without echo.
 
 ## [0.2.0-beta.1] – 2026-12-18
 

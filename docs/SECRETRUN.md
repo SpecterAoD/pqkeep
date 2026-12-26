@@ -47,6 +47,8 @@ Complete program with test: [`examples/aes-gcm`](../examples/aes-gcm).
 ## Limits
 
 - Linux with `std` on `x86_64` and aarch64 only. The program must install the allocator.
+- The return value and values captured by value lie on the normal stack and are not wiped. Secrets go in and out through
+  `SecretBytes`; the compiler cannot check that.
 - Only the calling thread. Argon2 with its `parallel` feature leaves copies in the `rayon` threads.
 - General registers, x87/MMX, SVE and AMX are not cleared.
 - **Signals.** A handler installed with `SA_ONSTACK` makes the kernel save the registers of the interrupted code on the

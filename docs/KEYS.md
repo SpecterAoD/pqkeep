@@ -135,6 +135,9 @@ The word lists in `crates/pqkeep-cli/data/wordlists/` hold about 38,500 words: E
 exception), BIP-39 (10 languages, MIT), dys2p (German, BSD-3) and Björn Albers (German, MIT). Examples:
 "Hund-Katze-Maus-2024!" ≈ 70 bits → rejected, "Kaffee Tasse Wolke Garten Fenster Brot 7!" ≈ 105 bits.
 
+**No echo after a signal:** if something ends PQKeep by a signal (e.g. `kill`) while it asks for a passphrase, the
+terminal keeps hiding what you type. `stty sane` restores it. Ctrl-C at the prompt is not affected.
+
 **Limit:** this is a heuristic. It cannot recognise well-known quotes, lyrics or personal data. The safest choice
 is the generator.
 

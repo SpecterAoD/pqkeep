@@ -8,13 +8,19 @@ Linux on `x86_64` and aarch64 only; other targets refuse to build. Not yet publi
 ## What it does not protect
 
 - **root with code execution**, a compromised kernel, or malicious code in the same process.
+- **A process that may attach with `ptrace`.** It cannot read `memfd_secret` memory, but it can read the registers and take
+  control of the program, which then writes the key out itself.
 - **Side channels** such as timing, cache or speculative execution.
 - **Other threads.** Only the calling thread is covered. A cipher that computes on a thread pool leaves copies there.
   `async` code cannot run inside.
-- **Copies before and after the call.** A key that was in a `Vec` or `String` before stays there. Read it straight into
-  `SecretBytes`.
+- **Memory that does not come from the Rust allocator:** `malloc` in C code, `mmap`, and variables that are `static` or
+  `thread_local`. What the code inside writes there stays there after the call.
+- **Copies before and after the call.** A key that was in a `Vec` or `String` before stays there; `SecretBytes::new`
+  locks a `Vec`, but does not find earlier copies. Read the key straight into `SecretBytes`.
+- **Values that cross the call.** The return value, and everything the closure captures by value (`move`), lies on the
+  caller's normal stack and is not wiped.
 - **Kernel buffers** of files, pipes and terminals.
-- **Forced end of the process.** `SIGKILL`, `abort` and a panic with `panic = "abort"` wipe nothing. Stack and heap region
+- **Forced end of the process.** `SIGKILL`, `abort` and a panic with `panic = "abort"` skip the wiping. Stack and heap region
   are excluded from core dumps, registers and all other memory are not.
 - **Registers other than vector registers**: general registers, x87/MMX, SVE and AMX are not cleared.
 - **Signal handlers with `SA_ONSTACK`.** If a signal interrupts the call, the kernel saves the registers on the alternate
@@ -50,8 +56,9 @@ from crates.io, and its test searches the process memory afterwards.
 
 1. **Allocator.** The program, not a library, installs `SecretAlloc`. Another allocator is wrapped with
    `SecretAlloc::new(inner)`. Without it, `run` returns `Error::AllocatorMissing`.
-2. **Return value.** Only values without pointers (`Plain`: numbers, arrays, tuples, `Option`) can leave the call; the
-   compiler rejects `Vec`, `Box` and references. Write larger results into a buffer created before.
+2. **Values in and out.** Capture a reference to `SecretBytes`, not a copy of the key. **Never return a secret, not even
+   as `[u8; 32]`:** write it into a `SecretBytes` created before. The compiler only rejects pointers (`Vec`, `Box`,
+   references); it accepts `Plain` values (numbers, arrays, tuples, `Option`) and cannot see whether they are secret.
 3. **Nothing may stay alive.** An allocation of the call that outlives it ends the process, for example a lazily filled
    cache. Fill such caches with one harmless call before.
 4. **Limits.** `measure` reports what a call needs; add a margin. Setup time grows with the heap size.
@@ -82,12 +89,13 @@ on `x86_64` (glibc 2.35 and a newer one) and aarch64 unless noted.
 |---|---|---|---|
 | No copy of key or plaintext found after AES-256-GCM from crates.io | `examples/aes-gcm/tests/residue.rs` | not found; the same call without `run` leaves both | one cipher, one message size |
 | No key copy found on the caller's stack | `tests/secret_stack.rs` | not found | |
+| A secret result written into a `SecretBytes` leaves no copy on the caller's stack | `tests/secret_stack.rs` | not found; returned as an array it is | |
 | Heap copies are only in the region and gone afterwards | `tests/secret_heap.rs` | not found | |
 | No copy found after a panic inside the cipher | `tests/panic_residue.rs` | not found; without `run` both are | unwinding only |
 | Vector registers are zero after the call | `src/clear_regs_tests.rs`, `src/secret_stack_tests.rs` | passed | AVX-512 only where the CPU has it, else `NOT TESTED` |
 | A signal while the stack is wiped saves none of the call's vector registers on the normal stack | `tests/signal_during_wipe.rs` | not found; the same signal outside `run` saves them | handler without `SA_ONSTACK`; general registers not cleared |
 | Stack and region cannot be read through `/proc/self/mem` | `src/secret_stack_linux_tests.rs`, `src/secret_heap_linux_tests.rs` | read fails with `EIO` | `memfd_secret` only |
-| Another process with the right to attach cannot read stack and region (`/proc/<pid>/mem`, `process_vm_readv`, `ptrace`) | `tests/process_boundaries.rs` | read fails | `memfd_secret` only: permitted `mlock` memory is readable |
+| Another process with the right to attach cannot read stack and region (`/proc/<pid>/mem`, `process_vm_readv`, `ptrace`) | `tests/process_boundaries.rs` | read fails | `memfd_secret` only: permitted `mlock` memory is readable; registers are readable, and an attached process can make the program copy the values |
 | No descriptor of the secret memory stays open | `tests/process_boundaries.rs` | passed | |
 | A quota that is too small is an error, not a crash | `src/secretmem_linux_tests.rs` | passed | |
 | Weaker memory only with permission, never unlocked | `src/secretmem_linux_tests.rs` | passed | |
