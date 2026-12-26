@@ -322,7 +322,7 @@ and without secrets the benefit is small.
 
 | Area | Setting |
 |---|---|
-| Ruleset `main` | no deletion, no force push, linear history, signed commits, pull request with squash only, all review threads resolved, 10 required checks; **no** bypass actors |
+| Ruleset `main` | no deletion, no force push, linear history, signed commits, pull request with squash only, all review threads resolved, branch up to date with `main`, 10 required checks; **no** bypass actors |
 | Required checks | `fmt / clippy / test` on `ubuntu-latest` and `ubuntu-22.04`, `MSRV`, `line limits`, `binary hardening (ubuntu-latest)`, `cargo-deny`, `gitleaks`, `changed areas`, `interop with other programs`, `upstream tests and compiler diagnostics` |
 | Ruleset tags `v*` | no deletion, update or force push; bypass for repository admins, who create the tags |
 | Ruleset archive | archived branches and tags cannot be changed or deleted |

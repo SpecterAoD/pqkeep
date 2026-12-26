@@ -140,10 +140,11 @@ arguments – only a hidden prompt, `--passphrase-stdin` or `--passphrase-file` 
 
 PQKeep is developed by a single maintainer with the help of an AI coding assistant (Claude by
 Anthropic), which writes most of the code and documentation under the maintainer's direction.
-Every change follows the written specification ([`docs/SPEC.md`](docs/SPEC.md)), is
-planned and approved by the maintainer before implementation, goes through a pull request with CI
-on Linux (formatting, lints, tests, known-answer tests, dependency audit) and is
-merged only by the maintainer. AI-assisted commits carry a `Co-Authored-By` trailer. AI
+Every change follows the written specification ([`docs/SPEC.md`](docs/SPEC.md)) and a plan the
+maintainer has approved, and goes through a pull request with CI
+on Linux (formatting, lints, tests, known-answer tests, dependency audit) and an automated review.
+The maintainer merges it, or the assistant does within an approved plan, only if CI is green and no review
+finding is open. AI-assisted commits carry a `Co-Authored-By` trailer. AI
 assistance is not a substitute for an independent security review.
 
 AI-assisted code reviews complement, but do not replace, automated testing, independent security audits, and verification by the maintainer.
