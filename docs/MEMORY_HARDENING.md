@@ -90,7 +90,7 @@ This section describes how PQKeep uses it.
 
 Both are `memfd_secret` memory: removed from the kernel's direct map, never swapped, excluded from dumps and not
 inherited by a forked child. `/proc/<pid>/mem` (also for root), `ptrace` and kernel read bugs through the direct map do not
-reach them. This includes the working memory of Argon2id. The `SecretBytes` buffers are **not** covered; those stay `mlock`ed.
+reach them (test `crates/secretrun/tests/process_boundaries.rs`). This includes the working memory of Argon2id. The `SecretBytes` buffers are **not** covered; those stay `mlock`ed.
 
 The kernel charges the memory per user against `RLIMIT_MEMLOCK`; `CAP_IPC_LOCK` does not lift this. Without
 `memfd_secret` or quota nothing runs. Only `--allow-without-secretmem` permits merely locked memory, with a warning; if

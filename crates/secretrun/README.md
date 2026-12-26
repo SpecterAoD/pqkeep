@@ -83,10 +83,12 @@ on `x86_64` (glibc 2.35 and a newer one) and aarch64 unless noted.
 | No copy found after a panic inside the cipher | `tests/panic_residue.rs` | not found; without `run` both are | unwinding only |
 | Vector registers are zero after the call | `src/clear_regs_tests.rs`, `src/secret_stack_tests.rs` | passed | AVX-512 only where the CPU has it, else `NOT TESTED` |
 | Stack and region cannot be read through `/proc/self/mem` | `src/secret_stack_linux_tests.rs`, `src/secret_heap_linux_tests.rs` | read fails with `EIO` | `memfd_secret` only |
+| Another process with the right to attach cannot read stack and region (`/proc/<pid>/mem`, `process_vm_readv`, `ptrace`) | `tests/process_boundaries.rs` | read fails | `memfd_secret` only: permitted `mlock` memory is readable |
+| No descriptor of the secret memory stays open | `tests/process_boundaries.rs` | passed | |
 | A quota that is too small is an error, not a crash | `src/secretmem_linux_tests.rs` | passed | |
 | Weaker memory only with permission, never unlocked | `src/secretmem_linux_tests.rs` | passed | |
 | Pages of a buffer stay locked until its last owner is gone | `src/memlock_tests.rs`, `src/page_lock_tests.rs` | passed | |
-| A forked child does not reuse the stack | `src/secret_stack_linux_tests.rs` | passed | |
+| A forked child has neither stack nor region and does not reuse them | `tests/process_boundaries.rs`, `src/secret_stack_linux_tests.rs` | passed | |
 | Values with pointers cannot leave the call | `tests/compile_fail_tests.rs` | rejected by the compiler | Ubuntu `x86_64` only; addresses cast to integers pass |
 | Leftover allocation, full region or stack overflow end the process | `tests/secret_heap.rs`, `tests/secret_stack.rs` | passed | |
 | A core dump does not contain stack and region | `tests/core_dump.rs` | key and plaintext absent with `memfd_secret` and with permitted `mlock` memory; present without `run` | memory only, one cipher; without access to the dump `NOT TESTED` |
