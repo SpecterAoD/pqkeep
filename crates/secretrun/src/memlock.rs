@@ -9,7 +9,7 @@ use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
 use zeroize::Zeroize;
 
 use crate::page_lock::{PageLock, page_size};
-use crate::secret_heap::outside;
+use crate::secret_heap::{in_region, outside};
 
 #[cfg(test)]
 #[path = "memlock_tests.rs"]
@@ -19,8 +19,9 @@ mod memlock_tests;
 #[path = "memlock_denial_tests.rs"]
 mod denial_tests;
 
-/// Locked pages: page address → (number of users, lock).
-type Registry = BTreeMap<usize, (usize, PageLock)>;
+/// Locked pages: page address → (number of users, lock). `None` in the memory of a running call: it is locked as a whole,
+/// and releasing an own lock would unlock it.
+type Registry = BTreeMap<usize, (usize, Option<PageLock>)>;
 
 fn registry() -> MutexGuard<'static, Registry> {
     static PAGES: OnceLock<Mutex<Registry>> = OnceLock::new();
@@ -90,8 +91,13 @@ fn acquire_page(reg: &mut Registry, page: usize) -> bool {
         entry.0 = count;
         return true;
     }
-    let Some(lock) = PageLock::new(page) else {
-        return false;
+    let lock = if in_region(page) {
+        None
+    } else {
+        let Some(lock) = PageLock::new(page) else {
+            return false;
+        };
+        Some(lock)
     };
     // The registry outlives a heap region.
     outside(|| reg.insert(page, (1, lock)));

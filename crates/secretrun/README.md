@@ -91,6 +91,7 @@ on `x86_64` (glibc 2.35 and a newer one) and aarch64 unless noted.
 | A quota that is too small is an error, not a crash | `src/secretmem_linux_tests.rs` | passed | |
 | Weaker memory only with permission, never unlocked | `src/secretmem_linux_tests.rs` | passed | |
 | Pages of a buffer stay locked until its last owner is gone | `src/memlock_tests.rs`, `src/page_lock_tests.rs` | passed | |
+| Dropping a buffer made from memory of the call does not unlock that memory | `tests/region_lock.rs` | passed | |
 | A forked child has neither stack nor region and does not reuse them | `tests/process_boundaries.rs`, `src/secret_stack_linux_tests.rs` | passed | |
 | Values with pointers cannot leave the call | `tests/compile_fail_tests.rs` | rejected by the compiler | Ubuntu `x86_64` only; addresses cast to integers pass |
 | A nested call, a size out of range and the 65th concurrent call are refused without running | `src/hardened_tests.rs`, `tests/too_many_calls.rs` | passed | |
