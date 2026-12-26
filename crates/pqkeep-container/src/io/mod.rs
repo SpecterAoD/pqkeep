@@ -7,6 +7,8 @@ mod leftover;
 mod output;
 mod output_guard;
 #[cfg(test)]
+mod output_tests;
+#[cfg(test)]
 mod probe_460_tests;
 #[cfg(test)]
 mod race_source_tests;
