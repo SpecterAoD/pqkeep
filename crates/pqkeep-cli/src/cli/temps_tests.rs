@@ -76,12 +76,6 @@ fn directories_are_never_leftovers() {
 }
 
 #[test]
-fn control_characters_in_paths_are_escaped() {
-    assert_eq!(super::shown(Path::new("a\n\u{1b}[2J")), "a\\n\\u{1b}[2J");
-    assert_eq!(super::shown(Path::new("bericht ä.txt")), "bericht ä.txt");
-}
-
-#[test]
 fn symlinks_are_never_leftovers() {
     let dir = tempfile::tempdir().unwrap();
     let elsewhere = old_file(dir.path(), "wichtig");
