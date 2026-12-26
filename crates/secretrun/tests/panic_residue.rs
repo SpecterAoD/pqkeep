@@ -120,7 +120,7 @@ fn a_panic_inside_the_cipher_leaves_no_copy_that_the_search_finds() {
         let [key, text] = hits();
         println!("key={} text={}", key > 0, text > 0);
         // The thread stays usable.
-        assert_eq!(run(LIMITS, || 7u8).unwrap(), 7);
+        assert!(run(LIMITS, || true).unwrap());
         println!("usable");
         return;
     }

@@ -7,6 +7,7 @@
 
 use aes_gcm::Aes256Gcm;
 use aes_gcm::aead::{AeadInOut, KeyInit};
+use secretrun::Public;
 
 use crate::crypto::{SecretBytes, guarded, rng};
 use crate::{Error, Result};
@@ -65,9 +66,9 @@ fn seal_in_run(
 ) -> Result<Vec<u8>> {
     let mut work = SecretBytes::from_slice(plaintext)?;
     let buf = work.expose_mut();
-    let (ok, tag) = guarded::run(guarded::AEAD, || match encrypt(buf) {
-        Some(tag) => (true, tag),
-        None => (false, [0; TAG_LEN]),
+    let (ok, Public(tag)) = guarded::run(guarded::AEAD, || match encrypt(buf) {
+        Some(tag) => (true, Public(tag)),
+        None => (false, Public([0; TAG_LEN])),
     })?;
     if !ok {
         return Err(Error::Crypto);

@@ -1,7 +1,7 @@
 //! `SecretAlloc` around an allocator other than `System` (#402): outside a scope everything goes to the inner
 //! allocator, inside it nothing does, and blocks of the inner allocator return to it.
 
-use secretrun::{Limits, SecretAlloc, SecretBytes, SecretState, run};
+use secretrun::{Limits, Public, SecretAlloc, SecretBytes, SecretState, run};
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
 use std::hint::black_box;
@@ -85,10 +85,10 @@ fn inside_a_scope_the_inner_allocator_is_not_used() {
         data.extend_from_slice(&[2; 1000]);
         drop(black_box(data));
         let after = counters();
-        (after.0 - before.0, after.1 - before.1)
+        Public([after.0 - before.0, after.1 - before.1])
     })
     .unwrap();
-    assert_eq!(used, (0, 0));
+    assert_eq!(used, Public([0, 0]));
 }
 
 #[test]
@@ -104,10 +104,10 @@ fn blocks_from_before_the_scope_return_to_the_inner_allocator() {
         let sum = grown.iter().map(|b| u32::from(*b)).sum::<u32>();
         grown = Vec::new();
         let end = counters();
-        (end.0 - start.0, end.1 - start.1, sum)
+        (Public([end.0 - start.0, end.1 - start.1]), Public(sum))
     })
     .unwrap();
-    assert_eq!(used, (0, 2, 3200));
+    assert_eq!(used, (Public([0, 2]), Public(3200)));
     assert!(counters().1 >= before.1 + 2);
 }
 

@@ -4874,19 +4874,20 @@
       "category": "Memory",
       "component_paths": [
         "crates/secretrun/src/hardened.rs",
-        "crates/secretrun/src/secret.rs"
+        "crates/secretrun/src/secret.rs",
+        "crates/secretrun/src/secret_heap/plain.rs"
       ],
       "scenario": {
         "de": "Ein geheimes Ergebnis (z. B. ein abgeleiteter Schlüssel) verlässt `run`.",
         "en": "A secret result (for example a derived key) leaves `run`."
       },
       "expected_behavior": {
-        "de": "In einen vorher angelegten `SecretBytes` geschrieben, hinterlässt es keine Kopie auf dem Stack des Aufrufers.",
-        "en": "Written into a `SecretBytes` created before, it leaves no copy on the caller's stack."
+        "de": "In einen vorher angelegten `SecretBytes` geschrieben, hinterlässt es keine Kopie auf dem Stack des Aufrufers; als Zahl oder Array ohne `Public` lehnt der Compiler es ab.",
+        "en": "Written into a `SecretBytes` created before, it leaves no copy on the caller's stack; as a number or an array without `Public` the compiler rejects it."
       },
       "boundary": {
-        "de": "Rückgabewerte und per Wert eingefangene Werte liegen auf dem normalen Stack und werden nicht überschrieben; der Compiler erkennt nicht, ob ein `Plain`-Wert geheim ist.",
-        "en": "Return values and values captured by value lie on the normal stack and are not wiped; the compiler cannot see whether a `Plain` value is secret."
+        "de": "Rückgabewerte und per Wert eingefangene Werte liegen auf dem normalen Stack und werden nicht überschrieben; der Compiler erkennt nicht, ob ein `Public`-Wert geheim ist.",
+        "en": "Return values and values captured by value lie on the normal stack and are not wiped; the compiler cannot see whether a `Public` value is secret."
       },
       "implementation_state": "implemented",
       "coverage_status": "partial",
@@ -4899,14 +4900,20 @@
         "default"
       ],
       "preconditions": {
-        "de": "Linux mit `memfd_secret`.",
-        "en": "Linux with `memfd_secret`."
+        "de": "Linux mit `memfd_secret`. Compilerdiagnosen werden mit Stable-Rust unter Linux x86_64 verglichen.",
+        "en": "Linux with `memfd_secret`. Compiler diagnostics are compared with stable Rust on Linux x86_64."
       },
       "test_refs": [
         {
           "kind": "rust-integration",
           "path": "crates/secretrun/tests/secret_stack.rs",
           "symbol": "a_result_written_into_a_buffer_leaves_no_copy_on_the_callers_stack",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/secretrun/tests/compile_fail_tests.rs",
+          "symbol": "plain_return_contract",
           "stage": "existing"
         }
       ],
@@ -4921,6 +4928,15 @@
           ],
           "gate": "required-except-arm64",
           "stage": "existing"
+        },
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "upstream",
+          "matrix_filter": [
+            "ubuntu-latest"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
         }
       ],
       "priority": "P1",
@@ -4928,8 +4944,8 @@
         383
       ],
       "gap": {
-        "de": "Die Regel gilt nur per Dokumentation; ein als Array zurückgegebenes Geheimnis wird nicht verhindert.",
-        "en": "The rule is documentation only; returning a secret as an array is not prevented."
+        "de": "Per Wert eingefangene Geheimnisse lehnt der Compiler nicht ab.",
+        "en": "The compiler does not reject secrets captured by value."
       },
       "next_evidence": {
         "de": "Keine geplant.",
@@ -4942,6 +4958,11 @@
           "type": "negative-control",
           "ref": "crates/secretrun/tests/secret_stack.rs::a_result_written_into_a_buffer_leaves_no_copy_on_the_callers_stack",
           "run": "the same key returned as an array is found on the caller's stack, x86_64, 2026-12-26"
+        },
+        {
+          "type": "negative-control",
+          "ref": "crates/secretrun/tests/compile_fail_tests.rs::plain_return_contract",
+          "run": "the same array and the same number were accepted before `Public` existed, x86_64, 2026-12-26"
         }
       ],
       "claim_sources": [
