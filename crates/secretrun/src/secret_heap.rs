@@ -31,6 +31,7 @@ mod reuse;
 
 pub use alloc::SecretAlloc;
 use alloc::{Active, active, set_active};
+pub(crate) use imp::page_size;
 pub use plain::Plain;
 
 /// Smallest permitted size in KiB.
@@ -150,7 +151,7 @@ pub(crate) fn scope<R: Plain>(
     if !active().is_null() {
         return Err(Error::Nested);
     }
-    let len = size_bytes(size_kib, imp::page_size()?)?;
+    let len = size_bytes(size_kib, page_size()?)?;
     let arena = imp::Arena::new(len, mlock)?;
     let base = arena.base() as usize;
     let slot = registry::register(base, len).ok_or(Error::Busy)?;
