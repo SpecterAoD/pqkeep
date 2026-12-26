@@ -53,13 +53,15 @@ limits nor privileges and never reduces the Argon2id parameters.
 
 Terminal input is read with `rustix` directly into locked memory, without a buffered reader. Raw
 mode without echo is held from before the prompt until the input is complete; restoring it is checked. Ctrl-C is handled
-as a key so that the guards run.
+as a key so that the guards run. PQKeep installs no signal handler: if another process ends it by a signal during the
+input, the terminal stays without echo ([KEYS.md](KEYS.md#passphrase-rules)).
 
 ## Process hardening
 
 At start the CLI sets `RLIMIT_CORE` = 0 and `PR_SET_DUMPABLE` = 0 and reads both back. If one cannot be set
 or confirmed, the program exits before it handles arguments or passphrases. No other process of the same
-account can then attach with `ptrace` or read `/proc/<pid>/mem`; root still can.
+account can then attach with `ptrace` or read `/proc/<pid>/mem`; root still can. An attached process cannot read
+`memfd_secret` memory, but it can make the program itself write the key out.
 
 PQKeep starts no other programs (test `tests/test_no_child_process.py`), so no child process can inherit a secret.
 If a program built on the libraries starts one, open key, source and output files are closed in it

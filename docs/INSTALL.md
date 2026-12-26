@@ -147,9 +147,9 @@ PQKeep keeps secrets in locked memory that counts against the "memlock" limit (`
 | locked pages (`mlock`) | buffers for keys and passphrases | a few pages |
 
 `memfd_secret` memory is removed from the kernel's own mapping, so not even root can read it through
-`/proc/<pid>/mem`. **If the limit is too small PQKeep is not insecure:** it stops ("secret memory could
-not be locked …", naming limit and remedy) instead of running with less protection. PQKeep never raises
-the limit itself.
+`/proc/<pid>/mem`; root can still take control of the program and make it write the key out. **If the limit
+is too small PQKeep is not insecure:** it stops ("secret memory could not be locked …", naming limit and
+remedy) instead of running with less protection. PQKeep never raises the limit itself.
 
 **Raise the limit.** 1200 MiB is enough for one operation with the profile `hardened` or four with `standard`
 at the same time. Templates ship in the archive and under `/usr/share/doc/pqkeep/`; nothing is activated automatically:
