@@ -236,9 +236,10 @@ fn named_temps_only_lasts_as_long_as_its_value() {
             .unwrap()
             .is_some()
     };
-    assert!(unnamed(), "O_TMPFILE unavailable");
+    // Some file systems have no unnamed files (for example NFS); then only the switch itself shows.
+    let before = unnamed();
     let named = crate::fsutil::named_temps_only();
     assert!(!unnamed());
     drop(named);
-    assert!(unnamed());
+    assert_eq!(unnamed(), before);
 }
