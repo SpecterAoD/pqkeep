@@ -58,8 +58,25 @@ At start the CLI sets `RLIMIT_CORE` = 0 and `PR_SET_DUMPABLE` = 0 and reads both
 or confirmed, the program exits before it handles arguments or passphrases. No other process of the same
 account can then attach with `ptrace` or read `/proc/<pid>/mem`; root still can.
 
-Library callers are responsible for their own process: `harden_process()` applies the same settings,
-`observe_process()` only reads the current state.
+PQKeep starts no other programs (test `tests/test_no_child_process.py`), so no child process can inherit a secret.
+Passphrases are not accepted as arguments, and a usage error does not repeat a typed value
+(test `usage_errors_do_not_repeat_values`). The argument itself still is in `/proc` and in the shell history.
+
+### Library and program (#147)
+
+The libraries protect their own memory and fail if they cannot. They never change limits, privileges or settings of
+the whole process: that is up to the program that uses them.
+
+| Topic | The libraries | The program |
+|---|---|---|
+| Locked memory | lock and wipe, else return an error | provides enough `RLIMIT_MEMLOCK` |
+| Core dumps | leave out secret stack and heap region | turns them off (`RLIMIT_CORE` = 0): `SecretBytes` buffers and registers would be in the dump |
+| Other processes of the same account | cannot read `memfd_secret` memory | sets `PR_SET_DUMPABLE` = 0: `SecretBytes` buffers and permitted `mlock` memory would be readable |
+| `fork` | secret stack and heap region are absent in the child | starts child processes before it loads secrets: a forked child gets an unlocked copy of `SecretBytes` buffers until it calls `exec` |
+| Allocator | report `AllocatorMissing` | installs `SecretAlloc` |
+
+`pqkeep::hardening::harden_process()` applies both settings, `observe_process()` only reads the current state. After `exec`
+the kernel sets the dumpable flag again, so a child program has to set it itself; the core limit is inherited.
 
 ## Wiping, panic and binary
 

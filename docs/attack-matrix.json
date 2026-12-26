@@ -4338,6 +4338,124 @@
           "ref": "#150"
         }
       ]
+    },
+    {
+      "id": "QA1-CLAIM-010",
+      "kind": "claim",
+      "category": "Memory",
+      "component_paths": [
+        "crates/pqkeep-cli/src/cli/mod.rs",
+        "crates/pqkeep-cli/src/hardening/mod.rs"
+      ],
+      "scenario": {
+        "de": "Eine Prozesshärtung der Kommandozeile wird vom System verweigert, eine Passphrase steht versehentlich in den Argumenten, oder ein Kindprozess könnte Geheimnisse erben.",
+        "en": "The system denies a step of the process hardening of the command line, a passphrase is typed as an argument by mistake, or a child process could inherit secrets."
+      },
+      "expected_behavior": {
+        "de": "Ohne bestätigte Härtung endet `pqkeep` vor Argumenten und Eingaben; Bedienfehler wiederholen keine eingegebenen Werte; PQKeep startet keine anderen Programme.",
+        "en": "Without confirmed hardening `pqkeep` exits before arguments and input; usage errors do not repeat typed values; PQKeep starts no other programs."
+      },
+      "boundary": {
+        "de": "Das Argument selbst steht in `/proc` und in der Shell-Historie. Für andere Programme, welche die Bibliotheken nutzen, ist deren Prozess selbst zuständig.",
+        "en": "The argument itself is in `/proc` and in the shell history. Other programs using the libraries are responsible for their own process."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64",
+        "linux-arm64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Linux mit seccomp für die Verweigerung im Test.",
+        "en": "Linux with seccomp for the denial in the test."
+      },
+      "test_refs": [
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-cli/tests/hardening_cli_gate.rs",
+          "symbol": "actual_cli_refuses_before_input_or_output_on_missing_linux_capability",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-cli/tests/cli_misc.rs",
+          "symbol": "usage_errors_do_not_repeat_values",
+          "stage": "existing"
+        },
+        {
+          "kind": "python",
+          "path": "tests/test_no_child_process.py",
+          "symbol": "test_production_code_starts_no_process",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest",
+            "ubuntu-22.04",
+            "ubuntu-22.04-arm"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        },
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "limits",
+          "matrix_filter": [
+            "ubuntu-latest"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P1",
+      "issues": [
+        147
+      ],
+      "gap": {
+        "de": "Kindprozesse werden nur im Quelltext der eigenen Crates gesucht, nicht in Abhängigkeiten.",
+        "en": "Child processes are searched for only in the source text of our own crates, not in dependencies."
+      },
+      "next_evidence": {
+        "de": "Alle Befehle unter einem seccomp-Filter ausführen, der neue Prozesse verweigert.",
+        "en": "Run all commands under a seccomp filter that denies new processes."
+      },
+      "retired": false,
+      "replacement": null,
+      "can_fail_evidence": [
+        {
+          "type": "negative-control",
+          "ref": "crates/pqkeep-cli/tests/hardening_cli_gate.rs::actual_cli_refuses_before_input_or_output_on_missing_linux_capability",
+          "run": "with `core_dumps_disabled` always true the case `set-core` reads the passphrase (x86_64, Linux 7.0, 2026-12-26)"
+        },
+        {
+          "type": "negative-control",
+          "ref": "crates/pqkeep-cli/tests/cli_misc.rs::usage_errors_do_not_repeat_values",
+          "run": "without `hide_values` the value is on stderr (x86_64, Linux 7.0, 2026-12-26)"
+        },
+        {
+          "type": "negative-control",
+          "ref": "tests/test_no_child_process.py::test_production_code_starts_no_process",
+          "run": "a call of `Command::new` added to `help.rs` is reported (2026-12-26)"
+        }
+      ],
+      "claim_sources": [
+        {
+          "type": "doc",
+          "ref": "docs/MEMORY_HARDENING.md#process-hardening"
+        },
+        {
+          "type": "issue",
+          "ref": "#147"
+        }
+      ]
     }
   ]
 }
