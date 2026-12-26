@@ -205,11 +205,15 @@ jobs:
         run: |
           python3 -m unittest discover -s tests -p 'test_vendor_age_tests.py' -v
           python3 -m unittest discover -s tests -p 'test_check_vendor.py' -v
+          python3 -m unittest discover -s tests -p 'test_secretrun_standalone.py' -v
       - name: compile-fail snapshots
         shell: bash
         run: |
           cargo +stable test --locked --test compile_fail_tests -- --ignored
           cargo +stable test --locked -p secretrun --all-features --test compile_fail_tests -- --ignored
+      - name: secretrun without the rest of the repository
+        shell: bash
+        run: python3 scripts/ci_locked_exec.py test-secretrun-standalone
       - name: age upstream tests against our patches
         shell: bash
         run: python3 scripts/vendor_age_tests.py

@@ -27,6 +27,7 @@ PROFILES = (
      ('cargo', 'test', '--locked', '-p', 'pqkeep-container', '--test', 'memory_residue_aead_stack',
       '--', '--test-threads=1')),
     ('test-secretrun', ('cargo', 'test', '--locked', '--all-features', '-p', 'secretrun') + RESIDUE_SKIP),
+    ('test-secretrun-standalone', (sys.executable, 'scripts/secretrun_standalone.py')),
     ('test-container', ('cargo', 'test', '--locked', '-p', 'pqkeep-container') + RESIDUE_SKIP),
     ('test-age', ('cargo', 'test', '--locked', '-p', 'pqkeep-age')),
     ('test-openpgp', ('cargo', 'test', '--locked', '-p', 'pqkeep-openpgp')),
