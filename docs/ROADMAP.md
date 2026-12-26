@@ -26,7 +26,7 @@ and its documentation is understandable without PQKeep. It needs no patched depe
 | **M2 – Fewer patches** (P1) | use unmodified crates wherever `run` protects them | every remaining patch has a stated reason and passes the upstream tests | #386, #437 |
 | **M3 – Key container** (P1) | `pqkeep-container` with one format version | parser is fuzzed, all header data is bound, format documented | #153, #336 |
 | **M4 – age and OpenPGP** (P2) | hybrid encryption in two crates | interoperability with other implementations is tested in CI | #500, #501 |
-| **M5 – External review** (P2) | library ready to publish | independent review done, material for RustCrypto prepared | #71, #154, #226, #274, #482 |
+| **M5 – External review** (P2) | library ready to publish | independent review done, [material](SECRETRUN.md) for [RustCrypto](UPSTREAM.md) prepared | #71, #154, #226, #274, #482 |
 | **Later** (P3) | key shielding for long-lived keys | not scheduled | #481 |
 
 M1 comes first, because the other parts build on it. P0 and P1 issues take precedence over features.

@@ -17,6 +17,8 @@ Linux on `x86_64` and aarch64 only; other targets refuse to build. Not yet publi
 - **Forced end of the process.** `SIGKILL`, `abort` and a panic with `panic = "abort"` wipe nothing. Stack and heap region
   are excluded from core dumps, registers and all other memory are not.
 - **Registers other than vector registers**: general registers, x87/MMX, SVE and AMX are not cleared.
+- **Signal handlers with `SA_ONSTACK`.** If a signal interrupts the call, the kernel saves the registers on the alternate
+  signal stack, which is not wiped.
 - **The buffers `SecretBytes`, `SecretWorkspace` and `SecretState`** are locked with `mlock` only: they are not swapped,
   but root can read them.
 - **Hibernation** writes `mlock`ed memory to disk.
