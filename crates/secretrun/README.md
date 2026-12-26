@@ -84,6 +84,7 @@ on `x86_64` (glibc 2.35 and a newer one) and aarch64 unless noted.
 | Heap copies are only in the region and gone afterwards | `tests/secret_heap.rs` | not found | |
 | No copy found after a panic inside the cipher | `tests/panic_residue.rs` | not found; without `run` both are | unwinding only |
 | Vector registers are zero after the call | `src/clear_regs_tests.rs`, `src/secret_stack_tests.rs` | passed | AVX-512 only where the CPU has it, else `NOT TESTED` |
+| A signal while the stack is wiped saves none of the call's vector registers on the normal stack | `tests/signal_during_wipe.rs` | not found; the same signal outside `run` saves them | handler without `SA_ONSTACK`; general registers not cleared |
 | Stack and region cannot be read through `/proc/self/mem` | `src/secret_stack_linux_tests.rs`, `src/secret_heap_linux_tests.rs` | read fails with `EIO` | `memfd_secret` only |
 | Another process with the right to attach cannot read stack and region (`/proc/<pid>/mem`, `process_vm_readv`, `ptrace`) | `tests/process_boundaries.rs` | read fails | `memfd_secret` only: permitted `mlock` memory is readable |
 | No descriptor of the secret memory stays open | `tests/process_boundaries.rs` | passed | |

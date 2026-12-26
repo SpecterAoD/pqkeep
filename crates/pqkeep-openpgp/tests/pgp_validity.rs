@@ -298,6 +298,24 @@ fn subkeys_follow_the_same_rules() {
     }
 }
 
+/// Several unusable encryption subkeys: the first one in the certificate names the reason.
+#[test]
+fn the_first_unusable_encryption_subkey_names_the_reason() {
+    let key = key();
+    let bind = |extra| on_subkey(&key, 1, SignatureType::SubkeyBinding, ago(100), extra);
+    let revocation = on_subkey(&key, 1, SignatureType::SubkeyRevocation, ago(10), vec![]);
+    let expired = vec![bind(vec![lasting(60)])];
+    let revoked = vec![bind(vec![]), revocation];
+    for (first, second, error) in [(&expired, &revoked, EXPIRED), (&revoked, &expired, REVOKED)] {
+        let mut public = with_direct(&key, vec![direct(&key, ago(100), vec![])]);
+        let mut other = public.public_subkeys[1].clone();
+        public.public_subkeys[1].signatures.clone_from(first);
+        other.signatures.clone_from(second);
+        public.public_subkeys.push(other);
+        assert_eq!(encrypt(&public), Err(error));
+    }
+}
+
 /// The signature itself: expired, from the future, or older than the key.
 #[test]
 fn expired_future_or_too_old_signatures_are_refused() {

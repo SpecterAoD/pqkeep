@@ -16,7 +16,8 @@ The caller wraps the whole operation; the crates inside stay unmodified.
 1. `run` switches to its own stack with a guard page. The memory comes from `memfd_secret`, or, only if the caller
    allows it, from `mmap` with `mlock`.
 2. The global allocator serves allocations of the calling thread from a second region of the same kind.
-3. When the closure returns or unwinds, stack, heap region and vector registers are wiped.
+3. When the closure returns or unwinds, heap region, vector registers and stack are wiped, in this order. The registers
+   come before leaving the secret stack, so that a signal during the wipe finds nothing in them.
 
 This moves the wipe to the end of the operation, as preferred in
 [RustCrypto/meta#38](https://github.com/RustCrypto/meta/issues/38). It works on stable Rust. It is not a replacement for

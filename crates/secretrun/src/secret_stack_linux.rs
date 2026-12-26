@@ -144,7 +144,10 @@ pub(super) fn run<R>(
     // nobody else; `on_stack` switches only for the duration of the call, a panic is caught inside.
     let outcome = unsafe {
         psm::on_stack(stack.base(), stack.usable, || {
-            catch_unwind(AssertUnwindSafe(f))
+            let outcome = catch_unwind(AssertUnwindSafe(f));
+            // Before leaving this stack: a signal during the wipe saves the registers on the normal one.
+            crate::clear_regs::clear_vector_registers();
+            outcome
         })
     };
     let high_water = if probe { stack.high_water() } else { 0 };

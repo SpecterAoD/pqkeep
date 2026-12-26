@@ -120,8 +120,9 @@ locking fails too, it still stops (tests `crates/pqkeep-cli/tests/cli_secretmem_
 
 ### Vector registers (#384)
 
-All vector registers are set to zero on every exit of `run`, also after a panic. Other architectures refuse to build
-(`compile_error!`, test `tests/test_unsupported_arch.py`; **unverified**: no mutation result, see QA1-CLAIM-001 in the
+All vector registers are set to zero on every exit of `run`, also after a panic, and before `run` leaves the secret
+stack: a signal during the wipe finds none of their content (test `crates/secretrun/tests/signal_during_wipe.rs`). Other
+architectures refuse to build (`compile_error!`, test `tests/test_unsupported_arch.py`; **unverified**: no mutation result, see QA1-CLAIM-001 in the
 [evidence matrix](EVIDENCE.md)).
 
 ## Tests

@@ -4595,6 +4595,96 @@
           "ref": "#98"
         }
       ]
+    },
+    {
+      "id": "QA1-CLAIM-012",
+      "kind": "claim",
+      "category": "Memory",
+      "component_paths": [
+        "crates/secretrun/src/secret_stack_linux.rs",
+        "crates/secretrun/src/secret_stack.rs",
+        "crates/secretrun/src/clear_regs.rs"
+      ],
+      "scenario": {
+        "de": "Ein Signal ohne `SA_ONSTACK` trifft ein, während `run` den Geheimstack überschreibt.",
+        "en": "A signal whose handler does not use `SA_ONSTACK` arrives while `run` wipes the secret stack."
+      },
+      "expected_behavior": {
+        "de": "Die Vektorregister sind schon gelöscht; der Kernel sichert keinen Wert des Aufrufs auf den normalen Stack. Nach `run` und nach einer Panik sind sie ebenfalls leer.",
+        "en": "The vector registers are already cleared; the kernel saves no value of the call on the normal stack. They are also empty after `run` and after a panic."
+      },
+      "boundary": {
+        "de": "Nur Vektorregister. Mit `SA_ONSTACK` sichert der Kernel die Register während des Aufrufs auf den alternativen Signalstack, der nicht überschrieben wird.",
+        "en": "Vector registers only. With `SA_ONSTACK` the kernel saves the registers during the call on the alternate signal stack, which is not wiped."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64",
+        "linux-arm64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Linux mit `memfd_secret`.",
+        "en": "Linux with `memfd_secret`."
+      },
+      "test_refs": [
+        {
+          "kind": "rust-integration",
+          "path": "crates/secretrun/tests/signal_during_wipe.rs",
+          "symbol": "a_signal_during_the_wipe_does_not_save_the_vector_registers_on_the_normal_stack",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/secretrun/src/secret_stack_tests.rs",
+          "symbol": "vector_registers_are_cleared_after_the_run_and_after_a_panic",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest",
+            "ubuntu-22.04",
+            "ubuntu-22.04-arm"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P1",
+      "issues": [
+        384
+      ],
+      "gap": {
+        "de": "Allgemeine Register werden nicht gelöscht; ein Signal kann ihren Inhalt weiterhin sichern.",
+        "en": "General registers are not cleared; a signal can still save their content."
+      },
+      "next_evidence": {
+        "de": "Keine geplant.",
+        "en": "None planned."
+      },
+      "retired": false,
+      "replacement": null,
+      "can_fail_evidence": [
+        {
+          "type": "negative-control",
+          "ref": "crates/secretrun/tests/signal_during_wipe.rs::a_signal_during_the_wipe_does_not_save_the_vector_registers_on_the_normal_stack",
+          "run": "fails without the clearing on the secret stack: 2 registers found on x86_64 (Linux 7.0), 3 on aarch64 (Linux 6.12), 2026-12-26"
+        }
+      ],
+      "claim_sources": [
+        {
+          "type": "doc",
+          "ref": "docs/MEMORY_HARDENING.md#vector-registers-384"
+        }
+      ]
     }
   ]
 }

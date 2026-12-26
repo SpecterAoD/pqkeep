@@ -15,7 +15,7 @@ pub mod time;
 
 pub use encoding::hex_encode;
 pub use format::{FORMAT_VERSION, MAGIC};
-pub use io::{FileWarning, Overwrite, load, read_limited, save, write_atomic};
+pub use io::{FileWarning, Overwrite, load, save, write_atomic};
 pub use keyfile::{KEY_ID_LEN, KeyFile, MAX_FILE_BYTES, UnlockedKey};
 pub use metadata::{MAX_ACCOUNT_TYPE_CHARS, MAX_FIELD_CHARS, Metadata};
 pub use rekey::{RekeyFile, RekeyOptions};
