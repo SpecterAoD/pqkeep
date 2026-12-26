@@ -52,7 +52,8 @@ pub fn emit(command: &str, body: Map<String, Value>, exit: u8) -> CliResult {
     out.insert("ok".into(), (exit == code::OK).into());
     out.insert("exit_code".into(), exit.into());
     out.extend(body);
-    out!("{}", Value::Object(out))?;
+    let json = Value::Object(out).to_string();
+    out!("{}", super::output::visible_json(&json))?;
     if exit == code::OK {
         Ok(())
     } else {

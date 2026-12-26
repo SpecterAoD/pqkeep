@@ -134,6 +134,20 @@ pub(super) fn read_mem_exact(mem: &File, at: u64, buf: &mut [u8]) -> io::Result<
     Ok(())
 }
 
+/// The kernel releases the memory map between two reads of smaps. If another thread merges mappings in between, the
+/// listing names the same bytes twice.
+fn names_bytes_twice(smaps: &str) -> bool {
+    let mut last_end = 0;
+    smaps
+        .lines()
+        .filter_map(|line| line.split_whitespace().next()?.split_once('-'))
+        .filter_map(|(start, end)| {
+            let parse = |value| u64::from_str_radix(value, 16).ok();
+            Some((parse(start)?, parse(end)?))
+        })
+        .any(|(start, end)| start < std::mem::replace(&mut last_end, end))
+}
+
 pub(super) fn stable_snapshot(mut read: impl FnMut(&mut String)) -> String {
     let mut text = String::with_capacity(1 << 20);
     for _ in 0..4 {
@@ -141,11 +155,11 @@ pub(super) fn stable_snapshot(mut read: impl FnMut(&mut String)) -> String {
         let capacity = text.capacity();
         read(&mut text);
         // A reallocation during reading can remove a VMA that is already listed.
-        if text.capacity() == capacity {
+        if text.capacity() == capacity && !names_bytes_twice(&text) {
             return text;
         }
     }
-    panic!("smaps snapshot buffer did not stabilize");
+    panic!("smaps snapshot did not stabilize");
 }
 
 pub(super) fn stable_smaps() -> String {

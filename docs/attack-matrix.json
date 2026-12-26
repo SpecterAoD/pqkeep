@@ -4773,6 +4773,183 @@
           "ref": "docs/SECRETRUN.md#approach"
         }
       ]
+    },
+    {
+      "id": "QA1-CLAIM-014",
+      "kind": "claim",
+      "category": "CLI",
+      "component_paths": [
+        "crates/pqkeep-cli/src/cli/output.rs"
+      ],
+      "scenario": {
+        "de": "Schlüsselname oder Pfad mit Steuerzeichen, unsichtbaren Zeichen oder Zeichen für die Schreibrichtung.",
+        "en": "Key name or path with control characters, invisible characters or characters that change the writing direction."
+      },
+      "expected_behavior": {
+        "de": "Das Programm gibt sie als `\\u{…}` aus, in JSON als `\\uXXXX` mit unverändertem Wert.",
+        "en": "The program prints them as `\\u{…}`, in JSON as `\\uXXXX` with the value unchanged."
+      },
+      "boundary": {
+        "de": "Nur Ausgaben des Programms `pqkeep`; die Zeichen bleiben in der Schlüsseldatei erlaubt (außer Steuerzeichen).",
+        "en": "Only output of the program `pqkeep`; the characters stay allowed in the key file (except control characters)."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64",
+        "linux-arm64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Keine.",
+        "en": "None."
+      },
+      "test_refs": [
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-cli/tests/cli_keys.rs",
+          "symbol": "hidden_characters_in_names_and_paths_are_escaped",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/pqkeep-cli/src/cli/output_tests.rs",
+          "symbol": "hidden_characters_are_escaped",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/pqkeep-cli/src/cli/output_tests.rs",
+          "symbol": "json_values_stay_the_same",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest",
+            "ubuntu-22.04",
+            "ubuntu-22.04-arm"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P2",
+      "issues": [
+        98
+      ],
+      "gap": {
+        "de": "Ähnlich aussehende Buchstaben (z. B. kyrillisches а) werden nicht erkannt.",
+        "en": "Look-alike letters (e.g. Cyrillic а) are not detected."
+      },
+      "next_evidence": {
+        "de": "Keine geplant.",
+        "en": "None planned."
+      },
+      "retired": false,
+      "replacement": null,
+      "can_fail_evidence": [
+        {
+          "type": "negative-control",
+          "ref": "crates/pqkeep-cli/tests/cli_keys.rs::hidden_characters_in_names_and_paths_are_escaped",
+          "run": "fails on main 9e25b2f (x86_64, 2026-12-26): U+202E, U+200B and U+009B reach stdout unescaped"
+        }
+      ],
+      "claim_sources": [
+        {
+          "type": "doc",
+          "ref": "docs/KEYS.md#looking-after-keys"
+        }
+      ]
+    },
+    {
+      "id": "QA1-CLAIM-015",
+      "kind": "claim",
+      "category": "Memory",
+      "component_paths": [
+        "crates/secretrun/src/hardened.rs",
+        "crates/secretrun/src/secret.rs"
+      ],
+      "scenario": {
+        "de": "Ein geheimes Ergebnis (z. B. ein abgeleiteter Schlüssel) verlässt `run`.",
+        "en": "A secret result (for example a derived key) leaves `run`."
+      },
+      "expected_behavior": {
+        "de": "In einen vorher angelegten `SecretBytes` geschrieben, hinterlässt es keine Kopie auf dem Stack des Aufrufers.",
+        "en": "Written into a `SecretBytes` created before, it leaves no copy on the caller's stack."
+      },
+      "boundary": {
+        "de": "Rückgabewerte und per Wert eingefangene Werte liegen auf dem normalen Stack und werden nicht überschrieben; der Compiler erkennt nicht, ob ein `Plain`-Wert geheim ist.",
+        "en": "Return values and values captured by value lie on the normal stack and are not wiped; the compiler cannot see whether a `Plain` value is secret."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64",
+        "linux-arm64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Linux mit `memfd_secret`.",
+        "en": "Linux with `memfd_secret`."
+      },
+      "test_refs": [
+        {
+          "kind": "rust-integration",
+          "path": "crates/secretrun/tests/secret_stack.rs",
+          "symbol": "a_result_written_into_a_buffer_leaves_no_copy_on_the_callers_stack",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest",
+            "ubuntu-22.04",
+            "ubuntu-22.04-arm"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P1",
+      "issues": [
+        383
+      ],
+      "gap": {
+        "de": "Die Regel gilt nur per Dokumentation; ein als Array zurückgegebenes Geheimnis wird nicht verhindert.",
+        "en": "The rule is documentation only; returning a secret as an array is not prevented."
+      },
+      "next_evidence": {
+        "de": "Keine geplant.",
+        "en": "None planned."
+      },
+      "retired": false,
+      "replacement": null,
+      "can_fail_evidence": [
+        {
+          "type": "negative-control",
+          "ref": "crates/secretrun/tests/secret_stack.rs::a_result_written_into_a_buffer_leaves_no_copy_on_the_callers_stack",
+          "run": "the same key returned as an array is found on the caller's stack, x86_64, 2026-12-26"
+        }
+      ],
+      "claim_sources": [
+        {
+          "type": "doc",
+          "ref": "docs/SECRETRUN.md#limits"
+        }
+      ]
     }
   ]
 }
