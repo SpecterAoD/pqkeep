@@ -19,7 +19,9 @@ below. Application code keeps
 |---|---|
 | Argon2id | Unmodified `argon2`, completely inside `run`, including its working memory of up to 1 GiB. |
 | AES-GCM (key file) | Unmodified `aes-gcm`, completely inside `run`; decryption in place in `SecretBytes`. Encryption works in place on a locked copy of the plaintext and only then produces a ciphertext `Vec`. |
-| age and OpenPGP private-key operations | Run on the locked, wiped secret stack with the secret heap scope; intermediate values of the providers stay in both. |
+| private keys: new or unlocked | Random bytes and decrypted key material go directly into `SecretBytes`; public parts are derived inside `run`. |
+| age identity import | The file is read into `SecretBytes` and parsed inside `run`; the seed goes into `SecretBytes`. |
+| age and OpenPGP: encrypt, decrypt, sign | Completely inside `run`: private-key operations, session and file keys, and the buffers for the file content. |
 | stdin passphrases | Raw duplicated OS handle, bounded direct reads into locked memory; no line buffering or read-ahead into the next secret. |
 | passphrase files | Owner, type and mode checks, bounded direct reads into locked storage. |
 | terminal | Keys are read without echo; full input and confirmation stay in locked buffers. |
