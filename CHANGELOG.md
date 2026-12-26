@@ -79,6 +79,9 @@ Published versions are summarised; the full text of each one is in its release a
   substitution and a piped `/dev/stdin`.
 - **Usage errors no longer repeat typed values** (#147): a passphrase in the wrong place does not reach a log through the
   error message. The names of misspelled options are still shown.
+- **Security, signal during the wipe:** `run` clears the vector registers before it leaves the secret stack. Before,
+  also in 0.2.0-beta.1, a signal during the wipe could make the kernel save register contents, possibly key bytes, on
+  the normal stack, unless its handler used `SA_ONSTACK`. PQKeep itself installs no signal handler.
 - **Debian packages build again:** missing license texts of three dependencies are supplied per exact version.
 
 ## [0.2.0-beta.1] – 2026-12-18
