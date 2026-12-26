@@ -23,7 +23,8 @@ PLATFORM_SHARED = (P + 'secret_stack.rs', P + 'secret_heap.rs', P + 'secret_heap
 AREAS = {
     'platform-linux': ('linux', 'secretrun', ('--all-features',),
                        PLATFORM_SHARED + (P + 'secret_stack_linux.rs', P + 'secret_heap_linux.rs',
-                                          P + 'secretmem_linux.rs', P + 'memlock.rs', P + 'secret.rs',
+                                          P + 'secretmem_linux.rs', P + 'memlock.rs',
+                                          P + 'page_lock.rs', P + 'secret.rs',
                                           P + 'secret_buffer.rs', P + 'secret_state.rs',
                                           P + 'secret_workspace.rs'), ()),
     'main-crypto': ('linux', 'pqkeep-container', (),
