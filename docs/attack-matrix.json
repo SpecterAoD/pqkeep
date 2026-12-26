@@ -4236,15 +4236,19 @@
       "kind": "claim",
       "category": "Memory",
       "component_paths": [
-        "crates/secretrun/src/secretmem_linux.rs"
+        "crates/secretrun/src/secretmem_linux.rs",
+        "crates/pqkeep-container/src/fsutil.rs",
+        "crates/pqkeep-container/src/io/source_open.rs",
+        "crates/pqkeep-cli/src/cli/secret_input.rs",
+        "crates/pqkeep-cli/src/security/output.rs"
       ],
       "scenario": {
         "de": "Ein anderer Prozess liest während `run` von außen mit, der Prozess ruft `fork` auf, oder ein Kindprozess erbt Deskriptoren.",
         "en": "Another process reads from outside during `run`, the process calls `fork`, or a child process inherits descriptors."
       },
       "expected_behavior": {
-        "de": "`/proc/<pid>/mem`, `process_vm_readv` und `ptrace` liefern Geheimstack und Heap-Bereich nicht, auch wenn der Prozess sich anhängen darf; ein Kind nach `fork` hat beide nicht; kein Deskriptor des Geheimspeichers bleibt offen.",
-        "en": "`/proc/<pid>/mem`, `process_vm_readv` and `ptrace` do not return secret stack and heap region, even for a process allowed to attach; a forked child has neither; no descriptor of the secret memory stays open."
+        "de": "`/proc/<pid>/mem`, `process_vm_readv` und `ptrace` liefern Geheimstack und Heap-Bereich nicht, auch wenn der Prozess sich anhängen darf; ein Kind nach `fork` hat beide nicht; kein Deskriptor des Geheimspeichers bleibt offen; Schlüssel-, Quell- und Ausgabedateien und Kopien von stdin/stdout sind in Kindprozessen geschlossen.",
+        "en": "`/proc/<pid>/mem`, `process_vm_readv` and `ptrace` do not return secret stack and heap region, even for a process allowed to attach; a forked child has neither; no descriptor of the secret memory stays open; key, source and output files and copies of stdin/stdout are closed in child processes."
       },
       "boundary": {
         "de": "Lesen von außen nur mit `memfd_secret`; erlaubter `mlock`-Speicher und `SecretBytes` sind für denselben Benutzer lesbar. Ein angehängter Debugger kann Register lesen und Code ausführen.",
@@ -4281,6 +4285,18 @@
           "kind": "rust-integration",
           "path": "crates/secretrun/tests/process_boundaries.rs",
           "symbol": "no_descriptor_of_the_secret_memory_stays_open",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/pqkeep-container/src/io/inherit_tests.rs",
+          "symbol": "open_files_are_not_inherited",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/pqkeep-cli/src/cli/secret_input_tests.rs",
+          "symbol": "copies_of_the_standard_streams_are_not_inherited",
           "stage": "existing"
         }
       ],
@@ -4326,6 +4342,16 @@
           "type": "negative-control",
           "ref": "crates/secretrun/tests/process_boundaries.rs::no_descriptor_of_the_secret_memory_stays_open",
           "run": "without closing the descriptor `/secretmem` is listed in `/proc/<pid>/fd` (x86_64, Linux 7.0, 2026-12-26)"
+        },
+        {
+          "type": "negative-control",
+          "ref": "crates/pqkeep-container/src/io/inherit_tests.rs::open_files_are_not_inherited",
+          "run": "a plain copy of the descriptor is inherited; without `O_CLOEXEC` on the unnamed output file the test fails (x86_64, Linux 7.0, 2026-12-26)"
+        },
+        {
+          "type": "negative-control",
+          "ref": "crates/pqkeep-cli/src/cli/secret_input_tests.rs::copies_of_the_standard_streams_are_not_inherited",
+          "run": "with a plain `dup` for stdin or stdout the test fails (x86_64, Linux 7.0, 2026-12-26)"
         }
       ],
       "claim_sources": [
@@ -4454,6 +4480,108 @@
         {
           "type": "issue",
           "ref": "#147"
+        }
+      ]
+    },
+    {
+      "id": "QA1-CLAIM-011",
+      "kind": "claim",
+      "category": "Memory",
+      "component_paths": [
+        "crates/secretrun/src/hardened.rs",
+        "crates/secretrun/src/secret_heap.rs",
+        "crates/secretrun/src/secret_heap/registry.rs"
+      ],
+      "scenario": {
+        "de": "Ein Programm ruft `run` ohne `SecretAlloc`, verschachtelt, mit unzulässiger Größe oder als 65. gleichzeitigen Aufruf auf.",
+        "en": "A program calls `run` without `SecretAlloc`, nested, with a size out of range or as the 65th concurrent call."
+      },
+      "expected_behavior": {
+        "de": "`run` meldet einen Fehler, die übergebene Funktion läuft nicht.",
+        "en": "`run` returns an error and the given function does not run."
+      },
+      "boundary": {
+        "de": "Nur diese Ablehnungen; zu wenig sperrbarer Speicher ist eigens geprüft.",
+        "en": "Only these refusals; too little lockable memory is tested separately."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64",
+        "linux-arm64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Linux mit `memfd_secret`, mindestens 16 MiB sperrbarer Speicher.",
+        "en": "Linux with `memfd_secret`, at least 16 MiB of lockable memory."
+      },
+      "test_refs": [
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-cli/tests/secret_heap_missing.rs",
+          "symbol": "a_missing_global_allocator_is_reported_and_nothing_runs",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/secretrun/src/hardened_tests.rs",
+          "symbol": "nested_calls_are_refused",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/secretrun/src/hardened_tests.rs",
+          "symbol": "each_size_reaches_its_own_part",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/secretrun/tests/too_many_calls.rs",
+          "symbol": "one_call_too_many_is_refused_without_running",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest",
+            "ubuntu-22.04",
+            "ubuntu-22.04-arm"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P1",
+      "issues": [
+        98
+      ],
+      "gap": {
+        "de": "Gegenprobe durch geänderten Code nur für die Zahl der Aufrufe festgehalten.",
+        "en": "A counter-test with changed code is recorded only for the number of calls."
+      },
+      "next_evidence": {
+        "de": "Keine geplant.",
+        "en": "None planned."
+      },
+      "retired": false,
+      "replacement": null,
+      "can_fail_evidence": [
+        {
+          "type": "negative-control",
+          "ref": "crates/secretrun/tests/too_many_calls.rs::one_call_too_many_is_refused_without_running",
+          "run": "fails with 63 or 65 slots and when a finished call does not free its slot (x86_64, Linux 7.0, 2026-12-26)"
+        }
+      ],
+      "claim_sources": [
+        {
+          "type": "issue",
+          "ref": "#98"
         }
       ]
     }

@@ -44,3 +44,15 @@ fn limit_and_empty_lines_are_bounded() {
             .is_empty()
     );
 }
+
+/// Own copies of stdin and stdout are closed when a child process starts (#150).
+#[test]
+fn copies_of_the_standard_streams_are_not_inherited() {
+    use rustix::io::{FdFlags, dup, fcntl_getfd};
+    for copy in [super::stdin_file(), super::stdout_file()] {
+        let copy = copy.unwrap();
+        assert!(fcntl_getfd(&copy).unwrap().contains(FdFlags::CLOEXEC));
+        let plain = dup(&copy).unwrap();
+        assert!(!fcntl_getfd(&plain).unwrap().contains(FdFlags::CLOEXEC));
+    }
+}

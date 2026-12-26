@@ -59,8 +59,8 @@ from crates.io, and its test searches the process memory afterwards.
 ### Errors and process end
 
 `run` returns an error, without having run the function, if the allocator is missing, the call is nested, a size is out of
-range, too many calls are active, or the memory cannot be mapped or locked. It never continues with less protection. Where
-`memfd_secret` is missing, `Limits::allow_mlock(true)` permits `mlock`ed memory for that call; root can read that.
+range, 64 other calls are active, or the memory cannot be mapped or locked. It never continues with less protection.
+Where `memfd_secret` is missing, `Limits::allow_mlock(true)` permits `mlock`ed memory for that call; root can read that.
 
 The process ends if the stack is too small (guard page), if the heap region is full and the code does not handle a failed
 allocation, or if an allocation outlives the call. A panic is raised again after wiping, with a fixed message. With
@@ -92,6 +92,8 @@ on `x86_64` (glibc 2.35 and a newer one) and aarch64 unless noted.
 | Pages of a buffer stay locked until its last owner is gone | `src/memlock_tests.rs`, `src/page_lock_tests.rs` | passed | |
 | A forked child has neither stack nor region and does not reuse them | `tests/process_boundaries.rs`, `src/secret_stack_linux_tests.rs` | passed | |
 | Values with pointers cannot leave the call | `tests/compile_fail_tests.rs` | rejected by the compiler | Ubuntu `x86_64` only; addresses cast to integers pass |
+| A nested call, a size out of range and the 65th concurrent call are refused without running | `src/hardened_tests.rs`, `tests/too_many_calls.rs` | passed | |
+| Without `SecretAlloc` the call is refused without running | `crates/pqkeep-cli/tests/secret_heap_missing.rs` in the repository | passed | |
 | Leftover allocation, full region or stack overflow end the process | `tests/secret_heap.rs`, `tests/secret_stack.rs` | passed | |
 | A core dump does not contain stack and region | `tests/core_dump.rs` | key and plaintext absent with `memfd_secret` and with permitted `mlock` memory; present without `run` | memory only, one cipher; without access to the dump `NOT TESTED` |
 
