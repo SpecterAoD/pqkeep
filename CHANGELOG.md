@@ -16,6 +16,9 @@ Published versions are summarised; the full text of each one is in its release a
 - A key file with an unknown version, algorithm or field is refused with a message that says so (#336).
 
 ### Security
+- `pgp decrypt` reads messages in constant memory: all AEAD chunk sizes up to 4 MiB, any number of packets inside and
+  any message size. Before, a small crafted message could end the process (abort, no output written), and an encrypted
+  message inside another one was written out still encrypted; it is now refused.
 - **`age recipient` now asks for the passphrase** (**incompatible** for scripts: add `--passphrase-stdin` or
   `--passphrase-file`). Before, it printed the public key of the file unchecked: whoever could change the key file could
   replace it with their own and read what was encrypted for it afterwards. Private keys and existing files were not

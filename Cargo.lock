@@ -1622,12 +1622,15 @@ name = "pqkeep-openpgp"
 version = "0.1.0"
 dependencies = [
  "base64ct",
+ "bytes",
+ "hkdf",
  "hmac",
  "libc",
  "pgp",
  "pqkeep-container",
  "rand",
  "secretrun",
+ "sha2",
  "tempfile",
  "zeroize",
 ]

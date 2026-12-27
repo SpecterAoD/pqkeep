@@ -4042,6 +4042,30 @@
           "path": "crates/pqkeep-openpgp/src/pgp_validity_tests.rs",
           "symbol": "the_strictest_revocation_wins_in_any_order",
           "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-openpgp/tests/pgp_chunk_size.rs",
+          "symbol": "changed_reordered_and_truncated_chunks_are_refused",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-openpgp/tests/pgp_chunk_size.rs",
+          "symbol": "sixty_four_recipients_and_the_largest_chunk_fit",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-openpgp/tests/pgp_inner_packets.rs",
+          "symbol": "many_or_large_ignored_packets_decrypt",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-openpgp/tests/pgp_inner_packets.rs",
+          "symbol": "other_structures_are_refused",
+          "kind": "rust-integration",
+          "stage": "existing"
         }
       ],
       "ci_refs": [

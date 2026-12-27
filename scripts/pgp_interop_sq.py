@@ -162,14 +162,8 @@ def check_large(t: Tools, pq_cert, pq_key, passphrase):
     plain, message, out = t.work / "plain-large", t.work / "from-sq-large.pgp", t.work / "pq-out-large"
     plain.write_bytes(os.urandom(LARGE))
     run([*t.sq, "encrypt", "--binary", "--without-signature", "--for-file", pq_cert, "--output", message, plain])
-    result = run([t.pqkeep, "pgp", "decrypt", message, "-k", pq_key, "-o", out, "--passphrase-stdin"],
-                 passphrase + b"\n", check=False)
-    if result.returncode == 0:
-        assert out.read_bytes() == plain.read_bytes(), "sq -> PQKeep large"
-        return "decrypted"
-    assert result.returncode == 1 and b"out of memory" in result.stderr, result.stderr[-300:]
-    assert not out.exists(), "output written despite the error"
-    return "documented limit"
+    run([t.pqkeep, "pgp", "decrypt", message, "-k", pq_key, "-o", out, "--passphrase-stdin"], passphrase + b"\n")
+    assert out.read_bytes() == plain.read_bytes(), "sq -> PQKeep large"
 
 
 def check_signatures(t: Tools, sq_key, sq_cert, pq_key, pq_cert, passphrase):
@@ -206,8 +200,8 @@ def main(argv: list) -> int:
         check_encryption(t, sq_key, sq_cert, pq_key, pq_cert, passphrase)
         check_signatures(t, sq_key, sq_cert, pq_key, pq_cert, passphrase)
         check_validity(t, sq_key, sq_cert)
-        large = check_large(t, pq_cert, pq_key, passphrase)
-    print(f"OK: Interop sq <-> PQKeep (RFC 9980), {len(SIZES)} sizes, signatures, expiry/revocation, large: {large}")
+        check_large(t, pq_cert, pq_key, passphrase)
+    print(f"OK: Interop sq <-> PQKeep (RFC 9980), {len(SIZES)} sizes, signatures, expiry/revocation, {LARGE >> 20} MiB")
     return 0
 
 

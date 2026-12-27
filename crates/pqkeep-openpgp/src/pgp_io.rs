@@ -5,17 +5,19 @@
 use std::fs::File;
 use std::io::{BufReader, ErrorKind, Read, Seek, Write};
 use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use pgp::composed::{ArmorOptions, Message, MessageBuilder, SignedPublicSubKey};
 use pgp::crypto::aead::{AeadAlgorithm, ChunkSize};
 use pgp::crypto::sym::SymmetricKeyAlgorithm;
-use pgp::types::Password;
-use secretrun::Public;
+use secretrun::{Limits, Public};
 
 use super::pgp_cert::{encryption_subkey, load_certificate, refused, sign_into};
 use super::pgp_filter;
+use super::pgp_literal::copy_literal;
+use super::pgp_seipd::decryptor;
 use pqkeep_container::crypto::SecretBytes;
-use pqkeep_container::crypto::guarded::{CRYPTO, OK, Outcome, io, protected};
+use pqkeep_container::crypto::guarded::{self, CRYPTO, OK, Outcome, io, outcome, protected};
 use pqkeep_container::envelope::UnlockedKey;
 use pqkeep_container::io::OutputFile;
 use pqkeep_container::io::TempOutput;
@@ -24,6 +26,8 @@ use pqkeep_container::{Error, Result};
 
 /// Pre-filter reads at most this prefix.
 const PREFIX: usize = 1024 * 1024;
+/// Decryption holds one AEAD chunk of up to 4 MiB (measured with it: about 210 KiB stack, 4.4 MiB heap).
+const DECRYPT: Limits = Limits::kib(512, 5120);
 
 fn pgp_key(key: &UnlockedKey) -> Result<&SecretBytes> {
     if key.algorithm == crate::pgp_key::PGP_HYBRID {
@@ -129,30 +133,29 @@ pub fn pgp_encrypt_file(source: &Path, target: &Path, certificates: &[&Path]) ->
     output.publish()
 }
 
-fn decrypt_inner(source: File, target: &mut OutputFile, secret: &[u8], created: u32) -> Outcome {
+fn decrypt_inner(
+    source: File,
+    size: u64,
+    target: &mut OutputFile,
+    secret: &[u8],
+    created: u32,
+) -> Outcome {
     let Ok(key) = crate::pgp_key::signed_key(secret, created, "pqkeep") else {
         return CRYPTO;
     };
     let Ok(message) = Message::from_bytes(BufReader::new(source)) else {
         return CRYPTO;
     };
-    let Ok(mut message) = message.decrypt(&Password::empty(), &key) else {
+    let verified = AtomicBool::new(false);
+    let Some(plaintext) = decryptor(message, &key, size, &verified) else {
         return CRYPTO;
     };
-    // No compression (decompression bombs).
-    if message.is_compressed() {
-        return CRYPTO;
+    let outcome = copy_literal(plaintext, target);
+    if outcome != OK {
+        return outcome;
     }
-    let mut buffer = [0u8; 16384];
-    loop {
-        let count = match message.read(&mut buffer) {
-            Ok(0) => break,
-            Ok(count) => count,
-            Err(error) => return read_failure(&error),
-        };
-        if let Err(error) = target.write_all(&buffer[..count]) {
-            return io(&error);
-        }
+    if !verified.load(Ordering::SeqCst) {
+        return CRYPTO;
     }
     target.sync_all().map_or_else(|e| io(&e), |()| OK)
 }
@@ -190,13 +193,14 @@ pub fn pgp_decrypt_file(
     // Same handle, no second open by name (otherwise an unchecked replacement would reach rPGP).
     file.rewind()?;
     let (output, mut target_file) = TempOutput::secret_file(target)?;
-    protected(
-        (secret, Public((file, &mut target_file, created))),
-        |(secret, Public((source, target, created)))| {
-            decrypt_inner(source, target, secret.expose(), created)
+    let code = guarded::run(
+        DECRYPT,
+        (secret, Public((file, size, &mut target_file, created))),
+        |(secret, Public((source, size, target, created)))| {
+            decrypt_inner(source, size, target, secret.expose(), created)
         },
-        Error::Decrypt,
     )?;
+    outcome(code, Error::Decrypt)?;
     output.publish()
 }
 

@@ -81,7 +81,7 @@ server, so obtain current certificates.
 Key derivation, signing, session keys and decryption run on a locked stack and in a locked heap
 scope; if locking fails, nothing runs. A test scans a fresh process for plaintext and seed bytes
 outside locked memory after encryption, decryption and a late authentication failure.
-One operation needs about 4.5 MiB of `memfd_secret`, counted against the memlock limit together with all
+One operation needs about 4.5 MiB of `memfd_secret`, decrypting about 5.5 MiB, counted against the memlock limit together with all
 other processes of the user; see [INSTALL.md](INSTALL.md#locked-memory-memlock).
 
 ## Limits
@@ -91,9 +91,10 @@ other processes of the user; see [INSTALL.md](INSTALL.md#locked-memory-memlock).
 - rPGP still compiles its classic algorithms; PQKeep never uses them and refuses such data before
   rPGP parses it. Whether they can be compiled out is being discussed with rPGP
   ([discussion #981](https://github.com/rpgp/rpgp/discussions/981)).
-- Decryption runs in a fixed 4 MiB locked region. Messages whose packets need more than that at
-  once can fail – for example some large messages from other implementations (`sq` output from
-  about 32 MiB). PQKeep then stops with `I/O error: out of memory` and writes no output.
+- Decryption needs the same memory for every message size. All AEAD chunk sizes of RFC 9580
+  (64 bytes to 4 MiB) are read.
+- Signatures inside an encrypted message are skipped, not verified: `pgp decrypt` says nothing about
+  the sender. Compressed messages and encrypted messages inside encrypted ones are refused.
 - Revocations of single user IDs are not evaluated; PQKeep identifies keys by fingerprint only.
 - Encrypted output is binary; certificates and signatures are ASCII armor.
 - Interoperability with Sequoia (`sq`) is checked in CI (`scripts/pgp_interop_sq.py`).
