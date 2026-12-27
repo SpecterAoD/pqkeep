@@ -15,9 +15,9 @@ use secretrun::{Limits, Public};
 use super::pgp_cert::{encryption_subkey, load_certificate, refused, sign_into};
 use super::pgp_filter;
 use super::pgp_literal::copy_literal;
-use super::pgp_seipd::Decryptor;
+use super::pgp_seipd::decryptor;
 use pqkeep_container::crypto::SecretBytes;
-use pqkeep_container::crypto::guarded::{CRYPTO, OK, Outcome, io, outcome, protected, run};
+use pqkeep_container::crypto::guarded::{self, CRYPTO, OK, Outcome, io, outcome, protected};
 use pqkeep_container::envelope::UnlockedKey;
 use pqkeep_container::io::OutputFile;
 use pqkeep_container::io::TempOutput;
@@ -147,7 +147,7 @@ fn decrypt_inner(
         return CRYPTO;
     };
     let verified = AtomicBool::new(false);
-    let Some(plaintext) = Decryptor::new(message, &key, size, &verified) else {
+    let Some(plaintext) = decryptor(message, &key, size, &verified) else {
         return CRYPTO;
     };
     let outcome = copy_literal(plaintext, target);
@@ -193,7 +193,7 @@ pub fn pgp_decrypt_file(
     // Same handle, no second open by name (otherwise an unchecked replacement would reach rPGP).
     file.rewind()?;
     let (output, mut target_file) = TempOutput::secret_file(target)?;
-    let code = run(
+    let code = guarded::run(
         DECRYPT,
         (secret, Public((file, size, &mut target_file, created))),
         |(secret, Public((source, size, target, created)))| {

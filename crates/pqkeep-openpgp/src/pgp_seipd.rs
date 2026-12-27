@@ -83,53 +83,53 @@ fn session_key(esk: &[Esk], key: &SignedSecretKey) -> Option<Zeroizing<[u8; 32]>
     found
 }
 
-impl<'a> Decryptor<'a> {
-    /// `size` is the size of the encrypted file and bounds the buffer; `verified` is set once the end of the
-    /// message is authenticated. `None`: not a message for `key`, or not AES-256 with SEIPD v2.
-    pub(super) fn new(
-        source: Message<'a>,
-        key: &SignedSecretKey,
-        size: u64,
-        verified: &'a AtomicBool,
-    ) -> Option<Self> {
-        let Message::Encrypted { esk, edata, .. } = &source else {
-            return None;
-        };
-        let Edata::SymEncryptedProtectedData { reader } = edata else {
-            return None;
-        };
-        let ProtectedDataConfig::Seipd(SymEncryptedProtectedDataConfig::V2 {
-            sym_alg: SymmetricKeyAlgorithm::AES256,
-            aead,
-            chunk_size,
-            salt,
-        }) = reader.config()
-        else {
-            return None;
-        };
-        let (aead, chunk_size) = (*aead, *chunk_size);
-        let session = session_key(esk, key)?;
-        let (info, key, nonce) = derive(aead, chunk_size, salt, &*session)?;
-        let chunk = usize::try_from(chunk_size.as_byte_size()).ok()?;
-        let capacity = usize::try_from(size).map_or(chunk + 2 * TAG, |s| s.min(chunk + 2 * TAG));
-        Some(Self {
-            source,
-            aead,
-            key,
-            nonce,
-            info,
-            chunk,
-            buffer: BytesMut::with_capacity(capacity),
-            capacity,
-            position: 0,
-            carry: None,
-            index: 0,
-            written: 0,
-            state: State::Reading,
-            verified,
-        })
-    }
+/// `size` is the size of the encrypted file and bounds the buffer; `verified` is set once the end of the
+/// message is authenticated. `None`: not a message for `key`, or not AES-256 with SEIPD v2.
+pub(super) fn decryptor<'a>(
+    source: Message<'a>,
+    key: &SignedSecretKey,
+    size: u64,
+    verified: &'a AtomicBool,
+) -> Option<Decryptor<'a>> {
+    let Message::Encrypted { esk, edata, .. } = &source else {
+        return None;
+    };
+    let Edata::SymEncryptedProtectedData { reader } = edata else {
+        return None;
+    };
+    let ProtectedDataConfig::Seipd(SymEncryptedProtectedDataConfig::V2 {
+        sym_alg: SymmetricKeyAlgorithm::AES256,
+        aead,
+        chunk_size,
+        salt,
+    }) = reader.config()
+    else {
+        return None;
+    };
+    let (aead, chunk_size) = (*aead, *chunk_size);
+    let session = session_key(esk, key)?;
+    let (info, key, nonce) = message_key(aead, chunk_size, salt, &*session)?;
+    let chunk = usize::try_from(chunk_size.as_byte_size()).ok()?;
+    let capacity = usize::try_from(size).map_or(chunk + 2 * TAG, |s| s.min(chunk + 2 * TAG));
+    Some(Decryptor {
+        source,
+        aead,
+        key,
+        nonce,
+        info,
+        chunk,
+        buffer: BytesMut::with_capacity(capacity),
+        capacity,
+        position: 0,
+        carry: None,
+        index: 0,
+        written: 0,
+        state: State::Reading,
+        verified,
+    })
+}
 
+impl Decryptor<'_> {
     /// Fills `buffer` up to `chunk + 2 * TAG` bytes; fewer only at the end of the source.
     fn fill(&mut self) -> Result<()> {
         self.buffer.clear();
@@ -214,7 +214,12 @@ impl<'a> Decryptor<'a> {
 type Derived = ([u8; 5], Zeroizing<[u8; 32]>, Zeroizing<Vec<u8>>);
 
 /// Associated data, message key and nonce (last eight bytes: chunk index).
-fn derive(aead: AeadAlgorithm, chunk: ChunkSize, salt: &[u8], session: &[u8]) -> Option<Derived> {
+fn message_key(
+    aead: AeadAlgorithm,
+    chunk: ChunkSize,
+    salt: &[u8],
+    session: &[u8],
+) -> Option<Derived> {
     let info = [
         0xD2, // packet tag 18
         2,    // version
