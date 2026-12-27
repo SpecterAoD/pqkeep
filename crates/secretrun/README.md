@@ -119,18 +119,18 @@ Every `unsafe` block is listed with its reason and test in [UNSAFE.md](https://g
 
 ## Cost
 
-Median of 501 calls. Intel Celeron N3350 (no AVX), Linux 7.0.0, rustc 1.100.1, 2026-12-25. Command, in `examples/aes-gcm`:
+Median of 501 calls. Intel Celeron N3350 (no AVX), Linux 7.0.0, rustc 1.100.1, 2026-12-27. Command, in `examples/aes-gcm`:
 `cargo run --release --bin cost`.
 
 | Call | Direct | In `run` |
 |---|---|---|
-| AES-256-GCM, 64 bytes | 1.1 µs | 178 µs |
-| AES-256-GCM, 4 KiB | 37 µs | 215 µs |
+| AES-256-GCM, 64 bytes | 1.4 µs | 178 µs |
+| AES-256-GCM, 4 KiB | 37 µs | 217 µs |
 | AES-256-GCM, 1 MiB | 9.7 ms | 10.4 ms |
 
 This call needs 2.7 KiB of stack and no heap; the limits are 64 KiB each, plus at least one page for each
-`SecretBytes`. Creating and dropping a buffer takes 44 µs (54 µs on a Raspberry Pi 4). An empty call takes 0.2 ms with 64 KiB of heap, 2.7 ms with 1 MiB and 42 ms with 16 MiB. Put many small
-operations into one call.
+`SecretBytes`. Creating and dropping a buffer takes 44 µs (54 µs on a Raspberry Pi 3). An empty call takes 0.2 ms with
+64 KiB of heap, 2.7 ms with 1 MiB and 35 to 42 ms with 16 MiB. Put many small operations into one call.
 
 ## Versions
 

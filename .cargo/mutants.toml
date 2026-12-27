@@ -12,8 +12,6 @@ exclude_re = [
     'pqkeep-container/src/io/leftover\.rs:.* replace \| with \^ in open_bound$',
     # Linux ignores the descriptor with `MAP_ANONYMOUS`.
     'secretrun/src/secretmem_linux\.rs:.* delete - in map_locked$',
-    # At equal length nothing is wiped and the length stays the same.
-    'secretrun/src/secret_buffer\.rs:.* replace < with <= in SecretBuffer<T>::truncate$',
     # Only a shortcut: without a region `lookup` finds nothing.
     'secretrun/src/secret_heap/registry\.rs:.* replace any -> bool with true$',
     # Never called by PQKeep; `File::flush` does nothing on Linux, `sync_all` writes the data.

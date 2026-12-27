@@ -88,6 +88,19 @@ fn shortening_overwrites_the_rest_and_keeps_the_beginning() {
 }
 
 #[test]
+fn shortening_writes_nothing_behind_the_old_end() {
+    let mut bytes = SecretBytes::from_slice(&[0xFF; 100]).unwrap();
+    // SAFETY: The first byte behind the elements still lies in the mapping, which only this test uses.
+    let behind = unsafe { bytes.expose_mut().as_mut_ptr().add(100) };
+    // SAFETY: As above.
+    unsafe { behind.write(0xA5) };
+    bytes.truncate(40);
+    // SAFETY: As above.
+    assert_eq!(unsafe { behind.read() }, 0xA5);
+    assert_eq!(nonzero(&bytes), 42);
+}
+
+#[test]
 fn wiping_empties_the_buffer_and_dropping_wipes_before_the_release() {
     let mut bytes = SecretBytes::from_slice(&[7; 5000]).unwrap();
     assert_eq!(nonzero(&bytes), 5002, "positive control");

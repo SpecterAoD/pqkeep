@@ -81,8 +81,8 @@ values during the call, other encodings or fragments below 8 bytes.
 
 | Message | Direct | In `run` |
 |---|---|---|
-| 64 bytes | 1.1 µs | 178 µs |
-| 4 KiB | 37 µs | 215 µs |
+| 64 bytes | 1.4 µs | 178 µs |
+| 4 KiB | 37 µs | 217 µs |
 | 1 MiB | 9.7 ms | 10.4 ms |
 
 The cost is per call to `run`, not per cipher call, and grows with the heap size.
