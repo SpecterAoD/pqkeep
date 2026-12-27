@@ -6,7 +6,7 @@ use pqkeep::envelope::{Overwrite, RekeyFile, RekeyOptions};
 
 use super::args::{base, flag, min_bits, opt, path};
 use super::io::{self, CliResult, Failure, code};
-use super::{rekey_input, rekey_text, text, unattended};
+use super::{rekey_input, rekey_text, text, unattended, unlock};
 
 pub(super) fn command() -> Command {
     base("rekey", rekey_text::ABOUT, rekey_text::AFTER)
@@ -37,16 +37,15 @@ pub(super) fn run(m: &ArgMatches) -> CliResult {
     let fail = |e| Failure::from_error(&e);
     let source = m.get_one::<PathBuf>("file").cloned().unwrap_or_default();
     let out = m.get_one::<PathBuf>("out").cloned().unwrap_or_default();
-    let loaded = RekeyFile::open(&source, &pqkeep::KEY_ALGORITHMS).map_err(fail)?;
+    let loaded =
+        RekeyFile::open(&source, &pqkeep::KEY_ALGORITHMS).map_err(|e| unlock::load_error(&e))?;
     let mut options = RekeyOptions::new(&out);
     options.backup = m.get_one::<PathBuf>("backup").map(PathBuf::as_path);
     if m.get_flag("force") {
         options.overwrite = Overwrite::Yes;
     }
     loaded.check(&options).map_err(fail)?;
-    for warning in loaded.warnings() {
-        note!("{}", io::file_warning(*warning));
-    }
+    unlock::warn(loaded.warnings());
     if options.overwrite == Overwrite::Yes
         && out.exists()
         && !io::allow_overwrite(&out, true, m.get_flag("yes"))?

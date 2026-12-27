@@ -9,6 +9,10 @@ Published versions are summarised; the full text of each one is in its release a
 ### Added
 - **Libraries for crates.io:** `secretrun`, `pqkeep-container` and `pqkeep-openpgp` 0.1.0, each with its own README (#71).
 
+### Fixed
+- Every command that opens a key file now warns if other accounts can read it; the `pgp` commands did not (#336).
+- A key file with an unknown version, algorithm or field is refused with a message that says so (#336).
+
 ## [0.3.0-beta.1] – 2026-12-27
 
 Keys and files of earlier versions cannot be opened.

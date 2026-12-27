@@ -139,8 +139,7 @@ pub(super) fn run(m: &ArgMatches) -> CliResult {
             Ok(())
         }
         Some(("recipient", args)) => {
-            let (key, _) = pqkeep::envelope::load(path_of(args, "key")?, &pqkeep::KEY_ALGORITHMS)
-                .map_err(fail)?;
+            let key = super::unlock::load(path_of(args, "key")?)?;
             if key.algorithm() != pqkeep::AGE_HYBRID {
                 return Err(fail(pqkeep::Error::InvalidInput { field: "key" }));
             }

@@ -4,9 +4,13 @@
 
 mod common;
 
+use pqkeep_container::Error;
+use pqkeep_container::crypto::kdf::{
+    KdfParams, MAX_ITERATIONS, MAX_MEMORY_KIB, MAX_PARALLELISM, MIN_ITERATIONS, MIN_MEMORY_KIB,
+};
+use pqkeep_container::envelope::{KeyFile, Metadata};
 use pqkeep_container::passphrase::NewPassphrase;
-use pqkeep_container::test_support::fixture::KEY;
-use pqkeep_container::{Error, envelope::KeyFile};
+use pqkeep_container::test_support::fixture::{self, KEY};
 
 #[test]
 fn rkey001_002_rekey_preserves_identity() {
@@ -53,4 +57,61 @@ fn rkey003_kdf_reductions_and_invalid_bounds_fail_but_upgrade_works() {
     ));
     let changed = stronger.rekey(f.old.passphrase(), &f.new, None).unwrap();
     f.assert_identity(&changed);
+}
+
+/// Costs above the minimum, so that each component can be lowered within the bounds.
+const BASE: KdfParams = KdfParams {
+    memory_kib: MIN_MEMORY_KIB + 1024,
+    iterations: MIN_ITERATIONS + 1,
+    parallelism: 2,
+};
+const HIGHEST: KdfParams = KdfParams {
+    memory_kib: MAX_MEMORY_KIB,
+    iterations: MAX_ITERATIONS,
+    parallelism: MAX_PARALLELISM,
+};
+
+/// `params` with one component replaced by the one from `other`, for each component.
+fn one_replaced(params: KdfParams, other: KdfParams) -> [KdfParams; 3] {
+    let (mut memory, mut iterations, mut parallelism) = (params, params, params);
+    memory.memory_kib = other.memory_kib;
+    iterations.iterations = other.iterations;
+    parallelism.parallelism = other.parallelism;
+    [memory, iterations, parallelism]
+}
+
+#[test]
+fn rkey003_no_single_kdf_parameter_can_be_reduced_or_leave_the_bounds() {
+    let old = fixture::new_passphrase();
+    let metadata = Metadata {
+        name: "Rekey".into(),
+        ..Default::default()
+    };
+    let key = KeyFile::generate(&old, KEY, &metadata, &BASE).unwrap();
+    let below = KdfParams {
+        memory_kib: BASE.memory_kib - 1,
+        iterations: BASE.iterations - 1,
+        parallelism: BASE.parallelism - 1,
+    };
+    // One component below the key file, the others as high as permitted.
+    for params in one_replaced(HIGHEST, below) {
+        assert!(params.validate().is_ok(), "case must be within the bounds");
+        let result = key.rekey(old.passphrase(), &old, Some(&params));
+        let refused = matches!(
+            result,
+            Err(Error::InvalidInput {
+                field: "kdf_downgrade"
+            })
+        );
+        assert!(refused, "{params:?}");
+    }
+    let above = KdfParams {
+        memory_kib: HIGHEST.memory_kib + 1,
+        iterations: HIGHEST.iterations + 1,
+        parallelism: HIGHEST.parallelism + 1,
+    };
+    for params in one_replaced(BASE, above) {
+        let result = key.rekey(old.passphrase(), &old, Some(&params));
+        assert!(matches!(result, Err(Error::KdfParams)), "{params:?}");
+    }
 }

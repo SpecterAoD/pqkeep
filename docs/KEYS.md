@@ -157,6 +157,19 @@ characters): the check cannot know that the characters are random.
   with `UncheckedPassphrase`; a plain `Passphrase` is refused at compile time.
 - Passphrases are never read from command-line arguments or environment variables.
 
+### Where the limits apply
+
+| Path | Argon2id costs | Passphrase rules |
+|---|---|---|
+| `age keygen`, `age import`, `pgp keygen` | fixed profiles: 256 MiB, 3 passes, or 1 GiB, 4 passes | always |
+| `age decrypt`, `pgp decrypt`, `pgp sign`, `pgp export` | from the file, refused outside the [bounds](KEY_CONTAINER.md#fields) before anything is derived | – (opens an existing file) |
+| `rekey` | keeps those of the file | always for the new passphrase |
+| Library: `KeyFile::generate`, `create`, `rekey` | chosen by the caller within the same bounds; `rekey` refuses to lower any of them | only with `StrongPassphrase` |
+| Library: `KeyFile::unlock` | from the file, same bounds | – |
+
+A key file with an unknown version, algorithm or field is refused as a whole. PQKeep never ignores a field it does
+not know, for example a second factor, and opens the file with the passphrase alone.
+
 ## Unattended options
 
 | Option | Effect |

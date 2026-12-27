@@ -322,6 +322,18 @@
           "symbol": "kdf_bounds_enforced_on_read",
           "kind": "rust-integration",
           "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-container/tests/rekey_core.rs",
+          "symbol": "rkey003_no_single_kdf_parameter_can_be_reduced_or_leave_the_bounds",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-cli/tests/cli_key_access.rs",
+          "symbol": "every_command_refuses_a_key_file_it_does_not_fully_understand",
+          "kind": "rust-integration",
+          "stage": "existing"
         }
       ],
       "ci_refs": [
@@ -508,6 +520,24 @@
         {
           "path": "crates/pqkeep-container/tests/envelope_proptest.rs",
           "symbol": "mutated_valid_container_never_panics",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-container/tests/envelope_reject.rs",
+          "symbol": "an_unknown_field_is_refused_on_every_level",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-container/tests/envelope_reject.rs",
+          "symbol": "a_file_truncated_at_any_byte_is_refused",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-cli/tests/cli_key_access.rs",
+          "symbol": "every_command_refuses_a_key_file_it_does_not_fully_understand",
           "kind": "rust-integration",
           "stage": "existing"
         }
