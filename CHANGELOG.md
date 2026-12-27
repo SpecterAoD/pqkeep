@@ -13,6 +13,12 @@ Published versions are summarised; the full text of each one is in its release a
 - Every command that opens a key file now warns if other accounts can read it; the `pgp` commands did not (#336).
 - A key file with an unknown version, algorithm or field is refused with a message that says so (#336).
 
+### Security
+- **`age recipient` now asks for the passphrase** (**incompatible** for scripts: add `--passphrase-stdin` or
+  `--passphrase-file`). Before, it printed the public key of the file unchecked: whoever could change the key file could
+  replace it with their own and read what was encrypted for it afterwards. Private keys and existing files were not
+  affected. If others could write to a key file, compare its recipient again (#336).
+
 ## [0.3.0-beta.1] – 2026-12-27
 
 Keys and files of earlier versions cannot be opened.

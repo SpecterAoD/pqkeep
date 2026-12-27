@@ -55,7 +55,7 @@ stay confidential even once quantum computers can break today's common public-ke
    echo "hello" > test.txt
    pqkeep passphrase                              # suggests a strong passphrase
    pqkeep age keygen -n Test -o test.key.json     # new key, asks for the passphrase twice
-   pqkeep age recipient test.key.json             # shows the public recipient age1pq1…
+   pqkeep age recipient test.key.json             # shows the public recipient age1pq1…, asks for the passphrase
    pqkeep age encrypt test.txt --recipient age1pq1… -o test.txt.age
    pqkeep age decrypt test.txt.age -k test.key.json -o copy.txt
    ```

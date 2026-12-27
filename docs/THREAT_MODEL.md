@@ -35,7 +35,8 @@ approximate size, and for OpenPGP the fingerprints of the recipient keys. The na
 
 PQKeep treats these data and all file names and paths as **public**: they are neither locked nor wiped, `inspect` and
 error messages may show them, and paths given as arguments are visible to other accounts while PQKeep runs. Put nothing
-confidential there. The header of a key file is authenticated, so it cannot be changed unnoticed. Secret are only
+confidential there. The header of a key file is authenticated, so a change is noticed when the
+file is opened with its passphrase; `inspect` does not ask for it and shows the header unchecked. Secret are only
 passphrases, private keys, keys derived from them and the content of the files.
 
 ## Out of scope

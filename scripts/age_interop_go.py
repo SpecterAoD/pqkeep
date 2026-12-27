@@ -52,7 +52,8 @@ def key_container(pqkeep: str, age_dir: Path, work: Path) -> tuple:
     run([pqkeep, "age", "import", "--identity", str(identity), "-n", "interop",
          "-o", str(container), "--passphrase-stdin"], stdin=passphrase + b"\n" + passphrase + b"\n")
     recipient = run([str(age_dir / "age-keygen"), "-y", str(identity)]).stdout.decode().strip()
-    shown = run([pqkeep, "age", "recipient", str(container)]).stdout.decode().split(": ", 1)[1].strip()
+    shown = run([pqkeep, "age", "recipient", str(container), "--passphrase-stdin"],
+                stdin=passphrase + b"\n").stdout.decode().split(": ", 1)[1].strip()
     if shown != recipient:
         raise AssertionError("import changed the recipient")
     return identity, container, passphrase, recipient

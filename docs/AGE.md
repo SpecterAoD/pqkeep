@@ -8,13 +8,13 @@ same profile as the official age v1.4 and rage). See #478.
 
 ```sh
 pqkeep age keygen -n "Backup server" -o age.key.json   # new identity in a PQKeep key container
-pqkeep age recipient age.key.json                       # show the recipient age1pq1…
+pqkeep age recipient age.key.json                       # show the recipient age1pq1… (asks for the passphrase)
 pqkeep age encrypt backup.tar --recipient age1pq1… -o backup.tar.age
 pqkeep age decrypt backup.tar.age -k age.key.json -o backup.tar
 pqkeep age import --identity key.txt -n "Old key" -o age.key.json   # migrate an age-keygen identity
 ```
 
-`keygen`, `import` and `decrypt` accept `--passphrase-stdin` and the global `--passphrase-file`. Up to 64 recipients per file (`--recipient` repeatable).
+`keygen`, `import`, `recipient` and `decrypt` need the passphrase and accept `--passphrase-stdin` and the global `--passphrase-file`. Up to 64 recipients per file (`--recipient` repeatable).
 
 ## Protection
 
