@@ -732,6 +732,42 @@
           "symbol": "fuzz_target!",
           "kind": "fuzz",
           "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-cli/tests/fuzz_seeds.rs",
+          "symbol": "key_file_seeds_are_valid_for_every_algorithm",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-cli/tests/fuzz_seeds.rs",
+          "symbol": "openpgp_seeds_pass_the_filter_only_as_their_own_kind",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "tests/test_fuzz_corpus.py",
+          "symbol": "test_corpus_contains_seeds_and_variants_of_both_targets",
+          "kind": "python",
+          "stage": "existing"
+        },
+        {
+          "path": "tests/test_fuzz_corpus.py",
+          "symbol": "test_every_change_alters_exactly_one_field_or_keeps_the_valid_value",
+          "kind": "python",
+          "stage": "existing"
+        },
+        {
+          "path": "tests/test_fuzz_corpus.py",
+          "symbol": "test_armor_round_trip_and_last_packet",
+          "kind": "python",
+          "stage": "existing"
+        },
+        {
+          "path": "tests/test_fuzz_corpus.py",
+          "symbol": "test_missing_seeds_are_an_error",
+          "kind": "python",
+          "stage": "existing"
         }
       ],
       "ci_refs": [

@@ -1,15 +1,29 @@
-//! OpenPGP pre-filter (#479): never panic for any kind; an accepted message ends with exactly
-//! one SEIPD packet and has at least one recipient.
+//! OpenPGP armor and pre-filter (#479): never panic for any kind of data. The check of the file start that
+//! decryption uses must decide exactly like the check of the whole message.
 #![no_main]
 
 use libfuzzer_sys::fuzz_target;
-use pqkeep::openpgp::pgp_filter::{Kind, check};
+use pqkeep::openpgp::dearmor;
+use pqkeep::openpgp::pgp_filter::{Kind, check, check_message_prefix};
+
+fn check_all(data: &[u8]) {
+    let _ = check(data, Kind::Certificate);
+    let _ = check(data, Kind::Signature);
+    let message = check(data, Kind::Message).is_ok();
+    let prefix = check_message_prefix(data, data.len() as u64).is_ok();
+    assert_eq!(message, prefix, "both message checks agree");
+    if message {
+        assert_eq!(
+            data.first().map(|b| b & 0x3f),
+            Some(1),
+            "message starts with a PKESK"
+        );
+    }
+}
 
 fuzz_target!(|data: &[u8]| {
-    for kind in [Kind::Certificate, Kind::Message, Kind::Signature] {
-        let accepted = check(data, kind).is_ok();
-        if accepted && kind == Kind::Message {
-            assert_eq!(data.first().map(|b| b & 0x3f), Some(1), "message starts with a PKESK");
-        }
+    check_all(data);
+    if let Ok(binary) = dearmor(data) {
+        check_all(&binary);
     }
 });

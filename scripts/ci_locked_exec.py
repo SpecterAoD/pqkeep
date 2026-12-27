@@ -58,7 +58,7 @@ def command_for(profile):
             if os.environ.get('NIGHTLY') != NIGHTLY:
                 raise SystemExit('Unexpected pinned fuzz toolchain')
             budget = '60' if os.environ.get('GITHUB_EVENT_NAME') == 'pull_request' else '600'
-            return ['cargo', '+' + NIGHTLY, 'fuzz', 'run', target, '--',
+            return ['cargo', '+' + NIGHTLY, 'fuzz', 'run', '--sanitizer', 'address', target, '--',
                     '-max_total_time=' + budget, '-rss_limit_mb=4096', '-max_len=65536']
     raise SystemExit('Unknown CI test profile')
 
