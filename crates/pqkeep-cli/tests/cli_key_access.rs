@@ -160,3 +160,21 @@ fn a_replaced_public_key_is_never_printed_as_recipient() {
         assert!(!out.contains("age1pq1"), "{args:?}: {out}");
     }
 }
+
+/// `inspect` loads the file like every other command, but needs no key derivation.
+#[test]
+fn every_single_permission_for_others_is_reported() {
+    let args = ["inspect", "key.json"];
+    let (dir, input) = setup(pqkeep::AGE_HYBRID, &args);
+    for bit in [0, 0o040, 0o020, 0o010, 0o004, 0o002, 0o001] {
+        let mode = 0o600 | bit;
+        set_mode(&dir.path().join("key.json"), mode);
+        let (code, _, err) = common::pqkeep(&args, &input, dir.path());
+        assert_eq!(code, 0, "{mode:o}: {err}");
+        assert_eq!(
+            err.contains(&format!("(mode {mode:o})")),
+            bit != 0,
+            "{mode:o}: {err}"
+        );
+    }
+}
