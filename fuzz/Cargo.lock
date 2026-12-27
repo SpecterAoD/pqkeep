@@ -1656,6 +1656,7 @@ dependencies = [
  "pgp",
  "pqkeep-container",
  "rand",
+ "secretrun",
 ]
 
 [[package]]
