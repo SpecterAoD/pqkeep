@@ -6,6 +6,8 @@ Published versions are summarised; the full text of each one is in its release a
 
 ## [Unreleased]
 
+## [0.3.0-beta.2] – 2026-12-27
+
 ### Added
 - **Libraries for crates.io:** `secretrun`, `pqkeep-container` and `pqkeep-openpgp` 0.1.0, each with its own README (#71).
 
@@ -168,6 +170,7 @@ Second public beta.
 
 First public beta.
 
+[0.3.0-beta.2]: https://github.com/SpecterAoD/pqkeep/releases/tag/v0.3.0-beta.2
 [0.3.0-beta.1]: https://github.com/SpecterAoD/pqkeep/releases/tag/v0.3.0-beta.1
 [0.2.0-beta.1]: https://github.com/SpecterAoD/pqkeep/releases/tag/v0.2.0-beta.1
 [0.1.0-beta.9]: https://github.com/SpecterAoD/pqkeep/releases/tag/v0.1.0-beta.9

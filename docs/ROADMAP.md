@@ -15,9 +15,9 @@ been done so far is in the [changelog](../CHANGELOG.md).
 
 ## Next
 
-1. **`v0.3.0-beta.1`**, the first release of the reduced PQKeep: done on 2026-12-27.
-2. **`secretrun`, `pqkeep-container` and `pqkeep-openpgp` 0.1.0 on crates.io** (#71), with a note that there was no external
-   review yet. `pqkeep-age` stays here, because it needs the patched `age`; `pqkeep` depends on it.
+1. **`v0.3.0-beta.1` and `v0.3.0-beta.2`**, the first releases of the reduced PQKeep: done on 2026-12-27.
+2. **`secretrun`, `pqkeep-container` and `pqkeep-openpgp` 0.1.0 on crates.io** (#71): done on 2026-12-27.
+   `pqkeep-age` stays here, because it needs the patched `age`; `pqkeep` depends on it.
 3. **Independent audit** (#154), required for 1.0.
 
 `secretrun` stays in this repository for now.
