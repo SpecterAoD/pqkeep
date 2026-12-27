@@ -83,7 +83,7 @@ fn no_key_copy_stays_on_the_callers_stack() {
     std::thread::spawn(move || {
         let mut probe = StackProbe::new();
         let len = deep(6, || {
-            run(Limits::kib(64, 64), || {
+            run(Limits::kib(64, 64), (), |()| {
                 Public(black_box(seal_with_fresh_key()))
             })
             .expect("secret stack")
@@ -131,7 +131,7 @@ fn a_result_written_into_a_buffer_leaves_no_copy_on_the_callers_stack() {
         let mut out = SecretBytes::zeroed(32).unwrap();
         let mut probe = StackProbe::new();
         deep(6, || {
-            run(Limits::kib(64, 64), || {
+            run(Limits::kib(64, 64), &mut out, |out| {
                 with_fresh_key(|key| out.expose_mut().copy_from_slice(key));
             })
             .expect("secret stack");
@@ -145,8 +145,10 @@ fn a_result_written_into_a_buffer_leaves_no_copy_on_the_callers_stack() {
     std::thread::spawn(move || {
         let mut probe = StackProbe::new();
         let hits = deep(6, || {
-            let Public(key) =
-                run(Limits::kib(64, 64), || with_fresh_key(|key| Public(*key))).unwrap();
+            let Public(key) = run(Limits::kib(64, 64), (), |()| {
+                with_fresh_key(|key| Public(*key))
+            })
+            .unwrap();
             black_box(&key);
             probe.count(&returned)
         });
@@ -173,7 +175,7 @@ fn recurse(depth: usize) -> usize {
 fn overflow_ends_abruptly_in_a_child_process() {
     if std::env::var_os(CHILD).is_some() {
         // Child process: 16 KiB stack, 1000 frames of 1 KiB each; must end at the guard zone.
-        let _ = run(Limits::kib(16, 64), || {
+        let _ = run(Limits::kib(16, 64), (), |()| {
             Public(black_box(recurse(black_box(1000))))
         });
         return;
@@ -202,7 +204,7 @@ fn overflow_ends_abruptly_in_a_child_process() {
 /// Code without stack probes (C, assembly) can skip a single guard page with one large frame.
 #[test]
 fn one_mebibyte_below_the_stack_is_inaccessible() {
-    let Public(local) = run(Limits::kib(16, 64), || {
+    let Public(local) = run(Limits::kib(16, 64), (), |()| {
         let mut local = 0u8;
         Public(std::ptr::from_mut(black_box(&mut local)).addr())
     })
@@ -229,7 +231,7 @@ struct RunsOnDrop(mpsc::Sender<bool>);
 
 impl Drop for RunsOnDrop {
     fn drop(&mut self) {
-        let result = run(Limits::kib(16, 64), || black_box(true));
+        let result = run(Limits::kib(16, 64), (), |()| black_box(true));
         let _ = self.0.send(result.is_ok_and(|value| value));
     }
 }
@@ -241,7 +243,7 @@ fn run_works_in_a_destructor_while_the_thread_ends() {
     let (sender, receiver) = mpsc::channel();
     std::thread::spawn(move || {
         VALUE.set(Some(RunsOnDrop(sender)));
-        run(Limits::kib(16, 64), || ()).unwrap();
+        run(Limits::kib(16, 64), (), |()| ()).unwrap();
     })
     .join()
     .unwrap();

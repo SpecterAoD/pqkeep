@@ -4871,21 +4871,22 @@
       "kind": "claim",
       "category": "Memory",
       "component_paths": [
+        "crates/pqkeep-container/src/crypto/guarded.rs",
         "crates/secretrun/src/hardened.rs",
         "crates/secretrun/src/secret_buffer.rs",
         "crates/secretrun/src/secret_heap/plain.rs"
       ],
       "scenario": {
-        "de": "Ein geheimes Ergebnis (z. B. ein abgeleiteter Schlüssel) verlässt `run`.",
-        "en": "A secret result (for example a derived key) leaves `run`."
+        "de": "Ein Geheimnis (z. B. ein Schlüssel) geht in `run` hinein, oder ein geheimes Ergebnis verlässt es.",
+        "en": "A secret (for example a key) enters `run`, or a secret result leaves it."
       },
       "expected_behavior": {
-        "de": "In einen vorher angelegten `SecretBytes` geschrieben, hinterlässt es keine Kopie auf dem Stack des Aufrufers; als Zahl oder Array ohne `Public` lehnt der Compiler es ab.",
-        "en": "Written into a `SecretBytes` created before, it leaves no copy on the caller's stack; as a number or an array without `Public` the compiler rejects it."
+        "de": "In einen vorher angelegten `SecretBytes` geschrieben, hinterlässt ein Ergebnis keine Kopie auf dem Stack des Aufrufers. Der Compiler lehnt ohne `Public` ab: eingefangene Variablen, Slices und `Vec` als Eingabe, Zahlen und Arrays als Rückgabe.",
+        "en": "Written into a `SecretBytes` created before, a result leaves no copy on the caller's stack. Without `Public` the compiler rejects captured variables, slices and `Vec`s as input, and numbers and arrays as return values."
       },
       "boundary": {
-        "de": "Rückgabewerte und per Wert eingefangene Werte liegen auf dem normalen Stack und werden nicht überschrieben; der Compiler erkennt nicht, ob ein `Public`-Wert geheim ist.",
-        "en": "Return values and values captured by value lie on the normal stack and are not wiped; the compiler cannot see whether a `Public` value is secret."
+        "de": "Mit `Public` markierte Werte liegen in normalem Speicher und werden nicht überschrieben. Kopien, die vor dem Aufruf entstanden sind, findet `run` nicht.",
+        "en": "Values marked `Public` lie in ordinary memory and are not wiped. `run` does not find copies made before the call."
       },
       "implementation_state": "implemented",
       "coverage_status": "partial",
@@ -4912,6 +4913,12 @@
           "kind": "rust-integration",
           "path": "crates/secretrun/tests/compile_fail_tests.rs",
           "symbol": "plain_return_contract",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/secretrun/tests/compile_fail_tests.rs",
+          "symbol": "input_contract",
           "stage": "existing"
         }
       ],
@@ -4942,8 +4949,8 @@
         383
       ],
       "gap": {
-        "de": "Per Wert eingefangene Geheimnisse lehnt der Compiler nicht ab.",
-        "en": "The compiler does not reject secrets captured by value."
+        "de": "Der Compiler erkennt nicht, ob ein `Public`-Wert geheim ist oder ob die Funktion ein Geheimnis aus einer `static`-Variable oder Datei holt.",
+        "en": "The compiler cannot see whether a `Public` value is secret, or whether the function takes a secret from a `static` or a file."
       },
       "next_evidence": {
         "de": "Keine geplant.",
@@ -4961,6 +4968,11 @@
           "type": "negative-control",
           "ref": "crates/secretrun/tests/compile_fail_tests.rs::plain_return_contract",
           "run": "the same array and the same number were accepted before `Public` existed, x86_64, 2026-12-26"
+        },
+        {
+          "type": "negative-control",
+          "ref": "crates/secretrun/tests/compile_fail_tests.rs::input_contract",
+          "run": "a captured key was accepted before `run` took its input as an argument, x86_64, 2026-12-27"
         }
       ],
       "claim_sources": [

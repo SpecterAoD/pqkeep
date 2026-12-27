@@ -6,13 +6,13 @@
 use pqkeep::Error;
 use pqkeep::age::age_key;
 use pqkeep::crypto::{aead, rng};
-use secretrun::Limits;
+use secretrun::{Limits, Public, SecretBytes};
 
 #[test]
 fn a_missing_global_allocator_is_reported_and_nothing_runs() {
     let mut ran = false;
-    let result = secretrun::run(Limits::kib(64, 64), || {
-        ran = true;
+    let result = secretrun::run(Limits::kib(64, 64), Public(&mut ran), |Public(ran)| {
+        *ran = true;
     });
     assert!(
         matches!(result, Err(secretrun::Error::AllocatorMissing)),
@@ -25,15 +25,16 @@ fn a_missing_global_allocator_is_reported_and_nothing_runs() {
 fn the_library_refuses_and_names_the_fix() {
     let key = rng::secret(aead::KEY_LEN).unwrap();
     assert_eq!(
-        aead::seal(key.expose(), b"plaintext", b"aad").unwrap_err(),
+        aead::seal(&key, b"plaintext", b"aad").unwrap_err(),
         Error::AllocatorMissing
     );
     assert!(matches!(
-        aead::open(key.expose(), &[0; aead::NONCE_LEN], &[0; 32], b"aad"),
+        aead::open(&key, &[0; aead::NONCE_LEN], &[0; 32], b"aad"),
         Err(Error::AllocatorMissing)
     ));
+    let seed = SecretBytes::from_slice(&[7; age_key::SEED_LEN]).unwrap();
     assert_eq!(
-        age_key::public_from_seed(&[7; age_key::SEED_LEN]).unwrap_err(),
+        age_key::public_from_seed(&seed).unwrap_err(),
         Error::AllocatorMissing
     );
     assert!(

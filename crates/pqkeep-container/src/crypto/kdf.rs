@@ -4,7 +4,7 @@
 //! tampered headers.
 
 use argon2::{Algorithm, Argon2, AssociatedData, ParamsBuilder, Version};
-use secretrun::Limits;
+use secretrun::{Limits, Public};
 
 use crate::crypto::{SecretBytes, guarded};
 use crate::{Error, Result};
@@ -95,7 +95,7 @@ impl KdfParams {
 ///
 /// # Errors
 /// [`Error::KdfParams`], [`Error::InvalidInput`] (Salt/Passphrase), [`Error::Crypto`].
-pub fn derive(passphrase: &[u8], salt: &[u8], params: &KdfParams) -> Result<SecretBytes> {
+pub fn derive(passphrase: &SecretBytes, salt: &[u8], params: &KdfParams) -> Result<SecretBytes> {
     params.validate()?;
     if !(MIN_SALT_LEN..=MAX_SALT_LEN).contains(&salt.len()) {
         return Err(Error::InvalidInput { field: "salt" });
@@ -106,38 +106,47 @@ pub fn derive(passphrase: &[u8], salt: &[u8], params: &KdfParams) -> Result<Secr
         });
     }
     let mut key = guarded::zeroed(OUTPUT_LEN)?;
-    argon2id(passphrase, salt, params, &[], &[], key.expose_mut())?;
+    argon2id(passphrase, salt, params, &[], &[], &mut key)?;
     Ok(key)
 }
 
 /// Argon2id core **without** bounds checks; call only via [`derive`].
-/// `secret` (K) and `ad` (X) per RFC 9106, empty = unused.
+/// `secret` (K) and `ad` (X) per RFC 9106, empty = unused. K is only used by the published test vector, so it is public here.
 /// Separate so that the official RFC 9106 test vector (32 KiB) can be checked internally.
 pub(crate) fn argon2id(
-    passphrase: &[u8],
+    passphrase: &SecretBytes,
     salt: &[u8],
     params: &KdfParams,
     secret: &[u8],
     ad: &[u8],
-    out: &mut [u8],
+    out: &mut SecretBytes,
 ) -> Result<()> {
     let memory = usize::try_from(params.memory_kib).map_err(|_| Error::KdfParams)?;
     // Measured: 10 KiB of stack, on the heap exactly the memory of the parameters.
     let limits = Limits::kib(64, memory + 64);
-    let derived = guarded::run(limits, || {
-        // `None`: the crate refuses the parameters.
-        let argon_params = ParamsBuilder::new()
-            .m_cost(params.memory_kib)
-            .t_cost(params.iterations)
-            .p_cost(params.parallelism)
-            .output_len(out.len())
-            .data(AssociatedData::new(ad).ok()?)
-            .build()
-            .ok()?;
-        let argon =
-            Argon2::new_with_secret(secret, Algorithm::Argon2id, Version::V0x13, argon_params);
-        Some(argon.is_ok_and(|argon| argon.hash_password_into(passphrase, salt, out).is_ok()))
-    })?;
+    let input = (passphrase, out, Public((salt, *params, secret, ad)));
+    let derived = guarded::run(
+        limits,
+        input,
+        |(passphrase, out, Public((salt, params, secret, ad)))| {
+            // `None`: the crate refuses the parameters.
+            let argon_params = ParamsBuilder::new()
+                .m_cost(params.memory_kib)
+                .t_cost(params.iterations)
+                .p_cost(params.parallelism)
+                .output_len(out.len())
+                .data(AssociatedData::new(ad).ok()?)
+                .build()
+                .ok()?;
+            let argon =
+                Argon2::new_with_secret(secret, Algorithm::Argon2id, Version::V0x13, argon_params);
+            Some(argon.is_ok_and(|argon| {
+                argon
+                    .hash_password_into(passphrase.expose(), salt, out.expose_mut())
+                    .is_ok()
+            }))
+        },
+    )?;
     match derived {
         Some(true) => Ok(()),
         Some(false) => Err(Error::Crypto),

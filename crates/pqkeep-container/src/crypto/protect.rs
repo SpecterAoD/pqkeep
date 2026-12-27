@@ -69,9 +69,9 @@ pub fn protect(
         return Err(Error::InvalidInput { field: "secret" });
     }
     let salt = rng::array::<{ kdf::SALT_LEN }>()?.to_vec();
-    let key = kdf::derive(passphrase.passphrase().expose(), &salt, params)?;
+    let key = kdf::derive(passphrase.passphrase().bytes(), &salt, params)?;
     let aad = associated_data(algorithm, params, &salt, metadata);
-    let sealed = aead::seal(key.expose(), secret, &aad);
+    let sealed = aead::seal(&key, secret, &aad);
     // Release the derived key right after use (zero + unlock).
     drop(key);
     let sealed = sealed?;
@@ -100,14 +100,14 @@ pub fn unprotect(
     if protected.ciphertext.len() != expected {
         return Err(Error::Decrypt);
     }
-    let key = kdf::derive(passphrase.expose(), &protected.salt, &protected.kdf)?;
+    let key = kdf::derive(passphrase.bytes(), &protected.salt, &protected.kdf)?;
     let aad = associated_data(
         protected.algorithm,
         &protected.kdf,
         &protected.salt,
         metadata,
     );
-    let opened = aead::open(key.expose(), &protected.nonce, &protected.ciphertext, &aad);
+    let opened = aead::open(&key, &protected.nonce, &protected.ciphertext, &aad);
     drop(key);
     opened
 }

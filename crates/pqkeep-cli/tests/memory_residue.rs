@@ -14,7 +14,7 @@ mod common;
 
 use common::residue::{Hits, inverted, scan};
 use pqkeep::age::age_key;
-use pqkeep::crypto::{aead, kdf};
+use pqkeep::crypto::{SecretBytes, aead, kdf};
 use pqkeep::openpgp::pgp_key;
 use std::any::Any;
 
@@ -31,9 +31,14 @@ fn pattern<const N: usize>(base: u8, step: u8) -> [u8; N] {
     std::array::from_fn(|i| base ^ (i as u8).wrapping_mul(step))
 }
 
+fn locked(value: &[u8]) -> SecretBytes {
+    SecretBytes::from_slice(value).expect("lock (RLIMIT_MEMLOCK?)")
+}
+
 fn age_case() -> Case {
     let seed: [u8; age_key::SEED_LEN] = pattern(0x40, 13);
-    let public = age_key::public_from_seed(&seed).expect("public_from_seed (RLIMIT_MEMLOCK?)");
+    let public =
+        age_key::public_from_seed(&locked(&seed)).expect("public_from_seed (RLIMIT_MEMLOCK?)");
     Case {
         name: "age X-Wing",
         needles: vec![
@@ -47,7 +52,7 @@ fn age_case() -> Case {
 /// The four parts of the `OpenPGP` material: Ed25519, ML-DSA-65 seed, X25519, ML-KEM-768 seed.
 fn pgp_case() -> Case {
     let secret: [u8; pgp_key::SECRET_LEN] = pattern(0x91, 11);
-    let public = pgp_key::public_from_secret(&secret).expect("public_from_secret");
+    let public = pgp_key::public_from_secret(&locked(&secret)).expect("public_from_secret");
     let part = |from: usize| inverted(&secret[from..from + PATTERN]);
     Case {
         name: "OpenPGP",
@@ -64,8 +69,9 @@ fn pgp_case() -> Case {
 fn aead_case() -> Case {
     let key: [u8; 32] = pattern(0xC0, 7);
     let plain: [u8; 48] = pattern(0x3C, 5);
-    let sealed = aead::seal(&key, &plain, b"aad").expect("seal (RLIMIT_MEMLOCK?)");
-    let opened = aead::open(&key, &sealed.nonce, &sealed.ciphertext, b"aad").expect("open");
+    let secret = locked(&key);
+    let sealed = aead::seal(&secret, &plain, b"aad").expect("seal (RLIMIT_MEMLOCK?)");
+    let opened = aead::open(&secret, &sealed.nonce, &sealed.ciphertext, b"aad").expect("open");
     let needles = vec![
         ("key", inverted(&key[..PATTERN])),
         ("decrypted plaintext", inverted(&opened.expose()[..PATTERN])),
@@ -84,8 +90,8 @@ fn kdf_case() -> Case {
         iterations: kdf::MIN_ITERATIONS,
         parallelism: 1,
     };
-    let key =
-        kdf::derive(&passphrase, b"saltsaltsaltsalt", &params).expect("derive (RLIMIT_MEMLOCK?)");
+    let key = kdf::derive(&locked(&passphrase), b"saltsaltsaltsalt", &params)
+        .expect("derive (RLIMIT_MEMLOCK?)");
     let needles = vec![
         ("passphrase", inverted(&passphrase[..PATTERN])),
         ("derived key", inverted(&key.expose()[..PATTERN])),

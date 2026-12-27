@@ -52,8 +52,8 @@ fn deep<R>(levels: usize, f: impl FnOnce() -> R) -> R {
 }
 
 fn seal_and_open(key: &SecretBytes, plain: &SecretBytes) -> SecretBytes {
-    let sealed = aead::seal(key.expose(), plain.expose(), b"aad").expect("seal");
-    let opened = aead::open(key.expose(), &sealed.nonce, &sealed.ciphertext, b"aad").expect("open");
+    let sealed = aead::seal(key, plain.expose(), b"aad").expect("seal");
+    let opened = aead::open(key, &sealed.nonce, &sealed.ciphertext, b"aad").expect("open");
     assert_eq!(opened.expose(), plain.expose(), "round trip");
     opened
 }

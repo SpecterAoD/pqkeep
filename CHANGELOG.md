@@ -67,6 +67,9 @@ Published versions are summarised; the full text of each one is in its release a
   It can wrap another allocator: `SecretAlloc::system()` or `SecretAlloc::new(inner)`.
 - **`run` returns numbers and arrays only as `Public(..)`:** a key returned as `[u8; 32]` was left on the normal stack; it
   no longer compiles. PQKeep itself returned only status codes, authentication tags and public keys.
+- **`run` takes its input as an argument** (**incompatible**): `run(limits, input, f)`, and `f` can no longer capture
+  variables. A key captured by value was left on the normal stack; now only references to `SecretBytes` and values marked
+  `Public(..)` enter a call. The library functions of PQKeep take keys and passphrases as `&SecretBytes` instead of `&[u8]`.
 - **Locked heap region reuses freed blocks** (#479): they are wiped on release, so large streams no longer
   exhaust the region.
 - **License of the hardening library:** `crates/secretrun` is `MIT OR Apache-2.0`; everything else stays Apache-2.0.
@@ -100,7 +103,7 @@ Published versions are summarised; the full text of each one is in its release a
   while the call was still running, if `Limits::allow_mlock` was set and `memfd_secret` was missing (also in
   0.2.0-beta.1). Such buffers no longer exist. PQKeep itself made none.
 - **Known limits now documented:** a process that may attach can make PQKeep write the key out; memory that does not come
-  from the Rust allocator is not covered by `run`; its return value and values captured by value lie on the normal stack
+  from the Rust allocator is not covered by `run`; values marked `Public` lie in ordinary memory
   and are not wiped; a signal during the passphrase input leaves the terminal without echo.
 
 ## [0.2.0-beta.1] – 2026-12-18

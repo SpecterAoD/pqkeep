@@ -32,7 +32,7 @@ mod reuse;
 pub use alloc::SecretAlloc;
 use alloc::{Active, active, set_active};
 pub(crate) use imp::page_size;
-pub use plain::{Plain, Public, Returned};
+pub use plain::{Input, Plain, Public, Returned};
 
 /// Smallest permitted size in KiB.
 pub(crate) const MIN_KIB: usize = 64;

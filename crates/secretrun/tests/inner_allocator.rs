@@ -69,7 +69,7 @@ fn outside_a_scope_the_inner_allocator_serves() {
 
 #[test]
 fn inside_a_scope_the_inner_allocator_is_not_used() {
-    let used = run(Limits::kib(64, 64), || {
+    let used = run(Limits::kib(64, 64), (), |()| {
         let before = counters();
         let mut data = black_box(vec![1u8; 100]);
         data.extend_from_slice(&[2; 1000]);
@@ -86,13 +86,14 @@ fn blocks_from_before_the_scope_return_to_the_inner_allocator() {
     let freed = black_box(vec![1u8; 100]);
     let mut grown = black_box(vec![2u8; 100]);
     let before = counters();
-    let used = run(Limits::kib(64, 64), || {
+    let input = Public((freed, &mut grown));
+    let used = run(Limits::kib(64, 64), input, |Public((freed, grown))| {
         let start = counters();
         drop(freed);
         // Grows into the region; the old block goes back.
         grown.extend_from_slice(&[3; 1000]);
         let sum = grown.iter().map(|b| u32::from(*b)).sum::<u32>();
-        grown = Vec::new();
+        *grown = Vec::new();
         let end = counters();
         (Public([end.0 - start.0, end.1 - start.1]), Public(sum))
     })
@@ -104,9 +105,9 @@ fn blocks_from_before_the_scope_return_to_the_inner_allocator() {
 #[test]
 fn a_buffer_uses_no_allocator_and_may_outlive_the_scope() {
     let mut kept = None;
-    let used = run(Limits::kib(64, 64), || {
+    let used = run(Limits::kib(64, 64), Public(&mut kept), |Public(kept)| {
         let start = counters();
-        kept = SecretBytes::from_slice(&black_box([7u8; 100])).ok();
+        *kept = SecretBytes::from_slice(&black_box([7u8; 100])).ok();
         Public(counters().0 - start.0)
     })
     .unwrap();

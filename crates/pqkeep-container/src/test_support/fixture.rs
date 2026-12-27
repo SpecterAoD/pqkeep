@@ -15,7 +15,7 @@ use crate::passphrase::{NewPassphrase, Passphrase};
 
 /// Key kind without a use outside the tests: the "public key" is a hash of the secret.
 pub const KEY: KeyAlgorithm = KeyAlgorithm::new("TEST-SHA3-256", 32, 32, |secret| {
-    Ok(Sha3_256::digest(secret).to_vec())
+    Ok(Sha3_256::digest(secret.expose()).to_vec())
 });
 
 /// Random passphrase of a test.

@@ -20,10 +20,10 @@ const AAD: &[u8] = b"PQKeep test header with metadata";
 #[test]
 fn every_ciphertext_and_tag_byte() {
     let key = rng::secret(aead::KEY_LEN).unwrap();
-    let sealed = aead::seal(key.expose(), &[7u8; 64], AAD).unwrap();
+    let sealed = aead::seal(&key, &[7u8; 64], AAD).unwrap();
     for i in 0..sealed.ciphertext.len() {
         let bad = common::flip(&sealed.ciphertext, i);
-        let err = aead::open(key.expose(), &sealed.nonce, &bad, AAD).err();
+        let err = aead::open(&key, &sealed.nonce, &bad, AAD).err();
         assert_eq!(err, Some(Error::Decrypt), "byte {i}");
     }
 }
@@ -31,10 +31,10 @@ fn every_ciphertext_and_tag_byte() {
 #[test]
 fn every_nonce_byte() {
     let key = rng::secret(aead::KEY_LEN).unwrap();
-    let sealed = aead::seal(key.expose(), &[7u8; 64], AAD).unwrap();
+    let sealed = aead::seal(&key, &[7u8; 64], AAD).unwrap();
     for i in 0..sealed.nonce.len() {
         let bad = common::flip(&sealed.nonce, i);
-        let err = aead::open(key.expose(), &bad, &sealed.ciphertext, AAD).err();
+        let err = aead::open(&key, &bad, &sealed.ciphertext, AAD).err();
         assert_eq!(err, Some(Error::Decrypt), "byte {i}");
     }
 }
@@ -42,31 +42,31 @@ fn every_nonce_byte() {
 #[test]
 fn every_aad_byte() {
     let key = rng::secret(aead::KEY_LEN).unwrap();
-    let sealed = aead::seal(key.expose(), &[7u8; 64], AAD).unwrap();
+    let sealed = aead::seal(&key, &[7u8; 64], AAD).unwrap();
     for i in 0..AAD.len() {
         let bad = common::flip(AAD, i);
-        let err = aead::open(key.expose(), &sealed.nonce, &sealed.ciphertext, &bad).err();
+        let err = aead::open(&key, &sealed.nonce, &sealed.ciphertext, &bad).err();
         assert_eq!(err, Some(Error::Decrypt), "byte {i}");
     }
-    let err = aead::open(key.expose(), &sealed.nonce, &sealed.ciphertext, b"").err();
+    let err = aead::open(&key, &sealed.nonce, &sealed.ciphertext, b"").err();
     assert_eq!(err, Some(Error::Decrypt));
 }
 
 #[test]
 fn truncated_and_extended_data() {
     let key = rng::secret(aead::KEY_LEN).unwrap();
-    let sealed = aead::seal(key.expose(), &[7u8; 64], AAD).unwrap();
+    let sealed = aead::seal(&key, &[7u8; 64], AAD).unwrap();
     for len in 0..sealed.ciphertext.len() {
-        let err = aead::open(key.expose(), &sealed.nonce, &sealed.ciphertext[..len], AAD).err();
+        let err = aead::open(&key, &sealed.nonce, &sealed.ciphertext[..len], AAD).err();
         assert_eq!(err, Some(Error::Decrypt), "len {len}");
     }
     let mut longer = sealed.ciphertext.clone();
     longer.push(0);
-    let err = aead::open(key.expose(), &sealed.nonce, &longer, AAD).err();
+    let err = aead::open(&key, &sealed.nonce, &longer, AAD).err();
     assert_eq!(err, Some(Error::Decrypt));
     for nonce_len in [0, 11, 13] {
         let nonce = vec![0u8; nonce_len];
-        let err = aead::open(key.expose(), &nonce, &sealed.ciphertext, AAD).err();
+        let err = aead::open(&key, &nonce, &sealed.ciphertext, AAD).err();
         assert_eq!(err, Some(Error::Decrypt), "nonce {nonce_len}");
     }
 }

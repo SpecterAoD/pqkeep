@@ -19,6 +19,7 @@ fn gcm_denial_child() {
     assert_eq!(std::env::var("PQKEEP_GCM_DENIAL_CHILD").unwrap(), "1");
     // Public runtime-generated fixture; no private owner may retain locked pages.
     let key: Vec<u8> = (0..32).map(|i| u8::try_from(i * 3 + 1).unwrap()).collect();
+    let key = SecretBytes::from_slice(&key).unwrap();
     let sealed = seal(&key, b"public fixture", b"public aad").unwrap();
     assert_eq!(locked_kib(), 0);
     setrlimit(

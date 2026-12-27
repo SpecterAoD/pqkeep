@@ -97,13 +97,14 @@ the kernel sets the dumpable flag again, so a child program has to set it itself
 
 ## Entry point `secretrun::run` (#386)
 
-`secretrun::run(limits, f)` runs `f` on a secret stack, serves its heap allocations from a locked region, clears the
+`secretrun::run(limits, input, f)` runs `f(input)` on a secret stack, serves its heap allocations from a locked region, clears the
 vector registers and wipes both afterwards. Rules, limits, errors, evidence and cost are in the
 [README of the library](../crates/secretrun/README.md), its `unsafe` places in [UNSAFE.md](../crates/secretrun/UNSAFE.md).
 This section describes how PQKeep uses it.
 
 - The sizes are in `crates/pqkeep-container/src/crypto/guarded.rs`. AES-256-GCM (`aead`) runs through `run`: key schedule,
   encryption and decryption see only buffers that were locked before, and only a success flag and the tag come back.
+  The functions take keys as `&SecretBytes`; everything else that enters a call is marked `Public` in the code.
   Deriving age and OpenPGP keys and processing their files use larger limits.
 - Only the program installs the allocator; the libraries never do. If it is missing, the operations fail with
   `Error::AllocatorMissing` (test `crates/pqkeep-cli/tests/secret_heap_missing.rs`).
