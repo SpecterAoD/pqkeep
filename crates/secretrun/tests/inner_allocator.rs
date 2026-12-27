@@ -1,7 +1,7 @@
 //! `SecretAlloc` around an allocator other than `System` (#402): outside a scope everything goes to the inner
 //! allocator, inside it nothing does, and blocks of the inner allocator return to it.
 
-use secretrun::{Limits, SecretAlloc, SecretBytes, run};
+use secretrun::{Limits, Public, SecretAlloc, SecretBytes, run};
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
 use std::hint::black_box;
@@ -69,16 +69,16 @@ fn outside_a_scope_the_inner_allocator_serves() {
 
 #[test]
 fn inside_a_scope_the_inner_allocator_is_not_used() {
-    let used = run(Limits::kib(64, 64), || {
+    let used = run(Limits::kib(64, 64), (), |()| {
         let before = counters();
         let mut data = black_box(vec![1u8; 100]);
         data.extend_from_slice(&[2; 1000]);
         drop(black_box(data));
         let after = counters();
-        (after.0 - before.0, after.1 - before.1)
+        Public([after.0 - before.0, after.1 - before.1])
     })
     .unwrap();
-    assert_eq!(used, (0, 0));
+    assert_eq!(used, Public([0, 0]));
 }
 
 #[test]
@@ -86,29 +86,31 @@ fn blocks_from_before_the_scope_return_to_the_inner_allocator() {
     let freed = black_box(vec![1u8; 100]);
     let mut grown = black_box(vec![2u8; 100]);
     let before = counters();
-    let used = run(Limits::kib(64, 64), || {
+    let input = Public((freed, &mut grown));
+    let used = run(Limits::kib(64, 64), input, |Public((freed, grown))| {
         let start = counters();
         drop(freed);
         // Grows into the region; the old block goes back.
         grown.extend_from_slice(&[3; 1000]);
         let sum = grown.iter().map(|b| u32::from(*b)).sum::<u32>();
-        grown = Vec::new();
+        *grown = Vec::new();
         let end = counters();
-        (end.0 - start.0, end.1 - start.1, sum)
+        (Public([end.0 - start.0, end.1 - start.1]), Public(sum))
     })
     .unwrap();
-    assert_eq!(used, (0, 2, 3200));
+    assert_eq!(used, (Public([0, 2]), Public(3200)));
     assert!(counters().1 >= before.1 + 2);
 }
 
 #[test]
-fn a_locked_buffer_inside_a_scope_uses_the_inner_allocator() {
+fn a_buffer_uses_no_allocator_and_may_outlive_the_scope() {
     let mut kept = None;
-    run(Limits::kib(64, 64), || {
+    let used = run(Limits::kib(64, 64), Public(&mut kept), |Public(kept)| {
         let start = counters();
-        kept = SecretBytes::from_slice(&black_box([7u8; 100])).ok();
-        assert!(counters().0 > start.0);
+        *kept = SecretBytes::from_slice(&black_box([7u8; 100])).ok();
+        Public(counters().0 - start.0)
     })
     .unwrap();
+    assert_eq!(used, Public(0));
     assert_eq!(kept.unwrap().expose(), [7; 100]);
 }

@@ -21,7 +21,7 @@ fn named(name: &str) -> Metadata {
 }
 
 fn check_key_works(unlocked: &envelope::UnlockedKey) {
-    let secret = unlocked.secret().expose();
+    let secret = unlocked.secret();
     let public = if unlocked.algorithm == pqkeep::PGP_HYBRID {
         pqkeep::openpgp::pgp_key::public_from_secret(secret).unwrap()
     } else {
@@ -132,7 +132,7 @@ fn create_rejects_mismatched_public_key() {
     let (_, other) = age_key::generate().unwrap();
     let alg = pqkeep::AGE_HYBRID;
     let meta = named("x");
-    let err = KeyFile::create(&pass, alg, seed.expose(), &other, &meta, &min_params());
+    let err = KeyFile::create(&pass, alg, &seed, &other, &meta, &min_params());
     assert_eq!(
         err.err(),
         Some(Error::InvalidInput {

@@ -15,6 +15,7 @@ use pgp::types::{
     PublicParams, SecretParams, Timestamp,
 };
 use rand::{CryptoRng, rngs::SysRng};
+use secretrun::Public;
 
 use pqkeep_container::crypto::{KeyAlgorithm, SecretBytes, guarded, rng};
 use pqkeep_container::{Error, Result};
@@ -69,15 +70,15 @@ fn params(secret: &[u8]) -> Result<[(PlainSecretParams, PublicParams); 2]> {
 ///
 /// # Errors
 /// Wrong length or invalid material.
-pub fn public_from_secret(secret: &[u8]) -> Result<Vec<u8>> {
+pub fn public_from_secret(secret: &SecretBytes) -> Result<Vec<u8>> {
     if secret.len() != SECRET_LEN {
         return Err(invalid("length"));
     }
     // Derivation only on the locked stack/heap (seed copies are made there).
-    let (ok, public) = guarded::run(guarded::FORMAT, || {
+    let (ok, Public(public)) = guarded::run(guarded::FORMAT, secret, |secret| {
         let mut out = [0u8; PUBLIC_LEN];
-        let ok = derive_public(secret, &mut out).is_ok();
-        (ok, out)
+        let ok = derive_public(secret.expose(), &mut out).is_ok();
+        (ok, Public(out))
     })?;
     if ok {
         Ok(public.to_vec())
@@ -129,7 +130,7 @@ pub fn fingerprint(public: &[u8], created: u32) -> Result<String> {
 /// RNG or invalid material.
 pub fn generate() -> Result<(SecretBytes, Vec<u8>)> {
     let secret = rng::secret(SECRET_LEN)?;
-    let public = public_from_secret(secret.expose())?;
+    let public = public_from_secret(&secret)?;
     Ok((secret, public))
 }
 

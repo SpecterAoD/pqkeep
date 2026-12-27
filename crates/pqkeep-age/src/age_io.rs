@@ -5,9 +5,10 @@ use std::io::{ErrorKind, Read, Write};
 use std::path::Path;
 
 use age::{Decryptor, Encryptor};
+use secretrun::Public;
 
 use pqkeep_container::crypto::SecretBytes;
-use pqkeep_container::crypto::guarded::{CRYPTO, OK, Outcome, io, outcome, protected};
+use pqkeep_container::crypto::guarded::{self, CRYPTO, OK, Outcome, io, outcome, protected};
 use pqkeep_container::envelope::UnlockedKey;
 use pqkeep_container::io::OutputFile;
 use pqkeep_container::io::TempOutput;
@@ -78,14 +79,15 @@ pub fn age_encrypt_file(source: &Path, target: &Path, recipients: &[&str]) -> Re
     let (source, stamp) = stamped_file(source)?;
     let (output, mut target_file) = TempOutput::file(target)?;
     protected(
-        || encrypt_inner(&source, &mut target_file, &recipients),
+        Public((&source, &mut target_file, &recipients)),
+        |Public((source, target, recipients))| encrypt_inner(source, target, recipients),
         Error::Crypto,
     )?;
     stamp.ensure_unchanged(&source)?;
     output.publish()
 }
 
-fn age_error(error: age::DecryptError) -> Outcome {
+pub(crate) fn age_error(error: age::DecryptError) -> Outcome {
     match error {
         // A truncated header/nonce is a damaged file (exit 3), not a file-system failure.
         age::DecryptError::Io(error) if error.kind() == ErrorKind::UnexpectedEof => CRYPTO,
@@ -94,7 +96,11 @@ fn age_error(error: age::DecryptError) -> Outcome {
     }
 }
 
-fn decrypt_inner(decryptor: Decryptor<File>, target: &mut OutputFile, seed: &[u8]) -> Outcome {
+fn decrypt_inner(
+    decryptor: Decryptor<File>,
+    target: &mut OutputFile,
+    seed: &SecretBytes,
+) -> Outcome {
     let Some(identity) = crate::age_key::identity(seed) else {
         return CRYPTO;
     };
@@ -134,9 +140,9 @@ pub fn age_decrypt_file(source: &Path, target: &Path, key: &UnlockedKey) -> Resu
         Err(error) => return outcome(age_error(error), Error::Decrypt),
     };
     let (output, mut target_file) = TempOutput::secret_file(target)?;
-    let seed = key.secret().expose();
     protected(
-        || decrypt_inner(decryptor, &mut target_file, seed),
+        (key.secret(), Public((decryptor, &mut target_file))),
+        |(seed, Public((decryptor, target)))| decrypt_inner(decryptor, target, seed),
         Error::Decrypt,
     )?;
     output.publish()
@@ -158,25 +164,20 @@ pub fn age_import_identity(identity_file: &Path) -> Result<SecretBytes> {
             field: "identity_file",
         });
     }
-    let mut text = SecretBytes::zeroed(len)?;
+    let mut text = guarded::zeroed(len)?;
     file.read_exact(text.expose_mut())?;
-    let mut seed = SecretBytes::zeroed(crate::age_key::SEED_LEN)?;
-    let line = std::str::from_utf8(text.expose())
-        .ok()
-        .and_then(single_identity_line)
-        .ok_or(Error::InvalidInput {
-            field: "identity_file",
-        })?;
-    let out = seed.expose_mut();
-    let parsed = crate::age_key::locked(|| {
+    let mut seed = guarded::zeroed(crate::age_key::SEED_LEN)?;
+    let parsed = crate::age_key::locked((&text, &mut seed), |(text, seed)| {
+        let identity = std::str::from_utf8(text.expose())
+            .ok()
+            .and_then(single_identity_line)
+            .and_then(|line| line.parse::<age::pq::Identity>().ok());
         let mut buf = [0u8; 32];
-        let ok = line
-            .parse::<age::pq::Identity>()
-            .map(|id| id.write_seed(&mut buf))
-            .is_ok();
-        out.copy_from_slice(&buf);
-        buf.fill(0);
-        ok
+        if let Some(identity) = &identity {
+            identity.write_seed(&mut buf);
+        }
+        seed.expose_mut().copy_from_slice(&buf);
+        identity.is_some()
     })?;
     if parsed {
         Ok(seed)

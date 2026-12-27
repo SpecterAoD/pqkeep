@@ -31,7 +31,12 @@ If secret memory cannot be locked, PQKeep stops before it processes secrets.
 ## Visible despite encryption
 
 Key file: name and other metadata, public key, algorithm, creation time. age and OpenPGP files: the
-approximate size, and for OpenPGP the fingerprints of the recipient keys.
+approximate size, and for OpenPGP the fingerprints of the recipient keys. The name of the source file is not stored in them.
+
+PQKeep treats these data and all file names and paths as **public**: they are neither locked nor wiped, `inspect` and
+error messages may show them, and paths given as arguments are visible to other accounts while PQKeep runs. Put nothing
+confidential there. The header of a key file is authenticated, so it cannot be changed unnoticed. Secret are only
+passphrases, private keys, keys derived from them and the content of the files.
 
 ## Out of scope
 

@@ -8,25 +8,35 @@ Linux on `x86_64` and aarch64 only; other targets refuse to build. Not yet publi
 ## What it does not protect
 
 - **root with code execution**, a compromised kernel, or malicious code in the same process.
+- **A process that may attach with `ptrace`.** It cannot read `memfd_secret` memory, but it can read the registers and take
+  control of the program, which then writes the key out itself.
 - **Side channels** such as timing, cache or speculative execution.
 - **Other threads.** Only the calling thread is covered. A cipher that computes on a thread pool leaves copies there.
   `async` code cannot run inside.
-- **Copies before and after the call.** A key that was in a `Vec` or `String` before stays there. Read it straight into
-  `SecretBytes`.
+- **Memory that does not come from the Rust allocator:** `malloc` in C code, `mmap`, and variables that are `static` or
+  `thread_local`. What the code inside writes there stays there after the call.
+- **Copies before and after the call.** A key that was in a `Vec` or `String` before stays there;
+  `SecretBytes::from_slice` copies it and does not find the original. Read the key straight into `SecretBytes`.
+- **Values wrongly marked as `Public`**, on the way in or out. They lie in ordinary memory and are not wiped. The compiler
+  asks for the mark, but cannot see whether it is true. It also does not notice a secret that the function takes from a
+  `static` or a file.
 - **Kernel buffers** of files, pipes and terminals.
-- **Forced end of the process.** `SIGKILL`, `abort` and a panic with `panic = "abort"` wipe nothing. Stack and heap region
-  are excluded from core dumps, registers and all other memory are not.
+- **Forced end of the process.** `SIGKILL`, `abort` and a panic with `panic = "abort"` skip the wiping. The kernel
+  overwrites `memfd_secret` pages when it frees them, but not copies of its own, such as saved registers
+  ([#600](https://github.com/SpecterAoD/pqkeep/issues/600)). Core dumps leave out stack, heap region and buffers, but not
+  registers and all other memory.
 - **Registers other than vector registers**: general registers, x87/MMX, SVE and AMX are not cleared.
 - **Signal handlers with `SA_ONSTACK`.** If a signal interrupts the call, the kernel saves the registers on the alternate
   signal stack, which is not wiped.
-- **The buffers `SecretBytes`, `SecretWorkspace` and `SecretState`** are locked with `mlock` only: they are not swapped,
-  but root can read them.
-- **Hibernation** writes `mlock`ed memory to disk.
+- **Settings of the process.** `secretrun` changes none. The program should turn off core dumps (`RLIMIT_CORE`), deny
+  other processes access (`PR_SET_DUMPABLE`), and start child processes before it loads secrets.
+- **Memory permitted with `allow_mlock`:** root can read it, hibernation writes it to disk, and the kernel does not overwrite
+  it after a forced end.
 
 ## Use
 
 ```rust
-use secretrun::{Limits, SecretAlloc, SecretBytes, run};
+use secretrun::{Limits, Public, SecretAlloc, SecretBytes, run};
 
 #[global_allocator]
 static ALLOCATOR: SecretAlloc = SecretAlloc::system();
@@ -34,11 +44,11 @@ static ALLOCATOR: SecretAlloc = SecretAlloc::system();
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut key = SecretBytes::zeroed(32)?;
     key.expose_mut().fill(7); // read the key straight into the buffer instead
-    let sum = run(Limits::kib(64, 64), || {
+    let Public(length) = run(Limits::kib(64, 64), &key, |key| {
         let copy = key.expose().to_vec(); // in the locked region, wiped when freed
-        copy.iter().map(|&byte| u32::from(byte)).sum::<u32>()
+        Public(copy.len()) // leaves the call, so it must not be secret
     })?;
-    assert_eq!(sum, 32 * 7);
+    assert_eq!(length, 32);
     Ok(())
 }
 ```
@@ -48,26 +58,36 @@ from crates.io, and its test searches the process memory afterwards.
 
 1. **Allocator.** The program, not a library, installs `SecretAlloc`. Another allocator is wrapped with
    `SecretAlloc::new(inner)`. Without it, `run` returns `Error::AllocatorMissing`.
-2. **Return value.** Only values without pointers (`Plain`: numbers, arrays, tuples, `Option`) can leave the call; the
-   compiler rejects `Vec`, `Box` and references. Write larger results into a buffer created before.
-3. **Nothing may stay alive.** An allocation of the call that outlives it ends the process, for example a lazily filled
+2. **Values in.** The function captures nothing; everything it needs is the second argument. Allowed are references to
+   `SecretBytes` and `SecretWorkspace`, `Public(value)` for everything that is not secret, and tuples of up to six of these,
+   for example `(&key, &mut message, Public(nonce))`. A key in an array, a slice or a `Vec` does not compile.
+3. **Values out.** **Never return a secret:** write it into a `SecretBytes` passed in with `&mut`. The compiler lets only
+   `()` and `bool` pass. A number or an array that is not secret, such as a tag, leaves as `Public(value)`; `Vec`, `Box`
+   and references never do.
+4. **Nothing may stay alive.** An allocation of the call that outlives it ends the process, for example a lazily filled
    cache. Fill such caches with one harmless call before.
-4. **Limits.** `measure` reports what a call needs; add a margin. Setup time grows with the heap size.
+5. **Limits.** `measure` reports what a call needs; add a margin. Setup time grows with the heap size.
 
 ### Errors and process end
 
 `run` returns an error, without having run the function, if the allocator is missing, the call is nested, a size is out of
-range, too many calls are active, or the memory cannot be mapped or locked. It never continues with less protection. Where
-`memfd_secret` is missing, `Limits::allow_mlock(true)` permits `mlock`ed memory for that call; root can read that.
+range, 64 other calls are active, or the memory cannot be mapped or locked. It never continues with less protection.
+Where `memfd_secret` is missing, `Limits::allow_mlock(true)` permits `mlock`ed memory for that call, and
+`SecretBytes::zeroed_allow_mlock` for a buffer; root can read that.
 
-The process ends if the stack is too small (guard page), if the heap region is full and the code does not handle a failed
-allocation, or if an allocation outlives the call. A panic is raised again after wiping, with a fixed message. With
-`RUST_BACKTRACE` set, the default panic hook keeps memory of the call, so the process ends instead.
+The process ends if the stack is too small (the 1 MiB below it is inaccessible), if the heap region is full and the code
+does not handle a failed allocation, or if an allocation outlives the call. A single frame of more than 1 MiB in code
+without stack probes (C, assembly) can still skip the inaccessible part. A panic is raised again after wiping, with a fixed
+message. With `RUST_BACKTRACE` set, the default panic hook keeps memory of the call, so the process ends instead.
 
 ### Locked memory
 
-The kernel counts the memory against `RLIMIT_MEMLOCK` (`ulimit -l`, often 8 MiB), per user for `memfd_secret`. Each thread
-keeps its last stack for reuse.
+Stack, heap region and every `SecretBytes` or `SecretWorkspace` are `memfd_secret` memory. The kernel counts it per user
+against `RLIMIT_MEMLOCK` (`ulimit -l`, often 8 MiB). Each thread keeps its last stack for reuse.
+
+A buffer takes at least one page and one mapping, so use few large ones instead of many small ones. A child process created
+with `fork` has no buffers: reading one there ends the child. While a buffer or stack exists, the kernel switches hibernation
+off.
 
 ## Evidence
 
@@ -79,39 +99,48 @@ on `x86_64` (glibc 2.35 and a newer one) and aarch64 unless noted.
 |---|---|---|---|
 | No copy of key or plaintext found after AES-256-GCM from crates.io | `examples/aes-gcm/tests/residue.rs` | not found; the same call without `run` leaves both | one cipher, one message size |
 | No key copy found on the caller's stack | `tests/secret_stack.rs` | not found | |
+| A secret result written into a `SecretBytes` leaves no copy on the caller's stack | `tests/secret_stack.rs` | not found; returned as a `Public` array it is | |
 | Heap copies are only in the region and gone afterwards | `tests/secret_heap.rs` | not found | |
 | No copy found after a panic inside the cipher | `tests/panic_residue.rs` | not found; without `run` both are | unwinding only |
 | Vector registers are zero after the call | `src/clear_regs_tests.rs`, `src/secret_stack_tests.rs` | passed | AVX-512 only where the CPU has it, else `NOT TESTED` |
+| A signal while the stack is wiped saves none of the call's vector registers on the normal stack | `tests/signal_during_wipe.rs` | not found; the same signal outside `run` saves them | handler without `SA_ONSTACK`; general registers not cleared |
 | Stack and region cannot be read through `/proc/self/mem` | `src/secret_stack_linux_tests.rs`, `src/secret_heap_linux_tests.rs` | read fails with `EIO` | `memfd_secret` only |
+| Another process with the right to attach cannot read stack, region and buffers (`/proc/<pid>/mem`, `process_vm_readv`, `ptrace`) | `tests/process_boundaries.rs` | read fails | `memfd_secret` only: permitted `mlock` memory is readable; registers are readable, and an attached process can make the program copy the values |
+| No descriptor of the secret memory stays open | `tests/process_boundaries.rs` | passed | |
 | A quota that is too small is an error, not a crash | `src/secretmem_linux_tests.rs` | passed | |
 | Weaker memory only with permission, never unlocked | `src/secretmem_linux_tests.rs` | passed | |
-| Pages of a buffer stay locked until its last owner is gone | `src/memlock_tests.rs`, `src/page_lock_tests.rs` | passed | |
-| A forked child does not reuse the stack | `src/secret_stack_linux_tests.rs` | passed | |
-| Values with pointers cannot leave the call | `tests/compile_fail_tests.rs` | rejected by the compiler | Ubuntu `x86_64` only; addresses cast to integers pass |
+| A buffer is overwritten before its memory is released | `src/secret_buffer_tests.rs` | passed | |
+| Hibernation is off while a buffer exists | `tests/hibernation.rs` | reported by the kernel | no attempt to hibernate; without `/sys/power/disk` `NOT TESTED` |
+| A forked child has neither stack, region nor buffers and does not reuse them | `tests/process_boundaries.rs`, `src/secret_stack_linux_tests.rs`, `src/secret_buffer_tests.rs` | passed | |
+| Values with pointers, and numbers and arrays not marked `Public`, cannot leave the call | `tests/compile_fail_tests.rs` | rejected by the compiler | Ubuntu `x86_64` only; a wrong `Public` passes, also an address cast to an integer |
+| Captured variables, and slices and `Vec`s not marked `Public`, cannot enter the call | `tests/compile_fail_tests.rs` | rejected by the compiler | Ubuntu `x86_64` only; a wrong `Public` passes |
+| A nested call, a size out of range and the 65th concurrent call are refused without running | `src/hardened_tests.rs`, `tests/too_many_calls.rs` | passed | |
+| Without `SecretAlloc` the call is refused without running | `crates/pqkeep-cli/tests/secret_heap_missing.rs` in the repository | passed | |
 | Leftover allocation, full region or stack overflow end the process | `tests/secret_heap.rs`, `tests/secret_stack.rs` | passed | |
-| A core dump does not contain stack and region | none | by hand once, `x86_64`, Linux 7.0: key and plaintext absent, present without `run` | not in CI |
+| A core dump does not contain stack, region and buffers | `tests/core_dump.rs` | key and plaintext absent with `memfd_secret` and with permitted `mlock` memory; present without `run` | memory only, one cipher; without access to the dump `NOT TESTED` |
 
 Every `unsafe` block is listed with its reason and test in [UNSAFE.md](https://github.com/SpecterAoD/pqkeep/blob/main/crates/secretrun/UNSAFE.md).
 
 ## Cost
 
-Median of 501 calls. Intel Celeron N3350 (no AVX), Linux 7.0.0, rustc 1.100.1, 2026-12-25. Command, in `examples/aes-gcm`:
+Median of 501 calls. Intel Celeron N3350 (no AVX), Linux 7.0.0, rustc 1.100.1, 2026-12-27. Command, in `examples/aes-gcm`:
 `cargo run --release --bin cost`.
 
 | Call | Direct | In `run` |
 |---|---|---|
-| AES-256-GCM, 64 bytes | 1.1 µs | 178 µs |
-| AES-256-GCM, 4 KiB | 37 µs | 215 µs |
+| AES-256-GCM, 64 bytes | 1.4 µs | 178 µs |
+| AES-256-GCM, 4 KiB | 37 µs | 217 µs |
 | AES-256-GCM, 1 MiB | 9.7 ms | 10.4 ms |
 
-This call needs 2.7 KiB of stack and no heap; the limits are 64 KiB each, plus the locked pages of each
-`SecretBytes`. An empty call takes 0.2 ms with 64 KiB of heap, 2.7 ms with 1 MiB and 42 ms with 16 MiB. Put many small
-operations into one call.
+This call needs 2.7 KiB of stack and no heap; the limits are 64 KiB each, plus at least one page for each
+`SecretBytes`. Creating and dropping a buffer takes 44 µs (54 µs on a Raspberry Pi 3). An empty call takes 0.2 ms with
+64 KiB of heap, 2.7 ms with 1 MiB and 35 to 42 ms with 16 MiB. Put many small operations into one call.
 
 ## Versions
 
-Before 1.0, a minor version may change the interface; a patch version does not. A higher minimum Rust version
-(now 1.89) needs a minor version.
+Before 1.0, a minor version may change the interface; a patch version does not. A weaker protection, a higher minimum
+Rust version (now 1.89) or a dropped platform also needs a minor version. All rules:
+[VERSIONS.md](https://github.com/SpecterAoD/pqkeep/blob/main/docs/VERSIONS.md).
 
 ## License
 

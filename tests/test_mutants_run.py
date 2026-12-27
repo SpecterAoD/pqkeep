@@ -18,6 +18,14 @@ class MutantsRunTests(unittest.TestCase):
                 with self.subTest(area=area, pattern=pattern):
                     self.assertTrue(list(root.glob(pattern)), f'{pattern} matches nothing')
 
+    def test_every_source_file_of_the_hardening_library_is_mutated(self):
+        root = pathlib.Path(__file__).resolve().parent.parent
+        covered = {path for pattern in runner.AREAS['platform-linux'][3] for path in root.glob(pattern)}
+        sources = {path for path in root.glob('crates/secretrun/src/**/*.rs')
+                   if path.name != 'lib.rs' and not path.name.endswith(('_tests.rs', '_checks.rs'))}
+        self.assertTrue(sources)
+        self.assertEqual(sorted(str(x.relative_to(root)) for x in sources - covered), [])
+
     def test_only_linux_areas_remain(self):
         self.assertEqual({area[0] for area in runner.AREAS.values()}, {'linux'})
 

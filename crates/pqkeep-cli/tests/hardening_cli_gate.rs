@@ -26,7 +26,7 @@ impl Drop for Owned {
 fn actual_cli_refuses_before_input_or_output_on_missing_linux_capability() {
     use rustix::process::{Resource, dumpable_behavior, getrlimit};
     let before = (getrlimit(Resource::Core), dumpable_behavior());
-    for mode in ["read-core", "set-dumpable", "read-dumpable"] {
+    for mode in ["set-core", "read-core", "set-dumpable", "read-dumpable"] {
         let root = tempfile::tempdir().unwrap();
         let mut child = probe(mode, root.path());
         let (status, stdout, stderr) = child.output();
@@ -95,16 +95,16 @@ fn condition(arg: u8, value: u64) -> SeccompCondition {
 
 fn denial(mode: &str) -> BpfProgram {
     let mut rules = BTreeMap::new();
-    if mode == "read-core" {
+    if mode.ends_with("-core") {
+        // `prlimit64(pid, resource, new, old)`: `new` is null when the limit is only read.
+        let new = if mode == "read-core" {
+            condition(2, 0)
+        } else {
+            SeccompCondition::new(2, SeccompCmpArgLen::Qword, SeccompCmpOp::Ne, 0).unwrap()
+        };
         rules.insert(
             libc::SYS_prlimit64,
-            vec![
-                SeccompRule::new(vec![
-                    condition(1, u64::from(libc::RLIMIT_CORE)),
-                    condition(2, 0),
-                ])
-                .unwrap(),
-            ],
+            vec![SeccompRule::new(vec![condition(1, u64::from(libc::RLIMIT_CORE)), new]).unwrap()],
         );
     } else {
         let operation = if mode == "set-dumpable" {

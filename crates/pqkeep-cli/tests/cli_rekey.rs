@@ -170,3 +170,33 @@ fn rkey003_011_cli_rejects_global_file_batch_prompt_and_min_bits() {
     assert_eq!(run(&f, &args, &input(&f)).0, 4);
     assert!(!f.output.exists());
 }
+
+#[test]
+fn an_unknown_format_version_is_refused_and_the_file_stays_unchanged() {
+    let f = common::rekey_fixture(pqkeep::AGE_HYBRID);
+    let current = std::fs::read_to_string(&f.source).unwrap();
+    let other = current.replace("\"format_version\": 1", "\"format_version\": 2");
+    assert!(other != current, "Version field not found");
+    std::fs::write(&f.source, &other).unwrap();
+    let args = [
+        "--batch",
+        "rekey",
+        "key.json",
+        "--out",
+        "key.json",
+        "--passphrase-stdin",
+        "--backup",
+        "backup.json",
+        "--force",
+        "--yes",
+    ];
+    let (code, _, err) = run(&f, &args, &input(&f));
+    assert_ne!(code, 0);
+    assert!(err.contains("unsupported"), "{err}");
+    assert_eq!(std::fs::read_to_string(&f.source).unwrap(), other);
+    assert!(!f.backup.exists());
+    // Control: the same call replaces the file with the known version.
+    std::fs::write(&f.source, &current).unwrap();
+    assert_eq!(run(&f, &args, &input(&f)).0, 0);
+    assert_ne!(std::fs::read_to_string(&f.source).unwrap(), current);
+}

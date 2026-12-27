@@ -9,22 +9,10 @@ use std::time::{Duration, SystemTime};
 
 use clap::ArgMatches;
 
+use super::output::visible;
+
 /// Minimum age of a leftover.
 const MIN_AGE: Duration = Duration::from_secs(600);
-
-/// Path for output: control characters are escaped so a file name can neither fake further output
-/// lines nor drive the terminal (#287, #366).
-fn shown(path: &Path) -> String {
-    let mut out = String::new();
-    for c in path.to_string_lossy().chars() {
-        if c.is_control() {
-            out.extend(c.escape_default());
-        } else {
-            out.push(c);
-        }
-    }
-    out
-}
 
 /// Name of a PQKeep temporary output for `base`?
 fn is_temp_name(name: &str, base: &str) -> bool {
@@ -104,7 +92,10 @@ fn check(target: &Path) {
     if found.is_empty() {
         return;
     }
-    let names: Vec<String> = found.iter().map(|l| shown(l.path())).collect();
+    let names: Vec<String> = found
+        .iter()
+        .map(|l| visible(&l.path().to_string_lossy()))
+        .collect();
     let header = "leftovers of earlier aborted runs found (temporary, possibly unencrypted data)";
     note!("{header} ({}):\n  {}", found.len(), names.join("\n  "));
     let interactive = !super::unattended::batch() && std::io::stdin().is_terminal();

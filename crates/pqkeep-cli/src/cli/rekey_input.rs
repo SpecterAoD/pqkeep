@@ -2,7 +2,7 @@
 use std::io::Read;
 
 use clap::ArgMatches;
-use pqkeep::crypto::SecretBytes;
+use pqkeep::crypto::{SecretBytes, guarded};
 use pqkeep::passphrase::Passphrase;
 use pqkeep::security::StrongPassphrase;
 
@@ -27,7 +27,7 @@ pub(super) fn read(m: &ArgMatches) -> CliResult<(Passphrase, StrongPassphrase)> 
 fn stdin() -> CliResult<(Passphrase, Passphrase)> {
     let mut reader =
         super::secret_input::stdin_file().map_err(|e| Failure::from_error(&e.into()))?;
-    let mut extra = SecretBytes::zeroed(1).map_err(|e| Failure::from_error(&e.into()))?;
+    let mut extra = guarded::zeroed(1).map_err(|e| Failure::from_error(&e))?;
     let old = line(&mut reader)?;
     let new = line(&mut reader)?;
     let confirm = line(&mut reader)?;
@@ -54,8 +54,7 @@ fn invalid() -> Failure {
 
 fn line(reader: &mut impl Read) -> CliResult<SecretBytes> {
     // Fixed lock before the first byte, no read-ahead or reallocation.
-    let mut bytes =
-        SecretBytes::zeroed(MAX_LINE + 1).map_err(|e| Failure::from_error(&e.into()))?;
+    let mut bytes = guarded::zeroed(MAX_LINE + 1).map_err(|e| Failure::from_error(&e))?;
     let mut len = 0;
     loop {
         match reader.read(&mut bytes.expose_mut()[len..=len]) {

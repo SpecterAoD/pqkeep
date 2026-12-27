@@ -11,6 +11,7 @@ static ALLOCATOR: secretrun::SecretAlloc = secretrun::SecretAlloc::system();
 /// (argon2-cffi 25.1.0 / argon2-cffi-bindings 26.1.0), see kat/README.md.
 #[test]
 fn argon2id_reference_vectors_via_public_api() {
+    use pqkeep_container::crypto::SecretBytes;
     use pqkeep_container::crypto::kdf::{self, KdfParams};
     let cases = [
         (
@@ -28,7 +29,12 @@ fn argon2id_reference_vectors_via_public_api() {
             iterations: kdf::MIN_ITERATIONS,
             parallelism,
         };
-        let key = kdf::derive(&[0x01; 32], &[0x02; 32], &params).unwrap();
+        let key = kdf::derive(
+            &SecretBytes::from_slice(&[0x01; 32]).unwrap(),
+            &[0x02; 32],
+            &params,
+        )
+        .unwrap();
         assert_eq!(hex::encode(key.expose()), expected, "p = {parallelism}");
     }
 }
@@ -36,8 +42,14 @@ fn argon2id_reference_vectors_via_public_api() {
 /// The largest profile (1 GiB) fits into the locked region. Reference value: C library libargon2, see kat/README.md.
 #[test]
 fn hardened_profile_matches_the_c_reference() {
+    use pqkeep_container::crypto::SecretBytes;
     use pqkeep_container::crypto::kdf::{self, KdfProfile};
-    let key = kdf::derive(&[0x01; 32], &[0x02; 32], &KdfProfile::Hardened.params()).unwrap();
+    let key = kdf::derive(
+        &SecretBytes::from_slice(&[0x01; 32]).unwrap(),
+        &[0x02; 32],
+        &KdfProfile::Hardened.params(),
+    )
+    .unwrap();
     assert_eq!(
         hex::encode(key.expose()),
         "78fbadec626efd6aa1b284594872a59e3342d1a3404882e4515241582542a8b8"

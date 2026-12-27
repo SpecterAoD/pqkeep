@@ -1,3 +1,5 @@
+use secretrun::{Limits, Public, run};
+
 fn main() {
-    let _ = secretrun::run(secretrun::Limits::kib(64, 64), || vec![1u8]);
+    let _ = run(Limits::kib(64, 64), (), |()| Public(vec![1u8]));
 }

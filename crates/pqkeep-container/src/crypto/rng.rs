@@ -1,7 +1,7 @@
 //! Randomness exclusively from the operating system (CSPRNG via `getrandom`).
 //! No custom generators, no `thread_rng`.
 
-use crate::crypto::SecretBytes;
+use crate::crypto::{SecretBytes, guarded};
 use crate::{Error, Result};
 
 /// Fills the buffer with random bytes from the operating system.
@@ -27,7 +27,7 @@ pub fn array<const N: usize>() -> Result<[u8; N]> {
 /// # Errors
 /// [`Error::Rng`].
 pub fn secret(len: usize) -> Result<SecretBytes> {
-    let mut out = SecretBytes::zeroed(len)?;
+    let mut out = guarded::zeroed(len)?;
     fill(out.expose_mut())?;
     Ok(out)
 }

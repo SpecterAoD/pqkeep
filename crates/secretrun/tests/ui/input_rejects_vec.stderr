@@ -1,0 +1,25 @@
+error[E0277]: `&Vec<u8>` cannot be passed into a hardened call
+ --> tests/ui/input_rejects_vec.rs:5:13
+  |
+5 |     let _ = run(Limits::kib(64, 64), (&key, Public(1u8)), |(key, _)| key[0] == 7);
+  |             ^^^ may be a secret in memory that is not protected
+  |
+  = help: the trait `Input` is not implemented for `&Vec<u8>`
+  = note: keep a secret in a `SecretBytes` and pass a reference to it
+  = note: wrap a value that is not secret: `Public(value)`
+  = help: the following other types implement trait `Input`:
+            &SecretWorkspace<T>
+            &mut SecretWorkspace<T>
+            ()
+            (A, B)
+            (A, B, C)
+            (A, B, C, D)
+            (A, B, C, D, E)
+            (A, B, C, D, E, F)
+            Public<T>
+  = note: required for `(&Vec<u8>, Public<u8>)` to implement `Input`
+note: required by a bound in `run`
+ --> src/hardened.rs
+  |
+  | pub fn run<I: Input, R: Returned>(limits: Limits, input: I, f: fn(I) -> R) -> Result<R, Error> {
+  |               ^^^^^ required by this bound in `run`

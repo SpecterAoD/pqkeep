@@ -114,13 +114,13 @@ fn a_panic_inside_the_cipher_leaves_no_copy_that_the_search_finds() {
             std::panic::set_hook(Box::new(|_| ()));
             catch_unwind(|| deep(16, seal_and_panic)).is_err()
         } else {
-            catch_unwind(|| run(LIMITS, seal_and_panic)).is_err()
+            catch_unwind(|| run(LIMITS, (), |()| seal_and_panic())).is_err()
         };
         assert!(caught);
         let [key, text] = hits();
         println!("key={} text={}", key > 0, text > 0);
         // The thread stays usable.
-        assert_eq!(run(LIMITS, || 7u8).unwrap(), 7);
+        assert!(run(LIMITS, (), |()| true).unwrap());
         println!("usable");
         return;
     }
@@ -144,7 +144,7 @@ fn a_panic_inside_the_cipher_leaves_no_copy_that_the_search_finds() {
 fn a_backtrace_ends_the_process_instead_of_hanging() {
     if let Some(mode) = mode() {
         let limits = Limits::kib(512, mode.parse().unwrap());
-        let _ = catch_unwind(|| run(limits, seal_and_panic));
+        let _ = catch_unwind(|| run(limits, (), |()| seal_and_panic()));
         println!("still alive");
         return;
     }
@@ -173,7 +173,7 @@ impl Drop for Bomb {
 fn a_destructor_panic_on_normal_return_is_an_ordinary_panic() {
     if mode().is_some() {
         let caught = catch_unwind(AssertUnwindSafe(|| {
-            run(LIMITS, || {
+            run(LIMITS, (), |()| {
                 let _bomb = Bomb;
                 let key: Vec<u8> = (0..32).map(key_byte).collect();
                 black_box(&key);
@@ -191,7 +191,7 @@ fn a_destructor_panic_on_normal_return_is_an_ordinary_panic() {
 fn a_destructor_panic_while_unwinding_ends_the_process() {
     if mode().is_some() {
         let _ = catch_unwind(AssertUnwindSafe(|| {
-            run(LIMITS, || {
+            run(LIMITS, (), |()| {
                 let _bomb = Bomb;
                 seal_and_panic();
             })

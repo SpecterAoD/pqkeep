@@ -1,6 +1,7 @@
-//! NFKC using existing Unicode primitives and prelocked workspaces.
+//! NFKC using existing Unicode primitives and secret buffers.
 
-use crate::{Error, Result, crypto::SecretBytes};
+use crate::crypto::{SecretBytes, guarded};
+use crate::{Error, Result};
 use secretrun::SecretWorkspace;
 use unicode_normalization::char::{canonical_combining_class, compose, decompose_compatible};
 
@@ -15,11 +16,12 @@ fn decompose(input: &str) -> Result<SecretWorkspace<char>> {
     for ch in input.chars() {
         decompose_compatible(ch, |_| count = count.and_then(|n| n.checked_add(1)));
     }
-    let mut chars = SecretWorkspace::zeroed(count.ok_or_else(invalid)?)?;
+    let mut chars = guarded::zeroed(count.ok_or_else(invalid)?)?;
+    let slots = chars.expose_mut();
     let mut offset = 0;
     for ch in input.chars() {
         decompose_compatible(ch, |value| {
-            chars.expose_mut()[offset] = value;
+            slots[offset] = value;
             offset += 1;
         });
     }
@@ -50,16 +52,13 @@ fn order_run(run: &mut [char], scratch: &mut [char], counts: &mut [usize]) {
 }
 
 fn reorder(chars: &mut [char]) -> Result<()> {
-    let mut scratch = SecretWorkspace::zeroed(chars.len())?;
-    let mut counts = SecretWorkspace::zeroed(256)?;
+    let mut scratch = guarded::zeroed(chars.len())?;
+    let mut counts = guarded::zeroed(256)?;
+    let (scratch, counts) = (scratch.expose_mut(), counts.expose_mut());
     let mut start = 0;
     for end in 0..=chars.len() {
         if end == chars.len() || canonical_combining_class(chars[end]) == 0 {
-            order_run(
-                &mut chars[start..end],
-                scratch.expose_mut(),
-                counts.expose_mut(),
-            );
+            order_run(&mut chars[start..end], scratch, counts);
             start = end;
         }
     }
@@ -101,11 +100,12 @@ pub(super) fn nfkc(input: &str) -> Result<(SecretBytes, usize)> {
     let bytes = chars.expose().iter().try_fold(0usize, |n, ch| {
         n.checked_add(ch.len_utf8()).ok_or_else(invalid)
     })?;
-    let mut output = SecretBytes::zeroed(bytes)?;
+    let mut output = guarded::zeroed(bytes)?;
+    let text = output.expose_mut();
     let mut offset = 0;
     for &ch in chars.expose() {
         let end = offset + ch.len_utf8();
-        ch.encode_utf8(&mut output.expose_mut()[offset..end]);
+        ch.encode_utf8(&mut text[offset..end]);
         offset = end;
     }
     Ok((output, length))

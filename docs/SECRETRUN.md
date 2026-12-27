@@ -1,7 +1,7 @@
 # secretrun: overview for reviewers
 
 One page for people who know RustCrypto and do not know PQKeep. API and full list of tests:
-[`crates/secretrun/README.md`](../crates/secretrun/README.md). As of 2026-12-26, not published, no external review.
+[`crates/secretrun/README.md`](../crates/secretrun/README.md). As of 2026-12-27, not published, no external review.
 
 ## Problem
 
@@ -13,10 +13,11 @@ patched RustCrypto and serialization crates for this until December 2026. They a
 
 The caller wraps the whole operation; the crates inside stay unmodified.
 
-1. `run` switches to its own stack with a guard page. The memory comes from `memfd_secret`, or, only if the caller
-   allows it, from `mmap` with `mlock`.
+1. `run` switches to its own stack; the 1 MiB below it is inaccessible. The memory comes from `memfd_secret`, or, only if
+   the caller allows it, from `mmap` with `mlock`.
 2. The global allocator serves allocations of the calling thread from a second region of the same kind.
-3. When the closure returns or unwinds, stack, heap region and vector registers are wiped.
+3. When the closure returns or unwinds, heap region, vector registers and stack are wiped, in this order. The registers
+   come before leaving the secret stack, so that a signal during the wipe finds nothing in them.
 
 This moves the wipe to the end of the operation, as preferred in
 [RustCrypto/meta#38](https://github.com/RustCrypto/meta/issues/38). It works on stable Rust. It is not a replacement for
@@ -27,16 +28,16 @@ which would also cover `no_std`.
 
 ```rust
 use aes_gcm::{Aes256Gcm, aead::{AeadInOut, KeyInit}};
-use secretrun::{Error, Limits, SecretAlloc, SecretBytes, run};
+use secretrun::{Error, Limits, Public, SecretAlloc, SecretBytes, run};
 
 #[global_allocator]
 static ALLOCATOR: SecretAlloc = SecretAlloc::system();
 
-fn seal(key: &SecretBytes, nonce: [u8; 12], message: &mut SecretBytes) -> Result<Option<[u8; 16]>, Error> {
-    run(Limits::kib(64, 64), || {
+fn seal(key: &SecretBytes, nonce: [u8; 12], message: &mut SecretBytes) -> Result<Option<Public<[u8; 16]>>, Error> {
+    run(Limits::kib(64, 64), (key, message, Public(nonce)), |(key, message, Public(nonce))| {
         let cipher = Aes256Gcm::new_from_slice(key.expose()).ok()?;
         let tag = cipher.encrypt_inout_detached(&nonce.into(), b"", message.expose_mut().into());
-        tag.ok().map(Into::into)
+        tag.ok().map(|tag| Public(tag.into())) // leaves the call only if marked as public
     })
 }
 ```
@@ -46,6 +47,9 @@ Complete program with test: [`examples/aes-gcm`](../examples/aes-gcm).
 ## Limits
 
 - Linux with `std` on `x86_64` and aarch64 only. The program must install the allocator.
+- Secrets go in and out through `SecretBytes`. The function captures nothing, and the compiler rejects every other input,
+  and returned numbers and arrays, unless they are marked `Public`. It cannot see whether the mark is true: a secret in
+  `Public` lies in ordinary memory and is not wiped.
 - Only the calling thread. Argon2 with its `parallel` feature leaves copies in the `rayon` threads.
 - General registers, x87/MMX, SVE and AMX are not cleared.
 - **Signals.** A handler installed with `SA_ONSTACK` makes the kernel save the registers of the interrupted code on the
@@ -78,8 +82,8 @@ values during the call, other encodings or fragments below 8 bytes.
 
 | Message | Direct | In `run` |
 |---|---|---|
-| 64 bytes | 1.1 µs | 178 µs |
-| 4 KiB | 37 µs | 215 µs |
+| 64 bytes | 1.4 µs | 178 µs |
+| 4 KiB | 37 µs | 217 µs |
 | 1 MiB | 9.7 ms | 10.4 ms |
 
 The cost is per call to `run`, not per cipher call, and grows with the heap size.

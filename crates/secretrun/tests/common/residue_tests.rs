@@ -27,6 +27,22 @@ fn snapshot_is_retried_after_its_own_buffer_moves() {
 }
 
 #[test]
+fn snapshot_is_retried_after_a_merge_between_two_reads() {
+    const MERGED: &str =
+        "1000-4000 ---p 00000000 00:00 0\nSize: 12 kB\n1000-6000 rw-p 00000000 00:00 0\n";
+    const WHOLE: &str =
+        "1000-6000 rw-p 00000000 00:00 0\nSize: 20 kB\n6000-7000 r--p 00000000 00:00 0\n";
+    let mut reads = 0;
+    let text = super::linux_read::stable_snapshot(|buffer| {
+        reads += 1;
+        buffer.push_str(if reads == 1 { MERGED } else { WHOLE });
+    });
+    assert_eq!((reads, text.as_str()), (2, WHOLE));
+    let never_whole = || super::linux_read::stable_snapshot(|buffer| buffer.push_str(MERGED));
+    assert!(std::panic::catch_unwind(never_whole).is_err());
+}
+
+#[test]
 fn vanished_mapping_requires_a_new_complete_scan() {
     let mut scans = 0;
     let result = super::linux_read::retry_vanished(|| {
@@ -209,4 +225,28 @@ fn stack_bounds_cover_live_locals_and_exclude_the_parent_stack() {
     .join()
     .unwrap();
     std::hint::black_box(&parent);
+}
+
+/// A kernel can merge the stack with a mapping right above it. That mapping may vanish during the search.
+#[test]
+fn stack_bounds_exclude_a_merged_neighbour() {
+    let size = usize::try_from(super::THREAD_STACK).unwrap();
+    let above: Vec<Vec<u8>> = (0..8).map(|_| vec![1u8; size]).collect();
+    let threads: Vec<_> = (0..8)
+        .map(|_| {
+            std::thread::Builder::new()
+                .stack_size(size)
+                .spawn(|| {
+                    let (start, end) = super::own_stack();
+                    std::thread::sleep(std::time::Duration::from_millis(100));
+                    end - start
+                })
+                .unwrap()
+        })
+        .collect();
+    for thread in threads {
+        let found = thread.join().unwrap();
+        assert!(found <= super::THREAD_STACK, "{found} bytes");
+    }
+    std::hint::black_box(&above);
 }

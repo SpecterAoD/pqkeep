@@ -1,7 +1,7 @@
 //! Failed heap release must never silently report success.
-#![allow(clippy::unwrap_used)]
+#![allow(clippy::unwrap_used, clippy::panic)]
 
-use super::{Arena, DENY_PAGE_SIZE};
+use super::{Arena, FAKE_PAGE_SIZE};
 use crate::Error;
 use crate::secret_heap::tests::scope;
 use std::process::Command;
@@ -42,12 +42,23 @@ fn failed_heap_release_aborts() {
 
 #[test]
 fn unavailable_page_size_refuses_private_operation() {
-    DENY_PAGE_SIZE.with(|deny| deny.set(true));
     let mut ran = false;
-    let result = scope(64, || ran = true);
-    DENY_PAGE_SIZE.with(|deny| deny.set(false));
+    // Failure, zero, too small, no power of two.
+    for size in [-1, 0, 2048, 12_288] {
+        FAKE_PAGE_SIZE.set(Some(size));
+        let heap = scope(64, || ran = true);
+        let stack = crate::secret_stack::tests::run(64, || ran = true);
+        FAKE_PAGE_SIZE.set(None);
+        for result in [heap, stack] {
+            let Err(Error::Map(error)) = result else {
+                panic!("page size {size}: {result:?}");
+            };
+            let cause = (size <= 0).then_some(libc::EINVAL);
+            assert_eq!(error.raw_os_error(), cause, "page size {size}");
+        }
+    }
     assert!(!ran, "private work ran with a guessed page size");
-    assert!(matches!(result, Err(Error::Map(_))));
+    assert!(scope(64, || ()).is_ok(), "positive control");
 }
 
 /// Reads `len` bytes at `address` through `/proc/self/mem` (how a ptrace-capable process reads).

@@ -42,6 +42,12 @@ Keys and files of earlier versions cannot be opened.
 - **Secret stack and heap in `memfd_secret`** (#480): removed from the kernel's direct map, unreadable through
   `/proc/<pid>/mem` even for root. Its quota counts per user against `RLIMIT_MEMLOCK`, `CAP_IPC_LOCK` does not
   lift it; if it is missing or exhausted PQKeep stops. See [INSTALL.md](docs/INSTALL.md#locked-memory-memlock).
+- **Secret buffers in `memfd_secret`** instead of `mlock`ed memory, like stack and heap: other processes and core dumps do
+  not get them, a forked child has none and ends if it accesses one, and the kernel keeps hibernation off while one
+  exists. Each buffer takes at least one page of the `RLIMIT_MEMLOCK` quota. Without `memfd_secret`, commands that only
+  hold a passphrase now need `--allow-without-secretmem` too.
+- **Library API for buffers** (**incompatible**): `SecretBytes` is now `SecretWorkspace<u8>`. `SecretBytes::new(Vec)`,
+  `with_capacity`, `push_preallocated` and `SecretState` are gone; use `zeroed` or `from_slice`.
 - **Argon2id runs on one thread** and new keys use `p` = 1 instead of the number of cores: the protection of
   secret memory ends at other threads. Creating and opening a key takes longer on machines with several cores.
   Keys with a higher `p` can still be opened.
@@ -63,6 +69,11 @@ Keys and files of earlier versions cannot be opened.
 - **Global allocator** (#402): the library no longer installs `SecretAlloc`, the feature `secret-alloc` is gone.
   Programs using the library declare it themselves; without it operations fail with `Error::AllocatorMissing`.
   It can wrap another allocator: `SecretAlloc::system()` or `SecretAlloc::new(inner)`.
+- **`run` returns numbers and arrays only as `Public(..)`:** a key returned as `[u8; 32]` was left on the normal stack; it
+  no longer compiles. PQKeep itself returned only status codes, authentication tags and public keys.
+- **`run` takes its input as an argument** (**incompatible**): `run(limits, input, f)`, and `f` can no longer capture
+  variables. A key captured by value was left on the normal stack; now only references to `SecretBytes` and values marked
+  `Public(..)` enter a call. The library functions of PQKeep take keys and passphrases as `&SecretBytes` instead of `&[u8]`.
 - **Locked heap region reuses freed blocks** (#479): they are wiped on release, so large streams no longer
   exhaust the region.
 - **License of the hardening library:** `crates/secretrun` is `MIT OR Apache-2.0`; everything else stays Apache-2.0.
@@ -81,7 +92,23 @@ Keys and files of earlier versions cannot be opened.
   leaving a copy in an unlocked buffer, and reports a write error instead of panicking. Key files must be
   regular files (links are fine): a named pipe is refused instead of blocking forever, and so are process
   substitution and a piped `/dev/stdin`.
+- **Usage errors no longer repeat typed values** (#147): a passphrase in the wrong place does not reach a log through the
+  error message. The names of misspelled options are still shown.
+- **Names and paths in the output:** characters that are invisible or change the writing direction, and control
+  characters in paths, appear as `\u{…}` (in JSON as `\uXXXX`, same value). A key name could hide or reorder text.
+- **Security, signal during the wipe:** `run` clears the vector registers before it leaves the secret stack. Before,
+  also in 0.2.0-beta.1, a signal during the wipe could make the kernel save register contents, possibly key bytes, on
+  the normal stack, unless its handler used `SA_ONSTACK`. PQKeep itself installs no signal handler.
+- **Security, stack overflow:** 1 MiB below the secret stack is inaccessible instead of one page. Before, also in
+  0.2.0-beta.1, a large frame in code without stack probes (C, assembly) could skip that page and write into other memory.
+- **`run` in a destructor of a thread-local variable** works while the thread ends instead of ending the process.
 - **Debian packages build again:** missing license texts of three dependencies are supplied per exact version.
+- **Security, buffers from memory of a call:** dropping a `SecretBytes` made from a `Vec` inside `run` unlocked its pages
+  while the call was still running, if `Limits::allow_mlock` was set and `memfd_secret` was missing (also in
+  0.2.0-beta.1). Such buffers no longer exist. PQKeep itself made none.
+- **Known limits now documented:** a process that may attach can make PQKeep write the key out; memory that does not come
+  from the Rust allocator is not covered by `run`; values marked `Public` lie in ordinary memory
+  and are not wiped; a signal during the passphrase input leaves the terminal without echo.
 
 ## [0.2.0-beta.1] – 2026-12-18
 

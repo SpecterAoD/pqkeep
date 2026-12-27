@@ -1,9 +1,13 @@
 //! File access shared by all formats: opening sources without races, writing outputs through
 //! temporary files, leftovers of interrupted runs.
 
+#[cfg(test)]
+mod inherit_tests;
 mod leftover;
 mod output;
 mod output_guard;
+#[cfg(test)]
+mod output_tests;
 #[cfg(test)]
 mod probe_460_tests;
 #[cfg(test)]

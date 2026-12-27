@@ -3,7 +3,7 @@
 use std::fs::File;
 use std::io::Read;
 
-use pqkeep::crypto::SecretBytes;
+use pqkeep::crypto::{SecretBytes, guarded};
 use pqkeep::passphrase::{INPUT_LIMIT_CHARS, Passphrase};
 use pqkeep::{Error, Result};
 
@@ -15,12 +15,12 @@ pub(super) fn stdin_file() -> std::io::Result<File> {
 }
 
 // Intentional disclosure directly to the OS, without stdout staging.
-pub(super) fn stdout_file() -> std::io::Result<impl std::io::Write> {
+pub(super) fn stdout_file() -> std::io::Result<File> {
     pqkeep::security::output::stdout()
 }
 
 pub(super) fn read_line(reader: &mut impl Read, limit: usize) -> Result<SecretBytes> {
-    let mut out = SecretBytes::zeroed(limit + 1)?;
+    let mut out = guarded::zeroed(limit + 1)?;
     let mut len = 0;
     loop {
         match reader.read(&mut out.expose_mut()[len..=len]) {

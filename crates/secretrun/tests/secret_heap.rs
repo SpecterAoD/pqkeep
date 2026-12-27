@@ -13,7 +13,7 @@
 mod common;
 
 use common::residue::scan;
-use secretrun::{Error, Limits, Plain, run};
+use secretrun::{Error, Limits, Public, Returned, run};
 use std::hint::black_box;
 use std::os::unix::process::ExitStatusExt;
 use std::sync::atomic::{AtomicU8, Ordering};
@@ -64,14 +64,14 @@ fn copies_stay_in_the_locked_region_and_are_gone_afterwards() {
     drop(black_box(control));
 
     let worker = std::thread::spawn(|| {
-        run(Limits::kib(64, 256), || {
+        run(Limits::kib(64, 256), (), |()| {
             let data: Vec<u8> = (0..16).map(pattern_byte).collect();
             black_box(&data);
             COPY.store(data.as_ptr().addr(), Ordering::Release);
             PHASE.store(1, Ordering::Release);
             wait_for(2);
             black_box(&data);
-            data.len()
+            Public(data.len())
         })
         .expect("hardened call (RLIMIT_MEMLOCK?)")
     });
@@ -80,7 +80,7 @@ fn copies_stay_in_the_locked_region_and_are_gone_afterwards() {
     // While the copy is alive.
     let inside = common::residue::sealed_contains(COPY.load(Ordering::Acquire));
     PHASE.store(2, Ordering::Release);
-    assert_eq!(worker.join().unwrap(), 16);
+    assert_eq!(worker.join().unwrap(), Public(16));
     let after = scan(&[&needle]).remove(0);
     // The copy lies in a sealed memfd_secret region (#480); the scanner proves that region unreadable.
     assert!(
@@ -101,8 +101,8 @@ fn wait_for_start() {
 }
 
 /// A call with a small heap region; the stack has room for the panic hook.
-fn small<R: Plain>(f: impl FnOnce() -> R) -> Result<R, Error> {
-    run(Limits::kib(512, 64), f)
+fn small<R: Returned>(f: fn(()) -> R) -> Result<R, Error> {
+    run(Limits::kib(512, 64), (), f)
 }
 
 fn child_status(test: &str, mode: &str) -> std::process::Output {
@@ -135,7 +135,7 @@ fn assert_killed(out: &std::process::Output, what: &str) {
 #[test]
 fn a_full_region_ends_the_process() {
     if in_child("full") {
-        let _ = small(|| black_box(vec![1u8; 1 << 20]).len());
+        let _ = small(|()| Public(black_box(vec![1u8; 1 << 20]).len()));
         return;
     }
     assert_killed(
@@ -147,7 +147,7 @@ fn a_full_region_ends_the_process() {
 #[test]
 fn an_allocation_left_alive_ends_the_process() {
     if in_child("leak") {
-        let _ = small(|| {
+        let _ = small(|()| {
             let leaked: &'static mut u64 = Box::leak(Box::new(7u64));
             black_box(leaked);
         });
@@ -162,7 +162,7 @@ fn an_allocation_left_alive_ends_the_process() {
 #[test]
 fn a_panic_with_the_default_hook_is_reported() {
     if in_child("panic") {
-        let _ = small(|| -> u8 { panic!("boom {}", black_box(1)) });
+        let _ = small(|()| -> bool { panic!("boom {}", black_box(1)) });
         return;
     }
     let out = child_status("a_panic_with_the_default_hook_is_reported", "panic");
@@ -175,7 +175,7 @@ fn a_panic_with_the_default_hook_is_reported() {
 #[test]
 fn an_allocation_held_by_another_thread_ends_the_process() {
     if in_child("thread") {
-        let _ = small(|| {
+        let _ = small(|()| {
             let held = Box::new([7u8; 64]);
             std::thread::spawn(move || {
                 black_box(&held);
@@ -208,7 +208,7 @@ impl Drop for Bomb {
 fn a_panicking_payload_destructor_ends_the_process() {
     if in_child("bomb") {
         let _ = std::panic::catch_unwind(|| {
-            let _ = small(|| -> u8 { std::panic::panic_any(Bomb) });
+            let _ = small(|()| -> bool { std::panic::panic_any(Bomb) });
         });
         // Reachable only if the process did not abort.
         println!("still alive");
@@ -222,7 +222,7 @@ fn a_panicking_payload_destructor_ends_the_process() {
 #[test]
 fn growing_a_region_block_on_another_thread_fails_instead_of_copying() {
     if in_child("grow") {
-        let _ = small(|| {
+        let _ = small(|()| {
             let mut data: Vec<u8> = Vec::with_capacity(8);
             data.extend_from_slice(&[7u8; 8]);
             std::thread::spawn(move || {

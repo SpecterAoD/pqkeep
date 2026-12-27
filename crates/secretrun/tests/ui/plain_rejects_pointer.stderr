@@ -1,9 +1,12 @@
-error[E0277]: the trait bound `*const u8: Plain` is not satisfied
- --> tests/ui/plain_rejects_pointer.rs:2:13
+error[E0277]: `*const u8` is not known to be free of pointers
+ --> tests/ui/plain_rejects_pointer.rs:4:42
   |
-2 |     let _ = secretrun::run(secretrun::Limits::kib(64, 64), || core::ptr::null::<u8>());
-  |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the trait `Plain` is not implemented for `*const u8`
+4 |     let _ = run(Limits::kib(64, 64), (), |()| Public([core::ptr::null::<u8>()]));
+  |             ---                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ may point into memory that is gone after the call
+  |             |
+  |             required by a bound introduced by this call
   |
+  = help: the trait `Plain` is not implemented for `*const u8`
 help: the trait `Plain` is implemented for `u8`
  --> src/secret_heap/plain.rs
   |
@@ -18,9 +21,11 @@ help: the trait `Plain` is implemented for `u8`
   | |     f64
   | | );
   | |_- in this macro invocation
+  = note: required for `[*const u8; 1]` to implement `Plain`
+  = note: required for `Public<[*const u8; 1]>` to implement `Returned`
 note: required by a bound in `run`
  --> src/hardened.rs
   |
-  | pub fn run<R: Plain>(limits: Limits, f: impl FnOnce() -> R) -> Result<R, Error> {
-  |               ^^^^^ required by this bound in `run`
+  | pub fn run<I: Input, R: Returned>(limits: Limits, input: I, f: fn(I) -> R) -> Result<R, Error> {
+  |                         ^^^^^^^^ required by this bound in `run`
   = note: this error originates in the macro `plain` (in Nightly builds, run with -Z macro-backtrace for more info)

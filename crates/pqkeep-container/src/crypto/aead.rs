@@ -7,6 +7,7 @@
 
 use aes_gcm::Aes256Gcm;
 use aes_gcm::aead::{AeadInOut, KeyInit};
+use secretrun::Public;
 
 use crate::crypto::{SecretBytes, guarded, rng};
 use crate::{Error, Result};
@@ -27,48 +28,67 @@ pub struct Sealed {
     pub ciphertext: Vec<u8>,
 }
 
-fn key_array(key: &[u8]) -> Result<&[u8; KEY_LEN]> {
-    key.try_into()
-        .map_err(|_| Error::InvalidInput { field: "key" })
+fn check_key(key: &SecretBytes) -> Result<()> {
+    if key.len() == KEY_LEN {
+        Ok(())
+    } else {
+        Err(Error::InvalidInput { field: "key" })
+    }
 }
 
 /// Encrypts `plaintext` and additionally authenticates `aad`.
 ///
 /// # Errors
 /// [`Error::InvalidInput`] (key length), [`Error::Rng`], [`Error::Crypto`].
-pub fn seal(key: &[u8], plaintext: &[u8], aad: &[u8]) -> Result<Sealed> {
-    let key = key_array(key)?;
+pub fn seal(key: &SecretBytes, plaintext: &[u8], aad: &[u8]) -> Result<Sealed> {
+    check_key(key)?;
     let nonce = rng::array::<NONCE_LEN>()?;
     let ciphertext = seal_with_nonce(key, nonce, plaintext, aad)?;
     Ok(Sealed { nonce, ciphertext })
 }
 
+/// Encrypts in place and returns the tag; the allocating convenience functions of the crate would put plaintext into
+/// ordinary memory.
+type Encrypt = fn(&SecretBytes, [u8; NONCE_LEN], &[u8], &mut [u8]) -> Option<[u8; TAG_LEN]>;
+
 fn seal_with_nonce(
-    key: &[u8; KEY_LEN],
+    key: &SecretBytes,
     nonce: [u8; NONCE_LEN],
     plaintext: &[u8],
     aad: &[u8],
 ) -> Result<Vec<u8>> {
-    seal_in_run(plaintext, |buf| {
-        Aes256Gcm::new(key.into())
+    seal_in_run(key, nonce, plaintext, aad, |key, nonce, aad, buf| {
+        Aes256Gcm::new_from_slice(key.expose())
+            .ok()?
             .encrypt_inout_detached(&nonce.into(), aad, buf.into())
             .ok()
             .map(Into::into)
     })
 }
 
-/// Runs `encrypt` in `run` on a locked copy of `plaintext`. It encrypts in place and returns the tag; the
-/// allocating convenience functions of the crate would put plaintext into ordinary memory.
+/// Runs `encrypt` in `run` on a secret copy of `plaintext`.
 fn seal_in_run(
+    key: &SecretBytes,
+    nonce: [u8; NONCE_LEN],
     plaintext: &[u8],
-    encrypt: impl FnOnce(&mut [u8]) -> Option<[u8; TAG_LEN]>,
+    aad: &[u8],
+    encrypt: Encrypt,
 ) -> Result<Vec<u8>> {
-    let mut work = SecretBytes::from_slice(plaintext)?;
-    let buf = work.expose_mut();
-    let (ok, tag) = guarded::run(guarded::AEAD, || match encrypt(buf) {
-        Some(tag) => (true, tag),
-        None => (false, [0; TAG_LEN]),
-    })?;
+    let mut work = guarded::copy_of(plaintext)?;
+    let input = (key, &mut work, Public((nonce, aad, encrypt)));
+    let (ok, Public(tag)) = guarded::run(
+        guarded::AEAD,
+        input,
+        |(key, work, Public((nonce, aad, encrypt)))| match encrypt(
+            key,
+            nonce,
+            aad,
+            work.expose_mut(),
+        ) {
+            Some(tag) => (true, Public(tag)),
+            None => (false, Public([0; TAG_LEN])),
+        },
+    )?;
     if !ok {
         return Err(Error::Crypto);
     }
@@ -87,21 +107,28 @@ fn seal_in_run(
 ///
 /// # Errors
 /// [`Error::InvalidInput`], [`Error::Decrypt`].
-pub fn open(key: &[u8], nonce: &[u8], ciphertext: &[u8], aad: &[u8]) -> Result<SecretBytes> {
-    let key = key_array(key)?;
+pub fn open(key: &SecretBytes, nonce: &[u8], ciphertext: &[u8], aad: &[u8]) -> Result<SecretBytes> {
+    check_key(key)?;
     let nonce = <[u8; NONCE_LEN]>::try_from(nonce).map_err(|_| Error::Decrypt)?;
     if ciphertext.len() < TAG_LEN {
         return Err(Error::Decrypt);
     }
     let n = ciphertext.len() - TAG_LEN;
-    let mut plaintext = SecretBytes::from_slice(&ciphertext[..n])?;
+    let mut plaintext = guarded::copy_of(&ciphertext[..n])?;
     let tag = <[u8; TAG_LEN]>::try_from(&ciphertext[n..]).map_err(|_| Error::Decrypt)?;
-    let buf = plaintext.expose_mut();
-    let ok = guarded::run(guarded::AEAD, || {
-        Aes256Gcm::new(key.into())
-            .decrypt_inout_detached(&nonce.into(), aad, buf.into(), &tag.into())
-            .is_ok()
-    })?;
+    let input = (key, &mut plaintext, Public((nonce, aad, tag)));
+    let ok = guarded::run(
+        guarded::AEAD,
+        input,
+        |(key, work, Public((nonce, aad, tag)))| {
+            Aes256Gcm::new_from_slice(key.expose()).is_ok_and(|cipher| {
+                let data = work.expose_mut().into();
+                cipher
+                    .decrypt_inout_detached(&nonce.into(), aad, data, &tag.into())
+                    .is_ok()
+            })
+        },
+    )?;
     if ok {
         Ok(plaintext)
     } else {

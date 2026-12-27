@@ -20,11 +20,11 @@ pgp = { version = "=0.23.0", default-features = false, features = ["pqc"] }
 pqkeep-container = { version = "0.1.0", path = "../pqkeep-container" }
 # System randomness (`SysRng`) for signatures.
 rand = { version = "0.10.3", default-features = false, features = ["sys_rng"] }
+secretrun = { version = "0.1.0", path = "../secretrun" }
 
 [target.'cfg(target_os = "linux")'.dev-dependencies]
 libc = "0.2.191"
 pqkeep-container = { version = "0.1.0", path = "../pqkeep-container", features = ["test-support"] }
-secretrun = { version = "0.1.0", path = "../secretrun" }
 tempfile = "3.27.0"
 zeroize = "1.9.1"
 

@@ -11,9 +11,11 @@
 mod common;
 
 use common::residue::{StackProbe, inverted};
-use secretrun::{Limits, run};
+use secretrun::{Limits, Public, SecretBytes, run};
+use std::cell::RefCell;
 use std::hint::black_box;
 use std::os::unix::process::ExitStatusExt;
+use std::sync::mpsc;
 
 const PATTERN: usize = 16;
 const CHILD: &str = "SECRETRUN_SECRET_STACK_CHILD";
@@ -81,9 +83,12 @@ fn no_key_copy_stays_on_the_callers_stack() {
     std::thread::spawn(move || {
         let mut probe = StackProbe::new();
         let len = deep(6, || {
-            run(Limits::kib(64, 64), || black_box(seal_with_fresh_key())).expect("secret stack")
+            run(Limits::kib(64, 64), (), |()| {
+                Public(black_box(seal_with_fresh_key()))
+            })
+            .expect("secret stack")
         });
-        assert!(len > 0);
+        assert!(len.0 > 0);
         assert_eq!(
             probe.count(&needle),
             0,
@@ -118,6 +123,41 @@ fn no_key_copy_stays_on_the_callers_stack() {
     .unwrap();
 }
 
+#[test]
+fn a_result_written_into_a_buffer_leaves_no_copy_on_the_callers_stack() {
+    let needle = key_prefix();
+    let returned = needle.clone();
+    std::thread::spawn(move || {
+        let mut out = SecretBytes::zeroed(32).unwrap();
+        let mut probe = StackProbe::new();
+        deep(6, || {
+            run(Limits::kib(64, 64), &mut out, |out| {
+                with_fresh_key(|key| out.expose_mut().copy_from_slice(key));
+            })
+            .expect("secret stack");
+        });
+        assert_eq!(inverted(&out.expose()[..PATTERN]), needle, "result");
+        assert_eq!(probe.count(&needle), 0, "copy on the caller's stack");
+    })
+    .join()
+    .unwrap();
+    // The same result, wrongly marked as public, lies on the caller's stack.
+    std::thread::spawn(move || {
+        let mut probe = StackProbe::new();
+        let hits = deep(6, || {
+            let Public(key) = run(Limits::kib(64, 64), (), |()| {
+                with_fresh_key(|key| Public(*key))
+            })
+            .unwrap();
+            black_box(&key);
+            probe.count(&returned)
+        });
+        assert!(hits >= 1, "the returned key was not found");
+    })
+    .join()
+    .unwrap();
+}
+
 #[allow(clippy::unnecessary_wraps)]
 fn recurse(depth: usize) -> usize {
     let mut frame = [0u8; 1024];
@@ -134,8 +174,10 @@ fn recurse(depth: usize) -> usize {
 #[test]
 fn overflow_ends_abruptly_in_a_child_process() {
     if std::env::var_os(CHILD).is_some() {
-        // Child process: 16 KiB stack, 1000 frames of 1 KiB each; must end at the guard page.
-        let _ = run(Limits::kib(16, 64), || black_box(recurse(black_box(1000))));
+        // Child process: 16 KiB stack, 1000 frames of 1 KiB each; must end at the guard zone.
+        let _ = run(Limits::kib(16, 64), (), |()| {
+            Public(black_box(recurse(black_box(1000))))
+        });
         return;
     }
     let status = std::process::Command::new(std::env::current_exe().unwrap())
@@ -157,4 +199,53 @@ fn overflow_ends_abruptly_in_a_child_process() {
         status.signal().is_some(),
         "expected termination by a signal, got {status:?}"
     );
+}
+
+/// Code without stack probes (C, assembly) can skip a single guard page with one large frame.
+#[test]
+fn one_mebibyte_below_the_stack_is_inaccessible() {
+    let Public(local) = run(Limits::kib(16, 64), (), |()| {
+        let mut local = 0u8;
+        Public(std::ptr::from_mut(black_box(&mut local)).addr())
+    })
+    .unwrap();
+    // The thread keeps its stack for the next call, so it is still mapped here.
+    let maps = std::fs::read_to_string("/proc/self/maps").unwrap();
+    let mapping = |at: usize| {
+        maps.lines().find_map(|line| {
+            let (range, rest) = line.split_once(' ')?;
+            let (start, end) = range.split_once('-')?;
+            let start = usize::from_str_radix(start, 16).ok()?;
+            let end = usize::from_str_radix(end, 16).ok()?;
+            (start..end).contains(&at).then_some((start, rest))
+        })
+    };
+    let (bottom, stack) = mapping(local).unwrap();
+    assert!(stack.starts_with("rw"), "control: {stack}");
+    let (start, below) = mapping(bottom - 1).unwrap();
+    assert!(below.starts_with("---p"), "{below}");
+    assert!(bottom - start >= 1 << 20, "{} bytes", bottom - start);
+}
+
+struct RunsOnDrop(mpsc::Sender<bool>);
+
+impl Drop for RunsOnDrop {
+    fn drop(&mut self) {
+        let result = run(Limits::kib(16, 64), (), |()| black_box(true));
+        let _ = self.0.send(result.is_ok_and(|value| value));
+    }
+}
+
+/// A thread destroys its variables in reverse order: the stack it keeps is gone before `VALUE` calls `run`.
+#[test]
+fn run_works_in_a_destructor_while_the_thread_ends() {
+    thread_local!(static VALUE: RefCell<Option<RunsOnDrop>> = const { RefCell::new(None) });
+    let (sender, receiver) = mpsc::channel();
+    std::thread::spawn(move || {
+        VALUE.set(Some(RunsOnDrop(sender)));
+        run(Limits::kib(16, 64), (), |()| ()).unwrap();
+    })
+    .join()
+    .unwrap();
+    assert_eq!(receiver.recv(), Ok(true));
 }

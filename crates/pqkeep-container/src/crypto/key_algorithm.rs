@@ -1,10 +1,11 @@
 //! Description of a kind of private key. The container only knows this description; age and `OpenPGP` provide
 //! one each.
 
+use crate::crypto::SecretBytes;
 use crate::{Error, Result};
 
 /// Derives the public key from the secret.
-type DerivePublic = fn(&[u8]) -> Result<Vec<u8>>;
+type DerivePublic = fn(&SecretBytes) -> Result<Vec<u8>>;
 
 /// Algorithm of a protected private key.
 #[derive(Clone, Copy)]
@@ -66,7 +67,7 @@ impl KeyAlgorithm {
     ///
     /// # Errors
     /// Wrong length, invalid material or memory lock.
-    pub fn public_from_secret(self, secret: &[u8]) -> Result<Vec<u8>> {
+    pub fn public_from_secret(self, secret: &SecretBytes) -> Result<Vec<u8>> {
         (self.derive_public)(secret)
     }
 }

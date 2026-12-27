@@ -11,6 +11,7 @@ use crate::envelope::hex_encode;
 use crate::fs_identity::{
     Identity, is_own, link_handle, release_name, rename_noreplace, replaced, verify,
 };
+use crate::fs_policy::parent_of;
 use crate::{Error, Result};
 
 /// Open output file; only tests receive a wrapper.
@@ -65,12 +66,8 @@ pub fn open_unnamed(pseudo: &Path) -> std::io::Result<Option<OutputFile>> {
     }
     #[cfg(any(test, feature = "test-support"))]
     checkpoint(pseudo, Point::BeforeOpen)?;
-    let dir = pseudo
-        .parent()
-        .filter(|p| !p.as_os_str().is_empty())
-        .unwrap_or(Path::new("."));
     let flags = OFlags::TMPFILE | OFlags::WRONLY | OFlags::CLOEXEC;
-    let Ok(fd) = openat(CWD, dir, flags, Mode::from_raw_mode(0o600)) else {
+    let Ok(fd) = openat(CWD, parent_of(pseudo), flags, Mode::from_raw_mode(0o600)) else {
         return Ok(None);
     };
     let file = fs::File::from(fd);
@@ -199,12 +196,8 @@ pub(crate) fn sync_dir(path: &Path) {
     if checkpoint(path, Point::BeforeDirSync).is_err() {
         return;
     }
-    let dir = path
-        .parent()
-        .filter(|p| !p.as_os_str().is_empty())
-        .unwrap_or(Path::new("."));
     // Best effort: persist the dir entry.
-    if let Ok(d) = fs::File::open(dir) {
+    if let Ok(d) = fs::File::open(parent_of(path)) {
         let _ = d.sync_all();
     }
 }

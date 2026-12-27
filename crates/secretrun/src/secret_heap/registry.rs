@@ -83,3 +83,7 @@ pub(super) fn count_free(slot: usize) {
 pub(super) fn live(slot: usize) -> usize {
     REGISTRY[slot].live.load(Ordering::Acquire)
 }
+
+#[cfg(test)]
+#[path = "registry_tests.rs"]
+mod tests;

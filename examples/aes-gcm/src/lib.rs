@@ -3,7 +3,7 @@
 
 use aes_gcm::aead::{AeadInOut, KeyInit};
 use aes_gcm::{Aes256Gcm, Tag};
-use secretrun::{Error, Limits, SecretAlloc, SecretBytes, run};
+use secretrun::{Error, Limits, Public, SecretAlloc, SecretBytes, run};
 
 /// `run` needs this allocator; without it, it returns an error.
 #[global_allocator]
@@ -18,12 +18,18 @@ pub fn seal(
     nonce: [u8; 12],
     message: &mut SecretBytes,
 ) -> Result<Option<[u8; 16]>, Error> {
-    // Key schedule and hash state exist only in here. The buffers were locked before.
-    run(LIMITS, || {
-        let cipher = Aes256Gcm::new_from_slice(key.expose()).ok()?;
-        let tag = cipher.encrypt_inout_detached(&nonce.into(), b"", message.expose_mut().into());
-        tag.ok().map(Into::into)
-    })
+    // Key schedule and hash state exist only in here. The closure cannot capture anything, so a copy of the key cannot slip in.
+    let tag = run(
+        LIMITS,
+        (key, message, Public(nonce)),
+        |(key, message, Public(nonce))| {
+            let cipher = Aes256Gcm::new_from_slice(key.expose()).ok()?;
+            let tag =
+                cipher.encrypt_inout_detached(&nonce.into(), b"", message.expose_mut().into());
+            tag.ok().map(|tag| Public(tag.into())) // leaves the call only if marked as public
+        },
+    )?;
+    Ok(tag.map(|Public(tag)| tag))
 }
 
 /// Decrypts `message` in place; `false` if key, nonce, tag or message do not match.
@@ -33,7 +39,8 @@ pub fn open(
     message: &mut SecretBytes,
     tag: [u8; 16],
 ) -> Result<bool, Error> {
-    run(LIMITS, || {
+    let input = (key, message, Public((nonce, tag)));
+    run(LIMITS, input, |(key, message, Public((nonce, tag)))| {
         let Ok(cipher) = Aes256Gcm::new_from_slice(key.expose()) else {
             return false;
         };

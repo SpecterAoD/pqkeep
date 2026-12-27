@@ -66,6 +66,38 @@ fn passphrase_cannot_be_given_as_argument() {
     }
 }
 
+/// A passphrase typed in the wrong place must not reach a terminal log or journal through the error message.
+#[test]
+fn usage_errors_do_not_repeat_values() {
+    let random = common::random_passphrase();
+    let random: &Passphrase = random.as_ref();
+    let secret = &format!("A{}", random.expose_str());
+    let with_value = format!("--passphrase-stdin={secret}");
+    let like_option = format!("--{secret}");
+    let cases: [(&[&str], &str); 8] = [
+        (&[secret], "subcommand"),
+        (&["validate", secret], "argument"),
+        (&["validate", "--passphrase", secret], "'--passphrase'"),
+        (&["validate", &with_value], "'--passphrase-stdin'"),
+        (&["validate", &like_option], "argument"),
+        (&["age", secret], "subcommand"),
+        (&["completions", secret], "possible values"),
+        (&["completions", &like_option], "argument"),
+    ];
+    for (args, hint) in cases {
+        let (code, out, err) = common::pqkeep(args, "", &tmp());
+        assert_eq!(code, 2, "{hint}");
+        assert!(
+            err.contains(hint),
+            "control: the message still says what is wrong ({hint})"
+        );
+        assert!(
+            !out.contains(secret) && !err.contains(secret),
+            "value repeated ({hint})"
+        );
+    }
+}
+
 #[test]
 fn help_per_command() {
     let (code, out, _) = common::pqkeep(&["--help"], "", &tmp());

@@ -19,6 +19,7 @@ fn argon_denial_child() {
     assert_eq!(std::env::var("PQKEEP_ARGON_DENIAL_CHILD").unwrap(), "1");
     // Public generated fixture, no retained locked private owner.
     let password: Vec<u8> = (0..32).map(|i| u8::try_from(i * 7 + 1).unwrap()).collect();
+    let password = SecretBytes::from_slice(&password).unwrap();
     let salt: Vec<u8> = (0..16).map(|i| u8::try_from(i * 11 + 3).unwrap()).collect();
     let params = KdfParams {
         memory_kib: MIN_MEMORY_KIB,
@@ -26,6 +27,7 @@ fn argon_denial_child() {
         parallelism: 4,
     };
     let _ = derive(&password, &salt, &params).unwrap();
+    let mut out = SecretBytes::from_slice(&[0xa5; 32]).unwrap();
     assert_eq!(locked_kib(), 0);
     setrlimit(
         Resource::Memlock,
@@ -39,11 +41,10 @@ fn argon_denial_child() {
         derive(&password, &salt, &params),
         Err(Error::MemoryLock)
     ));
-    let mut out = [0xa5; 32];
     assert!(matches!(
         argon2id(&password, &salt, &params, &[], &[], &mut out),
         Err(Error::MemoryLock)
     ));
-    assert!(out.iter().all(|byte| *byte == 0xa5));
+    assert!(out.expose().iter().all(|byte| *byte == 0xa5));
     assert_eq!(locked_kib(), 0);
 }

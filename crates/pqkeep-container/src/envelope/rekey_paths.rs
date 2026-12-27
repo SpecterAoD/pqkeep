@@ -20,11 +20,7 @@ pub(super) struct Targets {
 
 pub(super) fn resolve(path: &Path) -> Result<PathBuf> {
     let name = path.file_name().ok_or(INVALID)?;
-    let parent = path
-        .parent()
-        .filter(|p| !p.as_os_str().is_empty())
-        .unwrap_or(Path::new("."));
-    let resolved = fs::canonicalize(parent)?.join(name);
+    let resolved = fs::canonicalize(crate::fs_policy::parent_of(path))?.join(name);
     match fs::symlink_metadata(&resolved) {
         Ok(meta) if !meta.file_type().is_file() => Err(INVALID),
         Ok(_) => Ok(resolved),

@@ -1307,9 +1307,8 @@
       "kind": "attack",
       "category": "Memory",
       "component_paths": [
-        "crates/secretrun/src/secret.rs",
-        "crates/pqkeep-cli/src/hardening/mod.rs",
-        "crates/secretrun/src/memlock.rs"
+        "crates/secretrun/src/secret_buffer.rs",
+        "crates/pqkeep-cli/src/hardening/mod.rs"
       ],
       "scenario": {
         "de": "Secret im Debug/Clone oder ungenullter expliziter Puffer",
@@ -1407,9 +1406,8 @@
       "kind": "attack",
       "category": "Memory",
       "component_paths": [
-        "crates/secretrun/src/secret.rs",
-        "crates/pqkeep-cli/src/hardening/mod.rs",
-        "crates/secretrun/src/memlock.rs"
+        "crates/secretrun/src/secret_buffer.rs",
+        "crates/pqkeep-cli/src/hardening/mod.rs"
       ],
       "scenario": {
         "de": "Secret-Kopien nach Drop/Cancel/Panic, Argon2/FFI",
@@ -1463,20 +1461,14 @@
           "stage": "existing"
         },
         {
-          "path": "crates/secretrun/src/memlock_tests.rs",
-          "symbol": "shared_page_stays_locked_until_last_release",
+          "path": "crates/secretrun/src/secret_buffer_tests.rs",
+          "symbol": "wiping_empties_the_buffer_and_dropping_wipes_before_the_release",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "crates/secretrun/src/memlock_tests.rs",
-          "symbol": "empty_range_locks_nothing",
-          "kind": "rust-unit",
-          "stage": "existing"
-        },
-        {
-          "path": "crates/secretrun/src/memlock_tests.rs",
-          "symbol": "range_over_page_boundary_locks_both_pages",
+          "path": "crates/secretrun/src/secret_buffer_tests.rs",
+          "symbol": "shortening_overwrites_the_rest_and_keeps_the_beginning",
           "kind": "rust-unit",
           "stage": "existing"
         }
@@ -1516,9 +1508,8 @@
       "kind": "attack",
       "category": "Memory",
       "component_paths": [
-        "crates/secretrun/src/secret.rs",
-        "crates/pqkeep-cli/src/hardening/mod.rs",
-        "crates/secretrun/src/memlock.rs"
+        "crates/secretrun/src/secret_buffer.rs",
+        "crates/pqkeep-cli/src/hardening/mod.rs"
       ],
       "scenario": {
         "de": "Swap/fehlgeschlagenes mlock",
@@ -1548,14 +1539,20 @@
       },
       "test_refs": [
         {
-          "path": "crates/secretrun/tests/hardening_memlock.rs",
-          "symbol": "secrets_are_locked_and_released",
+          "path": "crates/pqkeep-cli/tests/hardening_memlock_limit.rs",
+          "symbol": "locking_failure_refuses_secret_processing",
           "kind": "rust-integration",
           "stage": "existing"
         },
         {
-          "path": "crates/pqkeep-cli/tests/hardening_memlock_limit.rs",
-          "symbol": "locking_failure_refuses_secret_processing",
+          "path": "crates/secretrun/src/secret_buffer_tests.rs",
+          "symbol": "weaker_memory_needs_permission",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/secretrun/tests/hibernation.rs",
+          "symbol": "hibernation_is_off_while_a_buffer_exists",
           "kind": "rust-integration",
           "stage": "existing"
         }
@@ -1595,9 +1592,8 @@
       "kind": "attack",
       "category": "Memory",
       "component_paths": [
-        "crates/secretrun/src/secret.rs",
-        "crates/pqkeep-cli/src/hardening/mod.rs",
-        "crates/secretrun/src/memlock.rs"
+        "crates/secretrun/src/secret_buffer.rs",
+        "crates/pqkeep-cli/src/hardening/mod.rs"
       ],
       "scenario": {
         "de": "Linux Core Dump",
@@ -1667,9 +1663,8 @@
       "kind": "attack",
       "category": "Memory",
       "component_paths": [
-        "crates/secretrun/src/secret.rs",
-        "crates/pqkeep-cli/src/hardening/mod.rs",
-        "crates/secretrun/src/memlock.rs"
+        "crates/secretrun/src/secret_buffer.rs",
+        "crates/pqkeep-cli/src/hardening/mod.rs"
       ],
       "scenario": {
         "de": "Echter Allocator-/OS-OOM",
@@ -2141,9 +2136,9 @@
       },
       "test_refs": [
         {
-          "path": "crates/secretrun/tests/hardening_memlock.rs",
-          "symbol": "secrets_are_locked_and_released",
-          "kind": "rust-integration",
+          "path": "crates/secretrun/src/secret_buffer_tests.rs",
+          "symbol": "elements_are_set_to_the_default_aligned_and_stay_in_place",
+          "kind": "rust-unit",
           "stage": "existing"
         }
       ],
@@ -4019,19 +4014,19 @@
       "component_paths": [
         "crates/secretrun/src/secretmem_linux.rs",
         "crates/pqkeep-cli/src/cli/secretmem.rs",
-        "crates/secretrun/src/memlock.rs"
+        "crates/secretrun/src/secret_buffer.rs"
       ],
       "scenario": {
-        "de": "Ein Angreifer liest Geheimstack oder Geheimheap über die Kernel-Direktabbildung (`/proc/<pid>/mem`), oder `memfd_secret` ist nicht verfügbar bzw. das Kontingent erschöpft und PQKeep soll unbemerkt schwächer arbeiten.",
-        "en": "An attacker reads the secret stack or secret heap through the kernel direct map (`/proc/<pid>/mem`), or `memfd_secret` is unavailable or its quota exhausted and PQKeep is meant to run weaker unnoticed."
+        "de": "Ein Angreifer liest Geheimstack, Geheimheap oder einen Puffer über die Kernel-Direktabbildung (`/proc/<pid>/mem`), oder `memfd_secret` ist nicht verfügbar bzw. das Kontingent erschöpft und PQKeep soll unbemerkt schwächer arbeiten.",
+        "en": "An attacker reads the secret stack, the secret heap or a buffer through the kernel direct map (`/proc/<pid>/mem`), or `memfd_secret` is unavailable or its quota exhausted and PQKeep is meant to run weaker unnoticed."
       },
       "expected_behavior": {
         "de": "Lesen scheitert mit EIO; ohne `memfd_secret` läuft nichts und PQKeep endet mit klarem Hinweis statt SIGBUS; nur `--allow-without-secretmem` erlaubt gesperrten normalen Speicher, mit Warnung und nie ungesperrt.",
         "en": "Reading fails with EIO; without `memfd_secret` nothing runs and PQKeep exits with a clear hint instead of SIGBUS; only `--allow-without-secretmem` permits locked ordinary memory, with a warning and never unlocked."
       },
       "boundary": {
-        "de": "Nur Stack und Heap-Bereich, einschließlich des Argon2-Arbeitsspeichers; `SecretBytes` bleibt `mlock`. Kein Schutz gegen Code im Prozess selbst oder einen kompromittierten Kernel. Das Kontingent gilt pro Benutzer.",
-        "en": "Stack and heap scope only, including the Argon2 memory; `SecretBytes` stays `mlock`. No protection against code in the process itself or a compromised kernel. The quota is per user."
+        "de": "Nur Stack, Heap-Bereich (einschließlich des Argon2-Arbeitsspeichers) und Puffer wie `SecretBytes`. Kein Schutz gegen Code im Prozess selbst oder einen kompromittierten Kernel. Das Kontingent gilt pro Benutzer.",
+        "en": "Stack, heap region (including the Argon2 memory) and buffers such as `SecretBytes` only. No protection against code in the process itself or a compromised kernel. The quota is per user."
       },
       "implementation_state": "implemented",
       "coverage_status": "partial",
@@ -4094,6 +4089,12 @@
           "path": "crates/pqkeep-cli/tests/cli_secretmem_fallback.rs",
           "symbol": "the_fallback_is_refused_by_default_and_warns_when_allowed",
           "stage": "existing"
+        },
+        {
+          "path": "crates/secretrun/src/secret_buffer_tests.rs",
+          "symbol": "weaker_memory_needs_permission",
+          "kind": "rust-unit",
+          "stage": "existing"
         }
       ],
       "ci_refs": [
@@ -4136,11 +4137,848 @@
       "claim_sources": [
         {
           "type": "doc",
-          "ref": "docs/MEMORY_HARDENING.md#memfd_secret-for-stack-and-heap-region-480"
+          "ref": "docs/MEMORY_HARDENING.md#memfd_secret-for-stack-heap-region-and-buffers-480"
         },
         {
           "type": "issue",
           "ref": "#480"
+        }
+      ]
+    },
+    {
+      "id": "QA1-CLAIM-008",
+      "kind": "claim",
+      "category": "Memory",
+      "component_paths": [
+        "crates/secretrun/src/secretmem_linux.rs",
+        "crates/secretrun/src/secret_buffer.rs"
+      ],
+      "scenario": {
+        "de": "Ein Prozess stürzt innerhalb von `run` ab und der Kernel schreibt einen Speicherauszug.",
+        "en": "A process crashes inside `run` and the kernel writes a core dump."
+      },
+      "expected_behavior": {
+        "de": "Der Auszug enthält weder Geheimstack noch Heap-Bereich noch Puffer, mit `memfd_secret` und mit erlaubtem `mlock`-Speicher.",
+        "en": "The dump contains neither the secret stack nor the heap region nor a buffer, with `memfd_secret` and with permitted `mlock` memory."
+      },
+      "boundary": {
+        "de": "Nur Speichersegmente; Register und übriger Speicher sind nicht ausgenommen.",
+        "en": "Memory segments only; registers and all other memory are not excluded."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64",
+        "linux-arm64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Der Speicherauszug ist lesbar (`core_pattern` = `core` oder systemd-coredump).",
+        "en": "The core dump is readable (`core_pattern` = `core` or systemd-coredump)."
+      },
+      "test_refs": [
+        {
+          "kind": "rust-integration",
+          "path": "crates/secretrun/tests/core_dump.rs",
+          "symbol": "a_core_dump_contains_neither_stack_region_nor_buffer",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest",
+            "ubuntu-22.04",
+            "ubuntu-22.04-arm"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P1",
+      "issues": [
+        98,
+        150
+      ],
+      "gap": {
+        "de": "Ein Verfahren (AES-256-GCM); mit `memfd_secret` lässt der Kernel die Seiten auch ohne `MADV_DONTDUMP` aus, der Hinweis ist dort nicht einzeln belegt.",
+        "en": "One cipher (AES-256-GCM); with `memfd_secret` the kernel omits the pages even without `MADV_DONTDUMP`, so the hint is not proven separately there."
+      },
+      "next_evidence": {
+        "de": "Übrige Prozessgrenzen (#150).",
+        "en": "Remaining process boundaries (#150)."
+      },
+      "retired": false,
+      "replacement": null,
+      "can_fail_evidence": [
+        {
+          "type": "negative-control",
+          "ref": "crates/secretrun/tests/core_dump.rs::a_core_dump_contains_neither_stack_region_nor_buffer",
+          "run": "without `run` key and plaintext are in the dump; with `MADV_DONTDUMP` removed the `mlock` case fails (x86_64, Linux 7.0, 2026-12-26)"
+        }
+      ],
+      "claim_sources": [
+        {
+          "type": "doc",
+          "ref": "docs/MEMORY_HARDENING.md#memfd_secret-for-stack-heap-region-and-buffers-480"
+        },
+        {
+          "type": "issue",
+          "ref": "#98"
+        }
+      ]
+    },
+    {
+      "id": "QA1-CLAIM-009",
+      "kind": "claim",
+      "category": "Memory",
+      "component_paths": [
+        "crates/secretrun/src/secretmem_linux.rs",
+        "crates/secretrun/src/secret_buffer.rs",
+        "crates/pqkeep-container/src/fsutil.rs",
+        "crates/pqkeep-container/src/io/source_open.rs",
+        "crates/pqkeep-cli/src/cli/secret_input.rs",
+        "crates/pqkeep-cli/src/security/output.rs"
+      ],
+      "scenario": {
+        "de": "Ein anderer Prozess liest während `run` von außen mit, der Prozess ruft `fork` auf, oder ein Kindprozess erbt Deskriptoren.",
+        "en": "Another process reads from outside during `run`, the process calls `fork`, or a child process inherits descriptors."
+      },
+      "expected_behavior": {
+        "de": "`/proc/<pid>/mem`, `process_vm_readv` und `ptrace` liefern Geheimstack, Heap-Bereich und Puffer nicht, auch wenn der Prozess sich anhängen darf; ein Kind nach `fork` hat keinen davon und endet beim Zugriff auf einen Puffer; kein Deskriptor des Geheimspeichers bleibt offen; Schlüssel-, Quell- und Ausgabedateien und Kopien von stdin/stdout sind in Kindprozessen geschlossen.",
+        "en": "`/proc/<pid>/mem`, `process_vm_readv` and `ptrace` do not return secret stack, heap region and buffers, even for a process allowed to attach; a forked child has none of them and ends when it accesses a buffer; no descriptor of the secret memory stays open; key, source and output files and copies of stdin/stdout are closed in child processes."
+      },
+      "boundary": {
+        "de": "Lesen von außen nur mit `memfd_secret`; erlaubter `mlock`-Speicher ist für denselben Benutzer lesbar. Ein angehängter Debugger kann Register lesen und Code ausführen.",
+        "en": "Reading from outside with `memfd_secret` only; permitted `mlock` memory is readable for the same user. An attached debugger can read registers and run code."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64",
+        "linux-arm64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Linux mit `memfd_secret`; der lesende Prozess ist der Elternprozess (Yama).",
+        "en": "Linux with `memfd_secret`; the reading process is the parent (Yama)."
+      },
+      "test_refs": [
+        {
+          "kind": "rust-integration",
+          "path": "crates/secretrun/tests/process_boundaries.rs",
+          "symbol": "another_process_cannot_read_stack_region_and_buffer",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/secretrun/tests/process_boundaries.rs",
+          "symbol": "a_forked_process_has_neither_stack_nor_region_nor_buffer",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/secretrun/src/secret_buffer_tests.rs",
+          "symbol": "a_forked_child_ends_on_access_and_may_drop_the_buffer",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/secretrun/tests/process_boundaries.rs",
+          "symbol": "no_descriptor_of_the_secret_memory_stays_open",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/pqkeep-container/src/io/inherit_tests.rs",
+          "symbol": "open_files_are_not_inherited",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/pqkeep-cli/src/cli/secret_input_tests.rs",
+          "symbol": "copies_of_the_standard_streams_are_not_inherited",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest",
+            "ubuntu-22.04",
+            "ubuntu-22.04-arm"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P1",
+      "issues": [
+        150
+      ],
+      "gap": {
+        "de": "Lesen als anderer Benutzer und als root nicht getestet.",
+        "en": "Reading as another user and as root is not tested."
+      },
+      "next_evidence": {
+        "de": "Lesen als root in einer Test-VM.",
+        "en": "Read as root in a test VM."
+      },
+      "retired": false,
+      "replacement": null,
+      "can_fail_evidence": [
+        {
+          "type": "negative-control",
+          "ref": "crates/secretrun/tests/process_boundaries.rs::another_process_cannot_read_stack_region_and_buffer",
+          "run": "the same probes return the values from ordinary and from permitted `mlock` memory; the former `mlock`ed buffer was readable (x86_64, Linux 7.0, 2026-12-26)"
+        },
+        {
+          "type": "negative-control",
+          "ref": "crates/secretrun/tests/process_boundaries.rs::a_forked_process_has_neither_stack_nor_region_nor_buffer",
+          "run": "with `MADV_DONTFORK` removed stack and region are mapped in the child (x86_64, Linux 7.0, 2026-12-26); the former `mlock`ed buffer was mapped too"
+        },
+        {
+          "type": "negative-control",
+          "ref": "crates/secretrun/tests/process_boundaries.rs::no_descriptor_of_the_secret_memory_stays_open",
+          "run": "without closing the descriptor `/secretmem` is listed in `/proc/<pid>/fd` (x86_64, Linux 7.0, 2026-12-26)"
+        },
+        {
+          "type": "negative-control",
+          "ref": "crates/pqkeep-container/src/io/inherit_tests.rs::open_files_are_not_inherited",
+          "run": "a plain copy of the descriptor is inherited; without `O_CLOEXEC` on the unnamed output file the test fails (x86_64, Linux 7.0, 2026-12-26)"
+        },
+        {
+          "type": "negative-control",
+          "ref": "crates/pqkeep-cli/src/cli/secret_input_tests.rs::copies_of_the_standard_streams_are_not_inherited",
+          "run": "with a plain `dup` for stdin or stdout the test fails (x86_64, Linux 7.0, 2026-12-26)"
+        }
+      ],
+      "claim_sources": [
+        {
+          "type": "doc",
+          "ref": "docs/MEMORY_HARDENING.md#memfd_secret-for-stack-heap-region-and-buffers-480"
+        },
+        {
+          "type": "issue",
+          "ref": "#150"
+        }
+      ]
+    },
+    {
+      "id": "QA1-CLAIM-010",
+      "kind": "claim",
+      "category": "Memory",
+      "component_paths": [
+        "crates/pqkeep-cli/src/cli/mod.rs",
+        "crates/pqkeep-cli/src/hardening/mod.rs"
+      ],
+      "scenario": {
+        "de": "Eine Prozesshärtung der Kommandozeile wird vom System verweigert, eine Passphrase steht versehentlich in den Argumenten, oder ein Kindprozess könnte Geheimnisse erben.",
+        "en": "The system denies a step of the process hardening of the command line, a passphrase is typed as an argument by mistake, or a child process could inherit secrets."
+      },
+      "expected_behavior": {
+        "de": "Ohne bestätigte Härtung endet `pqkeep` vor Argumenten und Eingaben; Bedienfehler wiederholen keine eingegebenen Werte; PQKeep startet keine anderen Programme.",
+        "en": "Without confirmed hardening `pqkeep` exits before arguments and input; usage errors do not repeat typed values; PQKeep starts no other programs."
+      },
+      "boundary": {
+        "de": "Das Argument selbst steht in `/proc` und in der Shell-Historie. Für andere Programme, welche die Bibliotheken nutzen, ist deren Prozess selbst zuständig.",
+        "en": "The argument itself is in `/proc` and in the shell history. Other programs using the libraries are responsible for their own process."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64",
+        "linux-arm64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Linux mit seccomp für die Verweigerung im Test.",
+        "en": "Linux with seccomp for the denial in the test."
+      },
+      "test_refs": [
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-cli/tests/hardening_cli_gate.rs",
+          "symbol": "actual_cli_refuses_before_input_or_output_on_missing_linux_capability",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-cli/tests/cli_misc.rs",
+          "symbol": "usage_errors_do_not_repeat_values",
+          "stage": "existing"
+        },
+        {
+          "kind": "python",
+          "path": "tests/test_no_child_process.py",
+          "symbol": "test_production_code_starts_no_process",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest",
+            "ubuntu-22.04",
+            "ubuntu-22.04-arm"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        },
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "limits",
+          "matrix_filter": [
+            "ubuntu-latest"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P1",
+      "issues": [
+        147
+      ],
+      "gap": {
+        "de": "Kindprozesse werden nur im Quelltext der eigenen Crates gesucht, nicht in Abhängigkeiten.",
+        "en": "Child processes are searched for only in the source text of our own crates, not in dependencies."
+      },
+      "next_evidence": {
+        "de": "Alle Befehle unter einem seccomp-Filter ausführen, der neue Prozesse verweigert.",
+        "en": "Run all commands under a seccomp filter that denies new processes."
+      },
+      "retired": false,
+      "replacement": null,
+      "can_fail_evidence": [
+        {
+          "type": "negative-control",
+          "ref": "crates/pqkeep-cli/tests/hardening_cli_gate.rs::actual_cli_refuses_before_input_or_output_on_missing_linux_capability",
+          "run": "with `core_dumps_disabled` always true the case `set-core` reads the passphrase (x86_64, Linux 7.0, 2026-12-26)"
+        },
+        {
+          "type": "negative-control",
+          "ref": "crates/pqkeep-cli/tests/cli_misc.rs::usage_errors_do_not_repeat_values",
+          "run": "without `hide_values` the value is on stderr (x86_64, Linux 7.0, 2026-12-26)"
+        },
+        {
+          "type": "negative-control",
+          "ref": "tests/test_no_child_process.py::test_production_code_starts_no_process",
+          "run": "a call of `Command::new` added to `help.rs` is reported (2026-12-26)"
+        }
+      ],
+      "claim_sources": [
+        {
+          "type": "doc",
+          "ref": "docs/MEMORY_HARDENING.md#process-hardening"
+        },
+        {
+          "type": "issue",
+          "ref": "#147"
+        }
+      ]
+    },
+    {
+      "id": "QA1-CLAIM-011",
+      "kind": "claim",
+      "category": "Memory",
+      "component_paths": [
+        "crates/secretrun/src/hardened.rs",
+        "crates/secretrun/src/secret_heap.rs",
+        "crates/secretrun/src/secret_heap/registry.rs"
+      ],
+      "scenario": {
+        "de": "Ein Programm ruft `run` ohne `SecretAlloc`, verschachtelt, mit unzulässiger Größe oder als 65. gleichzeitigen Aufruf auf.",
+        "en": "A program calls `run` without `SecretAlloc`, nested, with a size out of range or as the 65th concurrent call."
+      },
+      "expected_behavior": {
+        "de": "`run` meldet einen Fehler, die übergebene Funktion läuft nicht.",
+        "en": "`run` returns an error and the given function does not run."
+      },
+      "boundary": {
+        "de": "Nur diese Ablehnungen; zu wenig sperrbarer Speicher ist eigens geprüft.",
+        "en": "Only these refusals; too little lockable memory is tested separately."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64",
+        "linux-arm64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Linux mit `memfd_secret`, mindestens 16 MiB sperrbarer Speicher.",
+        "en": "Linux with `memfd_secret`, at least 16 MiB of lockable memory."
+      },
+      "test_refs": [
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-cli/tests/secret_heap_missing.rs",
+          "symbol": "a_missing_global_allocator_is_reported_and_nothing_runs",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/secretrun/src/hardened_tests.rs",
+          "symbol": "nested_calls_are_refused",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/secretrun/src/hardened_tests.rs",
+          "symbol": "each_size_reaches_its_own_part",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/secretrun/tests/too_many_calls.rs",
+          "symbol": "one_call_too_many_is_refused_without_running",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest",
+            "ubuntu-22.04",
+            "ubuntu-22.04-arm"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P1",
+      "issues": [
+        98
+      ],
+      "gap": {
+        "de": "Gegenprobe durch geänderten Code nur für die Zahl der Aufrufe festgehalten.",
+        "en": "A counter-test with changed code is recorded only for the number of calls."
+      },
+      "next_evidence": {
+        "de": "Keine geplant.",
+        "en": "None planned."
+      },
+      "retired": false,
+      "replacement": null,
+      "can_fail_evidence": [
+        {
+          "type": "negative-control",
+          "ref": "crates/secretrun/tests/too_many_calls.rs::one_call_too_many_is_refused_without_running",
+          "run": "fails with 63 or 65 slots and when a finished call does not free its slot (x86_64, Linux 7.0, 2026-12-26)"
+        }
+      ],
+      "claim_sources": [
+        {
+          "type": "issue",
+          "ref": "#98"
+        }
+      ]
+    },
+    {
+      "id": "QA1-CLAIM-012",
+      "kind": "claim",
+      "category": "Memory",
+      "component_paths": [
+        "crates/secretrun/src/secret_stack_linux.rs",
+        "crates/secretrun/src/secret_stack.rs",
+        "crates/secretrun/src/clear_regs.rs"
+      ],
+      "scenario": {
+        "de": "Ein Signal ohne `SA_ONSTACK` trifft ein, während `run` den Geheimstack überschreibt.",
+        "en": "A signal whose handler does not use `SA_ONSTACK` arrives while `run` wipes the secret stack."
+      },
+      "expected_behavior": {
+        "de": "Die Vektorregister sind schon gelöscht; der Kernel sichert keinen Wert des Aufrufs auf den normalen Stack. Nach `run` und nach einer Panik sind sie ebenfalls leer.",
+        "en": "The vector registers are already cleared; the kernel saves no value of the call on the normal stack. They are also empty after `run` and after a panic."
+      },
+      "boundary": {
+        "de": "Nur Vektorregister. Mit `SA_ONSTACK` sichert der Kernel die Register während des Aufrufs auf den alternativen Signalstack, der nicht überschrieben wird.",
+        "en": "Vector registers only. With `SA_ONSTACK` the kernel saves the registers during the call on the alternate signal stack, which is not wiped."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64",
+        "linux-arm64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Linux mit `memfd_secret`.",
+        "en": "Linux with `memfd_secret`."
+      },
+      "test_refs": [
+        {
+          "kind": "rust-integration",
+          "path": "crates/secretrun/tests/signal_during_wipe.rs",
+          "symbol": "a_signal_during_the_wipe_does_not_save_the_vector_registers_on_the_normal_stack",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/secretrun/src/secret_stack_tests.rs",
+          "symbol": "vector_registers_are_cleared_after_the_run_and_after_a_panic",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest",
+            "ubuntu-22.04",
+            "ubuntu-22.04-arm"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P1",
+      "issues": [
+        384
+      ],
+      "gap": {
+        "de": "Allgemeine Register werden nicht gelöscht; ein Signal kann ihren Inhalt weiterhin sichern.",
+        "en": "General registers are not cleared; a signal can still save their content."
+      },
+      "next_evidence": {
+        "de": "Keine geplant.",
+        "en": "None planned."
+      },
+      "retired": false,
+      "replacement": null,
+      "can_fail_evidence": [
+        {
+          "type": "negative-control",
+          "ref": "crates/secretrun/tests/signal_during_wipe.rs::a_signal_during_the_wipe_does_not_save_the_vector_registers_on_the_normal_stack",
+          "run": "fails without the clearing on the secret stack: 2 registers found on x86_64 (Linux 7.0), 3 on aarch64 (Linux 6.12), 2026-12-26"
+        }
+      ],
+      "claim_sources": [
+        {
+          "type": "doc",
+          "ref": "docs/MEMORY_HARDENING.md#vector-registers-384"
+        }
+      ]
+    },
+    {
+      "id": "QA1-CLAIM-013",
+      "kind": "claim",
+      "category": "Memory",
+      "component_paths": [
+        "crates/secretrun/src/secret_stack_linux.rs"
+      ],
+      "scenario": {
+        "de": "Code in `run` läuft über das Ende des Geheimstacks hinaus, auch mit einem großen Rahmen ohne Stack-Probe (C, Assembler).",
+        "en": "Code in `run` runs past the end of the secret stack, also with one large frame without stack probes (C, assembly)."
+      },
+      "expected_behavior": {
+        "de": "Das 1 MiB unter dem Stack ist nicht zugreifbar; der Prozess endet durch ein Signal.",
+        "en": "The 1 MiB below the stack is inaccessible; the process ends by a signal."
+      },
+      "boundary": {
+        "de": "Rahmen bis 1 MiB.",
+        "en": "Frames up to 1 MiB."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64",
+        "linux-arm64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Linux mit `memfd_secret`.",
+        "en": "Linux with `memfd_secret`."
+      },
+      "test_refs": [
+        {
+          "kind": "rust-integration",
+          "path": "crates/secretrun/tests/secret_stack.rs",
+          "symbol": "one_mebibyte_below_the_stack_is_inaccessible",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/secretrun/tests/secret_stack.rs",
+          "symbol": "overflow_ends_abruptly_in_a_child_process",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest",
+            "ubuntu-22.04",
+            "ubuntu-22.04-arm"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P1",
+      "issues": [
+        383
+      ],
+      "gap": {
+        "de": "Ein einzelner Rahmen über 1 MiB ohne Stack-Probe kann den Bereich überspringen.",
+        "en": "A single frame of more than 1 MiB without stack probes can skip the zone."
+      },
+      "next_evidence": {
+        "de": "Keine geplant.",
+        "en": "None planned."
+      },
+      "retired": false,
+      "replacement": null,
+      "can_fail_evidence": [
+        {
+          "type": "negative-control",
+          "ref": "crates/secretrun/tests/secret_stack.rs::one_mebibyte_below_the_stack_is_inaccessible",
+          "run": "fails with a single guard page: 4096 bytes on x86_64 (Linux 7.0), 2026-12-26"
+        }
+      ],
+      "claim_sources": [
+        {
+          "type": "doc",
+          "ref": "docs/SECRETRUN.md#approach"
+        }
+      ]
+    },
+    {
+      "id": "QA1-CLAIM-014",
+      "kind": "claim",
+      "category": "CLI",
+      "component_paths": [
+        "crates/pqkeep-cli/src/cli/output.rs"
+      ],
+      "scenario": {
+        "de": "Schlüsselname oder Pfad mit Steuerzeichen, unsichtbaren Zeichen oder Zeichen für die Schreibrichtung.",
+        "en": "Key name or path with control characters, invisible characters or characters that change the writing direction."
+      },
+      "expected_behavior": {
+        "de": "Das Programm gibt sie als `\\u{…}` aus, in JSON als `\\uXXXX` mit unverändertem Wert.",
+        "en": "The program prints them as `\\u{…}`, in JSON as `\\uXXXX` with the value unchanged."
+      },
+      "boundary": {
+        "de": "Nur Ausgaben des Programms `pqkeep`; die Zeichen bleiben in der Schlüsseldatei erlaubt (außer Steuerzeichen).",
+        "en": "Only output of the program `pqkeep`; the characters stay allowed in the key file (except control characters)."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64",
+        "linux-arm64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Keine.",
+        "en": "None."
+      },
+      "test_refs": [
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-cli/tests/cli_keys.rs",
+          "symbol": "hidden_characters_in_names_and_paths_are_escaped",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/pqkeep-cli/src/cli/output_tests.rs",
+          "symbol": "hidden_characters_are_escaped",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/pqkeep-cli/src/cli/output_tests.rs",
+          "symbol": "json_values_stay_the_same",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest",
+            "ubuntu-22.04",
+            "ubuntu-22.04-arm"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P2",
+      "issues": [
+        98
+      ],
+      "gap": {
+        "de": "Ähnlich aussehende Buchstaben (z. B. kyrillisches а) werden nicht erkannt.",
+        "en": "Look-alike letters (e.g. Cyrillic а) are not detected."
+      },
+      "next_evidence": {
+        "de": "Keine geplant.",
+        "en": "None planned."
+      },
+      "retired": false,
+      "replacement": null,
+      "can_fail_evidence": [
+        {
+          "type": "negative-control",
+          "ref": "crates/pqkeep-cli/tests/cli_keys.rs::hidden_characters_in_names_and_paths_are_escaped",
+          "run": "fails on main 9e25b2f (x86_64, 2026-12-26): U+202E, U+200B and U+009B reach stdout unescaped"
+        }
+      ],
+      "claim_sources": [
+        {
+          "type": "doc",
+          "ref": "docs/KEYS.md#looking-after-keys"
+        }
+      ]
+    },
+    {
+      "id": "QA1-CLAIM-015",
+      "kind": "claim",
+      "category": "Memory",
+      "component_paths": [
+        "crates/pqkeep-container/src/crypto/guarded.rs",
+        "crates/secretrun/src/hardened.rs",
+        "crates/secretrun/src/secret_buffer.rs",
+        "crates/secretrun/src/secret_heap/plain.rs"
+      ],
+      "scenario": {
+        "de": "Ein Geheimnis (z. B. ein Schlüssel) geht in `run` hinein, oder ein geheimes Ergebnis verlässt es.",
+        "en": "A secret (for example a key) enters `run`, or a secret result leaves it."
+      },
+      "expected_behavior": {
+        "de": "In einen vorher angelegten `SecretBytes` geschrieben, hinterlässt ein Ergebnis keine Kopie auf dem Stack des Aufrufers. Der Compiler lehnt ohne `Public` ab: eingefangene Variablen, Slices und `Vec` als Eingabe, Zahlen und Arrays als Rückgabe.",
+        "en": "Written into a `SecretBytes` created before, a result leaves no copy on the caller's stack. Without `Public` the compiler rejects captured variables, slices and `Vec`s as input, and numbers and arrays as return values."
+      },
+      "boundary": {
+        "de": "Mit `Public` markierte Werte liegen in normalem Speicher und werden nicht überschrieben. Kopien, die vor dem Aufruf entstanden sind, findet `run` nicht.",
+        "en": "Values marked `Public` lie in ordinary memory and are not wiped. `run` does not find copies made before the call."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64",
+        "linux-arm64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Linux mit `memfd_secret`. Compilerdiagnosen werden mit Stable-Rust unter Linux x86_64 verglichen.",
+        "en": "Linux with `memfd_secret`. Compiler diagnostics are compared with stable Rust on Linux x86_64."
+      },
+      "test_refs": [
+        {
+          "kind": "rust-integration",
+          "path": "crates/secretrun/tests/secret_stack.rs",
+          "symbol": "a_result_written_into_a_buffer_leaves_no_copy_on_the_callers_stack",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/secretrun/tests/compile_fail_tests.rs",
+          "symbol": "plain_return_contract",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/secretrun/tests/compile_fail_tests.rs",
+          "symbol": "input_contract",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest",
+            "ubuntu-22.04",
+            "ubuntu-22.04-arm"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        },
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "upstream",
+          "matrix_filter": [
+            "ubuntu-latest"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P1",
+      "issues": [
+        383
+      ],
+      "gap": {
+        "de": "Der Compiler erkennt nicht, ob ein `Public`-Wert geheim ist oder ob die Funktion ein Geheimnis aus einer `static`-Variable oder Datei holt.",
+        "en": "The compiler cannot see whether a `Public` value is secret, or whether the function takes a secret from a `static` or a file."
+      },
+      "next_evidence": {
+        "de": "Keine geplant.",
+        "en": "None planned."
+      },
+      "retired": false,
+      "replacement": null,
+      "can_fail_evidence": [
+        {
+          "type": "negative-control",
+          "ref": "crates/secretrun/tests/secret_stack.rs::a_result_written_into_a_buffer_leaves_no_copy_on_the_callers_stack",
+          "run": "the same key returned as an array is found on the caller's stack, x86_64, 2026-12-26"
+        },
+        {
+          "type": "negative-control",
+          "ref": "crates/secretrun/tests/compile_fail_tests.rs::plain_return_contract",
+          "run": "the same array and the same number were accepted before `Public` existed, x86_64, 2026-12-26"
+        },
+        {
+          "type": "negative-control",
+          "ref": "crates/secretrun/tests/compile_fail_tests.rs::input_contract",
+          "run": "a captured key was accepted before `run` took its input as an argument, x86_64, 2026-12-27"
+        }
+      ],
+      "claim_sources": [
+        {
+          "type": "doc",
+          "ref": "docs/SECRETRUN.md#limits"
         }
       ]
     }

@@ -1,7 +1,7 @@
 //! The entry point [`run`]: secret stack, locked heap region and vector register clearing in one call (#386). The heap
 //! region is the inner layer: the stack pool allocates its own blocks, which would outlive the region.
 
-use crate::secret_heap::{self, Plain};
+use crate::secret_heap::{self, Input, Returned};
 use crate::secret_stack;
 use std::{fmt, io};
 
@@ -100,11 +100,21 @@ pub struct Usage {
     pub heap_bytes: usize,
 }
 
-/// Runs `f` on a secret stack, with its heap allocations in a locked region, and wipes stack, region and vector
-/// registers afterwards. The return value must be pointer-free ([`Plain`]).
+/// Runs `f` with `input` on a secret stack, with its heap allocations in a locked region, and wipes stack, region and
+/// vector registers afterwards.
+///
+/// Whatever goes into the call or comes out of it is either in a buffer of this crate or marked as
+/// [`Public`](crate::Public). `f` is a function or a closure that captures nothing, so it cannot bring a key along
+/// unnoticed: pass a reference to a [`SecretBytes`](crate::SecretBytes), see [`Input`]. Never return a secret: write it into
+/// a [`SecretBytes`](crate::SecretBytes) created before. A number or an array that is not secret leaves the call as
+/// [`Public`](crate::Public), see [`Returned`].
+///
+/// The compiler checks the mark, not whether it is true. It also does not see secrets that `f` takes from elsewhere, such
+/// as a `static` or a file.
 ///
 /// The program must install [`SecretAlloc`](crate::SecretAlloc) as its global allocator. Buffers of this crate
-/// ([`SecretBytes`](crate::SecretBytes) and relatives) lock themselves, stay outside the region and may outlive the call.
+/// ([`SecretBytes`](crate::SecretBytes), [`SecretWorkspace`](crate::SecretWorkspace)) have their own secret memory outside
+/// the region and may outlive the call.
 ///
 /// # Errors
 /// [`Error`], without running `f`.
@@ -114,15 +124,15 @@ pub struct Usage {
 /// message.
 ///
 /// # Aborts
-/// The process ends if the stack overflows (guard page), if an infallible allocation does not fit into the region, or if
+/// The process ends if the stack overflows (guard zone), if an infallible allocation does not fit into the region, or if
 /// an allocation of the call is still alive afterwards (`Box::leak`, caches, other threads). A panic in `f` ends it too if
 /// the hook keeps memory: the default hook does with `RUST_BACKTRACE` set, and under `cargo test` without `--nocapture`.
 ///
-/// Nothing is wiped when the process ends this way, or by a panic with `panic = "abort"`.
-pub fn run<R: Plain>(limits: Limits, f: impl FnOnce() -> R) -> Result<R, Error> {
+/// This crate wipes nothing when the process ends this way, or by a panic with `panic = "abort"`.
+pub fn run<I: Input, R: Returned>(limits: Limits, input: I, f: fn(I) -> R) -> Result<R, Error> {
     let mlock = limits.mlock_allowed;
     secret_stack::run(limits.stack_kib, mlock, || {
-        secret_heap::scope(limits.heap_kib, mlock, f).map(|(value, _)| value)
+        secret_heap::scope(limits.heap_kib, mlock, || f(input)).map(|(value, _)| value)
     })?
 }
 
@@ -130,10 +140,14 @@ pub fn run<R: Plain>(limits: Limits, f: impl FnOnce() -> R) -> Result<R, Error> 
 ///
 /// # Errors
 /// As [`run`].
-pub fn measure<R: Plain>(limits: Limits, f: impl FnOnce() -> R) -> Result<(R, Usage), Error> {
+pub fn measure<I: Input, R: Returned>(
+    limits: Limits,
+    input: I,
+    f: fn(I) -> R,
+) -> Result<(R, Usage), Error> {
     let mlock = limits.mlock_allowed;
     let (inner, stack) = secret_stack::run_probed(limits.stack_kib, mlock, || {
-        secret_heap::scope(limits.heap_kib, mlock, f)
+        secret_heap::scope(limits.heap_kib, mlock, || f(input))
     })?;
     let (value, heap) = inner?;
     let usage = Usage {

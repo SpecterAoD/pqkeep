@@ -38,7 +38,12 @@ impl Passphrase {
         Ok(Self { bytes: normalized })
     }
 
-    /// Normalised UTF-8 bytes (for key derivation). Do not log!
+    /// Buffer with the normalised UTF-8 bytes (for key derivation).
+    pub(crate) fn bytes(&self) -> &SecretBytes {
+        &self.bytes
+    }
+
+    /// Normalised UTF-8 bytes. Do not log!
     #[must_use]
     pub fn expose(&self) -> &[u8] {
         self.bytes.expose()
