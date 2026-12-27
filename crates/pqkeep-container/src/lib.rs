@@ -1,7 +1,4 @@
-//! Key container of PQKeep: a private key, encrypted with Argon2id and AES-256-GCM under a passphrase, in a JSON
-//! file that is written atomically. It knows neither age nor `OpenPGP`; they describe their keys with a
-//! [`crypto::KeyAlgorithm`].
-
+#![doc = include_str!("../README.md")]
 #![forbid(unsafe_code)]
 
 // Only Linux is supported (SPEC 8a rule 1): elsewhere the memory and file race protections are

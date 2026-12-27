@@ -62,6 +62,20 @@ symbols capped at 2.35; tested distributions and limits: [package tests](DEVELOP
 - [ ] Beta marked as "Pre-release"
 - [ ] Release notes in English, including verification instructions
 
+## Libraries on crates.io
+
+Published: `secretrun`, `pqkeep-container`, `pqkeep-openpgp`, in this order, because each needs the ones before it. By hand,
+only from a commit on `main` with green CI. **A published version is permanent:** it can only be yanked.
+
+1. Set the version in the `Cargo.toml` of the crate via PR ([rules](VERSIONS.md)). CI builds all three from their package
+   contents alone (`cargo package --locked`).
+2. On this commit, with a clean work tree: `cargo publish --locked --dry-run -p <crate>`, then the same without `--dry-run`.
+3. `git tag -s <crate>-v<version> -m "<crate> <version>"` on the same commit, then push the tag.
+4. Check the page on crates.io and docs.rs, and build a new project that uses the crate.
+
+crates.io packages carry no signature or attestation of ours. The package names its commit in `.cargo_vcs_info.json`;
+compare its contents with the signed tag.
+
 ## Verified release chain (#186)
 
 `scripts/release_ref.py` rejects untrusted events/refs, unsigned or moved tags, wrong

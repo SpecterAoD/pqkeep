@@ -1,6 +1,4 @@
-//! `OpenPGP` encryption and signatures (RFC 9980) with hybrid keys from a PQKeep key container, on a locked
-//! stack and heap. Foreign data reaches rPGP only after [`pgp_filter`].
-
+#![doc = include_str!("../README.md")]
 #![forbid(unsafe_code)]
 
 // Only Linux is supported (SPEC 8a rule 1): elsewhere the memory and file race protections are

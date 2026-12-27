@@ -4,11 +4,16 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.89"
 license = "Apache-2.0"
-# Not published before the external review (#71).
-publish = false
 description = "OpenPGP files and signatures with hybrid post-quantum keys from the PQKeep key container"
 repository = "https://github.com/SpecterAoD/pqkeep"
-include = ["src/**/*.rs", "Cargo.toml", "LICENSE"]
+readme = "README.md"
+keywords = ["openpgp", "post-quantum", "ml-kem", "ml-dsa", "encryption"]
+categories = ["cryptography"]
+include = ["src/**/*.rs", "Cargo.toml", "README.md", "LICENSE"]
+
+# Other targets refuse to build.
+[package.metadata.docs.rs]
+targets = ["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu"]
 
 # Linux only, so that other targets reach our `compile_error!`.
 [target.'cfg(target_os = "linux")'.dependencies]
