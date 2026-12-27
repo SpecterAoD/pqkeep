@@ -1,10 +1,10 @@
-//! Runs provider calls through `secretrun::run` with PQKeep's own sizes. A failed setup is an error, never
-//! an unprotected run.
+//! Runs provider calls through `secretrun::run` with PQKeep's own sizes and creates the secret buffers. Without
+//! protected memory both return an error, never an unprotected result.
 
 use std::io::ErrorKind;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use secretrun::{Limits, Public, Returned};
+use secretrun::{Limits, Public, Returned, SecretBytes, SecretWorkspace};
 
 use crate::{Error, Result};
 
@@ -13,10 +13,10 @@ pub const AEAD: Limits = Limits::kib(64, 64);
 /// Key derivation and file processing of age and `OpenPGP`.
 pub const FORMAT: Limits = Limits::kib(512, 4096);
 
-/// Choice of the program for all calls, see [`allow_without_secretmem`].
+/// Choice of the program for all calls and buffers, see [`allow_without_secretmem`].
 static MLOCK_ALLOWED: AtomicBool = AtomicBool::new(false);
 
-/// Permits weaker memory (`mlock`) for all calls if `memfd_secret` is missing or its quota is insufficient
+/// Permits weaker memory (`mlock`) for all calls and buffers if `memfd_secret` is missing or its quota is insufficient
 /// ([`Limits::allow_mlock`]). Default: off.
 pub fn allow_without_secretmem(allow: bool) {
     MLOCK_ALLOWED.store(allow, Ordering::SeqCst);
@@ -32,6 +32,25 @@ pub fn run<R: Returned>(limits: Limits, f: impl FnOnce() -> R) -> Result<R> {
         secretrun::Error::AllocatorMissing => Error::AllocatorMissing,
         _ => Error::MemoryLock,
     })
+}
+
+/// Secret buffer with `len` default elements.
+///
+/// # Errors
+/// [`Error::MemoryLock`].
+pub fn zeroed<T: Copy + Default>(len: usize) -> Result<SecretWorkspace<T>> {
+    let allow = MLOCK_ALLOWED.load(Ordering::SeqCst);
+    Ok(SecretWorkspace::zeroed_allow_mlock(len, allow)?)
+}
+
+/// Secret copy of `source`; the caller remains responsible for the original.
+///
+/// # Errors
+/// As [`zeroed`].
+pub fn copy_of(source: &[u8]) -> Result<SecretBytes> {
+    let mut copy = zeroed(source.len())?;
+    copy.expose_mut().copy_from_slice(source);
+    Ok(copy)
 }
 
 /// Result leaving the locked scope, pointer-free: 0 ok, 1 crypto, 2+ I/O kind.

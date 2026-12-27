@@ -108,7 +108,8 @@ pub struct Usage {
 /// number or an array that is not secret leaves the call as [`Public`](crate::Public), see [`Returned`].
 ///
 /// The program must install [`SecretAlloc`](crate::SecretAlloc) as its global allocator. Buffers of this crate
-/// ([`SecretBytes`](crate::SecretBytes) and relatives) lock themselves, stay outside the region and may outlive the call.
+/// ([`SecretBytes`](crate::SecretBytes), [`SecretWorkspace`](crate::SecretWorkspace)) have their own secret memory outside
+/// the region and may outlive the call.
 ///
 /// # Errors
 /// [`Error`], without running `f`.

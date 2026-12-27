@@ -1,4 +1,4 @@
-//! What other processes see of a running [`run`] (#150): reading from outside, `fork` and open descriptors.
+//! What other processes see of a running [`run`] and of a buffer (#150): reading from outside, `fork` and open descriptors.
 //! The probing process is the parent, so the kernel lets it attach: what stops it is the memory itself.
 
 // Tests may use unwrap/expect.
@@ -9,7 +9,7 @@ mod common {
 }
 
 use rustix::process::{Resource, getrlimit, setrlimit};
-use secretrun::{Limits, run};
+use secretrun::{Limits, SecretBytes, run};
 use std::hint::black_box;
 use std::io::{BufRead, BufReader, Read, Seek, SeekFrom, Write};
 use std::process::{Child, Command, Stdio};
@@ -19,8 +19,8 @@ const CHILD: &str = "SECRETRUN_BOUNDARY_CHILD";
 const LIMITS: Limits = Limits::kib(512, 4096);
 const SECRET: [u8; 32] = [0x5a; 32];
 
-/// Addresses in the child: ordinary memory, a local on the secret stack, a value in the heap region.
-static PLACES: [AtomicUsize; 3] = [const { AtomicUsize::new(0) }; 3];
+/// Addresses in the child: ordinary memory, a local on the secret stack, a value in the heap region, a buffer.
+static PLACES: [AtomicUsize; 4] = [const { AtomicUsize::new(0) }; 4];
 static DONE: AtomicBool = AtomicBool::new(false);
 
 /// Keeps a value on the secret stack and one in the region until `DONE`.
@@ -40,7 +40,8 @@ fn hold() {
 fn hold_until_stdin_closes(mode: &str) {
     let ordinary: &'static [u8] = black_box(SECRET.to_vec()).leak();
     PLACES[0].store(ordinary.as_ptr().addr(), SeqCst);
-    let limits = if mode == "mlock" {
+    let weaker = mode == "mlock";
+    let limits = if weaker {
         // Without a free descriptor there is no `memfd_secret`, so the permitted `mlock` memory is used.
         let mut files = getrlimit(Resource::Nofile);
         files.current = Some(0);
@@ -49,13 +50,19 @@ fn hold_until_stdin_closes(mode: &str) {
     } else {
         LIMITS
     };
+    let mut buffer = SecretBytes::zeroed_allow_mlock(32, weaker).unwrap();
+    buffer.expose_mut().copy_from_slice(&black_box(SECRET));
+    PLACES[3].store(buffer.expose().as_ptr().addr(), SeqCst);
     let worker = std::thread::spawn(move || run(limits, hold).unwrap());
     while PLACES.iter().any(|place| place.load(SeqCst) == 0) {
         assert!(!worker.is_finished(), "run failed");
         std::thread::yield_now();
     }
-    let [ordinary, stack, heap] = PLACES.each_ref().map(|place| place.load(SeqCst));
-    println!("\nplaces {ordinary} {stack} {heap} {}", mapped_after_fork());
+    let [ordinary, stack, heap, buffer_at] = PLACES.each_ref().map(|place| place.load(SeqCst));
+    println!(
+        "\nplaces {ordinary} {stack} {heap} {buffer_at} {}",
+        mapped_after_fork()
+    );
     std::io::stdout().flush().unwrap();
     std::io::stdin().read_to_end(&mut Vec::new()).unwrap();
     DONE.store(true, SeqCst);
@@ -93,7 +100,7 @@ fn page_size() -> usize {
 
 struct Holder {
     process: Child,
-    places: [usize; 3],
+    places: [usize; 4],
     mapped_after_fork: i32,
 }
 
@@ -118,8 +125,8 @@ fn holder(test: &str, mode: &str) -> Holder {
         .collect();
     Holder {
         process,
-        places: [numbers[0], numbers[1], numbers[2]],
-        mapped_after_fork: i32::try_from(numbers[3]).unwrap(),
+        places: [numbers[0], numbers[1], numbers[2], numbers[3]],
+        mapped_after_fork: i32::try_from(numbers[4]).unwrap(),
     }
 }
 
@@ -193,14 +200,14 @@ fn read_ptrace(pid: i32, address: usize) -> Option<[u8; 8]> {
 
 /// `mlock` memory is readable for the same user, as documented. That is also the control that the addresses are right.
 #[test]
-fn another_process_cannot_read_stack_and_region() {
+fn another_process_cannot_read_stack_region_and_buffer() {
     with_holders(
-        "another_process_cannot_read_stack_and_region",
+        "another_process_cannot_read_stack_region_and_buffer",
         |mode, holder| {
             let pid = holder.pid();
             let whole = Some(SECRET);
             let word = Some([SECRET[0]; 8]);
-            let readable = [true, mode == "mlock", mode == "mlock"];
+            let readable = [true, mode == "mlock", mode == "mlock", mode == "mlock"];
             assert_eq!(
                 holder.places.map(|at| read_proc_mem(pid, at) == whole),
                 readable,
@@ -221,12 +228,12 @@ fn another_process_cannot_read_stack_and_region() {
 }
 
 #[test]
-fn a_forked_process_has_neither_stack_nor_region() {
+fn a_forked_process_has_neither_stack_nor_region_nor_buffer() {
     with_holders(
-        "a_forked_process_has_neither_stack_nor_region",
+        "a_forked_process_has_neither_stack_nor_region_nor_buffer",
         |mode, holder| {
             assert_eq!(
-                holder.mapped_after_fork, 0b001,
+                holder.mapped_after_fork, 0b0001,
                 "{mode}: only the ordinary memory may be mapped"
             );
         },

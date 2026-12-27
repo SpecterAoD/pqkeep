@@ -3,7 +3,7 @@
 // Tests may use unwrap/expect/panic.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use super::{MAX_KIB, MIN_KIB, Probe, Public, Returned, SecretAlloc, outside};
+use super::{MAX_KIB, MIN_KIB, Probe, Public, Returned, SecretAlloc};
 use crate::Error;
 use std::hint::black_box;
 use std::sync::{Mutex, PoisonError};
@@ -140,52 +140,6 @@ fn concurrent_scopes_on_several_threads_do_not_interfere() {
     for t in threads {
         assert!(t.join().unwrap());
     }
-}
-
-#[test]
-fn allocations_made_outside_do_not_use_the_region_and_may_outlive_it() {
-    let mut kept: Option<Vec<u8>> = None;
-    let ((), probe) = scope_probed(64, || {
-        let data = outside(|| vec![3u8; 8192]);
-        black_box(&data);
-        kept = Some(data);
-    })
-    .expect("scope (RLIMIT_MEMLOCK?)");
-    assert_eq!(probe.allocations, 0, "nothing came from the region");
-    assert_eq!(kept.unwrap().len(), 8192, "the block survived the scope");
-}
-
-#[test]
-fn the_region_is_used_again_after_outside_also_after_a_panic() {
-    let ((), probe) = silenced(|| {
-        scope_probed(64, || {
-            let _ = std::panic::catch_unwind(|| outside(|| -> u8 { panic!("inside outside") }));
-            black_box(vec![1u8; 128]);
-        })
-    })
-    .expect("scope");
-    assert!(probe.allocations >= 1, "the region is active again");
-}
-
-#[test]
-fn outside_without_a_region_just_runs_the_call() {
-    assert_eq!(outside(|| 7u8), 7);
-}
-
-#[test]
-fn growing_a_region_block_inside_outside_is_refused_and_works_afterwards() {
-    let (grown, _) = scope_probed(256, || {
-        let mut data: Vec<u8> = Vec::with_capacity(16);
-        data.extend_from_slice(&[9u8; 16]);
-        let (pointer, capacity) = (data.as_ptr(), data.capacity());
-        let refused = outside(|| data.try_reserve_exact(4096).is_err());
-        let unchanged =
-            data.as_ptr() == pointer && data.capacity() == capacity && data == [9u8; 16];
-        let grown_later = data.try_reserve_exact(4096).is_ok();
-        refused && unchanged && grown_later
-    })
-    .expect("scope (RLIMIT_MEMLOCK?)");
-    assert!(grown);
 }
 
 // Heap regions held at the same time must not take the lock quota from each other (#456).

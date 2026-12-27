@@ -3,11 +3,9 @@
 //! is discarded entirely and redrawn, keeping the distribution uniform over all
 //! valid passphrases.
 
-use crate::crypto::SecretBytes;
-
 use super::entropy::formula_bits;
 use super::{CheckError, MIN_BITS, Passphrase, StrongPassphrase};
-use crate::crypto::rng;
+use crate::crypto::{SecretBytes, guarded, rng};
 use crate::{Error, Result};
 
 #[cfg(test)]
@@ -115,8 +113,9 @@ pub fn generate_with(options: &Options, min_bits: u32) -> Result<StrongPassphras
 
 /// Draws `length` characters uniformly from `alphabet`.
 fn draw(alphabet: &[char], length: usize) -> Result<SecretBytes> {
-    let mut out = SecretBytes::zeroed(length)?;
-    let mut pool = SecretBytes::zeroed(64)?;
+    let mut out = guarded::zeroed(length)?;
+    let mut pool: SecretBytes = guarded::zeroed(64)?;
+    let slots = out.expose_mut();
     let mut filled = 0;
     while filled < length {
         rng::fill(pool.expose_mut())?;
@@ -125,8 +124,7 @@ fn draw(alphabet: &[char], length: usize) -> Result<SecretBytes> {
                 break;
             }
             if let Some(i) = uniform_index(byte, alphabet.len()) {
-                out.expose_mut()[filled] =
-                    u8::try_from(u32::from(alphabet[i])).map_err(|_| Error::Crypto)?;
+                slots[filled] = u8::try_from(u32::from(alphabet[i])).map_err(|_| Error::Crypto)?;
                 filled += 1;
             }
         }

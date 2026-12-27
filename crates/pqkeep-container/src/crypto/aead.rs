@@ -64,7 +64,7 @@ fn seal_in_run(
     plaintext: &[u8],
     encrypt: impl FnOnce(&mut [u8]) -> Option<[u8; TAG_LEN]>,
 ) -> Result<Vec<u8>> {
-    let mut work = SecretBytes::from_slice(plaintext)?;
+    let mut work = guarded::copy_of(plaintext)?;
     let buf = work.expose_mut();
     let (ok, Public(tag)) = guarded::run(guarded::AEAD, || match encrypt(buf) {
         Some(tag) => (true, Public(tag)),
@@ -95,7 +95,7 @@ pub fn open(key: &[u8], nonce: &[u8], ciphertext: &[u8], aad: &[u8]) -> Result<S
         return Err(Error::Decrypt);
     }
     let n = ciphertext.len() - TAG_LEN;
-    let mut plaintext = SecretBytes::from_slice(&ciphertext[..n])?;
+    let mut plaintext = guarded::copy_of(&ciphertext[..n])?;
     let tag = <[u8; TAG_LEN]>::try_from(&ciphertext[n..]).map_err(|_| Error::Decrypt)?;
     let buf = plaintext.expose_mut();
     let ok = guarded::run(guarded::AEAD, || {

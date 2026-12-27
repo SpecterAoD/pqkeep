@@ -7,9 +7,9 @@
 //! still alive after the call (caches, `Box::leak`, another thread), the process aborts without touching the region.
 //! A panic in `f` is re-raised only with unwinding (`panic = "abort"` ends the process first). Other threads
 //! and `async` (tasks switch threads) are not covered; a thread pool must be running before the first call, or its
-//! setup stays alive in the region and the process aborts. The `SecretBytes` of this crate lock pages
-//! themselves (registry with its own nodes, unlock on release) and allocate through [`outside`]; the region is meant for
-//! provider calls whose temporaries would otherwise stay in the normal heap.
+//! setup stays alive in the region and the process aborts. The `SecretBytes` of this crate have
+//! their own mappings and do not use the allocator; the region is meant for provider calls whose temporaries would
+//! otherwise stay in the normal heap.
 //! If another thread grows an allocation from the region, that fails (null, nothing is copied into the normal heap;
 //! infallible allocations abort). Freed blocks up to 1 MiB are wiped and reused by size class (only by the region's
 //! thread), so streaming readers stay bounded. Nested secret stack/heap regions of large
@@ -60,38 +60,9 @@ fn size_bytes(size_kib: usize, page: usize) -> Result<usize, Error> {
     Ok((size_kib * 1024).div_ceil(page) * page)
 }
 
-/// Restores `bypass` on every exit (also on panic).
-struct Outside<'a>(&'a Active, bool);
-
-impl Drop for Outside<'_> {
-    fn drop(&mut self) {
-        self.0.bypass.set(self.1);
-    }
-}
-
-/// Runs `f` with allocations of this thread going to the inner allocator, also inside a region. For buffers that lock and
-/// overwrite themselves (`SecretBytes` and relatives): they stay outside, only the provider's temporaries land in the
-/// region. Outside a region it just calls `f`. A block allocated in the call may outlive the region; a block from the
-/// region cannot be grown there (null).
-pub(crate) fn outside<R>(f: impl FnOnce() -> R) -> R {
-    let current = active();
-    if current.is_null() {
-        return f();
-    }
-    // SAFETY: `ACTIVE` points to a live `Active` of this thread, and only during `scope`.
-    let region = unsafe { &*current };
-    let _restore = Outside(region, region.bypass.replace(true));
-    f()
-}
-
-/// Does `address` lie in the region of a running call, of any thread?
-pub(crate) fn in_region(address: usize) -> bool {
-    registry::any() && registry::lookup(address).is_some()
-}
-
 /// Reports and aborts without blocking
 /// and without touching the region.
-fn abort_with(message: &[u8]) -> ! {
+pub(crate) fn abort_with(message: &[u8]) -> ! {
     imp::report(message);
     std::process::abort();
 }
@@ -166,7 +137,6 @@ pub(crate) fn scope<R: Returned>(
         len,
         used: Cell::new(0),
         allocations: Cell::new(0),
-        bypass: Cell::new(false),
         free: reuse::empty(),
     };
     // `ACTIVE` points to `region` only until reset below.

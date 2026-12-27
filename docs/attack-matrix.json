@@ -1307,9 +1307,8 @@
       "kind": "attack",
       "category": "Memory",
       "component_paths": [
-        "crates/secretrun/src/secret.rs",
-        "crates/pqkeep-cli/src/hardening/mod.rs",
-        "crates/secretrun/src/memlock.rs"
+        "crates/secretrun/src/secret_buffer.rs",
+        "crates/pqkeep-cli/src/hardening/mod.rs"
       ],
       "scenario": {
         "de": "Secret im Debug/Clone oder ungenullter expliziter Puffer",
@@ -1407,9 +1406,8 @@
       "kind": "attack",
       "category": "Memory",
       "component_paths": [
-        "crates/secretrun/src/secret.rs",
-        "crates/pqkeep-cli/src/hardening/mod.rs",
-        "crates/secretrun/src/memlock.rs"
+        "crates/secretrun/src/secret_buffer.rs",
+        "crates/pqkeep-cli/src/hardening/mod.rs"
       ],
       "scenario": {
         "de": "Secret-Kopien nach Drop/Cancel/Panic, Argon2/FFI",
@@ -1463,20 +1461,14 @@
           "stage": "existing"
         },
         {
-          "path": "crates/secretrun/src/memlock_tests.rs",
-          "symbol": "shared_page_stays_locked_until_last_release",
+          "path": "crates/secretrun/src/secret_buffer_tests.rs",
+          "symbol": "wiping_empties_the_buffer_and_dropping_wipes_before_the_release",
           "kind": "rust-unit",
           "stage": "existing"
         },
         {
-          "path": "crates/secretrun/src/memlock_tests.rs",
-          "symbol": "empty_range_locks_nothing",
-          "kind": "rust-unit",
-          "stage": "existing"
-        },
-        {
-          "path": "crates/secretrun/src/memlock_tests.rs",
-          "symbol": "range_over_page_boundary_locks_both_pages",
+          "path": "crates/secretrun/src/secret_buffer_tests.rs",
+          "symbol": "shortening_overwrites_the_rest_and_keeps_the_beginning",
           "kind": "rust-unit",
           "stage": "existing"
         }
@@ -1516,9 +1508,8 @@
       "kind": "attack",
       "category": "Memory",
       "component_paths": [
-        "crates/secretrun/src/secret.rs",
-        "crates/pqkeep-cli/src/hardening/mod.rs",
-        "crates/secretrun/src/memlock.rs"
+        "crates/secretrun/src/secret_buffer.rs",
+        "crates/pqkeep-cli/src/hardening/mod.rs"
       ],
       "scenario": {
         "de": "Swap/fehlgeschlagenes mlock",
@@ -1548,14 +1539,20 @@
       },
       "test_refs": [
         {
-          "path": "crates/secretrun/tests/hardening_memlock.rs",
-          "symbol": "secrets_are_locked_and_released",
+          "path": "crates/pqkeep-cli/tests/hardening_memlock_limit.rs",
+          "symbol": "locking_failure_refuses_secret_processing",
           "kind": "rust-integration",
           "stage": "existing"
         },
         {
-          "path": "crates/pqkeep-cli/tests/hardening_memlock_limit.rs",
-          "symbol": "locking_failure_refuses_secret_processing",
+          "path": "crates/secretrun/src/secret_buffer_tests.rs",
+          "symbol": "weaker_memory_needs_permission",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/secretrun/tests/hibernation.rs",
+          "symbol": "hibernation_is_off_while_a_buffer_exists",
           "kind": "rust-integration",
           "stage": "existing"
         }
@@ -1595,9 +1592,8 @@
       "kind": "attack",
       "category": "Memory",
       "component_paths": [
-        "crates/secretrun/src/secret.rs",
-        "crates/pqkeep-cli/src/hardening/mod.rs",
-        "crates/secretrun/src/memlock.rs"
+        "crates/secretrun/src/secret_buffer.rs",
+        "crates/pqkeep-cli/src/hardening/mod.rs"
       ],
       "scenario": {
         "de": "Linux Core Dump",
@@ -1667,9 +1663,8 @@
       "kind": "attack",
       "category": "Memory",
       "component_paths": [
-        "crates/secretrun/src/secret.rs",
-        "crates/pqkeep-cli/src/hardening/mod.rs",
-        "crates/secretrun/src/memlock.rs"
+        "crates/secretrun/src/secret_buffer.rs",
+        "crates/pqkeep-cli/src/hardening/mod.rs"
       ],
       "scenario": {
         "de": "Echter Allocator-/OS-OOM",
@@ -2141,9 +2136,9 @@
       },
       "test_refs": [
         {
-          "path": "crates/secretrun/tests/hardening_memlock.rs",
-          "symbol": "secrets_are_locked_and_released",
-          "kind": "rust-integration",
+          "path": "crates/secretrun/src/secret_buffer_tests.rs",
+          "symbol": "elements_are_set_to_the_default_aligned_and_stay_in_place",
+          "kind": "rust-unit",
           "stage": "existing"
         }
       ],
@@ -4019,19 +4014,19 @@
       "component_paths": [
         "crates/secretrun/src/secretmem_linux.rs",
         "crates/pqkeep-cli/src/cli/secretmem.rs",
-        "crates/secretrun/src/memlock.rs"
+        "crates/secretrun/src/secret_buffer.rs"
       ],
       "scenario": {
-        "de": "Ein Angreifer liest Geheimstack oder Geheimheap über die Kernel-Direktabbildung (`/proc/<pid>/mem`), oder `memfd_secret` ist nicht verfügbar bzw. das Kontingent erschöpft und PQKeep soll unbemerkt schwächer arbeiten.",
-        "en": "An attacker reads the secret stack or secret heap through the kernel direct map (`/proc/<pid>/mem`), or `memfd_secret` is unavailable or its quota exhausted and PQKeep is meant to run weaker unnoticed."
+        "de": "Ein Angreifer liest Geheimstack, Geheimheap oder einen Puffer über die Kernel-Direktabbildung (`/proc/<pid>/mem`), oder `memfd_secret` ist nicht verfügbar bzw. das Kontingent erschöpft und PQKeep soll unbemerkt schwächer arbeiten.",
+        "en": "An attacker reads the secret stack, the secret heap or a buffer through the kernel direct map (`/proc/<pid>/mem`), or `memfd_secret` is unavailable or its quota exhausted and PQKeep is meant to run weaker unnoticed."
       },
       "expected_behavior": {
-        "de": "Lesen scheitert mit EIO; ohne `memfd_secret` läuft nichts und PQKeep endet mit klarem Hinweis statt SIGBUS; nur `--allow-without-secretmem` erlaubt gesperrten normalen Speicher, mit Warnung und nie ungesperrt; ein darin angelegter und freigegebener `SecretBytes`-Puffer entsperrt nichts.",
-        "en": "Reading fails with EIO; without `memfd_secret` nothing runs and PQKeep exits with a clear hint instead of SIGBUS; only `--allow-without-secretmem` permits locked ordinary memory, with a warning and never unlocked; a `SecretBytes` buffer made from that memory and dropped unlocks nothing."
+        "de": "Lesen scheitert mit EIO; ohne `memfd_secret` läuft nichts und PQKeep endet mit klarem Hinweis statt SIGBUS; nur `--allow-without-secretmem` erlaubt gesperrten normalen Speicher, mit Warnung und nie ungesperrt.",
+        "en": "Reading fails with EIO; without `memfd_secret` nothing runs and PQKeep exits with a clear hint instead of SIGBUS; only `--allow-without-secretmem` permits locked ordinary memory, with a warning and never unlocked."
       },
       "boundary": {
-        "de": "Nur Stack und Heap-Bereich, einschließlich des Argon2-Arbeitsspeichers; `SecretBytes` bleibt `mlock`. Kein Schutz gegen Code im Prozess selbst oder einen kompromittierten Kernel. Das Kontingent gilt pro Benutzer.",
-        "en": "Stack and heap scope only, including the Argon2 memory; `SecretBytes` stays `mlock`. No protection against code in the process itself or a compromised kernel. The quota is per user."
+        "de": "Nur Stack, Heap-Bereich (einschließlich des Argon2-Arbeitsspeichers) und Puffer wie `SecretBytes`. Kein Schutz gegen Code im Prozess selbst oder einen kompromittierten Kernel. Das Kontingent gilt pro Benutzer.",
+        "en": "Stack, heap region (including the Argon2 memory) and buffers such as `SecretBytes` only. No protection against code in the process itself or a compromised kernel. The quota is per user."
       },
       "implementation_state": "implemented",
       "coverage_status": "partial",
@@ -4096,9 +4091,9 @@
           "stage": "existing"
         },
         {
-          "kind": "rust-integration",
-          "path": "crates/secretrun/tests/region_lock.rs",
-          "symbol": "a_dropped_buffer_leaves_the_region_locked",
+          "path": "crates/secretrun/src/secret_buffer_tests.rs",
+          "symbol": "weaker_memory_needs_permission",
+          "kind": "rust-unit",
           "stage": "existing"
         }
       ],
@@ -4137,17 +4132,12 @@
           "type": "negative-control",
           "ref": "crates/pqkeep-cli/tests/cli_secretmem_fallback.rs::the_fallback_is_refused_by_default_and_warns_when_allowed",
           "run": "#480: before the option existed the test failed on the missing hint and option (exit 1)"
-        },
-        {
-          "type": "negative-control",
-          "ref": "crates/secretrun/tests/region_lock.rs::a_dropped_buffer_leaves_the_region_locked",
-          "run": "fails when the buffer locks pages of the call itself: the region is unlocked during the call (x86_64, Linux 7.0 and aarch64, Linux 6.12, 2026-12-26)"
         }
       ],
       "claim_sources": [
         {
           "type": "doc",
-          "ref": "docs/MEMORY_HARDENING.md#memfd_secret-for-stack-and-heap-region-480"
+          "ref": "docs/MEMORY_HARDENING.md#memfd_secret-for-stack-heap-region-and-buffers-480"
         },
         {
           "type": "issue",
@@ -4160,19 +4150,20 @@
       "kind": "claim",
       "category": "Memory",
       "component_paths": [
-        "crates/secretrun/src/secretmem_linux.rs"
+        "crates/secretrun/src/secretmem_linux.rs",
+        "crates/secretrun/src/secret_buffer.rs"
       ],
       "scenario": {
         "de": "Ein Prozess stürzt innerhalb von `run` ab und der Kernel schreibt einen Speicherauszug.",
         "en": "A process crashes inside `run` and the kernel writes a core dump."
       },
       "expected_behavior": {
-        "de": "Der Auszug enthält weder Geheimstack noch Heap-Bereich, mit `memfd_secret` und mit erlaubtem `mlock`-Speicher.",
-        "en": "The dump contains neither the secret stack nor the heap region, with `memfd_secret` and with permitted `mlock` memory."
+        "de": "Der Auszug enthält weder Geheimstack noch Heap-Bereich noch Puffer, mit `memfd_secret` und mit erlaubtem `mlock`-Speicher.",
+        "en": "The dump contains neither the secret stack nor the heap region nor a buffer, with `memfd_secret` and with permitted `mlock` memory."
       },
       "boundary": {
-        "de": "Nur Speichersegmente; Register und übriger Speicher (auch `SecretBytes`) sind nicht ausgenommen.",
-        "en": "Memory segments only; registers and all other memory (including `SecretBytes`) are not excluded."
+        "de": "Nur Speichersegmente; Register und übriger Speicher sind nicht ausgenommen.",
+        "en": "Memory segments only; registers and all other memory are not excluded."
       },
       "implementation_state": "implemented",
       "coverage_status": "partial",
@@ -4192,7 +4183,7 @@
         {
           "kind": "rust-integration",
           "path": "crates/secretrun/tests/core_dump.rs",
-          "symbol": "a_core_dump_contains_neither_stack_nor_region",
+          "symbol": "a_core_dump_contains_neither_stack_region_nor_buffer",
           "stage": "existing"
         }
       ],
@@ -4227,14 +4218,14 @@
       "can_fail_evidence": [
         {
           "type": "negative-control",
-          "ref": "crates/secretrun/tests/core_dump.rs::a_core_dump_contains_neither_stack_nor_region",
+          "ref": "crates/secretrun/tests/core_dump.rs::a_core_dump_contains_neither_stack_region_nor_buffer",
           "run": "without `run` key and plaintext are in the dump; with `MADV_DONTDUMP` removed the `mlock` case fails (x86_64, Linux 7.0, 2026-12-26)"
         }
       ],
       "claim_sources": [
         {
           "type": "doc",
-          "ref": "docs/MEMORY_HARDENING.md#memfd_secret-for-stack-and-heap-region-480"
+          "ref": "docs/MEMORY_HARDENING.md#memfd_secret-for-stack-heap-region-and-buffers-480"
         },
         {
           "type": "issue",
@@ -4248,6 +4239,7 @@
       "category": "Memory",
       "component_paths": [
         "crates/secretrun/src/secretmem_linux.rs",
+        "crates/secretrun/src/secret_buffer.rs",
         "crates/pqkeep-container/src/fsutil.rs",
         "crates/pqkeep-container/src/io/source_open.rs",
         "crates/pqkeep-cli/src/cli/secret_input.rs",
@@ -4258,12 +4250,12 @@
         "en": "Another process reads from outside during `run`, the process calls `fork`, or a child process inherits descriptors."
       },
       "expected_behavior": {
-        "de": "`/proc/<pid>/mem`, `process_vm_readv` und `ptrace` liefern Geheimstack und Heap-Bereich nicht, auch wenn der Prozess sich anhängen darf; ein Kind nach `fork` hat beide nicht; kein Deskriptor des Geheimspeichers bleibt offen; Schlüssel-, Quell- und Ausgabedateien und Kopien von stdin/stdout sind in Kindprozessen geschlossen.",
-        "en": "`/proc/<pid>/mem`, `process_vm_readv` and `ptrace` do not return secret stack and heap region, even for a process allowed to attach; a forked child has neither; no descriptor of the secret memory stays open; key, source and output files and copies of stdin/stdout are closed in child processes."
+        "de": "`/proc/<pid>/mem`, `process_vm_readv` und `ptrace` liefern Geheimstack, Heap-Bereich und Puffer nicht, auch wenn der Prozess sich anhängen darf; ein Kind nach `fork` hat keinen davon und endet beim Zugriff auf einen Puffer; kein Deskriptor des Geheimspeichers bleibt offen; Schlüssel-, Quell- und Ausgabedateien und Kopien von stdin/stdout sind in Kindprozessen geschlossen.",
+        "en": "`/proc/<pid>/mem`, `process_vm_readv` and `ptrace` do not return secret stack, heap region and buffers, even for a process allowed to attach; a forked child has none of them and ends when it accesses a buffer; no descriptor of the secret memory stays open; key, source and output files and copies of stdin/stdout are closed in child processes."
       },
       "boundary": {
-        "de": "Lesen von außen nur mit `memfd_secret`; erlaubter `mlock`-Speicher und `SecretBytes` sind für denselben Benutzer lesbar. Ein angehängter Debugger kann Register lesen und Code ausführen.",
-        "en": "Reading from outside with `memfd_secret` only; permitted `mlock` memory and `SecretBytes` are readable for the same user. An attached debugger can read registers and run code."
+        "de": "Lesen von außen nur mit `memfd_secret`; erlaubter `mlock`-Speicher ist für denselben Benutzer lesbar. Ein angehängter Debugger kann Register lesen und Code ausführen.",
+        "en": "Reading from outside with `memfd_secret` only; permitted `mlock` memory is readable for the same user. An attached debugger can read registers and run code."
       },
       "implementation_state": "implemented",
       "coverage_status": "partial",
@@ -4283,13 +4275,19 @@
         {
           "kind": "rust-integration",
           "path": "crates/secretrun/tests/process_boundaries.rs",
-          "symbol": "another_process_cannot_read_stack_and_region",
+          "symbol": "another_process_cannot_read_stack_region_and_buffer",
           "stage": "existing"
         },
         {
           "kind": "rust-integration",
           "path": "crates/secretrun/tests/process_boundaries.rs",
-          "symbol": "a_forked_process_has_neither_stack_nor_region",
+          "symbol": "a_forked_process_has_neither_stack_nor_region_nor_buffer",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/secretrun/src/secret_buffer_tests.rs",
+          "symbol": "a_forked_child_ends_on_access_and_may_drop_the_buffer",
+          "kind": "rust-unit",
           "stage": "existing"
         },
         {
@@ -4341,13 +4339,13 @@
       "can_fail_evidence": [
         {
           "type": "negative-control",
-          "ref": "crates/secretrun/tests/process_boundaries.rs::another_process_cannot_read_stack_and_region",
-          "run": "the same probes return the values from ordinary and from permitted `mlock` memory"
+          "ref": "crates/secretrun/tests/process_boundaries.rs::another_process_cannot_read_stack_region_and_buffer",
+          "run": "the same probes return the values from ordinary and from permitted `mlock` memory; the former `mlock`ed buffer was readable (x86_64, Linux 7.0, 2026-12-26)"
         },
         {
           "type": "negative-control",
-          "ref": "crates/secretrun/tests/process_boundaries.rs::a_forked_process_has_neither_stack_nor_region",
-          "run": "with `MADV_DONTFORK` removed both are mapped in the child (x86_64, Linux 7.0, 2026-12-26)"
+          "ref": "crates/secretrun/tests/process_boundaries.rs::a_forked_process_has_neither_stack_nor_region_nor_buffer",
+          "run": "with `MADV_DONTFORK` removed stack and region are mapped in the child (x86_64, Linux 7.0, 2026-12-26); the former `mlock`ed buffer was mapped too"
         },
         {
           "type": "negative-control",
@@ -4368,7 +4366,7 @@
       "claim_sources": [
         {
           "type": "doc",
-          "ref": "docs/MEMORY_HARDENING.md#memfd_secret-for-stack-and-heap-region-480"
+          "ref": "docs/MEMORY_HARDENING.md#memfd_secret-for-stack-heap-region-and-buffers-480"
         },
         {
           "type": "issue",
@@ -4874,7 +4872,7 @@
       "category": "Memory",
       "component_paths": [
         "crates/secretrun/src/hardened.rs",
-        "crates/secretrun/src/secret.rs",
+        "crates/secretrun/src/secret_buffer.rs",
         "crates/secretrun/src/secret_heap/plain.rs"
       ],
       "scenario": {
