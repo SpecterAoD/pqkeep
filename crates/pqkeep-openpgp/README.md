@@ -50,8 +50,8 @@ fn main() -> pqkeep_container::Result<()> {
 ```
 
 - **Allocator and locked memory:** as described for
-  [`pqkeep-container`](https://crates.io/crates/pqkeep-container). An operation needs about 4.5 MiB, unlocking a key
-  256 MiB or 1 GiB.
+  [`pqkeep-container`](https://crates.io/crates/pqkeep-container). An operation needs about 4.5 MiB, decrypting
+  5.5 MiB, unlocking a key 256 MiB or 1 GiB.
 - **Existing target files** are not overwritten, and a failed operation leaves no output. Directories others can write to
   are refused for key files.
 

@@ -18,6 +18,9 @@ targets = ["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu"]
 # Linux only, so that other targets reach our `compile_error!`.
 [target.'cfg(target_os = "linux")'.dependencies]
 base64ct = { version = "1.8.3", features = ["alloc"] }
+# Buffer type of the AEAD calls in `pgp`.
+bytes = "1.12.1"
+hkdf = "0.13.0"
 # Not called directly: switches on wiping in the HMAC that `pgp` uses.
 hmac = { version = "0.13.0", features = ["zeroize"] }
 # RFC 9980; only used behind our pre-filter `pgp_filter`.
@@ -26,12 +29,13 @@ pqkeep-container = { version = "0.1.0", path = "../pqkeep-container" }
 # System randomness (`SysRng`) for signatures.
 rand = { version = "0.10.3", default-features = false, features = ["sys_rng"] }
 secretrun = { version = "0.1.0", path = "../secretrun" }
+sha2 = { version = "0.11.3", default-features = false, features = ["zeroize"] }
+zeroize = "1.9.1"
 
 [target.'cfg(target_os = "linux")'.dev-dependencies]
 libc = "0.2.191"
 pqkeep-container = { version = "0.1.0", path = "../pqkeep-container", features = ["test-support"] }
 tempfile = "3.27.0"
-zeroize = "1.9.1"
 
 [lints.rust]
 unsafe_code = "forbid"
