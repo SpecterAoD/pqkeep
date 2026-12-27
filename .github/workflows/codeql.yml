@@ -6,11 +6,8 @@ name: CodeQL
 on:
   push:
     branches: [main]
+  # No path filter: a skipped documentation pull request counts as an unchecked commit (Scorecard, SAST).
   pull_request:
-    # Not a required check, so a filter cannot block a pull request.
-    paths-ignore:
-      - '*.md'
-      - 'docs/**/*.md'
   schedule:
     - cron: "41 3 * * 3"
   workflow_dispatch:
