@@ -16,7 +16,7 @@ use pqkeep::envelope::{self, Overwrite};
 const STDIN: &str = "--passphrase-stdin";
 
 /// Commands that open a key file, with the kind of key they need.
-const OPENING: [(KeyAlgorithm, &[&str]); 6] = [
+const OPENING: [(KeyAlgorithm, &[&str]); 7] = [
     (
         pqkeep::AGE_HYBRID,
         &[
@@ -43,6 +43,7 @@ const OPENING: [(KeyAlgorithm, &[&str]); 6] = [
         pqkeep::AGE_HYBRID,
         &["--batch", "rekey", "key.json", "-o", "out", STDIN],
     ),
+    (pqkeep::AGE_HYBRID, &["age", "recipient", "key.json", STDIN]),
     (pqkeep::AGE_HYBRID, &["inspect", "key.json"]),
 ];
 
@@ -129,5 +130,33 @@ fn every_command_that_creates_a_key_file_checks_the_passphrase() {
         let (code, _, err) = common::pqkeep(&args, &good, dir.path());
         assert_eq!(code, 0, "{args:?}: {err}");
         std::fs::remove_file(dir.path().join("new.json")).unwrap();
+    }
+}
+
+/// Without the passphrase nobody can tell whether the public key belongs to the private one. Printing it
+/// anyway would hand out the recipient of whoever changed the file.
+#[test]
+fn a_replaced_public_key_is_never_printed_as_recipient() {
+    use base64ct::{Base64, Encoding};
+    use sha3::{Digest, Sha3_256};
+
+    let args = ["age", "recipient", "key.json", STDIN];
+    let (dir, input) = setup(pqkeep::AGE_HYBRID, &args);
+    let path = dir.path().join("key.json");
+    let (code, out, err) = common::pqkeep(&args, &input, dir.path());
+    assert_eq!(code, 0, "{err}");
+    assert!(out.contains("age1pq1"), "{out}");
+
+    let (_, other) = pqkeep::age::age_key::generate().unwrap();
+    let mut file: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+    file["public_key"] = Base64::encode_string(&other).into();
+    file["key_id"] = hex::encode(Sha3_256::digest(&other)).into();
+    std::fs::write(&path, file.to_string()).unwrap();
+    let batch = ["--batch", "age", "recipient", "key.json"];
+    for (args, expected) in [(&args[..], 3), (&batch[..], 2)] {
+        let (code, out, err) = common::pqkeep(args, &input, dir.path());
+        assert_eq!(code, expected, "{args:?}: {err}");
+        assert!(!out.contains("age1pq1"), "{args:?}: {out}");
     }
 }

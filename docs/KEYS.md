@@ -162,7 +162,7 @@ characters): the check cannot know that the characters are random.
 | Path | Argon2id costs | Passphrase rules |
 |---|---|---|
 | `age keygen`, `age import`, `pgp keygen` | fixed profiles: 256 MiB, 3 passes, or 1 GiB, 4 passes | always |
-| `age decrypt`, `pgp decrypt`, `pgp sign`, `pgp export` | from the file, refused outside the [bounds](KEY_CONTAINER.md#fields) before anything is derived | – (opens an existing file) |
+| `age recipient`, `age decrypt`, `pgp decrypt`, `pgp sign`, `pgp export` | from the file, refused outside the [bounds](KEY_CONTAINER.md#fields) before anything is derived | – (opens an existing file) |
 | `rekey` | keeps those of the file | always for the new passphrase |
 | Library: `KeyFile::generate`, `create`, `rekey` | chosen by the caller within the same bounds; `rekey` refuses to lower any of them | only with `StrongPassphrase` |
 | Library: `KeyFile::unlock` | from the file, same bounds | – |
@@ -219,6 +219,7 @@ are stable, `message` is meant for people and may change.
 | `kdf` | `memory_kib`, `iterations`, `parallelism` |
 | `warnings` | list of texts |
 
-`inspect` does not need the passphrase and therefore does **not** authenticate the file. Errors in the arguments
+`inspect` does not need the passphrase and therefore does **not** authenticate the file: whoever can change it can
+change what `inspect` shows. `pqkeep age recipient` and `pqkeep pgp export` check it with the passphrase. Errors in the arguments
 are reported as text on stderr with exit code 2, without JSON. Field order is not fixed, and new fields may be added
 without a new schema identifier: ignore unknown ones. The output contains no secrets.

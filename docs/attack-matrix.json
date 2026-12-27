@@ -643,6 +643,12 @@
           "symbol": "every_flipped_byte_of_an_openpgp_message_is_refused",
           "kind": "rust-integration",
           "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-cli/tests/cli_key_access.rs",
+          "symbol": "a_replaced_public_key_is_never_printed_as_recipient",
+          "kind": "rust-integration",
+          "stage": "existing"
         }
       ],
       "ci_refs": [

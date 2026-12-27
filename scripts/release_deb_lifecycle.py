@@ -85,7 +85,8 @@ def prepare(binary: Path, work: Path) -> Data:
     phrase = user_command(home, str(binary), "passphrase").strip() + "\n"
     user_command(home, str(binary), "age", "keygen", "--name", "Debian lifecycle test",
                  "--out", "key.json", "--passphrase-stdin", stdin=phrase)
-    recipient = user_command(home, str(binary), "age", "recipient", "key.json").split()[-1]
+    recipient = user_command(home, str(binary), "age", "recipient", "key.json",
+                             "--passphrase-stdin", stdin=phrase).split()[-1]
     user_command(home, str(binary), "age", "encrypt", note.name, "--recipient", recipient,
                  "--out", "existing-notes.age")
     return Data(home, scratch, phrase, hashlib.sha256(note.read_bytes()).hexdigest(), snapshot(home))

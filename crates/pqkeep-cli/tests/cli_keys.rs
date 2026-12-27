@@ -86,12 +86,13 @@ fn hidden_characters_in_names_and_paths_are_escaped() {
 #[test]
 fn age_recipient_matches_the_key_file() {
     let dir = tempfile::tempdir().unwrap();
-    generate_max(dir.path(), &new_pass());
+    let pass = new_pass();
+    generate_max(dir.path(), &pass);
     let (key, _) =
         envelope::load(&dir.path().join("max.key.json"), &pqkeep::KEY_ALGORITHMS).unwrap();
     let expected = age_key::recipient(key.public_key()).unwrap();
-    let args = ["age", "recipient", "max.key.json"];
-    let (code, out, err) = common::pqkeep(&args, "", dir.path());
+    let args = ["age", "recipient", "max.key.json", "--passphrase-stdin"];
+    let (code, out, err) = common::pqkeep(&args, &format!("{pass}\n"), dir.path());
     assert_eq!(code, 0, "{err}");
     assert!(out.contains(&expected), "{out}");
 }

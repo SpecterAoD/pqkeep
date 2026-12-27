@@ -58,7 +58,7 @@ Public-Key-Verschlüsselung brechen können („jetzt sammeln, später entschlü
    echo "hallo" > test.txt
    pqkeep passphrase                              # schlägt eine starke Passphrase vor
    pqkeep age keygen -n Test -o test.key.json     # neuer Schlüssel, fragt die Passphrase zweimal
-   pqkeep age recipient test.key.json             # zeigt den öffentlichen Empfänger age1pq1…
+   pqkeep age recipient test.key.json             # zeigt den öffentlichen Empfänger age1pq1…, fragt nach der Passphrase
    pqkeep age encrypt test.txt --recipient age1pq1… -o test.txt.age
    pqkeep age decrypt test.txt.age -k test.key.json -o kopie.txt
    ```

@@ -45,7 +45,7 @@ def smoke(binary: str, tmp: str) -> None:
     with open(os.path.join(tmp, "data.bin"), "wb") as f:
         f.write(original)
     run(binary, ["age", "keygen", "--name", "Smoke Test", "--out", "age.json", stdin], tmp, line)
-    recipient = run(binary, ["age", "recipient", "age.json"], tmp).stdout.split()[-1]
+    recipient = run(binary, ["age", "recipient", "age.json", stdin], tmp, line).stdout.split()[-1]
     run(binary, ["age", "encrypt", "data.bin", "--recipient", recipient, "--out", "data.age"], tmp)
     run(binary, ["age", "decrypt", "data.age", "--key", "age.json", "--out", "age.bin", stdin], tmp, line)
     run(binary, ["pgp", "keygen", "--name", "Smoke Test", "--out", "pgp.json", stdin], tmp, line)

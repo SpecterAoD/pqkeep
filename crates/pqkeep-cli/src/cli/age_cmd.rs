@@ -66,9 +66,12 @@ fn import_command() -> Command {
 }
 
 fn recipient_command() -> Command {
-    let about = "Show the age recipient (age1pq1…) of a key file";
+    let about =
+        "Show the age recipient (age1pq1…) of a key file; the passphrase authenticates the file";
     let example = example("age recipient age.key.json");
-    base("recipient", about, &example).arg(path("key", "Key file"))
+    base("recipient", about, &example)
+        .arg(path("key", "Key file"))
+        .arg(flag("passphrase-stdin", text::ARG_PASSPHRASE_STDIN))
 }
 
 fn encrypt_command() -> Command {
@@ -143,6 +146,8 @@ pub(super) fn run(m: &ArgMatches) -> CliResult {
             if key.algorithm() != pqkeep::AGE_HYBRID {
                 return Err(fail(pqkeep::Error::InvalidInput { field: "key" }));
             }
+            // Only unlocking shows that the public key belongs to the private one (#336).
+            super::unlock::open_key(args, &key)?;
             print_recipient(key.public_key())
         }
         Some(("encrypt", args)) => {
