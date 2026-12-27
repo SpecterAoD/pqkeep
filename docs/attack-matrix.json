@@ -1004,6 +1004,18 @@
           "symbol": "open_permissions_and_conflicts_are_rejected",
           "kind": "rust-integration",
           "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-cli/tests/cli_key_access.rs",
+          "symbol": "every_command_warns_about_a_key_file_others_can_read",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-cli/tests/cli_key_access.rs",
+          "symbol": "every_single_permission_for_others_is_reported",
+          "kind": "rust-integration",
+          "stage": "existing"
         }
       ],
       "ci_refs": [
@@ -1736,23 +1748,24 @@
       "category": "Memory",
       "component_paths": [
         "crates/secretrun/src/secret_buffer.rs",
-        "crates/pqkeep-cli/src/hardening/mod.rs"
+        "crates/pqkeep-cli/src/hardening/mod.rs",
+        "crates/pqkeep-container/src/crypto/kdf.rs"
       ],
       "scenario": {
-        "de": "Echter Allocator-/OS-OOM",
-        "en": "Trigger actual allocator or operating-system out-of-memory failure."
+        "de": "Mehrere Schlüsselableitungen zugleich brauchen mehr Speicher, als Lock- oder Adressraumgrenze zulassen",
+        "en": "Several key derivations at once need more memory than the lock limit or the address space allows."
       },
       "expected_behavior": {
-        "de": "Kein Datenverlust als Prüfziel, Verhalten nicht belegt",
-        "en": "data preservation target, unproven"
+        "de": "Meldung und Exit-Code 1, Dateien unverändert, keine Reste; Speicher danach wieder frei",
+        "en": "message and exit code 1, files unchanged, nothing left behind; the memory is free again afterwards"
       },
       "boundary": {
-        "de": "KDF-Budget ist Prävention, kein echter OS-/Allocator-OOM-Nachweis.",
-        "en": "KDF budgeting is prevention, not actual OS/allocator OOM evidence."
+        "de": "Nur der Speicher der KDF. Ein Fehler des normalen Allocators und der OOM-Killer sind nicht geprüft.",
+        "en": "Only the memory of the KDF. A failure of the ordinary allocator and the OOM killer are not tested."
       },
-      "implementation_state": "documented-only",
-      "coverage_status": "missing",
-      "automation": "automatable",
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
       "platforms": [
         "linux-x86_64",
         "linux-arm64"
@@ -1764,21 +1777,47 @@
         "de": "Nur synthetische Testdaten; OS-/Featurebedingungen der referenzierten Tests beachten.",
         "en": "Synthetic test data only; observe OS/feature conditions of referenced tests."
       },
-      "test_refs": [],
-      "ci_refs": [],
+      "test_refs": [
+        {
+          "path": "crates/pqkeep-cli/tests/cli_resource_limits.rs",
+          "symbol": "parallel_calls_with_maximal_kdf_parameters_fail_cleanly_under_tight_limits",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-container/tests/shared_memory_limit.rs",
+          "symbol": "parallel_derivations_beyond_the_limit_are_refused_and_free_their_memory",
+          "kind": "rust-integration",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest",
+            "ubuntu-22.04",
+            "ubuntu-22.04-arm"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
       "priority": "P1",
       "issues": [
         147,
-        152
+        152,
+        153
       ],
       "can_fail_evidence": [],
       "gap": {
-        "de": "KDF-Budget ist Prävention, kein echter OS-/Allocator-OOM-Nachweis.",
-        "en": "KDF budgeting is prevention, not actual OS/allocator OOM evidence."
+        "de": "Nur der Speicher der KDF. Ein Fehler des normalen Allocators und der OOM-Killer sind nicht geprüft.",
+        "en": "Only the memory of the KDF. A failure of the ordinary allocator and the OOM killer are not tested."
       },
       "next_evidence": {
-        "de": "Konkrete fehlende Variante im verknüpften Issue prüfen; keine Produktänderung in #151.",
-        "en": "Review the missing variant in the linked issue; no production change in #151."
+        "de": "Test mit begrenzter cgroup (OOM-Killer).",
+        "en": "Test in a limited cgroup (OOM killer)."
       },
       "retired": false,
       "replacement": null
