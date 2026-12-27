@@ -6,6 +6,10 @@ Published versions are summarised; the full text of each one is in its release a
 
 ## [Unreleased]
 
+## [0.3.0-beta.1] – 2026-12-27
+
+Keys and files of earlier versions cannot be opened.
+
 ### Removed
 - **Built-in sandbox** (Landlock and seccomp, option `--no-sandbox`). This is **less protection**: PQKeep no
   longer confines an exploited bug. [INSTALL.md](docs/INSTALL.md#servers) has a tested systemd unit with similar
@@ -151,6 +155,7 @@ Second public beta.
 
 First public beta.
 
+[0.3.0-beta.1]: https://github.com/SpecterAoD/pqkeep/releases/tag/v0.3.0-beta.1
 [0.2.0-beta.1]: https://github.com/SpecterAoD/pqkeep/releases/tag/v0.2.0-beta.1
 [0.1.0-beta.9]: https://github.com/SpecterAoD/pqkeep/releases/tag/v0.1.0-beta.9
 [0.1.0-beta.7]: https://github.com/SpecterAoD/pqkeep/releases/tag/v0.1.0-beta.7
