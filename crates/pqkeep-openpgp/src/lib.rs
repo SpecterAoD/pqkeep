@@ -22,6 +22,8 @@ mod pgp_io_tests;
 pub mod pgp_key;
 #[cfg(test)]
 mod pgp_key_tests;
+mod pgp_literal;
+mod pgp_seipd;
 mod pgp_validity;
 #[cfg(test)]
 mod pgp_validity_tests;
