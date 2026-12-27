@@ -3,6 +3,7 @@
 
 import script_path  # noqa: F401  (makes scripts/ importable)
 from pathlib import Path
+import random
 import subprocess
 import tempfile
 import unittest
@@ -15,7 +16,9 @@ def sample_package(work: Path) -> Path:
     """Small synthetic package; only read and repacked, never installed."""
     tree = work / "sample"
     (tree / "usr/bin").mkdir(parents=True)
-    (tree / "usr/bin/pqkeep").write_bytes(b"synthetic binary " * 4096)
+    # Incompressible, so that the altered byte lies in the compressed data. In a tiny package it
+    # could hit the zstd frame header, where dpkg-deb does not notice every change.
+    (tree / "usr/bin/pqkeep").write_bytes(random.Random(0).randbytes(65536))
     (tree / "DEBIAN").mkdir()
     (tree / "DEBIAN/control").write_text(
         "Package: pqkeep\nVersion: 0.1.0-1~ci.1\nArchitecture: all\n"
