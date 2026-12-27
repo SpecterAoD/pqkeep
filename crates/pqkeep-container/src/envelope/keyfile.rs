@@ -62,11 +62,11 @@ impl KeyFile {
         params: &KdfParams,
     ) -> Result<Self> {
         let secret = rng::secret(algorithm.secret_len())?;
-        let public_key = algorithm.public_from_secret(secret.expose())?;
+        let public_key = algorithm.public_from_secret(&secret)?;
         Self::create(
             passphrase,
             algorithm,
-            secret.expose(),
+            &secret,
             &public_key,
             metadata,
             params,
@@ -80,7 +80,7 @@ impl KeyFile {
     pub fn create(
         passphrase: &impl NewPassphrase,
         algorithm: KeyAlgorithm,
-        secret: &[u8],
+        secret: &SecretBytes,
         public_key: &[u8],
         metadata: &Metadata,
         params: &KdfParams,
@@ -99,7 +99,13 @@ impl KeyFile {
             metadata: &metadata,
             public_key,
         };
-        let protected = protect::protect(passphrase, algorithm, secret, params, &header.encode())?;
+        let protected = protect::protect(
+            passphrase,
+            algorithm,
+            secret.expose(),
+            params,
+            &header.encode(),
+        )?;
         Ok(Self {
             algorithm,
             key_id,
@@ -122,7 +128,7 @@ impl KeyFile {
 
     /// Checks the decrypted secret against the public key.
     fn finish(&self, secret: SecretBytes) -> Result<UnlockedKey> {
-        if self.algorithm.public_from_secret(secret.expose())? != self.public_key {
+        if self.algorithm.public_from_secret(&secret)? != self.public_key {
             return Err(Error::InvalidInput {
                 field: "public_key",
             });

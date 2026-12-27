@@ -17,8 +17,9 @@ Linux on `x86_64` and aarch64 only; other targets refuse to build. Not yet publi
   `thread_local`. What the code inside writes there stays there after the call.
 - **Copies before and after the call.** A key that was in a `Vec` or `String` before stays there;
   `SecretBytes::from_slice` copies it and does not find the original. Read the key straight into `SecretBytes`.
-- **Values that cross the call.** The return value, and everything the closure captures by value (`move`), lies on the
-  caller's normal stack and is not wiped.
+- **Values wrongly marked as `Public`**, on the way in or out. They lie in ordinary memory and are not wiped. The compiler
+  asks for the mark, but cannot see whether it is true. It also does not notice a secret that the function takes from a
+  `static` or a file.
 - **Kernel buffers** of files, pipes and terminals.
 - **Forced end of the process.** `SIGKILL`, `abort` and a panic with `panic = "abort"` skip the wiping. The kernel
   overwrites `memfd_secret` pages when it frees them, but not copies of its own, such as saved registers
@@ -43,7 +44,7 @@ static ALLOCATOR: SecretAlloc = SecretAlloc::system();
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut key = SecretBytes::zeroed(32)?;
     key.expose_mut().fill(7); // read the key straight into the buffer instead
-    let Public(length) = run(Limits::kib(64, 64), || {
+    let Public(length) = run(Limits::kib(64, 64), &key, |key| {
         let copy = key.expose().to_vec(); // in the locked region, wiped when freed
         Public(copy.len()) // leaves the call, so it must not be secret
     })?;
@@ -57,13 +58,15 @@ from crates.io, and its test searches the process memory afterwards.
 
 1. **Allocator.** The program, not a library, installs `SecretAlloc`. Another allocator is wrapped with
    `SecretAlloc::new(inner)`. Without it, `run` returns `Error::AllocatorMissing`.
-2. **Values in and out.** Capture a reference to `SecretBytes`, not a copy of the key. **Never return a secret:** write it
-   into a `SecretBytes` created before. The compiler lets only `()` and `bool` pass. A number or an array that is
-   not secret, such as a tag, leaves as `Public(value)`; `Vec`, `Box` and references never do. Whether a value marked
-   `Public` really is not secret, the compiler cannot see.
-3. **Nothing may stay alive.** An allocation of the call that outlives it ends the process, for example a lazily filled
+2. **Values in.** The function captures nothing; everything it needs is the second argument. Allowed are references to
+   `SecretBytes` and `SecretWorkspace`, `Public(value)` for everything that is not secret, and tuples of up to six of these,
+   for example `(&key, &mut message, Public(nonce))`. A key in an array, a slice or a `Vec` does not compile.
+3. **Values out.** **Never return a secret:** write it into a `SecretBytes` passed in with `&mut`. The compiler lets only
+   `()` and `bool` pass. A number or an array that is not secret, such as a tag, leaves as `Public(value)`; `Vec`, `Box`
+   and references never do.
+4. **Nothing may stay alive.** An allocation of the call that outlives it ends the process, for example a lazily filled
    cache. Fill such caches with one harmless call before.
-4. **Limits.** `measure` reports what a call needs; add a margin. Setup time grows with the heap size.
+5. **Limits.** `measure` reports what a call needs; add a margin. Setup time grows with the heap size.
 
 ### Errors and process end
 
@@ -110,6 +113,7 @@ on `x86_64` (glibc 2.35 and a newer one) and aarch64 unless noted.
 | Hibernation is off while a buffer exists | `tests/hibernation.rs` | reported by the kernel | no attempt to hibernate; without `/sys/power/disk` `NOT TESTED` |
 | A forked child has neither stack, region nor buffers and does not reuse them | `tests/process_boundaries.rs`, `src/secret_stack_linux_tests.rs`, `src/secret_buffer_tests.rs` | passed | |
 | Values with pointers, and numbers and arrays not marked `Public`, cannot leave the call | `tests/compile_fail_tests.rs` | rejected by the compiler | Ubuntu `x86_64` only; a wrong `Public` passes, also an address cast to an integer |
+| Captured variables, and slices and `Vec`s not marked `Public`, cannot enter the call | `tests/compile_fail_tests.rs` | rejected by the compiler | Ubuntu `x86_64` only; a wrong `Public` passes |
 | A nested call, a size out of range and the 65th concurrent call are refused without running | `src/hardened_tests.rs`, `tests/too_many_calls.rs` | passed | |
 | Without `SecretAlloc` the call is refused without running | `crates/pqkeep-cli/tests/secret_heap_missing.rs` in the repository | passed | |
 | Leftover allocation, full region or stack overflow end the process | `tests/secret_heap.rs`, `tests/secret_stack.rs` | passed | |

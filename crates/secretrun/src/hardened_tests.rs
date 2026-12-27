@@ -15,7 +15,7 @@ const SMALL: Limits = Limits::kib(64, 64);
 fn different_sizes_return_the_value() {
     for (stack_kib, heap_kib) in [(64, 64), (128, 512), (512, 4096)] {
         assert_eq!(
-            run(Limits::kib(stack_kib, heap_kib), || Public(7u32)).unwrap(),
+            run(Limits::kib(stack_kib, heap_kib), (), |()| Public(7u32)).unwrap(),
             Public(7)
         );
     }
@@ -32,16 +32,16 @@ fn each_size_reaches_its_own_part() {
         ..SMALL
     };
     let mut ran = false;
-    let err = run(heap, || ran = true).unwrap_err();
+    let err = run(heap, Public(&mut ran), |Public(ran)| *ran = true).unwrap_err();
     assert!(matches!(err, Error::Size));
-    let err = run(stack, || ran = true).unwrap_err();
+    let err = run(stack, Public(&mut ran), |Public(ran)| *ran = true).unwrap_err();
     assert!(matches!(err, Error::Size));
     assert!(!ran);
 }
 
 #[test]
 fn heap_and_stack_are_both_in_use() {
-    let sum = run(SMALL, || {
+    let sum = run(SMALL, (), |()| {
         let v = black_box(vec![3u8; 1000]);
         let local = black_box([5u8; 2000]);
         Public(v.iter().map(|b| u32::from(*b)).sum::<u32>() + u32::from(local[0]))
@@ -52,17 +52,20 @@ fn heap_and_stack_are_both_in_use() {
 
 #[test]
 fn nested_calls_are_refused() {
-    let inner = run(SMALL, || matches!(run(SMALL, || ()), Err(Error::Nested))).unwrap();
+    let inner = run(SMALL, (), |()| {
+        matches!(run(SMALL, (), |()| ()), Err(Error::Nested))
+    })
+    .unwrap();
     assert!(inner);
 }
 
-/// A locked buffer created in the call stays outside the region and may leave through a captured variable.
+/// A locked buffer created in the call stays outside the region and may leave through a reference passed in.
 #[test]
 fn a_locked_buffer_created_inside_survives_the_call() {
     let mut kept = None;
-    run(SMALL, || {
+    run(SMALL, Public(&mut kept), |Public(kept)| {
         let secret = black_box([9u8; 64]);
-        kept = SecretBytes::from_slice(&secret).ok();
+        *kept = SecretBytes::from_slice(&secret).ok();
     })
     .unwrap();
     assert_eq!(kept.unwrap().expose(), [9; 64]);
@@ -70,7 +73,7 @@ fn a_locked_buffer_created_inside_survives_the_call() {
 
 #[test]
 fn the_demand_of_a_call_is_measured() {
-    let (len, usage) = measure(SMALL, || {
+    let (len, usage) = measure(SMALL, (), |()| {
         let local = black_box([5u8; 8192]);
         Public(black_box(vec![3u8; 10_000]).len() + local.len())
     })
@@ -82,8 +85,9 @@ fn the_demand_of_a_call_is_measured() {
 
 #[test]
 fn a_panic_is_re_raised_with_the_fixed_message() {
-    let caught =
-        silenced(|| std::panic::catch_unwind(|| run(SMALL, || -> bool { panic!("secret text") })));
+    let caught = silenced(|| {
+        std::panic::catch_unwind(|| run(SMALL, (), |()| -> bool { panic!("secret text") }))
+    });
     let payload = caught.unwrap_err();
     let text = payload.downcast_ref::<&str>().copied().unwrap_or_default();
     assert_eq!(text, "panic inside secret heap scope");

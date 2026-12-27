@@ -14,6 +14,15 @@ fn plain_return_contract() {
 
 #[test]
 #[ignore = "diagnostic snapshots run in the dedicated stable CI step (Ubuntu x86_64)"]
+fn input_contract() {
+    let cases = trybuild::TestCases::new();
+    cases.compile_fail("tests/ui/input_rejects_captured_key.rs");
+    cases.compile_fail("tests/ui/input_rejects_slice.rs");
+    cases.compile_fail("tests/ui/input_rejects_vec.rs");
+}
+
+#[test]
+#[ignore = "diagnostic snapshots run in the dedicated stable CI step (Ubuntu x86_64)"]
 fn secret_type_contracts() {
     let cases = trybuild::TestCases::new();
     cases.compile_fail("tests/ui/secret_bytes_debug.rs");

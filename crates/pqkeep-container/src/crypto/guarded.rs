@@ -4,7 +4,7 @@
 use std::io::ErrorKind;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use secretrun::{Limits, Public, Returned, SecretBytes, SecretWorkspace};
+use secretrun::{Input, Limits, Public, Returned, SecretBytes, SecretWorkspace};
 
 use crate::{Error, Result};
 
@@ -22,13 +22,13 @@ pub fn allow_without_secretmem(allow: bool) {
     MLOCK_ALLOWED.store(allow, Ordering::SeqCst);
 }
 
-/// Runs `f` hardened.
+/// Runs `f` with `input` hardened.
 ///
 /// # Errors
 /// Without the allocator [`Error::AllocatorMissing`], otherwise [`Error::MemoryLock`].
-pub fn run<R: Returned>(limits: Limits, f: impl FnOnce() -> R) -> Result<R> {
+pub fn run<I: Input, R: Returned>(limits: Limits, input: I, f: fn(I) -> R) -> Result<R> {
     let limits = limits.allow_mlock(MLOCK_ALLOWED.load(Ordering::SeqCst));
-    secretrun::run(limits, f).map_err(|e| match e {
+    secretrun::run(limits, input, f).map_err(|e| match e {
         secretrun::Error::AllocatorMissing => Error::AllocatorMissing,
         _ => Error::MemoryLock,
     })
@@ -83,12 +83,12 @@ pub fn io(error: &std::io::Error) -> Outcome {
     Public(u8::try_from(index).map_or(2, |index| index + 2))
 }
 
-/// Runs `f` with [`FORMAT`] and decodes its outcome; `crypto` is the error for [`CRYPTO`].
+/// Runs `f` with `input` and [`FORMAT`] and decodes its outcome; `crypto` is the error for [`CRYPTO`].
 ///
 /// # Errors
 /// As [`run`] and [`outcome`].
-pub fn protected(f: impl FnOnce() -> Outcome, crypto: Error) -> Result<()> {
-    outcome(run(FORMAT, f)?, crypto)
+pub fn protected<I: Input>(input: I, f: fn(I) -> Outcome, crypto: Error) -> Result<()> {
+    outcome(run(FORMAT, input, f)?, crypto)
 }
 
 /// Decodes an [`Outcome`]; `crypto` is the error for [`CRYPTO`].

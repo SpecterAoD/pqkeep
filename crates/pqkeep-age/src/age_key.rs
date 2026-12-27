@@ -2,7 +2,7 @@
 //! X-Wing seed is stored (encrypted like every key); derivations run on a locked stack and
 //! heap. There are no plaintext identity files.
 
-use secretrun::{Public, Returned};
+use secretrun::{Input, Public, Returned};
 
 use pqkeep_container::crypto::{KeyAlgorithm, SecretBytes, guarded, rng};
 use pqkeep_container::{Error, Result};
@@ -16,26 +16,22 @@ pub const PUBLIC_LEN: usize = 1216;
 pub const AGE_HYBRID: KeyAlgorithm =
     KeyAlgorithm::new("AGE-MLKEM768X25519", SEED_LEN, PUBLIC_LEN, public_from_seed);
 
-fn seed_array(seed: &[u8]) -> Result<&[u8; SEED_LEN]> {
-    seed.try_into()
-        .map_err(|_| Error::InvalidInput { field: "age_seed" })
-}
-
-/// Runs `f` on a locked stack and heap.
-pub(crate) fn locked<R: Returned>(f: impl FnOnce() -> R) -> Result<R> {
-    guarded::run(guarded::FORMAT, f)
+/// Runs `f` with `input` on a locked stack and heap.
+pub(crate) fn locked<I: Input, R: Returned>(input: I, f: fn(I) -> R) -> Result<R> {
+    guarded::run(guarded::FORMAT, input, f)
 }
 
 /// X-Wing public key for the seed.
 ///
 /// # Errors
 /// Wrong seed length, memory lock.
-pub fn public_from_seed(seed: &[u8]) -> Result<Vec<u8>> {
-    let seed = seed_array(seed)?;
-    let (ok, Public(public)) = locked(|| {
+pub fn public_from_seed(seed: &SecretBytes) -> Result<Vec<u8>> {
+    if seed.len() != SEED_LEN {
+        return Err(Error::InvalidInput { field: "age_seed" });
+    }
+    let (ok, Public(public)) = locked(seed, |seed| {
         let mut out = [0u8; PUBLIC_LEN];
-        let derived = age::pq::Identity::from_seed(seed)
-            .ok()
+        let derived = identity(seed)
             .map(|identity| identity.to_public().to_bytes())
             .filter(|bytes| bytes.len() == PUBLIC_LEN);
         let ok = derived.is_some();
@@ -57,7 +53,7 @@ pub fn public_from_seed(seed: &[u8]) -> Result<Vec<u8>> {
 /// RNG, memory lock.
 pub fn generate() -> Result<(SecretBytes, Vec<u8>)> {
     let seed = rng::secret(SEED_LEN)?;
-    let public = public_from_seed(seed.expose())?;
+    let public = public_from_seed(&seed)?;
     Ok((seed, public))
 }
 
@@ -74,6 +70,6 @@ pub fn recipient(public: &[u8]) -> Result<String> {
 }
 
 /// Identity from the seed; call only inside [`locked`].
-pub(crate) fn identity(seed: &[u8]) -> Option<age::pq::Identity> {
-    age::pq::Identity::from_seed(seed_array(seed).ok()?).ok()
+pub(crate) fn identity(seed: &SecretBytes) -> Option<age::pq::Identity> {
+    age::pq::Identity::from_seed(seed.expose().try_into().ok()?).ok()
 }

@@ -28,21 +28,15 @@ fn gcm_matches_72_independent_boundary_vectors() {
         let message = pattern(len, 29, 3);
         let aad = pattern(aad_len, 17, 5);
         let expected = hex::decode(case["ciphertext_and_tag"].as_str().unwrap()).unwrap();
-        let mut actual = seal_with_nonce(
-            key_array(key.expose()).unwrap(),
-            nonce,
-            message.expose(),
-            aad.expose(),
-        )
-        .unwrap();
+        let mut actual = seal_with_nonce(&key, nonce, message.expose(), aad.expose()).unwrap();
         let matches = actual == expected;
         assert!(matches);
-        let opened = open(key.expose(), &nonce, &actual, aad.expose()).unwrap();
+        let opened = open(&key, &nonce, &actual, aad.expose()).unwrap();
         let matches = opened.expose() == message.expose();
         assert!(matches);
         actual[len] ^= 1;
         assert_eq!(
-            open(key.expose(), &nonce, &actual, aad.expose()).err(),
+            open(&key, &nonce, &actual, aad.expose()).err(),
             Some(Error::Decrypt)
         );
     }

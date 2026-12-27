@@ -58,11 +58,8 @@ pub(super) fn protect_new(
     let params = profile.params();
     let key = match &seed {
         None => KeyFile::generate(&strong, alg, &meta, &params),
-        Some(seed) => {
-            let seed = seed.expose();
-            pqkeep::age::age_key::public_from_seed(seed)
-                .and_then(|public| KeyFile::create(&strong, alg, seed, &public, &meta, &params))
-        }
+        Some(seed) => pqkeep::age::age_key::public_from_seed(seed)
+            .and_then(|public| KeyFile::create(&strong, alg, seed, &public, &meta, &params)),
     }
     .map_err(fail)?;
     drop((strong, seed));

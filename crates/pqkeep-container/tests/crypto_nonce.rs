@@ -17,7 +17,7 @@ fn nonces_are_unique() {
     let key = rng::secret(aead::KEY_LEN).unwrap();
     let mut seen = HashSet::with_capacity(RUNS);
     for _ in 0..RUNS {
-        let sealed = aead::seal(key.expose(), b"x", b"").unwrap();
+        let sealed = aead::seal(&key, b"x", b"").unwrap();
         assert!(seen.insert(sealed.nonce), "duplicate nonce");
     }
 }

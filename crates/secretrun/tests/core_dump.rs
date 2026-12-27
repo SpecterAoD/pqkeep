@@ -82,16 +82,19 @@ fn crash(mode: &str) {
         }
         "secretmem" => {
             let _buffer = filled(SecretBytes::zeroed(64).unwrap());
-            run(LIMITS, seal_and_crash).unwrap();
+            run(LIMITS, (), |()| seal_and_crash()).unwrap();
         }
         _ => {
             // Without a free descriptor there is no `memfd_secret`, so the permitted `mlock` memory is used.
             let mut files = getrlimit(Resource::Nofile);
             files.current = Some(0);
             setrlimit(Resource::Nofile, files).unwrap();
-            assert!(run(LIMITS, || ()).is_err(), "memfd_secret still works");
+            assert!(
+                run(LIMITS, (), |()| ()).is_err(),
+                "memfd_secret still works"
+            );
             let _buffer = filled(SecretBytes::zeroed_allow_mlock(64, true).unwrap());
-            run(LIMITS.allow_mlock(true), seal_and_crash).unwrap();
+            run(LIMITS.allow_mlock(true), (), |()| seal_and_crash()).unwrap();
         }
     }
 }

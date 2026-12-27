@@ -88,7 +88,8 @@ fn write_identity_fixture(root: &Path) {
         scan(&[&identity_needle])[0].open > 0,
         "identity scanner positive control"
     );
-    let public = pqkeep_age::age_key::public_from_seed(&seed).unwrap();
+    let secret = pqkeep_container::crypto::SecretBytes::from_slice(&seed).unwrap();
+    let public = pqkeep_age::age_key::public_from_seed(&secret).unwrap();
     let pass = new_passphrase();
     let params = min_params();
     let meta = pqkeep_container::envelope::Metadata {
@@ -101,7 +102,7 @@ fn write_identity_fixture(root: &Path) {
     let key = pqkeep_container::envelope::KeyFile::create(
         &pass,
         pqkeep_age::AGE_HYBRID,
-        &seed,
+        &secret,
         &public,
         &meta,
         &params,

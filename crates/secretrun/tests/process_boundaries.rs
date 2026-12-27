@@ -53,7 +53,7 @@ fn hold_until_stdin_closes(mode: &str) {
     let mut buffer = SecretBytes::zeroed_allow_mlock(32, weaker).unwrap();
     buffer.expose_mut().copy_from_slice(&black_box(SECRET));
     PLACES[3].store(buffer.expose().as_ptr().addr(), SeqCst);
-    let worker = std::thread::spawn(move || run(limits, hold).unwrap());
+    let worker = std::thread::spawn(move || run(limits, (), |()| hold()).unwrap());
     while PLACES.iter().any(|place| place.load(SeqCst) == 0) {
         assert!(!worker.is_finished(), "run failed");
         std::thread::yield_now();

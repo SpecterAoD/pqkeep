@@ -15,6 +15,7 @@ fn locking_failure_refuses_secret_processing() {
     use rustix::process::{Resource, Rlimit, getrlimit, setrlimit};
     use secretrun::LockError;
 
+    let key = rng::secret(aead::KEY_LEN).unwrap();
     let allowed = getrlimit(Resource::Memlock);
     let blocked = Rlimit {
         current: Some(0),
@@ -32,7 +33,7 @@ fn locking_failure_refuses_secret_processing() {
         Err(pqkeep::Error::MemoryLock)
     ));
     assert!(matches!(
-        aead::seal(&[0; 32], b"synthetic", b""),
+        aead::seal(&key, b"synthetic", b""),
         Err(pqkeep::Error::MemoryLock)
     ));
 

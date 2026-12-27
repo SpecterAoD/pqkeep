@@ -5,13 +5,13 @@
 mod common;
 
 use pqkeep::age::age_key;
-use pqkeep::crypto::KeyAlgorithm;
+use pqkeep::crypto::{KeyAlgorithm, SecretBytes};
 use pqkeep::envelope::KeyFile;
 use pqkeep::{AGE_HYBRID, Error, PGP_HYBRID, Result};
 
 /// A valid public key, but of another secret.
-fn other_public(_: &[u8]) -> Result<Vec<u8>> {
-    age_key::public_from_seed(&[7; age_key::SEED_LEN])
+fn other_public(_: &SecretBytes) -> Result<Vec<u8>> {
+    age_key::public_from_seed(&SecretBytes::from_slice(&[7; age_key::SEED_LEN])?)
 }
 
 #[test]

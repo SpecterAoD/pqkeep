@@ -10,9 +10,11 @@ use pgp::composed::{ArmorOptions, Message, MessageBuilder, SignedPublicSubKey};
 use pgp::crypto::aead::{AeadAlgorithm, ChunkSize};
 use pgp::crypto::sym::SymmetricKeyAlgorithm;
 use pgp::types::Password;
+use secretrun::Public;
 
 use super::pgp_cert::{encryption_subkey, load_certificate, refused, sign_into};
 use super::pgp_filter;
+use pqkeep_container::crypto::SecretBytes;
 use pqkeep_container::crypto::guarded::{CRYPTO, OK, Outcome, io, protected};
 use pqkeep_container::envelope::UnlockedKey;
 use pqkeep_container::io::OutputFile;
@@ -23,9 +25,9 @@ use pqkeep_container::{Error, Result};
 /// Pre-filter reads at most this prefix.
 const PREFIX: usize = 1024 * 1024;
 
-fn pgp_key(key: &UnlockedKey) -> Result<&[u8]> {
+fn pgp_key(key: &UnlockedKey) -> Result<&SecretBytes> {
     if key.algorithm == crate::pgp_key::PGP_HYBRID {
-        Ok(key.secret().expose())
+        Ok(key.secret())
     } else {
         Err(Error::InvalidInput { field: "key" })
     }
@@ -50,8 +52,10 @@ pub fn pgp_export(key: &UnlockedKey, created: u32, user_id: &str, target: &Path)
     let secret = pgp_key(key)?;
     let (output, mut file) = TempOutput::file(target)?;
     protected(
-        || {
-            let Ok(signed) = crate::pgp_key::signed_key(secret, created, user_id) else {
+        (secret, Public((&mut file, created, user_id))),
+        |(secret, Public((file, created, user_id)))| {
+            let signed = crate::pgp_key::signed_key(secret.expose(), created, user_id);
+            let Ok(signed) = signed else {
                 return CRYPTO;
             };
             let armored = signed
@@ -117,7 +121,8 @@ pub fn pgp_encrypt_file(source: &Path, target: &Path, certificates: &[&Path]) ->
     let (source, stamp) = stamped_file(source)?;
     let (output, mut file) = TempOutput::file(target)?;
     protected(
-        || encrypt_inner(&source, &mut file, &recipients),
+        Public((&source, &mut file, &recipients)),
+        |Public((source, target, recipients))| encrypt_inner(source, target, recipients),
         Error::Crypto,
     )?;
     stamp.ensure_unchanged(&source)?;
@@ -186,7 +191,10 @@ pub fn pgp_decrypt_file(
     file.rewind()?;
     let (output, mut target_file) = TempOutput::secret_file(target)?;
     protected(
-        || decrypt_inner(file, &mut target_file, secret, created),
+        (secret, Public((file, &mut target_file, created))),
+        |(secret, Public((source, target, created)))| {
+            decrypt_inner(source, target, secret.expose(), created)
+        },
         Error::Decrypt,
     )?;
     output.publish()
@@ -201,11 +209,13 @@ pub fn pgp_sign_file(source: &Path, target: &Path, key: &UnlockedKey, created: u
     let (source, stamp) = stamped_file(source)?;
     let (output, mut file) = TempOutput::file(target)?;
     protected(
-        || {
-            let Ok(signed) = crate::pgp_key::signed_key(secret, created, "pqkeep") else {
+        (secret, Public((&source, &mut file, created))),
+        |(secret, Public((source, file, created)))| {
+            let signed = crate::pgp_key::signed_key(secret.expose(), created, "pqkeep");
+            let Ok(signed) = signed else {
                 return CRYPTO;
             };
-            match sign_into(&signed, BufReader::new(&source), &mut file)
+            match sign_into(&signed, BufReader::new(source), &mut *file)
                 .and_then(|()| file.sync_all())
             {
                 Ok(()) => OK,

@@ -49,7 +49,7 @@ fn the_fallback_is_refused_by_default_and_warns_when_allowed() {
 
     // The holder takes the quota in its own thread.
     let holder = std::thread::spawn(|| {
-        secretrun::run(Limits::kib(64, HELD_KIB), || {
+        secretrun::run(Limits::kib(64, HELD_KIB), (), |()| {
             HOLDING.store(true, SeqCst);
             while !DONE.load(SeqCst) {
                 std::thread::sleep(PAUSE);

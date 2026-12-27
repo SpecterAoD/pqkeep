@@ -37,7 +37,7 @@ fn imported(dir: &Path, name: &str) -> (UnlockedKey, String) {
     fs::write(&plain, text).unwrap();
     fs::set_permissions(&plain, fs::Permissions::from_mode(0o600)).unwrap();
     let seed = pqkeep_age::age_import_identity(&plain).unwrap();
-    let public = age_key::public_from_seed(seed.expose()).unwrap();
+    let public = age_key::public_from_seed(&seed).unwrap();
     let recipient = age_key::recipient(&public).unwrap();
     assert_eq!(
         recipient,
@@ -45,15 +45,7 @@ fn imported(dir: &Path, name: &str) -> (UnlockedKey, String) {
         "import keeps the identity"
     );
     let pass = new_passphrase();
-    let key = KeyFile::create(
-        &pass,
-        AGE_HYBRID,
-        seed.expose(),
-        &public,
-        &meta(),
-        &min_params(),
-    )
-    .unwrap();
+    let key = KeyFile::create(&pass, AGE_HYBRID, &seed, &public, &meta(), &min_params()).unwrap();
     let path = dir.join(format!("{name}.key.json"));
     envelope::save(&key, &path, Overwrite::No).unwrap();
     let (loaded, _) = envelope::load(&path, &[AGE_HYBRID]).unwrap();

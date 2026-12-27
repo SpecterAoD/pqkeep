@@ -8,7 +8,7 @@ mod common {
     pub mod allocator;
 }
 
-use secretrun::{Limits, run};
+use secretrun::{Limits, Public, run};
 use std::ffi::{c_int, c_void};
 use std::hint::black_box;
 use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
@@ -144,13 +144,18 @@ fn a_signal_during_the_wipe_does_not_save_the_vector_registers_on_the_normal_sta
         "the control is not visible in the signal frame"
     );
 
-    run(Limits::kib(1024, 64), || {
-        let local = black_box(0u8);
-        // Below everything the call uses, so that only the wipe writes there.
-        let page = std::ptr::from_ref(&local).addr() / page_size * page_size - 4 * page_size;
-        arm(page);
-        load(&inverted);
-    })
+    let input = Public((&inverted, page_size));
+    run(
+        Limits::kib(1024, 64),
+        input,
+        |Public((inverted, page_size))| {
+            let local = black_box(0u8);
+            // Below everything the call uses, so that only the wipe writes there.
+            let page = std::ptr::from_ref(&local).addr() / page_size * page_size - 4 * page_size;
+            arm(page);
+            load(inverted);
+        },
+    )
     .unwrap();
     let frame = FRAME.load(SeqCst);
     assert!(

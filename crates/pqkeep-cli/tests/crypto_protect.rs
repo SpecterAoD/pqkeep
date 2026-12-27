@@ -27,14 +27,14 @@ fn survives(alg: KeyAlgorithm, secret: &[u8]) -> SecretBytes {
 fn age_key_survives_protection() {
     let (seed, public) = age_key::generate().unwrap();
     let restored = survives(pqkeep::AGE_HYBRID, seed.expose());
-    assert_eq!(age_key::public_from_seed(restored.expose()), Ok(public));
+    assert_eq!(age_key::public_from_seed(&restored), Ok(public));
 }
 
 #[test]
 fn pgp_key_survives_protection() {
     let (secret, public) = pgp_key::generate().unwrap();
     let restored = survives(pqkeep::PGP_HYBRID, secret.expose());
-    assert_eq!(pgp_key::public_from_secret(restored.expose()), Ok(public));
+    assert_eq!(pgp_key::public_from_secret(&restored), Ok(public));
 }
 
 #[test]
