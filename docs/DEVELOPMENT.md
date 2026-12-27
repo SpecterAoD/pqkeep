@@ -265,7 +265,7 @@ permission is "read" as well. All actions are pinned to full commit SHAs (enforc
 | Workflow | Trigger | Extra permissions | Secrets |
 |---|---|---|---|
 | `ci.yml` | push to `main`, pull request | none | none |
-| `codeql.yml` | push, pull request (not for text only), weekly, manual | job: `security-events: write`, `actions: read` | none |
+| `codeql.yml` | push, pull request, weekly, manual | job: `security-events: write`, `actions: read` | none |
 | `fuzz.yml` | weekly, manual, pull request (path filter) | none | none |
 | `audit.yml` | weekly, manual | none | none |
 | `security-policy.yml` | push/pull request on workflow changes, manual | none | none |
