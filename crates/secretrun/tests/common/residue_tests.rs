@@ -76,11 +76,13 @@ fn mapped_or_repeated_read_errors_still_fail() {
 }
 
 #[test]
-fn maps_check_distinguishes_live_and_unmapped_addresses() {
+fn maps_check_distinguishes_live_and_unmapped_ranges() {
     let marker = 0u8;
-    let stack_address = (&raw const marker) as u64;
-    assert!(!super::linux_read::address_unmapped(stack_address).unwrap());
-    assert!(super::linux_read::address_unmapped(u64::MAX).unwrap());
+    let live = (&raw const marker) as u64;
+    assert!(!super::linux_read::partly_unmapped(live, live + 1).unwrap());
+    assert!(super::linux_read::partly_unmapped(u64::MAX - 1, u64::MAX).unwrap());
+    // The start is still mapped, a later part is not.
+    assert!(super::linux_read::partly_unmapped(live, u64::MAX).unwrap());
 }
 
 fn region(start: u64, end: u64, locked_kb: u64) -> Region {

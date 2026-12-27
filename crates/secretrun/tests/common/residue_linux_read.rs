@@ -51,7 +51,7 @@ fn scan_once(needles: &[&[u8]]) -> (io::Result<Vec<Hits>>, bool) {
     let result = scan_regions(&regions, needles, |at, buf| {
         let result = read_mem_exact(&mem, at, buf);
         if result.is_err() {
-            vanished = address_unmapped(at).unwrap_or(false);
+            vanished = partly_unmapped(at, at + buf.len() as u64).unwrap_or(false);
         }
         result
     });
@@ -94,9 +94,12 @@ pub(super) fn verify_sealed(
     Ok(())
 }
 
-pub(super) fn address_unmapped(at: u64) -> io::Result<bool> {
+/// Is any part of `start..end` no longer mapped? The kernel merges neighbouring mappings into one region, and only one of
+/// them may vanish: the start of a failed read says nothing about the rest.
+pub(super) fn partly_unmapped(start: u64, end: u64) -> io::Result<bool> {
+    let mut covered = start;
     for line in std::fs::read_to_string("/proc/self/maps")?.lines() {
-        let Some((start, end)) = line
+        let Some((from, to)) = line
             .split_whitespace()
             .next()
             .and_then(|s| s.split_once('-'))
@@ -104,11 +107,11 @@ pub(super) fn address_unmapped(at: u64) -> io::Result<bool> {
             return Err(io::Error::other("invalid maps entry"));
         };
         let parse = |value| u64::from_str_radix(value, 16).map_err(io::Error::other);
-        if parse(start)? <= at && at < parse(end)? {
-            return Ok(false);
+        if parse(from)? <= covered && covered < parse(to)? {
+            covered = parse(to)?;
         }
     }
-    Ok(true)
+    Ok(covered < end)
 }
 
 pub(super) fn read_mem_exact(mem: &File, at: u64, buf: &mut [u8]) -> io::Result<()> {
