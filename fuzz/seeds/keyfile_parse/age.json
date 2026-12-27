@@ -1,0 +1,28 @@
+{
+  "magic": "PQKEEP-KEY",
+  "format_version": 1,
+  "algorithm": "AGE-MLKEM768X25519",
+  "key_id": "01dac274723c84c73062f8369e4309ec962f3e75864573417564d057a8f85033",
+  "created_utc": "2026-12-27T14:52:48Z",
+  "metadata": {
+    "name": "Fuzz seed",
+    "organization": "Example Org",
+    "company": "Example Ltd",
+    "department": "IT",
+    "account_type": "service"
+  },
+  "public_key": "Bpu7v8uChEfOeOw5Rep4taGOivIbE7YymanL2cocXeEBtjQLHEqYM1c/Anyz5/Mqw5aRQdawBLoZLbewBhkh/pREnLicdCBt8KyopXFt8YORTscXs7cky0W3qbsIDdc7MjTM9zyi1CcZtKkoc4A6yNQOs2lKSBqhneC7RawLdAGLRSI4SmZn8DC31GkYCZRYSyAUJzctb0lOATaHsGtHo0Spc0K1sjmjJhunsdR7wyp8/uZd9gOKzyw0+cGfioidrDDGVCEX/UuCdUBGHOl0q+hp97mz1lUU9ZrJdkZv4SWvhyOSQzaU3bQLYZt6him9A3Wj9eJM1INbxPaR+JWNP1mGysht3hAxhRNXiXBd73c0ast0ntxOfvaOLOubTpiaknkgR2uiFeyNcygj5KvCKKVnMzyCmAW0NBIahdwJEXej3nYQniAR0iU9B4Ebu/BykDh1AZFiIAsQp+QUGDSLv+OUi9BPkAGHNoF80JdeTTSvEXTB9hhTq6oDP5B6ExVVMDMy4jkltWfCWVOMyuGabVUkx0ohwAmTXCW3RbJS5ilX3nEIDydT2RoINVer/ayYM/lhv4J9cdhd8RQA/LNCMsJqnEpS58Vkkmc9ieyMdSYOpgsbVHobzoQIy0x6aoNZYZZ59KEFbKtRW2emesHOwtFLJncayQM+JJcfwNUt2XJoJCttqCO00aunhdKmueJ2LKK9Qyh41LU1vNSRhvxAMFCV3Pt5TCK1liHGA1sjK2AlCjBZLKojpodDO5cZVquVlxlex0lR7THCqfVaFkVQ66ZOVbvNRdUKOQjIF6F3E6BAtvtsxqd2dMoWBaMWlrFjAQxGmmKGO1oKrZUC7GWOyFhQxmawh9lSkrkATCKvHDRed0cgmCUmNMHE6wK/UiZfosgS9AtXYzgjQDO2jvlRoqIeXDZ5+PzII7JMVSB7j8fF6Se72DSVBZNhs5ueWzKjmux6LOgNWJehkpN8CUorW9VVRrZq9lDJJkSbpcahLPDBF5k1vTk2NDmI/LEUeMm2mZisfqxeyLZv3odx0SMFc5idDblKwPpPrlq58mEBaeLKnerDxXNSaZEwslNpCuJN/POMULac+xVcpTEdyliLGvhz5ysZuOeX1BVVMaKx39wdNIcOa/szZNGI+PnEizcrlpRxJWG3rqyobgIcN+Kme3KDyRgJTZltNwXOsPjDiMCUkzVDBAuDgDlDxOwIeeoaS2G8zTKE6YxKW3GNngHGAiFx62B2RnlrgDt4U+gAWeSpaHojjeSkuNpHYjc/ASabMBQ66YVdzsI/n4hb8mIVUYZrefO4IuynNTRh1YoHesNVIFllMYHJhTEGFMKC5oqJASeSgWEut1iAuzIRWhCi9dQyWhGKs/BVvxVbaQkHvHRpVsBudGhdnXmf5cObJGlfF+oAz9lT2ouQHEun5cO8iceKKud+HeS1onRdtduTS5wA4wDG5nx07csV+JFsmcJCaReH//SlXsQTIcTGZmBKMzkWSTM8OIyVTGoRdgYb6wLE+sO7I9w0rUyG/LB3uHMe2fJaf9A4W5Hg25oSjT5KJ1Xgm0q0LtDsFiv0ua1Zra0287EhRq0AFTxA6kPfxos5fZmomNV/Cc+IZvcc1gukSQ==",
+  "kdf": {
+    "algorithm": "argon2id",
+    "version": 19,
+    "memory_kib": 262144,
+    "iterations": 3,
+    "parallelism": 1,
+    "salt": "o2PAdQ4mjB83lU4CB1dvITuOd97+KdCTwBys5VjPXkI="
+  },
+  "cipher": {
+    "algorithm": "aes-256-gcm",
+    "nonce": "/UzJhQW79SA/w/Jm",
+    "ciphertext": "IeovX6Do9D9Dzsg0T+tgHdFQtNCp7FVm/6FUSDqvHoxulk7IAtQpy3ysJJeX9JFP"
+  }
+}

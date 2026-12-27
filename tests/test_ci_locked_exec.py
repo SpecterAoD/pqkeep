@@ -92,6 +92,7 @@ class LockedRunnerTests(unittest.TestCase):
             self.assertIn('-max_total_time=60', command)
             self.assertIn('-max_len=65536', command)
             self.assertIn('+' + runner.NIGHTLY, command)
+            self.assertEqual(command[command.index('--sanitizer') + 1], 'address')
         with patch.dict(os.environ, {'NIGHTLY': 'unexpected'}, clear=True):
             with self.assertRaises(SystemExit):
                 runner.command_for('fuzz-keyfile_parse')

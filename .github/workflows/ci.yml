@@ -161,6 +161,7 @@ jobs:
       - name: script tests
         run: |
           python3 -m unittest discover -s tests -p 'test_ci_locked_exec.py' -v
+          python3 -m unittest discover -s tests -p 'test_fuzz_corpus.py' -v
           python3 -m unittest discover -s tests -p 'test_mutants_*.py' -v
       - name: hidden terminal input
         if: env.RUST != 'false' && matrix.os == 'ubuntu-latest'

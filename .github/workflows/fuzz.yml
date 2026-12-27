@@ -15,6 +15,7 @@ on:
       - "Cargo.toml"
       - "Cargo.lock"
       - "scripts/ci_locked_exec.py"
+      - "scripts/fuzz_corpus.py"
       - ".github/workflows/fuzz.yml"
 
 permissions:
@@ -51,11 +52,12 @@ jobs:
       - name: Lock file is current
         run: cargo +"$NIGHTLY" metadata --locked --format-version 1 --manifest-path fuzz/Cargo.toml > /dev/null
       - run: cargo +"$NIGHTLY" install --locked cargo-fuzz --version "$CARGO_FUZZ_VERSION"
+      - name: Start corpus from fuzz/seeds
+        run: python3 scripts/fuzz_corpus.py
       - name: Fuzzing
         working-directory: fuzz
         run: |
-          # Fixed targets, pinned toolchain and pinned toolchain and
-          # unchanged budgets in the test profile.
+          # Fixed targets, AddressSanitizer, pinned toolchain and budgets in the test profile.
           python3 ../scripts/ci_locked_exec.py "fuzz-${{ matrix.target }}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
