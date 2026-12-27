@@ -90,6 +90,9 @@ Linux Mint 22; ohne `memfd_secret` verarbeitet PQKeep keine Geheimnisse ([Detail
 enthalten Linux-Archive für x86_64 und ARM64 sowie Debian-Pakete (amd64, arm64).
 Bau aus dem Quelltext (Rust ≥ 1.89): `cargo build --release --locked` (Programm:
 `target/release/pqkeep`).
+Das Programm gibt es nicht auf crates.io; das Paket namens `pqkeep` dort stammt nicht von diesem Projekt. Für eigene
+Rust-Programme: [`secretrun`](crates/secretrun/README.md) (Speicherhärtung),
+[`pqkeep-container`](crates/pqkeep-container/README.md) (Schlüsseldatei) und [`pqkeep-openpgp`](crates/pqkeep-openpgp/README.md).
 
 ```
 pqkeep passphrase                                   # sichere Passphrase erzeugen

@@ -1,6 +1,6 @@
 # Roadmap
 
-As of 2026-12-26. Direction and reasons: [ADR: Focused core](ADR_FOCUSED_CORE.md). Platform:
+As of 2026-12-27. Direction and reasons: [ADR: Focused core](ADR_FOCUSED_CORE.md). Platform:
 [ADR: Linux server first](ADR_LINUX_SERVER_FIRST.md). Binding rules: [SPEC](SPEC.md). What has
 been done so far is in the [changelog](../CHANGELOG.md).
 
@@ -15,9 +15,9 @@ been done so far is in the [changelog](../CHANGELOG.md).
 
 ## Next
 
-1. **`v0.3.0-beta.1`**, the first release of the reduced PQKeep.
-2. **`secretrun` 0.1.0 on crates.io**, marked as not audited, once four conditions are met: interface unchanged since that beta, version
-   rules written down (#274), an automated test for core dumps (#98), mutation tests evaluated (#425).
+1. **`v0.3.0-beta.1`**, the first release of the reduced PQKeep: done on 2026-12-27.
+2. **`secretrun`, `pqkeep-container` and `pqkeep-openpgp` 0.1.0 on crates.io** (#71), with a note that there was no external
+   review yet. `pqkeep-age` stays here, because it needs the patched `age`; `pqkeep` depends on it.
 3. **Independent audit** (#154), required for 1.0.
 
 `secretrun` stays in this repository for now.
@@ -30,7 +30,7 @@ been done so far is in the [changelog](../CHANGELOG.md).
 | **M2 – Fewer patches** (P1) | use unmodified crates wherever `run` protects them | every remaining patch has a stated reason and passes the upstream tests | #437 |
 | **M3 – Key container** (P1) | `pqkeep-container` with one format version | parser is fuzzed, all header data is bound, format documented | #153, #336 |
 | **M4 – age and OpenPGP** (P2) | hybrid encryption in two crates | interoperability with other implementations is tested in CI | #500, #501 |
-| **M5 – Publication and external review** (P2) | `secretrun` on crates.io, later 1.0 | 0.1.0 published; independent review done before 1.0 (material: [overview](SECRETRUN.md), [upstream](UPSTREAM.md)) | #71, #154, #226, #274 |
+| **M5 – Publication and external review** (P2) | `secretrun`, `pqkeep-container` and `pqkeep-openpgp` on crates.io, later 1.0 | 0.1.0 published; independent review done before 1.0 (material: [overview](SECRETRUN.md), [upstream](UPSTREAM.md)) | #71, #154, #226, #274 |
 | **Later** (P3) | key shielding for long-lived keys | not scheduled | #481 |
 
 M1 comes first, because the other parts build on it. P0 and P1 issues take precedence over features.

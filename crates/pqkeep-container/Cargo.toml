@@ -4,11 +4,16 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.89"
 license = "Apache-2.0"
-# Not published before the external review (#71).
-publish = false
 description = "Passphrase-protected key container with Argon2id and AES-256-GCM in locked memory"
 repository = "https://github.com/SpecterAoD/pqkeep"
-include = ["src/**/*.rs", "Cargo.toml", "LICENSE"]
+readme = "README.md"
+keywords = ["key-file", "passphrase", "argon2", "encryption", "linux"]
+categories = ["cryptography", "os::linux-apis"]
+include = ["src/**/*.rs", "Cargo.toml", "README.md", "LICENSE"]
+
+# Other targets refuse to build.
+[package.metadata.docs.rs]
+targets = ["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu"]
 
 # Linux only, so that other targets reach our `compile_error!`.
 [target.'cfg(target_os = "linux")'.dependencies]
@@ -31,8 +36,8 @@ zeroize = "1.9.1"
 # The tests also use the allocating interface.
 aes-gcm = { version = "0.11.1", default-features = false, features = ["aes", "alloc", "zeroize"] }
 hex = "0.4"
-# The integration tests use the small key files of `test_support`.
-pqkeep-container = { version = "0.1.0", path = ".", features = ["test-support"] }
+# The integration tests use the small key files of `test_support`. Without a version, or publishing would need itself.
+pqkeep-container = { path = ".", features = ["test-support"] }
 ml-dsa = { version = "0.1.2", default-features = false, features = ["alloc", "zeroize"] }
 nix = { version = "0.32.0", default-features = false, features = ["resource", "user"] }
 proptest = "1.12.0"

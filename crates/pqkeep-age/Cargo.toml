@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.89"
 license = "Apache-2.0"
-# Not published before the external review (#71).
+# Not published: needs the patched `age`, which crates.io would replace with the original (#71).
 publish = false
 description = "age files for hybrid post-quantum keys from the PQKeep key container"
 repository = "https://github.com/SpecterAoD/pqkeep"

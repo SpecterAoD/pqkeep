@@ -1,7 +1,9 @@
-# MASTER PROJECT SPECIFICATION v3.5: PQKeep
+# MASTER PROJECT SPECIFICATION v3.6: PQKeep
 
 > Working instruction for Claude Code. This specification is binding. In case of contradictions or gaps: do not guess, ask briefly.
 
+> Change v3.6 (2026-12-27, decision SpecterAoD): `secretrun`, `pqkeep-container` and `pqkeep-openpgp` are published on crates.io before the external review and say so; `pqkeep-age` and `pqkeep` are not (section 6).
+>
 > Change v3.5 (2026-12-24): algorithms, parameters and test vectors moved here from a separate document (section 3.4); five crates (section 6); `secretrun` stays in this repository for now and is published on crates.io later. No rule is changed.
 >
 > Change v3.4 (2026-12-24, decision SpecterAoD): the built-in sandbox (Landlock, seccomp) is removed. This gives up a protection on purpose: an exploited bug in a parser is no longer confined by PQKeep itself. It is a one-time exception to section 8a rule 2; memory protection and process hardening are unchanged.
@@ -215,7 +217,7 @@ All published artefacts (release, beta, release candidate) must be signed and ve
 | `pqkeep-openpgp` | OpenPGP with hybrid keys | `secretrun`, `pqkeep-container` |
 | `pqkeep-cli` | commands, files, process hardening, passphrase check and generator | all |
 
-`scripts/check_crates.py` enforces this in CI. `secretrun` stays in this repository for now and is published on crates.io once its interface is stable, it no longer needs patched dependencies and its documentation is understandable without PQKeep ([roadmap](ROADMAP.md)). Until then no name is reserved and nothing is published.
+`scripts/check_crates.py` enforces this in CI. `secretrun`, `pqkeep-container` and `pqkeep-openpgp` are published on crates.io; they stay in this repository. A published crate builds without patched dependencies, and its README is understandable without PQKeep and says that there was no external review yet. `pqkeep-age` is not published, because crates.io would replace the patched `age` with the original, and `pqkeep` depends on it.
 
 ## 8. Definition of Done (per step)
 

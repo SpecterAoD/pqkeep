@@ -3,7 +3,8 @@
 Runs a function so that the copies of keys and plaintext it makes on stack, heap and in vector registers stay in
 locked memory and are overwritten afterwards. The code inside, for example a cipher from crates.io, needs no change.
 
-Linux on `x86_64` and aarch64 only; other targets refuse to build. Not yet published and not audited.
+Linux on `x86_64` and aarch64 only; other targets refuse to build. Early release. No external review yet;
+one is planned before 1.0. What is tested, and what is not, is listed [below](#evidence).
 
 ## What it does not protect
 

@@ -1,7 +1,7 @@
 # secretrun: overview for reviewers
 
 One page for people who know RustCrypto and do not know PQKeep. API and full list of tests:
-[`crates/secretrun/README.md`](../crates/secretrun/README.md). As of 2026-12-27, not published, no external review.
+[`crates/secretrun/README.md`](../crates/secretrun/README.md). As of 2026-12-27, no external review.
 
 ## Problem
 
