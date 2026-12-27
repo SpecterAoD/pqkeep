@@ -1554,6 +1554,7 @@ dependencies = [
 name = "pqkeep"
 version = "0.3.0-beta.1"
 dependencies = [
+ "age",
  "base64ct",
  "clap",
  "clap_complete",

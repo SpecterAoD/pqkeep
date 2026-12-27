@@ -46,9 +46,38 @@ fn unknown_and_missing_fields() {
     assert_eq!(parse(&v).err(), invalid("json"));
 }
 
+/// Something this version does not know, such as a second secret needed for opening, is never ignored.
+#[test]
+fn an_unknown_field_is_refused_on_every_level() {
+    for level in ["", "metadata", "kdf", "cipher"] {
+        let mut v = valid();
+        let object = if level.is_empty() {
+            &mut v
+        } else {
+            &mut v[level]
+        };
+        object["factor"] = json!({ "id": "00" });
+        assert_eq!(parse(&v).err(), invalid("json"), "{level}");
+    }
+}
+
+#[test]
+fn a_file_truncated_at_any_byte_is_refused() {
+    let text = common::key_file().0.to_json().unwrap();
+    let complete = text.trim_end().len();
+    for len in 0..complete {
+        assert_eq!(
+            KeyFile::from_json(&text[..len], &[KEY]).err(),
+            invalid("json"),
+            "{len}"
+        );
+    }
+    assert!(KeyFile::from_json(&text[..complete], &[KEY]).is_ok());
+}
+
 #[test]
 fn identifiers_and_version() {
-    let cases: [(&str, &str, Value, Option<Error>); 7] = [
+    let cases: [(&str, &str, Value, Option<Error>); 8] = [
         ("magic", "", json!("OTHER"), invalid("magic")),
         ("format_version", "", json!(0), Some(Error::Unsupported)),
         ("format_version", "", json!(2), Some(Error::Unsupported)),
@@ -60,6 +89,7 @@ fn identifiers_and_version() {
             json!("scrypt"),
             Some(Error::Unsupported),
         ),
+        ("kdf", "version", json!(16), Some(Error::Unsupported)),
         (
             "cipher",
             "algorithm",

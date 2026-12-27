@@ -8,7 +8,7 @@ use pqkeep::crypto::kdf::KdfParams;
 use pqkeep::envelope::{self, Metadata};
 use serde_json::{Map, Value, json};
 
-use super::io::{CliResult, Failure, code};
+use super::io::{CliResult, code};
 
 fn kdf(p: &KdfParams) -> Value {
     json!({ "memory_kib": p.memory_kib, "iterations": p.iterations,
@@ -41,7 +41,7 @@ fn key(path: &Path) -> pqkeep::Result<Map<String, Value>> {
 /// `pqkeep inspect --json`.
 pub fn run(m: &ArgMatches) -> CliResult<(Map<String, Value>, u8)> {
     let path = m.get_one::<PathBuf>("file").cloned().unwrap_or_default();
-    let mut body = key(&path).map_err(|e| Failure::from_error(&e))?;
+    let mut body = key(&path).map_err(|e| super::unlock::load_error(&e))?;
     body.insert("file".into(), path.to_string_lossy().into());
     Ok((body, code::OK))
 }

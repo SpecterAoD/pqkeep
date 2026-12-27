@@ -130,7 +130,7 @@ fn path_of<'a>(m: &'a ArgMatches, id: &str) -> CliResult<&'a PathBuf> {
 fn unlocked(m: &ArgMatches) -> CliResult<(pqkeep::envelope::UnlockedKey, u32, String)> {
     let fail = |e: pqkeep::Error| Failure::from_error(&e);
     let path: &Path = path_of(m, "key")?;
-    let (key, _) = pqkeep::envelope::load(path, &pqkeep::KEY_ALGORITHMS).map_err(fail)?;
+    let key = super::unlock::load(path)?;
     if key.algorithm() != pqkeep::PGP_HYBRID {
         return Err(fail(pqkeep::Error::InvalidInput { field: "key" }));
     }

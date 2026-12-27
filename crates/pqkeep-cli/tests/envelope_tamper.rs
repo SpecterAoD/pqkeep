@@ -38,10 +38,11 @@ fn flip_b64(text: &str) -> String {
 #[test]
 fn metadata_and_time_are_authenticated() {
     let (base, pass) = setup(pqkeep::AGE_HYBRID);
-    let edits: [(&str, &str, Value); 5] = [
+    let edits: [(&str, &str, Value); 6] = [
         ("metadata", "name", json!("Mallory")),
         ("metadata", "department", json!("Einkauf")),
         ("metadata", "company", json!("Neu GmbH")),
+        ("metadata", "account_type", json!("admin")),
         ("metadata", "organization", Value::Null),
         ("created_utc", "", json!("2030-01-01T00:00:00Z")),
     ];
@@ -90,9 +91,16 @@ fn crypto_fields_are_authenticated() {
             "{outer}.{inner}"
         );
     }
-    let mut v = base.clone();
-    v["kdf"]["iterations"] = json!(4);
-    assert_eq!(unlock_err(&v, &pass), Some(Error::Decrypt), "iterations");
+    for (name, value) in [
+        ("memory_kib", json!(65 * 1024)),
+        ("iterations", json!(4)),
+        ("parallelism", json!(2)),
+    ] {
+        let mut v = base.clone();
+        assert_ne!(v["kdf"][name], value, "{name} must change");
+        v["kdf"][name] = value;
+        assert_eq!(unlock_err(&v, &pass), Some(Error::Decrypt), "{name}");
+    }
 }
 
 #[test]

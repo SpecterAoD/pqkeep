@@ -93,9 +93,8 @@ fn print_meta(meta: &Metadata) -> CliResult {
 
 /// `pqkeep inspect`.
 pub fn inspect(m: &ArgMatches) -> CliResult {
-    let fail = |e: pqkeep::Error| Failure::from_error(&e);
     let file = m.get_one::<PathBuf>("file").cloned().unwrap_or_default();
-    let (key, warnings) = envelope::load(&file, &pqkeep::KEY_ALGORITHMS).map_err(fail)?;
+    let key = super::unlock::load(&file)?;
     let k = key.kdf_params();
     out!("{}: {}", text::LBL_TYPE, text::TYPE_KEY)?;
     out!("{}: {}", text::LBL_ALGORITHM, key.algorithm().id())?;
@@ -109,8 +108,5 @@ pub fn inspect(m: &ArgMatches) -> CliResult {
         k.iterations,
         k.parallelism
     )?;
-    for w in warnings {
-        note!("{}: {}", text::MSG_WARNING, super::io::file_warning(w));
-    }
     Ok(())
 }
