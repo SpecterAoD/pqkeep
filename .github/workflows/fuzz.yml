@@ -47,6 +47,9 @@ jobs:
         with:
           persist-credentials: false
       - run: rustup toolchain install "$NIGHTLY" --profile minimal
+      # cargo fuzz has no --locked and would silently update an outdated lock file.
+      - name: Lock file is current
+        run: cargo +"$NIGHTLY" metadata --locked --format-version 1 --manifest-path fuzz/Cargo.toml > /dev/null
       - run: cargo +"$NIGHTLY" install --locked cargo-fuzz --version "$CARGO_FUZZ_VERSION"
       - name: Fuzzing
         working-directory: fuzz
