@@ -40,6 +40,9 @@ def metadata(event, ref, commit, version):
     if git('rev-parse', ref + '^{commit}') != commit:
         raise ValueError('Tag no longer points to expected source commit')
     verify_signature(tag)
+    # The signature covers the name inside the tag object, not the name of the ref.
+    if git('for-each-ref', '--format=%(objecttype) %(tag)', ref) != f'tag {tag}':
+        raise ValueError('Not an annotated tag of this name')
     if not Path('docs/releases', tag + '.md').is_file():
         raise ValueError('Missing bilingual release notes')
     return values(version, epoch, True)
