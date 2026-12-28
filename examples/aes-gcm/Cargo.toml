@@ -13,6 +13,11 @@ license = "MIT OR Apache-2.0"
 aes-gcm = "0.11.1"
 secretrun = { path = "../../crates/secretrun" }
 
+# As in the main workspace: the release tests judge the code as optimised there.
+[profile.release]
+lto = true
+codegen-units = 1
+
 # Used by the memory search in tests/residue.rs.
 [dev-dependencies]
 libc = "0.2"
