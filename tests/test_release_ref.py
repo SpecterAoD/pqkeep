@@ -65,6 +65,12 @@ class RefTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             metadata('push', 'refs/tags/v1.2.3', self.git('rev-parse', 'HEAD'), '1.2.3')
 
+    def test_signed_tag_object_of_another_name_is_rejected(self):
+        self.tag('v1.2.2')
+        self.git('update-ref', 'refs/tags/v1.2.3', self.git('rev-parse', 'refs/tags/v1.2.2'))
+        with self.assertRaises(ValueError):
+            metadata('push', 'refs/tags/v1.2.3', self.commit, '1.2.3')
+
     def test_tag_cannot_supply_its_own_trusted_signer(self):
         subprocess.run(['ssh-keygen', '-q', '-t', 'ed25519', '-N', '', '-f', 'foreign'], check=True)
         Path('.github/allowed_signers').write_text('test@example.invalid ' + Path('foreign.pub').read_text())
