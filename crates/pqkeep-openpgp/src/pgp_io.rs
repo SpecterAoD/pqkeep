@@ -133,12 +133,22 @@ pub fn pgp_encrypt_file(source: &Path, target: &Path, certificates: &[&Path]) ->
     output.publish()
 }
 
+/// What [`pgp_decrypt_file`] found out about a decrypted message.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[must_use]
+#[non_exhaustive]
+pub struct Decrypted {
+    /// The message contains a signature. It was **not** verified: nothing is known about the sender.
+    pub unverified_signature: bool,
+}
+
 fn decrypt_inner(
     source: File,
     size: u64,
     target: &mut OutputFile,
     secret: &[u8],
     created: u32,
+    signature: &mut bool,
 ) -> Outcome {
     let Ok(key) = crate::pgp_key::signed_key(secret, created, "pqkeep") else {
         return CRYPTO;
@@ -150,7 +160,7 @@ fn decrypt_inner(
     let Some(plaintext) = decryptor(message, &key, size, &verified) else {
         return CRYPTO;
     };
-    let outcome = copy_literal(plaintext, target);
+    let outcome = copy_literal(plaintext, target, signature);
     if outcome != OK {
         return outcome;
     }
@@ -175,7 +185,8 @@ fn is_damage(error: &std::io::Error) -> bool {
     )
 }
 
-/// Decrypts after the pre-filter; publishes only after the authenticated end.
+/// Decrypts after the pre-filter; publishes only after the authenticated end. Signatures inside the message are
+/// not verified, only reported.
 ///
 /// # Errors
 /// Not allowed, wrong key or tampering ([`Error::Decrypt`]), I/O errors.
@@ -184,7 +195,7 @@ pub fn pgp_decrypt_file(
     target: &Path,
     key: &UnlockedKey,
     created: u32,
-) -> Result<()> {
+) -> Result<Decrypted> {
     let secret = pgp_key(key)?;
     let (mut file, size) = regular_file(source)?;
     let mut prefix = Vec::new();
@@ -193,15 +204,20 @@ pub fn pgp_decrypt_file(
     // Same handle, no second open by name (otherwise an unchecked replacement would reach rPGP).
     file.rewind()?;
     let (output, mut target_file) = TempOutput::secret_file(target)?;
+    let mut signature = false;
+    let shared = (file, size, &mut target_file, created, &mut signature);
     let code = guarded::run(
         DECRYPT,
-        (secret, Public((file, size, &mut target_file, created))),
-        |(secret, Public((source, size, target, created)))| {
-            decrypt_inner(source, size, target, secret.expose(), created)
+        (secret, Public(shared)),
+        |(secret, Public((source, size, target, created, signature)))| {
+            decrypt_inner(source, size, target, secret.expose(), created, signature)
         },
     )?;
     outcome(code, Error::Decrypt)?;
-    output.publish()
+    output.publish()?;
+    Ok(Decrypted {
+        unverified_signature: signature,
+    })
 }
 
 /// Detached signature over a file.
