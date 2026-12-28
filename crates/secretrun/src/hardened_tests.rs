@@ -64,6 +64,7 @@ fn nested_calls_are_refused() {
 fn a_locked_buffer_created_inside_survives_the_call() {
     let mut kept = None;
     run(SMALL, Public(&mut kept), |Public(kept)| {
+        // test-secret: pattern: content of a buffer, compared after the call
         let secret = black_box([9u8; 64]);
         *kept = SecretBytes::from_slice(&secret).ok();
     })

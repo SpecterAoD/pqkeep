@@ -105,6 +105,7 @@ fn all_reasons_reported_at_once() {
 
 #[test]
 fn rejection_converts_and_displays() {
+    // test-secret: check-input: weak on purpose, must be refused
     let error = StrongPassphrase::try_from(common::passphrase("aaaa"))
         .err()
         .unwrap();

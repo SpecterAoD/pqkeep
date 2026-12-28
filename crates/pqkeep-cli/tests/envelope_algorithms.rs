@@ -11,7 +11,7 @@ use pqkeep_cli::{AGE_HYBRID, Error, PGP_HYBRID, Result};
 
 /// A valid public key, but of another secret.
 fn other_public(_: &SecretBytes) -> Result<Vec<u8>> {
-    age_key::public_from_seed(&SecretBytes::from_slice(&[7; age_key::SEED_LEN])?)
+    age_key::generate().map(|(_, public)| public)
 }
 
 #[test]

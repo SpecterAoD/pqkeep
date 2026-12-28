@@ -127,6 +127,7 @@ fn every_command_that_creates_a_key_file_checks_the_passphrase() {
     for command in commands {
         let mut args = command.to_vec();
         args.extend(["-n", "T <t@example.org>", "-o", "new.json", STDIN]);
+        // test-secret: check-input: weak on purpose, must be refused
         let (code, _, err) = common::pqkeep(&args, "password123\n", dir.path());
         assert_eq!(code, 4, "{args:?}: {err}");
         assert!(!dir.path().join("new.json").exists(), "{args:?}");

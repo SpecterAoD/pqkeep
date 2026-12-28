@@ -130,6 +130,7 @@ fn weak_passphrase_exit_4_and_no_file() {
         "k.json",
         "--passphrase-stdin",
     ];
+    // test-secret: check-input: weak on purpose, must be refused
     let (code, _, err) = common::pqkeep(&args, "password123\n", dir.path());
     assert_eq!(code, 4);
     assert!(err.contains("too short") && err.contains("Passphrase rejected"));
@@ -184,7 +185,7 @@ fn missing_and_invalid_inputs() {
         "k.json",
         "--passphrase-stdin",
     ];
-    let (code, _, _) = common::pqkeep(&args, "x\n", dir.path());
+    let (code, _, _) = common::pqkeep(&args, &format!("{}\n", new_pass()), dir.path());
     assert_eq!(code, 1, "empty name");
     let args = ["age", "keygen", "--algorithm", "rsa", "--name", "x"];
     let (code, _, _) = common::pqkeep(&args, "", dir.path());

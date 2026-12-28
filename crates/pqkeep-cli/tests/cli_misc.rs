@@ -33,6 +33,7 @@ fn passphrase_command_outputs_only_the_passphrase() {
 
 #[test]
 fn validate_reports_reasons_and_exit_codes() {
+    // test-secret: check-input: weak on purpose, the reasons are compared
     let (code, _, err) = common::pqkeep(&["validate", "--passphrase-stdin"], "aaaa\n", &tmp());
     assert_eq!(code, 4);
     for reason in ["too short", "no uppercase letter", "repetitions"] {

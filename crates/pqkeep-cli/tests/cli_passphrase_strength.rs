@@ -6,10 +6,18 @@
 
 mod common;
 
+use pqkeep_cli::security::generator::{self, MIN_LEN, Options};
 use pqkeep_cli::security::{CheckError, Reason, StrongPassphrase};
 
-/// ≈ 152 bits by estimate.
-const PASS_152: &str = "Bm7#qLx2!Vp9$Kd4Rw8&Zt3?Hy6";
+/// Passphrase rated between 128 and 158 bits: 24 characters of at most log2(95) bits each.
+fn pass_below_160() -> String {
+    let options = Options {
+        length: MIN_LEN,
+        exclude_ambiguous: false,
+    };
+    let pass = generator::generate(&options).unwrap();
+    pass.as_ref().expose_str().to_owned()
+}
 
 fn run(args: &[&str], stdin: &str) -> (i32, String, String) {
     let dir = tempfile::tempdir().unwrap();
@@ -18,16 +26,18 @@ fn run(args: &[&str], stdin: &str) -> (i32, String, String) {
 
 #[test]
 fn library_minimum_is_128_and_can_be_raised() {
-    let weak = common::passphrase("Bm7#qLx2!Vp9$Kd4");
-    let reasons = pqkeep_cli::security::assess(&weak).unwrap().reasons;
+    // test-secret: check-input: 16 characters, below 128 bits on purpose
+    let weak = || common::passphrase("Bm7#qLx2!Vp9$Kd4");
+    let reasons = pqkeep_cli::security::assess(&weak()).unwrap().reasons;
     assert!(
         reasons
             .iter()
             .any(|r| matches!(r, Reason::LowEntropy { min: 128, .. })),
         "{reasons:?}"
     );
-    assert!(StrongPassphrase::try_from(common::passphrase(PASS_152)).is_ok());
-    let raised = StrongPassphrase::with_min_bits(common::passphrase(PASS_152), 200);
+    let pass = pass_below_160();
+    assert!(StrongPassphrase::try_from(common::passphrase(&pass)).is_ok());
+    let raised = StrongPassphrase::with_min_bits(common::passphrase(&pass), 200);
     let rejection = match raised.err() {
         Some(CheckError::Rejected(rejection)) => Some(rejection),
         _ => None,
@@ -40,13 +50,13 @@ fn library_minimum_is_128_and_can_be_raised() {
             .any(|r| matches!(r, Reason::LowEntropy { min: 200, .. }))
     );
     // Values below 128 do not lower it.
-    let lowered = StrongPassphrase::with_min_bits(common::passphrase("Bm7#qLx2!Vp9$Kd4"), 80);
+    let lowered = StrongPassphrase::with_min_bits(weak(), 80);
     assert!(lowered.is_err());
 }
 
 #[test]
 fn validate_shows_rating_and_honours_min_bits() {
-    let input = format!("{PASS_152}\n");
+    let input = format!("{}\n", pass_below_160());
     let (code, out, _) = run(&["validate", "--passphrase-stdin"], &input);
     assert_eq!(code, 0);
     assert!(out.contains("good (≥ 128 bits"), "{out}");
@@ -87,7 +97,7 @@ fn passphrase_short_form_default_and_limits() {
 #[test]
 fn keygen_respects_min_bits() {
     let dir = tempfile::tempdir().unwrap();
-    let input = format!("{PASS_152}\n");
+    let input = format!("{}\n", pass_below_160());
     let keygen = |kind: &str, extra: &[&str]| {
         let base = [kind, "keygen", "--name", "A", "--out", "k.json"];
         let args = [&base[..], &["--passphrase-stdin"], extra].concat();

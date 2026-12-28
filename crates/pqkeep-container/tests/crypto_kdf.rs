@@ -52,6 +52,7 @@ fn boundary_values_accepted() {
 fn out_of_bounds_rejected_before_derivation() {
     // If these values were computed the test would be very slow or need lots of
     // memory – the check has to happen first.
+    let pass = secret(&common::random_secret());
     let salt = [0u8; kdf::SALT_LEN];
     let bad = [
         with(kdf::MIN_MEMORY_KIB - 1, 3, 1),
@@ -65,7 +66,7 @@ fn out_of_bounds_rejected_before_derivation() {
     ];
     for p in bad {
         assert_eq!(p.validate(), Err(Error::KdfParams), "{p:?}");
-        let err = kdf::derive(&secret(b"irrelevant"), &salt, &p).err();
+        let err = kdf::derive(&pass, &salt, &p).err();
         assert_eq!(err, Some(Error::KdfParams), "{p:?}");
     }
 }
@@ -73,8 +74,9 @@ fn out_of_bounds_rejected_before_derivation() {
 #[test]
 fn salt_length_checked() {
     let p = min_params();
+    let pass = secret(&common::random_secret());
     for len in [0, kdf::MIN_SALT_LEN - 1, kdf::MAX_SALT_LEN + 1] {
-        let err = kdf::derive(&secret(b"pass"), &vec![1u8; len], &p).err();
+        let err = kdf::derive(&pass, &vec![1u8; len], &p).err();
         assert_eq!(
             err,
             Some(Error::InvalidInput { field: "salt" }),

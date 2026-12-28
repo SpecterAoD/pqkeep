@@ -12,6 +12,7 @@ const RFC9106_TAG: [u8; 32] = [
 ];
 
 fn password() -> SecretBytes {
+    // test-secret: kat: password of RFC 9106, section 5.3
     SecretBytes::from_slice(&[0x01; 32]).unwrap()
 }
 

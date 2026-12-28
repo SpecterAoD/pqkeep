@@ -31,6 +31,7 @@ fn argon2id_matches_76_c_reference_vectors() {
         };
         let size = usize::try_from(number("output_length")).unwrap();
         let extra = case["extra_inputs"].as_bool().unwrap();
+        // test-secret: pattern: fills the output buffer before the call, not a key
         let mut out = SecretBytes::from_slice(&vec![0xa5; size]).unwrap();
         argon2id(
             &secret_pattern(32, 13, 7),
@@ -63,6 +64,7 @@ fn invalid_inputs_fail_and_leave_the_output_untouched() {
         (32, 16, 33, 32),
         (32, 16, 0, 31),
     ] {
+        // test-secret: pattern: fills the output buffer before the call, not a key
         let mut out = SecretBytes::from_slice(&vec![0xa5; size]).unwrap();
         let params = KdfParams {
             memory_kib,
