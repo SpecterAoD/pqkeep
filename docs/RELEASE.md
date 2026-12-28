@@ -64,14 +64,28 @@ symbols capped at 2.35; tested distributions and limits: [package tests](DEVELOP
 
 ## Libraries on crates.io
 
-Published: `secretrun`, `pqkeep-container`, `pqkeep-openpgp`, in this order, because each needs the ones before it. By hand,
-only from a commit on `main` with green CI. **A published version is permanent:** it can only be yanked.
+Published: `secretrun`, `pqkeep-container`, `pqkeep-openpgp`, in this order, because each needs the ones before it.
+Implementation: `.github/workflows/publish-crate.yml` with [Trusted Publishing](https://crates.io/docs/trusted-publishing): no
+stored token. `CRATES` in `scripts/release_crate.py` is the fixed list; `pqkeep-age` and `pqkeep-cli` must never be on it.
+**A published version is permanent:** it can only be yanked.
 
 1. Set the version in the `Cargo.toml` of the crate via PR ([rules](VERSIONS.md)). CI builds all three from their package
    contents alone (`cargo package --locked`).
-2. On this commit, with a clean work tree: `cargo publish --locked --dry-run -p <crate>`, then the same without `--dry-run`.
-3. `git tag -s <crate>-v<version> -m "<crate> <version>"` on the same commit, then push the tag.
+2. On this commit on `main`, with green CI: `git tag -s <crate>-v<version> -m "<crate> <version>"`, then push this one tag.
+   For several crates one after the other: the check fails until the crates below are published.
+3. The job "check tag and package" stops if the signature, the name in the tag, the version or the crate is wrong or the
+   commit is not on `main`, and builds the package without any token. Then approve the `crates-io` environment.
 4. Check the page on crates.io and docs.rs, and build a new project that uses the crate.
+
+If the upload fails, run the failed job again; the tag stays.
+
+**Setup, once per crate:** crates.io → crate → Settings → Trusted Publishing → Add: GitHub, `SpecterAoD`, `pqkeep`,
+`publish-crate.yml`, environment `crates-io`. After the first successful run tick "Require trusted publishing for all new
+versions". The GitHub environment `crates-io` needs a required reviewer and only the tag rules `<crate>-v*` of the list.
+
+**First version of a new crate:** crates.io accepts it only with an API token, so publish it by hand
+(`cargo publish --locked --dry-run -p <crate>`, then without `--dry-run`), push the tag afterwards and reject the
+approval of the run it starts.
 
 crates.io packages carry no signature or attestation of ours. The package names its commit in `.cargo_vcs_info.json`;
 compare its contents with the signed tag.

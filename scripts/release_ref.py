@@ -12,6 +12,15 @@ def git(*args):
     return subprocess.check_output(['git', *args], text=True, timeout=30).strip()
 
 
+def verify_signature(tag):
+    """A tag must not authorize its own signing key."""
+    signers = git('show', 'refs/remotes/origin/main:.github/allowed_signers')
+    with tempfile.TemporaryDirectory(prefix='pqkeep-tag-') as tmp:
+        trust = Path(tmp) / 'allowed_signers'
+        trust.write_text(signers + '\n')
+        git('-c', 'gpg.format=ssh', '-c', f'gpg.ssh.allowedSignersFile={trust}', 'verify-tag', tag)
+
+
 def metadata(event, ref, commit, version):
     """No artifact/tag-controlled trust roots."""
     if not re.fullmatch(r'[0-9a-f]{40}', commit) or git('rev-parse', 'HEAD') != commit:
@@ -30,12 +39,7 @@ def metadata(event, ref, commit, version):
     tag = ref.removeprefix('refs/tags/')
     if git('rev-parse', ref + '^{commit}') != commit:
         raise ValueError('Tag no longer points to expected source commit')
-    # A tag must not authorize its own signing key.
-    signers = git('show', 'refs/remotes/origin/main:.github/allowed_signers')
-    with tempfile.TemporaryDirectory(prefix='pqkeep-tag-') as tmp:
-        trust = Path(tmp) / 'allowed_signers'
-        trust.write_text(signers + '\n')
-        git('-c', 'gpg.format=ssh', '-c', f'gpg.ssh.allowedSignersFile={trust}', 'verify-tag', tag)
+    verify_signature(tag)
     if not Path('docs/releases', tag + '.md').is_file():
         raise ValueError('Missing bilingual release notes')
     return values(version, epoch, True)
