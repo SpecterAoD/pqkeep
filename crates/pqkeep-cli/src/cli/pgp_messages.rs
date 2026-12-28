@@ -1,14 +1,18 @@
 //! Messages for expiry and revocation of `OpenPGP` keys (#499).
 
 /// `pgp decrypt` found a signature inside the message (#619).
-pub(super) const UNVERIFIED: &str =
-    "the message contains a signature that PQKeep did not verify – the sender is not confirmed";
+pub(super) const UNVERIFIED: &str = "the message contains a signature that PQKeep did not verify – the sender is not confirmed; see --verify-with";
 
 /// Fields that mean "signature invalid".
 pub(super) fn invalid_signature(field: &str) -> bool {
     matches!(
         field,
-        "signer_expired" | "signer_revoked" | "signature_expired" | "signature_time"
+        "signer_expired"
+            | "signer_revoked"
+            | "signature_expired"
+            | "signature_time"
+            | "signature_missing"
+            | "too_many_signatures"
     )
 }
 
@@ -28,6 +32,10 @@ pub(super) fn message(field: &str) -> Option<&'static str> {
         "signature_expired" => "the signature has expired",
         "signature_time" => {
             "the signature time does not fit the key or the system time – signature invalid"
+        }
+        "signature_missing" => "the message contains no signature – nothing written",
+        "too_many_signatures" => {
+            "the message contains too many signatures to check – nothing written"
         }
         _ => return None,
     })

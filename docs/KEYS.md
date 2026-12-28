@@ -196,7 +196,7 @@ Exit codes and the JSON schema are a **stable interface**: an incompatible chang
 | 4 | `weak_passphrase` | new passphrase does not meet the rules |
 | 5 | `target_exists` | output exists already |
 | 6 | – | reserved |
-| 7 | `invalid_signature` | `pgp verify` |
+| 7 | `invalid_signature` | `pgp verify`, `pgp decrypt --verify-with` |
 | 8 | `unprotected_target` | secret output would be readable by others |
 
 If standard output cannot be written, the exit code is 1; files already written are kept. A closed pipe

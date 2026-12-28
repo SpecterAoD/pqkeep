@@ -68,7 +68,15 @@ fn keyed_commands() -> [Command; 3] {
             &with_note("pgp decrypt report.pgp -k pgp.key.json -o report.pdf"),
         ))
         .arg(source())
-        .arg(out()),
+        .arg(out())
+        .arg(
+            opt(
+                "verify-with",
+                "Signer certificate: write the output only if it signed the message",
+            )
+            .value_name("CERT")
+            .value_parser(value_parser!(PathBuf)),
+        ),
         unlock_args(base(
             "sign",
             sign,
@@ -152,6 +160,17 @@ fn run_keyed(name: &str, args: &ArgMatches) -> CliResult {
         }
         "decrypt" => {
             let source = path_of(args, "source")?;
+            if let Some(certificate) = args.get_one::<PathBuf>("verify-with") {
+                let fingerprint = pqkeep_cli::openpgp::pgp_decrypt_verify_file(
+                    source,
+                    out,
+                    &key,
+                    created,
+                    certificate,
+                )
+                .map_err(fail)?;
+                return out!("[VERIFIED] {fingerprint}");
+            }
             let message =
                 pqkeep_cli::openpgp::pgp_decrypt_file(source, out, &key, created).map_err(fail)?;
             if message.unverified_signature {
