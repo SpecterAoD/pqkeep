@@ -1,0 +1,83 @@
+# Publishes one library on crates.io with Trusted Publishing (OIDC, no stored token, #71). Triggers:
+#     - signed tag `<crate>-v<version>`: scripts/release_crate.py checks it, `check` builds the package,
+# `publish` uploads it after maintainer approval in the `crates-io` environment;
+#     - pull requests changing this workflow or its scripts: `check` only.
+# The file name and the environment are registered on crates.io; renaming either stops publishing.
+# `v*` tags belong to release.yml. No caches here.
+name: Publish crate
+
+on:
+  push:
+    # Same crates as `CRATES` in scripts/release_crate.py.
+    tags:
+      - "secretrun-v*"
+      - "pqkeep-container-v*"
+      - "pqkeep-openpgp-v*"
+      - "pqkeep-v*"
+  pull_request:
+    paths:
+      - ".github/workflows/publish-crate.yml"
+      - "scripts/release_crate.py"
+      - "scripts/release_ref.py"
+      - "tests/test_release_crate*.py"
+      - "tests/script_path.py"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-crate-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    name: check tag and package
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    outputs:
+      crate: ${{ steps.select.outputs.crate }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: script tests
+        run: python3 -m unittest discover -s tests -p 'test_release_crate*.py' -v
+      - name: crate, version, tag signature, main
+        id: select
+        run: python3 scripts/release_crate.py
+      # Toolchain per rust-toolchain.toml via the preinstalled rustup.
+      - run: rustup show active-toolchain || rustup toolchain install
+      # Builds from the package contents and the published dependencies alone.
+      - name: dry run
+        env:
+          CRATE: ${{ steps.select.outputs.crate }}
+        run: cargo publish --locked --dry-run -p "$CRATE"
+
+  publish:
+    name: publish on crates.io
+    needs: check
+    if: github.event_name != 'pull_request'
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    environment: crates-io
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup show active-toolchain || rustup toolchain install
+      # Token for at most 30 minutes, revoked when the job ends.
+      - uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
+        id: auth
+      # `check` has built this commit. `--no-verify`, so that no build script runs next to the token.
+      - name: publish
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+          CRATE: ${{ needs.check.outputs.crate }}
+        run: cargo publish --locked --no-verify -p "$CRATE"
