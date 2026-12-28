@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/pqkeep-age", "crates/pqkeep-cli", "crates/pqkeep-container", "crates/pqkeep-openpgp", "crates/secretrun"]
+members = ["crates/pqkeep", "crates/pqkeep-age", "crates/pqkeep-cli", "crates/pqkeep-container", "crates/pqkeep-openpgp", "crates/secretrun"]
 # Plain `cargo build` and `cargo test` mean the program.
 default-members = ["crates/pqkeep-cli"]
 exclude = [
