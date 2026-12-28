@@ -67,7 +67,7 @@ fn the_pre_filtered_handle_is_the_one_decrypted() {
     );
     let result = super::pgp_decrypt_file(&dir.join("a.pgp"), &out, &key, created);
     scope.finish();
-    result.unwrap();
+    let _ = result.unwrap();
     assert!(!dir.join("b.pgp").exists(), "the swap happened");
     assert_eq!(fs::read(&out).unwrap(), b"checked message");
 }
@@ -101,7 +101,7 @@ fn recipient_count_is_bounded_and_sixty_four_recipients_decrypt() {
         "header beyond small prefixes"
     );
     let out = dir.join("out");
-    super::pgp_decrypt_file(&message, &out, &key, created).unwrap();
+    let _ = super::pgp_decrypt_file(&message, &out, &key, created).unwrap();
     assert_eq!(fs::read(&out).unwrap(), b"for many recipients");
 }
 

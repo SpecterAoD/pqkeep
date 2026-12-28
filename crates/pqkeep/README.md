@@ -48,7 +48,10 @@ fn main() -> pqkeep::Result<()> {
     pgp_export(&key, created, user_id, certificate)?;
 
     pgp_encrypt_file(report, Path::new("report.pdf.pgp"), &[certificate])?;
-    pgp_decrypt_file(Path::new("report.pdf.pgp"), Path::new("copy.pdf"), &key, created)?;
+    let message = pgp_decrypt_file(Path::new("report.pdf.pgp"), Path::new("copy.pdf"), &key, created)?;
+    if message.unverified_signature {
+        println!("contains a signature that was not verified");
+    }
 
     pgp_sign_file(report, Path::new("report.pdf.asc"), &key, created)?;
     let fingerprint = pgp_verify_file(report, Path::new("report.pdf.asc"), certificate)?;

@@ -61,6 +61,6 @@ fn every_flipped_byte_of_an_openpgp_message_is_refused() {
     openpgp::pgp_export(&key, created, "Test <test@example.org>", &certificate).unwrap();
     openpgp::pgp_encrypt_file(&plain, &sealed, &[&certificate]).unwrap();
     every_byte(dir.path(), &sealed, |i, o| {
-        openpgp::pgp_decrypt_file(i, o, &key, created)
+        openpgp::pgp_decrypt_file(i, o, &key, created).map(|_| ())
     });
 }

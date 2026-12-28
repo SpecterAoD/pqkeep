@@ -100,3 +100,27 @@ fn other_structures_are_refused() {
         assert!(matches!(result, Err(Error::Decrypt)), "{name}: {result:?}");
     }
 }
+
+#[test]
+fn a_signature_inside_is_reported_as_unverified() {
+    let own = Own::new();
+    let data = literal(33);
+    let padding = packet(21, &[0; 10]);
+    let messages = [
+        ("none", vec![data.clone()], false),
+        ("padding", vec![data.clone(), padding.clone()], false),
+        (
+            "one-pass",
+            vec![one_pass(), data.clone(), signature(10), padding],
+            true,
+        ),
+        ("prefixed", vec![signature(10), data], true),
+    ];
+    for (name, message, expected) in messages {
+        let mode = (AeadAlgorithm::Ocb, ChunkSize::C4MiB);
+        let (_, report) = own
+            .decrypt_reporting(&message.concat(), mode, |_| ())
+            .unwrap();
+        assert_eq!(report.unverified_signature, expected, "{name}");
+    }
+}
