@@ -64,10 +64,10 @@ symbols capped at 2.35; tested distributions and limits: [package tests](DEVELOP
 
 ## Libraries on crates.io
 
-Published: `secretrun`, `pqkeep-container`, `pqkeep-openpgp`, in this order, because each needs the ones before it. By hand,
+Published: `secretrun`, `pqkeep-container`, `pqkeep-openpgp`, `pqkeep`, in this order, because each needs the ones before it. By hand,
 only from a commit on `main` with green CI. **A published version is permanent:** it can only be yanked.
 
-1. Set the version in the `Cargo.toml` of the crate via PR ([rules](VERSIONS.md)). CI builds all three from their package
+1. Set the version in the `Cargo.toml` of the crate via PR ([rules](VERSIONS.md)). CI builds all four from their package
    contents alone (`cargo package --locked`).
 2. On this commit, with a clean work tree: `cargo publish --locked --dry-run -p <crate>`, then the same without `--dry-run`.
 3. `git tag -s <crate>-v<version> -m "<crate> <version>"` on the same commit, then push the tag.

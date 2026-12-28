@@ -6,6 +6,9 @@ Published versions are summarised; the full text of each one is in its release a
 
 ## [Unreleased]
 
+### Added
+- **Library `pqkeep` for crates.io:** `secretrun`, `pqkeep-container` and `pqkeep-openpgp` under one name.
+
 ## [0.3.0-beta.2] – 2026-12-28
 
 ### Added

@@ -43,7 +43,7 @@ class UnsupportedTargetTests(unittest.TestCase):
         for target in (FOREIGN_OS, WINDOWS):
             for args in (['-p', 'secretrun'], ['-p', 'secretrun', '--all-features'],
                          ['-p', 'pqkeep-container'], ['-p', 'pqkeep-age'],
-                         ['-p', 'pqkeep-openpgp']):
+                         ['-p', 'pqkeep-openpgp'], ['-p', 'pqkeep']):
                 with self.subTest(target=target, args=args):
                     self.assert_refused(check(target, *args), OS_MESSAGE, f'{target} {" ".join(args)}')
 
