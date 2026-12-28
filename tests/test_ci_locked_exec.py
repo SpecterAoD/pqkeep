@@ -173,6 +173,24 @@ class EvidenceProfileTests(unittest.TestCase):
         self.assertEqual(sorted(skipped), sorted(names))
         self.assertEqual(len(names), 4)
 
+    def test_release_profiles_run_optimised_and_skip_nothing(self):
+        for profile, names in runner.RELEASE_EVIDENCE:
+            with self.subTest(profile=profile):
+                command = runner.command_for(profile)
+                self.assertIn('--release', command)
+                self.assertNotIn('--skip', command)
+                self.assertEqual(command[-2:], ['--', '--test-threads=1'])
+                self.assertTrue(names)
+
+    def test_release_profiles_need_every_named_test(self):
+        for profile, names in runner.RELEASE_EVIDENCE:
+            lines = [f'test {name} ... ok\n' for name in names]
+            run_profile(profile, lines)
+            for missing in names:
+                with self.subTest(profile=profile, missing=missing), self.assertRaises(SystemExit) as raised:
+                    run_profile(profile, [line for line in lines if f' {missing} ' not in line])
+                self.assertIn(missing, str(raised.exception.code))
+
 
 if __name__ == '__main__':
     unittest.main()
