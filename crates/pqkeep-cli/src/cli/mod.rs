@@ -42,7 +42,7 @@ use std::io::IsTerminal;
 use clap::ArgMatches;
 use std::process::ExitCode;
 
-use pqkeep::hardening::{self, HardeningReport};
+use pqkeep_cli::hardening::{self, HardeningReport};
 
 use self::io::{CliResult, Failure, code, finish};
 

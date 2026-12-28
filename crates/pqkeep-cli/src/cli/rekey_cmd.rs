@@ -2,7 +2,7 @@
 use std::path::PathBuf;
 
 use clap::{ArgMatches, Command, value_parser};
-use pqkeep::envelope::{Overwrite, RekeyFile, RekeyOptions};
+use pqkeep_cli::envelope::{Overwrite, RekeyFile, RekeyOptions};
 
 use super::args::{base, flag, min_bits, opt, path};
 use super::io::{self, CliResult, Failure, code};
@@ -37,8 +37,8 @@ pub(super) fn run(m: &ArgMatches) -> CliResult {
     let fail = |e| Failure::from_error(&e);
     let source = m.get_one::<PathBuf>("file").cloned().unwrap_or_default();
     let out = m.get_one::<PathBuf>("out").cloned().unwrap_or_default();
-    let loaded =
-        RekeyFile::open(&source, &pqkeep::KEY_ALGORITHMS).map_err(|e| unlock::load_error(&e))?;
+    let loaded = RekeyFile::open(&source, &pqkeep_cli::KEY_ALGORITHMS)
+        .map_err(|e| unlock::load_error(&e))?;
     let mut options = RekeyOptions::new(&out);
     options.backup = m.get_one::<PathBuf>("backup").map(PathBuf::as_path);
     if m.get_flag("force") {

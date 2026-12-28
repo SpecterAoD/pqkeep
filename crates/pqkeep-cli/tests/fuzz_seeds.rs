@@ -7,10 +7,10 @@
 use std::fs;
 use std::path::Path;
 
-use pqkeep::crypto::KeyAlgorithm;
-use pqkeep::envelope::KeyFile;
-use pqkeep::openpgp::dearmor;
-use pqkeep::openpgp::pgp_filter::{Kind, check, check_message_prefix};
+use pqkeep_cli::crypto::KeyAlgorithm;
+use pqkeep_cli::envelope::KeyFile;
+use pqkeep_cli::openpgp::dearmor;
+use pqkeep_cli::openpgp::pgp_filter::{Kind, check, check_message_prefix};
 
 /// Name and content of all seeds of a target.
 fn seeds(target: &str) -> Vec<(String, String)> {
@@ -32,13 +32,13 @@ fn key_file_seeds_are_valid_for_every_algorithm() {
     let mut algorithms: Vec<_> = seeds("keyfile_parse")
         .iter()
         .map(|(name, text)| {
-            let file = KeyFile::from_json(text, &pqkeep::KEY_ALGORITHMS);
+            let file = KeyFile::from_json(text, &pqkeep_cli::KEY_ALGORITHMS);
             assert!(file.is_ok(), "{name}: {:?}", file.err());
             file.unwrap().algorithm().id()
         })
         .collect();
     algorithms.sort_unstable();
-    let mut known = pqkeep::KEY_ALGORITHMS.map(KeyAlgorithm::id);
+    let mut known = pqkeep_cli::KEY_ALGORITHMS.map(KeyAlgorithm::id);
     known.sort_unstable();
     assert_eq!(algorithms, known);
 }

@@ -10,8 +10,8 @@ pub mod rekey;
 #[path = "../../../secretrun/tests/common/residue.rs"]
 pub mod residue;
 
-use pqkeep::passphrase::Passphrase;
-use pqkeep::security::{StrongPassphrase, generator};
+use pqkeep_cli::passphrase::Passphrase;
+use pqkeep_cli::security::{StrongPassphrase, generator};
 use pqkeep_container::test_support::fixture::min_params;
 
 /// Random strong passphrase from the generator.
@@ -33,22 +33,25 @@ pub fn flip(data: &[u8], i: usize) -> Vec<u8> {
 
 /// Key file with minimal parameters; returns file and passphrase.
 pub fn key_file(
-    algorithm: pqkeep::crypto::KeyAlgorithm,
-) -> (pqkeep::envelope::KeyFile, StrongPassphrase) {
+    algorithm: pqkeep_cli::crypto::KeyAlgorithm,
+) -> (pqkeep_cli::envelope::KeyFile, StrongPassphrase) {
     let pass = random_passphrase();
-    let meta = pqkeep::envelope::Metadata {
+    let meta = pqkeep_cli::envelope::Metadata {
         name: "Test User".to_owned(),
         organization: Some("Example Org".to_owned()),
         company: None,
         department: Some("IT-Sicherheit".to_owned()),
         account_type: Some("service".to_owned()),
     };
-    let file = pqkeep::envelope::KeyFile::generate(&pass, algorithm, &meta, &min_params()).unwrap();
+    let file =
+        pqkeep_cli::envelope::KeyFile::generate(&pass, algorithm, &meta, &min_params()).unwrap();
     (file, pass)
 }
 
 /// Rekey fixture with generated passphrases.
-pub fn rekey_fixture(algorithm: pqkeep::crypto::KeyAlgorithm) -> rekey::Fixture<StrongPassphrase> {
+pub fn rekey_fixture(
+    algorithm: pqkeep_cli::crypto::KeyAlgorithm,
+) -> rekey::Fixture<StrongPassphrase> {
     rekey::Fixture::new(algorithm, random_passphrase(), random_passphrase())
 }
 

@@ -14,7 +14,7 @@ BELOW = {
     "pqkeep-container": {"secretrun"},
     "pqkeep-age": {"pqkeep-container", "secretrun"},
     "pqkeep-openpgp": {"pqkeep-container", "secretrun"},
-    "pqkeep": {"pqkeep-age", "pqkeep-openpgp", "pqkeep-container", "secretrun"},
+    "pqkeep-cli": {"pqkeep-age", "pqkeep-openpgp", "pqkeep-container", "secretrun"},
 }
 KINDS = ("dependencies", "dev-dependencies", "build-dependencies")
 

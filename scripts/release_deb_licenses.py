@@ -105,7 +105,7 @@ def select_packages(packages: list[dict], selected: set[tuple[str, str]]) -> lis
     chosen: dict[tuple[str, str], dict] = {}
     for package in packages:
         key = (package["name"], "v" + package["version"])
-        if package["name"] == "pqkeep" or key not in selected:
+        if package["name"] == "pqkeep-cli" or key not in selected:
             continue
         first = chosen.setdefault(key, package)
         if first is not package and license_fingerprint(first) != license_fingerprint(package):

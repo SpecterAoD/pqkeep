@@ -5,11 +5,13 @@
 
 mod common;
 
-use pqkeep::security::generator::Options;
-use pqkeep::security::{GENERIC_WORD_BITS, LIST_WORD_BITS, MIN_ENTROPY_BITS, Reason, formula_bits};
+use pqkeep_cli::security::generator::Options;
+use pqkeep_cli::security::{
+    GENERIC_WORD_BITS, LIST_WORD_BITS, MIN_ENTROPY_BITS, Reason, formula_bits,
+};
 
 fn bits(text: &str) -> f64 {
-    pqkeep::security::assess(&common::passphrase(text))
+    pqkeep_cli::security::assess(&common::passphrase(text))
         .unwrap()
         .entropy_bits
 }
@@ -60,8 +62,8 @@ fn listed_words_count_as_list_entries() {
     assert!(close(bits("battery"), LIST_WORD_BITS));
     assert!(close(bits("Battery"), LIST_WORD_BITS + 1.0));
     assert!(close(bits("correcthorse"), 2.0 * LIST_WORD_BITS));
-    assert!(pqkeep::security::dictionary::contains("abarbeiten"));
-    assert!(pqkeep::security::dictionary::len() > 30_000);
+    assert!(pqkeep_cli::security::dictionary::contains("abarbeiten"));
+    assert!(pqkeep_cli::security::dictionary::len() > 30_000);
 }
 
 #[test]
@@ -77,7 +79,7 @@ fn compound_words_are_weak() {
         "Sommer2026!Urlaub",
         "Hund-Katze-Maus-2024!",
     ] {
-        let a = pqkeep::security::assess(&common::passphrase(weak)).unwrap();
+        let a = pqkeep_cli::security::assess(&common::passphrase(weak)).unwrap();
         assert!(
             a.entropy_bits < MIN_ENTROPY_BITS,
             "{weak}: {}",
@@ -98,7 +100,7 @@ fn long_sentences_and_random_strings_are_strong() {
         "Grüne Wiese, 7 Kühe & 3 Pferde am Bach unter der alten Linde!",
         "zH8%rN2^eQ6*uJ4(wTb5)mX7@",
     ] {
-        let a = pqkeep::security::assess(&common::passphrase(strong)).unwrap();
+        let a = pqkeep_cli::security::assess(&common::passphrase(strong)).unwrap();
         assert!(
             a.is_strong(),
             "{strong}: {:?} {}",
@@ -114,7 +116,7 @@ fn low_entropy_reported_with_bits() {
     let text = "Bm7#aaaaaaaaaaaa";
     let expected = per(95.0) * 3.0 + 10f64.log2();
     assert!(close(bits(text), expected));
-    let reasons = pqkeep::security::assess(&common::passphrase(text))
+    let reasons = pqkeep_cli::security::assess(&common::passphrase(text))
         .unwrap()
         .reasons;
     #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]

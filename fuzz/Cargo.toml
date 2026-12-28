@@ -12,7 +12,7 @@ cargo-fuzz = true
 
 [dependencies]
 libfuzzer-sys = "0.4.13"
-pqkeep = { path = "../crates/pqkeep-cli" }
+pqkeep-cli = { path = "../crates/pqkeep-cli" }
 
 # Standalone workspace.
 [workspace]

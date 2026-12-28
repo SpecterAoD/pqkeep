@@ -4,7 +4,7 @@
 use std::path::PathBuf;
 
 use clap::{ArgAction, ArgMatches, Command, value_parser};
-use pqkeep::age::age_key;
+use pqkeep_cli::age::age_key;
 
 use super::args::{base, example, flag, min_bits, opt, out_args, path, profile};
 use super::io::{CliResult, Failure, code};
@@ -127,24 +127,24 @@ fn print_recipient(public: &[u8]) -> CliResult {
 }
 
 pub(super) fn run(m: &ArgMatches) -> CliResult {
-    let fail = |e: pqkeep::Error| Failure::from_error(&e);
+    let fail = |e: pqkeep_cli::Error| Failure::from_error(&e);
     match m.subcommand() {
         Some(("keygen", args)) => {
-            let key = super::keys::protect_new(args, pqkeep::AGE_HYBRID, None)?;
+            let key = super::keys::protect_new(args, pqkeep_cli::AGE_HYBRID, None)?;
             print_recipient(key.public_key())
         }
         Some(("import", args)) => {
             let seed =
-                pqkeep::age::age_import_identity(path_of(args, "identity")?).map_err(fail)?;
-            let key = super::keys::protect_new(args, pqkeep::AGE_HYBRID, Some(seed))?;
+                pqkeep_cli::age::age_import_identity(path_of(args, "identity")?).map_err(fail)?;
+            let key = super::keys::protect_new(args, pqkeep_cli::AGE_HYBRID, Some(seed))?;
             print_recipient(key.public_key())?;
             note!("Note: now remove the plaintext identity file; PQKeep only uses the container.");
             Ok(())
         }
         Some(("recipient", args)) => {
             let key = super::unlock::load(path_of(args, "key")?)?;
-            if key.algorithm() != pqkeep::AGE_HYBRID {
-                return Err(fail(pqkeep::Error::InvalidInput { field: "key" }));
+            if key.algorithm() != pqkeep_cli::AGE_HYBRID {
+                return Err(fail(pqkeep_cli::Error::InvalidInput { field: "key" }));
             }
             // Only unlocking shows that the public key belongs to the private one (#336).
             super::unlock::open_key(args, &key)?;
@@ -156,7 +156,7 @@ pub(super) fn run(m: &ArgMatches) -> CliResult {
                 .ok_or_else(|| Failure::new(code::USAGE, ""))?
                 .map(String::as_str)
                 .collect();
-            pqkeep::age::age_encrypt_file(
+            pqkeep_cli::age::age_encrypt_file(
                 path_of(args, "source")?,
                 path_of(args, "out")?,
                 &recipients,
@@ -165,7 +165,7 @@ pub(super) fn run(m: &ArgMatches) -> CliResult {
         }
         Some(("decrypt", args)) => {
             let key = super::unlock::load_key(args, path_of(args, "key")?)?;
-            pqkeep::age::age_decrypt_file(path_of(args, "source")?, path_of(args, "out")?, &key)
+            pqkeep_cli::age::age_decrypt_file(path_of(args, "source")?, path_of(args, "out")?, &key)
                 .map_err(fail)
         }
         _ => Err(Failure::new(code::USAGE, "")),

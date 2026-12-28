@@ -1592,7 +1592,16 @@ dependencies = [
 ]
 
 [[package]]
-name = "pqkeep"
+name = "pqkeep-age"
+version = "0.1.0"
+dependencies = [
+ "age",
+ "pqkeep-container",
+ "secretrun",
+]
+
+[[package]]
+name = "pqkeep-cli"
 version = "0.3.0-beta.2"
 dependencies = [
  "clap",
@@ -1608,15 +1617,6 @@ dependencies = [
  "secretrun",
  "serde_json",
  "zeroize",
-]
-
-[[package]]
-name = "pqkeep-age"
-version = "0.1.0"
-dependencies = [
- "age",
- "pqkeep-container",
- "secretrun",
 ]
 
 [[package]]
@@ -1644,7 +1644,7 @@ name = "pqkeep-fuzz"
 version = "0.0.0"
 dependencies = [
  "libfuzzer-sys",
- "pqkeep",
+ "pqkeep-cli",
 ]
 
 [[package]]

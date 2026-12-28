@@ -42,12 +42,12 @@ struct Restore(bool);
 
 impl Drop for Restore {
     fn drop(&mut self) {
-        let _ = pqkeep::io::allow_unprotected_target(self.0);
+        let _ = pqkeep_cli::io::allow_unprotected_target(self.0);
     }
 }
 
 fn call(action: &mut impl FnMut() -> CliResult, allow: bool) -> CliResult {
-    let _restore = Restore(pqkeep::io::allow_unprotected_target(allow));
+    let _restore = Restore(pqkeep_cli::io::allow_unprotected_target(allow));
     action()
 }
 
@@ -95,7 +95,7 @@ fn run_with_preflight(
 
 fn preflight(matches: &ArgMatches) -> Option<CliResult> {
     let target = single_secret(matches)?.get_one::<PathBuf>("out")?;
-    let probe = pqkeep::io::probe_secret_file(target);
+    let probe = pqkeep_cli::io::probe_secret_file(target);
     Some(probe.map_err(|e| super::io::Failure::from_error(&e)))
 }
 

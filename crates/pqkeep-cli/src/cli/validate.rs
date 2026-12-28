@@ -3,9 +3,11 @@
 use std::io::Write;
 
 use clap::ArgMatches;
-use pqkeep::passphrase::Passphrase;
-use pqkeep::security::generator::{self, Options};
-use pqkeep::security::{self, CheckError, MIN_BITS, MIN_ENTROPY_BITS, Rejection, StrongPassphrase};
+use pqkeep_cli::passphrase::Passphrase;
+use pqkeep_cli::security::generator::{self, Options};
+use pqkeep_cli::security::{
+    self, CheckError, MIN_BITS, MIN_ENTROPY_BITS, Rejection, StrongPassphrase,
+};
 
 use super::io::{CliResult, Failure, code, read_passphrase};
 use super::text;

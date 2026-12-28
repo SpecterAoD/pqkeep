@@ -34,9 +34,9 @@ fn command(cwd: &Path) -> Command {
 /// Directory with the key file `key.json`; also returns its passphrase.
 fn with_key() -> (tempfile::TempDir, String) {
     let dir = tempfile::tempdir().unwrap();
-    let (file, pass) = common::key_file(pqkeep::AGE_HYBRID);
-    let overwrite = pqkeep::envelope::Overwrite::No;
-    pqkeep::envelope::save(&file, &dir.path().join("key.json"), overwrite).unwrap();
+    let (file, pass) = common::key_file(pqkeep_cli::AGE_HYBRID);
+    let overwrite = pqkeep_cli::envelope::Overwrite::No;
+    pqkeep_cli::envelope::save(&file, &dir.path().join("key.json"), overwrite).unwrap();
     (dir, pass.as_ref().expose_str().to_owned())
 }
 
@@ -160,5 +160,5 @@ fn unprinted_result_of_keygen_keeps_the_key() {
     let err = String::from_utf8_lossy(&out.stderr);
     assert!(err.contains("files already written are kept"), "{err}");
     let new = dir.path().join("new.json");
-    assert!(pqkeep::envelope::load(&new, &pqkeep::KEY_ALGORITHMS).is_ok());
+    assert!(pqkeep_cli::envelope::load(&new, &pqkeep_cli::KEY_ALGORITHMS).is_ok());
 }

@@ -6,9 +6,9 @@
 
 mod common;
 
-use pqkeep::Error;
-use pqkeep::passphrase::Passphrase;
-use pqkeep::security::{CheckError, MAX_CHARS, Reason, StrongPassphrase};
+use pqkeep_cli::Error;
+use pqkeep_cli::passphrase::Passphrase;
+use pqkeep_cli::security::{CheckError, MAX_CHARS, Reason, StrongPassphrase};
 
 /// Pattern-free examples with all classes.
 const STRONG: [&str; 3] = [
@@ -18,7 +18,7 @@ const STRONG: [&str; 3] = [
 ];
 
 fn reasons(text: &str) -> Vec<Reason> {
-    pqkeep::security::assess(&common::passphrase(text))
+    pqkeep_cli::security::assess(&common::passphrase(text))
         .unwrap()
         .reasons
 }
@@ -26,7 +26,7 @@ fn reasons(text: &str) -> Vec<Reason> {
 #[test]
 fn strong_examples_accepted() {
     for text in STRONG {
-        let a = pqkeep::security::assess(&common::passphrase(text)).unwrap();
+        let a = pqkeep_cli::security::assess(&common::passphrase(text)).unwrap();
         assert!(a.is_strong(), "{text}: {:?}", a.reasons);
         assert!(StrongPassphrase::try_from(common::passphrase(text)).is_ok());
     }
@@ -149,6 +149,6 @@ fn empty_and_oversized_input_rejected() {
         field: "passphrase",
     };
     assert_eq!(Passphrase::new("").err(), Some(field.clone()));
-    let huge = "x".repeat(pqkeep::passphrase::INPUT_LIMIT_CHARS + 1);
+    let huge = "x".repeat(pqkeep_cli::passphrase::INPUT_LIMIT_CHARS + 1);
     assert_eq!(Passphrase::new(&huge).err(), Some(field));
 }

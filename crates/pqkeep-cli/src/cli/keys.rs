@@ -3,9 +3,9 @@
 use std::path::PathBuf;
 
 use clap::ArgMatches;
-use pqkeep::crypto::KeyAlgorithm;
-use pqkeep::crypto::kdf::KdfProfile;
-use pqkeep::envelope::{self, KeyFile, Metadata, Overwrite};
+use pqkeep_cli::crypto::KeyAlgorithm;
+use pqkeep_cli::crypto::kdf::KdfProfile;
+use pqkeep_cli::envelope::{self, KeyFile, Metadata, Overwrite};
 
 use super::io::{CliResult, Failure, allow_overwrite, code, fingerprint, read_passphrase};
 use super::output::visible;
@@ -32,7 +32,7 @@ fn target(m: &ArgMatches) -> CliResult<(PathBuf, Overwrite)> {
 pub(super) fn protect_new(
     m: &ArgMatches,
     alg: KeyAlgorithm,
-    seed: Option<pqkeep::crypto::SecretBytes>,
+    seed: Option<pqkeep_cli::crypto::SecretBytes>,
 ) -> CliResult<KeyFile> {
     // --name and --out are required.
     if s(m, "name").is_none() || m.get_one::<PathBuf>("out").is_none() {
@@ -51,14 +51,14 @@ pub(super) fn protect_new(
         KdfProfile::Standard
     };
     let (out, overwrite) = target(m)?;
-    let fail = |e: pqkeep::Error| Failure::from_error(&e);
+    let fail = |e: pqkeep_cli::Error| Failure::from_error(&e);
     meta.normalized().map_err(fail)?;
     let pass = read_passphrase(m.get_flag("passphrase-stdin"), true)?;
     let strong = super::validate::strong(m, pass)?;
     let params = profile.params();
     let key = match &seed {
         None => KeyFile::generate(&strong, alg, &meta, &params),
-        Some(seed) => pqkeep::age::age_key::public_from_seed(seed)
+        Some(seed) => pqkeep_cli::age::age_key::public_from_seed(seed)
             .and_then(|public| KeyFile::create(&strong, alg, seed, &public, &meta, &params)),
     }
     .map_err(fail)?;

@@ -3,8 +3,8 @@
 #![no_main]
 
 use libfuzzer_sys::fuzz_target;
-use pqkeep::openpgp::dearmor;
-use pqkeep::openpgp::pgp_filter::{Kind, check, check_message_prefix};
+use pqkeep_cli::openpgp::dearmor;
+use pqkeep_cli::openpgp::pgp_filter::{Kind, check, check_message_prefix};
 
 fn check_all(data: &[u8]) {
     let _ = check(data, Kind::Certificate);

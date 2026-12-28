@@ -60,7 +60,7 @@ fn terminal_input_denial_child() {
         },
     )
     .unwrap();
-    assert!(matches!(Input::new(), Err(pqkeep::Error::MemoryLock)));
+    assert!(matches!(Input::new(), Err(pqkeep_cli::Error::MemoryLock)));
 }
 
 #[test]

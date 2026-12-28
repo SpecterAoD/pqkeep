@@ -2,9 +2,9 @@
 use std::io::Read;
 
 use clap::ArgMatches;
-use pqkeep::crypto::{SecretBytes, guarded};
-use pqkeep::passphrase::Passphrase;
-use pqkeep::security::StrongPassphrase;
+use pqkeep_cli::crypto::{SecretBytes, guarded};
+use pqkeep_cli::passphrase::Passphrase;
+use pqkeep_cli::security::StrongPassphrase;
 
 use super::io::{self, CliResult, Failure, code};
 use super::{rekey_text, text, validate};

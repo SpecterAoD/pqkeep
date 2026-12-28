@@ -20,7 +20,7 @@ class CrateBoundaryTests(unittest.TestCase):
 
     def test_downward_and_own_dependencies_pass(self):
         deps = {"pqkeep-age": {"path": "x"}, "secretrun": "0.1.0", "serde": "1"}
-        self.assertEqual([], check_manifest(manifest("pqkeep", dependencies=deps)))
+        self.assertEqual([], check_manifest(manifest("pqkeep-cli", dependencies=deps)))
         own = {"pqkeep-container": {"path": ".", "features": ["test-support"]}}
         self.assertEqual([], check_manifest(manifest("pqkeep-container", **{"dev-dependencies": own})))
 
@@ -35,7 +35,7 @@ class CrateBoundaryTests(unittest.TestCase):
                          check_manifest(manifest("secretrun", dependencies={"pqkeep-container": "0.1.0"})))
 
     def test_renamed_dependency_fails(self):
-        deps = {"harmless": {"package": "pqkeep", "path": "x"}}
+        deps = {"harmless": {"package": "pqkeep-cli", "path": "x"}}
         self.assertEqual(["pqkeep-container: must not depend on pqkeep"],
                          check_manifest(manifest("pqkeep-container", dependencies=deps)))
 
@@ -54,9 +54,9 @@ class CrateBoundaryTests(unittest.TestCase):
     def test_unsafe_must_be_forbidden_outside_secretrun(self):
         self.assertEqual([], check_manifest(manifest("secretrun", lints={})))
         self.assertEqual([], check_manifest(
-            manifest("pqkeep", lints={"rust": {"unsafe_code": {"level": "forbid", "priority": 1}}})))
+            manifest("pqkeep-cli", lints={"rust": {"unsafe_code": {"level": "forbid", "priority": 1}}})))
         for lints in ({}, {"rust": {"unsafe_code": "deny"}}, {"rust": {"unsafe_code": {"level": "warn"}}}):
-            self.assertEqual(1, len(check_manifest(manifest("pqkeep", lints=lints))))
+            self.assertEqual(1, len(check_manifest(manifest("pqkeep-cli", lints=lints))))
 
     def test_unknown_crate_fails(self):
         self.assertEqual(["other: unknown crate, add it to BELOW"], check_manifest(manifest("other")))

@@ -13,9 +13,9 @@
 mod common;
 
 use common::residue::{Hits, inverted, scan};
-use pqkeep::age::age_key;
-use pqkeep::crypto::{SecretBytes, aead, kdf};
-use pqkeep::openpgp::pgp_key;
+use pqkeep_cli::age::age_key;
+use pqkeep_cli::crypto::{SecretBytes, aead, kdf};
+use pqkeep_cli::openpgp::pgp_key;
 use std::any::Any;
 
 const PATTERN: usize = 16;

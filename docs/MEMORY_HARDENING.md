@@ -81,7 +81,7 @@ the whole process: that is up to the program that uses them.
 | `fork` | secret stack, heap region and buffers are absent in the child; reading a buffer there ends the child | starts child processes before it loads secrets |
 | Allocator | report `AllocatorMissing` | installs `SecretAlloc` |
 
-`pqkeep::hardening::harden_process()` applies both settings, `observe_process()` only reads the current state. After `exec`
+`pqkeep_cli::hardening::harden_process()` applies both settings, `observe_process()` only reads the current state. After `exec`
 the kernel sets the dumpable flag again, so a child program has to set it itself; the core limit is inherited.
 
 ## Wiping, panic and binary

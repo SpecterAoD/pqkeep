@@ -38,7 +38,7 @@ fn old_enough(meta: &std::fs::Metadata) -> bool {
 }
 
 /// Leftovers next to `target`, each bound to the inspected object (#338 part 4).
-fn find(target: &Path) -> Vec<pqkeep::io::Leftover> {
+fn find(target: &Path) -> Vec<pqkeep_cli::io::Leftover> {
     let (Some(base), dir) = (
         target.file_name().and_then(|n| n.to_str()),
         target.parent().filter(|p| !p.as_os_str().is_empty()),
@@ -49,7 +49,7 @@ fn find(target: &Path) -> Vec<pqkeep::io::Leftover> {
     let Ok(list) = std::fs::read_dir(dir) else {
         return Vec::new();
     };
-    let mut found: Vec<pqkeep::io::Leftover> = list
+    let mut found: Vec<pqkeep_cli::io::Leftover> = list
         .flatten()
         .filter(|e| {
             e.file_name()
@@ -59,11 +59,12 @@ fn find(target: &Path) -> Vec<pqkeep::io::Leftover> {
         .filter_map(|e| {
             let path = dir.join(e.file_name());
             // Bind first, then inspect – the bound object is what gets inspected.
-            let bound = pqkeep::io::Leftover::bind(&path)?;
+            let bound = pqkeep_cli::io::Leftover::bind(&path)?;
             let meta = std::fs::symlink_metadata(&path).ok()?;
             // Owner on the bound handle (#465).
             let fits = meta.is_file() && bound.is_own() && old_enough(&meta);
-            (fits && pqkeep::io::Leftover::bind(&path).as_ref() == Some(&bound)).then_some(bound)
+            (fits && pqkeep_cli::io::Leftover::bind(&path).as_ref() == Some(&bound))
+                .then_some(bound)
         })
         .collect();
     found.sort_by(|a, b| a.path().cmp(b.path()));
@@ -71,7 +72,7 @@ fn find(target: &Path) -> Vec<pqkeep::io::Leftover> {
 }
 
 /// Removes a leftover only if the inspected object is still under the name.
-fn remove(leftover: &pqkeep::io::Leftover) -> pqkeep::Result<()> {
+fn remove(leftover: &pqkeep_cli::io::Leftover) -> pqkeep_cli::Result<()> {
     leftover.remove()
 }
 

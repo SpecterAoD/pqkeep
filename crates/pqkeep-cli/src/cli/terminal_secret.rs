@@ -1,9 +1,9 @@
 //! Hidden terminal input directly into a bounded `SecretBytes` buffer.
 
 use dialoguer::console::Term;
-use pqkeep::Error;
-use pqkeep::crypto::{SecretBytes, guarded};
-use pqkeep::passphrase::{INPUT_LIMIT_CHARS, Passphrase};
+use pqkeep_cli::Error;
+use pqkeep_cli::crypto::{SecretBytes, guarded};
+use pqkeep_cli::passphrase::{INPUT_LIMIT_CHARS, Passphrase};
 
 use super::io::{CliResult, Failure, code};
 use super::terminal_input::{Action, Input};
@@ -17,7 +17,7 @@ struct Session {
 }
 
 impl Session {
-    fn new(confirm: bool) -> pqkeep::Result<Self> {
+    fn new(confirm: bool) -> pqkeep_cli::Result<Self> {
         Ok(Self {
             input: Input::new()?,
             first: guarded::zeroed(INPUT_LIMIT_CHARS * 4)?,
@@ -58,7 +58,7 @@ fn edit(
     input: &Input,
     out: &mut SecretBytes,
     len: &mut usize,
-) -> pqkeep::Result<()> {
+) -> pqkeep_cli::Result<()> {
     match action {
         Action::Backspace(repeat) => {
             for _ in 0..repeat {

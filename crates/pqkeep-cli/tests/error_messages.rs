@@ -3,7 +3,7 @@
 // Tests may use unwrap/expect (also in helpers); production code may not.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
-use pqkeep::Error;
+use pqkeep_cli::Error;
 
 fn all_variants() -> Vec<Error> {
     vec![

@@ -4,13 +4,13 @@
 // Tests may use unwrap/expect (also in helpers); production code may not.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
-use pqkeep::hardening::harden_process;
+use pqkeep_cli::hardening::harden_process;
 use rustix::process::{DumpableBehavior, Resource, dumpable_behavior, getrlimit};
 
 #[test]
 fn harden_process_applies_and_is_idempotent() {
     // Not confirmed beforehand – otherwise `observe_process` would be worthless (mutation, #149).
-    assert!(!pqkeep::hardening::observe_process().not_dumpable);
+    assert!(!pqkeep_cli::hardening::observe_process().not_dumpable);
     let first = harden_process();
     let second = harden_process();
     assert_eq!(first, second);

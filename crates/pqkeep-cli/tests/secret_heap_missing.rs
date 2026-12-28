@@ -3,9 +3,9 @@
 // Tests may use unwrap/expect.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
-use pqkeep::Error;
-use pqkeep::age::age_key;
-use pqkeep::crypto::{aead, rng};
+use pqkeep_cli::Error;
+use pqkeep_cli::age::age_key;
+use pqkeep_cli::crypto::{aead, rng};
 use secretrun::{Limits, Public, SecretBytes};
 
 #[test]

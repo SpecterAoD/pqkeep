@@ -4,10 +4,10 @@
 
 mod common;
 
-use pqkeep::age::age_key;
-use pqkeep::crypto::{KeyAlgorithm, SecretBytes};
-use pqkeep::envelope::KeyFile;
-use pqkeep::{AGE_HYBRID, Error, PGP_HYBRID, Result};
+use pqkeep_cli::age::age_key;
+use pqkeep_cli::crypto::{KeyAlgorithm, SecretBytes};
+use pqkeep_cli::envelope::KeyFile;
+use pqkeep_cli::{AGE_HYBRID, Error, PGP_HYBRID, Result};
 
 /// A valid public key, but of another secret.
 fn other_public(_: &SecretBytes) -> Result<Vec<u8>> {
@@ -50,7 +50,7 @@ fn only_known_algorithms_are_accepted() {
 
 #[test]
 fn rekey_preserves_every_kind_of_key() {
-    for algorithm in pqkeep::KEY_ALGORITHMS {
-        common::rekey_fixture(algorithm).assert_rekey_keeps_identity(&pqkeep::KEY_ALGORITHMS);
+    for algorithm in pqkeep_cli::KEY_ALGORITHMS {
+        common::rekey_fixture(algorithm).assert_rekey_keeps_identity(&pqkeep_cli::KEY_ALGORITHMS);
     }
 }

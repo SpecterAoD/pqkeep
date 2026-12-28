@@ -5,13 +5,13 @@
 
 mod common;
 
-use pqkeep::security::Reason;
+use pqkeep_cli::security::Reason;
 
 /// Strong, pattern-free base.
 const BASE: &str = "Bm7#qLx2!Vp9$Kd4Rw8&Zt3?Hy6";
 
 fn reasons(text: &str) -> Vec<Reason> {
-    pqkeep::security::assess(&common::passphrase(text))
+    pqkeep_cli::security::assess(&common::passphrase(text))
         .unwrap()
         .reasons
 }
@@ -82,7 +82,7 @@ fn blocklisted_words_dominating() {
 fn short_common_word_in_long_sentence_is_tolerated() {
     // "Test" is less than a third: no rejection, only a deduction.
     let text = "Mein Test: 7 Kühe, 3 Pferde & Hund laufen über die weite Wiese am See!";
-    let a = pqkeep::security::assess(&common::passphrase(text)).unwrap();
+    let a = pqkeep_cli::security::assess(&common::passphrase(text)).unwrap();
     assert!(!a.reasons.contains(&Reason::Blocklisted), "{:?}", a.reasons);
     assert!(a.is_strong(), "{:?}", a.reasons);
 }
@@ -90,11 +90,11 @@ fn short_common_word_in_long_sentence_is_tolerated() {
 #[test]
 fn patterns_do_not_add_entropy() {
     // Pattern characters do not count – same pool, same bits.
-    let base = pqkeep::security::assess(&common::passphrase(BASE))
+    let base = pqkeep_cli::security::assess(&common::passphrase(BASE))
         .unwrap()
         .entropy_bits;
     for insert in ["aaaa", "abcd", "qwer"] {
-        let more = pqkeep::security::assess(&common::passphrase(&format!("{BASE}{insert}")))
+        let more = pqkeep_cli::security::assess(&common::passphrase(&format!("{BASE}{insert}")))
             .unwrap()
             .entropy_bits;
         assert!((more - base).abs() < 1e-9, "{insert}: {more} vs {base}");

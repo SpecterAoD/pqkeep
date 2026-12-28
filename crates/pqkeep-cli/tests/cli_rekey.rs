@@ -2,8 +2,8 @@
 #![allow(clippy::unwrap_used)]
 mod common;
 
-use pqkeep::envelope;
-use pqkeep::security::StrongPassphrase;
+use pqkeep_cli::envelope;
+use pqkeep_cli::security::StrongPassphrase;
 use zeroize::Zeroizing;
 
 type Fixture = common::rekey::Fixture<StrongPassphrase>;
@@ -30,7 +30,7 @@ fn run(f: &Fixture, args: &[&str], input: &str) -> (i32, String, String) {
 #[test]
 fn rkey004_005_011_cli_new_output_and_confirmed_replacement() {
     for replace in [false, true] {
-        let f = common::rekey_fixture(pqkeep::AGE_HYBRID);
+        let f = common::rekey_fixture(pqkeep_cli::AGE_HYBRID);
         let before = std::fs::read(&f.source).unwrap();
         let out = if replace { "key.json" } else { "new.json" };
         let mut args = vec![
@@ -48,7 +48,7 @@ fn rkey004_005_011_cli_new_output_and_confirmed_replacement() {
         assert_eq!(code, 0);
         assert!(text.contains("renewed"));
         f.assert_identity(
-            &envelope::load(&f.root.path().join(out), &pqkeep::KEY_ALGORITHMS)
+            &envelope::load(&f.root.path().join(out), &pqkeep_cli::KEY_ALGORITHMS)
                 .unwrap()
                 .0,
         );
@@ -62,7 +62,7 @@ fn rkey004_005_011_cli_new_output_and_confirmed_replacement() {
 
 #[test]
 fn rkey006_011_cli_input_rejects_mismatch_weak_short_and_oversized_frames() {
-    let f = common::rekey_fixture(pqkeep::AGE_HYBRID);
+    let f = common::rekey_fixture(pqkeep_cli::AGE_HYBRID);
     let args = [
         "rekey",
         "key.json",
@@ -86,7 +86,7 @@ fn rkey006_011_cli_input_rejects_mismatch_weak_short_and_oversized_frames() {
         assert!(!f.output.exists() && !f.backup.exists());
     }
     assert!(
-        envelope::load(&f.source, &pqkeep::KEY_ALGORITHMS)
+        envelope::load(&f.source, &pqkeep_cli::KEY_ALGORITHMS)
             .unwrap()
             .0
             .unlock(f.old.as_ref())
@@ -96,7 +96,7 @@ fn rkey006_011_cli_input_rejects_mismatch_weak_short_and_oversized_frames() {
 
 #[test]
 fn rkey005_007_cli_refuses_foreign_output_and_unconfirmed_or_unbacked_replace() {
-    let f = common::rekey_fixture(pqkeep::AGE_HYBRID);
+    let f = common::rekey_fixture(pqkeep_cli::AGE_HYBRID);
     std::fs::write(&f.output, b"foreign").unwrap();
     for args in [
         vec!["rekey", "key.json", "-o", "new.json", "--force", "--yes"],
@@ -137,7 +137,7 @@ fn rkey005_007_cli_refuses_foreign_output_and_unconfirmed_or_unbacked_replace() 
         "Foreign output changed"
     );
     assert!(
-        envelope::load(&f.source, &pqkeep::KEY_ALGORITHMS)
+        envelope::load(&f.source, &pqkeep_cli::KEY_ALGORITHMS)
             .unwrap()
             .0
             .unlock(f.old.as_ref())
@@ -147,7 +147,7 @@ fn rkey005_007_cli_refuses_foreign_output_and_unconfirmed_or_unbacked_replace() 
 
 #[test]
 fn rkey003_011_cli_rejects_global_file_batch_prompt_and_min_bits() {
-    let f = common::rekey_fixture(pqkeep::AGE_HYBRID);
+    let f = common::rekey_fixture(pqkeep_cli::AGE_HYBRID);
     assert_eq!(
         run(
             &f,
@@ -173,7 +173,7 @@ fn rkey003_011_cli_rejects_global_file_batch_prompt_and_min_bits() {
 
 #[test]
 fn an_unknown_format_version_is_refused_and_the_file_stays_unchanged() {
-    let f = common::rekey_fixture(pqkeep::AGE_HYBRID);
+    let f = common::rekey_fixture(pqkeep_cli::AGE_HYBRID);
     let current = std::fs::read_to_string(&f.source).unwrap();
     let other = current.replace("\"format_version\": 1", "\"format_version\": 2");
     assert!(other != current, "Version field not found");

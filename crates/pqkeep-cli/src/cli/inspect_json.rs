@@ -4,8 +4,8 @@
 use std::path::{Path, PathBuf};
 
 use clap::ArgMatches;
-use pqkeep::crypto::kdf::KdfParams;
-use pqkeep::envelope::{self, Metadata};
+use pqkeep_cli::crypto::kdf::KdfParams;
+use pqkeep_cli::envelope::{self, Metadata};
 use serde_json::{Map, Value, json};
 
 use super::io::{CliResult, code};
@@ -21,9 +21,9 @@ fn metadata(m: &Metadata) -> Value {
 }
 
 /// Header data of a key file.
-fn key(path: &Path) -> pqkeep::Result<Map<String, Value>> {
+fn key(path: &Path) -> pqkeep_cli::Result<Map<String, Value>> {
     let mut body = Map::new();
-    let (key, warnings) = envelope::load(path, &pqkeep::KEY_ALGORITHMS)?;
+    let (key, warnings) = envelope::load(path, &pqkeep_cli::KEY_ALGORITHMS)?;
     body.insert("type".into(), "key_file".into());
     body.insert("algorithm".into(), key.algorithm().id().into());
     body.insert("key_id".into(), key.key_id_hex().into());

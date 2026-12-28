@@ -10,41 +10,44 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
 use age::secrecy::ExposeSecret;
-use pqkeep::crypto::KeyAlgorithm;
-use pqkeep::envelope::{self, Overwrite};
+use pqkeep_cli::crypto::KeyAlgorithm;
+use pqkeep_cli::envelope::{self, Overwrite};
 
 const STDIN: &str = "--passphrase-stdin";
 
 /// Commands that open a key file, with the kind of key they need.
 const OPENING: [(KeyAlgorithm, &[&str]); 7] = [
     (
-        pqkeep::AGE_HYBRID,
+        pqkeep_cli::AGE_HYBRID,
         &[
             "age", "decrypt", "source", "-k", "key.json", "-o", "out", STDIN,
         ],
     ),
     (
-        pqkeep::PGP_HYBRID,
+        pqkeep_cli::PGP_HYBRID,
         &[
             "pgp", "decrypt", "source", "-k", "key.json", "-o", "out", STDIN,
         ],
     ),
     (
-        pqkeep::PGP_HYBRID,
+        pqkeep_cli::PGP_HYBRID,
         &[
             "pgp", "sign", "source", "-k", "key.json", "-o", "out", STDIN,
         ],
     ),
     (
-        pqkeep::PGP_HYBRID,
+        pqkeep_cli::PGP_HYBRID,
         &["pgp", "export", "-k", "key.json", "-o", "out", STDIN],
     ),
     (
-        pqkeep::AGE_HYBRID,
+        pqkeep_cli::AGE_HYBRID,
         &["--batch", "rekey", "key.json", "-o", "out", STDIN],
     ),
-    (pqkeep::AGE_HYBRID, &["age", "recipient", "key.json", STDIN]),
-    (pqkeep::AGE_HYBRID, &["inspect", "key.json"]),
+    (
+        pqkeep_cli::AGE_HYBRID,
+        &["age", "recipient", "key.json", STDIN],
+    ),
+    (pqkeep_cli::AGE_HYBRID, &["inspect", "key.json"]),
 ];
 
 /// Directory with `key.json` and `source`; returns the matching standard input as well.
@@ -79,7 +82,8 @@ fn every_command_warns_about_a_key_file_others_can_read() {
 
 #[test]
 fn every_command_refuses_a_key_file_it_does_not_fully_understand() {
-    let json: (KeyAlgorithm, &[&str]) = (pqkeep::AGE_HYBRID, &["inspect", "key.json", "--json"]);
+    let json: (KeyAlgorithm, &[&str]) =
+        (pqkeep_cli::AGE_HYBRID, &["inspect", "key.json", "--json"]);
     for (algorithm, args) in OPENING.into_iter().chain([json]) {
         let (dir, input) = setup(algorithm, args);
         let path = dir.path().join("key.json");
@@ -141,13 +145,13 @@ fn a_replaced_public_key_is_never_printed_as_recipient() {
     use sha3::{Digest, Sha3_256};
 
     let args = ["age", "recipient", "key.json", STDIN];
-    let (dir, input) = setup(pqkeep::AGE_HYBRID, &args);
+    let (dir, input) = setup(pqkeep_cli::AGE_HYBRID, &args);
     let path = dir.path().join("key.json");
     let (code, out, err) = common::pqkeep(&args, &input, dir.path());
     assert_eq!(code, 0, "{err}");
     assert!(out.contains("age1pq1"), "{out}");
 
-    let (_, other) = pqkeep::age::age_key::generate().unwrap();
+    let (_, other) = pqkeep_cli::age::age_key::generate().unwrap();
     let mut file: serde_json::Value =
         serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
     file["public_key"] = Base64::encode_string(&other).into();
@@ -165,7 +169,7 @@ fn a_replaced_public_key_is_never_printed_as_recipient() {
 #[test]
 fn every_single_permission_for_others_is_reported() {
     let args = ["inspect", "key.json"];
-    let (dir, input) = setup(pqkeep::AGE_HYBRID, &args);
+    let (dir, input) = setup(pqkeep_cli::AGE_HYBRID, &args);
     for bit in [0, 0o040, 0o020, 0o010, 0o004, 0o002, 0o001] {
         let mode = 0o600 | bit;
         set_mode(&dir.path().join("key.json"), mode);
