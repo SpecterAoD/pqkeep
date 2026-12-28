@@ -44,7 +44,17 @@ const COMMANDS: &[&[&str]] = &[
     &[
         "pgp", "encrypt", "FILE", "-r", "FILE", "-r", "FILE", "-o", "OUT",
     ],
-    &["pgp", "decrypt", "FILE", "-k", "FILE", "-o", "OUT"],
+    &[
+        "pgp",
+        "decrypt",
+        "FILE",
+        "-k",
+        "FILE",
+        "-o",
+        "OUT",
+        "--verify-with",
+        "FILE",
+    ],
     &["pgp", "verify", "FILE", "-s", "FILE", "-c", "FILE"],
 ];
 

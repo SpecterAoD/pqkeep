@@ -3835,6 +3835,7 @@
         "crates/pqkeep-openpgp/src/pgp_key.rs",
         "crates/pqkeep-cli/src/cli/pgp_cmd.rs",
         "crates/pqkeep-openpgp/src/pgp_verify.rs",
+        "crates/pqkeep-openpgp/src/pgp_inner.rs",
         "crates/pqkeep-openpgp/src/pgp_validity.rs"
       ],
       "scenario": {
@@ -4072,6 +4073,60 @@
           "symbol": "a_signature_inside_is_reported_as_unverified",
           "kind": "rust-integration",
           "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-openpgp/tests/pgp_signed_message.rs",
+          "symbol": "signatures_of_the_primary_key_and_a_signing_subkey_are_verified",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-openpgp/tests/pgp_signed_message.rs",
+          "symbol": "changed_data_and_other_signers_are_refused",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-openpgp/tests/pgp_signed_message.rs",
+          "symbol": "a_message_without_a_signature_is_refused",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-openpgp/tests/pgp_signed_message.rs",
+          "symbol": "expiry_and_revocation_count_as_for_detached_signatures",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-openpgp/tests/pgp_signed_message.rs",
+          "symbol": "one_valid_signature_of_the_certificate_among_others_is_enough",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-openpgp/tests/pgp_signed_message.rs",
+          "symbol": "too_many_signatures_are_an_error",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-openpgp/tests/pgp_signed_message.rs",
+          "symbol": "large_messages_and_signatures_stay_within_the_locked_memory",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-openpgp/src/pgp_inner_tests.rs",
+          "symbol": "text_is_hashed_with_normalized_line_ends_however_it_is_split",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-cli/tests/cli_pgp_verify_with.rs",
+          "symbol": "an_unsigned_message_is_only_written_without_the_option",
+          "kind": "rust-integration",
+          "stage": "existing"
         }
       ],
       "ci_refs": [
@@ -4088,7 +4143,8 @@
       "priority": "P1",
       "issues": [
         479,
-        499
+        499,
+        619
       ],
       "gap": {
         "de": "Mutationsbereich enthält die OpenPGP-Dateien, Ergebnis erst nach dem nächsten Wochenlauf (#425); kein unabhängiges Review.",
@@ -4115,6 +4171,21 @@
           "type": "negative-control",
           "ref": "crates/pqkeep-openpgp/tests/pgp_validity.rs::an_expired_certificate_only_keeps_signatures_from_its_lifetime",
           "run": "#499: 6 of 7 tests failed before expiry and revocation were evaluated (red), green after"
+        },
+        {
+          "type": "negative-control",
+          "ref": "crates/pqkeep-openpgp/tests/pgp_signed_message.rs::changed_data_and_other_signers_are_refused",
+          "run": "#619: fails with the signature check of the key skipped (red), green with it"
+        },
+        {
+          "type": "negative-control",
+          "ref": "crates/pqkeep-openpgp/tests/pgp_signed_message.rs::expiry_and_revocation_count_as_for_detached_signatures",
+          "run": "#619: fails with the time check skipped (red), green with it"
+        },
+        {
+          "type": "negative-control",
+          "ref": "crates/pqkeep-openpgp/tests/pgp_signed_message.rs::large_messages_and_signatures_stay_within_the_locked_memory",
+          "run": "#619: process aborted (SIGABRT, locked heap full) before subpackets were counted ahead of parsing (red), green after"
         }
       ],
       "claim_sources": [
@@ -4145,6 +4216,14 @@
         {
           "type": "issue",
           "ref": "#499"
+        },
+        {
+          "type": "doc",
+          "ref": "docs/PGP.md#signatures-inside-encrypted-messages"
+        },
+        {
+          "type": "issue",
+          "ref": "#619"
         }
       ]
     },

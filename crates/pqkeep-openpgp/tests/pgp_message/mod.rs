@@ -51,6 +51,7 @@ fn bytes(packet: &impl PacketTrait) -> Vec<u8> {
     out
 }
 
+#[allow(dead_code)] // not used by every test program
 pub fn literal(size: usize) -> Vec<u8> {
     bytes(&LiteralData::from_bytes("", vec![b'a'; size].into()).unwrap())
 }
@@ -110,6 +111,7 @@ impl Own {
     }
 
     /// Encrypts `packets`, changes the SEIPD body with `change` and decrypts with PQKeep.
+    #[allow(dead_code)] // not used by every test program
     pub fn decrypt(
         &self,
         packets: &[u8],
@@ -121,12 +123,24 @@ impl Own {
     }
 
     /// Like [`Own::decrypt`], with the report.
+    #[allow(dead_code)] // not used by every test program
     pub fn decrypt_reporting(
+        &self,
+        packets: &[u8],
+        mode: (AeadAlgorithm, ChunkSize),
+        change: impl FnOnce(&mut Vec<u8>),
+    ) -> Result<(Vec<u8>, Decrypted), Error> {
+        self.decrypt_by(packets, mode, change, pqkeep_openpgp::pgp_decrypt_file)
+    }
+
+    /// Decrypts with `run` (source, target, key, creation time). There is an output only without an error.
+    pub fn decrypt_by<T>(
         &self,
         packets: &[u8],
         (aead, chunk): (AeadAlgorithm, ChunkSize),
         change: impl FnOnce(&mut Vec<u8>),
-    ) -> Result<(Vec<u8>, Decrypted), Error> {
+        run: impl FnOnce(&Path, &Path, &UnlockedKey, u32) -> Result<T, Error>,
+    ) -> Result<(Vec<u8>, T), Error> {
         let (head, mut body) = encrypted(&self.certificate, packets, aead, chunk);
         let mut message = head.repeat(self.recipients);
         change(&mut body);
@@ -136,8 +150,11 @@ impl Own {
         let source = self.dir.path().join("message.pgp");
         let target = self.dir.path().join("out");
         fs::write(&source, message).unwrap();
-        let result = pqkeep_openpgp::pgp_decrypt_file(&source, &target, &self.key, self.created);
+        let result = run(&source, &target, &self.key, self.created);
         assert_eq!(result.is_ok(), target.exists());
+        // Nor a leftover under another name.
+        let files = fs::read_dir(self.dir.path()).unwrap().count();
+        assert_eq!(files, 3 + usize::from(result.is_ok()));
         result.map(|report| {
             let plain = fs::read(&target).unwrap();
             fs::remove_file(&target).unwrap();

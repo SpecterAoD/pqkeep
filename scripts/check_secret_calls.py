@@ -53,6 +53,7 @@ OUTSIDE = {
     ("pqkeep-age/age_io.rs", "age_error"): "error type",
     ("pqkeep-age/age_key.rs", "recipient"): "public key",
     ("pqkeep-openpgp/pgp_cert.rs", "*"): "certificates; signing is listed in INSIDE",
+    ("pqkeep-openpgp/pgp_inner.rs", "*"): "methods of `Signatures`, which only `decrypt_inner` (INSIDE) creates",
     ("pqkeep-openpgp/pgp_key.rs", "fingerprint"): "public key",
     ("pqkeep-openpgp/pgp_seipd.rs", "next_chunk"): "method of `Decryptor`, which only `decryptor` (INSIDE) creates",
     ("pqkeep-openpgp/pgp_seipd.rs", "open"): "method of `Decryptor`, which only `decryptor` (INSIDE) creates",

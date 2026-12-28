@@ -13,6 +13,7 @@ pqkeep pgp keygen -n "Backup server <backup@example.org>" -o pgp.key.json
 pqkeep pgp export -k pgp.key.json -o backup.asc           # public certificate (ASCII armor)
 pqkeep pgp encrypt backup.tar -r backup.asc -o backup.tar.pgp
 pqkeep pgp decrypt backup.tar.pgp -k pgp.key.json -o backup.tar
+pqkeep pgp decrypt mail.pgp -k pgp.key.json -o mail.txt --verify-with anna.asc   # only if signed by anna.asc
 pqkeep pgp sign report.pdf -k pgp.key.json -o report.pdf.asc
 pqkeep pgp verify report.pdf -s report.pdf.asc -c backup.asc   # [VERIFIED] <fingerprint>
 pqkeep pgp verify report.pdf -s report.pdf.asc -c backup.asc --strict   # key must still be valid now
@@ -20,7 +21,7 @@ pqkeep pgp verify report.pdf -s report.pdf.asc -c backup.asc --strict   # key mu
 
 `keygen`, `export`, `decrypt` and `sign` accept `--passphrase-stdin` and the global
 `--passphrase-file`. Up to 64 recipients per file (`-r` repeatable). `keygen` and `export` print the
-OpenPGP v6 fingerprint; `verify` prints the signer's fingerprint.
+OpenPGP v6 fingerprint; `verify` and `decrypt --verify-with` print the fingerprint of the signer's certificate.
 
 ## Protection
 
@@ -53,6 +54,22 @@ encrypted data was authenticated to its end. A wrong key, tampering or truncatio
 primary key if a self-signature gives it the sign flag, or a signing subkey with RFC 9980 algorithm,
 sign flag and valid back signature. Certification-only and authentication keys are refused
 (exit code 7).
+
+### Signatures inside encrypted messages
+
+`pqkeep pgp decrypt --verify-with CERT` checks the signature inside the message by the same rules as
+`pgp verify` (without `--strict`) and writes the output only if it is valid (#619). One valid signature
+of that certificate is enough; others are not reported as verified. No signature, an invalid one, one from
+someone else, or more than 16 that may be from the certificate: exit code 7, no output. Signatures
+in front of the data (old style) all count towards the 16. A signature packet over 8191 bytes, with more than 128
+subpackets or with another signature embedded is invalid. A message that is damaged or announces a signature that is
+missing cannot be decrypted (exit code 3).
+
+Without the option nothing is verified: `pgp decrypt` warns on stderr if there is a signature; without a warning the
+message is unsigned. In both cases nothing is known about the sender.
+
+A signature confirms who signed the content, not for whom: a recipient can encrypt the signed content again for
+someone else. PQKeep does not evaluate the intended recipients that a signature may name.
 
 ### Expiry and revocation
 
@@ -93,9 +110,7 @@ other processes of the user; see [INSTALL.md](INSTALL.md#locked-memory-memlock).
   ([discussion #981](https://github.com/rpgp/rpgp/discussions/981)).
 - Decryption needs the same memory for every message size. All AEAD chunk sizes of RFC 9580
   (64 bytes to 4 MiB) are read.
-- Signatures inside an encrypted message are skipped, not verified. `pgp decrypt` warns on stderr if there
-  is one; without a warning the message is unsigned. In both cases nothing is known about the sender (#619).
-  Compressed messages and encrypted messages inside encrypted ones are refused.
+- `pgp encrypt` does not sign (#619). Compressed messages and encrypted messages inside encrypted ones are refused.
 - Revocations of single user IDs are not evaluated; PQKeep identifies keys by fingerprint only.
 - Encrypted messages are read and written in binary only; ASCII-armored ones are refused. Certificates
   and signatures are ASCII armor.
