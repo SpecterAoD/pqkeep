@@ -49,7 +49,7 @@ AREAS = {
                     '--test=cli_leftovers',
                     '--test=age_interop', '--test=pgp_interop', '--test=pgp_subkeys',
                     '--test=pgp_validity', '--test=pgp_signed_message',
-                    '--test=pgp_sign_encrypt')),
+                    '--test=pgp_sign_encrypt', '--test=pgp_intended_recipient')),
 }
 # Platform code is exercised mainly by integration tests (residue tests with positive controls,
 # hardening), also those of the crates above. These areas mutate `secretrun` and run exactly those

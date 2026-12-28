@@ -55,6 +55,18 @@ class Tools:
     def public(self, key, cert):
         run([*self.sq, "key", "delete", "--cert-file", key, "--output", cert])
 
+    def with_encryption_key_of(self, cert):
+        """Another certificate that also has the encryption subkey of `cert`: whoever has that key can read its messages."""
+        key, _ = self.sq_key("other")
+        info = run([*self.sq, "inspect", "--cert-file", cert]).stdout.decode()
+        subkeys = [b.split()[0] for b in info.split("Subkey: ")[1:] if "Key flags: transport encryption" in b]
+        assert len(subkeys) == 1, info
+        run([*self.sq, "cert", "import", cert])
+        both, public = self.work / "both.key", self.work / "both.cert"
+        run([*self.sq, "key", "subkey", "bind", "--key", subkeys[0], "--cert-file", key, "--output", both])
+        self.public(both, public)
+        return public
+
     def merged(self, key, parts, target):
         """Merge certificate parts in a fresh store so that no earlier revocations get in."""
         info = run([*self.sq, "inspect", "--cert-file", key]).stdout.decode()
@@ -155,6 +167,17 @@ def check_signed_message(t: Tools, sq_key, sq_cert, pq_key, pq_cert, passphrase)
         assert result.returncode == (0 if warned else 7), f"{name}: exit {result.returncode} {result.stderr}"
         assert (b"[VERIFIED]" in result.stdout) == warned, name
         assert warned or b"contains no signature" in result.stderr, result.stderr
+    # Readable, but `sq` signed it for another certificate; control: also for the own one.
+    other = t.with_encryption_key_of(pq_cert)
+    for name, certs, code in (("for-other", [other], 7), ("for-both", [other, pq_cert], 0)):
+        message = t.work / f"from-sq-{name}.pgp"
+        recipients = [part for cert in certs for part in ("--for-file", cert)]
+        run([*t.sq, "encrypt", "--binary", "--signer-file", sq_key, *recipients, "--output", message, plain])
+        result, _ = verified(message, name, sq_cert)
+        assert result.returncode == code, f"{name}: exit {result.returncode} {result.stderr}"
+        assert (b"intended for other recipients" in result.stderr) == (code == 7), result.stderr
+        run([t.pqkeep, "pgp", "decrypt", message, "-k", pq_key, "-o", t.work / f"unverified-{name}",
+             "--passphrase-stdin"], passphrase + b"\n")
     check_signed_by_pqkeep(t, sq_key, sq_cert, pq_key, pq_cert, passphrase)
     # Several chunks.
     plain, message = t.work / "plain-signed", t.work / "from-sq-large-signed.pgp"

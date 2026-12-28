@@ -13,6 +13,7 @@ pub(super) fn invalid_signature(field: &str) -> bool {
             | "signature_time"
             | "signature_missing"
             | "too_many_signatures"
+            | "not_intended_recipient"
     )
 }
 
@@ -36,6 +37,9 @@ pub(super) fn message(field: &str) -> Option<&'static str> {
         "signature_missing" => "the message contains no signature – nothing written",
         "too_many_signatures" => {
             "the message contains too many signatures to check – nothing written"
+        }
+        "not_intended_recipient" => {
+            "the signature is intended for other recipients, not for this key – nothing written"
         }
         _ => return None,
     })

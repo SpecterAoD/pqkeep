@@ -19,6 +19,7 @@ use pqkeep_openpgp::Decrypted;
 use tempfile::tempdir;
 
 /// More than the whole locked region of 5 MiB.
+#[allow(dead_code)] // not every test that uses this module needs it
 pub const LARGE: usize = 9 * 1024 * 1024;
 
 fn rng() -> rand::rand_core::UnwrapErr<rand::rngs::SysRng> {
@@ -108,6 +109,12 @@ impl Own {
             created,
             certificate,
         }
+    }
+
+    /// The own certificate.
+    #[allow(dead_code)] // not used by every test program
+    pub fn certificate(&self) -> pgp::composed::SignedPublicKey {
+        pqkeep_openpgp::load_certificate(&self.certificate).unwrap()
     }
 
     /// Encrypts `packets`, changes the SEIPD body with `change` and decrypts with PQKeep.

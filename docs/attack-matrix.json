@@ -3844,8 +3844,8 @@
         "en": "RFC 9980 OpenPGP files, certificates and signatures with `pqkeep pgp`; attackers supply classic or malformed packets, wrong keys, tampered data or look for residue in process memory."
       },
       "expected_behavior": {
-        "de": "Nur v6-Pakete mit RFC-9980-Verfahren erreichen rPGP; Schlüssel nur im PQKeep-Container; Ausgabe erst nach authentifiziertem Ende ohne Überschreiben; falscher Schlüssel/Manipulation = Exit 3; Signaturen nur mit dem passenden Zertifikat und einem zum Signieren zugelassenen Schlüssel gültig (Signier-Flag), der bei der Signatur gültig war (`--strict`: auch jetzt), als kompromittiert widerrufene nie; Verschlüsseln nur an jetzt gültige Zertifikate und Verschlüsselungs-Unterschlüssel; entschlüsselt wird das vorgeprüfte Handle; voller gesperrter Bereich = Abbruch „out of memory“ ohne Ausgabe; kein Klartext- oder Seed-Byte außerhalb gesperrten Speichers; eine Signatur in der Nachricht wird als ungeprüft gemeldet; Signieren beim Verschlüsseln nennt alle Empfänger im signierten Teil und schreibt bei einem Fehler nichts, auch nicht unsigniert.",
-        "en": "Only v6 packets with RFC 9980 algorithms reach rPGP; keys only in the PQKeep container; output only after authenticated end without overwriting; wrong key/tampering = exit 3; signatures valid only with the matching certificate and a key allowed to sign (sign flag) that was valid when signing (`--strict`: also now), never one revoked as compromised; encryption only to certificates and encryption subkeys valid now; the pre-filtered handle is the one decrypted; a full locked region stops with out of memory and no output; no plaintext or seed byte outside locked memory; a signature inside the message is reported as not verified; signing while encrypting names all recipients in the signed part and writes nothing if it fails, not even unsigned."
+        "de": "Nur v6-Pakete mit RFC-9980-Verfahren erreichen rPGP; Schlüssel nur im PQKeep-Container; Ausgabe erst nach authentifiziertem Ende ohne Überschreiben; falscher Schlüssel/Manipulation = Exit 3; Signaturen nur mit dem passenden Zertifikat und einem zum Signieren zugelassenen Schlüssel gültig (Signier-Flag), der bei der Signatur gültig war (`--strict`: auch jetzt), als kompromittiert widerrufene nie; Verschlüsseln nur an jetzt gültige Zertifikate und Verschlüsselungs-Unterschlüssel; entschlüsselt wird das vorgeprüfte Handle; voller gesperrter Bereich = Abbruch „out of memory“ ohne Ausgabe; kein Klartext- oder Seed-Byte außerhalb gesperrten Speichers; eine Signatur in der Nachricht wird als ungeprüft gemeldet; Signieren beim Verschlüsseln nennt alle Empfänger im signierten Teil und schreibt bei einem Fehler nichts, auch nicht unsigniert. Nennt eine Signatur in einer Nachricht Empfänger, gilt sie mit `--verify-with` nur, wenn das eigene Zertifikat darunter ist (sonst Exit 7, keine Ausgabe).",
+        "en": "Only v6 packets with RFC 9980 algorithms reach rPGP; keys only in the PQKeep container; output only after authenticated end without overwriting; wrong key/tampering = exit 3; signatures valid only with the matching certificate and a key allowed to sign (sign flag) that was valid when signing (`--strict`: also now), never one revoked as compromised; encryption only to certificates and encryption subkeys valid now; the pre-filtered handle is the one decrypted; a full locked region stops with out of memory and no output; no plaintext or seed byte outside locked memory; a signature inside the message is reported as not verified; signing while encrypting names all recipients in the signed part and writes nothing if it fails, not even unsigned. If a signature inside a message names recipients, `--verify-with` accepts it only if the own certificate is one of them (otherwise exit 7, no output)."
       },
       "boundary": {
         "de": "rPGP kompiliert klassische Verfahren weiterhin (Weg B, Anfrage rPGP #981); nur ML-DSA-65+Ed25519/ML-KEM-768+X25519; Sequoia-Interop in der CI (Verschlüsseln bis 8 MiB beide Richtungen, Signaturen, Ablauf und Widerruf, große Nachricht); Rückdatieren mit gestohlenem abgelaufenem Schlüssel erkennt nur `--strict` oder ein Widerruf als kompromittiert; Widerruf von Benutzerkennungen nicht ausgewertet.",
@@ -4164,6 +4164,36 @@
           "symbol": "the_message_is_signed_with_the_option_or_not_written",
           "kind": "rust-integration",
           "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-openpgp/tests/pgp_intended_recipient.rs",
+          "symbol": "a_signature_counts_without_recipients_or_if_the_own_certificate_is_one",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-openpgp/tests/pgp_intended_recipient.rs",
+          "symbol": "a_message_encrypted_again_for_someone_else_is_refused",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-openpgp/tests/pgp_intended_recipient.rs",
+          "symbol": "only_hashed_recipients_count",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-openpgp/tests/pgp_intended_recipient.rs",
+          "symbol": "damaged_recipients_and_other_key_versions_are_refused",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-openpgp/tests/pgp_intended_recipient.rs",
+          "symbol": "one_signature_for_the_own_certificate_among_others_is_enough",
+          "kind": "rust-integration",
+          "stage": "existing"
         }
       ],
       "ci_refs": [
@@ -4243,6 +4273,16 @@
           "type": "negative-control",
           "ref": "crates/pqkeep-openpgp/tests/pgp_memory_residue.rs::product_pgp_file_path_leaves_no_plaintext_in_unlocked_memory",
           "run": "#619: found plaintext and seed bytes with signing while encrypting run outside locked memory (red), green inside"
+        },
+        {
+          "type": "negative-control",
+          "ref": "crates/pqkeep-openpgp/tests/pgp_intended_recipient.rs::a_message_encrypted_again_for_someone_else_is_refused",
+          "run": "#619: fails with the check of the intended recipients skipped (red), green with it"
+        },
+        {
+          "type": "negative-control",
+          "ref": "crates/pqkeep-openpgp/tests/pgp_intended_recipient.rs::only_hashed_recipients_count",
+          "run": "#619: fails with unhashed subpackets counted as well (red), green with hashed ones only"
         }
       ],
       "claim_sources": [
