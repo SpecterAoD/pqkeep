@@ -188,11 +188,12 @@ fn a_reused_block_is_wiped_before_it_is_handed_out() {
         let layout = std::alloc::Layout::from_size_align(64, 8).unwrap();
         // SAFETY: Valid layout; blocks are written and read only within their size.
         unsafe {
-            let first = std::alloc::alloc(layout);
+            // `black_box`: an optimised build must not remove or merge the allocations.
+            let first = black_box(std::alloc::alloc(layout));
             first.write_bytes(0xa5, 64);
             let before = *first.add(17);
             std::alloc::dealloc(first, layout);
-            let second = std::alloc::alloc(layout);
+            let second = black_box(std::alloc::alloc(layout));
             let after = (0..64).all(|i| *second.add(i) == 0);
             std::alloc::dealloc(second, layout);
             (first == second, Public(before), after)

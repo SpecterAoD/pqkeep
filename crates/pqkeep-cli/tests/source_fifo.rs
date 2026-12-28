@@ -82,7 +82,7 @@ fn openpgp_refuses_a_fifo() {
     let target = out.clone();
     let results = soon(move || {
         [
-            openpgp::pgp_decrypt_file(&pipe, &target, &key, created),
+            openpgp::pgp_decrypt_file(&pipe, &target, &key, created).map(|_| ()),
             openpgp::pgp_sign_file(&pipe, &target, &key, created),
         ]
     });

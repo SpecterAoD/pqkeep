@@ -40,7 +40,10 @@ fn main() -> pqkeep_container::Result<()> {
     pgp_export(&key, created, user_id, certificate)?;
 
     pgp_encrypt_file(report, Path::new("report.pdf.pgp"), &[certificate])?;
-    pgp_decrypt_file(Path::new("report.pdf.pgp"), Path::new("copy.pdf"), &key, created)?;
+    let message = pgp_decrypt_file(Path::new("report.pdf.pgp"), Path::new("copy.pdf"), &key, created)?;
+    if message.unverified_signature {
+        println!("contains a signature that was not verified");
+    }
 
     pgp_sign_file(report, Path::new("report.pdf.asc"), &key, created)?;
     let fingerprint = pgp_verify_file(report, Path::new("report.pdf.asc"), certificate)?;
@@ -58,6 +61,8 @@ fn main() -> pqkeep_container::Result<()> {
 ## What it does not do
 
 - **Classic OpenPGP keys and messages** (RSA, ECC) are refused, before `pgp` parses them.
+- **It does not verify signatures inside encrypted messages.** `pgp_decrypt_file` only reports that there is one. Without
+  a verified signature nothing is known about the sender: anyone with the certificate can encrypt.
 - **It does not ask a key server.** It only knows revocations that are in the certificate file.
 - **A signature time is set by the signer.** Whoever has a stolen key can backdate signatures; `pgp_verify_file_strict`
   also requires that the key is valid now.

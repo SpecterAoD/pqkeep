@@ -283,6 +283,7 @@ permission is "read" as well. All actions are pinned to full commit SHAs (enforc
 | `mutants.yml` | weekly (Tuesday), manual | job: `issues: write` (result on tracking issue #425) | none |
 | `translations.yml` | pull requests that change a README; hint if only one of the two changed | none | none |
 | `release.yml` | tag `v*`, manual, pull request (path filter, without `publish`/`draft`) | `publish`: OIDC/attestations, `contents: read`; `verify`: read; only `draft`: `contents: write` | none (keyless signing via OIDC) |
+| `publish-crate.yml` | tags `<crate>-v*` of the published libraries, pull request (path filter, without `publish`) | `publish`: `id-token: write`, `contents: read` | none (short-lived crates.io token via OIDC) |
 
 Pull requests from forks run with a read token and without secrets. Code from a pull request
 (build scripts, tests) is untrusted; hence no `pull_request_target` or `workflow_run` triggers, and

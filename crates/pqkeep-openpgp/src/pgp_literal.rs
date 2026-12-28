@@ -9,10 +9,14 @@ use pgp::types::Tag;
 use super::pgp_io::read_failure;
 use pqkeep_container::crypto::guarded::{CRYPTO, OK, Outcome, io};
 
-/// Exactly one literal packet; signatures around it are skipped, not verified. Padding and unknown
-/// non-critical packets are ignored (RFC 9580, 4.3). Compressed (decompression bombs) and nested encrypted
-/// data are refused.
-pub(super) fn copy_literal(source: impl BufRead, target: &mut impl Write) -> Outcome {
+/// Exactly one literal packet; signatures around it are skipped, not verified, and set `signature`.
+/// Padding and unknown non-critical packets are ignored (RFC 9580, 4.3). Compressed (decompression
+/// bombs) and nested encrypted data are refused.
+pub(super) fn copy_literal(
+    source: impl BufRead,
+    target: &mut impl Write,
+    signature: &mut bool,
+) -> Outcome {
     let mut packets = PacketParser::new(source);
     let mut found = false;
     // One-pass signatures whose signature packet has not followed yet.
@@ -32,9 +36,13 @@ pub(super) fn copy_literal(source: impl BufRead, target: &mut impl Write) -> Out
                 open += 1;
                 skip(&mut body)
             }
-            Tag::Signature if !found => skip(&mut body),
+            Tag::Signature if !found => {
+                *signature = true;
+                skip(&mut body)
+            }
             Tag::Signature if open > 0 => {
                 open -= 1;
+                *signature = true;
                 skip(&mut body)
             }
             Tag::Padding | Tag::Marker | Tag::UnassignedNonCritical(_) | Tag::Experimental(_) => {

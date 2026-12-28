@@ -1,7 +1,9 @@
-# MASTER PROJECT SPECIFICATION v3.6: PQKeep
+# MASTER PROJECT SPECIFICATION v3.7: PQKeep
 
 > Working instruction for Claude Code. This specification is binding. In case of contradictions or gaps: do not guess, ask briefly.
 
+> Change v3.7 (2026-12-28, decision SpecterAoD): new library crate `pqkeep` for crates.io, which only re-exports the three published crates; the program package is called `pqkeep-cli` (section 6).
+>
 > Change v3.6 (2026-12-27, decision SpecterAoD): `secretrun`, `pqkeep-container` and `pqkeep-openpgp` are published on crates.io before the external review and say so; `pqkeep-age` and `pqkeep` are not (section 6).
 >
 > Change v3.5 (2026-12-24): algorithms, parameters and test vectors moved here from a separate document (section 3.4); five crates (section 6); `secretrun` stays in this repository for now and is published on crates.io later. No rule is changed.
@@ -215,9 +217,10 @@ All published artefacts (release, beta, release candidate) must be signed and ve
 | `pqkeep-container` | key file format version 1, Argon2id, AES-256-GCM | `secretrun` |
 | `pqkeep-age` | age with hybrid recipients | `secretrun`, `pqkeep-container` |
 | `pqkeep-openpgp` | OpenPGP with hybrid keys | `secretrun`, `pqkeep-container` |
-| `pqkeep-cli` | commands, files, process hardening, passphrase check and generator | all |
+| `pqkeep` | the published crates above under one name; no code of its own | `secretrun`, `pqkeep-container`, `pqkeep-openpgp` |
+| `pqkeep-cli` | commands, files, process hardening, passphrase check and generator | all except `pqkeep` |
 
-`scripts/check_crates.py` enforces this in CI. `secretrun`, `pqkeep-container` and `pqkeep-openpgp` are published on crates.io; they stay in this repository. A published crate builds without patched dependencies, and its README is understandable without PQKeep and says that there was no external review yet. `pqkeep-age` is not published, because crates.io would replace the patched `age` with the original, and `pqkeep` depends on it.
+`scripts/check_crates.py` enforces this in CI. `secretrun`, `pqkeep-container`, `pqkeep-openpgp` and `pqkeep` are published on crates.io; they stay in this repository. A published crate builds without patched dependencies, and its README is understandable without PQKeep and says that there was no external review yet. `pqkeep-age` is not published, because crates.io would replace the patched `age` with the original, and `pqkeep-cli` depends on it.
 
 ## 8. Definition of Done (per step)
 

@@ -93,9 +93,11 @@ other processes of the user; see [INSTALL.md](INSTALL.md#locked-memory-memlock).
   ([discussion #981](https://github.com/rpgp/rpgp/discussions/981)).
 - Decryption needs the same memory for every message size. All AEAD chunk sizes of RFC 9580
   (64 bytes to 4 MiB) are read.
-- Signatures inside an encrypted message are skipped, not verified: `pgp decrypt` says nothing about
-  the sender. Compressed messages and encrypted messages inside encrypted ones are refused.
+- Signatures inside an encrypted message are skipped, not verified. `pgp decrypt` warns on stderr if there
+  is one; without a warning the message is unsigned. In both cases nothing is known about the sender (#619).
+  Compressed messages and encrypted messages inside encrypted ones are refused.
 - Revocations of single user IDs are not evaluated; PQKeep identifies keys by fingerprint only.
-- Encrypted output is binary; certificates and signatures are ASCII armor.
+- Encrypted messages are read and written in binary only; ASCII-armored ones are refused. Certificates
+  and signatures are ASCII armor.
 - Interoperability with Sequoia (`sq`) is checked in CI (`scripts/pgp_interop_sq.py`).
 - No independent audit.

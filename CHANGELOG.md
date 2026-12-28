@@ -6,6 +6,13 @@ Published versions are summarised; the full text of each one is in its release a
 
 ## [Unreleased]
 
+### Added
+- **Library `pqkeep` for crates.io:** `secretrun`, `pqkeep-container` and `pqkeep-openpgp` under one name.
+
+### Changed
+- `pgp decrypt` warns if the message contains a signature, because it is not verified (#619). Library `pqkeep-openpgp`
+  (**incompatible**): `pgp_decrypt_file` returns `Decrypted`.
+
 ## [0.3.0-beta.2] – 2026-12-28
 
 ### Added

@@ -27,20 +27,21 @@ const CHILD: &str = "SECRETRUN_CORE_CHILD";
 const REQUIRED: &str = "SECRETRUN_CORE_REQUIRED";
 const LIMITS: Limits = Limits::kib(512, 4096);
 
+// `black_box` keeps the patterns out of the program file, which is part of the dump.
 fn key_byte(i: usize) -> u8 {
-    0xC3 ^ (i as u8).wrapping_mul(13)
+    black_box(0xC3) ^ (i as u8).wrapping_mul(13)
 }
 
 fn text_byte(i: usize) -> u8 {
-    0x3A ^ (i as u8).wrapping_mul(29)
+    black_box(0x3A) ^ (i as u8).wrapping_mul(29)
 }
 
 fn buffer_byte(i: usize) -> u8 {
-    0x6D ^ (i as u8).wrapping_mul(53)
+    black_box(0x6D) ^ (i as u8).wrapping_mul(53)
 }
 
 fn marker_byte(i: usize) -> u8 {
-    0x95 ^ (i as u8).wrapping_mul(41)
+    black_box(0x95) ^ (i as u8).wrapping_mul(41)
 }
 
 /// Encrypts with a key that exists only in here, and crashes while key, key schedule and plaintext are alive.
