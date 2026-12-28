@@ -1,0 +1,36 @@
+[package]
+name = "pqkeep"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+license = "Apache-2.0"
+description = "Hybrid post-quantum keys in a passphrase-protected key container, OpenPGP files and signatures, in locked memory (library)"
+repository = "https://github.com/SpecterAoD/pqkeep"
+readme = "README.md"
+keywords = ["post-quantum", "openpgp", "ml-kem", "ml-dsa", "encryption"]
+categories = ["cryptography"]
+include = ["src/**/*.rs", "Cargo.toml", "README.md", "LICENSE"]
+
+# Other targets refuse to build.
+[package.metadata.docs.rs]
+targets = ["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu"]
+
+# Linux only, so that other targets reach our `compile_error!`.
+[target.'cfg(target_os = "linux")'.dependencies]
+pqkeep-container = { version = "0.1.0", path = "../pqkeep-container" }
+pqkeep-openpgp = { version = "0.1.1", path = "../pqkeep-openpgp" }
+secretrun = { version = "0.1.0", path = "../secretrun" }
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+too_many_lines = "warn"

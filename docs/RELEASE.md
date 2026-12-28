@@ -64,12 +64,12 @@ symbols capped at 2.35; tested distributions and limits: [package tests](DEVELOP
 
 ## Libraries on crates.io
 
-Published: `secretrun`, `pqkeep-container`, `pqkeep-openpgp`, in this order, because each needs the ones before it.
+Libraries: `secretrun`, `pqkeep-container`, `pqkeep-openpgp`, `pqkeep`, in this order, because each needs the ones before it.
 Implementation: `.github/workflows/publish-crate.yml` with [Trusted Publishing](https://crates.io/docs/trusted-publishing): no
 stored token. `CRATES` in `scripts/release_crate.py` is the fixed list; `pqkeep-age` and `pqkeep-cli` must never be on it.
 **A published version is permanent:** it can only be yanked.
 
-1. Set the version in the `Cargo.toml` of the crate via PR ([rules](VERSIONS.md)). CI builds all three from their package
+1. Set the version in the `Cargo.toml` of the crate via PR ([rules](VERSIONS.md)). CI builds all four from their package
    contents alone (`cargo package --locked`).
 2. On this commit on `main`, with green CI: `git tag -s <crate>-v<version> -m "<crate> <version>"`, then push this one tag.
    For several crates one after the other: the check fails until the crates below are published.

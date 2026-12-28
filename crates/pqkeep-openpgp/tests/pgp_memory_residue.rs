@@ -65,7 +65,7 @@ fn child(root: &Path) {
         .unwrap();
     assert_no_residue("encrypt", &[&needle, &boundary], &mut stack);
     let key = unlocked_key(root);
-    pqkeep_openpgp::pgp_decrypt_file(&encrypted, &restored, &key, created(root)).unwrap();
+    let _ = pqkeep_openpgp::pgp_decrypt_file(&encrypted, &restored, &key, created(root)).unwrap();
     drop(key);
     assert_no_residue(
         "decrypt",

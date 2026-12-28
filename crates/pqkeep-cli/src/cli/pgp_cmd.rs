@@ -151,7 +151,13 @@ fn run_keyed(name: &str, args: &ArgMatches) -> CliResult {
             return print_fingerprint(&key.public_key, created);
         }
         "decrypt" => {
-            pqkeep_cli::openpgp::pgp_decrypt_file(path_of(args, "source")?, out, &key, created)
+            let source = path_of(args, "source")?;
+            let message =
+                pqkeep_cli::openpgp::pgp_decrypt_file(source, out, &key, created).map_err(fail)?;
+            if message.unverified_signature {
+                note!("{}: {}", text::MSG_WARNING, super::pgp_messages::UNVERIFIED);
+            }
+            return Ok(());
         }
         _ => pqkeep_cli::openpgp::pgp_sign_file(path_of(args, "source")?, out, &key, created),
     }
