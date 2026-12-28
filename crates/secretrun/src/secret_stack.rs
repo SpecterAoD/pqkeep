@@ -1,7 +1,7 @@
 //! Run sensitive calls on their own locked stack and overwrite it completely afterwards (#383). The stack has a
 //! guard zone (an overflow ends the process abruptly, not silently), is locked against swapping and excluded from dumps
 //! (`mmap` with `psm::on_stack`). A panic in the call is caught on the
-//! foreign stack and re-raised after switching back. Afterwards the vector registers are cleared (#384); heap memory used by the
+//! foreign stack and re-raised after switching back. Afterwards the registers are cleared (#384, #599); heap memory used by the
 //! call is the job of `secret_heap`.
 
 use crate::Error;
@@ -51,12 +51,12 @@ pub(crate) unsafe fn wipe(start: *mut u8, len: usize) {
     core::sync::atomic::compiler_fence(core::sync::atomic::Ordering::SeqCst);
 }
 
-/// Clears the vector registers on exit (also on panic).
+/// Clears the registers on exit (also on panic).
 struct ClearRegisters;
 
 impl Drop for ClearRegisters {
     fn drop(&mut self) {
-        crate::clear_regs::clear_vector_registers();
+        crate::clear_regs::clear_registers();
     }
 }
 

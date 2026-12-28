@@ -6,7 +6,14 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
 
-const KINDS: [&str; 4] = ["unsafe {", "unsafe impl", "unsafe fn", "unsafe trait"];
+const KINDS: [&str; 6] = [
+    "unsafe {",
+    "unsafe impl",
+    "unsafe fn",
+    "unsafe trait",
+    "unsafe extern",
+    "unsafe(",
+];
 
 fn count(dir: &Path, root: &Path, found: &mut BTreeMap<String, usize>) {
     for entry in fs::read_dir(dir).unwrap() {

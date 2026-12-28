@@ -5,7 +5,7 @@ One page for people who know RustCrypto and do not know PQKeep. API and full lis
 
 ## Problem
 
-A cipher leaves copies of keys and plaintext in dead stack frames, freed heap memory and vector registers. Wiping named
+A cipher leaves copies of keys and plaintext in dead stack frames, freed heap memory and registers. Wiping named
 variables does not reach the copies the compiler makes, and patching every crate is not maintainable: PQKeep carried 17
 patched RustCrypto and serialization crates for this until December 2026. They are gone.
 
@@ -16,7 +16,7 @@ The caller wraps the whole operation; the crates inside stay unmodified.
 1. `run` switches to its own stack; the 1 MiB below it is inaccessible. The memory comes from `memfd_secret`, or, only if
    the caller allows it, from `mmap` with `mlock`.
 2. The global allocator serves allocations of the calling thread from a second region of the same kind.
-3. When the closure returns or unwinds, heap region, vector registers and stack are wiped, in this order. The registers
+3. When the closure returns or unwinds, heap region, registers and stack are wiped, in this order. The registers
    come before leaving the secret stack, so that a signal during the wipe finds nothing in them.
 
 This moves the wipe to the end of the operation, as preferred in
@@ -51,7 +51,7 @@ Complete program with test: [`examples/aes-gcm`](../examples/aes-gcm).
   and returned numbers and arrays, unless they are marked `Public`. It cannot see whether the mark is true: a secret in
   `Public` lies in ordinary memory and is not wiped.
 - Only the calling thread. Argon2 with its `parallel` feature leaves copies in the `rayon` threads.
-- General registers, x87/MMX, SVE and AMX are not cleared.
+- Registers of AMX, SME and APX are not cleared; there was no hardware to test it.
 - **Signals.** A handler installed with `SA_ONSTACK` makes the kernel save the registers of the interrupted code on the
   alternate signal stack, which is not wiped. Tested on `x86_64`: a value in `xmm15` was found there after `run`.
 - Untested: valgrind, sanitizers, and hardware shadow stacks (CET, GCS). The stack switch comes from `psm`.
@@ -95,6 +95,6 @@ Both need `memfd_secret` and a sufficient memlock limit (`ulimit -l`).
 
 1. Is a global allocator acceptable for a library of this kind, or should the heap part be separate?
 2. Should `run` block signals, or give the signal stack the same protection? Blocking delays signals during long calls.
-3. Which registers beyond the vector registers are worth clearing, and is inline assembly after the call sufficient?
+3. Is inline assembly after the call sufficient to clear the registers?
 4. Is there a case where the search reports nothing although a copy remains, apart from those listed above?
 5. Would a wipe-only mode without `memfd_secret`, usable on more platforms, be more useful to others?

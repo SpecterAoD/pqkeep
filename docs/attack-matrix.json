@@ -3286,7 +3286,7 @@
       "claim_sources": [
         {
           "type": "doc",
-          "ref": "docs/MEMORY_HARDENING.md#vector-registers-384"
+          "ref": "docs/MEMORY_HARDENING.md#registers-384-599"
         },
         {
           "type": "issue",
@@ -4828,12 +4828,12 @@
         "en": "A signal whose handler does not use `SA_ONSTACK` arrives while `run` wipes the secret stack."
       },
       "expected_behavior": {
-        "de": "Die Vektorregister sind schon gelöscht; der Kernel sichert keinen Wert des Aufrufs auf den normalen Stack. Nach `run` und nach einer Panik sind sie ebenfalls leer.",
-        "en": "The vector registers are already cleared; the kernel saves no value of the call on the normal stack. They are also empty after `run` and after a panic."
+        "de": "Die Register des Aufrufs sind schon gelöscht; der Kernel sichert keinen Wert des Aufrufs auf den normalen Stack. Nach `run` und nach einer Panik sind sie ebenfalls leer.",
+        "en": "The registers of the call are already cleared; the kernel saves no value of the call on the normal stack. They are also empty after `run` and after a panic."
       },
       "boundary": {
-        "de": "Nur Vektorregister. Mit `SA_ONSTACK` sichert der Kernel die Register während des Aufrufs auf den alternativen Signalstack, der nicht überschrieben wird.",
-        "en": "Vector registers only. With `SA_ONSTACK` the kernel saves the registers during the call on the alternate signal stack, which is not wiped."
+        "de": "Vektor- und Maskenregister, allgemeine Register, x87/MMX und SVE-Prädikate; nicht AMX, SME und APX. Mit `SA_ONSTACK` sichert der Kernel die Register während des Aufrufs auf den alternativen Signalstack, der nicht überschrieben wird.",
+        "en": "Vector and mask registers, general registers, x87/MMX and SVE predicates; not AMX, SME and APX. With `SA_ONSTACK` the kernel saves the registers during the call on the alternate signal stack, which is not wiped."
       },
       "implementation_state": "implemented",
       "coverage_status": "partial",
@@ -4853,13 +4853,31 @@
         {
           "kind": "rust-integration",
           "path": "crates/secretrun/tests/signal_during_wipe.rs",
-          "symbol": "a_signal_during_the_wipe_does_not_save_the_vector_registers_on_the_normal_stack",
+          "symbol": "a_signal_during_the_wipe_does_not_save_the_registers_of_the_call_on_the_normal_stack",
           "stage": "existing"
         },
         {
           "kind": "rust-unit",
           "path": "crates/secretrun/src/secret_stack_tests.rs",
           "symbol": "vector_registers_are_cleared_after_the_run_and_after_a_panic",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/secretrun/tests/registers.rs",
+          "symbol": "no_general_or_x87_register_holds_the_value_after_run",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/secretrun/tests/registers.rs",
+          "symbol": "no_general_or_x87_register_holds_the_value_after_a_panic",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/secretrun/src/clear_regs_tests.rs",
+          "symbol": "sve_registers_are_cleared_too",
           "stage": "existing"
         }
       ],
@@ -4878,11 +4896,12 @@
       ],
       "priority": "P1",
       "issues": [
-        384
+        384,
+        599
       ],
       "gap": {
-        "de": "Allgemeine Register werden nicht gelöscht; ein Signal kann ihren Inhalt weiterhin sichern.",
-        "en": "General registers are not cleared; a signal can still save their content."
+        "de": "AMX, SME und APX werden nicht gelöscht (keine Hardware zum Prüfen); AVX-512 und SVE nur auf passender CPU geprüft, sonst `NOT TESTED`. Der Signaltest liest keine SVE-Prädikate.",
+        "en": "AMX, SME and APX are not cleared (no hardware to test it); AVX-512 and SVE are tested only on a CPU that has them, else `NOT TESTED`. The signal test does not read SVE predicates."
       },
       "next_evidence": {
         "de": "Keine geplant.",
@@ -4893,14 +4912,24 @@
       "can_fail_evidence": [
         {
           "type": "negative-control",
-          "ref": "crates/secretrun/tests/signal_during_wipe.rs::a_signal_during_the_wipe_does_not_save_the_vector_registers_on_the_normal_stack",
+          "ref": "crates/secretrun/tests/signal_during_wipe.rs::a_signal_during_the_wipe_does_not_save_the_registers_of_the_call_on_the_normal_stack",
           "run": "fails without the clearing on the secret stack: 2 registers found on x86_64 (Linux 7.0), 3 on aarch64 (Linux 6.12), 2026-12-26"
+        },
+        {
+          "type": "negative-control",
+          "ref": "crates/secretrun/tests/registers.rs and signal_during_wipe.rs against 334ae44, which cleared only the vector registers",
+          "run": "both fail, debug and release, 2026-12-28: st0-st7 and, in release, r10 left on x86_64 (Linux 7.0); 7 (debug) and 11 (release) general registers on aarch64 (Linux 6.12)"
+        },
+        {
+          "type": "mutation",
+          "ref": "crates/secretrun/src/clear_regs.rs: call of clear_predicates removed",
+          "run": "sve_registers_are_cleared_too fails on p0-p15 and FFR, z0-z31 are zero; emulated with qemu-user 8.2.2 (vectors of 16, 32 and 256 bytes), 2026-12-28"
         }
       ],
       "claim_sources": [
         {
           "type": "doc",
-          "ref": "docs/MEMORY_HARDENING.md#vector-registers-384"
+          "ref": "docs/MEMORY_HARDENING.md#registers-384-599"
         }
       ]
     },
