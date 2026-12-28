@@ -11,13 +11,14 @@ mod common {
 use rustix::process::{Resource, getrlimit, setrlimit};
 use secretrun::{Limits, SecretBytes, run};
 use std::hint::black_box;
-use std::io::{BufRead, BufReader, Read, Seek, SeekFrom, Write};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::SeqCst};
 
 const CHILD: &str = "SECRETRUN_BOUNDARY_CHILD";
 const LIMITS: Limits = Limits::kib(512, 4096);
-const SECRET: [u8; 32] = [0x5a; 32];
+#[path = "common/process_read.rs"]
+mod process_read;
 
 /// Addresses in the child: ordinary memory, a local on the secret stack, a value in the heap region, a buffer.
 static PLACES: [AtomicUsize; 4] = [const { AtomicUsize::new(0) }; 4];
@@ -25,9 +26,9 @@ static DONE: AtomicBool = AtomicBool::new(false);
 
 /// Keeps a value on the secret stack and one in the region until `DONE`.
 #[inline(never)]
-fn hold() {
-    let local = black_box(SECRET);
-    let heap = black_box(SECRET.to_vec());
+fn hold(inverted: &[u8; 32]) {
+    let local = black_box(inverted.map(|byte| !byte));
+    let heap = black_box(local.to_vec());
     PLACES[1].store(local.as_ptr().addr(), SeqCst);
     PLACES[2].store(heap.as_ptr().addr(), SeqCst);
     while !DONE.load(SeqCst) {
@@ -38,7 +39,13 @@ fn hold() {
 
 /// Child: holds the secrets in one thread, reports their addresses and what a forked process sees of them.
 fn hold_until_stdin_closes(mode: &str) {
-    let ordinary: &'static [u8] = black_box(SECRET.to_vec()).leak();
+    let mut inverted = [0u8; 32];
+    std::fs::File::open("/dev/urandom")
+        .unwrap()
+        .read_exact(&mut inverted)
+        .unwrap();
+    // Deliberate ordinary-memory access control; this is not a residue scan.
+    let ordinary: &'static [u8] = black_box(inverted.map(|byte| !byte).to_vec()).leak();
     PLACES[0].store(ordinary.as_ptr().addr(), SeqCst);
     let weaker = mode == "mlock";
     let limits = if weaker {
@@ -51,22 +58,41 @@ fn hold_until_stdin_closes(mode: &str) {
         LIMITS
     };
     let mut buffer = SecretBytes::zeroed_allow_mlock(32, weaker).unwrap();
-    buffer.expose_mut().copy_from_slice(&black_box(SECRET));
+    for (out, byte) in buffer.expose_mut().iter_mut().zip(inverted) {
+        *out = !byte;
+    }
     PLACES[3].store(buffer.expose().as_ptr().addr(), SeqCst);
-    let worker = std::thread::spawn(move || run(limits, (), |()| hold()).unwrap());
+    let worker = std::thread::spawn(move || {
+        run(
+            limits,
+            secretrun::Public(&inverted),
+            |secretrun::Public(p)| hold(p),
+        )
+        .unwrap();
+    });
     while PLACES.iter().any(|place| place.load(SeqCst) == 0) {
         assert!(!worker.is_finished(), "run failed");
         std::thread::yield_now();
     }
     let [ordinary, stack, heap, buffer_at] = PLACES.each_ref().map(|place| place.load(SeqCst));
     println!(
-        "\nplaces {ordinary} {stack} {heap} {buffer_at} {}",
-        mapped_after_fork()
+        "\nplaces {ordinary} {stack} {heap} {buffer_at} {} {}",
+        mapped_after_fork(),
+        inverted_hex(&inverted)
     );
     std::io::stdout().flush().unwrap();
     std::io::stdin().read_to_end(&mut Vec::new()).unwrap();
     DONE.store(true, SeqCst);
     worker.join().unwrap();
+}
+
+fn inverted_hex(inverted: &[u8]) -> String {
+    use std::fmt::Write as _;
+    let mut encoded = String::with_capacity(inverted.len() * 2);
+    for byte in inverted {
+        write!(encoded, "{byte:02x}").unwrap();
+    }
+    encoded
 }
 
 /// Bit mask of the `PLACES` that are still mapped in a forked process.
@@ -102,6 +128,7 @@ struct Holder {
     process: Child,
     places: [usize; 4],
     mapped_after_fork: i32,
+    inverted: [u8; 32],
 }
 
 /// Starts this test program again as the process that holds the secrets.
@@ -113,20 +140,51 @@ fn holder(test: &str, mode: &str) -> Holder {
         .stdout(Stdio::piped())
         .spawn()
         .unwrap();
-    let line = BufReader::new(process.stdout.as_mut().unwrap())
-        .lines()
-        .map(Result::unwrap)
-        .find(|line| line.starts_with("places "))
-        .expect("the holder did not start");
-    let numbers: Vec<usize> = line
-        .split(' ')
-        .skip(1)
+    let line = read_places(&mut process);
+    let fields: Vec<_> = line.split(' ').skip(1).collect();
+    let numbers: Vec<usize> = fields[..5]
+        .iter()
         .map(|word| word.parse().unwrap())
         .collect();
+    assert_eq!(fields[5].len(), 64);
+    let inverted =
+        std::array::from_fn(|i| u8::from_str_radix(&fields[5][i * 2..i * 2 + 2], 16).unwrap());
     Holder {
         process,
         places: [numbers[0], numbers[1], numbers[2], numbers[3]],
         mapped_after_fork: i32::try_from(numbers[4]).unwrap(),
+        inverted,
+    }
+}
+
+fn read_places(process: &mut Child) -> String {
+    let stdout = process.stdout.take().unwrap();
+    let (sender, receiver) = std::sync::mpsc::channel();
+    let reader = std::thread::spawn(move || {
+        let mut reader = BufReader::new(stdout);
+        let line = (&mut reader)
+            .lines()
+            .map(Result::unwrap)
+            .find(|line| line.starts_with("places "));
+        let _ = sender.send((line, reader.into_inner()));
+    });
+    let result = receiver.recv_timeout(std::time::Duration::from_secs(10));
+    if result.is_err() {
+        let _ = process.kill();
+        let _ = process.wait();
+    }
+    reader.join().unwrap();
+    let (line, stdout) = result.expect("holder startup timed out");
+    // Keep the pipe open until child completion; libtest writes its final status there.
+    process.stdout = Some(stdout);
+    line.expect("holder did not report addresses")
+}
+
+impl Drop for Holder {
+    fn drop(&mut self) {
+        // Also reap a failed or unexpectedly stopped measurement child.
+        let _ = self.process.kill();
+        let _ = self.process.wait();
     }
 }
 
@@ -138,7 +196,18 @@ impl Holder {
     /// Ends the holder; it must have survived the probes.
     fn finish(mut self) {
         drop(self.process.stdin.take());
-        assert!(self.process.wait().unwrap().success());
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+        loop {
+            if let Some(status) = self.process.try_wait().unwrap() {
+                assert!(status.success());
+                break;
+            }
+            assert!(
+                std::time::Instant::now() < deadline,
+                "holder shutdown timed out"
+            );
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
     }
 }
 
@@ -155,49 +224,6 @@ fn with_holders(test: &str, check: impl Fn(&str, &Holder)) {
     }
 }
 
-fn read_proc_mem(pid: i32, address: usize) -> Option<[u8; 32]> {
-    let mut file = std::fs::File::open(format!("/proc/{pid}/mem")).unwrap();
-    file.seek(SeekFrom::Start(address as u64)).unwrap();
-    let mut out = [0; 32];
-    file.read_exact(&mut out).ok().map(|()| out)
-}
-
-fn read_process_vm(pid: i32, address: usize) -> Option<[u8; 32]> {
-    let mut out = [0u8; 32];
-    let local = libc::iovec {
-        iov_base: out.as_mut_ptr().cast(),
-        iov_len: out.len(),
-    };
-    let remote = libc::iovec {
-        iov_base: address as *mut _,
-        iov_len: out.len(),
-    };
-    // SAFETY: `local` is our writable buffer; the kernel checks the address in the other process.
-    let read = unsafe { libc::process_vm_readv(pid, &raw const local, 1, &raw const remote, 1, 0) };
-    (read == 32).then_some(out)
-}
-
-/// The first word through a debugger attached to the main thread.
-fn read_ptrace(pid: i32, address: usize) -> Option<[u8; 8]> {
-    let none = std::ptr::null_mut::<libc::c_void>();
-    let mut status = 0;
-    // SAFETY: The kernel checks `pid` and `address`; no memory of this process is touched except `status` and errno.
-    unsafe {
-        assert_eq!(libc::ptrace(libc::PTRACE_ATTACH, pid, none, none), 0);
-        assert_eq!(libc::waitpid(pid, &raw mut status, 0), pid);
-        *libc::__errno_location() = 0;
-        let word = libc::ptrace(
-            libc::PTRACE_PEEKDATA,
-            pid,
-            address as *mut libc::c_void,
-            none,
-        );
-        let failed = *libc::__errno_location() != 0;
-        assert_eq!(libc::ptrace(libc::PTRACE_DETACH, pid, none, none), 0);
-        (!failed).then_some(word.to_ne_bytes())
-    }
-}
-
 /// `mlock` memory is readable for the same user, as documented. That is also the control that the addresses are right.
 #[test]
 fn another_process_cannot_read_stack_region_and_buffer() {
@@ -205,24 +231,30 @@ fn another_process_cannot_read_stack_region_and_buffer() {
         "another_process_cannot_read_stack_region_and_buffer",
         |mode, holder| {
             let pid = holder.pid();
-            let whole = Some(SECRET);
-            let word = Some([SECRET[0]; 8]);
             let readable = [true, mode == "mlock", mode == "mlock", mode == "mlock"];
-            assert_eq!(
-                holder.places.map(|at| read_proc_mem(pid, at) == whole),
-                readable,
-                "{mode}: /proc/<pid>/mem"
-            );
-            assert_eq!(
-                holder.places.map(|at| read_process_vm(pid, at) == whole),
-                readable,
-                "{mode}: process_vm_readv"
-            );
-            assert_eq!(
-                holder.places.map(|at| read_ptrace(pid, at) == word),
-                readable,
-                "{mode}: ptrace"
-            );
+            for (at, accessible) in holder.places.into_iter().zip(readable) {
+                process_read::validate(
+                    &process_read::proc_mem(pid, at),
+                    &holder.inverted,
+                    accessible,
+                    libc::EIO,
+                )
+                .unwrap();
+                process_read::validate(
+                    &process_read::process_vm(pid, at),
+                    &holder.inverted,
+                    accessible,
+                    libc::EFAULT,
+                )
+                .unwrap();
+                process_read::validate(
+                    &process_read::ptrace(pid, at),
+                    &holder.inverted[..8],
+                    accessible,
+                    libc::EIO,
+                )
+                .unwrap();
+            }
         },
     );
 }

@@ -25,6 +25,10 @@ use std::ptr;
 mod alloc;
 #[path = "secret_heap_linux.rs"]
 mod imp;
+#[cfg(test)]
+mod lifecycle_probe_tests;
+#[cfg(test)]
+mod lifecycle_tests;
 mod plain;
 mod registry;
 mod reuse;
@@ -102,6 +106,8 @@ fn release(region: &Active, arena: &imp::Arena) -> Probe {
     // SAFETY: The region is ours, `used` lies within it and is a multiple of 8 after rounding up, nothing is alive any more
     // (`live == 0`, read with Acquire) and no call is still running in it.
     unsafe { wipe(arena.base(), used.div_ceil(8) * 8) };
+    #[cfg(test)]
+    lifecycle_probe_tests::released(used);
     let probe = Probe {
         #[cfg(test)]
         allocations: region.allocations.get(),
@@ -146,9 +152,13 @@ pub(crate) fn scope<R: Returned>(
         registry::unregister(slot);
         return Err(Error::AllocatorMissing);
     }
+    #[cfg(test)]
+    lifecycle_probe_tests::mapped(&arena, len);
     let outcome = call(f);
     set_active(ptr::null());
     let probe = release(&region, &arena);
+    #[cfg(test)]
+    lifecycle_probe_tests::unmapped();
     drop(arena);
     match outcome {
         Some(value) => Ok((value, probe)),

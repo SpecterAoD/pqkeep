@@ -52,9 +52,13 @@ pub(super) fn give(region: &Active, index: usize, size: usize, block: *mut u8) {
     // SAFETY: The block lies entirely in our own region and was just freed.
     unsafe {
         ptr::write_bytes(block, 0, size);
+        #[cfg(test)]
+        super::lifecycle_probe_tests::before_link(block.addr(), size);
         block
             .cast::<usize>()
             .write_unaligned(region.free[index].get());
     }
+    #[cfg(test)]
+    super::lifecycle_probe_tests::after_link(block.addr(), size, region.free[index].get());
     region.free[index].set(offset + 1);
 }
