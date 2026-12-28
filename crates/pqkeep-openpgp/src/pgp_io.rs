@@ -1,4 +1,4 @@
-//! RFC 9980 `OpenPGP` files (#479): export, encrypt/decrypt, sign. Secret work runs on a locked
+//! RFC 9980 `OpenPGP` files (#479): export, decrypt, sign; see `pgp_encrypt.rs` for the rest. Secret work runs on a locked
 //! stack/heap; outputs only after completion, never overwriting. Foreign data reaches rPGP only
 //! after the pre-filter.
 
@@ -7,13 +7,11 @@ use std::io::{BufReader, ErrorKind, Read, Seek, Write};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use pgp::composed::{ArmorOptions, Message, MessageBuilder, SignedPublicKey, SignedPublicSubKey};
-use pgp::crypto::aead::{AeadAlgorithm, ChunkSize};
-use pgp::crypto::sym::SymmetricKeyAlgorithm;
+use pgp::composed::{ArmorOptions, Message, SignedPublicKey};
 use pgp::types::KeyDetails;
 use secretrun::{Limits, Public};
 
-use super::pgp_cert::{encryption_subkey, hex, load_certificate, refused, sign_into};
+use super::pgp_cert::{hex, load_certificate, refused, sign_into};
 use super::pgp_filter;
 use super::pgp_inner::Signatures;
 use super::pgp_literal::copy_literal;
@@ -31,7 +29,7 @@ const PREFIX: usize = 1024 * 1024;
 /// Decryption holds one AEAD chunk of up to 4 MiB (measured with it: about 210 KiB stack, 4.4 MiB heap).
 const DECRYPT: Limits = Limits::kib(512, 5120);
 
-fn pgp_key(key: &UnlockedKey) -> Result<&SecretBytes> {
+pub(super) fn pgp_key(key: &UnlockedKey) -> Result<&SecretBytes> {
     if key.algorithm == crate::pgp_key::PGP_HYBRID {
         Ok(key.secret())
     } else {
@@ -78,60 +76,6 @@ pub fn pgp_export(key: &UnlockedKey, created: u32, user_id: &str, target: &Path)
         },
         Error::Crypto,
     )?;
-    output.publish()
-}
-
-fn encrypt_inner(
-    source: &File,
-    target: &mut OutputFile,
-    recipients: &[&SignedPublicSubKey],
-) -> Outcome {
-    let mut rng = rand::rand_core::UnwrapErr(rand::rngs::SysRng);
-    let mut builder = MessageBuilder::from_reader("", BufReader::new(source)).seipd_v2(
-        &mut rng,
-        SymmetricKeyAlgorithm::AES256,
-        AeadAlgorithm::Ocb,
-        ChunkSize::default(),
-    );
-    for sub in recipients {
-        if builder.encrypt_to_key(&mut rng, sub).is_err() {
-            return CRYPTO;
-        }
-    }
-    match builder.to_writer(&mut rng, &mut *target) {
-        Ok(()) => target.sync_all().map_or_else(|e| io(&e), |()| OK),
-        Err(pgp::errors::Error::IO { source, .. }) => io(&source),
-        Err(_) => CRYPTO,
-    }
-}
-
-/// Encrypts a regular file for 1–64 RFC 9980 certificates (binary, SEIPD v2).
-///
-/// # Errors
-/// Certificate not allowed or invalid, source/target errors, memory lock.
-pub fn pgp_encrypt_file(source: &Path, target: &Path, certificates: &[&Path]) -> Result<()> {
-    if certificates.is_empty() || certificates.len() > 64 {
-        return Err(Error::InvalidInput {
-            field: "recipients",
-        });
-    }
-    let certificates = certificates
-        .iter()
-        .map(|path| load_certificate(path))
-        .collect::<Result<Vec<_>>>()?;
-    // Every recipient needs a usable subkey.
-    let recipients = certificates
-        .iter()
-        .map(encryption_subkey)
-        .collect::<Result<Vec<_>>>()?;
-    let (source, stamp) = stamped_file(source)?;
-    let (output, mut file) = TempOutput::file(target)?;
-    protected(
-        Public((&source, &mut file, &recipients)),
-        |Public((source, target, recipients))| encrypt_inner(source, target, recipients),
-        Error::Crypto,
-    )?;
-    stamp.ensure_unchanged(&source)?;
     output.publish()
 }
 

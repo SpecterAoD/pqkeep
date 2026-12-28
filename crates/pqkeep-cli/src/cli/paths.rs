@@ -50,6 +50,7 @@ pub fn check(name: &str, m: &ArgMatches) -> CliResult {
         "signature",
         "cert",
         "verify-with",
+        "sign-with",
         "recipient",
     ] {
         for path in m

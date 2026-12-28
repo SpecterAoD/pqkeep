@@ -12,6 +12,7 @@ The OpenPGP implementation is [rPGP](https://github.com/rpgp/rpgp)
 pqkeep pgp keygen -n "Backup server <backup@example.org>" -o pgp.key.json
 pqkeep pgp export -k pgp.key.json -o backup.asc           # public certificate (ASCII armor)
 pqkeep pgp encrypt backup.tar -r backup.asc -o backup.tar.pgp
+pqkeep pgp encrypt mail.txt -r anna.asc -o mail.pgp --sign-with pgp.key.json   # signed inside the message
 pqkeep pgp decrypt backup.tar.pgp -k pgp.key.json -o backup.tar
 pqkeep pgp decrypt mail.pgp -k pgp.key.json -o mail.txt --verify-with anna.asc   # only if signed by anna.asc
 pqkeep pgp sign report.pdf -k pgp.key.json -o report.pdf.asc
@@ -19,7 +20,7 @@ pqkeep pgp verify report.pdf -s report.pdf.asc -c backup.asc   # [VERIFIED] <fin
 pqkeep pgp verify report.pdf -s report.pdf.asc -c backup.asc --strict   # key must still be valid now
 ```
 
-`keygen`, `export`, `decrypt` and `sign` accept `--passphrase-stdin` and the global
+`keygen`, `export`, `decrypt`, `sign` and `encrypt --sign-with` accept `--passphrase-stdin` and the global
 `--passphrase-file`. Up to 64 recipients per file (`-r` repeatable). `keygen` and `export` print the
 OpenPGP v6 fingerprint; `verify` and `decrypt --verify-with` print the fingerprint of the signer's certificate.
 
@@ -56,6 +57,11 @@ sign flag and valid back signature. Certification-only and authentication keys a
 (exit code 7).
 
 ### Signatures inside encrypted messages
+
+`pqkeep pgp encrypt --sign-with KEY` signs with your own key file inside the encrypted part, so only recipients see the
+signature (#619). It is made like the one of `pgp sign` and also names the
+certificates of all recipients (*intended recipients*, RFC 9580). If signing fails there is no output; the message is
+never written unsigned instead. Without the option the message is not signed.
 
 `pqkeep pgp decrypt --verify-with CERT` checks the signature inside the message by the same rules as
 `pgp verify` (without `--strict`) and writes the output only if it is valid (#619). One valid signature
@@ -97,7 +103,7 @@ server, so obtain current certificates.
 
 Key derivation, signing, session keys and decryption run on a locked stack and in a locked heap
 scope; if locking fails, nothing runs. A test scans a fresh process for plaintext and seed bytes
-outside locked memory after encryption, decryption and a late authentication failure.
+outside locked memory after encryption with and without a signature, decryption and a late authentication failure.
 One operation needs about 4.5 MiB of `memfd_secret`, decrypting about 5.5 MiB, counted against the memlock limit together with all
 other processes of the user; see [INSTALL.md](INSTALL.md#locked-memory-memlock).
 
@@ -108,9 +114,9 @@ other processes of the user; see [INSTALL.md](INSTALL.md#locked-memory-memlock).
 - rPGP still compiles its classic algorithms; PQKeep never uses them and refuses such data before
   rPGP parses it. Whether they can be compiled out is being discussed with rPGP
   ([discussion #981](https://github.com/rpgp/rpgp/discussions/981)).
-- Decryption needs the same memory for every message size. All AEAD chunk sizes of RFC 9580
+- Encryption, signing and decryption need the same memory for every message size. All AEAD chunk sizes of RFC 9580
   (64 bytes to 4 MiB) are read.
-- `pgp encrypt` does not sign (#619). Compressed messages and encrypted messages inside encrypted ones are refused.
+- Compressed messages and encrypted messages inside encrypted ones are refused.
 - Revocations of single user IDs are not evaluated; PQKeep identifies keys by fingerprint only.
 - Encrypted messages are read and written in binary only; ASCII-armored ones are refused. Certificates
   and signatures are ASCII armor.

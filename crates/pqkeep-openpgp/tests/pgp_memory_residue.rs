@@ -72,6 +72,16 @@ fn child(root: &Path) {
         &[&needle, &boundary, &identity_needle],
         &mut stack,
     );
+    let (signed, key) = (root.join("signed"), unlocked_key(root));
+    let certificate = root.join("cert.asc");
+    pqkeep_openpgp::pgp_encrypt_sign_file(&source, &signed, &[&certificate], &key, created(root))
+        .unwrap();
+    drop(key);
+    assert_no_residue(
+        "encrypt and sign",
+        &[&needle, &boundary, &identity_needle],
+        &mut stack,
+    );
     reject_tampered_tail(root, &encrypted);
     assert_no_residue(
         "failed decrypt",
