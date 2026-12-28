@@ -53,32 +53,63 @@ fn verify(source: &Path, signature: &Path, certificate: &Path, strict: bool) -> 
         .signature;
     let (source, _) = pqkeep_container::io::regular_file(source)?;
     let source = std::io::BufReader::new(source);
-    let now = Timestamp::now().as_secs().into();
-    let primary = validity::primary(&key, now).ok_or(Error::InvalidSignature)?;
+    let signer = Signer::find(&key, &sig)?;
     // The signature itself first, then the times.
-    let (verified, sub) = if names(&sig, &key.primary_key.fingerprint()) && primary.flags.sign() {
-        (sig.verify(&key.primary_key, source), None)
-    } else {
-        let (sub, state) = signing_subkey(&key, &sig, now).ok_or(Error::InvalidSignature)?;
-        (sig.verify(&sub.key, source), Some(state))
-    };
-    verified.map_err(|_| Error::InvalidSignature)?;
-    let made = match validity::made(&sig, now) {
-        Made::At(made) => made,
-        Made::Expired => {
-            return Err(Error::InvalidInput {
-                field: "signature_expired",
-            });
-        }
-        Made::Implausible => return Err(problem(Problem::Early)),
-    };
-    for state in std::iter::once(&primary).chain(&sub) {
-        if strict {
-            state.now(now).map_err(problem)?;
-        }
-        state.at(made, now).map_err(problem)?;
+    match &signer.subkey {
+        None => sig.verify(&key.primary_key, source),
+        Some((subkey, _)) => sig.verify(&subkey.key, source),
     }
+    .map_err(|_| Error::InvalidSignature)?;
+    signer.in_time(&sig, strict)?;
     Ok(hex(key.fingerprint().as_bytes()))
+}
+
+/// The key of a certificate that a signature names as issuer, with its validity.
+pub(super) struct Signer<'a> {
+    now: u64,
+    primary: Validity,
+    /// `None`: the primary key signs.
+    pub(super) subkey: Option<(&'a SignedPublicSubKey, Validity)>,
+}
+
+impl<'a> Signer<'a> {
+    /// Does not verify the signature.
+    pub(super) fn find(key: &'a SignedPublicKey, signature: &Signature) -> Result<Self> {
+        let now = Timestamp::now().as_secs().into();
+        let primary = validity::primary(key, now).ok_or(Error::InvalidSignature)?;
+        let by_primary = names(signature, &key.primary_key.fingerprint()) && primary.flags.sign();
+        let subkey = if by_primary {
+            None
+        } else {
+            Some(signing_subkey(key, signature, now).ok_or(Error::InvalidSignature)?)
+        };
+        Ok(Self {
+            now,
+            primary,
+            subkey,
+        })
+    }
+
+    /// Time of the signature and validity of the keys; `strict`: they must also be valid now.
+    pub(super) fn in_time(&self, signature: &Signature, strict: bool) -> Result<()> {
+        let made = match validity::made(signature, self.now) {
+            Made::At(made) => made,
+            Made::Expired => {
+                return Err(Error::InvalidInput {
+                    field: "signature_expired",
+                });
+            }
+            Made::Implausible => return Err(problem(Problem::Early)),
+        };
+        let subkey = self.subkey.as_ref().map(|(_, state)| state);
+        for state in std::iter::once(&self.primary).chain(subkey) {
+            if strict {
+                state.now(self.now).map_err(problem)?;
+            }
+            state.at(made, self.now).map_err(problem)?;
+        }
+        Ok(())
+    }
 }
 
 fn names(signature: &Signature, fingerprint: &Fingerprint) -> bool {

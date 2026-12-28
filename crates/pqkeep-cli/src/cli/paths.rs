@@ -49,6 +49,7 @@ pub fn check(name: &str, m: &ArgMatches) -> CliResult {
         "key",
         "signature",
         "cert",
+        "verify-with",
         "recipient",
     ] {
         for path in m

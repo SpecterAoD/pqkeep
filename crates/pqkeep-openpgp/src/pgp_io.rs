@@ -7,13 +7,15 @@ use std::io::{BufReader, ErrorKind, Read, Seek, Write};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use pgp::composed::{ArmorOptions, Message, MessageBuilder, SignedPublicSubKey};
+use pgp::composed::{ArmorOptions, Message, MessageBuilder, SignedPublicKey, SignedPublicSubKey};
 use pgp::crypto::aead::{AeadAlgorithm, ChunkSize};
 use pgp::crypto::sym::SymmetricKeyAlgorithm;
+use pgp::types::KeyDetails;
 use secretrun::{Limits, Public};
 
-use super::pgp_cert::{encryption_subkey, load_certificate, refused, sign_into};
+use super::pgp_cert::{encryption_subkey, hex, load_certificate, refused, sign_into};
 use super::pgp_filter;
+use super::pgp_inner::Signatures;
 use super::pgp_literal::copy_literal;
 use super::pgp_seipd::decryptor;
 use pqkeep_container::crypto::SecretBytes;
@@ -148,7 +150,7 @@ fn decrypt_inner(
     target: &mut OutputFile,
     secret: &[u8],
     created: u32,
-    signature: &mut bool,
+    (certificate, report): (Option<&SignedPublicKey>, &mut Result<bool>),
 ) -> Outcome {
     let Ok(key) = crate::pgp_key::signed_key(secret, created, "pqkeep") else {
         return CRYPTO;
@@ -160,12 +162,18 @@ fn decrypt_inner(
     let Some(plaintext) = decryptor(message, &key, size, &verified) else {
         return CRYPTO;
     };
-    let outcome = copy_literal(plaintext, target, signature);
+    let mut signatures = Signatures::new(certificate);
+    let outcome = copy_literal(plaintext, target, &mut signatures);
     if outcome != OK {
         return outcome;
     }
     if !verified.load(Ordering::SeqCst) {
         return CRYPTO;
+    }
+    let found = signatures.found;
+    *report = signatures.verify().map(|()| found);
+    if report.is_err() {
+        return OK;
     }
     target.sync_all().map_or_else(|e| io(&e), |()| OK)
 }
@@ -196,6 +204,37 @@ pub fn pgp_decrypt_file(
     key: &UnlockedKey,
     created: u32,
 ) -> Result<Decrypted> {
+    decrypt(source, target, key, created, None).map(|(unverified_signature, _)| Decrypted {
+        unverified_signature,
+    })
+}
+
+/// Like [`pgp_decrypt_file`], but the message must contain a valid signature of `certificate`, by the rules of
+/// [`pgp_verify_file`](crate::pgp_verify_file); otherwise there is no output. Returns the fingerprint of the
+/// certificate. Signatures of others are ignored.
+///
+/// # Errors
+/// Like [`pgp_decrypt_file`] and [`pgp_verify_file`](crate::pgp_verify_file); also [`Error::InvalidInput`]
+/// `signature_missing` (none in the message) and `too_many_signatures` (more than 16 that may be from `certificate`).
+pub fn pgp_decrypt_verify_file(
+    source: &Path,
+    target: &Path,
+    key: &UnlockedKey,
+    created: u32,
+    certificate: &Path,
+) -> Result<String> {
+    decrypt(source, target, key, created, Some(certificate)).map(|(_, fingerprint)| fingerprint)
+}
+
+/// Says whether there is a signature. With a certificate only a verified one gives an output; its fingerprint follows.
+fn decrypt(
+    source: &Path,
+    target: &Path,
+    key: &UnlockedKey,
+    created: u32,
+    certificate: Option<&Path>,
+) -> Result<(bool, String)> {
+    let certificate = certificate.map(load_certificate).transpose()?;
     let secret = pgp_key(key)?;
     let (mut file, size) = regular_file(source)?;
     let mut prefix = Vec::new();
@@ -204,20 +243,22 @@ pub fn pgp_decrypt_file(
     // Same handle, no second open by name (otherwise an unchecked replacement would reach rPGP).
     file.rewind()?;
     let (output, mut target_file) = TempOutput::secret_file(target)?;
-    let mut signature = false;
-    let shared = (file, size, &mut target_file, created, &mut signature);
+    // Fails closed: nothing is published unless the signatures were looked at.
+    let mut report = Err(Error::InvalidSignature);
+    let check = (certificate.as_ref(), &mut report);
+    let shared = (file, size, &mut target_file, created, check);
     let code = guarded::run(
         DECRYPT,
         (secret, Public(shared)),
-        |(secret, Public((source, size, target, created, signature)))| {
-            decrypt_inner(source, size, target, secret.expose(), created, signature)
+        |(secret, Public((source, size, target, created, check)))| {
+            decrypt_inner(source, size, target, secret.expose(), created, check)
         },
     )?;
     outcome(code, Error::Decrypt)?;
+    let found = report?;
     output.publish()?;
-    Ok(Decrypted {
-        unverified_signature: signature,
-    })
+    let fingerprint = certificate.map(|c| hex(c.fingerprint().as_bytes()));
+    Ok((found, fingerprint.unwrap_or_default()))
 }
 
 /// Detached signature over a file.
