@@ -77,38 +77,22 @@ fn clear_x87() {
     }
 }
 
-/// Sets p0–p15 and FFR to 0.
+/// Sets p0–p15 and FFR to 0. Naked, because `asm!` cannot declare FFR as clobbered without a compiler warning; in the
+/// procedure call standard all of them are free for the called function. As numbers, because a naked function cannot
+/// enable SVE for the assembler yet: `pfalse p0.b` to `pfalse p15.b`, then `wrffr p0.b`.
 ///
 /// # Safety
 /// The CPU must have SVE.
 #[cfg(target_arch = "aarch64")]
-#[target_feature(enable = "sve")]
-#[inline(never)]
-unsafe fn clear_predicates() {
-    // SAFETY: SVE by precondition; changes only registers declared as clobbered; no memory access.
-    unsafe {
-        core::arch::asm!(
-            "pfalse p0.b",
-            "pfalse p1.b",
-            "pfalse p2.b",
-            "pfalse p3.b",
-            "pfalse p4.b",
-            "pfalse p5.b",
-            "pfalse p6.b",
-            "pfalse p7.b",
-            "pfalse p8.b",
-            "pfalse p9.b",
-            "pfalse p10.b",
-            "pfalse p11.b",
-            "pfalse p12.b",
-            "pfalse p13.b",
-            "pfalse p14.b",
-            "pfalse p15.b",
-            "wrffr p0.b",
-            clobber_abi("C"),
-            options(nostack, nomem, preserves_flags)
-        );
-    }
+#[unsafe(naked)]
+unsafe extern "C" fn clear_predicates() {
+    core::arch::naked_asm!(
+        ".irp n,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15",
+        ".inst 0x2518e400 + \\n",
+        ".endr",
+        ".inst 0x25289000",
+        "ret"
+    );
 }
 
 /// Calls `asm!` with the template and operands and declares all vector registers as clobbered. The compiler thus also
