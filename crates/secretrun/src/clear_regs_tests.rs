@@ -1,7 +1,7 @@
 //! Register clearing tests: fill registers, read them (positive control), clear, read again.
 #![allow(clippy::panic, clippy::unwrap_used, clippy::expect_used)]
 
-use super::clear_vector_registers;
+use super::{clear_registers, clear_vector_registers};
 use std::hint::black_box;
 
 #[cfg(target_arch = "x86_64")]
@@ -214,4 +214,92 @@ fn avx512_registers_are_cleared_too() {
     );
     assert!(filled[128..].iter().all(|mask| *mask == 0x5A5A), "control");
     assert!(after_filling_avx512(clear).iter().all(|word| *word == 0));
+}
+
+/// Runs `between` with z0–z31, p0–p15 and FFR filled; returns z and p afterwards and the length of one z register in
+/// bytes. FFR is the 17th p. Only with SVE.
+#[cfg(target_arch = "aarch64")]
+#[target_feature(enable = "sve")]
+#[inline(never)]
+fn after_filling_sve(between: extern "C" fn()) -> (Vec<u8>, Vec<u8>, usize) {
+    // For the longest registers the architecture allows (256 and 32 bytes).
+    let (mut z, mut p) = (vec![0u8; 32 * 256], vec![0u8; 17 * 32]);
+    let length: usize;
+    // SAFETY: SVE is enabled for this function. Writes at most the size of `z` and `p` through x19 and x20, which `between`
+    // preserves and the block restores; everything else is declared as clobbered.
+    unsafe {
+        core::arch::asm!(
+            "stp x19, x20, [sp, #-16]!", "mov x19, x0", "mov x20, x1",
+            ".irp n,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31",
+            "dup z\\n\\().b, #0x5a", ".endr",
+            ".irp n,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15", "ptrue p\\n\\().b", ".endr", "setffr",
+            "blr x2",
+            ".irp n,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31",
+            "str z\\n, [x19, #\\n, mul vl]", ".endr",
+            ".irp n,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15", "str p\\n, [x20, #\\n, mul vl]", ".endr",
+            "rdffr p0.b", "str p0, [x20, #16, mul vl]", "rdvl x0, #1", "ldp x19, x20, [sp], #16",
+            inout("x0") z.as_mut_ptr() => length, in("x1") p.as_mut_ptr(), in("x2") between, clobber_abi("C")
+        );
+    }
+    z.truncate(32 * length);
+    p.truncate(17 * length / 8);
+    (z, p, length)
+}
+
+// Runs only on a CPU with SVE; elsewhere there is nothing to clear, and the output says so.
+#[cfg(target_arch = "aarch64")]
+#[test]
+fn sve_registers_are_cleared_too() {
+    extern "C" fn nothing() {}
+    extern "C" fn clear() {
+        clear_registers();
+    }
+    if !std::arch::is_aarch64_feature_detected!("sve") {
+        use std::io::Write;
+        // Directly, so that the test harness does not swallow it.
+        let _ = writeln!(
+            std::io::stderr(),
+            "SVE registers NOT TESTED: this CPU has no SVE"
+        );
+        return;
+    }
+    // SAFETY: SVE was just checked.
+    let ((z, p, _), (mut z_after, p_after, length)) =
+        unsafe { (after_filling_sve(nothing), after_filling_sve(clear)) };
+    assert!(
+        z.iter().all(|b| *b == 0x5a) && p.iter().all(|b| *b == 0xff),
+        "control"
+    );
+    // The ABI gives the caller the lower 8 bytes of z8–z15 back.
+    for register in 8..16 {
+        z_after[register * length..][..8].fill(0);
+    }
+    assert!(z_after.iter().all(|b| *b == 0), "z0–z31");
+    assert!(p_after.iter().all(|b| *b == 0), "p0–p15, FFR: {p_after:x?}");
+}
+
+/// Rounding modes other than the default; clearing must not reset them.
+#[cfg(target_arch = "x86_64")]
+#[test]
+fn clearing_keeps_the_floating_point_control_words_and_an_open_x87_exception() {
+    extern "sysv64" fn clear() {
+        clear_registers();
+    }
+    let mut words = [0x0c7bu32, 0x7f80, 0, 0, 0, 0, 0];
+    // SAFETY: Reads and writes only `words` through rbx, which `clear` preserves; the block restores rbx, rbp, MXCSR and
+    // the x87 state. 1/0 with that exception unmasked stays pending: no waiting x87 instruction follows before `fninit`.
+    unsafe {
+        core::arch::asm!(
+            "push rbx", "push rbp", "mov rbx, rdi", "mov rbp, rsp", "and rsp, -16",
+            "stmxcsr [rbx+8]", "fninit", "fldcw [rbx]", "fld1", "fldz", "fdivp st(1), st",
+            "ldmxcsr [rbx+4]", "fnstsw [rbx+12]",
+            "call rsi",
+            "fnstcw [rbx+16]", "fnstsw [rbx+20]", "stmxcsr [rbx+24]", "ldmxcsr [rbx+8]", "fninit",
+            "mov rsp, rbp", "pop rbp", "pop rbx",
+            in("rdi") words.as_mut_ptr(), in("rsi") clear as extern "sysv64" fn(), clobber_abi("sysv64")
+        );
+    }
+    let [x87, sse, _, status, x87_after, status_after, sse_after] = words;
+    assert_ne!(status & 0x84, 0, "control: no exception pending");
+    assert_eq!((x87_after, status_after, sse_after), (x87, status, sse));
 }

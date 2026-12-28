@@ -1,7 +1,7 @@
 # secretrun
 
-Runs a function so that the copies of keys and plaintext it makes on stack, heap and in vector registers stay in
-locked memory and are overwritten afterwards. The code inside, for example a cipher from crates.io, needs no change.
+Runs a function so that the copies of keys and plaintext it makes on stack and heap stay in locked memory. Afterwards
+stack, heap and registers are overwritten. The code inside, for example a cipher from crates.io, needs no change.
 
 Linux on `x86_64` and aarch64 only; other targets refuse to build. Early release. No external review yet;
 one is planned before 1.0. What is tested, and what is not, is listed [below](#evidence).
@@ -26,7 +26,7 @@ one is planned before 1.0. What is tested, and what is not, is listed [below](#e
   overwrites `memfd_secret` pages when it frees them, but not copies of its own, such as saved registers
   ([#600](https://github.com/SpecterAoD/pqkeep/issues/600)). Core dumps leave out stack, heap region and buffers, but not
   registers and all other memory.
-- **Registers other than vector registers**: general registers, x87/MMX, SVE and AMX are not cleared.
+- **Registers of AMX, SME and APX** are not cleared; there was no hardware to test it. All others that a call may change are.
 - **Signal handlers with `SA_ONSTACK`.** If a signal interrupts the call, the kernel saves the registers on the alternate
   signal stack, which is not wiped.
 - **Settings of the process.** `secretrun` changes none. The program should turn off core dumps (`RLIMIT_CORE`), deny
@@ -103,8 +103,10 @@ on `x86_64` (glibc 2.35 and a newer one) and aarch64 unless noted.
 | A secret result written into a `SecretBytes` leaves no copy on the caller's stack | `tests/secret_stack.rs` | not found; returned as a `Public` array it is | |
 | Heap copies are only in the region and gone afterwards | `tests/secret_heap.rs` | not found | |
 | No copy found after a panic inside the cipher | `tests/panic_residue.rs` | not found; without `run` both are | unwinding only |
-| Vector registers are zero after the call | `src/clear_regs_tests.rs`, `src/secret_stack_tests.rs` | passed | AVX-512 only where the CPU has it, else `NOT TESTED` |
-| A signal while the stack is wiped saves none of the call's vector registers on the normal stack | `tests/signal_during_wipe.rs` | not found; the same signal outside `run` saves them | handler without `SA_ONSTACK`; general registers not cleared |
+| Vector registers are zero after the call | `src/clear_regs_tests.rs`, `src/secret_stack_tests.rs` | passed | AVX-512 and SVE (also predicates) only where the CPU has it, else `NOT TESTED` |
+| No general or x87/MMX register that a call may change holds a value of the call afterwards, also after a panic | `tests/registers.rs` | not found; without `run` it is in all of them | |
+| Clearing keeps the rounding modes and a pending x87 exception | `src/clear_regs_tests.rs` | passed | `x86_64` only |
+| A signal while the stack is wiped saves none of the call's registers on the normal stack | `tests/signal_during_wipe.rs` | not found; the same signal outside `run` saves them | handler without `SA_ONSTACK` |
 | Stack and region cannot be read through `/proc/self/mem` | `src/secret_stack_linux_tests.rs`, `src/secret_heap_linux_tests.rs` | read fails with `EIO` | `memfd_secret` only |
 | Another process with the right to attach cannot read stack, region and buffers (`/proc/<pid>/mem`, `process_vm_readv`, `ptrace`) | `tests/process_boundaries.rs` | read fails | `memfd_secret` only: permitted `mlock` memory is readable; registers are readable, and an attached process can make the program copy the values |
 | No descriptor of the secret memory stays open | `tests/process_boundaries.rs` | passed | |

@@ -1,25 +1,28 @@
 //! A signal that arrives while the secret stack is wiped runs on the normal stack, unless its handler uses `SA_ONSTACK`.
-//! The kernel saves the vector registers there, so `run` must have cleared them before it leaves the secret stack.
+//! The kernel saves the registers there, so `run` must have cleared them before it leaves the secret stack.
 
 // Tests may use unwrap/expect.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 mod common {
     pub mod allocator;
+    pub mod registers;
 }
 
+use common::registers::{INVERTED as GENERAL_INVERTED, fill};
 use secretrun::{Limits, Public, run};
 use std::ffi::{c_int, c_void};
 use std::hint::black_box;
 use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
 
-/// The value in the registers; memory holds only its complement.
+/// The value in the vector registers; memory holds only its complement.
 const INVERTED: u128 = 0x0011_2233_4455_6677_8899_aabb_ccdd_eeff;
 
 /// Page whose next write faults, its size, what the handler found and where the kernel put the frame.
 static PAGE: AtomicUsize = AtomicUsize::new(0);
 static SIZE: AtomicUsize = AtomicUsize::new(0);
 static FOUND: AtomicUsize = AtomicUsize::new(0);
+static FOUND_GENERAL: AtomicUsize = AtomicUsize::new(0);
 static FRAME: AtomicUsize = AtomicUsize::new(0);
 
 fn protect(page: usize, access: c_int) {
@@ -28,6 +31,30 @@ fn protect(page: usize, access: c_int) {
     if unsafe { libc::mprotect(start, SIZE.load(SeqCst), access) } != 0 {
         std::process::abort();
     }
+}
+
+/// How many saved general and x87 registers hold their value.
+#[cfg(target_arch = "x86_64")]
+fn saved_general(context: &libc::ucontext_t) -> usize {
+    // SAFETY: The kernel points `fpregs` to the saved register state in the signal frame.
+    let state = unsafe { &*context.uc_mcontext.fpregs };
+    let x87 = state._st.iter().map(|register| {
+        (0..4).fold(0u64, |v, i| {
+            v | u64::from(register.significand[i]) << (16 * i)
+        })
+    });
+    let general = context.uc_mcontext.gregs.iter().map(|r| r.cast_unsigned());
+    general
+        .chain(x87)
+        .filter(|v| *v == !GENERAL_INVERTED)
+        .count()
+}
+
+/// How many saved general registers hold their value.
+#[cfg(target_arch = "aarch64")]
+fn saved_general(context: &libc::ucontext_t) -> usize {
+    let general = context.uc_mcontext.regs.iter();
+    general.filter(|v| **v == !GENERAL_INVERTED).count()
 }
 
 /// How many saved vector registers hold the value.
@@ -77,6 +104,7 @@ extern "C" fn on_fault(_: c_int, info: *mut libc::siginfo_t, context: *mut c_voi
         std::process::abort();
     }
     FOUND.store(saved_copies(context), SeqCst);
+    FOUND_GENERAL.store(saved_general(context), SeqCst);
     FRAME.store(std::ptr::from_ref(context).addr(), SeqCst);
     protect(page, libc::PROT_READ | libc::PROT_WRITE);
 }
@@ -109,11 +137,11 @@ fn arm(page: usize) {
     protect(page, libc::PROT_READ);
 }
 
-#[test]
-fn a_signal_during_the_wipe_does_not_save_the_vector_registers_on_the_normal_stack() {
+/// Installs `on_fault` for `SIGSEGV` and stores and returns the page size.
+fn install_handler() -> usize {
     // SAFETY: `sysconf` and `sigaction` with a handler that only uses atomics and system calls; the zeroed
     // `sigaction` is a valid value. No `SA_ONSTACK`: this is the case under test.
-    let page_size = unsafe {
+    unsafe {
         let mut action: libc::sigaction = std::mem::zeroed();
         action.sa_sigaction = on_fault as extern "C" fn(_, _, _) as usize;
         action.sa_flags = libc::SA_SIGINFO;
@@ -121,9 +149,15 @@ fn a_signal_during_the_wipe_does_not_save_the_vector_registers_on_the_normal_sta
             libc::sigaction(libc::SIGSEGV, &raw const action, std::ptr::null_mut()),
             0
         );
-        usize::try_from(libc::sysconf(libc::_SC_PAGESIZE)).unwrap()
-    };
-    SIZE.store(page_size, SeqCst);
+        let page_size = usize::try_from(libc::sysconf(libc::_SC_PAGESIZE)).unwrap();
+        SIZE.store(page_size, SeqCst);
+        page_size
+    }
+}
+
+#[test]
+fn a_signal_during_the_wipe_does_not_save_the_registers_of_the_call_on_the_normal_stack() {
+    let page_size = install_handler();
     let inverted = black_box(INVERTED);
     let here = std::ptr::from_ref(&inverted).addr();
 
@@ -137,11 +171,18 @@ fn a_signal_during_the_wipe_does_not_save_the_vector_registers_on_the_normal_sta
     assert_ne!(page, libc::MAP_FAILED);
     arm(page.expose_provenance());
     load(&inverted);
+    fill();
     // SAFETY: The handler makes the page writable, then the write is repeated.
     unsafe { page.cast::<u8>().write_volatile(1) };
     assert!(
         FOUND.load(SeqCst) > 0,
         "the control is not visible in the signal frame"
+    );
+    // All eight x87 registers and at least one general one: the write itself needs some of these.
+    let x87 = if cfg!(target_arch = "x86_64") { 8 } else { 0 };
+    assert!(
+        FOUND_GENERAL.load(SeqCst) > x87,
+        "general or x87 control: {FOUND_GENERAL:?}"
     );
 
     let input = Public((&inverted, page_size));
@@ -154,6 +195,7 @@ fn a_signal_during_the_wipe_does_not_save_the_vector_registers_on_the_normal_sta
             let page = std::ptr::from_ref(&local).addr() / page_size * page_size - 4 * page_size;
             arm(page);
             load(inverted);
+            fill();
         },
     )
     .unwrap();
@@ -166,5 +208,10 @@ fn a_signal_during_the_wipe_does_not_save_the_vector_registers_on_the_normal_sta
         FOUND.load(SeqCst),
         0,
         "vector registers saved on the normal stack"
+    );
+    assert_eq!(
+        FOUND_GENERAL.load(SeqCst),
+        0,
+        "general or x87 registers saved on the normal stack"
     );
 }

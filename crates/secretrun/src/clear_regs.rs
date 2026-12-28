@@ -1,7 +1,115 @@
-//! Clear vector registers after a sensitive call (#384). Crypto code (AES-NI, SHA-3, lattice schemes) leaves key
-//! bytes in xmm/ymm or v registers; stack and heap do not affect that. `x86_64`: `vzeroall` (AVX) or `pxor` on xmm0–15,
-//! with AVX-512 also zmm16–31 and the mask registers k0–k7; `aarch64`: `movi` on v0–v31. Not covered, a remainder is
-//! possible: SVE, AMX, x87/MMX and general registers.
+//! Clear the registers after a sensitive call (#384, #599). Crypto code (AES-NI, SHA-3, lattice schemes) leaves key
+//! bytes in them; stack and heap do not affect that. `x86_64`: `vzeroall` (AVX) or `pxor` on xmm0–15, with AVX-512 also
+//! zmm16–31 and the mask registers k0–k7, x87/MMX; `aarch64`: `movi` on v0–v31, which also zeroes the rest of z0–z31, with
+//! SVE also p0–p15 and FFR. Both: the general registers that a call may change. The others hold the caller's values again
+//! when the call returns. Not covered, because we have no hardware to test it: AMX, SME, APX.
+
+/// Sets to 0 every register that a call may change; control words and flags of the floating-point units stay as they are.
+#[inline(never)]
+pub fn clear_registers() {
+    #[cfg(target_arch = "x86_64")]
+    clear_x87();
+    #[cfg(target_arch = "aarch64")]
+    if std::arch::is_aarch64_feature_detected!("sve") {
+        // SAFETY: SVE was just checked.
+        unsafe { clear_predicates() };
+    }
+    // After the check for SVE, which may use a vector register.
+    clear_vector_registers();
+    // Last: the calls above use general registers themselves.
+    clear_general();
+}
+
+/// Sets the general registers to 0 that a call may change.
+#[cfg(target_arch = "x86_64")]
+#[inline(never)]
+fn clear_general() {
+    // SAFETY: Changes only registers declared as clobbered, and the arithmetic flags; no memory access.
+    unsafe {
+        core::arch::asm!(
+            "xor eax, eax",
+            "xor ecx, ecx",
+            "xor edx, edx",
+            "xor esi, esi",
+            "xor edi, edi",
+            "xor r8d, r8d",
+            "xor r9d, r9d",
+            "xor r10d, r10d",
+            "xor r11d, r11d",
+            clobber_abi("sysv64"),
+            options(nostack, nomem)
+        );
+    }
+}
+
+/// Sets the general registers to 0 that a call may change. x30 already holds the return address of this call. A target that
+/// reserves x18 does not build.
+#[cfg(target_arch = "aarch64")]
+#[inline(never)]
+fn clear_general() {
+    // SAFETY: Changes only registers declared as clobbered; no memory access.
+    unsafe {
+        core::arch::asm!(
+            "mov x0, xzr", "mov x1, xzr", "mov x2, xzr", "mov x3, xzr", "mov x4, xzr", "mov x5, xzr",
+            "mov x6, xzr", "mov x7, xzr", "mov x8, xzr", "mov x9, xzr", "mov x10, xzr", "mov x11, xzr",
+            "mov x12, xzr", "mov x13, xzr", "mov x14, xzr", "mov x15, xzr", "mov x16, xzr", "mov x17, xzr",
+            "mov x18, xzr",
+            out("x18") _, clobber_abi("C"), options(nostack, nomem, preserves_flags)
+        );
+    }
+}
+
+/// Sets st0–st7 (also mm0–mm7) to 0. `emms` and `fninit` only mark them as empty and leave the content. Control, status and
+/// tag word are saved and restored, so an exception the code has not handled yet stays as it is.
+#[cfg(target_arch = "x86_64")]
+#[inline(never)]
+fn clear_x87() {
+    let mut environment = [0u32; 7];
+    // SAFETY: `fnstenv` writes and `fldenv` reads the 28 bytes of `environment`; x87/MMX registers are declared as
+    // clobbered. After `fninit` all eight are free and exceptions masked, so the loads cannot fail.
+    unsafe {
+        core::arch::asm!(
+            "fnstenv [{0}]", "fninit",
+            "fldz", "fldz", "fldz", "fldz", "fldz", "fldz", "fldz", "fldz",
+            "fldenv [{0}]",
+            in(reg) environment.as_mut_ptr(), clobber_abi("sysv64"), options(nostack, preserves_flags)
+        );
+    }
+}
+
+/// Sets p0–p15 and FFR to 0.
+///
+/// # Safety
+/// The CPU must have SVE.
+#[cfg(target_arch = "aarch64")]
+#[target_feature(enable = "sve")]
+#[inline(never)]
+unsafe fn clear_predicates() {
+    // SAFETY: SVE by precondition; changes only registers declared as clobbered; no memory access.
+    unsafe {
+        core::arch::asm!(
+            "pfalse p0.b",
+            "pfalse p1.b",
+            "pfalse p2.b",
+            "pfalse p3.b",
+            "pfalse p4.b",
+            "pfalse p5.b",
+            "pfalse p6.b",
+            "pfalse p7.b",
+            "pfalse p8.b",
+            "pfalse p9.b",
+            "pfalse p10.b",
+            "pfalse p11.b",
+            "pfalse p12.b",
+            "pfalse p13.b",
+            "pfalse p14.b",
+            "pfalse p15.b",
+            "wrffr p0.b",
+            clobber_abi("C"),
+            options(nostack, nomem, preserves_flags)
+        );
+    }
+}
 
 /// Calls `asm!` with the template and operands and declares all vector registers as clobbered. The compiler thus also
 /// saves and restores the registers the ABI guarantees to the caller.

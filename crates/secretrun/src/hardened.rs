@@ -1,4 +1,4 @@
-//! The entry point [`run`]: secret stack, locked heap region and vector register clearing in one call (#386). The heap
+//! The entry point [`run`]: secret stack, locked heap region and register clearing in one call (#386). The heap
 //! region is the inner layer: the stack pool allocates its own blocks, which would outlive the region.
 
 use crate::secret_heap::{self, Input, Returned};
@@ -101,7 +101,7 @@ pub struct Usage {
 }
 
 /// Runs `f` with `input` on a secret stack, with its heap allocations in a locked region, and wipes stack, region and
-/// vector registers afterwards.
+/// registers afterwards.
 ///
 /// Whatever goes into the call or comes out of it is either in a buffer of this crate or marked as
 /// [`Public`](crate::Public). `f` is a function or a closure that captures nothing, so it cannot bring a key along

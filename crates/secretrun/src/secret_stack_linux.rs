@@ -151,7 +151,7 @@ pub(super) fn run<R>(
         psm::on_stack(stack.base(), stack.usable, || {
             let outcome = catch_unwind(AssertUnwindSafe(f));
             // Before leaving this stack: a signal during the wipe saves the registers on the normal one.
-            crate::clear_regs::clear_vector_registers();
+            crate::clear_regs::clear_registers();
             outcome
         })
     };

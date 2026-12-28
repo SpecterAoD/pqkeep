@@ -8,7 +8,7 @@ behaviour. Miri cannot run these calls (own stack, `memfd_secret`, inline assemb
 
 | File | Count | What and why | Test |
 |---|---|---|---|
-| `src/clear_regs.rs` | 4 | Inline assembly that zeroes the vector registers (AVX, AVX-512, SSE, aarch64). No memory access; all registers are declared as clobbered. | `clear_regs_tests.rs` |
+| `src/clear_regs.rs` | 10 | Inline assembly that zeroes the registers (AVX, AVX-512, SSE, x87/MMX, aarch64, SVE predicates, general registers). No memory access except the saved x87 environment; all registers are declared as clobbered. | `clear_regs_tests.rs`, `tests/registers.rs` |
 | `src/secret_buffer.rs` | 9 | The buffers: length and elements in an own mapping, `Send`/`Sync` as for `Vec`, wiping before the release, `getpid` to detect a fork. | `secret_buffer_tests.rs`, `tests/process_boundaries.rs` |
 | `src/secretmem_linux.rs` | 11 | Creates, checks and releases the mappings: `memfd_secret`, `mmap`, `mlock`, `madvise`, `getrlimit`, `close`, `munmap`. A system call touches each page first, so that a missing quota is an error and not `SIGBUS`. One block only simulates a refusal in tests. | `secretmem_linux_tests.rs` |
 | `src/secret_stack_linux.rs` | 11 | Guard zone and stack address, the switch to the own stack (`psm::on_stack`), wiping, the fill pattern that `measure` counts, `getpid` to detect a fork. | `secret_stack_linux_tests.rs`, `secret_stack_tests.rs`, `tests/secret_stack.rs` |

@@ -98,7 +98,7 @@ the kernel sets the dumpable flag again, so a child program has to set it itself
 ## Entry point `secretrun::run` (#386)
 
 `secretrun::run(limits, input, f)` runs `f(input)` on a secret stack, serves its heap allocations from a locked region, clears the
-vector registers and wipes both afterwards. Rules, limits, errors, evidence and cost are in the
+registers and wipes both afterwards. Rules, limits, errors, evidence and cost are in the
 [README of the library](../crates/secretrun/README.md), its `unsafe` places in [UNSAFE.md](../crates/secretrun/UNSAFE.md).
 This section describes how PQKeep uses it.
 
@@ -120,10 +120,12 @@ The kernel charges the memory per user against `RLIMIT_MEMLOCK`; `CAP_IPC_LOCK` 
 `memfd_secret` or quota nothing runs. Only `--allow-without-secretmem` permits merely locked memory, with a warning; if
 locking fails too, it still stops (tests `crates/pqkeep-cli/tests/cli_secretmem_fallback.rs`).
 
-### Vector registers (#384)
+### Registers (#384, #599)
 
-All vector registers are set to zero on every exit of `run`, also after a panic, and before `run` leaves the secret
-stack: a signal during the wipe finds none of their content (test `crates/secretrun/tests/signal_during_wipe.rs`). Other
+All registers that a call may change are set to zero on every exit of `run`, also after a panic, and before `run` leaves
+the secret stack: vector and mask registers, general registers, x87/MMX and the SVE predicates. A signal during the wipe
+finds none of their content (tests `crates/secretrun/tests/signal_during_wipe.rs` and `registers.rs`). AMX, SME and APX are
+not cleared, because no hardware was available to test it. Other
 architectures refuse to build (`compile_error!`, test `tests/test_unsupported_arch.py`; **unverified**: no mutation result, see QA1-CLAIM-001 in the
 [evidence matrix](EVIDENCE.md)).
 

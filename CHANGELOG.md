@@ -6,6 +6,10 @@ Published versions are summarised; the full text of each one is in its release a
 
 ## [Unreleased]
 
+### Security
+- `secretrun::run` also clears the general registers, x87/MMX and the SVE predicates. Before, a value of the call could stay
+  in them and reach normal memory later, for example when a signal arrived (#599).
+
 ## [0.3.0-beta.2] – 2026-12-28
 
 ### Added
