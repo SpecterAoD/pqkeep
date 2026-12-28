@@ -9,6 +9,7 @@ compile_error!("pqkeep-openpgp: unsupported target OS (supported: Linux)");
 mod pgp_cert;
 #[cfg(test)]
 mod pgp_cert_tests;
+mod pgp_encrypt;
 pub mod pgp_filter;
 #[cfg(test)]
 mod pgp_filter_tests;
@@ -31,9 +32,9 @@ mod pgp_validity_tests;
 mod pgp_verify;
 
 pub use pgp_cert::{dearmor, hex, load_certificate};
+pub use pgp_encrypt::{pgp_encrypt_file, pgp_encrypt_sign_file};
 pub use pgp_io::{
-    Decrypted, created_secs, pgp_decrypt_file, pgp_decrypt_verify_file, pgp_encrypt_file,
-    pgp_export, pgp_sign_file,
+    Decrypted, created_secs, pgp_decrypt_file, pgp_decrypt_verify_file, pgp_export, pgp_sign_file,
 };
 pub use pgp_key::PGP_HYBRID;
 pub use pgp_verify::{pgp_verify_file, pgp_verify_file_strict};

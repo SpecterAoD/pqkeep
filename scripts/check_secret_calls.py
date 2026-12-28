@@ -32,6 +32,7 @@ INSIDE = {
     ("pqkeep-age", "decrypt_inner"),
     ("pqkeep-age", "identity"),
     ("pqkeep-openpgp", "encrypt_inner"),
+    ("pqkeep-openpgp", "signature_subpackets"),
     ("pqkeep-openpgp", "decrypt_inner"),
     ("pqkeep-openpgp", "copy_literal"),
     ("pqkeep-openpgp", "decryptor"),

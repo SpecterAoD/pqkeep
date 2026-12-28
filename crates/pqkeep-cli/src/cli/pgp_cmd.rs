@@ -101,7 +101,16 @@ fn certificate_commands() -> [Command; 2] {
         )
         .arg(source())
         .arg(out())
-        .arg(recipient.short('r').action(ArgAction::Append)),
+        .arg(recipient.short('r').action(ArgAction::Append))
+        .arg(
+            opt(
+                "sign-with",
+                "PQKeep key file (OpenPGP): also sign, inside the message",
+            )
+            .value_name("KEY")
+            .value_parser(value_parser!(PathBuf)),
+        )
+        .arg(flag("passphrase-stdin", text::ARG_PASSPHRASE_STDIN).requires("sign-with")),
         base(
             "verify",
             verify,
@@ -134,10 +143,13 @@ fn path_of<'a>(m: &'a ArgMatches, id: &str) -> CliResult<&'a PathBuf> {
         .ok_or_else(|| Failure::new(code::USAGE, ""))
 }
 
-/// Load the key, check its type, unlock; returns creation time and name.
-fn unlocked(m: &ArgMatches) -> CliResult<(pqkeep_cli::envelope::UnlockedKey, u32, String)> {
+/// Load the key named by the option `id`, check its type, unlock; returns creation time and name.
+fn unlocked(
+    m: &ArgMatches,
+    id: &str,
+) -> CliResult<(pqkeep_cli::envelope::UnlockedKey, u32, String)> {
     let fail = |e: pqkeep_cli::Error| Failure::from_error(&e);
-    let path: &Path = path_of(m, "key")?;
+    let path: &Path = path_of(m, id)?;
     let key = super::unlock::load(path)?;
     if key.algorithm() != pqkeep_cli::PGP_HYBRID {
         return Err(fail(pqkeep_cli::Error::InvalidInput { field: "key" }));
@@ -151,7 +163,7 @@ fn unlocked(m: &ArgMatches) -> CliResult<(pqkeep_cli::envelope::UnlockedKey, u32
 /// Commands with an unlocked key.
 fn run_keyed(name: &str, args: &ArgMatches) -> CliResult {
     let fail = |e: pqkeep_cli::Error| Failure::from_error(&e);
-    let (key, created, user) = unlocked(args)?;
+    let (key, created, user) = unlocked(args, "key")?;
     let out = path_of(args, "out")?;
     match name {
         "export" => {
@@ -183,6 +195,23 @@ fn run_keyed(name: &str, args: &ArgMatches) -> CliResult {
     .map_err(fail)
 }
 
+/// Encrypt, with `--sign-with` also sign.
+fn run_encrypt(args: &ArgMatches) -> CliResult {
+    let recipients: Vec<&Path> = args
+        .get_many::<PathBuf>("recipient")
+        .ok_or_else(|| Failure::new(code::USAGE, ""))?
+        .map(PathBuf::as_path)
+        .collect();
+    let (source, out) = (path_of(args, "source")?, path_of(args, "out")?);
+    if args.contains_id("sign-with") {
+        let (key, created, _) = unlocked(args, "sign-with")?;
+        pqkeep_cli::openpgp::pgp_encrypt_sign_file(source, out, &recipients, &key, created)
+    } else {
+        pqkeep_cli::openpgp::pgp_encrypt_file(source, out, &recipients)
+    }
+    .map_err(|e| Failure::from_error(&e))
+}
+
 /// Print the `OpenPGP` v6 fingerprint (without unlocking).
 fn print_fingerprint(public: &[u8], created: u32) -> CliResult {
     let fingerprint = pqkeep_cli::openpgp::pgp_key::fingerprint(public, created)
@@ -199,19 +228,7 @@ pub(super) fn run(m: &ArgMatches) -> CliResult {
             print_fingerprint(key.public_key(), created)
         }
         Some((name @ ("export" | "decrypt" | "sign"), args)) => run_keyed(name, args),
-        Some(("encrypt", args)) => {
-            let recipients: Vec<&Path> = args
-                .get_many::<PathBuf>("recipient")
-                .ok_or_else(|| Failure::new(code::USAGE, ""))?
-                .map(PathBuf::as_path)
-                .collect();
-            pqkeep_cli::openpgp::pgp_encrypt_file(
-                path_of(args, "source")?,
-                path_of(args, "out")?,
-                &recipients,
-            )
-            .map_err(fail)
-        }
+        Some(("encrypt", args)) => run_encrypt(args),
         Some(("verify", args)) => {
             let verify = if args.get_flag("strict") {
                 pqkeep_cli::openpgp::pgp_verify_file_strict

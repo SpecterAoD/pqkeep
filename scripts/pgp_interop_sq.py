@@ -3,7 +3,7 @@
 
 `sq` creates its own ML-DSA-65+Ed25519/ML-KEM-768+X25519 key (RFC 9580 profile), PQKeep one
     in its key container. Checked: PQKeep -> sq and sq -> PQKeep for encryption (several sizes) and
-    detached signatures, signatures inside messages from sq, plus tampering (exit 3) and expiry and revocation made by `sq` (#499).
+    detached signatures and signatures inside messages, plus tampering (exit 3) and expiry and revocation made by `sq` (#499).
     `sq` is an external test tool only (not linked).
 
 Usage: python3 scripts/pgp_interop_sq.py PQKEEP_BINARY SQ_BINARY
@@ -116,6 +116,21 @@ def check_encryption(t: Tools, sq_key, sq_cert, pq_key, pq_cert, passphrase):
             assert result.returncode == 3 and not refused.exists(), f"tampering accepted {size}"
 
 
+def check_signed_by_pqkeep(t: Tools, sq_key, sq_cert, pq_key, pq_cert, passphrase):
+    """`sq` accepts a message signed with `--sign-with` only with the certificate of the signer."""
+    for size in SIZES:
+        plain, message = t.work / f"plain-{size}", t.work / f"to-sq-signed-{size}.pgp"
+        run([t.pqkeep, "pgp", "encrypt", plain, "-r", pq_cert, "-r", sq_cert, "-o", message, "--sign-with", pq_key,
+             "--passphrase-stdin"], passphrase + b"\n")
+        for cert, accepted in ((pq_cert, True), (sq_cert, False)):
+            out = t.work / f"sq-signed-{size}-{accepted}"
+            result = run([*t.sq, "decrypt", "--recipient-file", sq_key, "--signer-file", cert, "--output", out, message],
+                         check=False)
+            assert (result.returncode == 0) == accepted, f"PQKeep -> sq signed {size} {cert.name}: {result.stderr}"
+            assert out.exists() == accepted, f"output {size} {cert.name}"
+        assert (t.work / f"sq-signed-{size}-True").read_bytes() == plain.read_bytes(), f"PQKeep -> sq signed {size}"
+
+
 def check_signed_message(t: Tools, sq_key, sq_cert, pq_key, pq_cert, passphrase):
     """A signature inside is verified with `--verify-with` (exit 7 without output if not) and otherwise reported."""
     plain = t.work / "plain-1"
@@ -140,6 +155,7 @@ def check_signed_message(t: Tools, sq_key, sq_cert, pq_key, pq_cert, passphrase)
         assert result.returncode == (0 if warned else 7), f"{name}: exit {result.returncode} {result.stderr}"
         assert (b"[VERIFIED]" in result.stdout) == warned, name
         assert warned or b"contains no signature" in result.stderr, result.stderr
+    check_signed_by_pqkeep(t, sq_key, sq_cert, pq_key, pq_cert, passphrase)
     # Several chunks.
     plain, message = t.work / "plain-signed", t.work / "from-sq-large-signed.pgp"
     plain.write_bytes(os.urandom(SIZES[-1]))

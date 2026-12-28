@@ -64,7 +64,8 @@ fn main() -> pqkeep_container::Result<()> {
 - **`pgp_decrypt_file` does not verify signatures**, it only reports that the message contains one. Without a verified
   signature nothing is known about the sender: anyone with the certificate can encrypt. `pgp_decrypt_verify_file` takes
   the sender's certificate and leaves an output only if the message contains a valid signature of it.
-- **It does not sign while encrypting**, and it does not evaluate for whom a signature was intended.
+- **`pgp_encrypt_file` does not sign**; `pgp_encrypt_sign_file` does, inside the message, and names the recipients.
+- **It does not evaluate for whom a signature was intended.**
 - **It does not ask a key server.** It only knows revocations that are in the certificate file.
 - **A signature time is set by the signer.** Whoever has a stolen key can backdate signatures; `pgp_verify_file_strict`
   also requires that the key is valid now.
