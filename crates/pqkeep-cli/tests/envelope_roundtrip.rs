@@ -72,6 +72,7 @@ fn key_file_with_more_lanes_opens_and_rekeys() {
 /// The container leaves the strength to the caller, but only through a type that says so.
 #[test]
 fn visibly_unchecked_passphrase_protects_and_opens() {
+    // test-secret: check-input: weak on purpose, the container must accept it unchecked
     let weak = common::passphrase("weak");
     let file = KeyFile::generate(
         &UncheckedPassphrase(&weak),
@@ -84,8 +85,8 @@ fn visibly_unchecked_passphrase_protects_and_opens() {
     )
     .unwrap();
     check_key_works(&file.unlock(&weak).unwrap());
-    let other = common::passphrase("other");
-    assert_eq!(file.unlock(&other).err(), Some(Error::Decrypt));
+    let other = common::random_passphrase();
+    assert_eq!(file.unlock(other.as_ref()).err(), Some(Error::Decrypt));
 }
 
 #[test]

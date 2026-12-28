@@ -30,6 +30,7 @@ fn argon2id_reference_vectors_via_public_api() {
             parallelism,
         };
         let key = kdf::derive(
+            // test-secret: kat: passphrase of the reference values, see kat/README.md
             &SecretBytes::from_slice(&[0x01; 32]).unwrap(),
             &[0x02; 32],
             &params,
@@ -45,6 +46,7 @@ fn hardened_profile_matches_the_c_reference() {
     use pqkeep_container::crypto::SecretBytes;
     use pqkeep_container::crypto::kdf::{self, KdfProfile};
     let key = kdf::derive(
+        // test-secret: kat: passphrase of the reference values, see kat/README.md
         &SecretBytes::from_slice(&[0x01; 32]).unwrap(),
         &[0x02; 32],
         &KdfProfile::Hardened.params(),

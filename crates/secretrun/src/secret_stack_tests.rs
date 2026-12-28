@@ -59,6 +59,7 @@ fn size_outside_the_limits_is_refused_without_running() {
 fn a_panic_is_re_raised_and_the_stack_is_wiped_and_usable_again() {
     let outcome = catch_unwind(AssertUnwindSafe(|| {
         run(64, || {
+            // test-secret: pattern: marks the stack, the wipe is checked afterwards
             let secret = [0xEEu8; 256];
             black_box(&secret);
             assert!(!black_box(true), "test panic on the secret stack");

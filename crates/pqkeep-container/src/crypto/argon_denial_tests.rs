@@ -27,6 +27,7 @@ fn argon_denial_child() {
         parallelism: 4,
     };
     let _ = derive(&password, &salt, &params).unwrap();
+    // test-secret: pattern: fills the output buffer before the call, not a key
     let mut out = SecretBytes::from_slice(&[0xa5; 32]).unwrap();
     assert_eq!(locked_kib(), 0);
     setrlimit(

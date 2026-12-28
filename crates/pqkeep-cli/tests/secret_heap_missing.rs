@@ -6,7 +6,7 @@
 use pqkeep_cli::Error;
 use pqkeep_cli::age::age_key;
 use pqkeep_cli::crypto::{aead, rng};
-use secretrun::{Limits, Public, SecretBytes};
+use secretrun::{Limits, Public};
 
 #[test]
 fn a_missing_global_allocator_is_reported_and_nothing_runs() {
@@ -32,7 +32,7 @@ fn the_library_refuses_and_names_the_fix() {
         aead::open(&key, &[0; aead::NONCE_LEN], &[0; 32], b"aad"),
         Err(Error::AllocatorMissing)
     ));
-    let seed = SecretBytes::from_slice(&[7; age_key::SEED_LEN]).unwrap();
+    let seed = rng::secret(age_key::SEED_LEN).unwrap();
     assert_eq!(
         age_key::public_from_seed(&seed).unwrap_err(),
         Error::AllocatorMissing

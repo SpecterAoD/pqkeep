@@ -27,6 +27,7 @@ cargo test --locked -p pqkeep-openpgp
 bash scripts/check_limits.sh
 python3 scripts/check_crates.py         # boundaries between the crates
 python3 scripts/check_secret_calls.py    # other crates get secrets only inside secretrun::run
+python3 scripts/check_test_secrets.py    # no hard-coded passphrases or keys in the Rust tests
 python3 scripts/secretrun_standalone.py # secretrun builds and passes its tests without the rest of the repository
 python3 -m unittest discover -s tests -p 'test_*.py'
 cargo deny check                     # needs: cargo install --locked cargo-deny
