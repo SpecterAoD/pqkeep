@@ -58,9 +58,9 @@ Memory hardening for secrets on Linux servers, in pure Rust, and tools built on 
 ## 3. Security & performance requirements
 
 ### 3.1 Memory safety
-- `#![forbid(unsafe_code)]` in the project. If unavoidable for platform functions (e.g. memory locking): isolated in a single, commented module with justification.
-- Secrets (private keys, seeds, derived keys, passphrase) in `Zeroizing<...>` or types with `ZeroizeOnDrop` / `secrecy`. These types implement **no** `Debug`, `Display`, `Clone` or `Serialize` with plaintext output.
-- No logging of secrets. Secrets/tags compared in constant time (`subtle`).
+- `forbid(unsafe_code)` in every crate except `secretrun`, which holds all `unsafe` of our own ([UNSAFE.md](../crates/secretrun/UNSAFE.md)).
+- Secrets (private keys, seeds, derived keys, passphrase) are processed inside `secretrun`'s protected region and kept in `SecretBytes` or `SecretWorkspace`; `Zeroizing` only inside that region. The secret types implement **no** `Debug`, `Display`, `Clone` or `Serialize` with plaintext output.
+- No logging of secrets. Authentication tags are only compared inside the cryptography crates (in constant time there); no own tag comparison.
 - Documentation note: zeroisation is "best effort" (copies by the compiler, swap, core dumps). Secret memory pages including Argon2 must be fully locked or the operation fails. Document core-dump/compiler/OS limits separately.
 - This requirement alone is not proof of a complete implementation; the state per boundary is in
   [MEMORY_HARDENING.md](MEMORY_HARDENING.md#data-flow).
