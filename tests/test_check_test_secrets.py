@@ -66,6 +66,14 @@ class RuleTests(unittest.TestCase):
         self.assertEqual([], check_file("a.rs", source, in_secretrun=True))
         self.check_one(source, VALUE)
 
+    def test_multi_line_texts_keep_the_line_numbers(self):
+        for text in ('"first\nsecond"', '"first\\\n  second"', 'r#"first\n"second"\n"#', 'b"\n\n"'):
+            source = f'let message = {text};\n// test-secret: kat: a reason that explains it\nlet pass = "abc";'
+            with self.subTest(text):
+                self.assertEqual([], check_file("a.rs", source))
+                self.check_one(f'let message = {text};\nlet pass = "abc";', VALUE, text.count("\n") + 2)
+                self.check_one(f"let pass = {text};", VALUE)
+
     def test_marker_with_reason_passes(self):
         for kind in KINDS:
             marker = f"// test-secret: {kind}: a reason that explains it"

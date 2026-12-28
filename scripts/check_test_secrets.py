@@ -37,7 +37,7 @@ REASON = re.compile(rf":\s*(?:{'|'.join(KINDS)}):\s*\S.{{9,}}")
 
 # The patterns below work on source text whose comments are blank and whose texts are filled with `~`.
 NUMBER = r"(?:0x[0-9a-fA-F_]+|\d[\d_]*|b'~+')(?:_?u8)?"
-TEXT = r'b?r?#*"~+"'
+TEXT = r'b?r?#*"[~\n]+"'
 ARRAY = rf"\[\s*{NUMBER}\s*(?:;[^\]]+|(?:,\s*{NUMBER}\s*)*,?\s*)\]"
 VALUE = (rf"\s*(?:[&*(]\s*|vec!\s*|(?:String::from|Zeroizing::new|Box::new|Some|(?:\w+::)*black_box|\w*Passphrase::new|(?:\w+::)*SecretBytes::from_slice)\(\s*)*"
          rf"(?P<value>{TEXT}|{ARRAY})")
@@ -77,13 +77,13 @@ def findings(source, code, in_secretrun):
 
 
 def blank(match):
-    """A comment as spaces, a text as `~` between its quotes; the length and the line breaks of comments stay."""
+    """A comment as spaces, a text as `~` between its quotes; length and line breaks stay."""
     text = match[0]
     if text.startswith("/"):
         return re.sub(r"[^\n]", " ", text)
     quote = '"' if '"' in text.partition("'")[0] else "'"
     start, end = text.index(quote) + 1, text.rindex(quote)
-    return text[:start] + "~" * (end - start) + text[end:]
+    return text[:start] + re.sub(r"[^\n]", "~", text[start:end]) + text[end:]
 
 
 def check_file(name, source, in_secretrun=False):
