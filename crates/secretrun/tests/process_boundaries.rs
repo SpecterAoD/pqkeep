@@ -17,6 +17,7 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::SeqCst};
 
 const CHILD: &str = "SECRETRUN_BOUNDARY_CHILD";
 const LIMITS: Limits = Limits::kib(512, 4096);
+// test-secret: pattern: search pattern that parent and child process must share
 const SECRET: [u8; 32] = [0x5a; 32];
 
 /// Addresses in the child: ordinary memory, a local on the secret stack, a value in the heap region, a buffer.

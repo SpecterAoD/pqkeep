@@ -39,11 +39,11 @@ live in `crates/pqkeep-cli/src/cli/text.rs`.
   tests only in separate files (`tests/` or `*_tests.rs`).
 - `cargo fmt --check`, `cargo clippy --all-targets --locked -- -D warnings`,
   `cargo test --locked`, `scripts/check_limits.sh`, `scripts/check_crates.py`,
-  `scripts/check_secret_calls.py` and `cargo deny check` must pass. The CI runs all of them.
+  `scripts/check_secret_calls.py`, `scripts/check_test_secrets.py` and `cargo deny check` must pass. The CI runs all of them.
 - No `unsafe`, no `unwrap()`/`expect()` in production code.
 - **Test policy:** new or changed functionality comes with tests in the same pull request – success
   cases plus negative and boundary cases (Definition of Done: [`docs/SPEC.md`](docs/SPEC.md), section 8).
-- Never commit secrets, keys or encrypted container files; tests create them at runtime (only published test vectors and fuzz seeds may be fixed, see SPEC section 8a rule 10).
+- Never commit secrets, keys or encrypted container files; tests create them at runtime (only published test vectors and fuzz seeds may be fixed keys, see SPEC section 8a rule 10). A fixed value in a Rust test needs a marker with a reason: `// test-secret: KIND: reason` (kinds: `scripts/check_test_secrets.py`).
 - Justify new dependencies (maintenance, licence, advisories).
 - Security engineering rules (supported platforms, fail-closed,
   findings confirmed by tests, red → green code fixes, mutation testing, review rules, evidence matrix): [`docs/SPEC.md`](docs/SPEC.md), section 8a.

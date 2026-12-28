@@ -7,7 +7,7 @@
 mod allocator;
 
 use pqkeep_container::Error;
-use pqkeep_container::crypto::{SecretBytes, aead, rng};
+use pqkeep_container::crypto::{aead, rng};
 
 #[test]
 fn roundtrip_with_aad() {
@@ -41,7 +41,7 @@ fn generated_keys_are_256_bit_and_distinct() {
 #[test]
 fn wrong_key_length_rejected() {
     for len in [0usize, 16, 31, 33] {
-        let key = SecretBytes::from_slice(&vec![1u8; len]).unwrap();
+        let key = rng::secret(len).unwrap();
         assert_eq!(
             aead::seal(&key, b"x", b"").err(),
             Some(Error::InvalidInput { field: "key" })

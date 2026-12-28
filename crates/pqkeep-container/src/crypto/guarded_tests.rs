@@ -18,7 +18,7 @@ fn assert_fits<I: Input, R: Returned>(limits: Limits, input: I, f: fn(I) -> R) {
 
 #[test]
 fn measured_heap_demand_fits_the_sizes() {
-    let seed = [9u8; 32];
+    let seed = rng::array::<32>().unwrap();
     assert_fits(FORMAT, Public(seed), |Public(seed)| {
         use ml_dsa::{MlDsa87, SigningKey, signature::Signer};
         let key = SigningKey::<MlDsa87>::from_seed(&ml_dsa::Seed::try_from(&seed[..]).unwrap());

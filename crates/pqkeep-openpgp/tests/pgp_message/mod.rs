@@ -67,7 +67,7 @@ fn encrypted(
         .iter()
         .find(|sub| sub.key.algorithm().can_encrypt())
         .unwrap();
-    let session: RawSessionKey = [7u8; 32][..].into();
+    let session: RawSessionKey = pqkeep_container::crypto::rng::array::<32>().unwrap()[..].into();
     let head = bytes(
         &PublicKeyEncryptedSessionKey::from_session_key_v6(&mut rng(), &session, recipient, false)
             .unwrap(),
