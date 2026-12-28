@@ -6,11 +6,11 @@
 
 mod common;
 
-use pqkeep::Error;
-use pqkeep::age::age_key;
-use pqkeep::crypto::kdf::KdfParams;
-use pqkeep::envelope::{self, KeyFile, Metadata};
-use pqkeep::passphrase::UncheckedPassphrase;
+use pqkeep_cli::Error;
+use pqkeep_cli::age::age_key;
+use pqkeep_cli::crypto::kdf::KdfParams;
+use pqkeep_cli::envelope::{self, KeyFile, Metadata};
+use pqkeep_cli::passphrase::UncheckedPassphrase;
 use pqkeep_container::test_support::fixture::min_params;
 
 fn named(name: &str) -> Metadata {
@@ -22,10 +22,10 @@ fn named(name: &str) -> Metadata {
 
 fn check_key_works(unlocked: &envelope::UnlockedKey) {
     let secret = unlocked.secret();
-    let public = if unlocked.algorithm == pqkeep::PGP_HYBRID {
-        pqkeep::openpgp::pgp_key::public_from_secret(secret).unwrap()
+    let public = if unlocked.algorithm == pqkeep_cli::PGP_HYBRID {
+        pqkeep_cli::openpgp::pgp_key::public_from_secret(secret).unwrap()
     } else {
-        assert_eq!(unlocked.algorithm, pqkeep::AGE_HYBRID);
+        assert_eq!(unlocked.algorithm, pqkeep_cli::AGE_HYBRID);
         age_key::public_from_seed(secret).unwrap()
     };
     assert_eq!(public, unlocked.public_key);
@@ -33,10 +33,10 @@ fn check_key_works(unlocked: &envelope::UnlockedKey) {
 
 #[test]
 fn all_algorithms_roundtrip() {
-    for alg in pqkeep::KEY_ALGORITHMS {
+    for alg in pqkeep_cli::KEY_ALGORITHMS {
         let (file, pass) = common::key_file(alg);
         let json = file.to_json().unwrap();
-        let parsed = KeyFile::from_json(&json, &pqkeep::KEY_ALGORITHMS).unwrap();
+        let parsed = KeyFile::from_json(&json, &pqkeep_cli::KEY_ALGORITHMS).unwrap();
         assert_eq!(parsed, file, "{alg:?}");
         assert_eq!(parsed.to_json().unwrap(), json, "stable");
         let unlocked = parsed.unlock(pass.as_ref()).unwrap();
@@ -60,8 +60,8 @@ fn key_file_with_more_lanes_opens_and_rekeys() {
         name: "Test User".to_owned(),
         ..Metadata::default()
     };
-    let file = KeyFile::generate(&pass, pqkeep::AGE_HYBRID, &meta, &params).unwrap();
-    let parsed = KeyFile::from_json(&file.to_json().unwrap(), &pqkeep::KEY_ALGORITHMS).unwrap();
+    let file = KeyFile::generate(&pass, pqkeep_cli::AGE_HYBRID, &meta, &params).unwrap();
+    let parsed = KeyFile::from_json(&file.to_json().unwrap(), &pqkeep_cli::KEY_ALGORITHMS).unwrap();
     assert_eq!(parsed.kdf_params(), params);
     check_key_works(&parsed.unlock(pass.as_ref()).unwrap());
     let rekeyed = parsed.rekey(pass.as_ref(), &new_pass, None).unwrap();
@@ -75,7 +75,7 @@ fn visibly_unchecked_passphrase_protects_and_opens() {
     let weak = common::passphrase("weak");
     let file = KeyFile::generate(
         &UncheckedPassphrase(&weak),
-        pqkeep::AGE_HYBRID,
+        pqkeep_cli::AGE_HYBRID,
         &Metadata {
             name: "Test User".to_owned(),
             ..Metadata::default()
@@ -90,7 +90,7 @@ fn visibly_unchecked_passphrase_protects_and_opens() {
 
 #[test]
 fn json_contains_expected_fields_and_no_secret() {
-    let (file, _pass) = common::key_file(pqkeep::AGE_HYBRID);
+    let (file, _pass) = common::key_file(pqkeep_cli::AGE_HYBRID);
     let json = file.to_json().unwrap();
     for key in [
         "\"magic\": \"PQKEEP-KEY\"",
@@ -109,7 +109,7 @@ fn json_contains_expected_fields_and_no_secret() {
 #[test]
 fn key_id_is_sha3_of_public_key() {
     use sha3::{Digest, Sha3_256};
-    for alg in pqkeep::KEY_ALGORITHMS {
+    for alg in pqkeep_cli::KEY_ALGORITHMS {
         let (file, _) = common::key_file(alg);
         let expected = hex::encode(Sha3_256::digest(file.public_key()));
         assert_eq!(file.key_id_hex(), expected, "{alg:?}");
@@ -120,7 +120,7 @@ fn key_id_is_sha3_of_public_key() {
 fn metadata_is_nfc_normalised_on_create() {
     let pass = common::random_passphrase();
     let meta = named("Jose\u{301}");
-    let alg = pqkeep::AGE_HYBRID;
+    let alg = pqkeep_cli::AGE_HYBRID;
     let file = KeyFile::generate(&pass, alg, &meta, &min_params()).unwrap();
     assert_eq!(file.metadata().name, "Jos\u{e9}");
 }
@@ -130,7 +130,7 @@ fn create_rejects_mismatched_public_key() {
     let pass = common::random_passphrase();
     let (seed, _) = age_key::generate().unwrap();
     let (_, other) = age_key::generate().unwrap();
-    let alg = pqkeep::AGE_HYBRID;
+    let alg = pqkeep_cli::AGE_HYBRID;
     let meta = named("x");
     let err = KeyFile::create(&pass, alg, &seed, &other, &meta, &min_params());
     assert_eq!(
@@ -143,7 +143,7 @@ fn create_rejects_mismatched_public_key() {
 
 #[test]
 fn created_timestamp_is_rfc3339_now() {
-    let (file, _) = common::key_file(pqkeep::AGE_HYBRID);
+    let (file, _) = common::key_file(pqkeep_cli::AGE_HYBRID);
     let created = envelope::time::parse_rfc3339(file.created_utc()).unwrap();
     let now = envelope::time::parse_rfc3339(&envelope::time::now_rfc3339()).unwrap();
     assert!((now - created).abs() < 120);

@@ -5,8 +5,8 @@
 
 use std::collections::{HashMap, HashSet};
 
-use pqkeep::Error;
-use pqkeep::security::generator::{self, AMBIGUOUS, MAX_LEN, MIN_LEN, Options};
+use pqkeep_cli::Error;
+use pqkeep_cli::security::generator::{self, AMBIGUOUS, MAX_LEN, MIN_LEN, Options};
 
 const RUNS: usize = 1000;
 
@@ -28,7 +28,11 @@ fn many_runs_valid_distinct_and_complete() {
         assert!(s.chars().any(|c| c.is_ascii_digit()));
         assert!(s.chars().any(|c| c.is_ascii_punctuation()));
         assert!(s.chars().all(|c| c.is_ascii_graphic()));
-        assert!(pqkeep::security::assess(p.as_ref()).unwrap().is_strong());
+        assert!(
+            pqkeep_cli::security::assess(p.as_ref())
+                .unwrap()
+                .is_strong()
+        );
         assert!(p.entropy_bits() >= 128.0);
         assert!(seen.insert(s), "duplicate");
     }
@@ -102,7 +106,7 @@ fn generated_passphrase_meets_a_raised_minimum() {
         };
         for _ in 0..20 {
             let strong = generator::generate_with(&options, bits).unwrap();
-            let estimate = pqkeep::security::assess_with(strong.as_ref(), bits).unwrap();
+            let estimate = pqkeep_cli::security::assess_with(strong.as_ref(), bits).unwrap();
             assert!(
                 estimate.reasons.is_empty(),
                 "{bits}: {:?}",

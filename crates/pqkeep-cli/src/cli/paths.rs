@@ -5,7 +5,7 @@ use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 use clap::ArgMatches;
-use pqkeep::Error;
+use pqkeep_cli::Error;
 
 use super::io::{CliResult, Failure, code};
 

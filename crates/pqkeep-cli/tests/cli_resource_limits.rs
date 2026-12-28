@@ -9,8 +9,8 @@ use std::io::Write;
 use std::path::Path;
 use std::process::{Child, Command, Stdio};
 
-use pqkeep::crypto::kdf::{MAX_ITERATIONS, MAX_MEMORY_KIB, MAX_PARALLELISM};
-use pqkeep::envelope::{self, Overwrite};
+use pqkeep_cli::crypto::kdf::{MAX_ITERATIONS, MAX_MEMORY_KIB, MAX_PARALLELISM};
+use pqkeep_cli::envelope::{self, Overwrite};
 
 const CALLS: usize = 4;
 
@@ -43,7 +43,7 @@ fn start(limit: &str, args: &[&str], stdin: &str, dir: &Path) -> Child {
 fn parallel_calls_with_maximal_kdf_parameters_fail_cleanly_under_tight_limits() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("key.json");
-    let (key, pass) = common::key_file(pqkeep::AGE_HYBRID);
+    let (key, pass) = common::key_file(pqkeep_cli::AGE_HYBRID);
     envelope::save(&key, &path, Overwrite::No).unwrap();
     let recipient: &[&str] = &["age", "recipient", "key.json", "--passphrase-stdin"];
     let rekey: &[&str] = &[

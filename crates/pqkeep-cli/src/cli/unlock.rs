@@ -3,8 +3,8 @@
 use std::path::Path;
 
 use clap::ArgMatches;
-use pqkeep::Error;
-use pqkeep::envelope::{self, FileWarning, KeyFile, UnlockedKey};
+use pqkeep_cli::Error;
+use pqkeep_cli::envelope::{self, FileWarning, KeyFile, UnlockedKey};
 
 use super::io::{CliResult, Failure, file_warning, read_passphrase_as};
 use super::text;
@@ -13,7 +13,7 @@ use super::text;
 /// uses [`load_error`] and [`warn`] (#336).
 pub(super) fn load(path: &Path) -> CliResult<KeyFile> {
     let (key, warnings) =
-        envelope::load(path, &pqkeep::KEY_ALGORITHMS).map_err(|e| load_error(&e))?;
+        envelope::load(path, &pqkeep_cli::KEY_ALGORITHMS).map_err(|e| load_error(&e))?;
     warn(&warnings);
     Ok(key)
 }

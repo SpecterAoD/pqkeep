@@ -115,7 +115,7 @@ fn help_commands() -> [Command; 3] {
 /// Full command line.
 pub fn build() -> Command {
     base("pqkeep", text::APP_ABOUT, text::APP_AFTER)
-        .version(pqkeep::VERSION)
+        .version(pqkeep_cli::VERSION)
         .disable_version_flag(true)
         .disable_help_subcommand(true)
         .subcommand_required(true)

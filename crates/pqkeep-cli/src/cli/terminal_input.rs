@@ -1,6 +1,6 @@
 //! Lock input scratch before reading.
 
-use pqkeep::crypto::{SecretBytes, guarded};
+use pqkeep_cli::crypto::{SecretBytes, guarded};
 use std::io;
 use zeroize::Zeroize;
 
@@ -18,7 +18,7 @@ pub(super) struct Input {
 }
 
 impl Input {
-    pub(super) fn new() -> pqkeep::Result<Self> {
+    pub(super) fn new() -> pqkeep_cli::Result<Self> {
         Ok(Self {
             scratch: guarded::zeroed(4)?,
         })

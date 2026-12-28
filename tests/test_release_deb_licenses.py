@@ -25,7 +25,7 @@ class SelectPackagesTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name)
-        self.selected = {("pqkeep", "v0.1.0"), ("base64ct", "v1.8.3"), ("zeroize", "v1.9.2")}
+        self.selected = {("pqkeep-cli", "v0.1.0"), ("base64ct", "v1.8.3"), ("zeroize", "v1.9.2")}
 
     def tearDown(self):
         self.tmp.cleanup()

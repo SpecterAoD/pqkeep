@@ -3,9 +3,9 @@
 use std::fs::File;
 use std::io::Read;
 
-use pqkeep::crypto::{SecretBytes, guarded};
-use pqkeep::passphrase::{INPUT_LIMIT_CHARS, Passphrase};
-use pqkeep::{Error, Result};
+use pqkeep_cli::crypto::{SecretBytes, guarded};
+use pqkeep_cli::passphrase::{INPUT_LIMIT_CHARS, Passphrase};
+use pqkeep_cli::{Error, Result};
 
 use super::io::{CliResult, Failure};
 
@@ -16,7 +16,7 @@ pub(super) fn stdin_file() -> std::io::Result<File> {
 
 // Intentional disclosure directly to the OS, without stdout staging.
 pub(super) fn stdout_file() -> std::io::Result<File> {
-    pqkeep::security::output::stdout()
+    pqkeep_cli::security::output::stdout()
 }
 
 pub(super) fn read_line(reader: &mut impl Read, limit: usize) -> Result<SecretBytes> {

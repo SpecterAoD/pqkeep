@@ -6,8 +6,8 @@
 
 mod common;
 
-use pqkeep::passphrase::Passphrase;
-use pqkeep::security::StrongPassphrase;
+use pqkeep_cli::passphrase::Passphrase;
+use pqkeep_cli::security::StrongPassphrase;
 
 const COMMANDS: [&str; 6] = ["age", "pgp", "rekey", "validate", "passphrase", "inspect"];
 

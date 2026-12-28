@@ -1,5 +1,5 @@
 [package]
-name = "pqkeep"
+name = "pqkeep-cli"
 version = "0.3.0-beta.2"
 edition = "2024"
 rust-version = "1.89"
@@ -15,7 +15,7 @@ include = ["src/**/*.rs", "data/wordlists/**", "Cargo.toml", "LICENSE"]
 publish = false
 
 [lib]
-name = "pqkeep"
+name = "pqkeep_cli"
 path = "src/lib.rs"
 
 [[bin]]

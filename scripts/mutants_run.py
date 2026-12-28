@@ -29,13 +29,13 @@ AREAS = {
                     (C + 'crypto/aead.rs',),
                     ('--lib', '--test=crypto_aead', '--test=crypto_zeroize', '--test=crypto_tamper',
                      '--test=crypto_protect', '--test=secret_lifetime_audit')),
-    'main-hardening': ('linux', 'pqkeep', (),
+    'main-hardening': ('linux', 'pqkeep-cli', (),
                        ('crates/pqkeep-cli/src/hardening/*.rs',),
                        ('--lib', '--test=hardening_memlock_limit',
                         '--test=hardening_process', '--test=hardening_cli_gate',
                         '--test=process_capability')),
-    'main-files': ('linux', 'pqkeep', ('--package=pqkeep-container', '--package=pqkeep-age',
-                                       '--package=pqkeep-openpgp'),
+    'main-files': ('linux', 'pqkeep-cli', ('--package=pqkeep-container', '--package=pqkeep-age',
+                                           '--package=pqkeep-openpgp'),
                    (C + 'fs_identity.rs', C + 'fsutil.rs', C + 'own_group.rs', C + 'io/output_guard.rs',
                     C + 'io/output.rs', C + 'io/source_open.rs', C + 'envelope/io.rs',
                     C + 'io/leftover.rs', G + 'age_io.rs',
@@ -53,7 +53,7 @@ AREAS = {
 # hardening), also those of the crates above. These areas mutate `secretrun` and run exactly those
 # tests (#425). cargo-mutants builds its baseline with the mutated package only; it is skipped and
 # replaced by `baseline_for`.
-ROOT_PACKAGES = ('pqkeep', 'pqkeep-container', 'secretrun')
+ROOT_PACKAGES = ('pqkeep-cli', 'pqkeep-container', 'secretrun')
 ROOT_SHARED = ('secret_heap', 'secret_heap_missing', 'secret_stack', 'memory_residue',
                'memory_residue_aead_stack')
 ROOT_TESTS = {
@@ -67,7 +67,7 @@ for _name, (_os, _base, _tests) in ROOT_TESTS.items():
 # Files of the library crates are also exercised by root-crate tests: all packages are tested. The
 # baseline is replaced as above; the tests are not scanners and keep running in parallel.
 CONTAINER_AREAS = ('main-crypto', 'main-files')
-CONTAINER_PACKAGES = ('pqkeep', 'pqkeep-container', 'pqkeep-age', 'pqkeep-openpgp')
+CONTAINER_PACKAGES = ('pqkeep-cli', 'pqkeep-container', 'pqkeep-age', 'pqkeep-openpgp')
 ROOT_TIMEOUT = '600'
 SHARD = re.compile(r'^(0|[1-9][0-9]?)/([1-9][0-9]?)$')
 # cargo-mutants: 0 all caught, 2 missed mutants, 3 timeouts – the run is complete and gets

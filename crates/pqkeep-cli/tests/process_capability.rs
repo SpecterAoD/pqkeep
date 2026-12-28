@@ -1,7 +1,7 @@
 //! Process observation is read-only; hardening runs only in an owned child.
 #![allow(clippy::unwrap_used)]
 
-use pqkeep::hardening::{harden_process, observe_process};
+use pqkeep_cli::hardening::{harden_process, observe_process};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 

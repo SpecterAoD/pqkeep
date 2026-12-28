@@ -94,7 +94,7 @@ class MutantsRunTests(unittest.TestCase):
                 self.assertEqual(command[-3:], ['--', '--', '--test-threads=1'])
                 baseline = runner.baseline_for(area)
                 self.assertEqual(baseline[:3], ['cargo', 'test', '--locked'])
-                for package in ('pqkeep', 'pqkeep-container', 'secretrun'):
+                for package in ('pqkeep-cli', 'pqkeep-container', 'secretrun'):
                     self.assertIn(f'--test-package={package}', command)
                     self.assertIn(package, baseline)
                 for test in tests:
@@ -113,7 +113,7 @@ class MutantsRunTests(unittest.TestCase):
                 command = runner.command_for(area, '0/2', 'out')
                 self.assertIn('--baseline=skip', command)
                 baseline = runner.baseline_for(area)
-                for package in ('pqkeep', 'pqkeep-container', 'pqkeep-age', 'pqkeep-openpgp'):
+                for package in ('pqkeep-cli', 'pqkeep-container', 'pqkeep-age', 'pqkeep-openpgp'):
                     self.assertIn(f'--test-package={package}', command)
                     self.assertIn(package, baseline)
                 for target in runner.AREAS[area][4]:
@@ -126,7 +126,7 @@ class MutantsRunTests(unittest.TestCase):
             packages = {command[command.index('-p') + 1]}
             packages |= {x.split('=')[1] for x in command if x.startswith('--package=')}
             for pattern in runner.AREAS[area][3]:
-                owner = pattern.split('/')[1] if pattern.startswith('crates/') else 'pqkeep'
+                owner = pattern.split('/')[1] if pattern.startswith('crates/') else 'pqkeep-cli'
                 with self.subTest(area=area, pattern=pattern):
                     self.assertIn(owner, packages)
 

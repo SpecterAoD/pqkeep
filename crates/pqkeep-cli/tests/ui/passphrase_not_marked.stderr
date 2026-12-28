@@ -1,7 +1,7 @@
 error[E0277]: the trait bound `Passphrase: NewPassphrase` is not satisfied
  --> tests/ui/passphrase_not_marked.rs:7:35
   |
-7 |         let _ = KeyFile::generate(&p, pqkeep::AGE_HYBRID, &m, &k);
+7 |         let _ = KeyFile::generate(&p, pqkeep_cli::AGE_HYBRID, &m, &k);
   |                 ----------------- ^^ the trait `NewPassphrase` is not implemented for `Passphrase`
   |                 |
   |                 required by a bound introduced by this call

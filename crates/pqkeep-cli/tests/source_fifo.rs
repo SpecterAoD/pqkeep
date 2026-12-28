@@ -8,9 +8,9 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc;
 use std::time::Duration;
 
-use pqkeep::age::age_key;
-use pqkeep::envelope::{self, Overwrite};
-use pqkeep::{Error, Result, age, openpgp};
+use pqkeep_cli::age::age_key;
+use pqkeep_cli::envelope::{self, Overwrite};
+use pqkeep_cli::{Error, Result, age, openpgp};
 
 /// Result within 20 s, otherwise the call blocks and the test fails.
 fn soon<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> T {
@@ -35,16 +35,16 @@ fn a_key_file_may_be_a_link_but_not_a_fifo() {
     let dir = tempfile::tempdir().unwrap();
     let pipe = fifo(dir.path());
     assert_eq!(
-        soon(move || envelope::load(&pipe, &pqkeep::KEY_ALGORITHMS).map(drop)),
+        soon(move || envelope::load(&pipe, &pqkeep_cli::KEY_ALGORITHMS).map(drop)),
         refused("source")
     );
     // Positive control: a real key file behind a link stays readable.
     let (key, link) = (dir.path().join("key"), dir.path().join("link"));
-    let (file, _) = common::key_file(pqkeep::AGE_HYBRID);
+    let (file, _) = common::key_file(pqkeep_cli::AGE_HYBRID);
     envelope::save(&file, &key, Overwrite::No).unwrap();
     std::os::unix::fs::symlink(&key, &link).unwrap();
     assert_eq!(
-        envelope::load(&link, &pqkeep::KEY_ALGORITHMS)
+        envelope::load(&link, &pqkeep_cli::KEY_ALGORITHMS)
             .unwrap()
             .0
             .key_id(),
@@ -56,7 +56,7 @@ fn a_key_file_may_be_a_link_but_not_a_fifo() {
 fn age_refuses_a_fifo() {
     let dir = tempfile::tempdir().unwrap();
     let (pipe, out) = (fifo(dir.path()), dir.path().join("out"));
-    let (file, pass) = common::key_file(pqkeep::AGE_HYBRID);
+    let (file, pass) = common::key_file(pqkeep_cli::AGE_HYBRID);
     let recipient = age_key::recipient(file.public_key()).unwrap();
     let (source, target) = (pipe.clone(), out.clone());
     assert_eq!(
@@ -76,7 +76,7 @@ fn age_refuses_a_fifo() {
 fn openpgp_refuses_a_fifo() {
     let dir = tempfile::tempdir().unwrap();
     let (pipe, out) = (fifo(dir.path()), dir.path().join("out"));
-    let (file, pass) = common::key_file(pqkeep::PGP_HYBRID);
+    let (file, pass) = common::key_file(pqkeep_cli::PGP_HYBRID);
     let created = openpgp::created_secs(file.created_utc()).unwrap();
     let key = file.unlock(pass.as_ref()).unwrap();
     let target = out.clone();

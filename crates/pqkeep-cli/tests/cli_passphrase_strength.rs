@@ -6,7 +6,7 @@
 
 mod common;
 
-use pqkeep::security::{CheckError, Reason, StrongPassphrase};
+use pqkeep_cli::security::{CheckError, Reason, StrongPassphrase};
 
 /// ≈ 152 bits by estimate.
 const PASS_152: &str = "Bm7#qLx2!Vp9$Kd4Rw8&Zt3?Hy6";
@@ -19,7 +19,7 @@ fn run(args: &[&str], stdin: &str) -> (i32, String, String) {
 #[test]
 fn library_minimum_is_128_and_can_be_raised() {
     let weak = common::passphrase("Bm7#qLx2!Vp9$Kd4");
-    let reasons = pqkeep::security::assess(&weak).unwrap().reasons;
+    let reasons = pqkeep_cli::security::assess(&weak).unwrap().reasons;
     assert!(
         reasons
             .iter()

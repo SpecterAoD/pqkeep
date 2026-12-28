@@ -11,8 +11,8 @@ use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use clap::ArgMatches;
-use pqkeep::crypto::guarded;
-use pqkeep::passphrase::Passphrase;
+use pqkeep_cli::crypto::guarded;
+use pqkeep_cli::passphrase::Passphrase;
 
 use super::io::{CliResult, Failure, code};
 

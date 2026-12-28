@@ -7,9 +7,9 @@
 
 mod common;
 
-use pqkeep::age::age_key;
-use pqkeep::envelope;
-use pqkeep::passphrase::Passphrase;
+use pqkeep_cli::age::age_key;
+use pqkeep_cli::envelope;
+use pqkeep_cli::passphrase::Passphrase;
 
 fn new_pass() -> String {
     common::random_passphrase().as_ref().expose_str().to_owned()
@@ -32,8 +32,11 @@ fn generate_and_unlock() {
     let (out, err) = generate_max(dir.path(), &pass);
     assert!(out.contains("Key saved") && out.contains("AGE-MLKEM768X25519"));
     assert!(err.contains("not encrypted"));
-    let (key, _) =
-        envelope::load(&dir.path().join("max.key.json"), &pqkeep::KEY_ALGORITHMS).unwrap();
+    let (key, _) = envelope::load(
+        &dir.path().join("max.key.json"),
+        &pqkeep_cli::KEY_ALGORITHMS,
+    )
+    .unwrap();
     let unlocked = key.unlock(&Passphrase::new(&pass).unwrap()).unwrap();
     assert_eq!(unlocked.public_key, key.public_key());
 }
@@ -88,8 +91,11 @@ fn age_recipient_matches_the_key_file() {
     let dir = tempfile::tempdir().unwrap();
     let pass = new_pass();
     generate_max(dir.path(), &pass);
-    let (key, _) =
-        envelope::load(&dir.path().join("max.key.json"), &pqkeep::KEY_ALGORITHMS).unwrap();
+    let (key, _) = envelope::load(
+        &dir.path().join("max.key.json"),
+        &pqkeep_cli::KEY_ALGORITHMS,
+    )
+    .unwrap();
     let expected = age_key::recipient(key.public_key()).unwrap();
     let args = ["age", "recipient", "max.key.json", "--passphrase-stdin"];
     let (code, out, err) = common::pqkeep(&args, &format!("{pass}\n"), dir.path());
@@ -109,7 +115,7 @@ fn pgp_key_exports_a_usable_certificate() {
     args.push("--passphrase-stdin");
     let (code, _, err) = common::pqkeep(&args, &pass, dir.path());
     assert_eq!(code, 0, "{err}");
-    assert!(pqkeep::openpgp::load_certificate(&dir.path().join("max.asc")).is_ok());
+    assert!(pqkeep_cli::openpgp::load_certificate(&dir.path().join("max.asc")).is_ok());
 }
 
 #[test]
@@ -157,7 +163,7 @@ fn existing_target_exit_5_and_force_yes() {
     forced.push("--yes");
     let (code, _, err) = common::pqkeep(&forced, &pass, dir.path());
     assert_eq!(code, 0, "{err}");
-    assert!(envelope::load(&dir.path().join("k.json"), &pqkeep::KEY_ALGORITHMS).is_ok());
+    assert!(envelope::load(&dir.path().join("k.json"), &pqkeep_cli::KEY_ALGORITHMS).is_ok());
 }
 
 #[test]

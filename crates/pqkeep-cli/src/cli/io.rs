@@ -6,9 +6,9 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use dialoguer::Confirm;
-use pqkeep::Error;
-use pqkeep::envelope::FileWarning;
-use pqkeep::passphrase::Passphrase;
+use pqkeep_cli::Error;
+use pqkeep_cli::envelope::FileWarning;
+use pqkeep_cli::passphrase::Passphrase;
 use zeroize::Zeroize;
 
 use super::text;

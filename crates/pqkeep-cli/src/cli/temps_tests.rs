@@ -18,7 +18,7 @@ fn age(path: &Path, secs: u64) {
 }
 
 /// Paths of the found leftovers.
-fn paths(found: &[pqkeep::io::Leftover]) -> Vec<std::path::PathBuf> {
+fn paths(found: &[pqkeep_cli::io::Leftover]) -> Vec<std::path::PathBuf> {
     found.iter().map(|l| l.path().to_path_buf()).collect()
 }
 

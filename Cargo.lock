@@ -1551,7 +1551,20 @@ dependencies = [
 ]
 
 [[package]]
-name = "pqkeep"
+name = "pqkeep-age"
+version = "0.1.0"
+dependencies = [
+ "age",
+ "libc",
+ "pqkeep-container",
+ "rustix",
+ "secretrun",
+ "tempfile",
+ "zeroize",
+]
+
+[[package]]
+name = "pqkeep-cli"
 version = "0.3.0-beta.2"
 dependencies = [
  "age",
@@ -1576,19 +1589,6 @@ dependencies = [
  "sha3",
  "tempfile",
  "trybuild",
- "zeroize",
-]
-
-[[package]]
-name = "pqkeep-age"
-version = "0.1.0"
-dependencies = [
- "age",
- "libc",
- "pqkeep-container",
- "rustix",
- "secretrun",
- "tempfile",
  "zeroize",
 ]
 
