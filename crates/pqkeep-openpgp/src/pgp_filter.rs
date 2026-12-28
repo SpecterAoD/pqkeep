@@ -28,7 +28,7 @@ pub const SIGNING: [u8; 2] = [30, 31];
 /// ML-KEM-768+X25519, ML-KEM-1024+X448 (RFC 9980).
 pub const ENCRYPTION: [u8; 2] = [35, 36];
 /// SHA2-256, SHA2-512, SHA3-256, SHA3-512.
-const HASHES: [u8; 4] = [8, 10, 12, 14];
+pub(crate) const HASHES: [u8; 4] = [8, 10, 12, 14];
 const AES_256: u8 = 9;
 /// OCB, GCM.
 const AEAD: [u8; 2] = [2, 3];
