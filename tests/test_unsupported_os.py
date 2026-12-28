@@ -35,7 +35,7 @@ class UnsupportedTargetTests(unittest.TestCase):
 
     def test_library_and_binaries_refuse_a_foreign_os(self):
         for target in (FOREIGN_OS, WINDOWS):
-            for args in (['-p', 'pqkeep', '--lib'], ['-p', 'pqkeep', '--bin', 'pqkeep']):
+            for args in (['-p', 'pqkeep-cli', '--lib'], ['-p', 'pqkeep-cli', '--bin', 'pqkeep']):
                 with self.subTest(target=target, args=args):
                     self.assert_refused(check(target, *args), OS_MESSAGE, f'{target} {" ".join(args)}')
 

@@ -36,7 +36,7 @@ class CrateBoundaryTests(unittest.TestCase):
 
     def test_renamed_dependency_fails(self):
         deps = {"harmless": {"package": "pqkeep-cli", "path": "x"}}
-        self.assertEqual(["pqkeep-container: must not depend on pqkeep"],
+        self.assertEqual(["pqkeep-container: must not depend on pqkeep-cli"],
                          check_manifest(manifest("pqkeep-container", dependencies=deps)))
 
     def test_inherited_renamed_dependency_fails(self):
