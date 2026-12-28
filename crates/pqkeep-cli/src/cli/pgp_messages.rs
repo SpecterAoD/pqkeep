@@ -1,5 +1,9 @@
 //! Messages for expiry and revocation of `OpenPGP` keys (#499).
 
+/// `pgp decrypt` found a signature inside the message (#619).
+pub(super) const UNVERIFIED: &str =
+    "the message contains a signature that PQKeep did not verify – the sender is not confirmed";
+
 /// Fields that mean "signature invalid".
 pub(super) fn invalid_signature(field: &str) -> bool {
     matches!(

@@ -3842,8 +3842,8 @@
         "en": "RFC 9980 OpenPGP files, certificates and signatures with `pqkeep pgp`; attackers supply classic or malformed packets, wrong keys, tampered data or look for residue in process memory."
       },
       "expected_behavior": {
-        "de": "Nur v6-Pakete mit RFC-9980-Verfahren erreichen rPGP; Schlüssel nur im PQKeep-Container; Ausgabe erst nach authentifiziertem Ende ohne Überschreiben; falscher Schlüssel/Manipulation = Exit 3; Signaturen nur mit dem passenden Zertifikat und einem zum Signieren zugelassenen Schlüssel gültig (Signier-Flag), der bei der Signatur gültig war (`--strict`: auch jetzt), als kompromittiert widerrufene nie; Verschlüsseln nur an jetzt gültige Zertifikate und Verschlüsselungs-Unterschlüssel; entschlüsselt wird das vorgeprüfte Handle; voller gesperrter Bereich = Abbruch „out of memory“ ohne Ausgabe; kein Klartext- oder Seed-Byte außerhalb gesperrten Speichers.",
-        "en": "Only v6 packets with RFC 9980 algorithms reach rPGP; keys only in the PQKeep container; output only after authenticated end without overwriting; wrong key/tampering = exit 3; signatures valid only with the matching certificate and a key allowed to sign (sign flag) that was valid when signing (`--strict`: also now), never one revoked as compromised; encryption only to certificates and encryption subkeys valid now; the pre-filtered handle is the one decrypted; a full locked region stops with out of memory and no output; no plaintext or seed byte outside locked memory."
+        "de": "Nur v6-Pakete mit RFC-9980-Verfahren erreichen rPGP; Schlüssel nur im PQKeep-Container; Ausgabe erst nach authentifiziertem Ende ohne Überschreiben; falscher Schlüssel/Manipulation = Exit 3; Signaturen nur mit dem passenden Zertifikat und einem zum Signieren zugelassenen Schlüssel gültig (Signier-Flag), der bei der Signatur gültig war (`--strict`: auch jetzt), als kompromittiert widerrufene nie; Verschlüsseln nur an jetzt gültige Zertifikate und Verschlüsselungs-Unterschlüssel; entschlüsselt wird das vorgeprüfte Handle; voller gesperrter Bereich = Abbruch „out of memory“ ohne Ausgabe; kein Klartext- oder Seed-Byte außerhalb gesperrten Speichers; eine Signatur in der Nachricht wird als ungeprüft gemeldet.",
+        "en": "Only v6 packets with RFC 9980 algorithms reach rPGP; keys only in the PQKeep container; output only after authenticated end without overwriting; wrong key/tampering = exit 3; signatures valid only with the matching certificate and a key allowed to sign (sign flag) that was valid when signing (`--strict`: also now), never one revoked as compromised; encryption only to certificates and encryption subkeys valid now; the pre-filtered handle is the one decrypted; a full locked region stops with out of memory and no output; no plaintext or seed byte outside locked memory; a signature inside the message is reported as not verified."
       },
       "boundary": {
         "de": "rPGP kompiliert klassische Verfahren weiterhin (Weg B, Anfrage rPGP #981); nur ML-DSA-65+Ed25519/ML-KEM-768+X25519; Sequoia-Interop in der CI (Verschlüsseln bis 8 MiB beide Richtungen, Signaturen, Ablauf und Widerruf, große Nachricht); Rückdatieren mit gestohlenem abgelaufenem Schlüssel erkennt nur `--strict` oder ein Widerruf als kompromittiert; Widerruf von Benutzerkennungen nicht ausgewertet.",
@@ -4064,6 +4064,12 @@
         {
           "path": "crates/pqkeep-openpgp/tests/pgp_inner_packets.rs",
           "symbol": "other_structures_are_refused",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-openpgp/tests/pgp_inner_packets.rs",
+          "symbol": "a_signature_inside_is_reported_as_unverified",
           "kind": "rust-integration",
           "stage": "existing"
         }

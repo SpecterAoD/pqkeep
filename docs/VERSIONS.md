@@ -1,6 +1,7 @@
 # Version rules
 
-Applies to the five crates `secretrun`, `pqkeep-container`, `pqkeep-age`, `pqkeep-openpgp` and `pqkeep` (the program).
+Applies to the crates `secretrun`, `pqkeep-container`, `pqkeep-age`, `pqkeep-openpgp`, `pqkeep` (the library) and `pqkeep-cli`
+(the program).
 How a release is made: [RELEASE.md](RELEASE.md).
 
 1. **Each crate has its own version**, written only in its `Cargo.toml`, following
@@ -37,7 +38,8 @@ with the maintainer's approval. A file with any other number is refused as unsup
 | Program | `v<version>` | `v0.3.0-beta.1` |
 | Library on crates.io | `<crate>-v<version>` | `secretrun-v0.1.0` |
 
-All tags are signed. Published tags are never moved or deleted. Only `v*` tags start the release workflow.
+All tags are signed. Published tags are never moved or deleted. `v*` tags start the release
+workflow, library tags the crates.io workflow.
 
 ## Which versions are in a program?
 

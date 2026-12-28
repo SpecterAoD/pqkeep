@@ -86,9 +86,9 @@ Linux Mint 22; without `memfd_secret` PQKeep refuses to process secrets ([detail
 Linux x86_64 and ARM64 archives and Debian packages (amd64, arm64).
 Build from
 source (Rust ≥ 1.89): `cargo build --release --locked` (binary: `target/release/pqkeep`).
-The program is not on crates.io; the crate named `pqkeep` there is not from this project. For your own Rust programs:
-[`secretrun`](crates/secretrun/README.md) (memory hardening), [`pqkeep-container`](crates/pqkeep-container/README.md) (key file)
-and [`pqkeep-openpgp`](crates/pqkeep-openpgp/README.md).
+The program is not on crates.io; the crate [`pqkeep`](crates/pqkeep/README.md) there is a library that combines the three
+for your own Rust programs: [`secretrun`](crates/secretrun/README.md) (memory hardening),
+[`pqkeep-container`](crates/pqkeep-container/README.md) (key file) and [`pqkeep-openpgp`](crates/pqkeep-openpgp/README.md).
 
 ```
 pqkeep passphrase                                   # generate a secure passphrase

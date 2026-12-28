@@ -149,7 +149,8 @@ fn a_backtrace_ends_the_process_instead_of_hanging() {
         return;
     }
     let test = "a_backtrace_ends_the_process_instead_of_hanging";
-    for (heap_kib, message) in [("4096", "region full"), ("131072", "still alive after")] {
+    // Enough for the key, too little for a backtrace even of a stripped program without debug files of libc.
+    for (heap_kib, message) in [("128", "region full"), ("131072", "still alive after")] {
         for backtrace in ["1", "full"] {
             let out = child(test, heap_kib, backtrace);
             let errors = String::from_utf8_lossy(&out.stderr);

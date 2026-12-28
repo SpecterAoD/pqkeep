@@ -55,8 +55,10 @@ fn round_trip_through_the_key_container_and_failures_are_exit_3() {
         let failed = dir.path().join(format!("failed-{len}"));
         fs::write(&plain, vec![0x5a; len]).unwrap();
         pqkeep_openpgp::pgp_encrypt_file(&plain, &encrypted, &[&own.certificate]).unwrap();
-        pqkeep_openpgp::pgp_decrypt_file(&encrypted, &restored, &own.unlocked, own.created)
-            .unwrap();
+        let report =
+            pqkeep_openpgp::pgp_decrypt_file(&encrypted, &restored, &own.unlocked, own.created)
+                .unwrap();
+        assert!(!report.unverified_signature);
         assert_eq!(fs::read(&restored).unwrap(), fs::read(&plain).unwrap());
         assert_eq!(
             pqkeep_openpgp::pgp_decrypt_file(&encrypted, &failed, &other.unlocked, other.created),

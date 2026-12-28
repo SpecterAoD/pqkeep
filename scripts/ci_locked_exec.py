@@ -14,6 +14,17 @@ EVIDENCE = (
     ('memory_residue', 'no_secret_outside_locked_memory'),
     ('memory_residue_aead_stack', 'aead_leaves_no_key_or_plaintext_outside_locked_memory'),
 )
+# Optimised as shipped, everything one at a time; these tests must pass there (#611).
+# The last three read the memory after the wipe; the others search what lies outside it.
+RELEASE_EVIDENCE = (
+    ('test-secretrun-release', (EVIDENCE[0][1], EVIDENCE[1][1],
+                                'a_core_dump_contains_neither_stack_region_nor_buffer',
+                                'a_panic_inside_the_cipher_leaves_no_copy_that_the_search_finds',
+                                'used_depth_is_measured_and_the_whole_stack_is_wiped',
+                                'requests_above_one_mib_are_not_rounded_up_and_wiped_at_the_end',
+                                'a_reused_block_is_wiped_before_it_is_handed_out')),
+    ('test-example-aes-gcm-release', ('the_search_finds_key_and_plaintext_only_without_run',)),
+)
 # Run process-wide scanners one at a time; other tests may cause mmap/munmap during a measurement.
 RESIDUE_SKIP = ('--',) + tuple(arg for _, name in EVIDENCE for arg in ('--skip', name))
 PROFILES = (
@@ -33,6 +44,10 @@ PROFILES = (
     ('test-openpgp', ('cargo', 'test', '--locked', '-p', 'pqkeep-openpgp')),
     ('test', ('cargo', 'test', '--locked') + RESIDUE_SKIP),
     ('test-example-aes-gcm', ('cargo', 'test', '--locked', '--manifest-path', 'examples/aes-gcm/Cargo.toml')),
+    ('test-secretrun-release', ('cargo', 'test', '--release', '--locked', '--all-features', '-p', 'secretrun',
+                                '--', '--test-threads=1')),
+    ('test-example-aes-gcm-release', ('cargo', 'test', '--release', '--locked', '--manifest-path',
+                                      'examples/aes-gcm/Cargo.toml', '--', '--test-threads=1')),
     ('age-interop', (sys.executable, 'scripts/age_interop_go.py', 'target/debug/pqkeep')),
     ('pgp-interop', (sys.executable, 'scripts/pgp_interop_sq.py', 'target/debug/pqkeep', 'sq')),
     ('terminal', (sys.executable, '-m', 'unittest', 'discover', '-s', 'tests',
@@ -64,28 +79,29 @@ def command_for(profile):
 
 
 def evidence_for(profile):
-    """Evidence test name of a profile or None."""
+    """Names of the evidence tests of a profile, may be empty."""
     for case, name in EVIDENCE:
         suffix = case.replace('_', '-')
         if profile == 'test-' + suffix:
-            return name
-    return None
+            return (name,)
+    return dict(RELEASE_EVIDENCE).get(profile, ())
 
 
-def run_with_evidence(command, name):
-    """Runs, mirrors the output and fails unless `name` passed."""
-    passed = re.compile(r'^test (?:\S+::)?' + re.escape(name) + r' \.\.\. ok$')
+def run_with_evidence(command, names):
+    """Runs, mirrors the output and fails unless all `names` passed."""
+    passed = re.compile(r'^test (?:\S+::)?(\w+) \.\.\. ok$')
     process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                text=True, errors='replace')
-    seen = False
+    missing = set(names)
     for line in process.stdout:
         sys.stdout.write(line)
-        seen = seen or bool(passed.match(line.strip()))
+        if match := passed.match(line.strip()):
+            missing.discard(match[1])
     code = process.wait()
     if code:
         raise SystemExit(code)
-    if not seen:
-        raise SystemExit('Evidence test did not run or pass: ' + name)
+    if missing:
+        raise SystemExit('Evidence test did not run or pass: ' + ', '.join(sorted(missing)))
 
 
 def apply_linux_ci_budget():
@@ -114,9 +130,9 @@ def main():
     command = command_for(sys.argv[1])
     apply_linux_ci_budget()
     # No shell, no tests under sudo.
-    name = evidence_for(sys.argv[1])
-    if name is not None:
-        run_with_evidence(command, name)
+    names = evidence_for(sys.argv[1])
+    if names:
+        run_with_evidence(command, names)
         return
     os.execvp(command[0], command)
 

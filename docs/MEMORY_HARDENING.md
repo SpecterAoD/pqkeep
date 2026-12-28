@@ -142,6 +142,10 @@ the measurement. The stack of the test thread is judged separately by `crates/pq
 `crates/pqkeep-age/tests/age_memory_residue.rs` and `crates/pqkeep-openpgp/tests/pgp_memory_residue.rs` scan a fresh process after encrypting, decrypting
 and a late authentication failure.
 
+The tests of `secretrun` and of `examples/aes-gcm` run twice in CI, once unoptimised and once with the release
+profile (LTO), because the optimiser decides which copies and which wipes exist (#611). The tests of the other
+crates run unoptimised only.
+
 glibc may install guard pages inside a mapping; they are skipped only if `/proc/self/pagemap` marks them. The kernel
 reports this from Linux 6.15; on 6.13/6.14 with such a glibc the residue test fails instead of skipping them.
 

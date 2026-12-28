@@ -89,6 +89,13 @@ jobs:
         if: env.RUST != 'false'
       - run: cargo clippy --all-targets --locked -p pqkeep-openpgp -- -D warnings
         if: env.RUST != 'false'
+      - run: cargo fmt --check -p pqkeep
+        if: env.RUST != 'false'
+      - run: cargo clippy --all-targets --locked -p pqkeep -- -D warnings
+        if: env.RUST != 'false'
+      # Compiles the example in its README.
+      - run: cargo test --locked -p pqkeep
+        if: env.RUST != 'false'
       - run: cargo clippy --all-targets --locked -- -D warnings
         if: env.RUST != 'false'
       # Check the stack regression early and without competing measuring threads.
@@ -118,6 +125,7 @@ jobs:
           # `tests/core_dump.rs` reads the dumps of its own crashed processes.
           sudo sysctl -w kernel.core_pattern=core
           python3 scripts/ci_locked_exec.py test-secretrun
+          python3 scripts/ci_locked_exec.py test-secretrun-release
           python3 scripts/ci_locked_exec.py test-container
           python3 scripts/ci_locked_exec.py test-age
           python3 scripts/ci_locked_exec.py test-openpgp
@@ -130,10 +138,11 @@ jobs:
           cargo fmt --check --manifest-path examples/aes-gcm/Cargo.toml
           cargo clippy --all-targets --locked --manifest-path examples/aes-gcm/Cargo.toml -- -D warnings
           python3 scripts/ci_locked_exec.py test-example-aes-gcm
+          python3 scripts/ci_locked_exec.py test-example-aes-gcm-release
       # Builds the published crates from their package contents alone, with none of the patches (#71).
       - name: packages for crates.io
         if: env.RUST != 'false' && matrix.os == 'ubuntu-latest'
-        run: cargo package --locked -p secretrun -p pqkeep-container -p pqkeep-openpgp
+        run: cargo package --locked -p secretrun -p pqkeep-container -p pqkeep-openpgp -p pqkeep
       # Unsupported targets must refuse to build (SPEC 8a rule 1, #404); probes: riscv64, FreeBSD, Windows.
       - name: unsupported targets refuse to build
         if: env.RUST != 'false' && matrix.os == 'ubuntu-latest'

@@ -15,6 +15,7 @@ use pqkeep_container::Error;
 use pqkeep_container::envelope::{self, KeyFile, Metadata, Overwrite, UnlockedKey};
 use pqkeep_container::passphrase::NewPassphrase;
 use pqkeep_container::test_support::fixture::{min_params, new_passphrase};
+use pqkeep_openpgp::Decrypted;
 use tempfile::tempdir;
 
 /// More than the whole locked region of 5 MiB.
@@ -115,6 +116,17 @@ impl Own {
         (aead, chunk): (AeadAlgorithm, ChunkSize),
         change: impl FnOnce(&mut Vec<u8>),
     ) -> Result<Vec<u8>, Error> {
+        self.decrypt_reporting(packets, (aead, chunk), change)
+            .map(|(plain, _)| plain)
+    }
+
+    /// Like [`Own::decrypt`], with the report.
+    pub fn decrypt_reporting(
+        &self,
+        packets: &[u8],
+        (aead, chunk): (AeadAlgorithm, ChunkSize),
+        change: impl FnOnce(&mut Vec<u8>),
+    ) -> Result<(Vec<u8>, Decrypted), Error> {
         let (head, mut body) = encrypted(&self.certificate, packets, aead, chunk);
         let mut message = head.repeat(self.recipients);
         change(&mut body);
@@ -126,10 +138,10 @@ impl Own {
         fs::write(&source, message).unwrap();
         let result = pqkeep_openpgp::pgp_decrypt_file(&source, &target, &self.key, self.created);
         assert_eq!(result.is_ok(), target.exists());
-        result.map(|()| {
+        result.map(|report| {
             let plain = fs::read(&target).unwrap();
             fs::remove_file(&target).unwrap();
-            plain
+            (plain, report)
         })
     }
 }
