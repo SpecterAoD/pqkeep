@@ -6,8 +6,10 @@ Published versions are summarised; the full text of each one is in its release a
 
 ## [Unreleased]
 
+## [0.3.0-beta.2] – 2026-12-28
+
 ### Added
-- **Libraries for crates.io:** `secretrun`, `pqkeep-container` and `pqkeep-openpgp` 0.1.0, each with its own README (#71).
+- **Libraries for crates.io:** `secretrun`, `pqkeep-container` and `pqkeep-openpgp`, each with its own README (#71).
 
 ### Fixed
 - Every command that opens a key file now warns if other accounts can read it; the `pgp` commands did not (#336).
@@ -16,7 +18,7 @@ Published versions are summarised; the full text of each one is in its release a
 ### Security
 - `pgp decrypt` reads messages in constant memory: all AEAD chunk sizes up to 4 MiB, any number of packets inside and
   any message size. Before, a small crafted message could end the process (abort, no output written), and an encrypted
-  message inside another one was written out still encrypted; it is now refused.
+  message inside another one was written out still encrypted; it is now refused (#618). Library: `pqkeep-openpgp` 0.1.1.
 - **`age recipient` now asks for the passphrase** (**incompatible** for scripts: add `--passphrase-stdin` or
   `--passphrase-file`). Before, it printed the public key of the file unchecked: whoever could change the key file could
   replace it with their own and read what was encrypted for it afterwards. Private keys and existing files were not
@@ -171,6 +173,7 @@ Second public beta.
 
 First public beta.
 
+[0.3.0-beta.2]: https://github.com/SpecterAoD/pqkeep/releases/tag/v0.3.0-beta.2
 [0.3.0-beta.1]: https://github.com/SpecterAoD/pqkeep/releases/tag/v0.3.0-beta.1
 [0.2.0-beta.1]: https://github.com/SpecterAoD/pqkeep/releases/tag/v0.2.0-beta.1
 [0.1.0-beta.9]: https://github.com/SpecterAoD/pqkeep/releases/tag/v0.1.0-beta.9
