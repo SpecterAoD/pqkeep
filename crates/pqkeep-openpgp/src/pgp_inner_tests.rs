@@ -110,6 +110,12 @@ fn the_salt_is_found_behind_the_subpackets() {
         assert_eq!(salt(&body(area, &[])), None, "{area:?}");
     }
     assert_eq!(salt(&[0xFF; 40]), None);
+    // Only version 6, as for detached signatures.
+    for version in [3, 4, 5, 7] {
+        let mut other = body(&[], &[]);
+        other[0] = version;
+        assert_eq!(salt(&other), None, "{version}");
+    }
 }
 
 #[test]

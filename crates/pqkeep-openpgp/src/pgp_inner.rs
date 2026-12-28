@@ -183,7 +183,7 @@ impl<'a> Signatures<'a> {
         }
         let body = start(body, MAX_SIGNATURE)?;
         let candidate = match (&body[..], salt(&body)) {
-            ([6, typ, algorithm, hash, ..], Some(salt)) => {
+            ([_, typ, algorithm, hash, ..], Some(salt)) => {
                 Candidate::new(None, [*typ, *algorithm, *hash], salt)
             }
             _ => None,
@@ -257,7 +257,7 @@ fn start(body: &mut impl BufRead, limit: usize) -> std::result::Result<Vec<u8>, 
 /// Salt of a v6 signature body: after both subpacket areas and two bytes of the hash. `None` also if the areas would
 /// take too much memory when parsed.
 fn salt(body: &[u8]) -> Option<&[u8]> {
-    let mut rest = body.get(4..)?;
+    let mut rest = body.strip_prefix(&[6])?.get(3..)?;
     let mut count = 0;
     for _ in 0..2 {
         let (length, tail) = rest.split_first_chunk::<4>()?;
