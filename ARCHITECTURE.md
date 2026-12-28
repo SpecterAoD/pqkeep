@@ -6,9 +6,10 @@ in the [specification](docs/SPEC.md).
 
 ### Big picture
 
-PQKeep consists of five crates: the command line program `crates/pqkeep-cli`, age files in `crates/pqkeep-age`,
-OpenPGP in `crates/pqkeep-openpgp`, the key container `crates/pqkeep-container` and the hardening library
-`crates/secretrun`, plus patched copies of dependencies in `vendor/` ([ADR: Focused core](docs/ADR_FOCUSED_CORE.md)).
+PQKeep consists of six crates: the command line program `crates/pqkeep-cli`, age files in `crates/pqkeep-age`,
+OpenPGP in `crates/pqkeep-openpgp`, the key container `crates/pqkeep-container`, the hardening library
+`crates/secretrun` and `crates/pqkeep`, which re-exports the last three for crates.io, plus patched
+copies of dependencies in `vendor/` ([ADR: Focused core](docs/ADR_FOCUSED_CORE.md)).
 
 ```mermaid
 flowchart TD

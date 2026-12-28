@@ -89,6 +89,13 @@ jobs:
         if: env.RUST != 'false'
       - run: cargo clippy --all-targets --locked -p pqkeep-openpgp -- -D warnings
         if: env.RUST != 'false'
+      - run: cargo fmt --check -p pqkeep
+        if: env.RUST != 'false'
+      - run: cargo clippy --all-targets --locked -p pqkeep -- -D warnings
+        if: env.RUST != 'false'
+      # Compiles the example in its README.
+      - run: cargo test --locked -p pqkeep
+        if: env.RUST != 'false'
       - run: cargo clippy --all-targets --locked -- -D warnings
         if: env.RUST != 'false'
       # Check the stack regression early and without competing measuring threads.
@@ -133,7 +140,7 @@ jobs:
       # Builds the published crates from their package contents alone, with none of the patches (#71).
       - name: packages for crates.io
         if: env.RUST != 'false' && matrix.os == 'ubuntu-latest'
-        run: cargo package --locked -p secretrun -p pqkeep-container -p pqkeep-openpgp
+        run: cargo package --locked -p secretrun -p pqkeep-container -p pqkeep-openpgp -p pqkeep
       # Unsupported targets must refuse to build (SPEC 8a rule 1, #404); probes: riscv64, FreeBSD, Windows.
       - name: unsupported targets refuse to build
         if: env.RUST != 'false' && matrix.os == 'ubuntu-latest'
