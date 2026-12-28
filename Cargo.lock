@@ -1551,6 +1551,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "pqkeep"
+version = "0.1.0"
+dependencies = [
+ "pqkeep-container",
+ "pqkeep-openpgp",
+ "secretrun",
+]
+
+[[package]]
 name = "pqkeep-age"
 version = "0.1.0"
 dependencies = [

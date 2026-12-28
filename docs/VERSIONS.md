@@ -1,6 +1,7 @@
 # Version rules
 
-Applies to the five crates `secretrun`, `pqkeep-container`, `pqkeep-age`, `pqkeep-openpgp` and `pqkeep` (the program).
+Applies to the crates `secretrun`, `pqkeep-container`, `pqkeep-age`, `pqkeep-openpgp`, `pqkeep` (the library) and `pqkeep-cli`
+(the program).
 How a release is made: [RELEASE.md](RELEASE.md).
 
 1. **Each crate has its own version**, written only in its `Cargo.toml`, following
