@@ -13,6 +13,8 @@ use pgp::packet::{
 use pgp::types::{CompressionAlgorithm, KeyDetails as _, Password, Timestamp};
 use rand::CryptoRng;
 
+use crate::pgp_signer::HedgedSigner;
+
 /// Binds user ID and encryption subkey to the primary key.
 pub(super) fn signed(
     rng: &mut (impl CryptoRng + ?Sized),
@@ -22,20 +24,21 @@ pub(super) fn signed(
 ) -> Result<SignedSecretKey> {
     let pw = Password::empty();
     let public = primary.public_key();
+    let signer = HedgedSigner(&primary);
 
     let direct = signature_config(rng, &primary, SignatureType::Key, primary_properties()?)?
-        .sign_key(&primary, &pw, public)?;
+        .sign_key(&signer, &pw, public)?;
 
     let main_id = vec![Subpacket::regular(SubpacketData::IsPrimary(true))?];
     let certification = signature_config(rng, &primary, SignatureType::CertPositive, main_id)?
-        .sign_certification(&primary, public, &pw, id.tag(), &id)?;
+        .sign_certification(&signer, public, &pw, id.tag(), &id)?;
 
     let mut flags = KeyFlags::default();
     flags.set_encrypt_comms(true);
     flags.set_encrypt_storage(true);
     let flags = vec![Subpacket::critical(SubpacketData::KeyFlags(flags))?];
     let binding = signature_config(rng, &primary, SignatureType::SubkeyBinding, flags)?
-        .sign_subkey_binding(&primary, public, &pw, sub.public_key())?;
+        .sign_subkey_binding(&signer, public, &pw, sub.public_key())?;
 
     let user = id.into_signed(certification);
     let details = SignedKeyDetails::new(vec![], vec![direct], vec![user], vec![]);

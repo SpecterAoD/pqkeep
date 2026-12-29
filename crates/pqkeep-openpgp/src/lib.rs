@@ -27,6 +27,7 @@ mod pgp_key_tests;
 mod pgp_literal;
 mod pgp_seipd;
 mod pgp_selfsign;
+mod pgp_signer;
 mod pgp_validity;
 #[cfg(test)]
 mod pgp_validity_tests;

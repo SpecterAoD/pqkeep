@@ -13,6 +13,7 @@ use pgp::packet::{Subpacket, SubpacketData};
 use pgp::types::{Fingerprint, KeyDetails, Password, Timestamp};
 
 use super::pgp_filter::{self, ENCRYPTION, Kind, Refusal};
+use super::pgp_signer::HedgedSigner;
 use super::pgp_validity::{self as validity, Problem};
 use pqkeep_container::{Error, Result};
 
@@ -155,7 +156,7 @@ pub(super) fn sign_into(
         signature_subpackets(key.primary_key.fingerprint(), []).map_err(std::io::Error::other)?;
     let signature = DetachedSignature::sign_binary_data_with_subpackets(
         &mut rng,
-        &key.primary_key,
+        &HedgedSigner(&key.primary_key),
         &Password::empty(),
         HashAlgorithm::Sha3_512,
         source,

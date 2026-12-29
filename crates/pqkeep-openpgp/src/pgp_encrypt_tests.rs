@@ -3,6 +3,18 @@
 
 use super::*;
 
+pub(crate) fn encrypt_and_sign(source: &Path, target: &Path, key: &SignedSecretKey) {
+    let public = key.to_public_key();
+    let recipients = [(encryption_subkey(&public).unwrap(), public.fingerprint())];
+    let (output, mut file) = TempOutput::file(target).unwrap();
+    let source = File::open(source).unwrap();
+    assert_eq!(
+        encrypt_inner(&source, &mut file, &recipients, Some(key)).0,
+        OK.0
+    );
+    output.publish().unwrap();
+}
+
 /// rPGP signs at the end, after the data was written: the failure must not look like success.
 #[test]
 fn a_signature_that_fails_at_the_end_is_an_error() {

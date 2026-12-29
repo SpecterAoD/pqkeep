@@ -60,6 +60,8 @@ OUTSIDE = {
     ("pqkeep-openpgp/pgp_key.rs", "fingerprint"): "public key",
     ("pqkeep-openpgp/pgp_seipd.rs", "next_chunk"): "method of `Decryptor`, which only `decryptor` (INSIDE) creates",
     ("pqkeep-openpgp/pgp_seipd.rs", "open"): "method of `Decryptor`, which only `decryptor` (INSIDE) creates",
+    ("pqkeep-openpgp/pgp_signer.rs", "*"): "methods of `HedgedSigner`, which only `signed`, `sign_into` and "
+                                            "`encrypt_inner` (INSIDE) create",
     ("pqkeep-openpgp/pgp_validity.rs", "*"): "certificates",
     ("pqkeep-openpgp/pgp_verify.rs", "*"): "certificates and signatures",
     ("pqkeep-cli/cli/inspect_json.rs", "*"): "output of public fields",

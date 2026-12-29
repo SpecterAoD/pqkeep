@@ -13,6 +13,7 @@ use secretrun::Public;
 
 use super::pgp_cert::{encryption_subkey, load_certificate, signature_subpackets};
 use super::pgp_io::pgp_key;
+use super::pgp_signer::HedgedSigner;
 use pqkeep_container::crypto::SecretBytes;
 use pqkeep_container::crypto::guarded::{CRYPTO, OK, Outcome, io, protected};
 use pqkeep_container::envelope::UnlockedKey;
@@ -21,7 +22,7 @@ use pqkeep_container::{Error, Result};
 
 #[cfg(test)]
 #[path = "pgp_encrypt_tests.rs"]
-mod tests;
+pub(super) mod tests;
 
 /// Encryption subkey and fingerprint of the certificate it belongs to.
 type Recipient<'a> = (&'a SignedPublicSubKey, Fingerprint);
@@ -33,6 +34,7 @@ fn encrypt_inner(
     signer: Option<&SignedSecretKey>,
 ) -> Outcome {
     let mut rng = rand::rand_core::UnwrapErr(rand::rngs::SysRng);
+    let hedged = signer.map(|key| HedgedSigner(&key.primary_key));
     let mut builder = MessageBuilder::from_reader("", BufReader::new(source)).seipd_v2(
         &mut rng,
         SymmetricKeyAlgorithm::AES256,
@@ -44,16 +46,15 @@ fn encrypt_inner(
             return CRYPTO;
         }
     }
-    if let Some(signer) = signer {
+    if let Some(hedged) = &hedged {
         let intended = recipients
             .iter()
             .map(|(_, fingerprint)| fingerprint.clone());
-        let Ok(subpackets) = signature_subpackets(signer.primary_key.fingerprint(), intended)
-        else {
+        let Ok(subpackets) = signature_subpackets(hedged.fingerprint(), intended) else {
             return CRYPTO;
         };
         builder.sign_with_subpackets(
-            &signer.primary_key,
+            hedged,
             Password::empty(),
             HashAlgorithm::Sha3_512,
             subpackets,

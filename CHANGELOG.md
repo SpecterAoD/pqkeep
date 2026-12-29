@@ -22,6 +22,8 @@ Published versions are summarised; the full text of each one is in its release a
   recommends (#619).
 - OpenPGP certificates mark creation time and key flags of their self-signatures as critical, as RFC 9580 recommends (#619).
   The fingerprint stays the same.
+- OpenPGP signatures use the hedged variant of ML-DSA, as RFC 9980 (5.1.2) specifies: every signature mixes in fresh
+  randomness. Before, they were deterministic, which FIPS 204 permits but does not prefer. Existing signatures stay valid.
 
 ### Security
 - `secretrun::run` also clears the general registers, x87/MMX and the SVE predicates. Before, a value of the call could stay
