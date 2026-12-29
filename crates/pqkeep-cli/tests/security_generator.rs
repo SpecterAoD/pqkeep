@@ -1,4 +1,4 @@
-//! Generator: valid, distinct, length, classes, uniformity, bounds.
+//! Generator: valid, distinct, length, uniformity, bounds.
 
 // Tests may use unwrap/expect (also in helpers); production code may not.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
@@ -16,17 +16,13 @@ fn text(options: &Options) -> String {
 }
 
 #[test]
-fn many_runs_valid_distinct_and_complete() {
+fn many_runs_valid_and_distinct() {
     let options = Options::default();
     let mut seen = HashSet::with_capacity(RUNS);
     for _ in 0..RUNS {
         let p = generator::generate(&options).unwrap();
         let s = p.as_ref().expose_str().to_owned();
         assert_eq!(s.chars().count(), generator::DEFAULT_LEN);
-        assert!(s.chars().any(|c| c.is_ascii_lowercase()));
-        assert!(s.chars().any(|c| c.is_ascii_uppercase()));
-        assert!(s.chars().any(|c| c.is_ascii_digit()));
-        assert!(s.chars().any(|c| c.is_ascii_punctuation()));
         assert!(s.chars().all(|c| c.is_ascii_graphic()));
         assert!(
             pqkeep_cli::security::assess(p.as_ref())

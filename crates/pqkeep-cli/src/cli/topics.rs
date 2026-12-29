@@ -7,7 +7,6 @@ pub const TOPICS: [(&str, &str); 6] = [
         "PASSPHRASE\n\n\
 Rules for new passphrases:\n\
   - at least 16, at most 1024 characters (Unicode characters after NFKC, not bytes)\n\
-  - lowercase and uppercase letter, digit, special character (space/punctuation count)\n\
   - no repetitions (aaaa), sequences (1234, abcd) or keyboard rows (qwerty)\n\
   - common passwords/words may make up at most one third\n\
   - estimated strength at least 128 bits (fit for post-quantum use; up to 256 with --min-bits)\n\n\

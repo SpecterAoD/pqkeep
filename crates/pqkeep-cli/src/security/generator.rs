@@ -1,5 +1,5 @@
 //! Passphrase generator: OS CSPRNG, rejection sampling without modulo bias,
-//! printable ASCII. A candidate that lacks a character class or fails the check
+//! printable ASCII. A candidate that fails the check
 //! is discarded entirely and redrawn, keeping the distribution uniform over all
 //! valid passphrases.
 

@@ -54,29 +54,6 @@ fn unicode_characters_count_as_characters_not_bytes() {
 }
 
 #[test]
-fn umlauts_count_as_letters_not_special() {
-    // test-secret: check-input: rated only, no special character
-    let a = pqkeep_cli::security::assess(&common::passphrase("Grünkohl7Äpfelmus")).unwrap();
-    assert!(
-        a.reasons.contains(&Reason::MissingSpecial),
-        "{:?}",
-        a.reasons
-    );
-    assert!(!a.reasons.contains(&Reason::MissingLowercase));
-}
-
-#[test]
-fn space_counts_as_special() {
-    // test-secret: check-input: rated only, spaces are the special characters
-    let a = pqkeep_cli::security::assess(&common::passphrase("Grünkohl 7 Äpfelmus")).unwrap();
-    assert!(
-        !a.reasons.contains(&Reason::MissingSpecial),
-        "{:?}",
-        a.reasons
-    );
-}
-
-#[test]
 fn fullwidth_sequence_detected_after_normalisation() {
     // test-secret: check-input: rated only, ends in a full-width sequence
     let a = pqkeep_cli::security::assess(&common::passphrase("Bm7#qLx2!Vp9$Kd4１２３４")).unwrap();

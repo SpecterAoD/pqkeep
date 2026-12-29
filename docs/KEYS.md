@@ -108,7 +108,6 @@ A new passphrase is rejected with all reasons that apply:
 | Rule | Reason code |
 |---|---|
 | at least 16, at most 1024 characters | `TooShort` / `TooLong` |
-| lowercase letter, uppercase letter, digit, special character | `Missing…` |
 | no control characters | `ControlCharacter` |
 | no repetition ≥ 4 ("aaaa", also "AaAa") | `Repetition` |
 | no sequence ≥ 4 ("1234", "abcd", "dcba") | `Sequence` |
@@ -116,9 +115,10 @@ A new passphrase is rejected with all reasons that apply:
 | common passwords/words do not make up ≥ ⅓ (also leetspeak "P@ssw0rt") | `Blocklisted` |
 | estimated entropy ≥ 128 bits (up to 256 with `--min-bits`) | `LowEntropy` |
 
-Umlauts count as letters, spaces and punctuation as special characters. The blocklist is small and self-made; it
-does not replace a check against large password lists. The rules apply only on creation: existing files stay
-readable even if the rules change.
+No mixture of letters, digits and special characters is demanded (NIST SP 800-63B): ten random words in lowercase,
+separated by spaces, are fine. A long run of letters without separators counts like words, even if it is random; split
+it into groups or let the generator choose. The blocklist is small and self-made; it does not replace a check against large password lists. The rules apply
+only on creation: existing files stay readable even if the rules change.
 
 **Why 128 bits?** Grover's algorithm halves the bits **at most** (128 → 64 computationally). In practice every
 guess would have to run Argon2id with ≥ 64 MiB on the quantum computer, one after the other – unrealistic as far
@@ -142,8 +142,8 @@ exception), BIP-39 (10 languages, MIT), dys2p (German, BSD-3) and Björn Albers 
 **No echo after a signal:** if something ends PQKeep by a signal (e.g. `kill`) while it asks for a passphrase, the
 terminal keeps hiding what you type. `stty sane` restores it. Ctrl-C at the prompt is not affected.
 
-**Limit:** this is a heuristic. It cannot recognise well-known quotes, lyrics or personal data. The safest choice
-is the generator.
+**Limit:** this is a heuristic. It cannot recognise well-known quotes, lyrics, numbers (such as the digits of pi) or
+personal data. The safest choice is the generator.
 
 ### Generator
 

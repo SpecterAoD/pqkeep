@@ -85,9 +85,9 @@ Memory hardening for secrets on Linux servers, in pure Rust, and tools built on 
 
 The check, the generator and the word lists belong to the CLI. The container crate takes a passphrase in locked memory and does not check its strength; the name of that call must say so. The CLI always checks when a key file is created or its passphrase is changed.
 
-- **Required:** at least 16 characters (Unicode characters count, not bytes), upper and lower case letters, digits, special characters.
+- **Required:** at least 16 characters (Unicode characters count, not bytes). No mixture of character types is demanded (SP 800-63B).
 - **Additionally:** rejection of repetitions/sequences (`aaaa…`, `1234…`), a small built-in blocklist check of common patterns, estimated entropy with a minimum of **≥ 128 bits** (since v2.9; selectable up to 256 bits via `--min-bits`) and feedback on **why** it was rejected.
-- **Generator:** Cryptographically secure, **without modulo bias** (rejection sampling), guarantees all character classes, 32 characters by default (≈ 210 bits), at least 24 characters (≥ 128 bits even without confusable characters). Optional: word list variant (Diceware, ≥ 6 words). Entropy is computed and shown as `log2(alphabet size) * length`.
+- **Generator:** Cryptographically secure, **without modulo bias** (rejection sampling), 32 characters by default (≈ 210 bits), at least 24 characters (≥ 128 bits even without confusable characters). Optional: word list variant (Diceware, ≥ 6 words). Entropy is computed and shown as `log2(alphabet size) * length`.
 - Input never via command-line arguments or environment variables, only via hidden prompts, stdin or a protected passphrase file.
 
 ### 3.4 Algorithms, parameters and test vectors

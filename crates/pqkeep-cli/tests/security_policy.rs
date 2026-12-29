@@ -10,7 +10,7 @@ use pqkeep_cli::Error;
 use pqkeep_cli::passphrase::Passphrase;
 use pqkeep_cli::security::{CheckError, MAX_CHARS, Reason, StrongPassphrase};
 
-/// Pattern-free examples with all classes.
+/// Pattern-free examples.
 const STRONG: [&str; 3] = [
     "Bm7#qLx2!Vp9$Kd4Rw8&Zt3?Hy6",
     "Grüne Wiese, 7 Kühe & 3 Pferde am Bach unter der alten Linde!",
@@ -56,25 +56,26 @@ fn too_long_rejected_with_reason() {
     );
 }
 
+/// NIST SP 800-63B, 3.1.1.2: no mixture of character types is demanded; length and estimate still decide.
 #[test]
-fn each_missing_class_reported() {
-    let base = STRONG[0];
-    let cases = [
-        (base.to_uppercase(), Reason::MissingLowercase),
-        (base.to_lowercase(), Reason::MissingUppercase),
-        (
-            base.replace(|c: char| c.is_ascii_digit(), "w"),
-            Reason::MissingDigit,
-        ),
-        (
-            base.replace(|c: char| !c.is_alphanumeric(), "k"),
-            Reason::MissingSpecial,
-        ),
-    ];
-    for (text, reason) in cases {
-        let found = reasons(&text);
-        assert!(found.contains(&reason), "{text}: {found:?}");
+fn no_mixture_of_character_types_is_demanded() {
+    for text in [
+        "kaffee tasse wolke garten fenster brot lampe regen stuhl insel vogel baum",
+        "kaffeetassewolkegartenfensterbrotlamperegenstuhlinselvogelbaumtreppekellerfluss",
+        "BMQ LVP KDW ZHX RNJ TCG FSK QWM ZTR",
+        "8302975164072938615940382716059283740615",
+    ] {
+        assert_eq!(reasons(text), [], "{text}");
     }
+    // An unbroken run of letters counts like words, even if it is random.
+    let run = reasons("BMQLVPKDWZHXRNJTCGFSKQWMZTRVXBPLDGHNRKFS");
+    let low = |r: &Reason| matches!(r, Reason::LowEntropy { min: 128, .. });
+    assert!(run.iter().any(low), "{run:?}");
+    // All four types do not make up for length or strength.
+    let short = reasons("Bm7#qLx2!Vp9$Kd");
+    assert!(short.contains(&Reason::TooShort { chars: 15 }), "{short:?}");
+    let weak = reasons("Bm7#qLx2!Vp9$Kd4");
+    assert!(weak.iter().any(low), "{weak:?}");
 }
 
 #[test]
@@ -91,13 +92,7 @@ fn control_characters_rejected() {
 #[test]
 fn all_reasons_reported_at_once() {
     let found = reasons("aaaa");
-    for expected in [
-        Reason::TooShort { chars: 4 },
-        Reason::MissingUppercase,
-        Reason::MissingDigit,
-        Reason::MissingSpecial,
-        Reason::Repetition,
-    ] {
+    for expected in [Reason::TooShort { chars: 4 }, Reason::Repetition] {
         assert!(found.contains(&expected), "{expected:?} in {found:?}");
     }
     assert!(found.iter().any(|r| matches!(r, Reason::LowEntropy { .. })));
@@ -125,10 +120,6 @@ fn messages_are_distinct() {
     let all = [
         Reason::TooShort { chars: 3 },
         Reason::TooLong { chars: 2000 },
-        Reason::MissingLowercase,
-        Reason::MissingUppercase,
-        Reason::MissingDigit,
-        Reason::MissingSpecial,
         Reason::ControlCharacter,
         Reason::Repetition,
         Reason::Sequence,
