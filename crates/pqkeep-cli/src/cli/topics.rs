@@ -19,7 +19,8 @@ Example:\n  pqkeep passphrase --length 32 --no-ambiguous",
         "algorithms",
         "ALGORITHMS\n\n\
   age        mlkem768x25519 (ML-KEM-768 with X25519)\n\
-  OpenPGP    ML-KEM-768+X25519 and ML-DSA-65+Ed25519 (RFC 9980)\n\
+  OpenPGP    ML-KEM-768+X25519 and ML-DSA-65+Ed25519 (RFC 9980);\n\
+             pqkeep pgp keygen --level 5: ML-KEM-1024+X448 and ML-DSA-87+Ed448\n\
   Container  AES-256-GCM; Argon2id derives the key from the passphrase (256 MiB or\n\
              1 GiB)\n\n\
 Private keys are stored as a compact seed. The libraries are not FIPS 140 validated\n\

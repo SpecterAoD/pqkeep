@@ -1,16 +1,17 @@
 //! RFC 9980 `OpenPGP` (#479). Keys only in the PQKeep container; foreign data reaches rPGP only
-//! after the pre-filter; only ML-DSA-65+Ed25519 and ML-KEM-768+X25519.
+//! after the pre-filter; only ML-DSA-65+Ed25519 with ML-KEM-768+X25519 or, chosen with
+//! `--level 5`, ML-DSA-87+Ed448 with ML-KEM-1024+X448 (#501).
 
 use std::path::{Path, PathBuf};
 
 use clap::{ArgAction, ArgMatches, Command, value_parser};
+use pqkeep_cli::{PGP_HYBRID, PGP_HYBRID_LEVEL5};
 
 use super::args::{base, example, flag, min_bits, opt, out_args, path, profile};
 use super::io::{CliResult, Failure, code};
 use super::text;
 
-const ABOUT: &str =
-    "OpenPGP per RFC 9980 (ML-DSA-65+Ed25519, ML-KEM-768+X25519); other algorithms are refused.";
+const ABOUT: &str = "OpenPGP per RFC 9980 (ML-DSA-65+Ed25519, ML-KEM-768+X25519; keys with --level 5: ML-DSA-87+Ed448, ML-KEM-1024+X448); other algorithms are refused.";
 
 fn file_arg(id: &'static str, help: &'static str) -> clap::Arg {
     opt(id, help)
@@ -37,6 +38,11 @@ fn keygen_command() -> Command {
         .arg(opt("department", text::ARG_DEPARTMENT))
         .arg(opt("account-type", text::ARG_ACCOUNT_TYPE))
         .arg(profile())
+        .arg(
+            opt("level", "NIST security level: 3 (ML-DSA-65, ML-KEM-768; default) or 5 (ML-DSA-87, ML-KEM-1024)")
+                .default_value("3")
+                .value_parser(["3", "5"]),
+        )
         .args(out_args(true))
         .arg(flag("passphrase-stdin", text::ARG_PASSPHRASE_STDIN))
         .arg(min_bits())
@@ -151,7 +157,7 @@ fn unlocked(
     let fail = |e: pqkeep_cli::Error| Failure::from_error(&e);
     let path: &Path = path_of(m, id)?;
     let key = super::unlock::load(path)?;
-    if key.algorithm() != pqkeep_cli::PGP_HYBRID {
+    if ![PGP_HYBRID, PGP_HYBRID_LEVEL5].contains(&key.algorithm()) {
         return Err(fail(pqkeep_cli::Error::InvalidInput { field: "key" }));
     }
     let created = pqkeep_cli::openpgp::created_secs(key.created_utc()).map_err(fail)?;
@@ -223,7 +229,15 @@ pub(super) fn run(m: &ArgMatches) -> CliResult {
     let fail = |e: pqkeep_cli::Error| Failure::from_error(&e);
     match m.subcommand() {
         Some(("keygen", args)) => {
-            let key = super::keys::protect_new(args, pqkeep_cli::PGP_HYBRID, None)?;
+            let level5 = args
+                .get_one::<String>("level")
+                .is_some_and(|level| level == "5");
+            let algorithm = if level5 {
+                PGP_HYBRID_LEVEL5
+            } else {
+                PGP_HYBRID
+            };
+            let key = super::keys::protect_new(args, algorithm, None)?;
             let created = pqkeep_cli::openpgp::created_secs(key.created_utc()).map_err(fail)?;
             print_fingerprint(key.public_key(), created)
         }

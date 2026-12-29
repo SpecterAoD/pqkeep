@@ -22,12 +22,7 @@ fn named(name: &str) -> Metadata {
 
 fn check_key_works(unlocked: &envelope::UnlockedKey) {
     let secret = unlocked.secret();
-    let public = if unlocked.algorithm == pqkeep_cli::PGP_HYBRID {
-        pqkeep_cli::openpgp::pgp_key::public_from_secret(secret).unwrap()
-    } else {
-        assert_eq!(unlocked.algorithm, pqkeep_cli::AGE_HYBRID);
-        age_key::public_from_seed(secret).unwrap()
-    };
+    let public = unlocked.algorithm.public_from_secret(secret).unwrap();
     assert_eq!(public, unlocked.public_key);
 }
 

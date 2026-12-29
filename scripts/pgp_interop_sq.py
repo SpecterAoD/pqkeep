@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Interop of `pqkeep pgp` with Sequoia `sq` (#479), RFC 9980, both directions.
 
-`sq` creates its own ML-DSA-65+Ed25519/ML-KEM-768+X25519 key (RFC 9580 profile), PQKeep one
-    in its key container. Checked: PQKeep -> sq and sq -> PQKeep for encryption (several sizes) and
+For each level (3: ML-DSA-65+Ed25519/ML-KEM-768+X25519, 5: ML-DSA-87+Ed448/ML-KEM-1024+X448, #501)
+    `sq` creates its own key (RFC 9580 profile), PQKeep one in its key container.
+    Checked: PQKeep -> sq and sq -> PQKeep for encryption (several sizes) and
     detached signatures and signatures inside messages, plus tampering (exit 3) and expiry and revocation made by `sq` (#499).
     `sq` is an external test tool only (not linked).
 
@@ -17,6 +18,9 @@ import tempfile
 import time
 
 SQ_VERSION = "1.5.1"
+# NIST security level -> cipher suite of `sq` and the names it shows for the keys.
+LEVELS = {"3": ("mldsa65-ed25519", {"ML-DSA-65+Ed25519", "ML-KEM-768+X25519"}),
+          "5": ("mldsa87-ed448", {"ML-DSA-87+Ed448", "ML-KEM-1024+X448"})}
 SIZES = [0, 1, 70_000, 2 * 1024 * 1024, 8 * 1024 * 1024]
 # Large sq message: byte-identical or (documented limit, PGP.md) "out of memory" stop without output.
 LARGE = 64 * 1024 * 1024
@@ -32,7 +36,8 @@ def run(command, stdin=None, check=True):
 
 
 class Tools:
-    def __init__(self, pqkeep: str, sq: str, work: Path):
+    def __init__(self, pqkeep: str, sq: str, work: Path, level: str = "3"):
+        self.level = level
         self.pqkeep, self.work, self.binary, self.homes = pqkeep, work, sq, 0
         self.sq = self.fresh_sq()
 
@@ -46,7 +51,7 @@ class Tools:
     def sq_key(self, name="sq", time=()):
         key, cert = self.work / f"{name}.key", self.work / f"{name}.cert"
         run([*self.sq, *time, "key", "generate", "--own-key", "--name", "SQ", "--email", "sq@example.org",
-             "--cipher-suite", "mldsa65-ed25519", "--profile", "rfc9580", "--without-password",
+             "--cipher-suite", LEVELS[self.level][0], "--profile", "rfc9580", "--without-password",
              "--output", key, "--rev-cert", self.work / f"{name}.rev"])
         # Public certificate = copy without secret material.
         self.public(key, cert)
@@ -98,7 +103,8 @@ class Tools:
         key, cert = self.work / "pq.key.json", self.work / "pq.asc"
         passphrase = run([self.pqkeep, "passphrase"]).stdout.strip()
         twice = passphrase + b"\n" + passphrase + b"\n"
-        run([self.pqkeep, "pgp", "keygen", "-n", "PQ <pq@example.org>", "-o", key, "--passphrase-stdin"], twice)
+        run([self.pqkeep, "pgp", "keygen", "-n", "PQ <pq@example.org>", "-o", key, "--level", self.level,
+             "--passphrase-stdin"], twice)
         run([self.pqkeep, "pgp", "export", "-k", key, "-o", cert, "--passphrase-stdin"], passphrase + b"\n")
         return key, cert, passphrase
 
@@ -260,20 +266,30 @@ def sq_binary(name: str) -> str:
     return found
 
 
+def check_level(t: Tools):
+    sq_key, sq_cert = t.sq_key()
+    pq_key, pq_cert, passphrase = t.pq_key()
+    # Both certificates have the level under test.
+    for cert in (sq_cert, pq_cert):
+        info = run([*t.sq, "inspect", "--cert-file", cert]).stdout.decode()
+        found = {line.split(":")[1].strip() for line in info.splitlines() if "Public-key algo:" in line}
+        assert found == LEVELS[t.level][1], f"{cert.name}: {found}"
+    check_encryption(t, sq_key, sq_cert, pq_key, pq_cert, passphrase)
+    check_signed_message(t, sq_key, sq_cert, pq_key, pq_cert, passphrase)
+    check_signatures(t, sq_key, sq_cert, pq_key, pq_cert, passphrase)
+    check_validity(t, sq_key, sq_cert)
+    check_large(t, pq_cert, pq_key, passphrase)
+
+
 def main(argv: list) -> int:
     if len(argv) != 2:
         print(__doc__)
         return 2
-    with tempfile.TemporaryDirectory(prefix="pqkeep-pgp-interop-") as tmp:
-        t = Tools(str(Path(argv[0]).resolve()), sq_binary(argv[1]), Path(tmp))
-        sq_key, sq_cert = t.sq_key()
-        pq_key, pq_cert, passphrase = t.pq_key()
-        check_encryption(t, sq_key, sq_cert, pq_key, pq_cert, passphrase)
-        check_signed_message(t, sq_key, sq_cert, pq_key, pq_cert, passphrase)
-        check_signatures(t, sq_key, sq_cert, pq_key, pq_cert, passphrase)
-        check_validity(t, sq_key, sq_cert)
-        check_large(t, pq_cert, pq_key, passphrase)
-    print(f"OK: Interop sq <-> PQKeep (RFC 9980), {len(SIZES)} sizes, signatures, expiry/revocation, {LARGE >> 20} MiB")
+    pqkeep, sq = str(Path(argv[0]).resolve()), sq_binary(argv[1])
+    for level in LEVELS:
+        with tempfile.TemporaryDirectory(prefix="pqkeep-pgp-interop-") as tmp:
+            check_level(Tools(pqkeep, sq, Path(tmp), level))
+    print(f"OK: Interop sq <-> PQKeep (RFC 9980), levels {' and '.join(LEVELS)}, {len(SIZES)} sizes, signatures, expiry/revocation, {LARGE >> 20} MiB")
     return 0
 
 
