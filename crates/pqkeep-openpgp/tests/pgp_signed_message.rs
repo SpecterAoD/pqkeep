@@ -92,6 +92,17 @@ fn changed_data_and_other_signers_are_refused() {
     }
 }
 
+/// Without line ends the hash of the data is the same for both types: only the comparison of the types refuses this.
+#[test]
+fn the_one_pass_signature_must_announce_the_type_of_the_signature() {
+    let data = b"no line ends";
+    let mut signed = sign(&SIGNER, data);
+    assert!(verify(&one_pass(&signed, data)).is_ok());
+    assert_eq!([signed.one_pass[7], signed.signature[7]], [0, 0]);
+    signed.one_pass[7] = 1;
+    assert_eq!(verify(&one_pass(&signed, data)), Err(INVALID));
+}
+
 #[test]
 fn a_message_without_a_signature_is_refused() {
     let signed = sign(&SIGNER, DATA);
