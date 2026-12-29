@@ -4194,6 +4194,12 @@
           "symbol": "one_signature_for_the_own_certificate_among_others_is_enough",
           "kind": "rust-integration",
           "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-openpgp/tests/pgp_validity.rs",
+          "symbol": "a_detached_signature_made_for_recipients_is_refused",
+          "kind": "rust-integration",
+          "stage": "existing"
         }
       ],
       "ci_refs": [
@@ -4283,6 +4289,11 @@
           "type": "negative-control",
           "ref": "crates/pqkeep-openpgp/tests/pgp_intended_recipient.rs::only_hashed_recipients_count",
           "run": "#619: fails with unhashed subpackets counted as well (red), green with hashed ones only"
+        },
+        {
+          "type": "negative-control",
+          "ref": "crates/pqkeep-openpgp/tests/pgp_validity.rs::a_detached_signature_made_for_recipients_is_refused",
+          "run": "#619: fails without the check in `pgp_verify_file` (red), green with it"
         }
       ],
       "claim_sources": [

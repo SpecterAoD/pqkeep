@@ -11,7 +11,7 @@ use std::path::PathBuf;
 
 use pgp::composed::{ArmorOptions, DetachedSignature, SignedPublicKey, SignedSecretKey};
 use pgp::packet::{RevocationCode, SignatureType, SubpacketData};
-use pgp::types::{ExpirationDuration, Password, Timestamp};
+use pgp::types::{ExpirationDuration, KeyDetails, Password, Timestamp};
 use pqkeep_container::Error;
 
 mod pgp_fixture;
@@ -337,5 +337,21 @@ fn expired_future_or_too_old_signatures_are_refused() {
             verify(&key, &public, None, at, vec![]),
             refused("signature_time")
         );
+    }
+}
+
+/// RFC 9580, 5.2.3.36: such a signature is only valid in a message encrypted to one of the recipients.
+#[test]
+fn a_detached_signature_made_for_recipients_is_refused() {
+    let key = key();
+    let public = key.to_public_key();
+    let refused = Some(Error::InvalidInput {
+        field: "signature_for_message",
+    });
+    let recipient = || SubpacketData::IntendedRecipientFingerprint(public.fingerprint());
+    for subkey in [None, Some(0)] {
+        let with = |extra| verify(&key, &public, subkey, ago(1), extra);
+        assert_eq!(with(vec![]), (None, None));
+        assert_eq!(with(vec![recipient()]), (refused.clone(), refused.clone()));
     }
 }

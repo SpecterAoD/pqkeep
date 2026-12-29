@@ -27,7 +27,8 @@ fn problem(problem: Problem) -> Error {
 /// # Errors
 /// Not allowed, broken or invalid ([`Error::InvalidSignature`]); expired, revoked or
 /// implausible time ([`Error::InvalidInput`]: `signer_expired`,
-/// `signer_revoked`, `signature_expired`, `signature_time`).
+/// `signer_revoked`, `signature_expired`, `signature_time`); made for the recipients of an encrypted message
+/// (`signature_for_message`).
 pub fn pgp_verify_file(source: &Path, signature: &Path, certificate: &Path) -> Result<String> {
     verify(source, signature, certificate, false)
 }
@@ -61,6 +62,12 @@ fn verify(source: &Path, signature: &Path, certificate: &Path, strict: bool) -> 
     }
     .map_err(|_| Error::InvalidSignature)?;
     signer.in_time(&sig, strict)?;
+    // Valid only inside a message encrypted to one of the recipients (RFC 9580, 5.2.3.36).
+    if intended_recipients(&sig)?.next().is_some() {
+        return Err(Error::InvalidInput {
+            field: "signature_for_message",
+        });
+    }
     Ok(hex(key.fingerprint().as_bytes()))
 }
 
@@ -112,18 +119,22 @@ impl<'a> Signer<'a> {
     }
 }
 
-/// A signature that names recipients only counts for them: otherwise one of them could encrypt it again for someone
-/// else (RFC 9580, 5.2.3.36). `own`: fingerprint of the primary key. Only hashed subpackets are signed.
-pub(super) fn intended_for(signature: &Signature, own: &Fingerprint) -> Result<()> {
-    let hashed = signature.config().map(|config| &config.hashed_subpackets);
-    let mut recipients = hashed
-        .ok_or(Error::InvalidSignature)?
+/// The recipients a signature names. Only hashed subpackets are signed.
+fn intended_recipients(signature: &Signature) -> Result<impl Iterator<Item = &Fingerprint>> {
+    let config = signature.config().ok_or(Error::InvalidSignature)?;
+    Ok(config
+        .hashed_subpackets
         .iter()
         .filter_map(|subpacket| match &subpacket.data {
             SubpacketData::IntendedRecipientFingerprint(recipient) => Some(recipient),
             _ => None,
-        })
-        .peekable();
+        }))
+}
+
+/// A signature that names recipients only counts for them: otherwise one of them could encrypt it again for someone
+/// else (RFC 9580, 5.2.3.36). `own`: fingerprint of the primary key.
+pub(super) fn intended_for(signature: &Signature, own: &Fingerprint) -> Result<()> {
+    let mut recipients = intended_recipients(signature)?.peekable();
     if recipients.peek().is_none() || recipients.any(|recipient| recipient == own) {
         return Ok(());
     }

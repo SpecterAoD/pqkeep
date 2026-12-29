@@ -165,6 +165,12 @@ fn the_signature_follows_pgp_sign_and_names_the_recipients_in_the_hashed_area() 
     let expected = [RECIPIENT.fingerprint(), own_fingerprint.clone()];
     assert_eq!(intended(&signature), expected);
     assert_eq!(signature.issuer_fingerprint(), [&own_fingerprint]);
+    // RFC 9580, 5.2.3.11 and 5.2.3.36: time and recipients are marked as critical.
+    let critical = |signature: &Signature| -> Vec<bool> {
+        let hashed = &signature.config().unwrap().hashed_subpackets;
+        hashed.iter().map(|s| s.is_critical).collect()
+    };
+    assert_eq!(critical(&signature), [false, true, true, true]);
     let made = signature.created().unwrap();
     assert!((before..=Timestamp::now()).contains(&made));
 
@@ -187,6 +193,8 @@ fn the_signature_follows_pgp_sign_and_names_the_recipients_in_the_hashed_area() 
     };
     assert_eq!(kind(&signature), kind(&detached.signature));
     assert_eq!(kind(&signature).1, SignatureType::Binary);
+    assert_eq!(critical(&detached.signature), [false, true]);
+    assert_eq!(intended(&detached.signature), []);
 }
 
 /// What PQKeep writes for the largest number of recipients is within its own limits for signatures.

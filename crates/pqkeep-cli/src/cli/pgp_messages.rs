@@ -14,6 +14,7 @@ pub(super) fn invalid_signature(field: &str) -> bool {
             | "signature_missing"
             | "too_many_signatures"
             | "not_intended_recipient"
+            | "signature_for_message"
     )
 }
 
@@ -40,6 +41,9 @@ pub(super) fn message(field: &str) -> Option<&'static str> {
         }
         "not_intended_recipient" => {
             "the signature is intended for other recipients, not for this key – nothing written"
+        }
+        "signature_for_message" => {
+            "the signature belongs in a message encrypted to its recipients and does not count separately – signature invalid"
         }
         _ => return None,
     })

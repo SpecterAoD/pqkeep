@@ -17,6 +17,9 @@ Published versions are summarised; the full text of each one is in its release a
 ### Changed
 - `pgp decrypt` warns if the message contains a signature, because it is not verified (#619). Library `pqkeep-openpgp`
   (**incompatible**): `pgp_decrypt_file` returns `Decrypted`.
+- **`pgp verify` refuses a detached signature that names intended recipients** (exit code 7): by RFC 9580 it is only valid
+  inside a message encrypted to one of them. New signatures mark their time and the recipients as critical, as the RFC
+  recommends (#619).
 
 ### Security
 - `secretrun::run` also clears the general registers, x87/MMX and the SVE predicates. Before, a value of the call could stay
