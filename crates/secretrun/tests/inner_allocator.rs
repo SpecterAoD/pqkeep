@@ -45,22 +45,60 @@ static NEEDLES: [[u8; 16]; 2] = {
     needles
 };
 
-/// Searches a block that is about to be freed. Allocates nothing and does not panic.
-///
-/// # Safety
-/// `block` is valid for reads of `size` bytes and was zeroed when it was allocated.
-unsafe fn inspect(block: *const u8, size: usize) {
-    for (needle, hits) in NEEDLES.iter().zip(&HITS) {
-        let found = (0..(size + 1).saturating_sub(needle.len())).any(|start| {
-            needle.iter().enumerate().all(|(i, inverted)| {
-                // SAFETY: `start + i < size`. Zeroing on allocation leaves no byte without a value, except padding of a
-                // typed value stored later; the volatile read takes from there whatever the memory holds.
-                unsafe { block.add(start + i).read_volatile() == !inverted }
-            })
-        });
-        if found {
-            hits.fetch_add(1, Ordering::Relaxed);
+/// Blocks that could not be read; no hit then means nothing.
+static UNREAD: AtomicUsize = AtomicUsize::new(0);
+
+/// Lets the kernel copy the bytes at `from` into `chunk`: a block may hold bytes without a value (padding), which Rust
+/// code must not read.
+fn copy_out(from: *const u8, chunk: &mut [u8]) -> bool {
+    let len = chunk.len();
+    let to = libc::iovec {
+        iov_base: chunk.as_mut_ptr().cast(),
+        iov_len: len,
+    };
+    let from = libc::iovec {
+        iov_base: from.cast_mut().cast(),
+        iov_len: len,
+    };
+    // SAFETY: The kernel checks the source and writes at most `len` bytes to `chunk`.
+    let copied =
+        unsafe { libc::process_vm_readv(libc::getpid(), &raw const to, 1, &raw const from, 1, 0) };
+    usize::try_from(copied) == Ok(len)
+}
+
+/// Which needles the block holds, `None` if it could not be read. Allocates nothing and does not panic.
+fn search(block: *const u8, size: usize) -> Option<[bool; 2]> {
+    const LEN: usize = NEEDLES[0].len();
+    let mut found = [false; 2];
+    let mut chunk = [0; 4096];
+    let mut at = 0;
+    // Chunks overlap by one byte less than a needle, so that none is missed at a boundary.
+    while at + LEN <= size {
+        let chunk = &mut chunk[..(size - at).min(4096)];
+        if !copy_out(block.wrapping_add(at), chunk) {
+            return None;
         }
+        for (needle, found) in NEEDLES.iter().zip(&mut found) {
+            *found |= chunk.windows(LEN).any(|window| {
+                window
+                    .iter()
+                    .zip(needle)
+                    .all(|(byte, inverted)| *byte == !inverted)
+            });
+        }
+        at += chunk.len() - (LEN - 1);
+    }
+    Some(found)
+}
+
+/// Counts what a block holds that is about to be freed.
+fn inspect(block: *const u8, size: usize) {
+    let Some(found) = search(block, size) else {
+        UNREAD.fetch_add(1, Ordering::Relaxed);
+        return;
+    };
+    for (found, hits) in found.into_iter().zip(&HITS) {
+        hits.fetch_add(usize::from(found), Ordering::Relaxed);
     }
 }
 
@@ -84,6 +122,7 @@ unsafe impl GlobalAlloc for Shifted {
         let Some(outer) = shifted(layout) else {
             return std::ptr::null_mut();
         };
+        // Zeroed, so that a hit comes from this owner of the block and not from an earlier one.
         // SAFETY: `outer` has a size of at least `SHIFT`.
         let block = unsafe { System.alloc_zeroed(outer) };
         if block.is_null() {
@@ -99,8 +138,7 @@ unsafe impl GlobalAlloc for Shifted {
             return;
         };
         count(&FREED);
-        // SAFETY: The caller still owns the block of `layout.size()` bytes, which `alloc` zeroed.
-        unsafe { inspect(address, layout.size()) };
+        inspect(address, layout.size());
         // SAFETY: `address` comes from `alloc` above.
         unsafe { System.dealloc(address.sub(SHIFT), outer) };
     }
@@ -216,6 +254,19 @@ fn measured(call: impl FnOnce() -> bool) -> (Option<bool>, [usize; 2]) {
 }
 
 #[test]
+fn the_search_covers_chunk_boundaries_and_reports_unreadable_memory() {
+    for start in [0, 4080, 4081, 4090, 4095, 4096, 4984] {
+        let mut block = [0; 5000];
+        for (i, byte) in block[start..start + 16].iter_mut().enumerate() {
+            *byte = text_byte(i);
+        }
+        let found = search(block.as_ptr(), block.len());
+        assert_eq!(found, Some([false, true]), "{start}");
+    }
+    assert_eq!(search(std::ptr::without_provenance(16), 16), None);
+}
+
+#[test]
 fn blocks_returned_to_the_inner_allocator_hold_no_key_or_plaintext() {
     let mut key = SecretBytes::zeroed(32).unwrap();
     for (i, byte) in key.expose_mut().iter_mut().enumerate() {
@@ -233,6 +284,7 @@ fn blocks_returned_to_the_inner_allocator_hold_no_key_or_plaintext() {
     let leaking = [false, true].map(|fail| measured(|| protected(&key, &sealed, fail, true)));
     std::panic::set_hook(hook);
 
+    assert_eq!(UNREAD.load(Ordering::Relaxed), 0, "blocks not searched");
     // Without `run`: the key before and after growing, and the plaintext.
     assert_eq!(direct, [(Some(true), [2, 1]), (None, [2, 1])], "control");
     assert_eq!(inside, [(Some(true), [0, 0]), (None, [0, 0])]);
