@@ -6,7 +6,8 @@ use std::path::Path;
 
 use base64ct::{Base64, Encoding};
 use pgp::composed::{
-    Deserializable, DetachedSignature, SignedPublicKey, SignedPublicSubKey, SubpacketConfig,
+    ArmorOptions, Deserializable, DetachedSignature, SignedPublicKey, SignedPublicSubKey,
+    SubpacketConfig,
 };
 use pgp::crypto::hash::HashAlgorithm;
 use pgp::packet::{Subpacket, SubpacketData};
@@ -164,10 +165,16 @@ pub(super) fn sign_into(
     )
     .map_err(std::io::Error::other)?;
     let armored = signature
-        .to_armored_string(pgp::composed::ArmorOptions::default())
+        .to_armored_string(ARMOR)
         .map_err(std::io::Error::other)?;
     out.write_all(armored.as_bytes())
 }
+
+/// RFC 9580, 6.1: no CRC24 line after version 6 certificates and signatures.
+pub(super) const ARMOR: ArmorOptions<'static> = ArmorOptions {
+    headers: None,
+    include_checksum: false,
+};
 
 /// Lowercase hex.
 #[must_use]
