@@ -7,6 +7,9 @@ Published versions are summarised; the full text of each one is in its release a
 ## [Unreleased]
 
 ### Added
+- **OpenPGP keys of NIST level 5** (ML-DSA-87+Ed448, ML-KEM-1024+X448, RFC 9980): `pgp keygen --level 5`. Level 3 stays the
+  default; all other commands accept both. New algorithm ID `PGP-MLDSA87ED448-MLKEM1024X448` in the key file, which older
+  versions refuse (#501). Library `pqkeep-openpgp`: `PGP_HYBRID_LEVEL5`.
 - **Library `pqkeep` for crates.io:** `secretrun`, `pqkeep-container` and `pqkeep-openpgp` under one name.
 - **`pgp decrypt --verify-with CERT`** checks the signature inside the message and writes the output only if it is a valid
   one of that certificate; otherwise exit code 7 (#619). A signature made for other recipients is refused.

@@ -65,7 +65,8 @@ stay confidential even once quantum computers can break today's common public-ke
 
 - **age** (#478): reads and writes age files for the hybrid recipient `mlkem768x25519` (ML-KEM-768 + X25519)
   ([`docs/AGE.md`](docs/AGE.md)).
-- **OpenPGP** (#479): v6 keys with the RFC 9980 algorithms ML-DSA-65+Ed25519 and ML-KEM-768+X25519;
+- **OpenPGP** (#479): v6 keys with the RFC 9980 algorithms ML-DSA-65+Ed25519 and ML-KEM-768+X25519, or with
+  `--level 5` ML-DSA-87+Ed448 and ML-KEM-1024+X448;
   encrypts, decrypts, signs and verifies. Classic OpenPGP data is refused
   ([`docs/PGP.md`](docs/PGP.md)).
 - **Key files:** a documented JSON container, encrypted with **AES-256-GCM** under a key derived from a

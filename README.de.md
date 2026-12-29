@@ -68,7 +68,8 @@ Public-Key-Verschlüsselung brechen können („jetzt sammeln, später entschlü
 
 - **age** (#478): liest und schreibt age-Dateien für den hybriden Empfänger `mlkem768x25519`
   (ML-KEM-768 + X25519) ([`docs/AGE.md`](docs/AGE.md)).
-- **OpenPGP** (#479): v6-Schlüssel mit den RFC-9980-Verfahren ML-DSA-65+Ed25519 und ML-KEM-768+X25519;
+- **OpenPGP** (#479): v6-Schlüssel mit den RFC-9980-Verfahren ML-DSA-65+Ed25519 und ML-KEM-768+X25519, mit
+  `--level 5` ML-DSA-87+Ed448 und ML-KEM-1024+X448;
   verschlüsselt, entschlüsselt, signiert und prüft. Klassische OpenPGP-Daten werden abgelehnt
   ([`docs/PGP.md`](docs/PGP.md)).
 - **Schlüsseldateien:** ein dokumentierter JSON-Container, verschlüsselt mit **AES-256-GCM**; der Schlüssel
