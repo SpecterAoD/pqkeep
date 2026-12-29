@@ -69,7 +69,7 @@ Paths: `container/` = `crates/pqkeep-container/src/`, `openpgp/` = `crates/pqkee
 |---|---|---|---|---|
 | File key: 16 bytes from a CSPRNG, fresh per file (MUST) | yes | `vendor/age-0.13.0/src/keys.rs:new_file_key` | `tests/age_interop.rs` | met; key length: differs |
 | SHOULD NOT mix hybrid and non-quantum-resistant recipients | yes, only hybrid recipients exist | `age/age_io.rs` | none found | stricter |
-| `mlkem768x25519`: exactly two arguments, body of 32 bytes checked before decryption (MUST) | yes | `vendor/age-0.13.0/src/native/pq.rs:unwrap_stanza` | upstream suite with C2SP testkit | met |
+| `mlkem768x25519`: the type and exactly one further argument (the specification counts both: "two arguments"), body of 32 bytes checked before decryption (MUST) | yes | `vendor/age-0.13.0/src/native/pq.rs:unwrap_stanza` | upstream suite with C2SP testkit | met |
 | Error if the file ends without a final chunk (MUST) | yes | `vendor/age-0.13.0/src/primitives/stream.rs` | `late_authentication_failure_never_publishes` | met |
 | scrypt recipient, X25519 recipient, ASCII armor | no, not offered | – | – | – |
 
@@ -123,14 +123,14 @@ here. For the same reason it makes no claim of BSI conformity.
 
 **Chosen by PQKeep:**
 
-- **Argon2id with one lane** instead of four. The lanes would run on other threads, outside the locked stack of `run`.
-  Memory and passes are above the second RFC profile. With the same memory and passes, one lane does not make guessing
-  cheaper; it only gives up speed for the owner.
+- **Argon2id with one lane** instead of four. PQKeep computes on one thread, because the protection of `run` ends at
+  other threads. On one thread, four lanes would not make the owner faster, but an attacker could spread each guess over
+  four cores. Memory and passes are above the second RFC profile.
 - **Argon2id instead of PBKDF2:** SP 800-132 dates from 2010; RFC 9106 and the BSI recommend Argon2id.
 - **Random GCM IV** instead of a counter: every key is derived from a fresh salt and encrypts once.
 - **No padding against traffic analysis:** the size of a file is visible in the ciphertext. RFC 9580 leaves this open
   ("can").
 - **Passphrases:** SP 800-63B is written for logins that a server can slow down; a key file can be attacked offline.
-  PQKeep therefore asks for more length and an estimate of 128 bits. It also demands four character classes, which
-  SP 800-63B forbids, normalizes with NFKC instead of NFC and has only a short blocklist. The first two are under
-  review.
+  PQKeep therefore asks for more length and an estimate of 128 bits. It normalizes with NFKC instead of NFC, so that
+  compatibility forms (such as full-width letters) give the same passphrase; SP 800-63B-4 names NFC. It has only a
+  short blocklist. It still demands four character classes, which SP 800-63B forbids; this rule will be removed (#638).
