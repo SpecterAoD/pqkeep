@@ -4,7 +4,8 @@
 For each level (3: ML-DSA-65+Ed25519/ML-KEM-768+X25519, 5: ML-DSA-87+Ed448/ML-KEM-1024+X448, #501)
     `sq` creates its own key (RFC 9580 profile), PQKeep one in its key container.
     Checked: PQKeep -> sq and sq -> PQKeep for encryption (several sizes) and
-    detached signatures and signatures inside messages, plus tampering (exit 3) and expiry and revocation made by `sq` (#499), expiry made by PQKeep (#649).
+    detached signatures (also several in one file, with classic ones) and signatures inside messages, plus tampering (exit 3) and expiry and revocation made by `sq` (#499), expiry
+    made by PQKeep (#649).
     `sq` is an external test tool only (not linked).
 
 Usage: python3 scripts/pgp_interop_sq.py PQKEEP_BINARY SQ_BINARY
@@ -48,10 +49,10 @@ class Tools:
         home.mkdir()
         return [self.binary, "--home", str(home), "--batch"]
 
-    def sq_key(self, name="sq", time=()):
+    def sq_key(self, name="sq", time=(), suite=None, profile="rfc9580"):
         key, cert = self.work / f"{name}.key", self.work / f"{name}.cert"
         run([*self.sq, *time, "key", "generate", "--own-key", "--name", "SQ", "--email", "sq@example.org",
-             "--cipher-suite", LEVELS[self.level][0], "--profile", "rfc9580", "--without-password",
+             "--cipher-suite", suite or LEVELS[self.level][0], "--profile", profile, "--without-password",
              "--output", key, "--rev-cert", self.work / f"{name}.rev"])
         # Public certificate = copy without secret material.
         self.public(key, cert)
@@ -59,6 +60,10 @@ class Tools:
 
     def public(self, key, cert):
         run([*self.sq, "key", "delete", "--cert-file", key, "--output", cert])
+
+    def binary_signature(self, path) -> bytes:
+        """Signature file without its armor."""
+        return run([*self.sq, "packet", "dearmor", path]).stdout
 
     def with_encryption_key_of(self, cert):
         """Another certificate that also has the encryption subkey of `cert`: whoever has that key can read its messages."""
@@ -275,6 +280,31 @@ def check_signatures(t: Tools, sq_key, sq_cert, pq_key, pq_cert, passphrase):
     data.write_bytes(b"changed\n")
     result = run([t.pqkeep, "pgp", "verify", data, "-s", sq_sig, "-c", sq_cert], check=False)
     assert result.returncode == 7, "changed data accepted"
+    data.write_bytes(b"signed by both\n")
+    check_several_signatures(t, data, (sq_sig, sq_cert), (pq_sig, pq_cert))
+
+
+def check_several_signatures(t: Tools, data, by_sq, by_pqkeep):
+    """One signature file for old and new receivers: classic signatures of `sq` next to post-quantum ones (#648)."""
+    pq = [(t.binary_signature(sig), cert) for sig, cert in (by_sq, by_pqkeep)]
+    changed = t.work / "document.changed"
+    changed.write_bytes(b"changed\n")
+    for profile in ("rfc4880", "rfc9580"):
+        key, cert = t.sq_key(f"classic-{profile}", suite="cv25519", profile=profile)
+        path = t.work / f"classic-{profile}.sig"
+        run([*t.sq, "sign", "--signer-file", key, "--signature-file", path, data])
+        classic, both = t.binary_signature(path), t.work / f"both-{profile}.sig"
+        both.write_bytes(classic)
+        check_verdict(t, data, both, by_sq[1], (1, 1), b"")
+        for parts in ([classic, pq[0][0], pq[1][0]], [pq[1][0], pq[0][0], classic]):
+            both.write_bytes(b"".join(parts))
+            for signer in (by_sq[1], by_pqkeep[1]):
+                check_verdict(t, data, both, signer, (0, 0), b"")
+                check_verdict(t, changed, both, signer, (7, 7), b"")
+            for signer in (cert, by_pqkeep[1]):
+                run([*t.sq, "verify", "--signer-file", signer, "--signature-file", both, data])
+            # A certificate of another algorithm is refused as before.
+            check_verdict(t, data, both, cert, (1, 1), b"")
 
 
 def sq_binary(name: str) -> str:

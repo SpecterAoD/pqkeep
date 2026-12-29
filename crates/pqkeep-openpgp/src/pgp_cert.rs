@@ -13,7 +13,7 @@ use pgp::crypto::hash::HashAlgorithm;
 use pgp::packet::{Subpacket, SubpacketData};
 use pgp::types::{Fingerprint, KeyDetails, Password, Timestamp};
 
-use super::pgp_filter::{self, ENCRYPTION, Kind, Refusal};
+use super::pgp_filter::{self, ENCRYPTION, Refusal};
 use super::pgp_signer::HedgedSigner;
 use super::pgp_validity::{self as validity, Problem};
 use pqkeep_container::{Error, Result};
@@ -80,7 +80,7 @@ pub(super) fn small_file(path: &Path) -> Result<Vec<u8>> {
 /// Algorithm not allowed, certificate broken or not validly signed.
 pub fn load_certificate(path: &Path) -> Result<SignedPublicKey> {
     let data = small_file(path)?;
-    pgp_filter::check(&data, Kind::Certificate).map_err(refused)?;
+    let data = pgp_filter::certificate(&data).map_err(refused)?;
     let key = SignedPublicKey::from_bytes(&data[..]).map_err(rpgp)?;
     key.verify_bindings().map_err(rpgp)?;
     Ok(key)

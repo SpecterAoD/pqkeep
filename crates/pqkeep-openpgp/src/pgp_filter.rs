@@ -1,7 +1,15 @@
 //! Pre-filter for `OpenPGP` data before rPGP (#479, option B). Only packet headers and their
 //! first fields are read; only RFC 9980 algorithms in v6 packets are allowed (allow-list).
 //! Everything else – old packet format, v4, RSA/DSA/NIST curves, password packets,
-//! compression – is refused before rPGP parses it.
+//! compression – is refused before rPGP parses it. Marker and padding packets are skipped (#648): rPGP never sees
+//! them outside the encrypted part.
+
+use std::io::Cursor;
+
+#[path = "pgp_sealed.rs"]
+mod sealed;
+
+pub use sealed::{Sealed, message};
 
 /// Kind of data being checked.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -32,6 +40,9 @@ pub(crate) const HASHES: [u8; 4] = [8, 10, 12, 14];
 const AES_256: u8 = 9;
 /// OCB, GCM.
 const AEAD: [u8; 2] = [2, 3];
+const MARKER: u8 = 10;
+const PADDING: u8 = 21;
+/// Marker and padding packets included.
 const MAX_PACKETS: usize = 4096;
 const MAX_RECIPIENTS: usize = 64;
 
@@ -66,52 +77,88 @@ fn header(data: &[u8]) -> Result<(u8, Option<usize>, usize), Refusal> {
     }
 }
 
-/// Packet: (tag, body, remaining data); partial length: body up to the end.
-fn packet(data: &[u8]) -> Result<(u8, &[u8], &[u8]), Refusal> {
-    let (tag, len, head) = header(data)?;
-    let Some(len) = len else {
-        return Ok((tag, &data[head..], &[]));
+/// Header of a legacy packet (RFC 9580, 4.2.2), as [`header`]. Only used to step over it in a signature file.
+fn legacy_header(data: &[u8]) -> Result<(u8, usize, usize), Refusal> {
+    const REFUSED: Refusal = Refusal::Unsupported("legacy packet format");
+    let first = field(data, 0)?;
+    let size = match first & 3 {
+        0 => 1,
+        1 => 2,
+        2 => 4,
+        _ => return Err(REFUSED),
     };
-    let end = head.checked_add(len).ok_or(Refusal::Malformed("length"))?;
-    let body = data.get(head..end).ok_or(Refusal::Malformed("truncated"))?;
-    Ok((tag, body, &data[end..]))
+    let tag = (first >> 2) & 0xf;
+    if ![2, MARKER].contains(&tag) {
+        return Err(REFUSED);
+    }
+    let bytes = data.get(1..=size).ok_or(Refusal::Malformed("length"))?;
+    let length = bytes
+        .iter()
+        .fold(0, |length, byte| length << 8 | usize::from(*byte));
+    Ok((tag, length, 1 + size))
 }
 
-/// Checks the start of an encrypted file of size `total`: recipient packets completely, only
-/// the SEIPD header; with a fixed length the file must end exactly there.
-///
-/// # Errors
-/// [`Refusal`] as [`check`].
-pub fn check_message_prefix(prefix: &[u8], total: u64) -> Result<(), Refusal> {
-    let (mut offset, mut recipients) = (0usize, 0usize);
-    loop {
-        let data = prefix
-            .get(offset..)
+/// One packet: tag, body, and the packet with its header.
+type Packet<'a> = (u8, &'a [u8], &'a [u8]);
+
+/// Steps through complete packets, over marker and padding packets. Both count towards the limit.
+struct Packets<'a> {
+    data: &'a [u8],
+    count: usize,
+    /// Legacy signatures and markers have a length, too.
+    legacy: bool,
+}
+
+impl<'a> Packets<'a> {
+    fn new(data: &'a [u8]) -> Self {
+        Self {
+            data,
+            count: 0,
+            legacy: false,
+        }
+    }
+
+    /// The next packet; `None`: it was skipped.
+    fn one(&mut self) -> Result<Option<Packet<'a>>, Refusal> {
+        self.count += 1;
+        if self.count > MAX_PACKETS {
+            return Err(Refusal::Malformed("trailing data"));
+        }
+        let (tag, length, head) = if self.legacy && field(self.data, 0)? & 0xc0 == 0x80 {
+            legacy_header(self.data)?
+        } else {
+            let (tag, length, head) = header(self.data)?;
+            (
+                tag,
+                length.ok_or(Refusal::Unsupported("partial length"))?,
+                head,
+            )
+        };
+        let end = head
+            .checked_add(length)
+            .ok_or(Refusal::Malformed("length"))?;
+        let (packet, rest) = self
+            .data
+            .split_at_checked(end)
             .ok_or(Refusal::Malformed("truncated"))?;
-        let (tag, len, head) = header(data)?;
-        if tag == 18 {
-            if recipients == 0 {
-                return Err(Refusal::Malformed("no recipients"));
-            }
-            seipd(data.get(head..).ok_or(Refusal::Malformed("truncated"))?)?;
-            let Some(len) = len else { return Ok(()) };
-            let end = offset as u64 + head as u64 + len as u64;
-            return if end == total {
-                Ok(())
-            } else {
-                Err(Refusal::Malformed("trailing data"))
-            };
-        }
-        let (_, body, _) = packet(data)?;
+        self.data = rest;
+        let body = &packet[head..];
         match tag {
-            1 if recipients < MAX_RECIPIENTS => {
-                recipients += 1;
-                pkesk(body)?;
-            }
-            // Padding only inside the encrypted part.
-            _ => return Err(Refusal::Unsupported("message packet")),
+            PADDING => Ok(None),
+            MARKER if body == b"PGP" => Ok(None),
+            MARKER => Err(Refusal::Malformed("marker")),
+            _ => Ok(Some((tag, body, packet))),
         }
-        offset += head + body.len();
+    }
+
+    /// The next packet that is not skipped; `None` at the end.
+    fn following(&mut self) -> Result<Option<Packet<'a>>, Refusal> {
+        while !self.data.is_empty() {
+            if let Some(packet) = self.one()? {
+                return Ok(Some(packet));
+            }
+        }
+        Ok(None)
     }
 }
 
@@ -171,54 +218,77 @@ fn seipd(body: &[u8]) -> Result<(), Refusal> {
     Ok(())
 }
 
-fn certificate(tag: u8, body: &[u8], first: bool) -> Result<(), Refusal> {
+fn certificate_packet(tag: u8, body: &[u8], first: bool) -> Result<(), Refusal> {
     match (tag, first) {
         (6, true) => key(body, &SIGNING),
         (14, false) => key(body, &[SIGNING, ENCRYPTION].concat()),
-        (13 | 21, false) => Ok(()),
+        (13, false) => Ok(()),
         (2, false) => signature(body),
         _ => Err(Refusal::Unsupported("certificate packet")),
     }
 }
 
-/// Checks binary `OpenPGP` data (no armor) against the allow-list.
+/// The packets of a binary certificate that rPGP may parse, all of them checked.
 ///
 /// # Errors
 /// [`Refusal`] at the first packet that is broken or not allowed.
-pub fn check(mut data: &[u8], kind: Kind) -> Result<(), Refusal> {
-    let (mut count, mut recipients, mut sealed) = (0usize, 0usize, false);
-    while !data.is_empty() {
-        count += 1;
-        if count > MAX_PACKETS || sealed {
-            return Err(Refusal::Malformed("trailing data"));
-        }
-        let (tag, body, rest) = packet(data)?;
-        match kind {
-            Kind::Certificate => certificate(tag, body, count == 1)?,
-            Kind::Signature if tag == 2 => signature(body)?,
-            Kind::Signature => return Err(Refusal::Unsupported("signature packet")),
-            Kind::Message => match tag {
-                1 if recipients < MAX_RECIPIENTS => {
-                    recipients += 1;
-                    pkesk(body)?;
-                }
-                18 if recipients > 0 => {
-                    seipd(body)?;
-                    sealed = rest.is_empty();
-                    return if sealed {
-                        Ok(())
-                    } else {
-                        Err(Refusal::Malformed("trailing data"))
-                    };
-                }
-                _ => return Err(Refusal::Unsupported("message packet")),
-            },
-        }
-        data = rest;
+pub(crate) fn certificate(data: &[u8]) -> Result<Vec<u8>, Refusal> {
+    let mut packets = Packets::new(data);
+    let mut allowed = Vec::new();
+    while let Some((tag, body, packet)) = packets.following()? {
+        certificate_packet(tag, body, allowed.is_empty())?;
+        allowed.extend_from_slice(packet);
     }
+    if allowed.is_empty() {
+        return Err(Refusal::Malformed("empty"));
+    }
+    Ok(allowed)
+}
+
+/// The signatures of a binary signature file in their order: the body of each that rPGP may parse, for others the
+/// reason. Those are ignored if another one is valid (RFC 9580, 5.2.5).
+///
+/// # Errors
+/// [`Refusal`] if there is something else in the file.
+pub(crate) fn signatures(data: &[u8]) -> Result<Vec<Result<&[u8], Refusal>>, Refusal> {
+    let mut packets = Packets {
+        legacy: true,
+        ..Packets::new(data)
+    };
+    let mut found = Vec::new();
+    while let Some((tag, body, packet)) = packets.following()? {
+        if tag != 2 {
+            return Err(Refusal::Unsupported("signature packet"));
+        }
+        found.push(if packet[0] & 0x40 == 0 {
+            Err(Refusal::Unsupported("legacy packet format"))
+        } else {
+            signature(body).map(|()| body)
+        });
+    }
+    if found.is_empty() {
+        return Err(Refusal::Malformed("empty"));
+    }
+    Ok(found)
+}
+
+/// Checks binary `OpenPGP` data (no armor) against the allow-list. A signature file needs one allowed signature.
+///
+/// # Errors
+/// [`Refusal`] at the first packet that is broken or not allowed.
+pub fn check(data: &[u8], kind: Kind) -> Result<(), Refusal> {
     match kind {
-        Kind::Message => Err(Refusal::Malformed("no encrypted data")),
-        _ if count == 0 => Err(Refusal::Malformed("empty")),
-        _ => Ok(()),
+        Kind::Certificate => certificate(data).map(|_| ()),
+        Kind::Signature => {
+            let found = signatures(data)?;
+            let allowed = found.iter().any(Result::is_ok);
+            found
+                .into_iter()
+                .find(|signature| signature.is_ok() == allowed)
+                .map_or(Ok(()), |signature| signature.map(|_| ()))
+        }
+        Kind::Message => message(Cursor::new(data), data.len() as u64)
+            .unwrap_or(Err(Refusal::Malformed("read")))
+            .map(|_| ()),
     }
 }

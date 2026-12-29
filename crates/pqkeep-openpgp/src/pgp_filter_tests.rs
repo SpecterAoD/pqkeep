@@ -1,6 +1,9 @@
 //! Allow-list of the `OpenPGP` pre-filter.
+#![allow(clippy::unwrap_used)]
 
-use super::pgp_filter::{Kind, Refusal, check};
+use std::io::Cursor;
+
+use super::pgp_filter::{Kind, Refusal, Sealed, check, message as message_parts, signatures};
 
 /// New-format packet with a 1-, 2- or 5-byte length.
 fn pkt(tag: u8, body: &[u8]) -> Vec<u8> {
@@ -115,11 +118,12 @@ fn rfc9980_messages_pass_and_everything_else_is_refused() {
     let compressed = [pkt(1, &pkesk(35)), pkt(8, &[2, 0x78])].concat();
     unsupported(&compressed, Kind::Message);
     assert!(check(&pkt(18, &seipd(2, 9, 2)), Kind::Message).is_err());
-    let trailing = [message(35, 1), pkt(21, &[0; 4])].concat();
-    assert_eq!(
-        check(&trailing, Kind::Message),
-        Err(Refusal::Malformed("trailing data"))
-    );
+    for trailing in [pkt(18, &seipd(2, 9, 2)), pkt(1, &pkesk(35))] {
+        assert_eq!(
+            check(&[message(35, 1), trailing].concat(), Kind::Message),
+            Err(Refusal::Malformed("trailing data"))
+        );
+    }
 }
 
 #[test]
@@ -160,30 +164,151 @@ fn packet_framing_is_strict() {
     unsupported(&[0xc0 | 0x0d, 0xe9, b'x'], Kind::Certificate);
 }
 
-/// Unencrypted padding before or between recipients is refused (padding belongs inside the encrypted
-/// part); a message always starts with a PKESK. Fuzz finding from PR #498.
+/// What rPGP may read of a message.
+fn sealed(data: &[u8]) -> Result<Sealed, Refusal> {
+    message_parts(Cursor::new(data), data.len() as u64).unwrap()
+}
+
+/// Marker and padding packets are skipped before, between and after (#648); rPGP gets none of them, but recipient
+/// packets and the encrypted data. A message still needs a recipient. Fuzz finding from PR #498.
 #[test]
-fn outer_padding_is_refused_and_messages_start_with_a_pkesk() {
+fn outer_padding_is_skipped_and_never_handed_on() {
     let body = message(35, 1);
     let (first, rest) = body.split_at(pkesk(35).len() + 2);
-    for data in [
-        [pkt(21, &[0; 4]), body.clone()].concat(),
-        [first.to_vec(), pkt(21, &[0; 4]), rest.to_vec()].concat(),
-    ] {
-        unsupported(&data, Kind::Message);
-        assert!(super::pgp_filter::check_message_prefix(&data, data.len() as u64).is_err());
-    }
     let found = [
         0xd5, 0x04, 0xff, 0xdf, 0x00, 0xfa, 0xc1, 0x06, 0x06, 0x00, 0x23,
     ];
-    assert!(check(&[&found[..], &body[..]].concat(), Kind::Message).is_err());
+    for skipped in [pkt(21, &[0; 4]), pkt(21, &[]), pkt(10, b"PGP")] {
+        for data in [
+            [&skipped, first, rest].concat(),
+            [first, &skipped, rest].concat(),
+            [first, rest, &skipped].concat(),
+            [&skipped, first, &skipped, rest, &skipped].concat(),
+        ] {
+            assert_eq!(check(&data, Kind::Message), Ok(()));
+            let sealed = sealed(&data).unwrap();
+            assert_eq!(sealed.recipients, first);
+            let range = [sealed.start, sealed.end].map(|at| usize::try_from(at).unwrap());
+            assert_eq!(&data[range[0]..range[1]], rest);
+        }
+        assert_eq!(
+            check(&[&skipped, rest].concat(), Kind::Message),
+            Err(Refusal::Malformed("no recipients"))
+        );
+        assert_eq!(
+            check(&[first, &skipped].concat(), Kind::Message),
+            Err(Refusal::Malformed("no encrypted data"))
+        );
+    }
+    for marker in [&b"PG"[..], b"PGPP", b"pgp", b""] {
+        assert_eq!(
+            check(&[pkt(10, marker), body.clone()].concat(), Kind::Message),
+            Err(Refusal::Malformed("marker"))
+        );
+    }
+    // The finding: its recipient packet reaches into the message, so what follows is no packet.
+    assert_eq!(
+        check(&[&found[..], &body].concat(), Kind::Message),
+        Err(Refusal::Malformed("not a packet"))
+    );
     assert!(check(&body, Kind::Message).is_ok(), "control");
+}
+
+/// The parameters are those of the packet, not of padding behind it.
+#[test]
+fn padding_does_not_complete_a_short_packet() {
+    let short = [
+        pkt(1, &pkesk(35)),
+        pkt(18, &[2, 9, 2, 6]),
+        pkt(21, &[0; 90]),
+    ]
+    .concat();
+    assert_eq!(
+        check(&short, Kind::Message),
+        Err(Refusal::Malformed("SEIPD parameters"))
+    );
+}
+
+/// Encrypted data in parts: the end is where the last part ends, whatever length it has.
+#[test]
+fn the_end_of_encrypted_data_in_parts_is_found() {
+    let first = pkt(1, &pkesk(35));
+    let mut head = vec![0xd2, 0xe9];
+    head.extend(seipd(2, 9, 2));
+    head.resize(2 + 512, 0x66);
+    for (parts, last) in [
+        (&[][..], pkt(18, &[1; 0])),
+        (&[0, 0, 13], pkt(18, &[1; 191])),
+        (&[1], pkt(18, &[1; 192])),
+        (&[2], pkt(18, &[1; 8383])),
+        (&[14], pkt(18, &[1; 8384])),
+    ] {
+        let mut data = [&first[..], &head].concat();
+        for power in parts {
+            data.push(0xe0 | power);
+            data.resize(data.len() + (1 << power), 0x77);
+        }
+        // The length of the last part is written like that of a packet.
+        data.extend(&last[1..]);
+        let end = data.len();
+        for after in [vec![], pkt(21, &[0; 9]), pkt(10, b"PGP")] {
+            let sealed = sealed(&[&data[..], &after].concat()).unwrap();
+            assert_eq!(sealed.start, first.len() as u64);
+            assert_eq!(sealed.end, end as u64);
+        }
+        for after in [&[0][..], &pkt(2, &sig(30, 14)), &[0xd5]] {
+            let data = [&data[..], after].concat();
+            assert!(check(&data, Kind::Message).is_err());
+        }
+        // Truncated: decryption reports it, as it finds no authenticated end.
+        for end in first.len() + 2 + 36..end {
+            assert_eq!(sealed(&data[..end]).unwrap().end, end as u64);
+        }
+    }
+}
+
+#[test]
+fn a_signature_file_yields_its_signatures_and_the_reasons_for_the_others() {
+    let (good, classic) = (sig(30, 14), sig(22, 8));
+    let mut legacy = vec![0x89, 0, 80];
+    legacy.extend(&good);
+    let data = [
+        pkt(2, &classic),
+        legacy.clone(),
+        pkt(2, &good),
+        pkt(10, b"PGP"),
+        pkt(2, &[4, 0]),
+        pkt(2, &good),
+    ]
+    .concat();
+    let classic = Err(Refusal::Unsupported("signature algorithm"));
+    assert_eq!(
+        signatures(&data).unwrap(),
+        [
+            classic,
+            Err(Refusal::Unsupported("legacy packet format")),
+            Ok(&good[..]),
+            Err(Refusal::Unsupported("signature version")),
+            Ok(&good[..]),
+        ]
+    );
+    assert_eq!(check(&data, Kind::Signature), Ok(()));
+    // Only signatures and markers are stepped over in the legacy format, and only in signature files.
+    assert_eq!(signatures(b"\xA8\x03PGP"), Err(Refusal::Malformed("empty")));
+    unsupported(&[0x98, 1, 0], Kind::Signature);
+    unsupported(&legacy, Kind::Certificate);
+    unsupported(&legacy, Kind::Message);
+    for truncated in 1..legacy.len() {
+        assert!(matches!(
+            signatures(&legacy[..truncated]),
+            Err(Refusal::Malformed(_))
+        ));
+    }
 }
 
 /// Pre-filter boundaries (mutation run PR #498).
 #[test]
 fn header_bits_and_partial_lengths_are_strict() {
-    use super::pgp_filter::check_message_prefix;
     assert_eq!(
         check(&[0x41, 0], Kind::Message),
         Err(Refusal::Malformed("not a packet"))
@@ -197,24 +322,13 @@ fn header_bits_and_partial_lengths_are_strict() {
         check(&partial, Kind::Message),
         Err(Refusal::Unsupported("partial length"))
     );
-    let total = partial.len() as u64;
-    assert_eq!(
-        check_message_prefix(&partial, total),
-        Err(Refusal::Unsupported("partial length"))
-    );
 }
 
 #[test]
 fn recipient_and_packet_limits_are_exact() {
-    use super::pgp_filter::check_message_prefix;
     for (count, ok) in [(64, true), (65, false)] {
         let data = message(35, count);
         assert_eq!(check(&data, Kind::Message).is_ok(), ok, "{count}");
-        assert_eq!(
-            check_message_prefix(&data, data.len() as u64).is_ok(),
-            ok,
-            "{count}"
-        );
     }
     let names = |n: usize| -> Vec<u8> {
         let mut out = pkt(6, &key(6, 30));

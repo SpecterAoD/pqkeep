@@ -1,6 +1,8 @@
 //! Hash along the stream, limits of the candidates (#619).
 #![allow(clippy::unwrap_used)]
 
+use pgp::crypto::hash::HashAlgorithm;
+
 use super::*;
 
 /// ML-DSA-65+Ed25519 with SHA3-512.

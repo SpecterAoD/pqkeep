@@ -148,12 +148,30 @@ impl Own {
         change: impl FnOnce(&mut Vec<u8>),
         run: impl FnOnce(&Path, &Path, &UnlockedKey, u32) -> Result<T, Error>,
     ) -> Result<(Vec<u8>, T), Error> {
-        let (head, mut body) = encrypted(&self.certificate, packets, aead, chunk);
-        let mut message = head.repeat(self.recipients);
+        let (head, mut body) = self.encrypt(packets, (aead, chunk));
         change(&mut body);
+        let mut message = head.repeat(self.recipients);
         message.extend([0xD2, 0xFF]);
         message.extend(u32::try_from(body.len()).unwrap().to_be_bytes());
         message.extend(body);
+        self.decrypt_message(&message, run)
+    }
+
+    /// Recipient packet and SEIPD body (without header) with `packets`.
+    pub fn encrypt(
+        &self,
+        packets: &[u8],
+        (aead, chunk): (AeadAlgorithm, ChunkSize),
+    ) -> (Vec<u8>, Vec<u8>) {
+        encrypted(&self.certificate, packets, aead, chunk)
+    }
+
+    /// Like [`Own::decrypt_by`] with the complete message.
+    pub fn decrypt_message<T>(
+        &self,
+        message: &[u8],
+        run: impl FnOnce(&Path, &Path, &UnlockedKey, u32) -> Result<T, Error>,
+    ) -> Result<(Vec<u8>, T), Error> {
         let source = self.dir.path().join("message.pgp");
         let target = self.dir.path().join("out");
         fs::write(&source, message).unwrap();

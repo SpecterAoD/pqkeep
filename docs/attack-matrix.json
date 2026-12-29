@@ -3830,6 +3830,8 @@
       "category": "Interop",
       "component_paths": [
         "crates/pqkeep-openpgp/src/pgp_filter.rs",
+        "crates/pqkeep-openpgp/src/pgp_sealed.rs",
+        "crates/pqkeep-openpgp/src/pgp_candidate.rs",
         "crates/pqkeep-openpgp/src/pgp_io.rs",
         "crates/pqkeep-openpgp/src/pgp_cert.rs",
         "crates/pqkeep-openpgp/src/pgp_key.rs",
@@ -3844,8 +3846,8 @@
         "en": "RFC 9980 OpenPGP files, certificates and signatures with `pqkeep pgp`; attackers supply classic or malformed packets, wrong keys, tampered data or look for residue in process memory."
       },
       "expected_behavior": {
-        "de": "Nur v6-Pakete mit RFC-9980-Verfahren erreichen rPGP; Schlüssel nur im PQKeep-Container; Ausgabe erst nach authentifiziertem Ende ohne Überschreiben; falscher Schlüssel/Manipulation = Exit 3; Signaturen nur mit dem passenden Zertifikat und einem zum Signieren zugelassenen Schlüssel gültig (Signier-Flag), der bei der Signatur gültig war (`--strict`: auch jetzt), als kompromittiert widerrufene nie; Verschlüsseln nur an jetzt gültige Zertifikate und Verschlüsselungs-Unterschlüssel; entschlüsselt wird das vorgeprüfte Handle; voller gesperrter Bereich = Abbruch „out of memory“ ohne Ausgabe; kein Klartext- oder Seed-Byte außerhalb gesperrten Speichers; eine Signatur in der Nachricht wird als ungeprüft gemeldet; Signieren beim Verschlüsseln nennt alle Empfänger im signierten Teil und schreibt bei einem Fehler nichts, auch nicht unsigniert. Nennt eine Signatur in einer Nachricht Empfänger, gilt sie mit `--verify-with` nur, wenn das eigene Zertifikat darunter ist (sonst Exit 7, keine Ausgabe). Jedes mit `pgp export` erzeugte Zertifikat endet nach höchstens 730 Tagen; das Ende gilt für Signier- und Verschlüsselungsschlüssel und steht kritisch im signierten Teil. Signiert wird mit der „hedged“-Variante von ML-DSA (RFC 9980, 5.1.2), mit Stufe 5 nur über einen Hash von 512 Bit.",
-        "en": "Only v6 packets with RFC 9980 algorithms reach rPGP; keys only in the PQKeep container; output only after authenticated end without overwriting; wrong key/tampering = exit 3; signatures valid only with the matching certificate and a key allowed to sign (sign flag) that was valid when signing (`--strict`: also now), never one revoked as compromised; encryption only to certificates and encryption subkeys valid now; the pre-filtered handle is the one decrypted; a full locked region stops with out of memory and no output; no plaintext or seed byte outside locked memory; a signature inside the message is reported as not verified; signing while encrypting names all recipients in the signed part and writes nothing if it fails, not even unsigned. If a signature inside a message names recipients, `--verify-with` accepts it only if the own certificate is one of them (otherwise exit 7, no output). Every certificate made by `pgp export` ends after at most 730 days; the end applies to the signing and the encryption key and is critical in the signed part. Signing uses the hedged variant of ML-DSA (RFC 9980, 5.1.2), with level 5 only over a hash of 512 bits."
+        "de": "Nur v6-Pakete mit RFC-9980-Verfahren erreichen rPGP; Schlüssel nur im PQKeep-Container; Ausgabe erst nach authentifiziertem Ende ohne Überschreiben; falscher Schlüssel/Manipulation = Exit 3; Signaturen nur mit dem passenden Zertifikat und einem zum Signieren zugelassenen Schlüssel gültig (Signier-Flag), der bei der Signatur gültig war (`--strict`: auch jetzt), als kompromittiert widerrufene nie; Verschlüsseln nur an jetzt gültige Zertifikate und Verschlüsselungs-Unterschlüssel; entschlüsselt wird das vorgeprüfte Handle; voller gesperrter Bereich = Abbruch „out of memory“ ohne Ausgabe; kein Klartext- oder Seed-Byte außerhalb gesperrten Speichers; eine Signatur in der Nachricht wird als ungeprüft gemeldet; Signieren beim Verschlüsseln nennt alle Empfänger im signierten Teil und schreibt bei einem Fehler nichts, auch nicht unsigniert. Nennt eine Signatur in einer Nachricht Empfänger, gilt sie mit `--verify-with` nur, wenn das eigene Zertifikat darunter ist (sonst Exit 7, keine Ausgabe). Jedes mit `pgp export` erzeugte Zertifikat endet nach höchstens 730 Tagen; das Ende gilt für Signier- und Verschlüsselungsschlüssel und steht kritisch im signierten Teil. Signiert wird mit der „hedged“-Variante von ML-DSA (RFC 9980, 5.1.2), mit Stufe 5 nur über einen Hash von 512 Bit. Von mehreren Signaturen in einer Datei genügt eine gültige des Zertifikats; nicht zugelassene werden übersprungen und erreichen rPGP nicht, ebenso Marker- und Padding-Pakete außerhalb des verschlüsselten Teils (#648).",
+        "en": "Only v6 packets with RFC 9980 algorithms reach rPGP; keys only in the PQKeep container; output only after authenticated end without overwriting; wrong key/tampering = exit 3; signatures valid only with the matching certificate and a key allowed to sign (sign flag) that was valid when signing (`--strict`: also now), never one revoked as compromised; encryption only to certificates and encryption subkeys valid now; the pre-filtered handle is the one decrypted; a full locked region stops with out of memory and no output; no plaintext or seed byte outside locked memory; a signature inside the message is reported as not verified; signing while encrypting names all recipients in the signed part and writes nothing if it fails, not even unsigned. If a signature inside a message names recipients, `--verify-with` accepts it only if the own certificate is one of them (otherwise exit 7, no output). Every certificate made by `pgp export` ends after at most 730 days; the end applies to the signing and the encryption key and is critical in the signed part. Signing uses the hedged variant of ML-DSA (RFC 9980, 5.1.2), with level 5 only over a hash of 512 bits. Of several signatures in a file one valid signature of the certificate is enough; those not allowed are skipped and do not reach rPGP, nor do marker and padding packets outside the encrypted part (#648)."
       },
       "boundary": {
         "de": "rPGP kompiliert klassische Verfahren weiterhin (Weg B, Anfrage rPGP #981); eigene Schlüssel nur ML-DSA-65+Ed25519/ML-KEM-768+X25519 oder ausdrücklich gewählt ML-DSA-87+Ed448/ML-KEM-1024+X448 (`ed448-goldilocks` ist eine Vorabversion); Sequoia-Interop für beide Stufen in der CI (Verschlüsseln bis 8 MiB beide Richtungen, Signaturen, Ablauf und Widerruf, große Nachricht); Rückdatieren mit gestohlenem abgelaufenem Schlüssel erkennt nur `--strict` oder ein Widerruf als kompromittiert; Widerruf von Benutzerkennungen nicht ausgewertet.",
@@ -3865,6 +3867,96 @@
         "en": "Linux, memlock ≥ 1 GiB; test keys and passphrases generated at runtime."
       },
       "test_refs": [
+        {
+          "kind": "rust-unit",
+          "path": "crates/pqkeep-openpgp/src/pgp_filter_tests.rs",
+          "symbol": "a_signature_file_yields_its_signatures_and_the_reasons_for_the_others",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-openpgp/tests/pgp_detached.rs",
+          "symbol": "a_valid_signature_counts_next_to_those_of_others_in_every_order",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-openpgp/tests/pgp_detached.rs",
+          "symbol": "a_single_signature_keeps_its_own_error",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-openpgp/tests/pgp_detached.rs",
+          "symbol": "signatures_that_are_not_allowed_or_damaged_are_ignored_next_to_a_valid_one",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-openpgp/tests/pgp_detached.rs",
+          "symbol": "without_a_valid_signature_the_most_telling_reason_is_reported",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-openpgp/tests/pgp_detached.rs",
+          "symbol": "a_changed_file_is_refused_with_any_number_of_signatures",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-openpgp/tests/pgp_detached.rs",
+          "symbol": "at_most_sixteen_signatures_of_the_certificate_are_checked",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-openpgp/tests/pgp_detached.rs",
+          "symbol": "strict_needs_one_signature_whose_key_is_valid_now",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-openpgp/tests/pgp_detached.rs",
+          "symbol": "text_and_binary_signatures_are_checked_in_one_pass",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-openpgp/tests/pgp_detached.rs",
+          "symbol": "padding_and_marker_are_skipped_in_every_position_of_a_signature_file",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-openpgp/tests/pgp_detached.rs",
+          "symbol": "padding_and_marker_are_skipped_in_every_position_of_a_certificate",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-openpgp/tests/pgp_skipped_packets.rs",
+          "symbol": "padding_and_marker_are_skipped_in_every_position_of_a_message",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-openpgp/tests/pgp_skipped_packets.rs",
+          "symbol": "anything_else_after_the_message_is_refused",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-openpgp/tests/pgp_skipped_packets.rs",
+          "symbol": "skipped_packets_are_limited_in_size_and_number",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-openpgp/tests/pgp_skipped_packets.rs",
+          "symbol": "a_large_packet_after_the_message_is_refused",
+          "stage": "existing"
+        },
         {
           "kind": "rust-unit",
           "path": "crates/pqkeep-openpgp/src/pgp_filter_tests.rs",
@@ -3994,7 +4086,7 @@
         {
           "kind": "rust-unit",
           "path": "crates/pqkeep-openpgp/src/pgp_filter_tests.rs",
-          "symbol": "outer_padding_is_refused_and_messages_start_with_a_pkesk",
+          "symbol": "outer_padding_is_skipped_and_never_handed_on",
           "stage": "existing"
         },
         {

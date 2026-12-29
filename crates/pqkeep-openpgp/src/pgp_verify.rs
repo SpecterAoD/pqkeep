@@ -1,13 +1,15 @@
 //! Verify detached `OpenPGP` signatures (#479) and evaluate expiry and revocation (#499).
 
+use std::io::{BufRead, BufReader, Read};
 use std::path::Path;
 
-use pgp::composed::{Deserializable, DetachedSignature, SignedPublicKey, SignedPublicSubKey};
-use pgp::packet::{Signature, SubpacketData};
+use pgp::composed::{SignedPublicKey, SignedPublicSubKey};
+use pgp::packet::{Signature, SignatureVersionSpecific, SubpacketData};
 use pgp::types::{Fingerprint, KeyDetails, Timestamp};
 
-use super::pgp_cert::{hex, load_certificate, refused, rpgp, small_file};
-use super::pgp_filter::{self, Kind, SIGNING};
+use super::pgp_candidate::{Candidate, MAX_CANDIDATES, one_valid, parse};
+use super::pgp_cert::{hex, load_certificate, refused, small_file};
+use super::pgp_filter::{self, SIGNING};
 use super::pgp_validity::{self as validity, Made, Problem, Validity};
 use pqkeep_container::{Error, Result};
 
@@ -24,11 +26,15 @@ fn problem(problem: Problem) -> Error {
 /// Verifies a detached signature over `source` with the certificate. What counts is whether the key was valid
 /// when the signature was made; a revocation as compromised or without a reason invalidates older ones too.
 ///
+/// Of several signatures one valid is enough. Those that are not allowed, damaged or of someone else are ignored.
+/// Without a valid one the first reason that says more than "invalid" is reported; if none could be parsed, the reason
+/// of the first.
+///
 /// # Errors
 /// Not allowed, broken or invalid ([`Error::InvalidSignature`]); expired, revoked or
 /// implausible time ([`Error::InvalidInput`]: `signer_expired`,
 /// `signer_revoked`, `signature_expired`, `signature_time`); made for the recipients of an encrypted message
-/// (`signature_for_message`).
+/// (`signature_for_message`); more than 16 that name a key of the certificate (`too_many_signatures`).
 pub fn pgp_verify_file(source: &Path, signature: &Path, certificate: &Path) -> Result<String> {
     verify(source, signature, certificate, false)
 }
@@ -48,27 +54,71 @@ pub fn pgp_verify_file_strict(
 fn verify(source: &Path, signature: &Path, certificate: &Path, strict: bool) -> Result<String> {
     let key = load_certificate(certificate)?;
     let data = small_file(signature)?;
-    pgp_filter::check(&data, Kind::Signature).map_err(refused)?;
-    let sig = DetachedSignature::from_bytes(&data[..])
-        .map_err(rpgp)?
-        .signature;
+    let (mut failure, mut parsed, mut candidates) = (None, false, Vec::new());
+    for body in pgp_filter::signatures(&data).map_err(refused)? {
+        match body.map_err(refused).and_then(parse) {
+            Ok(signature) => {
+                parsed = true;
+                candidates.extend(candidate(&key, signature));
+            }
+            // Ignored (RFC 9580, 5.2.5) unless there is nothing else.
+            Err(error) => failure = failure.or(Some(error)),
+        }
+        if candidates.len() > MAX_CANDIDATES {
+            return Err(Error::InvalidInput {
+                field: "too_many_signatures",
+            });
+        }
+    }
+    if let Some(failure) = failure.filter(|_| !parsed) {
+        return Err(failure);
+    }
     let (source, _) = pqkeep_container::io::regular_file(source)?;
-    let source = std::io::BufReader::new(source);
-    let signer = Signer::find(&key, &sig)?;
-    // The signature itself first, then the times.
-    match &signer.subkey {
-        None => sig.verify(&key.primary_key, source),
-        Some((subkey, _)) => sig.verify(&subkey.key, source),
+    if !candidates.is_empty() {
+        hash(source, &mut candidates).map_err(|_| Error::InvalidSignature)?;
     }
-    .map_err(|_| Error::InvalidSignature)?;
-    signer.in_time(&sig, strict)?;
-    // Valid only inside a message encrypted to one of the recipients (RFC 9580, 5.2.3.36).
-    if intended_recipients(&sig)?.next().is_some() {
-        return Err(Error::InvalidInput {
-            field: "signature_for_message",
-        });
-    }
+    one_valid(candidates.into_iter().map(|(candidate, signature)| {
+        candidate.verify(&key, &signature, strict)?;
+        // Valid only inside a message encrypted to one of the recipients (RFC 9580, 5.2.3.36).
+        if intended_recipients(&signature)?.next().is_some() {
+            return Err(Error::InvalidInput {
+                field: "signature_for_message",
+            });
+        }
+        Ok(())
+    }))?;
     Ok(hex(key.fingerprint().as_bytes()))
+}
+
+/// `None`: names no signing key of the certificate, or nothing rPGP would accept.
+fn candidate(key: &SignedPublicKey, signature: Signature) -> Option<(Candidate, Signature)> {
+    Signer::find(key, &signature).ok()?;
+    let config = signature.config()?;
+    let SignatureVersionSpecific::V6 { salt } = &config.version_specific else {
+        return None;
+    };
+    let kind = [
+        config.typ.into(),
+        config.pub_alg.into(),
+        config.hash_alg.into(),
+    ];
+    let candidate = Candidate::new(None, kind, salt)?;
+    Some((candidate, signature))
+}
+
+fn hash(source: impl Read, candidates: &mut [(Candidate, Signature)]) -> std::io::Result<()> {
+    let mut source = BufReader::new(source);
+    loop {
+        let data = source.fill_buf()?;
+        if data.is_empty() {
+            return Ok(());
+        }
+        for (candidate, _) in &mut *candidates {
+            candidate.update(data);
+        }
+        let length = data.len();
+        source.consume(length);
+    }
 }
 
 /// The key of a certificate that a signature names as issuer, with its validity.

@@ -41,6 +41,7 @@ AREAS = {
                     C + 'io/leftover.rs', G + 'age_io.rs',
                     G + 'age_key.rs', O + 'pgp_key.rs', O + 'pgp_io.rs',
                     O + 'pgp_cert.rs', O + 'pgp_filter.rs',
+                    O + 'pgp_sealed.rs', O + 'pgp_candidate.rs',
                     O + 'pgp_verify.rs', O + 'pgp_validity.rs',
                     O + 'pgp_inner.rs', O + 'pgp_encrypt.rs'),
                    ('--lib', '--test=age_output', '--test=source_fifo', '--test=integrity_kill',
@@ -49,7 +50,8 @@ AREAS = {
                     '--test=cli_leftovers',
                     '--test=age_interop', '--test=pgp_interop', '--test=pgp_subkeys',
                     '--test=pgp_validity', '--test=pgp_signed_message',
-                    '--test=pgp_sign_encrypt', '--test=pgp_intended_recipient')),
+                    '--test=pgp_sign_encrypt', '--test=pgp_intended_recipient',
+                    '--test=pgp_detached', '--test=pgp_skipped_packets')),
 }
 # Platform code is exercised mainly by integration tests (residue tests with positive controls,
 # hardening), also those of the crates above. These areas mutate `secretrun` and run exactly those

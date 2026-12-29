@@ -57,6 +57,8 @@ OUTSIDE = {
     ("pqkeep-age/age_io.rs", "age_decrypt_file"): "parses the file header before the key is used",
     ("pqkeep-age/age_io.rs", "age_error"): "error type",
     ("pqkeep-age/age_key.rs", "recipient"): "public key",
+    ("pqkeep-openpgp/pgp_candidate.rs", "*"): "signatures and certificates; the content of a message only through "
+                                               "`Signatures` in pgp_inner.rs (below)",
     ("pqkeep-openpgp/pgp_cert.rs", "*"): "certificates; signing is listed in INSIDE",
     ("pqkeep-openpgp/pgp_inner.rs", "*"): "methods of `Signatures`, which only `decrypt_inner` (INSIDE) creates",
     ("pqkeep-openpgp/pgp_key.rs", "fingerprint"): "public key",

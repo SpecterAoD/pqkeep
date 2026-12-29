@@ -41,6 +41,15 @@ class FuzzCorpusTest(unittest.TestCase):
         self.assertEqual(fuzz_corpus.last_packet(middle + b'\xd2\x01x'), (len(middle), 2))
         self.assertEqual(dict(fuzz_corpus.openpgp_variants(data))['partial'][-9002:], b'\xd2\xe9' + bytes(9000))
 
+    def test_marker_and_padding_are_put_around_and_between_packets(self):
+        variants = dict(fuzz_corpus.openpgp_variants(b'\xc1\x03abc\xd2\x01x'))
+        around = fuzz_corpus.MARKER + fuzz_corpus.PADDING
+        self.assertEqual(variants['ignored-around'][:len(around)], around)
+        self.assertEqual(variants['ignored-before-last'],
+                         b'\xc1\x03abc' + fuzz_corpus.PADDING + fuzz_corpus.MARKER + b'\xd2\x01x')
+        for packet in (fuzz_corpus.MARKER, fuzz_corpus.PADDING):
+            self.assertEqual(packet[1], len(packet) - 2)
+
     def test_missing_seeds_are_an_error(self):
         with tempfile.TemporaryDirectory() as tmp:
             seeds, fuzz_corpus.SEEDS = fuzz_corpus.SEEDS, Path(tmp)

@@ -20,7 +20,7 @@ const TAG: usize = 16;
 /// Plaintext of an encrypted message. Each chunk is authenticated before it is returned, the last one
 /// only together with the end of the message.
 pub(super) struct Decryptor<'a> {
-    /// The undecrypted message: yields the SEIPD body and refuses anything after it.
+    /// The undecrypted message: yields the SEIPD body.
     source: Message<'a>,
     aead: AeadAlgorithm,
     key: Zeroizing<[u8; 32]>,
@@ -83,7 +83,7 @@ fn session_key(esk: &[Esk], key: &SignedSecretKey) -> Option<Zeroizing<[u8; 32]>
     found
 }
 
-/// `size` is the size of the encrypted file and bounds the buffer; `verified` is set once the end of the
+/// `size` is the size of the encrypted data and bounds the buffer; `verified` is set once the end of the
 /// message is authenticated. `None`: not a message for `key`, or not AES-256 with SEIPD v2.
 pub(super) fn decryptor<'a>(
     source: Message<'a>,
