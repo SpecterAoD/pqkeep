@@ -20,6 +20,8 @@ Published versions are summarised; the full text of each one is in its release a
 - **`pgp verify` refuses a detached signature that names intended recipients** (exit code 7): by RFC 9580 it is only valid
   inside a message encrypted to one of them. New signatures mark their time and the recipients as critical, as the RFC
   recommends (#619).
+- OpenPGP certificates mark creation time and key flags of their self-signatures as critical, as RFC 9580 recommends (#619).
+  The fingerprint stays the same.
 
 ### Security
 - `secretrun::run` also clears the general registers, x87/MMX and the SVE predicates. Before, a value of the call could stay

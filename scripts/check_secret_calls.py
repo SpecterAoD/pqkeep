@@ -43,6 +43,8 @@ INSIDE = {
     ("pqkeep-openpgp", "sign_into"),
     ("pqkeep-openpgp", "signed"),
     ("pqkeep-openpgp", "signed_key"),
+    ("pqkeep-openpgp", "signature_config"),
+    ("pqkeep-openpgp", "primary_properties"),
 }
 # Functions that may use other crates outside `run`, with the reason. Function `*`: the whole file.
 OUTSIDE = {

@@ -2,23 +2,21 @@
 //! (160 bytes, encrypted like every key); the signed v6 certificate is rebuilt on demand from
 //! material, creation time and user ID.
 
-use pgp::composed::{KeyDetails, SignedSecretKey, SignedSecretSubKey};
-use pgp::crypto::aead::AeadAlgorithm;
-use pgp::crypto::hash::HashAlgorithm;
+use pgp::composed::SignedSecretKey;
 use pgp::crypto::public_key::PublicKeyAlgorithm;
-use pgp::crypto::sym::SymmetricKeyAlgorithm;
 use pgp::crypto::{ml_dsa65_ed25519, ml_kem768_x25519};
-use pgp::packet::{self, Features, KeyFlags, PubKeyInner, UserId};
+use pgp::packet::{self, PubKeyInner, UserId};
 use pgp::ser::Serialize;
 use pgp::types::{
-    CompressionAlgorithm, KeyVersion, PacketHeaderVersion, Password, PlainSecretParams,
-    PublicParams, SecretParams, Timestamp,
+    KeyVersion, PacketHeaderVersion, PlainSecretParams, PublicParams, SecretParams, Timestamp,
 };
-use rand::{CryptoRng, rngs::SysRng};
+use rand::rngs::SysRng;
 use secretrun::Public;
 
 use pqkeep_container::crypto::{KeyAlgorithm, SecretBytes, guarded, rng};
 use pqkeep_container::{Error, Result};
+
+use crate::pgp_selfsign;
 
 /// Ed25519 | ML-DSA-65-Seed | X25519 | ML-KEM-768-Seed.
 pub const SECRET_LEN: usize = 32 + 32 + 32 + 64;
@@ -165,51 +163,6 @@ pub(crate) fn signed_key(secret: &[u8], created: u32, user_id: &str) -> Result<S
     .map_err(invalid)?;
     let sub = packet::SecretSubkey::new(sub_public, SecretParams::Plain(encrypt_secret))
         .map_err(invalid)?;
-    signed(&mut rng, primary, sub, user_id)
-}
-
-fn signed(
-    rng: &mut (impl CryptoRng + ?Sized),
-    primary: packet::SecretKey,
-    sub: packet::SecretSubkey,
-    user_id: &str,
-) -> Result<SignedSecretKey> {
-    let pw = Password::empty();
-    let mut flags = KeyFlags::default();
-    flags.set_certify(true);
-    flags.set_sign(true);
-    let mut features = Features::default();
-    features.set_seipd_v2(true);
     let id = UserId::from_str(PacketHeaderVersion::default(), user_id).map_err(invalid)?;
-    // Preferences = pre-filter allow-list.
-    let details = KeyDetails::new(
-        Some(id),
-        vec![],
-        vec![],
-        flags,
-        features,
-        [SymmetricKeyAlgorithm::AES256].into_iter().collect(),
-        [
-            HashAlgorithm::Sha3_512,
-            HashAlgorithm::Sha3_256,
-            HashAlgorithm::Sha512,
-            HashAlgorithm::Sha256,
-        ]
-        .into_iter()
-        .collect(),
-        [CompressionAlgorithm::Uncompressed].into_iter().collect(),
-        [(SymmetricKeyAlgorithm::AES256, AeadAlgorithm::Ocb)]
-            .into_iter()
-            .collect(),
-    )
-    .sign(rng, &primary, primary.public_key(), &pw)
-    .map_err(invalid)?;
-    let mut sub_flags = KeyFlags::default();
-    sub_flags.set_encrypt_comms(true);
-    sub_flags.set_encrypt_storage(true);
-    let binding = sub
-        .sign(rng, &primary, primary.public_key(), &pw, sub_flags, None)
-        .map_err(invalid)?;
-    let sub = SignedSecretSubKey::new(sub, vec![binding]);
-    Ok(SignedSecretKey::new(primary, details, vec![], vec![sub]))
+    pgp_selfsign::signed(&mut rng, primary, sub, id).map_err(invalid)
 }
