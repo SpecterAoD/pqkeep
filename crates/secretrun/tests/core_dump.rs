@@ -154,11 +154,12 @@ fn memory(core: &[u8]) -> Vec<&[u8]> {
         .collect()
 }
 
-/// Are the first half of the key, a part of the plaintext, of the buffer and the marker in the dump?
-fn found(core: &[u8]) -> [bool; 4] {
+/// Are the halves of the key, a part of the plaintext, of the buffer and the marker in the dump?
+fn found(core: &[u8]) -> [bool; 5] {
     let segments = memory(core);
     [
         (key_byte as fn(usize) -> u8, 0),
+        (key_byte, 16),
         (text_byte, 64),
         (buffer_byte, 16),
         (marker_byte, 16),
@@ -178,9 +179,9 @@ fn a_core_dump_contains_neither_stack_region_nor_buffer() {
         return;
     }
     for (mode, expected) in [
-        ("direct", [true; 4]),
-        ("secretmem", [false, false, false, true]),
-        ("mlock", [false, false, false, true]),
+        ("direct", [true; 5]),
+        ("secretmem", [false, false, false, false, true]),
+        ("mlock", [false, false, false, false, true]),
     ] {
         let dir = Path::new(env!("CARGO_TARGET_TMPDIR"))
             .join(format!("core-{}-{mode}", std::process::id()));
@@ -206,7 +207,7 @@ fn a_core_dump_contains_neither_stack_region_nor_buffer() {
             Ok(core) => assert_eq!(
                 found(&core),
                 expected,
-                "{mode}: key, plaintext, buffer, marker"
+                "{mode}: key halves, plaintext, buffer, marker"
             ),
             Err(reason) if std::env::var_os(REQUIRED).is_none() => {
                 println!("NOT TESTED: {reason}");

@@ -58,12 +58,13 @@ fn direct(levels: usize) {
     black_box(&pad);
 }
 
-/// Does the search find the first round key (the first half of the key) and the plaintext?
-fn found() -> [bool; 2] {
-    let key: Vec<u8> = (0..16).map(|i| !key_byte(i)).collect();
+/// Does the search find the first two round keys (the halves of the key) and the plaintext?
+fn found() -> [bool; 3] {
+    let first: Vec<u8> = (0..16).map(|i| !key_byte(i)).collect();
+    let second: Vec<u8> = (16..32).map(|i| !key_byte(i)).collect();
     let text: Vec<u8> = (64..80).map(|i| !text_byte(i)).collect();
-    let hits = residue::scan(&[&key, &text]);
-    [0, 1].map(|i| hits[i].open + hits[i].locked + hits[i].stack > 0)
+    let hits = residue::scan(&[&first, &second, &text]);
+    [0, 1, 2].map(|i| hits[i].open + hits[i].locked + hits[i].stack > 0)
 }
 
 #[test]
@@ -72,7 +73,10 @@ fn the_search_finds_key_and_plaintext_only_without_run() {
         Ok("protected") => protected(),
         Ok(_) => direct(16),
         Err(_) => {
-            for (mode, expected) in [("direct", "[true, true]"), ("protected", "[false, false]")] {
+            for (mode, expected) in [
+                ("direct", "[true, true, true]"),
+                ("protected", "[false, false, false]"),
+            ] {
                 let out = std::process::Command::new(std::env::current_exe().unwrap())
                     .args([
                         "--exact",

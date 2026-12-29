@@ -12,6 +12,7 @@
 mod common;
 
 use aes_gcm::aead::{self, AeadInOut, Buffer, KeyInit};
+use common::key_search::{KeyHits, deep, key_hits, key_needles};
 use common::residue::scan;
 use secretrun::{Limits, run};
 use std::hint::black_box;
@@ -66,24 +67,17 @@ fn seal_and_panic() {
     black_box((&key, &text, &message.0, sealed.is_ok()));
 }
 
-/// Calls `f` some frames deeper, so that the search does not overwrite what the call left on the stack.
-fn deep<R>(levels: usize, f: impl FnOnce() -> R) -> R {
-    let pad = black_box([0u8; 2048]);
-    let result = if levels == 0 {
-        f()
-    } else {
-        deep(levels - 1, f)
-    };
-    black_box(&pad);
-    result
-}
-
-/// Hits of key and plaintext anywhere in readable memory, the own stack included.
-fn hits() -> [usize; 2] {
-    let key: Vec<u8> = (0..16).map(|i| !key_byte(i)).collect();
-    let text: Vec<u8> = (64..80).map(|i| !text_byte(i)).collect();
-    let found = scan(&[&key, &text]);
-    [0, 1].map(|i| found[i].open + found[i].locked + found[i].stack)
+/// Hits of the key and of the plaintext anywhere in readable memory, the own stack included.
+fn hits() -> (KeyHits, usize) {
+    let mut needles = key_needles(key_byte);
+    needles.push((64..80).map(|i| !text_byte(i)).collect());
+    let needles: Vec<&[u8]> = needles.iter().map(Vec::as_slice).collect();
+    let mut counts: Vec<usize> = scan(&needles)
+        .iter()
+        .map(|found| found.open + found.locked + found.stack)
+        .collect();
+    let text = counts.pop().unwrap();
+    (key_hits(&counts), text)
 }
 
 fn child(test: &str, mode: &str, backtrace: &str) -> Output {
@@ -117,8 +111,9 @@ fn a_panic_inside_the_cipher_leaves_no_copy_that_the_search_finds() {
             catch_unwind(|| run(LIMITS, (), |()| seal_and_panic())).is_err()
         };
         assert!(caught);
-        let [key, text] = hits();
-        println!("key={} text={}", key > 0, text > 0);
+        let (key, text) = hits();
+        println!("{key:?}");
+        println!("key={:?} text={}", key.seen(), text > 0);
         // The thread stays usable.
         assert!(run(LIMITS, (), |()| true).unwrap());
         println!("usable");
@@ -126,12 +121,15 @@ fn a_panic_inside_the_cipher_leaves_no_copy_that_the_search_finds() {
     }
     let test = "a_panic_inside_the_cipher_leaves_no_copy_that_the_search_finds";
     let control = stdout(&child(test, "direct", "0"));
-    assert!(control.contains("key=true text=true"), "control: {control}");
+    assert!(
+        control.contains("key=[true, true, true] text=true"),
+        "control: {control}"
+    );
     let out = child(test, "protected", "0");
     let (printed, errors) = (stdout(&out), String::from_utf8_lossy(&out.stderr));
     assert!(
         out.status.success()
-            && printed.contains("key=false text=false")
+            && printed.contains("key=[false, false, false] text=false")
             && printed.contains("usable"),
         "{:?} {printed} {errors}",
         out.status
@@ -180,12 +178,14 @@ fn a_destructor_panic_on_normal_return_is_an_ordinary_panic() {
                 black_box(&key);
             })
         }));
-        println!("caught={} hits={:?}", caught.is_err(), hits());
+        let left = hits();
+        let clean = left == (KeyHits::default(), 0);
+        println!("caught={} clean={clean} {left:?}", caught.is_err());
         return;
     }
     let test = "a_destructor_panic_on_normal_return_is_an_ordinary_panic";
     let printed = stdout(&child(test, "bomb", "0"));
-    assert!(printed.contains("caught=true hits=[0, 0]"), "{printed}");
+    assert!(printed.contains("caught=true clean=true"), "{printed}");
 }
 
 #[test]
