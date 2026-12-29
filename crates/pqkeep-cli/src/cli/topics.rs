@@ -54,7 +54,8 @@ Example:\n  pqkeep age encrypt report.pdf --recipient age1pq1… -o report.age\n
     disabled. Incomplete page locking fails; wiping retains compiler/OS limits.\n\
   - Protection covers stolen files, not malware on the computer.\n\
   - Recommended: full-disk encryption, encrypted swap, no hibernation.\n\
-  - Always compare public key fingerprints through a second channel.\n\
+  - Get public keys over a way you already trust. Comparing fingerprints\n\
+    by eye or by phone is the last resort.\n\
   - Do not run as root.\n\n\
 Example:\n  pqkeep --verbose inspect jane.key.json",
     ),

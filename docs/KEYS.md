@@ -15,7 +15,7 @@ opened with the matching key file.
 **Rotation:** keys carry a creation date but no expiry. Replace encryption keys roughly every 1–2 years, or
 immediately when you suspect a compromise:
 
-1. Create a new key and share the new recipient or certificate; confirm it over a second channel.
+1. Create a new key and share the new recipient or certificate; hand it over as under "Checking identity".
 2. Decrypt existing data with the old key and encrypt it for the new one.
 3. Retire the old key last.
 
@@ -24,8 +24,10 @@ Rotation only protects future data: a compromised key affects every file encrypt
 **Deletion:** secure deletion is **unreliable** on SSDs and modern file systems. The protective principle is
 encryption instead of deletion; PQKeep deliberately does not delete originals.
 
-**Checking identity:** before encrypting for someone, compare the age recipient or the OpenPGP fingerprint over
-a second channel, for example by phone.
+**Checking identity:** get the age recipient or certificate itself over a way you already trust, for example in person
+on a USB stick or in a message signed with a key you have checked. If it came another way, let a program compare it
+with a trusted copy (`cmp`, or `diff` for the fingerprints). Comparing by eye or by phone is the last resort: people miss
+small differences, so compare every character, not only the beginning and the end.
 A name in a key file proves nothing. In names and paths PQKeep prints control characters and characters that are
 invisible or change the writing direction as `\u{…}`; it does not detect look-alike letters.
 

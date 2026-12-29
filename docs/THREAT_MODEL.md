@@ -58,7 +58,7 @@ passphrases, private keys, keys derived from them and the content of the files.
 - **Hard aborts.** `SIGKILL`, an abort or a power failure skips the cleanup in the process; temporary
   plaintext may remain on file systems without unnamed temporary files
   ([fault tests](DEVELOPMENT.md#faults-and-crash-recovery)).
-- **Who a key belongs to** has to be checked over a second channel (fingerprint).
+- **Who a key belongs to** has to be checked by the user ([KEYS.md](KEYS.md#looking-after-keys)).
 
 ## File access
 
