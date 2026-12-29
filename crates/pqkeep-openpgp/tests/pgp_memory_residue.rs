@@ -9,8 +9,10 @@ use std::path::Path;
 use std::process::Command;
 
 use common::residue::{StackProbe, inverted, scan};
+use pqkeep_container::crypto::KeyAlgorithm;
 use pqkeep_container::passphrase::NewPassphrase;
 use pqkeep_container::test_support::fixture::{min_params, new_passphrase};
+use pqkeep_openpgp::{PGP_HYBRID, PGP_HYBRID_LEVEL5};
 
 fn byte(index: usize) -> u8 {
     0x37 ^ u8::try_from(index).unwrap().wrapping_mul(13)
@@ -90,20 +92,21 @@ fn child(root: &Path) {
     );
 }
 
-fn write_identity_fixture(root: &Path) {
+/// `ml_dsa` is the position of the ML-DSA seed in the key material.
+fn write_identity_fixture(root: &Path, algorithm: KeyAlgorithm, ml_dsa: usize) {
     // OpenPGP material only in the PQKeep container (runtime passphrase).
     // Material on the heap so that the positive control finds it.
-    let mut seed = vec![0u8; pqkeep_openpgp::pgp_key::SECRET_LEN];
+    let mut seed = vec![0u8; algorithm.secret_len()];
     getrandom_seed(&mut seed);
     // Control before page-locking work.
     // Part of the ML-DSA seed.
-    let identity_needle = inverted(&seed[32..48]);
+    let identity_needle = inverted(&seed[ml_dsa..ml_dsa + 16]);
     assert!(
         scan(&[&identity_needle])[0].open > 0,
         "identity scanner positive control"
     );
     let secret = pqkeep_container::crypto::SecretBytes::from_slice(&seed).unwrap();
-    let public = pqkeep_openpgp::pgp_key::public_from_secret(&secret).unwrap();
+    let public = algorithm.public_from_secret(&secret).unwrap();
     let pass = new_passphrase();
     let params = min_params();
     let meta = pqkeep_container::envelope::Metadata {
@@ -114,12 +117,7 @@ fn write_identity_fixture(root: &Path) {
         account_type: None,
     };
     let key = pqkeep_container::envelope::KeyFile::create(
-        &pass,
-        pqkeep_openpgp::PGP_HYBRID,
-        &secret,
-        &public,
-        &meta,
-        &params,
+        &pass, algorithm, &secret, &public, &meta, &params,
     )
     .unwrap();
     pqkeep_container::envelope::save(
@@ -135,10 +133,14 @@ fn write_identity_fixture(root: &Path) {
     pqkeep_openpgp::pgp_export(&key, created(root), "pgp residue", &root.join("cert.asc")).unwrap();
 }
 
+fn locked_key(root: &Path) -> pqkeep_container::envelope::KeyFile {
+    let known = [PGP_HYBRID, PGP_HYBRID_LEVEL5];
+    let (key, _) = pqkeep_container::envelope::load(&root.join("pgp.key.json"), &known).unwrap();
+    key
+}
+
 fn created(root: &Path) -> u32 {
-    let (key, _) =
-        pqkeep_container::envelope::load(&root.join("pgp.key.json"), &[pqkeep_openpgp::PGP_HYBRID])
-            .unwrap();
+    let key = locked_key(root);
     pqkeep_openpgp::created_secs(key.created_utc()).unwrap()
 }
 
@@ -148,15 +150,31 @@ fn getrandom_seed(seed: &mut [u8]) {
 
 fn unlocked_key(root: &Path) -> pqkeep_container::envelope::UnlockedKey {
     let pass = fs::read_to_string(root.join("pass")).unwrap();
-    let (key, _) =
-        pqkeep_container::envelope::load(&root.join("pgp.key.json"), &[pqkeep_openpgp::PGP_HYBRID])
-            .unwrap();
+    let key = locked_key(root);
     key.unlock(&pqkeep_container::passphrase::Passphrase::new(pass.trim()).unwrap())
         .unwrap()
 }
 
 #[test]
 fn product_pgp_file_path_leaves_no_plaintext_in_unlocked_memory() {
+    check(
+        "product_pgp_file_path_leaves_no_plaintext_in_unlocked_memory",
+        PGP_HYBRID,
+        32,
+    );
+}
+
+#[test]
+fn level5_file_path_leaves_no_plaintext_in_unlocked_memory() {
+    check(
+        "level5_file_path_leaves_no_plaintext_in_unlocked_memory",
+        PGP_HYBRID_LEVEL5,
+        57,
+    );
+}
+
+/// Runs the test `name` again in a fresh process with a key of `algorithm`.
+fn check(name: &str, algorithm: KeyAlgorithm, ml_dsa: usize) {
     if let Some(root) = std::env::var_os("PQKEEP_PGP_RESIDUE_CHILD") {
         child(Path::new(&root));
         return;
@@ -169,7 +187,7 @@ fn product_pgp_file_path_leaves_no_plaintext_in_unlocked_memory() {
     drop(control);
 
     let root = tempfile::tempdir().unwrap();
-    write_identity_fixture(root.path());
+    write_identity_fixture(root.path(), algorithm, ml_dsa);
     let mut plain: Vec<u8> = (0..131_073).map(|index| byte(index % 16)).collect();
     // Distinct pattern across the 64 KiB chunk boundary.
     plain[65_520..65_552].copy_from_slice(&(32..64).map(byte).collect::<Vec<_>>());
@@ -180,10 +198,7 @@ fn product_pgp_file_path_leaves_no_plaintext_in_unlocked_memory() {
     fs::write(root.path().join("source"), &plain).unwrap();
 
     let result = Command::new(std::env::current_exe().unwrap())
-        .args([
-            "--exact",
-            "product_pgp_file_path_leaves_no_plaintext_in_unlocked_memory",
-        ])
+        .args(["--exact", name])
         .env("PQKEEP_PGP_RESIDUE_CHILD", root.path())
         .status()
         .unwrap();

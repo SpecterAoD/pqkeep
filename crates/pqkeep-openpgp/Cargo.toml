@@ -22,6 +22,8 @@ base64ct = { version = "1.8.3", features = ["alloc"] }
 bytes = "1.12.1"
 # Hedged signatures (RFC 9980, 5.1.2); `pgp` signs deterministically.
 ed25519-dalek = { version = "3.0.0", default-features = false, features = ["alloc", "fast", "zeroize"] }
+# The same for level 5, in the version that `pgp` uses; always wipes its keys.
+ed448-goldilocks = { version = "=0.14.0-pre.15", default-features = false, features = ["signing"] }
 hkdf = "0.13.0"
 # Not called directly: switches on wiping in the HMAC that `pgp` uses.
 hmac = { version = "0.13.0", features = ["zeroize"] }

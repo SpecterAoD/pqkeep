@@ -38,7 +38,7 @@ pub use pgp_encrypt::{pgp_encrypt_file, pgp_encrypt_sign_file};
 pub use pgp_io::{
     Decrypted, created_secs, pgp_decrypt_file, pgp_decrypt_verify_file, pgp_export, pgp_sign_file,
 };
-pub use pgp_key::PGP_HYBRID;
+pub use pgp_key::{PGP_HYBRID, PGP_HYBRID_LEVEL5};
 pub use pgp_verify::{pgp_verify_file, pgp_verify_file_strict};
 
 // Programs install the allocator themselves (see `Error::AllocatorMissing`); this one serves the unit tests only.

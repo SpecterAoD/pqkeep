@@ -40,6 +40,7 @@ INSIDE = {
     ("pqkeep-openpgp", "session_key"),
     ("pqkeep-openpgp", "derive_public"),
     ("pqkeep-openpgp", "params"),
+    ("pqkeep-openpgp", "algorithms"),
     ("pqkeep-openpgp", "sign_into"),
     ("pqkeep-openpgp", "signed"),
     ("pqkeep-openpgp", "signed_key"),

@@ -25,6 +25,11 @@ pub fn ago(days: u32) -> u32 {
 
 /// 100-day-old key: primary and subkey 0 sign, subkey 1 encrypts.
 pub fn key() -> SignedSecretKey {
+    key_of(KeyType::MlDsa65Ed25519, KeyType::MlKem768X25519)
+}
+
+/// The same with these algorithms.
+pub fn key_of(sign: KeyType, encrypt: KeyType) -> SignedSecretKey {
     let created = Timestamp::from_secs(ago(100));
     let sub = |key_type, sign, encrypt| {
         SubkeyParamsBuilder::default()
@@ -38,14 +43,14 @@ pub fn key() -> SignedSecretKey {
     };
     SecretKeyParamsBuilder::default()
         .version(KeyVersion::V6)
-        .key_type(KeyType::MlDsa65Ed25519)
+        .key_type(sign.clone())
         .created_at(created)
         .can_certify(true)
         .can_sign(true)
         .primary_user_id("V <v@example.org>".into())
         .subkeys(vec![
-            sub(KeyType::MlDsa65Ed25519, true, EncryptionCaps::None),
-            sub(KeyType::MlKem768X25519, false, EncryptionCaps::All),
+            sub(sign, true, EncryptionCaps::None),
+            sub(encrypt, false, EncryptionCaps::All),
         ])
         .build()
         .unwrap()

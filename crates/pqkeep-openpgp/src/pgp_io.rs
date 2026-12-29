@@ -14,6 +14,7 @@ use secretrun::{Limits, Public};
 use super::pgp_cert::{ARMOR, hex, load_certificate, refused, sign_into};
 use super::pgp_filter;
 use super::pgp_inner::Signatures;
+use super::pgp_key::{PGP_HYBRID, PGP_HYBRID_LEVEL5};
 use super::pgp_literal::copy_literal;
 use super::pgp_seipd::decryptor;
 use pqkeep_container::crypto::SecretBytes;
@@ -30,7 +31,7 @@ const PREFIX: usize = 1024 * 1024;
 const DECRYPT: Limits = Limits::kib(512, 5120);
 
 pub(super) fn pgp_key(key: &UnlockedKey) -> Result<&SecretBytes> {
-    if key.algorithm == crate::pgp_key::PGP_HYBRID {
+    if [PGP_HYBRID, PGP_HYBRID_LEVEL5].contains(&key.algorithm) {
         Ok(key.secret())
     } else {
         Err(Error::InvalidInput { field: "key" })
