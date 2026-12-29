@@ -35,7 +35,7 @@ Paths: `container/` = `crates/pqkeep-container/src/`, `openpgp/` = `crates/pqkee
 | 10.1.2 | v6 revocation certificate: primary key plus revocation signature | writing: not offered; reading: no Direct Key signature, so no valid key | `openpgp/pgp_validity.rs:primary` | none found | **gap** (#650); behaviour on reading not tested |
 | 5.2.5; RFC 9980, 3.3 | An unknown or invalid signature "MUST NOT" cause other signatures in the same stream to be rejected; one valid signature SHOULD be enough | yes; met inside messages, but a detached file is judged by its first signature only and refused if it contains an older one | `openpgp/pgp_verify.rs:verify`, `openpgp/pgp_filter.rs:check` | detached: none found; messages: `tests/pgp_signed_message.rs` | **gap** for detached signatures (#648) |
 | 5.8, 5.14, 10.3, 10.4 | Marker and Padding packets MUST be ignored; Padding must be processable "anywhere else" | yes; inside the encrypted part ignored, outside mostly refused | `openpgp/pgp_filter.rs:check`, `openpgp/pgp_literal.rs:copy_literal` | `outer_padding_is_refused_and_messages_start_with_a_pkesk` | **gap** (#648) |
-| 5.9 | SHOULD set file name empty and timestamp zero | yes | rPGP `LiteralDataHeader::new` | none found | met |
+| 5.9 | SHOULD set file name empty and timestamp zero | yes | rPGP `LiteralDataHeader::new` | `the_signature_follows_pgp_sign_and_names_the_recipients_in_the_hashed_area` | met |
 | 12.2 | MUST NOT use a cipher outside the recipient's preferences | yes, fixed AES-256-OCB; implicit for PQ keys (RFC 9980, 7.1) | `openpgp/pgp_encrypt.rs:encrypt_inner` | `tests/pgp_interop.rs` | met |
 | 13.5 | One error for all decryption failures | yes | `Error::Crypto`, exit code 3 | `every_flipped_byte_of_an_openpgp_message_is_refused` | met |
 | 13.6 | SHOULD NOT promote manual fingerprint comparison "unless there is no other way" | yes, documentation | [KEYS.md](KEYS.md#looking-after-keys), "Checking identity" | – | met |
@@ -77,7 +77,7 @@ Paths: `container/` = `crates/pqkeep-container/src/`, `openpgp/` = `crates/pqkee
 
 | Source | Recommendation | Applies | Code | Test | Status |
 |---|---|---|---|---|---|
-| FIPS 203, 7.2 | Encapsulation key must be checked (length, modulus) | yes | `EncapsulationKey::new` (ml-kem), used by rPGP and X-Wing | none found in PQKeep | met |
+| FIPS 203, 7.2 | Encapsulation key must be checked (length, modulus) | yes | `EncapsulationKey::new` (ml-kem), used by rPGP and X-Wing | `an_ml_kem_key_that_is_not_reduced_is_refused`, `an_ml_kem_key_that_is_not_reduced_is_no_recipient` | met |
 | FIPS 203, 3.3 | Destroy intermediate values | yes | `container/crypto/guarded` | `tests/memory_residue*.rs` | met as far as tested |
 | FIPS 203, 8 | ML-KEM-768 as default; strongest set where possible | yes; OpenPGP also 1024, age prescribes 768 | `openpgp/pgp_key.rs` | `the_certificate_holds_only_level5_algorithms` | met |
 | FIPS 204, 3.4 | Hedged variant by default | yes | `openpgp/pgp_signer.rs` | `self_signatures_are_hedged`, `detached_signatures_are_hedged` | met |
