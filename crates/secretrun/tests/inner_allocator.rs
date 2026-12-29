@@ -1,10 +1,18 @@
 //! `SecretAlloc` around an allocator other than `System` (#402): outside a scope everything goes to the inner
-//! allocator, inside it nothing does, and blocks of the inner allocator return to it.
+//! allocator, inside it nothing does, and blocks of the inner allocator return to it. Each block that returns is searched
+//! for key and plaintext while it is still owned, so reuse by the system allocator cannot hide a copy (#612).
 
+// Tests may use unwrap.
+#![allow(clippy::unwrap_used, clippy::cast_possible_truncation)]
+
+use aes_gcm::Aes256Gcm;
+use aes_gcm::aead::{Aead, KeyInit};
 use secretrun::{Limits, Public, SecretAlloc, SecretBytes, run};
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
 use std::hint::black_box;
+use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// Bytes in front of each block and its alignment (the test harness needs 128); `System` would reject a block that is freed without passing through [`Shifted`].
 const SHIFT: usize = 256;
@@ -14,7 +22,50 @@ std::thread_local! {
     static FREED: Cell<usize> = const { Cell::new(0) };
 }
 
-/// Inner allocator with its own block layout and a counter per thread.
+/// Returned blocks with the start of the key and of the plaintext; process-wide, another thread may free a block.
+static HITS: [AtomicUsize; 2] = [AtomicUsize::new(0), AtomicUsize::new(0)];
+
+const fn key_byte(i: usize) -> u8 {
+    0xC3 ^ (i as u8).wrapping_mul(13)
+}
+
+const fn text_byte(i: usize) -> u8 {
+    0x3A ^ (i as u8).wrapping_mul(29)
+}
+
+/// What [`HITS`] counts, inverted.
+static NEEDLES: [[u8; 16]; 2] = {
+    let mut needles = [[0; 16]; 2];
+    let mut i = 0;
+    while i < 16 {
+        needles[0][i] = !key_byte(i);
+        needles[1][i] = !text_byte(i);
+        i += 1;
+    }
+    needles
+};
+
+/// Searches a block that is about to be freed. Allocates nothing and does not panic.
+///
+/// # Safety
+/// `block` is valid for reads of `size` bytes and was zeroed when it was allocated.
+unsafe fn inspect(block: *const u8, size: usize) {
+    for (needle, hits) in NEEDLES.iter().zip(&HITS) {
+        let found = (0..(size + 1).saturating_sub(needle.len())).any(|start| {
+            needle.iter().enumerate().all(|(i, inverted)| {
+                // SAFETY: `start + i < size`. Zeroing on allocation leaves no byte without a value, except padding of a
+                // typed value stored later; the volatile read takes from there whatever the memory holds.
+                unsafe { block.add(start + i).read_volatile() == !inverted }
+            })
+        });
+        if found {
+            hits.fetch_add(1, Ordering::Relaxed);
+        }
+    }
+}
+
+/// Inner allocator with its own block layout and a counter per thread. It has no `realloc` of its own: the default one
+/// always moves the block and returns the old one through `dealloc`, where it is searched too.
 struct Shifted;
 
 fn shifted(layout: Layout) -> Option<Layout> {
@@ -34,7 +85,7 @@ unsafe impl GlobalAlloc for Shifted {
             return std::ptr::null_mut();
         };
         // SAFETY: `outer` has a size of at least `SHIFT`.
-        let block = unsafe { System.alloc(outer) };
+        let block = unsafe { System.alloc_zeroed(outer) };
         if block.is_null() {
             return block;
         }
@@ -48,6 +99,8 @@ unsafe impl GlobalAlloc for Shifted {
             return;
         };
         count(&FREED);
+        // SAFETY: The caller still owns the block of `layout.size()` bytes, which `alloc` zeroed.
+        unsafe { inspect(address, layout.size()) };
         // SAFETY: `address` comes from `alloc` above.
         unsafe { System.dealloc(address.sub(SHIFT), outer) };
     }
@@ -113,4 +166,76 @@ fn a_buffer_uses_no_allocator_and_may_outlive_the_scope() {
     .unwrap();
     assert_eq!(used, Public(0));
     assert_eq!(kept.unwrap().expose(), [7; 100]);
+}
+
+/// Opens a message with copies of key and plaintext on the heap; one copy of the key is moved by growing it.
+fn open(key: &SecretBytes, sealed: &[u8], fail: bool) -> bool {
+    let mut copy = black_box(key.expose().to_vec());
+    copy.reserve_exact(1000);
+    let copy = black_box(copy);
+    let cipher = Aes256Gcm::new_from_slice(&copy).unwrap();
+    let text = black_box(cipher.decrypt(&[0u8; 12].into(), sealed).unwrap());
+    assert!(!fail, "injected failure");
+    text.len() == 128
+}
+
+/// The same inside `run`; `leak` also copies the key into a block of the inner allocator.
+fn protected(key: &SecretBytes, sealed: &[u8], fail: bool, leak: bool) -> bool {
+    run(
+        Limits::kib(512, 64),
+        (key, Public((sealed, fail, leak))),
+        |(key, Public((sealed, fail, leak)))| {
+            if leak {
+                let layout = Layout::new::<[u8; 32]>();
+                // SAFETY: The layout is not empty; the block is written within its size and freed with its layout.
+                unsafe {
+                    let block = Shifted.alloc(layout);
+                    assert!(!block.is_null());
+                    block.copy_from_nonoverlapping(key.expose().as_ptr(), 32);
+                    Shifted.dealloc(black_box(block), layout);
+                }
+            }
+            open(key, sealed, fail)
+        },
+    )
+    .unwrap_or_else(|error| {
+        // Not a panic: that is what the failing case expects.
+        eprintln!("hardened call refused (RLIMIT_MEMLOCK?): {error}");
+        std::process::abort()
+    })
+}
+
+/// Result (`None` after a panic) and hits of a call.
+fn measured(call: impl FnOnce() -> bool) -> (Option<bool>, [usize; 2]) {
+    for hits in &HITS {
+        hits.store(0, Ordering::Relaxed);
+    }
+    let result = catch_unwind(AssertUnwindSafe(call)).ok();
+    let hits = [0, 1].map(|i| HITS[i].load(Ordering::Relaxed));
+    (result, hits)
+}
+
+#[test]
+fn blocks_returned_to_the_inner_allocator_hold_no_key_or_plaintext() {
+    let mut key = SecretBytes::zeroed(32).unwrap();
+    for (i, byte) in key.expose_mut().iter_mut().enumerate() {
+        *byte = key_byte(i);
+    }
+    let text: Vec<u8> = (0..128).map(text_byte).collect();
+    let cipher = Aes256Gcm::new_from_slice(key.expose()).unwrap();
+    let sealed = cipher.encrypt(&[0u8; 12].into(), &text[..]).unwrap();
+
+    // Silent: the output capture of the test harness would grow inside the region.
+    let hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(|_| {}));
+    let direct = [false, true].map(|fail| measured(|| open(&key, &sealed, fail)));
+    let inside = [false, true].map(|fail| measured(|| protected(&key, &sealed, fail, false)));
+    let leaking = [false, true].map(|fail| measured(|| protected(&key, &sealed, fail, true)));
+    std::panic::set_hook(hook);
+
+    // Without `run`: the key before and after growing, and the plaintext.
+    assert_eq!(direct, [(Some(true), [2, 1]), (None, [2, 1])], "control");
+    assert_eq!(inside, [(Some(true), [0, 0]), (None, [0, 0])]);
+    // A single copy that leaves the region is seen from inside a call, too.
+    assert_eq!(leaking, [(Some(true), [1, 0]), (None, [1, 0])], "control");
 }
