@@ -2,7 +2,7 @@
 
 use std::io::{BufReader, Read, Result as IoResult, Seek, SeekFrom};
 
-use super::{MAX_RECIPIENTS, Packets, Refusal, header, pkesk, seipd};
+use super::{MAX_PACKETS, MAX_RECIPIENTS, Packets, Refusal, header, pkesk, seipd};
 
 /// Largest part before the encrypted data and behind it.
 const MAX_AROUND: usize = 1024 * 1024;
@@ -41,6 +41,9 @@ fn head(prefix: &[u8]) -> Result<Head, Refusal> {
         if tag == SEALED {
             if number == 0 {
                 return Err(Refusal::Malformed("no recipients"));
+            }
+            if packets.count == MAX_PACKETS {
+                return Err(Refusal::Malformed("too many packets"));
             }
             let body = packets.data.get(head..).unwrap_or_default();
             seipd(&body[..length.map_or(body.len(), |length| length.min(body.len()))])?;

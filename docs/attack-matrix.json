@@ -3869,6 +3869,24 @@
       "test_refs": [
         {
           "kind": "rust-unit",
+          "path": "crates/pqkeep-openpgp/src/pgp_sealed_tests.rs",
+          "symbol": "exactly_one_mebibyte_may_follow",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/pqkeep-openpgp/src/pgp_sealed_tests.rs",
+          "symbol": "packets_in_front_and_behind_are_counted_together",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/pqkeep-openpgp/src/pgp_sealed_tests.rs",
+          "symbol": "encrypted_data_longer_than_the_file_is_refused",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
           "path": "crates/pqkeep-openpgp/src/pgp_filter_tests.rs",
           "symbol": "a_signature_file_yields_its_signatures_and_the_reasons_for_the_others",
           "stage": "existing"

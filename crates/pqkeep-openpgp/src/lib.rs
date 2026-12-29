@@ -28,6 +28,8 @@ pub mod pgp_key;
 #[cfg(test)]
 mod pgp_key_tests;
 mod pgp_literal;
+#[cfg(test)]
+mod pgp_sealed_tests;
 mod pgp_seipd;
 mod pgp_selfsign;
 mod pgp_signer;

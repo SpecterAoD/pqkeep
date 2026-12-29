@@ -6,7 +6,7 @@ use std::io::Cursor;
 use super::pgp_filter::{Kind, Refusal, Sealed, check, message as message_parts, signatures};
 
 /// New-format packet with a 1-, 2- or 5-byte length.
-fn pkt(tag: u8, body: &[u8]) -> Vec<u8> {
+pub(super) fn pkt(tag: u8, body: &[u8]) -> Vec<u8> {
     let mut out = vec![0xc0 | tag];
     match body.len() {
         len @ 0..=191 => out.push(u8::try_from(len).unwrap_or(0)),
@@ -62,7 +62,7 @@ fn certificate(primary: u8, sub: u8) -> Vec<u8> {
     .concat()
 }
 
-fn message(algorithm: u8, recipients: usize) -> Vec<u8> {
+pub(super) fn message(algorithm: u8, recipients: usize) -> Vec<u8> {
     let mut out: Vec<u8> = (0..recipients)
         .flat_map(|_| pkt(1, &pkesk(algorithm)))
         .collect();
@@ -293,6 +293,11 @@ fn a_signature_file_yields_its_signatures_and_the_reasons_for_the_others() {
         ]
     );
     assert_eq!(check(&data, Kind::Signature), Ok(()));
+    // Lengths of 2 and 4 bytes, above one byte.
+    for head in [&[0x89, 1, 2][..], &[0x8A, 0, 0, 1, 2]] {
+        let data = [head, &[4; 258], &pkt(2, &good)].concat();
+        assert_eq!(signatures(&data).unwrap()[1..], [Ok(&good[..])]);
+    }
     // Only signatures and markers are stepped over in the legacy format, and only in signature files.
     assert_eq!(signatures(b"\xA8\x03PGP"), Err(Refusal::Malformed("empty")));
     unsupported(&[0x98, 1, 0], Kind::Signature);
