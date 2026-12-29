@@ -10,6 +10,8 @@ Published versions are summarised; the full text of each one is in its release a
 - **OpenPGP keys of NIST level 5** (ML-DSA-87+Ed448, ML-KEM-1024+X448, RFC 9980): `pgp keygen --level 5`. Level 3 stays the
   default; all other commands accept both. New algorithm ID `PGP-MLDSA87ED448-MLKEM1024X448` in the key file, which older
   versions refuse (#501). Library `pqkeep-openpgp`: `PGP_HYBRID_LEVEL5`.
+- **OpenPGP certificates expire:** `pgp export` sets an end two years from now, or earlier with `--valid-days DAYS`
+  (1–730). A new export extends it, the fingerprint stays the same (#649).
 - **Library `pqkeep` for crates.io:** `secretrun`, `pqkeep-container` and `pqkeep-openpgp` under one name.
 - **`pgp decrypt --verify-with CERT`** checks the signature inside the message and writes the output only if it is a valid
   one of that certificate; otherwise exit code 7 (#619). A signature made for other recipients is refused.
@@ -20,6 +22,7 @@ Published versions are summarised; the full text of each one is in its release a
 ### Changed
 - `pgp decrypt` warns if the message contains a signature, because it is not verified (#619). Library `pqkeep-openpgp`
   (**incompatible**): `pgp_decrypt_file` returns `Decrypted`.
+- Library `pqkeep-openpgp` (**incompatible**): `pgp_export` takes the validity in days and returns the end (#649).
 - **`pgp verify` refuses a detached signature that names intended recipients** (exit code 7): by RFC 9580 it is only valid
   inside a message encrypted to one of them. New signatures mark their time and the recipients as critical, as the RFC
   recommends (#619).

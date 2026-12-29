@@ -58,7 +58,7 @@ fn every_flipped_byte_of_an_openpgp_message_is_refused() {
     let certificate = dir.path().join("cert.asc");
     fs::write(&plain, PLAIN).unwrap();
     let (key, created) = unlocked(pqkeep_cli::PGP_HYBRID);
-    openpgp::pgp_export(&key, created, "Test <test@example.org>", &certificate).unwrap();
+    openpgp::pgp_export(&key, created, "Test <test@example.org>", 730, &certificate).unwrap();
     openpgp::pgp_encrypt_file(&plain, &sealed, &[&certificate]).unwrap();
     every_byte(dir.path(), &sealed, |i, o| {
         openpgp::pgp_decrypt_file(i, o, &key, created).map(|_| ())

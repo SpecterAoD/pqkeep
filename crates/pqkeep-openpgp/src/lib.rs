@@ -10,6 +10,8 @@ mod pgp_cert;
 #[cfg(test)]
 mod pgp_cert_tests;
 mod pgp_encrypt;
+#[cfg(test)]
+mod pgp_expiry_tests;
 pub mod pgp_filter;
 #[cfg(test)]
 mod pgp_filter_tests;
@@ -36,7 +38,8 @@ mod pgp_verify;
 pub use pgp_cert::{dearmor, hex, load_certificate};
 pub use pgp_encrypt::{pgp_encrypt_file, pgp_encrypt_sign_file};
 pub use pgp_io::{
-    Decrypted, created_secs, pgp_decrypt_file, pgp_decrypt_verify_file, pgp_export, pgp_sign_file,
+    Decrypted, MAX_VALID_DAYS, created_secs, pgp_decrypt_file, pgp_decrypt_verify_file, pgp_export,
+    pgp_sign_file,
 };
 pub use pgp_key::{PGP_HYBRID, PGP_HYBRID_LEVEL5};
 pub use pgp_verify::{pgp_verify_file, pgp_verify_file_strict};

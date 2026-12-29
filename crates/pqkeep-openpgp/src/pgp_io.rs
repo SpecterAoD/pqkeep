@@ -4,11 +4,12 @@
 
 use std::fs::File;
 use std::io::{BufReader, ErrorKind, Read, Seek, Write};
+use std::num::NonZero;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use pgp::composed::{Message, SignedPublicKey};
-use pgp::types::KeyDetails;
+use pgp::types::{KeyDetails, Timestamp};
 use secretrun::{Limits, Public};
 
 use super::pgp_cert::{ARMOR, hex, load_certificate, refused, sign_into};
@@ -49,17 +50,43 @@ pub fn created_secs(created_utc: &str) -> Result<u32> {
     })
 }
 
-/// Export the public certificate (ASCII armor) from the container.
+/// Longest and recommended validity of a certificate in days: NIST SP 800-57 (5.3.6) gives encryption keys 1–2 years.
+pub const MAX_VALID_DAYS: u32 = 730;
+
+/// End in `valid_days` days (seconds since 1970) and the time from `created` until then.
+fn validity(created: u32, valid_days: u32) -> Result<(u32, NonZero<u32>)> {
+    let end = Some(valid_days)
+        .filter(|days| (1..=MAX_VALID_DAYS).contains(days))
+        .and_then(|days| Timestamp::now().as_secs().checked_add(days * 86_400));
+    end.and_then(|end| Some((end, NonZero::new(end.checked_sub(created)?)?)))
+        .ok_or(Error::InvalidInput {
+            field: "valid_days",
+        })
+}
+
+/// Export the public certificate (ASCII armor) from the container. It expires `valid_days` days from now (1 to
+/// [`MAX_VALID_DAYS`]); the end is returned in seconds since 1970. A later export extends it, the fingerprint stays the
+/// same.
+///
+/// The key file does not store the end: decrypting and signing work on.
 ///
 /// # Errors
-/// Wrong key type, target exists, memory lock.
-pub fn pgp_export(key: &UnlockedKey, created: u32, user_id: &str, target: &Path) -> Result<()> {
+/// Wrong key type, `valid_days` out of range or ending before `created`, target exists, memory lock.
+pub fn pgp_export(
+    key: &UnlockedKey,
+    created: u32,
+    user_id: &str,
+    valid_days: u32,
+    target: &Path,
+) -> Result<u32> {
     let secret = pgp_key(key)?;
+    let (end, lifetime) = validity(created, valid_days)?;
     let (output, mut file) = TempOutput::file(target)?;
     protected(
-        (secret, Public((&mut file, created, user_id))),
-        |(secret, Public((file, created, user_id)))| {
-            let signed = crate::pgp_key::signed_key(secret.expose(), created, user_id);
+        (secret, Public((&mut file, created, user_id, lifetime))),
+        |(secret, Public((file, created, user_id, lifetime)))| {
+            let signed =
+                crate::pgp_key::signed_key(secret.expose(), created, user_id, Some(lifetime));
             let Ok(signed) = signed else {
                 return CRYPTO;
             };
@@ -75,7 +102,8 @@ pub fn pgp_export(key: &UnlockedKey, created: u32, user_id: &str, target: &Path)
         },
         Error::Crypto,
     )?;
-    output.publish()
+    output.publish()?;
+    Ok(end)
 }
 
 /// What [`pgp_decrypt_file`] found out about a decrypted message.
@@ -95,7 +123,7 @@ fn decrypt_inner(
     created: u32,
     (certificate, report): (Option<&SignedPublicKey>, &mut Result<bool>),
 ) -> Outcome {
-    let Ok(key) = crate::pgp_key::signed_key(secret, created, "pqkeep") else {
+    let Ok(key) = crate::pgp_key::signed_key(secret, created, "pqkeep", None) else {
         return CRYPTO;
     };
     let Ok(message) = Message::from_bytes(BufReader::new(source)) else {
@@ -216,7 +244,7 @@ pub fn pgp_sign_file(source: &Path, target: &Path, key: &UnlockedKey, created: u
     protected(
         (secret, Public((&source, &mut file, created))),
         |(secret, Public((source, file, created)))| {
-            let signed = crate::pgp_key::signed_key(secret.expose(), created, "pqkeep");
+            let signed = crate::pgp_key::signed_key(secret.expose(), created, "pqkeep", None);
             let Ok(signed) = signed else {
                 return CRYPTO;
             };
