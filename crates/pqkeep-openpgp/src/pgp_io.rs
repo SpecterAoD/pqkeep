@@ -7,11 +7,11 @@ use std::io::{BufReader, ErrorKind, Read, Seek, Write};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use pgp::composed::{ArmorOptions, Message, SignedPublicKey};
+use pgp::composed::{Message, SignedPublicKey};
 use pgp::types::KeyDetails;
 use secretrun::{Limits, Public};
 
-use super::pgp_cert::{hex, load_certificate, refused, sign_into};
+use super::pgp_cert::{ARMOR, hex, load_certificate, refused, sign_into};
 use super::pgp_filter;
 use super::pgp_inner::Signatures;
 use super::pgp_literal::copy_literal;
@@ -62,9 +62,7 @@ pub fn pgp_export(key: &UnlockedKey, created: u32, user_id: &str, target: &Path)
             let Ok(signed) = signed else {
                 return CRYPTO;
             };
-            let armored = signed
-                .to_public_key()
-                .to_armored_string(ArmorOptions::default());
+            let armored = signed.to_public_key().to_armored_string(ARMOR);
             let Ok(armored) = armored else { return CRYPTO };
             match file
                 .write_all(armored.as_bytes())

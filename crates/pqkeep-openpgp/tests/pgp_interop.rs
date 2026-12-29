@@ -193,3 +193,26 @@ fn a_certification_only_primary_key_is_not_accepted_for_data_signatures() {
         Err(Error::InvalidSignature)
     );
 }
+
+/// RFC 9580, 6.1: the armor of a version 6 certificate or signature MUST NOT end with a CRC24 line.
+/// Files that have one must still be read.
+#[test]
+fn armor_is_written_without_a_checksum_line_and_read_with_one() {
+    let checksum = |path: &Path| {
+        let text = fs::read_to_string(path).unwrap();
+        text.lines().any(|line| line.starts_with('='))
+    };
+    let dir = tempdir().unwrap();
+    let own = key(dir.path(), "own");
+    let (data, sig) = (dir.path().join("data"), dir.path().join("data.asc"));
+    fs::write(&data, b"signed").unwrap();
+    pqkeep_openpgp::pgp_sign_file(&data, &sig, &own.unlocked, own.created).unwrap();
+    pqkeep_openpgp::pgp_verify_file(&data, &sig, &own.certificate).unwrap();
+    assert!(!checksum(&own.certificate), "certificate");
+    assert!(!checksum(&sig), "signature");
+
+    // Control: rPGP writes the line by default; the check finds it and both files are accepted.
+    let (data, sig, cert) = primary_signature(dir.path(), true);
+    assert!(checksum(&cert) && checksum(&sig), "control");
+    pqkeep_openpgp::pgp_verify_file(&data, &sig, &cert).unwrap();
+}

@@ -24,6 +24,8 @@ Published versions are summarised; the full text of each one is in its release a
   The fingerprint stays the same.
 - OpenPGP signatures use the hedged variant of ML-DSA, as RFC 9980 (5.1.2) specifies: every signature mixes in fresh
   randomness. Before, they were deterministic, which FIPS 204 permits but does not prefer. Existing signatures stay valid.
+- OpenPGP certificates and signatures are written without the CRC24 line, which RFC 9580 (6.1) forbids for version 6.
+  Files that contain it are still read (#638).
 
 ### Security
 - `secretrun::run` also clears the general registers, x87/MMX and the SVE predicates. Before, a value of the call could stay
