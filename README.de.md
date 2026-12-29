@@ -185,7 +185,7 @@ Die Dokumentation ist auf Englisch.
 | Thema | Dokumente |
 |---|---|
 | Benutzen | [Installation und Server](docs/INSTALL.md) · [Schlüssel, Passphrasen, Exit-Codes, JSON](docs/KEYS.md) · [age](docs/AGE.md) · [OpenPGP](docs/PGP.md) |
-| Sicherheit | [Bedrohungsmodell](docs/THREAT_MODEL.md) · [Speicherhärtung](docs/MEMORY_HARDENING.md) · [Nachweise](docs/EVIDENCE.md) · [Format der Schlüsseldatei](docs/KEY_CONTAINER.md) |
+| Sicherheit | [Bedrohungsmodell](docs/THREAT_MODEL.md) · [Speicherhärtung](docs/MEMORY_HARDENING.md) · [Nachweise](docs/EVIDENCE.md) · [Abgleich mit Standards](docs/STANDARDS.md) · [Format der Schlüsseldatei](docs/KEY_CONTAINER.md) |
 | Entwickeln | [Architektur](ARCHITECTURE.md) · [Entwickleranleitung](docs/DEVELOPMENT.md) · [Spezifikation](docs/SPEC.md) · [Releases](docs/RELEASE.md) · [Versionsregeln](docs/VERSIONS.md) |
 | Ausrichtung | [Roadmap](docs/ROADMAP.md) · [Schlanker Kern](docs/ADR_FOCUSED_CORE.md) · [Linux-Server zuerst](docs/ADR_LINUX_SERVER_FIRST.md) |
 

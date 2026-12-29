@@ -116,6 +116,9 @@ signatures; the default check cannot detect that. Revoke a stolen key as *compro
 `--strict`. PQKeep only knows revocations contained in the certificate file: it never contacts a key
 server, so obtain current certificates.
 
+PQKeep cannot yet create an expiry date (#649) or a revocation (#650) for its own keys. If your key is stolen, tell
+everyone who has your certificate to stop using it.
+
 ### Locked memory
 
 Key derivation, signing, session keys and decryption run on a locked stack and in a locked heap
