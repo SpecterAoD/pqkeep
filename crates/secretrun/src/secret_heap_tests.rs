@@ -46,6 +46,8 @@ fn allocations_inside_the_scope_are_counted_and_wiped() {
     assert_eq!(len, Public(4096));
     assert!(probe.allocations >= 1);
     assert!(probe.high_water >= 4096);
+    // Weak here: a block of this size is already wiped when it is freed. The wipe at the end of the call is shown by
+    // `requests_above_one_mib_are_not_rounded_up_and_wiped_at_the_end`.
     assert!(probe.clean);
 }
 
@@ -205,6 +207,29 @@ fn a_reused_block_is_wiped_before_it_is_handed_out() {
     assert!(after, "a reused block is handed out wiped");
 }
 
+/// Growing moves a block; the old one is wiped and reused like any other freed block (#612).
+#[test]
+fn a_block_left_behind_by_growing_is_wiped_and_reused() {
+    let (same, wiped) = scope(MIN_KIB, || {
+        let (layout, old) = raw(64, 8);
+        // SAFETY: The block has 64 bytes; `realloc` gets it with its layout and a valid new size.
+        let new = unsafe {
+            old.write_bytes(0xa5, 64);
+            black_box(std::alloc::realloc(black_box(old), layout, 4000))
+        };
+        let again = raw(64, 8);
+        // SAFETY: The block has 64 bytes, and the region hands out initialised memory.
+        let wiped = (0..64).all(|i| unsafe { *again.1.add(i) } == 0);
+        let same = again.1 == old;
+        free(again);
+        free((std::alloc::Layout::from_size_align(4000, 8).unwrap(), new));
+        (same, wiped)
+    })
+    .unwrap();
+    assert!(same, "the old block is not reused");
+    assert!(wiped, "the old block was not wiped");
+}
+
 /// Different size classes are not mixed.
 #[test]
 fn different_size_classes_are_kept_apart() {
@@ -291,7 +316,7 @@ fn requests_above_one_mib_are_not_rounded_up_and_wiped_at_the_end() {
     .unwrap();
     assert!(probe.high_water >= size, "positive control");
     assert!(probe.high_water < (1 << 20) + 4096, "{}", probe.high_water);
-    assert!(probe.clean);
+    assert!(probe.clean, "not wiped at the end of the call");
 }
 
 /// Reuse at a later offset.

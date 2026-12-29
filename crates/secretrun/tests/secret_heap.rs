@@ -93,7 +93,13 @@ fn copies_stay_in_the_locked_region_and_are_gone_afterwards() {
         "copy outside locked pages: {:?}",
         during.places
     );
-    assert_eq!(after.locked + after.open, 0, "copy left behind: {after:?}");
+    // Only copies outside the region: it is unmapped by now. That it was wiped before is shown in
+    // `src/secret_heap_tests.rs` by `requests_above_one_mib_are_not_rounded_up_and_wiped_at_the_end`.
+    assert_eq!(
+        after.locked + after.open,
+        0,
+        "copy left outside the region: {after:?}"
+    );
 }
 
 fn wait_for_start() {

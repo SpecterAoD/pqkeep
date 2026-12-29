@@ -103,6 +103,7 @@ on `x86_64` (glibc 2.35 and a newer one) and aarch64 unless noted.
 | A secret result written into a `SecretBytes` leaves no copy on the caller's stack | `tests/secret_stack.rs` | not found; returned as a `Public` array it is | |
 | No copy of one key half or of 8 key bytes found in released stack frames | `tests/partial_copies.rs` | not found, with `memfd_secret` and with permitted `mlock` memory; found without `run` | |
 | Heap copies are only in the region and gone afterwards | `tests/secret_heap.rs` | not found | |
+| Blocks that go back to the ordinary allocator hold no key or plaintext, also after a panic | `tests/inner_allocator.rs` | not found; without `run` both are | one cipher |
 | No copy found after a panic inside the cipher | `tests/panic_residue.rs` | not found; without `run` both are | unwinding only |
 | Vector registers are zero after the call | `src/clear_regs_tests.rs`, `src/secret_stack_tests.rs` | passed | AVX-512 and SVE (also predicates) only where the CPU has it, else `NOT TESTED` |
 | No general or x87/MMX register that a call may change holds a value of the call afterwards, also after a panic | `tests/registers.rs` | not found; without `run` it is in all of them | |
