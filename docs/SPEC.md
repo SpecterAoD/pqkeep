@@ -94,7 +94,7 @@ The check, the generator and the word lists belong to the CLI. The container cra
 |---|---|---|
 | age encryption | recipient type `mlkem768x25519` (ML-KEM-768 + X25519) | `age` 0.13, module `age::pq` |
 | OpenPGP encryption | ML-KEM-768 + X25519 (RFC 9980) | rPGP (`pgp`) 0.23 |
-| OpenPGP signatures | ML-DSA-65 + Ed25519 (RFC 9980) | rPGP (`pgp`) 0.23 |
+| OpenPGP signatures | ML-DSA-65 (hedged) + Ed25519 (RFC 9980) | `ml-dsa` 0.1, `ed25519-dalek` 3; packets: rPGP (`pgp`) 0.23 |
 | Protecting private keys | AES-256-GCM | `aes-gcm` 0.11 |
 | Key derivation | Argon2id (RFC 9106), version 0x13, one thread | `argon2` 0.6 |
 | Key ID | SHA3-256 of the public key | `sha3` 0.12 |

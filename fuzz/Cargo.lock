@@ -1653,8 +1653,10 @@ version = "0.1.1"
 dependencies = [
  "base64ct",
  "bytes",
+ "ed25519-dalek",
  "hkdf",
  "hmac",
+ "ml-dsa",
  "pgp",
  "pqkeep-container",
  "rand",
