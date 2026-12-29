@@ -3,7 +3,7 @@
 use std::path::Path;
 
 use pgp::composed::{Deserializable, DetachedSignature, SignedPublicKey, SignedPublicSubKey};
-use pgp::packet::Signature;
+use pgp::packet::{Signature, SubpacketData};
 use pgp::types::{Fingerprint, KeyDetails, Timestamp};
 
 use super::pgp_cert::{hex, load_certificate, refused, rpgp, small_file};
@@ -110,6 +110,26 @@ impl<'a> Signer<'a> {
         }
         Ok(())
     }
+}
+
+/// A signature that names recipients only counts for them: otherwise one of them could encrypt it again for someone
+/// else (RFC 9580, 5.2.3.36). `own`: fingerprint of the primary key. Only hashed subpackets are signed.
+pub(super) fn intended_for(signature: &Signature, own: &Fingerprint) -> Result<()> {
+    let hashed = signature.config().map(|config| &config.hashed_subpackets);
+    let mut recipients = hashed
+        .ok_or(Error::InvalidSignature)?
+        .iter()
+        .filter_map(|subpacket| match &subpacket.data {
+            SubpacketData::IntendedRecipientFingerprint(recipient) => Some(recipient),
+            _ => None,
+        })
+        .peekable();
+    if recipients.peek().is_none() || recipients.any(|recipient| recipient == own) {
+        return Ok(());
+    }
+    Err(Error::InvalidInput {
+        field: "not_intended_recipient",
+    })
 }
 
 fn names(signature: &Signature, fingerprint: &Fingerprint) -> bool {

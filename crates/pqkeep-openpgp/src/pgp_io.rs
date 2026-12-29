@@ -106,7 +106,7 @@ fn decrypt_inner(
     let Some(plaintext) = decryptor(message, &key, size, &verified) else {
         return CRYPTO;
     };
-    let mut signatures = Signatures::new(certificate);
+    let mut signatures = Signatures::new(certificate.map(|c| (c, key.fingerprint())));
     let outcome = copy_literal(plaintext, target, &mut signatures);
     if outcome != OK {
         return outcome;
@@ -155,11 +155,12 @@ pub fn pgp_decrypt_file(
 
 /// Like [`pgp_decrypt_file`], but the message must contain a valid signature of `certificate`, by the rules of
 /// [`pgp_verify_file`](crate::pgp_verify_file); otherwise there is no output. Returns the fingerprint of the
-/// certificate. Signatures of others are ignored.
+/// certificate. Signatures of others are ignored. A signature that names recipients must name the certificate of `key`.
 ///
 /// # Errors
 /// Like [`pgp_decrypt_file`] and [`pgp_verify_file`](crate::pgp_verify_file); also [`Error::InvalidInput`]
-/// `signature_missing` (none in the message) and `too_many_signatures` (more than 16 that may be from `certificate`).
+/// `signature_missing` (none in the message), `not_intended_recipient` (made for others) and `too_many_signatures`
+/// (more than 16 that may be from `certificate`).
 pub fn pgp_decrypt_verify_file(
     source: &Path,
     target: &Path,

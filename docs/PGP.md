@@ -74,8 +74,11 @@ missing cannot be decrypted (exit code 3).
 Without the option nothing is verified: `pgp decrypt` warns on stderr if there is a signature; without a warning the
 message is unsigned. In both cases nothing is known about the sender.
 
-A signature confirms who signed the content, not for whom: a recipient can encrypt the signed content again for
-someone else. PQKeep does not evaluate the intended recipients that a signature may name.
+A recipient can encrypt the signed content again for someone else. `--verify-with` therefore refuses a signature that
+names intended recipients unless your own certificate is one of them (exit code 7, no output); what counts is
+the version and fingerprint of the primary key in the signed (hashed) part. If such an entry is damaged or names an
+unknown key version, the signature is invalid. A signature without intended recipients is accepted, but does not show for
+whom it was made. Without `--verify-with`, and in `pgp verify`, intended recipients are not evaluated.
 
 ### Expiry and revocation
 

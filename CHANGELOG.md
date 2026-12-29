@@ -9,7 +9,8 @@ Published versions are summarised; the full text of each one is in its release a
 ### Added
 - **Library `pqkeep` for crates.io:** `secretrun`, `pqkeep-container` and `pqkeep-openpgp` under one name.
 - **`pgp decrypt --verify-with CERT`** checks the signature inside the message and writes the output only if it is a valid
-  one of that certificate; otherwise exit code 7 (#619). Library `pqkeep-openpgp`: `pgp_decrypt_verify_file`.
+  one of that certificate; otherwise exit code 7 (#619). A signature made for other recipients is refused.
+  Library `pqkeep-openpgp`: `pgp_decrypt_verify_file`.
 - **`pgp encrypt --sign-with KEY`** signs inside the encrypted message and names the recipients in the signature (#619).
   Library `pqkeep-openpgp`: `pgp_encrypt_sign_file`.
 

@@ -7,131 +7,25 @@ mod allocator;
 #[allow(dead_code)] // shared with `tests/pgp_validity.rs`, which uses the rest
 mod pgp_fixture;
 mod pgp_message;
+mod pgp_signed;
 
 use std::num::NonZero;
-use std::sync::{LazyLock, Mutex, PoisonError};
 
-use pgp::composed::{ArmorOptions, SignedPublicKey, SignedSecretKey};
-use pgp::crypto::aead::{AeadAlgorithm, ChunkSize};
-use pgp::packet::{
-    LiteralData, PacketTrait, RevocationCode, Signature, SignatureType, SignatureVersionSpecific,
-    Subpacket, SubpacketData,
-};
+use pgp::packet::{RevocationCode, SignatureType, Subpacket, SubpacketData};
 use pgp::ser::Serialize;
-use pgp::types::{ExpirationDuration, KeyDetails, Password, SigningKey, Timestamp};
-use pgp_fixture::{DAY, ago, config, direct, key, lasting, revoked, with_direct};
-use pgp_message::{LARGE, Own};
+use pgp::types::{ExpirationDuration, KeyDetails, Password, Timestamp};
+use pgp_fixture::{DAY, ago, config, direct, lasting, revoked, with_direct};
+use pgp_message::LARGE;
+use pgp_signed::{
+    OTHER, SIGNER, Signed, field, literal, one_pass, packet, packets, sign, sign_with, verify,
+    verify_with,
+};
 use pqkeep_container::Error;
 
 const DATA: &[u8] = b"signed\nand encrypted\r\n";
 const MISSING: Error = field("signature_missing");
 const TOO_MANY: Error = field("too_many_signatures");
 const INVALID: Error = Error::InvalidSignature;
-
-/// Creating keys takes the most time.
-static OWN: LazyLock<Mutex<Own>> = LazyLock::new(|| Mutex::new(Own::new()));
-static SIGNER: LazyLock<SignedSecretKey> = LazyLock::new(key);
-static OTHER: LazyLock<SignedSecretKey> = LazyLock::new(key);
-
-const fn field(field: &'static str) -> Error {
-    Error::InvalidInput { field }
-}
-
-fn packet(tag: u8, body: &[u8]) -> Vec<u8> {
-    let mut out = vec![0xC0 | tag, 0xFF];
-    out.extend(u32::try_from(body.len()).unwrap().to_be_bytes());
-    out.extend(body);
-    out
-}
-
-fn literal(data: &[u8]) -> Vec<u8> {
-    let literal = LiteralData::from_bytes("", data.to_vec().into()).unwrap();
-    let mut out = Vec::new();
-    literal.to_writer_with_header(&mut out).unwrap();
-    out
-}
-
-/// A signature and the one-pass signature that announces it.
-#[derive(Clone)]
-struct Signed {
-    one_pass: Vec<u8>,
-    signature: Vec<u8>,
-}
-
-fn packets(signature: &Signature, fingerprint: &[u8]) -> Signed {
-    let config = signature.config().unwrap();
-    let SignatureVersionSpecific::V6 { salt } = &config.version_specific else {
-        unreachable!()
-    };
-    let head = [
-        6,
-        config.typ.into(),
-        config.hash_alg.into(),
-        config.pub_alg.into(),
-    ];
-    let length = [u8::try_from(salt.len()).unwrap()];
-    Signed {
-        one_pass: packet(4, &[&head[..], &length, salt, fingerprint, &[1]].concat()),
-        signature: packet(2, &signature.to_bytes().unwrap()),
-    }
-}
-
-fn sign_with(
-    signer: &impl SigningKey,
-    typ: SignatureType,
-    at: u32,
-    extra: Vec<SubpacketData>,
-    data: &[u8],
-) -> Signed {
-    let signature = config(signer, typ, at, extra).sign(signer, &Password::empty(), data);
-    packets(&signature.unwrap(), signer.fingerprint().as_bytes())
-}
-
-fn sign(key: &SignedSecretKey, data: &[u8]) -> Signed {
-    sign_with(
-        &key.primary_key,
-        SignatureType::Binary,
-        ago(1),
-        vec![],
-        data,
-    )
-}
-
-/// Decrypts with the largest chunk: then the least memory is left.
-fn verify_with(certificate: &SignedPublicKey, message: &[Vec<u8>]) -> Result<Vec<u8>, Error> {
-    let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("signer.asc");
-    std::fs::write(
-        &path,
-        certificate
-            .to_armored_string(ArmorOptions::default())
-            .unwrap(),
-    )
-    .unwrap();
-    let mode = (AeadAlgorithm::Ocb, ChunkSize::C4MiB);
-    let run = |source: &_, target: &_, key: &_, created| {
-        pqkeep_openpgp::pgp_decrypt_verify_file(source, target, key, created, &path)
-    };
-    let own = OWN.lock().unwrap_or_else(PoisonError::into_inner);
-    let (plain, fingerprint) = own.decrypt_by(&message.concat(), mode, |_| (), run)?;
-    assert_eq!(
-        fingerprint,
-        pqkeep_openpgp::hex(certificate.fingerprint().as_bytes())
-    );
-    Ok(plain)
-}
-
-fn verify(message: &[Vec<u8>]) -> Result<Vec<u8>, Error> {
-    verify_with(&SIGNER.to_public_key(), message)
-}
-
-fn one_pass(signed: &Signed, data: &[u8]) -> Vec<Vec<u8>> {
-    vec![
-        signed.one_pass.clone(),
-        literal(data),
-        signed.signature.clone(),
-    ]
-}
 
 #[test]
 fn signatures_of_the_primary_key_and_a_signing_subkey_are_verified() {

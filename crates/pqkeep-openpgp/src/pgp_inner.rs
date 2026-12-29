@@ -7,12 +7,12 @@ use std::io::{BufRead, Read};
 use pgp::composed::SignedPublicKey;
 use pgp::crypto::hash::HashAlgorithm;
 use pgp::packet::{PacketHeader, Signature, SignatureType};
-use pgp::types::{KeyDetails, Tag, VerifyingKey};
+use pgp::types::{Fingerprint, KeyDetails, Tag, VerifyingKey};
 use sha2::digest::DynDigest;
 
 use super::pgp_filter::{HASHES, SIGNING};
 use super::pgp_io::read_failure;
-use super::pgp_verify::Signer;
+use super::pgp_verify::{Signer, intended_for};
 use pqkeep_container::crypto::guarded::Outcome;
 use pqkeep_container::{Error, Result};
 
@@ -86,7 +86,7 @@ impl Candidate {
     }
 
     /// The checks of rPGP's `Signature::verify`, with the hash from the stream.
-    fn verify(mut self, key: &SignedPublicKey) -> Result<()> {
+    fn verify(mut self, key: &SignedPublicKey, own: &Fingerprint) -> Result<()> {
         let invalid = Error::InvalidSignature;
         // Before parsing, because of the memory.
         if salt(&self.signature) != Some(&self.salt[..]) {
@@ -118,13 +118,14 @@ impl Candidate {
             Some((subkey, _)) => subkey.key.verify(self.hash, &hash, value),
         }
         .map_err(|_| invalid)?;
-        signer.in_time(&signature, false)
+        signer.in_time(&signature, false)?;
+        intended_for(&signature, own)
     }
 }
 
 /// What the packets around the literal data say about signatures.
 pub(super) struct Signatures<'a> {
-    certificate: Option<&'a SignedPublicKey>,
+    certificate: Option<(&'a SignedPublicKey, Fingerprint)>,
     candidates: Vec<Candidate>,
     too_many: bool,
     /// There is a signature, from whomever.
@@ -132,8 +133,8 @@ pub(super) struct Signatures<'a> {
 }
 
 impl<'a> Signatures<'a> {
-    /// Without a certificate signatures are only noticed.
-    pub(super) fn new(certificate: Option<&'a SignedPublicKey>) -> Self {
+    /// `certificate`: of the signer, and the own fingerprint. Without it signatures are only noticed.
+    pub(super) fn new(certificate: Option<(&'a SignedPublicKey, Fingerprint)>) -> Self {
         Self {
             certificate,
             candidates: Vec::new(),
@@ -156,7 +157,7 @@ impl<'a> Signatures<'a> {
         body: &mut impl BufRead,
         depth: u64,
     ) -> std::result::Result<(), Outcome> {
-        let Some(key) = self.certificate else {
+        let Some((key, _)) = &self.certificate else {
             return Ok(());
         };
         let body = start(body, MAX_ONE_PASS)?;
@@ -166,9 +167,8 @@ impl<'a> Signatures<'a> {
         let Some((salt, rest)) = rest.split_at_checked(usize::from(*length)) else {
             return Ok(());
         };
-        let named = |fingerprint: pgp::types::Fingerprint| {
-            rest.len() == 33 && fingerprint.as_bytes() == &rest[..32]
-        };
+        let named =
+            |fingerprint: Fingerprint| rest.len() == 33 && fingerprint.as_bytes() == &rest[..32];
         if named(key.fingerprint()) || key.public_subkeys.iter().any(|s| named(s.fingerprint())) {
             self.add(Candidate::new(Some(depth), [*typ, *algorithm, *hash], salt));
         }
@@ -218,7 +218,7 @@ impl<'a> Signatures<'a> {
 
     /// One valid signature of the certificate is enough. Only for data authenticated to its end.
     pub(super) fn verify(self) -> Result<()> {
-        let Some(key) = self.certificate else {
+        let Some((key, own)) = self.certificate else {
             return Ok(());
         };
         if self.too_many {
@@ -233,7 +233,7 @@ impl<'a> Signatures<'a> {
         }
         let mut failure = Error::InvalidSignature;
         for candidate in self.candidates {
-            match candidate.verify(key) {
+            match candidate.verify(key, &own) {
                 Ok(()) => return Ok(()),
                 // Report the first reason that says more than "invalid".
                 Err(error) if failure == Error::InvalidSignature => failure = error,
