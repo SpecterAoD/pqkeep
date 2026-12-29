@@ -4,15 +4,14 @@ use std::fs::File;
 use std::io::BufReader;
 use std::path::Path;
 
-use pgp::composed::{MessageBuilder, SignedPublicSubKey, SignedSecretKey, SubpacketConfig};
+use pgp::composed::{MessageBuilder, SignedPublicSubKey, SignedSecretKey};
 use pgp::crypto::aead::{AeadAlgorithm, ChunkSize};
 use pgp::crypto::hash::HashAlgorithm;
 use pgp::crypto::sym::SymmetricKeyAlgorithm;
-use pgp::packet::{Subpacket, SubpacketData};
-use pgp::types::{Fingerprint, KeyDetails, Password, Timestamp};
+use pgp::types::{Fingerprint, KeyDetails, Password};
 use secretrun::Public;
 
-use super::pgp_cert::{encryption_subkey, load_certificate};
+use super::pgp_cert::{encryption_subkey, load_certificate, signature_subpackets};
 use super::pgp_io::pgp_key;
 use pqkeep_container::crypto::SecretBytes;
 use pqkeep_container::crypto::guarded::{CRYPTO, OK, Outcome, io, protected};
@@ -46,7 +45,10 @@ fn encrypt_inner(
         }
     }
     if let Some(signer) = signer {
-        let Ok(subpackets) = signature_subpackets(signer.primary_key.fingerprint(), recipients)
+        let intended = recipients
+            .iter()
+            .map(|(_, fingerprint)| fingerprint.clone());
+        let Ok(subpackets) = signature_subpackets(signer.primary_key.fingerprint(), intended)
         else {
             return CRYPTO;
         };
@@ -62,26 +64,6 @@ fn encrypt_inner(
         Err(pgp::errors::Error::IO { source, .. }) => io(&source),
         Err(_) => CRYPTO,
     }
-}
-
-/// Issuer, time and the recipients (RFC 9580, 5.2.3.36), all hashed. With 64 recipients the signature is still one that
-/// `pgp_inner.rs` accepts.
-fn signature_subpackets(
-    issuer: Fingerprint,
-    recipients: &[Recipient],
-) -> pgp::errors::Result<SubpacketConfig> {
-    let own = [
-        SubpacketData::IssuerFingerprint(issuer),
-        SubpacketData::SignatureCreationTime(Timestamp::now()),
-    ];
-    let intended = recipients
-        .iter()
-        .map(|(_, fingerprint)| SubpacketData::IntendedRecipientFingerprint(fingerprint.clone()));
-    let hashed = own.into_iter().chain(intended).map(Subpacket::regular);
-    Ok(SubpacketConfig::UserDefined {
-        hashed: hashed.collect::<pgp::errors::Result<_>>()?,
-        unhashed: vec![],
-    })
 }
 
 /// Encrypts a regular file for 1–64 RFC 9980 certificates (binary, SEIPD v2).

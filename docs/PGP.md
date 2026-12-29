@@ -78,7 +78,10 @@ A recipient can encrypt the signed content again for someone else. `--verify-wit
 names intended recipients unless your own certificate is one of them (exit code 7, no output); what counts is
 the version and fingerprint of the primary key in the signed (hashed) part. If such an entry is damaged or names an
 unknown key version, the signature is invalid. A signature without intended recipients is accepted, but does not show for
-whom it was made. Without `--verify-with`, and in `pgp verify`, intended recipients are not evaluated.
+whom it was made. Without `--verify-with` intended recipients are not evaluated.
+
+`pgp verify` refuses every detached signature that names intended recipients in its signed part (exit code 7): it is only
+valid inside a message encrypted to one of them.
 
 ### Expiry and revocation
 

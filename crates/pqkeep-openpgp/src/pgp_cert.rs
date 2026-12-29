@@ -5,9 +5,12 @@ use std::io::{Read, Write};
 use std::path::Path;
 
 use base64ct::{Base64, Encoding};
-use pgp::composed::{Deserializable, DetachedSignature, SignedPublicKey, SignedPublicSubKey};
+use pgp::composed::{
+    Deserializable, DetachedSignature, SignedPublicKey, SignedPublicSubKey, SubpacketConfig,
+};
 use pgp::crypto::hash::HashAlgorithm;
-use pgp::types::{KeyDetails, Password, Timestamp};
+use pgp::packet::{Subpacket, SubpacketData};
+use pgp::types::{Fingerprint, KeyDetails, Password, Timestamp};
 
 use super::pgp_filter::{self, ENCRYPTION, Kind, Refusal};
 use super::pgp_validity::{self as validity, Problem};
@@ -121,6 +124,26 @@ pub fn encryption_subkey(key: &SignedPublicKey) -> Result<&SignedPublicSubKey> {
     Err(failure)
 }
 
+/// Issuer, time and the intended recipients, all hashed; time and recipients critical (RFC 9580, 5.2.3.11 and 5.2.3.36).
+/// With 64 recipients the signature is still one that `pgp_inner.rs` accepts.
+pub(super) fn signature_subpackets(
+    issuer: Fingerprint,
+    recipients: impl IntoIterator<Item = Fingerprint>,
+) -> pgp::errors::Result<SubpacketConfig> {
+    let mut hashed = vec![
+        Subpacket::regular(SubpacketData::IssuerFingerprint(issuer))?,
+        Subpacket::critical(SubpacketData::SignatureCreationTime(Timestamp::now()))?,
+    ];
+    for recipient in recipients {
+        let recipient = SubpacketData::IntendedRecipientFingerprint(recipient);
+        hashed.push(Subpacket::critical(recipient)?);
+    }
+    Ok(SubpacketConfig::UserDefined {
+        hashed,
+        unhashed: vec![],
+    })
+}
+
 /// Detached signature (SHA3-512) over a source, ASCII armor.
 pub(super) fn sign_into(
     key: &pgp::composed::SignedSecretKey,
@@ -128,12 +151,15 @@ pub(super) fn sign_into(
     mut out: impl Write,
 ) -> std::io::Result<()> {
     let mut rng = rand::rand_core::UnwrapErr(rand::rngs::SysRng);
-    let signature = DetachedSignature::sign_binary_data(
+    let subpackets =
+        signature_subpackets(key.primary_key.fingerprint(), []).map_err(std::io::Error::other)?;
+    let signature = DetachedSignature::sign_binary_data_with_subpackets(
         &mut rng,
         &key.primary_key,
         &Password::empty(),
         HashAlgorithm::Sha3_512,
         source,
+        subpackets,
     )
     .map_err(std::io::Error::other)?;
     let armored = signature
