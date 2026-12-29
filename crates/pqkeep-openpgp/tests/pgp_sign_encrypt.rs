@@ -83,6 +83,10 @@ fn read_with_rpgp(message: &Path, signer: &Key) -> (Vec<u8>, Signature) {
         .decrypt(&Password::empty(), &RECIPIENT)
         .unwrap();
     assert!(message.is_one_pass_signed());
+    // RFC 9580, 5.9: the message does not reveal a file name or time.
+    let header = message.literal_data_header().unwrap().unwrap();
+    assert!(header.file_name().is_empty());
+    assert_eq!(header.created().as_secs(), 0);
     let data = message.as_data_vec().unwrap();
     let signature = message.verify(&certificate.primary_key).unwrap().clone();
     (data, signature)

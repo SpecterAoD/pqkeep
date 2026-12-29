@@ -207,3 +207,17 @@ fn truncated_header_or_nonce_is_a_decryption_failure() {
         assert!(!target.exists());
     }
 }
+
+/// FIPS 203, 7.2: an ML-KEM key with a coefficient that is not reduced modulo q = 3329 is no recipient (#638). Recipients
+/// given as text take the same path.
+#[test]
+fn an_ml_kem_key_that_is_not_reduced_is_no_recipient() {
+    let mut public = age::pq::Identity::generate().to_public().to_bytes();
+    for (first, accepted) in [(3328u16, true), (3329, false), (0xfff, false)] {
+        let [low, high] = first.to_le_bytes();
+        public[0] = low;
+        public[1] = (public[1] & 0xf0) | high;
+        let result = age_key::recipient(&public);
+        assert_eq!(result.is_ok(), accepted, "{first}");
+    }
+}
