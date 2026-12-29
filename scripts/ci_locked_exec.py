@@ -21,6 +21,7 @@ RELEASE_EVIDENCE = (
                                 'a_core_dump_contains_neither_stack_region_nor_buffer',
                                 'a_panic_inside_the_cipher_leaves_no_copy_that_the_search_finds',
                                 'used_depth_is_measured_and_the_whole_stack_is_wiped',
+                                'a_partial_key_copy_is_found_without_run_and_not_after_it',
                                 'requests_above_one_mib_are_not_rounded_up_and_wiped_at_the_end',
                                 'a_reused_block_is_wiped_before_it_is_handed_out')),
     ('test-example-aes-gcm-release', ('the_search_finds_key_and_plaintext_only_without_run',)),
