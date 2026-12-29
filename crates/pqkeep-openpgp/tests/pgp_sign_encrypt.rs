@@ -51,7 +51,7 @@ fn unlocked(algorithm: KeyAlgorithm) -> (UnlockedKey, u32) {
 fn key(dir: &Path, name: &str) -> Key {
     let (unlocked, created) = unlocked(PGP_HYBRID);
     let certificate = dir.join(name);
-    pqkeep_openpgp::pgp_export(&unlocked, created, name, &certificate).unwrap();
+    pqkeep_openpgp::pgp_export(&unlocked, created, name, 730, &certificate).unwrap();
     Key {
         unlocked,
         created,

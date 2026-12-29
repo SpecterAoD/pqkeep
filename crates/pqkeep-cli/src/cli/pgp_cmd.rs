@@ -5,6 +5,8 @@
 use std::path::{Path, PathBuf};
 
 use clap::{ArgAction, ArgMatches, Command, value_parser};
+use pqkeep_cli::envelope::time;
+use pqkeep_cli::openpgp::MAX_VALID_DAYS;
 use pqkeep_cli::{PGP_HYBRID, PGP_HYBRID_LEVEL5};
 
 use super::args::{base, example, flag, min_bits, opt, out_args, path, profile};
@@ -67,7 +69,15 @@ fn keyed_commands() -> [Command; 3] {
             export,
             &with_note("pgp export -k pgp.key.json -o server.asc"),
         ))
-        .arg(out()),
+        .arg(out())
+        .arg(
+            opt(
+                "valid-days",
+"The certificate expires this many days from now (1–730, default 730 = two years); a new export extends it",
+            )
+            .value_name("DAYS")
+            .value_parser(value_parser!(u32).range(1..=i64::from(MAX_VALID_DAYS))),
+        ),
         unlock_args(base(
             "decrypt",
             decrypt,
@@ -173,8 +183,12 @@ fn run_keyed(name: &str, args: &ArgMatches) -> CliResult {
     let out = path_of(args, "out")?;
     match name {
         "export" => {
-            pqkeep_cli::openpgp::pgp_export(&key, created, &user, out).map_err(fail)?;
-            return print_fingerprint(&key.public_key, created);
+            let days = args.get_one::<u32>("valid-days").copied();
+            let days = days.unwrap_or(MAX_VALID_DAYS);
+            let end =
+                pqkeep_cli::openpgp::pgp_export(&key, created, &user, days, out).map_err(fail)?;
+            print_fingerprint(&key.public_key, created)?;
+            return out!("Valid until: {}", time::format_unix(end.into()));
         }
         "decrypt" => {
             let source = path_of(args, "source")?;

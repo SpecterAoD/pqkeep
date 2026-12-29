@@ -42,7 +42,7 @@ fn own_key(dir: &Path) -> (UnlockedKey, u32, std::path::PathBuf) {
     let created = pqkeep_openpgp::created_secs(loaded.created_utc()).unwrap();
     let unlocked = loaded.unlock(pass.passphrase()).unwrap();
     let certificate = dir.join("own.asc");
-    pqkeep_openpgp::pgp_export(&unlocked, created, &meta.name, &certificate).unwrap();
+    pqkeep_openpgp::pgp_export(&unlocked, created, &meta.name, 730, &certificate).unwrap();
     (unlocked, created, certificate)
 }
 

@@ -45,7 +45,7 @@ fn main() -> pqkeep::Result<()> {
     let created = created_secs(file.created_utc())?;
     let key = file.unlock(&passphrase)?;
     let (certificate, report) = (Path::new("jane.asc"), Path::new("report.pdf"));
-    pgp_export(&key, created, user_id, certificate)?;
+    pgp_export(&key, created, user_id, 730, certificate)?;
 
     pgp_encrypt_file(report, Path::new("report.pdf.pgp"), &[certificate])?;
     let message = pgp_decrypt_file(Path::new("report.pdf.pgp"), Path::new("copy.pdf"), &key, created)?;

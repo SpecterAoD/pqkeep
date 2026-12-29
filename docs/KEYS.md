@@ -12,8 +12,10 @@ passphrase apart from the file (password manager, or paper in a safe place). Pub
 be created again with `pqkeep age recipient` or `pqkeep pgp export`. Files encrypted for a key can **only** be
 opened with the matching key file.
 
-**Rotation:** keys carry a creation date but no expiry. Replace encryption keys roughly every 1–2 years, or
-immediately when you suspect a compromise:
+**Rotation:** key files carry a creation date but no expiry; an exported OpenPGP certificate expires after two years at
+the latest ([PGP.md](PGP.md#expiry-of-your-own-certificate)). Replace encryption keys roughly every
+1–2 years, signing keys every 1–3 years (NIST SP 800-57), or immediately when you suspect a compromise. An OpenPGP key
+does both, so the shorter time applies:
 
 1. Create a new key and share the new recipient or certificate; hand it over as under "Checking identity".
 2. Decrypt existing data with the old key and encrypt it for the new one.

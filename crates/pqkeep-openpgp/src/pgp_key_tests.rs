@@ -30,7 +30,7 @@ fn material_has_fixed_lengths_and_a_stable_public_part() {
         assert!(other.public_from_secret(&secret).is_err(), "{kind:?}");
         secret.truncate(kind.secret_len() - 1);
         assert!(kind.public_from_secret(&secret).is_err());
-        assert!(signed_key(secret.expose(), CREATED, "x").is_err());
+        assert!(signed_key(secret.expose(), CREATED, "x", None).is_err());
         assert!(fingerprint(&public[1..], CREATED).is_err());
     }
 }
@@ -39,8 +39,20 @@ fn material_has_fixed_lengths_and_a_stable_public_part() {
 fn rebuilt_certificate_keeps_its_fingerprint_and_passes_the_pre_filter() {
     for kind in KINDS {
         let secret = material(kind);
-        let first = signed_key(secret.expose(), CREATED, "Backup <backup@example.org>").unwrap();
-        let second = signed_key(secret.expose(), CREATED, "Backup <backup@example.org>").unwrap();
+        let first = signed_key(
+            secret.expose(),
+            CREATED,
+            "Backup <backup@example.org>",
+            None,
+        )
+        .unwrap();
+        let second = signed_key(
+            secret.expose(),
+            CREATED,
+            "Backup <backup@example.org>",
+            None,
+        )
+        .unwrap();
         assert_eq!(first.fingerprint(), second.fingerprint());
         let public = kind.public_from_secret(&secret).unwrap();
         assert_eq!(
@@ -48,8 +60,13 @@ fn rebuilt_certificate_keeps_its_fingerprint_and_passes_the_pre_filter() {
             crate::hex(first.fingerprint().as_bytes()),
             "fingerprint without unlocking matches the signed key"
         );
-        let later =
-            signed_key(secret.expose(), CREATED + 1, "Backup <backup@example.org>").unwrap();
+        let later = signed_key(
+            secret.expose(),
+            CREATED + 1,
+            "Backup <backup@example.org>",
+            None,
+        )
+        .unwrap();
         assert_ne!(
             first.fingerprint(),
             later.fingerprint(),
@@ -79,7 +96,7 @@ fn key_material_layout_is_fixed() {
 fn level5_material_is_ed448_ml_dsa_x448_ml_kem() {
     use pgp::types::{PlainSecretParams, SecretParams};
     let secret = material(PGP_HYBRID_LEVEL5);
-    let key = signed_key(secret.expose(), CREATED, "x").unwrap();
+    let key = signed_key(secret.expose(), CREATED, "x", None).unwrap();
     let SecretParams::Plain(PlainSecretParams::MlDsa87Ed448(sign)) =
         key.primary_key.secret_params()
     else {
@@ -105,7 +122,13 @@ fn level5_material_is_ed448_ml_dsa_x448_ml_kem() {
 #[test]
 fn self_signatures_mark_creation_time_and_key_flags_as_critical() {
     let (secret, _) = generate().unwrap();
-    let key = signed_key(secret.expose(), CREATED, "Backup <backup@example.org>").unwrap();
+    let key = signed_key(
+        secret.expose(),
+        CREATED,
+        "Backup <backup@example.org>",
+        None,
+    )
+    .unwrap();
     let kinds = |signature: &Signature| -> Vec<(SubpacketType, bool)> {
         let hashed = &signature.config().unwrap().hashed_subpackets;
         hashed.iter().map(|s| (s.typ(), s.is_critical)).collect()
@@ -147,7 +170,7 @@ fn measured_demand_of_both_levels_fits_the_sizes() {
         let secret = material(kind);
         let (Public(done), usage) = measure(FORMAT, &secret, |secret| {
             let mut out = std::io::sink();
-            let key = signed_key(secret.expose(), CREATED, "x");
+            let key = signed_key(secret.expose(), CREATED, "x", None);
             Public(key.is_ok_and(|key| {
                 key.verify_bindings().is_ok()
                     && crate::pgp_cert::sign_into(&key, &b"text"[..], &mut out).is_ok()

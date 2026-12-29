@@ -130,7 +130,14 @@ fn write_identity_fixture(root: &Path, algorithm: KeyAlgorithm, ml_dsa: usize) {
     fs::write(root.join("pass"), pass.passphrase().expose_str()).unwrap();
     fs::write(root.join("identity-needle-inverted"), &identity_needle).unwrap();
     let key = unlocked_key(root);
-    pqkeep_openpgp::pgp_export(&key, created(root), "pgp residue", &root.join("cert.asc")).unwrap();
+    pqkeep_openpgp::pgp_export(
+        &key,
+        created(root),
+        "pgp residue",
+        730,
+        &root.join("cert.asc"),
+    )
+    .unwrap();
 }
 
 fn locked_key(root: &Path) -> pqkeep_container::envelope::KeyFile {

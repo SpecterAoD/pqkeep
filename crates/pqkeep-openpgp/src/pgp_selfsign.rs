@@ -1,6 +1,8 @@
 //! Self-signatures of the generated certificate. rPGP marks none of their subpackets as critical;
 //! RFC 9580 asks for it on the creation time (5.2.3.11) and the key flags (5.2.3.29).
 
+use std::num::NonZero;
+
 use pgp::composed::{SignedKeyDetails, SignedSecretKey, SignedSecretSubKey};
 use pgp::crypto::aead::AeadAlgorithm;
 use pgp::crypto::hash::HashAlgorithm;
@@ -10,23 +12,26 @@ use pgp::packet::{
     Features, KeyFlags, PacketTrait, SecretKey, SecretSubkey, SignatureConfig, SignatureType,
     Subpacket, SubpacketData, UserId,
 };
-use pgp::types::{CompressionAlgorithm, KeyDetails as _, Password, Timestamp};
+use pgp::types::{CompressionAlgorithm, ExpirationDuration, KeyDetails as _, Password, Timestamp};
 use rand::CryptoRng;
 
 use crate::pgp_signer::HedgedSigner;
 
-/// Binds user ID and encryption subkey to the primary key.
+/// Binds user ID and encryption subkey to the primary key; both keys end `lifetime` seconds after their creation.
 pub(super) fn signed(
     rng: &mut (impl CryptoRng + ?Sized),
     primary: SecretKey,
     sub: SecretSubkey,
     id: UserId,
+    lifetime: Option<NonZero<u32>>,
 ) -> Result<SignedSecretKey> {
     let pw = Password::empty();
     let public = primary.public_key();
     let signer = HedgedSigner(&primary);
 
-    let direct = signature_config(rng, &primary, SignatureType::Key, primary_properties()?)?
+    let mut properties = primary_properties()?;
+    properties.extend(expiry(lifetime)?);
+    let direct = signature_config(rng, &primary, SignatureType::Key, properties)?
         .sign_key(&signer, &pw, public)?;
 
     let main_id = vec![Subpacket::regular(SubpacketData::IsPrimary(true))?];
@@ -36,14 +41,25 @@ pub(super) fn signed(
     let mut flags = KeyFlags::default();
     flags.set_encrypt_comms(true);
     flags.set_encrypt_storage(true);
-    let flags = vec![Subpacket::critical(SubpacketData::KeyFlags(flags))?];
-    let binding = signature_config(rng, &primary, SignatureType::SubkeyBinding, flags)?
+    let mut properties = vec![Subpacket::critical(SubpacketData::KeyFlags(flags))?];
+    properties.extend(expiry(lifetime)?);
+    let binding = signature_config(rng, &primary, SignatureType::SubkeyBinding, properties)?
         .sign_subkey_binding(&signer, public, &pw, sub.public_key())?;
 
     let user = id.into_signed(certification);
     let details = SignedKeyDetails::new(vec![], vec![direct], vec![user], vec![]);
     let sub = SignedSecretSubKey::new(sub, vec![binding]);
     Ok(SignedSecretKey::new(primary, details, vec![], vec![sub]))
+}
+
+/// Key expiration time, critical (RFC 9580, 5.2.3.13).
+fn expiry(lifetime: Option<NonZero<u32>>) -> Result<Option<Subpacket>> {
+    lifetime
+        .map(|secs| {
+            let duration = ExpirationDuration::from_secs(secs);
+            Subpacket::critical(SubpacketData::KeyExpirationTime(duration))
+        })
+        .transpose()
 }
 
 /// Signature by the primary key: creation time, issuer and `properties` in the hashed area.

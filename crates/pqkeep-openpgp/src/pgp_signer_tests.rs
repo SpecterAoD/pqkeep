@@ -12,7 +12,7 @@ use crate::pgp_key::{PGP_HYBRID, PGP_HYBRID_LEVEL5, signed_key};
 fn keys() -> [(SignedSecretKey, usize); 2] {
     [(PGP_HYBRID, 64), (PGP_HYBRID_LEVEL5, 114)].map(|(kind, eddsa)| {
         let secret = pqkeep_container::crypto::rng::secret(kind.secret_len()).unwrap();
-        let key = signed_key(secret.expose(), 1_766_188_800, "Test <t@example.org>");
+        let key = signed_key(secret.expose(), 1_766_188_800, "Test <t@example.org>", None);
         (key.unwrap(), eddsa)
     })
 }

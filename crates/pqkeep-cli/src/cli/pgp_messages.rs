@@ -29,6 +29,9 @@ pub(super) fn message(field: &str) -> Option<&'static str> {
         "certificate_time" => {
             "a recipient's certificate only becomes valid later according to its timestamp – nothing written; please check the system time and the certificate"
         }
+        "valid_days" => {
+            "the certificate must be valid for 1–730 days and end after the creation of the key – nothing written; please check the system time"
+        }
         "signer_expired" => "the signer's key has expired – signature invalid",
         "signer_revoked" => "the signer's key is revoked – signature invalid",
         "signature_expired" => "the signature has expired",

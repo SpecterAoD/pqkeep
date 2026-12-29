@@ -11,7 +11,7 @@ use pqkeep_container::test_support::fixture::{
 };
 
 /// `OpenPGP` key in a PQKeep container, unlocked (runtime test passphrase, smallest KDF parameters).
-fn pgp_key(dir: &Path) -> (pqkeep_container::envelope::UnlockedKey, u32) {
+pub(super) fn pgp_key(dir: &Path) -> (pqkeep_container::envelope::UnlockedKey, u32) {
     let pass = new_passphrase();
     let meta = pqkeep_container::envelope::Metadata {
         name: "PGP <pgp@example.org>".into(),
@@ -48,7 +48,7 @@ fn the_pre_filtered_handle_is_the_one_decrypted() {
     let dir = root.path();
     let (key, created) = pgp_key(dir);
     let cert = dir.join("k.asc");
-    super::pgp_export(&key, created, "PGP <pgp@example.org>", &cert).unwrap();
+    super::pgp_export(&key, created, "PGP <pgp@example.org>", 730, &cert).unwrap();
     for (name, text) in [
         ("a", &b"checked message"[..]),
         ("b", &b"swapped message"[..]),
@@ -79,7 +79,7 @@ fn recipient_count_is_bounded_and_sixty_four_recipients_decrypt() {
     let dir = root.path();
     let (key, created) = pgp_key(dir);
     let cert = dir.join("k.asc");
-    super::pgp_export(&key, created, "PGP <pgp@example.org>", &cert).unwrap();
+    super::pgp_export(&key, created, "PGP <pgp@example.org>", 730, &cert).unwrap();
     let plain = dir.join("plain");
     fs::write(&plain, b"for many recipients").unwrap();
     let refused = Err(pqkeep_container::Error::InvalidInput {
@@ -146,7 +146,7 @@ fn encrypt_and_sign_abort_on_a_same_length_source_change() {
     let dir = root.path();
     let (key, created) = pgp_key(dir);
     let cert = dir.join("k.asc");
-    super::pgp_export(&key, created, "PGP <pgp@example.org>", &cert).unwrap();
+    super::pgp_export(&key, created, "PGP <pgp@example.org>", 730, &cert).unwrap();
     let (source, target) = (dir.join("source"), dir.join("target"));
     let encrypt = || super::pgp_encrypt_file(&source, &target, &[&cert]);
     let sign = || super::pgp_sign_file(&source, &target, &key, created);

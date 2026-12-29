@@ -58,7 +58,7 @@ fn key(dir: &Path, name: &str, algorithm: KeyAlgorithm, material: Option<(&[u8],
     );
     let unlocked = file.unlock(pass.passphrase()).unwrap();
     let certificate = dir.join(name);
-    pqkeep_openpgp::pgp_export(&unlocked, created, name, &certificate).unwrap();
+    pqkeep_openpgp::pgp_export(&unlocked, created, name, 730, &certificate).unwrap();
     Key {
         unlocked,
         created,

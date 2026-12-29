@@ -12,7 +12,8 @@ The OpenPGP implementation is [rPGP](https://github.com/rpgp/rpgp)
 ```sh
 pqkeep pgp keygen -n "Backup server <backup@example.org>" -o pgp.key.json
 pqkeep pgp keygen -n "Archive <archive@example.org>" -o archive.key.json --level 5   # ML-DSA-87+Ed448, ML-KEM-1024+X448
-pqkeep pgp export -k pgp.key.json -o backup.asc           # public certificate (ASCII armor)
+pqkeep pgp export -k pgp.key.json -o backup.asc           # public certificate (ASCII armor), expires in two years
+pqkeep pgp export -k pgp.key.json -o backup.asc --valid-days 365   # the same, expires in one year
 pqkeep pgp encrypt backup.tar -r backup.asc -o backup.tar.pgp
 pqkeep pgp encrypt mail.txt -r anna.asc -o mail.pgp --sign-with pgp.key.json   # signed inside the message
 pqkeep pgp decrypt backup.tar.pgp -k pgp.key.json -o backup.tar
@@ -116,8 +117,20 @@ signatures; the default check cannot detect that. Revoke a stolen key as *compro
 `--strict`. PQKeep only knows revocations contained in the certificate file: it never contacts a key
 server, so obtain current certificates.
 
-PQKeep cannot yet create an expiry date (#649) or a revocation (#650) for its own keys. If your key is stolen, tell
-everyone who has your certificate to stop using it.
+PQKeep cannot yet create a revocation (#650) for its own keys. If your key is stolen, tell everyone who has your
+certificate to stop using it.
+
+#### Expiry of your own certificate
+
+A certificate from `pgp export` expires after two years (#649); NIST SP 800-57 recommends one to two years for
+encryption keys. `--valid-days DAYS` (1 to 730) sets an earlier end. It applies to the signing and the encryption key, counts from
+today and is printed. To extend it, export again before the end and send out the new file: the fingerprint stays the
+same and the newest export counts, also with an earlier end.
+
+The end is only in the certificate, not in the key file. Afterwards you can still decrypt everything, and signatures
+made before stay valid. PQKeep does not stop you from signing after the end, but others will refuse
+those signatures until they have a newer certificate. An expiry does not help against a stolen key: whoever has it can
+extend it too.
 
 ### Locked memory
 

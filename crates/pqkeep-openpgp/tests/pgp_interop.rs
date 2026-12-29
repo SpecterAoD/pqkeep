@@ -35,7 +35,7 @@ fn key(dir: &Path, name: &str) -> Key {
     let created = pqkeep_openpgp::created_secs(loaded.created_utc()).unwrap();
     let unlocked = loaded.unlock(pass.passphrase()).unwrap();
     let certificate = dir.join(format!("{name}.asc"));
-    pqkeep_openpgp::pgp_export(&unlocked, created, &meta.name, &certificate).unwrap();
+    pqkeep_openpgp::pgp_export(&unlocked, created, &meta.name, 730, &certificate).unwrap();
     Key {
         unlocked,
         created,

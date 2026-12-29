@@ -2,6 +2,8 @@
 //! (160 or 209 bytes, encrypted like every key); the signed v6 certificate is rebuilt on demand from
 //! material, creation time and user ID.
 
+use std::num::NonZero;
+
 use pgp::composed::SignedSecretKey;
 use pgp::crypto::public_key::PublicKeyAlgorithm;
 use pgp::crypto::{ml_dsa65_ed25519, ml_dsa87_ed448, ml_kem768_x25519, ml_kem1024_x448};
@@ -181,8 +183,13 @@ pub fn generate() -> Result<(SecretBytes, Vec<u8>)> {
     Ok((secret, public))
 }
 
-/// Signed v6 key with subkey and user ID.
-pub(crate) fn signed_key(secret: &[u8], created: u32, user_id: &str) -> Result<SignedSecretKey> {
+/// Signed v6 key with subkey and user ID, ending `lifetime` seconds after `created`.
+pub(crate) fn signed_key(
+    secret: &[u8],
+    created: u32,
+    user_id: &str,
+    lifetime: Option<NonZero<u32>>,
+) -> Result<SignedSecretKey> {
     let [(sign_secret, sign_public), (encrypt_secret, encrypt_public)] = params(secret)?;
     let (sign, encrypt) = algorithms(&sign_public)?;
     let created = Timestamp::from_secs(created);
@@ -201,5 +208,5 @@ pub(crate) fn signed_key(secret: &[u8], created: u32, user_id: &str) -> Result<S
     let sub = packet::SecretSubkey::new(sub_public, SecretParams::Plain(encrypt_secret))
         .map_err(invalid)?;
     let id = UserId::from_str(PacketHeaderVersion::default(), user_id).map_err(invalid)?;
-    pgp_selfsign::signed(&mut rng, primary, sub, id).map_err(invalid)
+    pgp_selfsign::signed(&mut rng, primary, sub, id, lifetime).map_err(invalid)
 }

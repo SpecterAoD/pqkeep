@@ -122,7 +122,7 @@ fn encrypt(
         Some((secret, created)) => protected(
             (secret, Public((shared, created))),
             |(secret, Public(((source, target, recipients), created)))| {
-                match crate::pgp_key::signed_key(secret.expose(), created, "pqkeep") {
+                match crate::pgp_key::signed_key(secret.expose(), created, "pqkeep", None) {
                     Ok(key) => encrypt_inner(source, target, recipients, Some(&key)),
                     Err(_) => CRYPTO,
                 }

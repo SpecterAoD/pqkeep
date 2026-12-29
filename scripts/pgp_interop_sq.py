@@ -4,7 +4,7 @@
 For each level (3: ML-DSA-65+Ed25519/ML-KEM-768+X25519, 5: ML-DSA-87+Ed448/ML-KEM-1024+X448, #501)
     `sq` creates its own key (RFC 9580 profile), PQKeep one in its key container.
     Checked: PQKeep -> sq and sq -> PQKeep for encryption (several sizes) and
-    detached signatures and signatures inside messages, plus tampering (exit 3) and expiry and revocation made by `sq` (#499).
+    detached signatures and signatures inside messages, plus tampering (exit 3) and expiry and revocation made by `sq` (#499), expiry made by PQKeep (#649).
     `sq` is an external test tool only (not linked).
 
 Usage: python3 scripts/pgp_interop_sq.py PQKEEP_BINARY SQ_BINARY
@@ -235,6 +235,26 @@ def check_validity(t: Tools, sq_key, sq_cert):
     check_recipient(t, cert, b"expired")
 
 
+def check_own_expiry(t: Tools, pq_key, passphrase):
+    """`sq` honours the end set by `pgp export` and a later export that moves it (#649)."""
+    data, sig = t.work / "expiry", t.work / "expiry.sig"
+    data.write_bytes(b"signed today\n")
+    run([t.pqkeep, "pgp", "sign", data, "-k", pq_key, "-o", sig, "--passphrase-stdin"], passphrase + b"\n")
+    certs = {}
+    for days in (30, 60):
+        certs[days] = t.work / f"pq-{days}.asc"
+        run([t.pqkeep, "pgp", "export", "-k", pq_key, "-o", certs[days], "--valid-days", str(days),
+             "--passphrase-stdin"], passphrase + b"\n")
+    for days, later, valid in ((30, 29, True), (30, 31, False), (60, 31, True), (60, 61, False)):
+        at = ["--time", time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + later * 86_400))]
+        out = t.work / f"own-expiry-{days}-{later}"
+        result = run([*t.sq, *at, "encrypt", "--binary", "--without-signature", "--for-file", certs[days],
+                      "--output", out, data], check=False)
+        assert (result.returncode == 0) == valid, f"{days} days, encrypted after {later}: {result.stderr}"
+        # Signatures from before the end stay valid.
+        run([*t.sq, *at, "verify", "--signer-file", certs[days], "--signature-file", sig, data])
+
+
 def check_large(t: Tools, pq_cert, pq_key, passphrase):
     plain, message, out = t.work / "plain-large", t.work / "from-sq-large.pgp", t.work / "pq-out-large"
     plain.write_bytes(os.urandom(LARGE))
@@ -278,6 +298,7 @@ def check_level(t: Tools):
     check_signed_message(t, sq_key, sq_cert, pq_key, pq_cert, passphrase)
     check_signatures(t, sq_key, sq_cert, pq_key, pq_cert, passphrase)
     check_validity(t, sq_key, sq_cert)
+    check_own_expiry(t, pq_key, passphrase)
     check_large(t, pq_cert, pq_key, passphrase)
 
 
