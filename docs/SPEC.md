@@ -1,7 +1,9 @@
-# MASTER PROJECT SPECIFICATION v3.7: PQKeep
+# MASTER PROJECT SPECIFICATION v3.8: PQKeep
 
 > Working instruction for Claude Code. This specification is binding. In case of contradictions or gaps: do not guess, ask briefly.
 
+> Change v3.8 (2026-12-29, #501): OpenPGP keys of NIST level 5 (ML-DSA-87+Ed448, ML-KEM-1024+X448) as an explicit choice; level 3 stays the default (section 3.4). The key container gets one more algorithm ID (section 4); its format is unchanged.
+>
 > Change v3.7 (2026-12-28, decision SpecterAoD): new library crate `pqkeep` for crates.io, which only re-exports the three published crates; the program package is called `pqkeep-cli` (section 6).
 >
 > Change v3.6 (2026-12-27, decision SpecterAoD): `secretrun`, `pqkeep-container` and `pqkeep-openpgp` are published on crates.io before the external review and say so; `pqkeep-age` and `pqkeep` are not (section 6).
@@ -67,7 +69,7 @@ Memory hardening for secrets on Linux servers, in pure Rust, and tools built on 
 
 ### 3.2 Cryptography
 
-- **Hybrid only:** asymmetric keys are hybrid, in the kinds defined by age (`mlkem768x25519`) and OpenPGP (RFC 9980: ML-DSA-65+Ed25519, ML-KEM-768+X25519). There are no own key kinds and no own signature or file encryption formats.
+- **Hybrid only:** asymmetric keys are hybrid, in the kinds defined by age (`mlkem768x25519`) and OpenPGP (RFC 9980: ML-DSA-65+Ed25519 with ML-KEM-768+X25519 by default, ML-DSA-87+Ed448 with ML-KEM-1024+X448 only as an explicit choice). There are no own key kinds and no own signature or file encryption formats.
 - **Private keys** are stored as a compact **seed** and re-derived on loading.
 - **Provider state:** lock fixed provider state and workspaces before private data enters them, borrow inputs and outputs, wipe completely before unlock and free. Unmodified crates handle private data only inside `secretrun::run`. Compiler, register and OS limits are stated explicitly.
 - **Container encryption:** AES-256-GCM, 96-bit nonce random from the OS CSPRNG, **new salt and new key per encryption**. Header and metadata are authenticated as **AAD**.
@@ -93,8 +95,8 @@ The check, the generator and the word lists belong to the CLI. The container cra
 | Purpose | Algorithm | Implementation |
 |---|---|---|
 | age encryption | recipient type `mlkem768x25519` (ML-KEM-768 + X25519) | `age` 0.13, module `age::pq` |
-| OpenPGP encryption | ML-KEM-768 + X25519 (RFC 9980) | rPGP (`pgp`) 0.23 |
-| OpenPGP signatures | ML-DSA-65 (hedged) + Ed25519 (RFC 9980) | `ml-dsa` 0.1, `ed25519-dalek` 3; packets: rPGP (`pgp`) 0.23 |
+| OpenPGP encryption | ML-KEM-768 + X25519; by choice ML-KEM-1024 + X448 (RFC 9980) | rPGP (`pgp`) 0.23 |
+| OpenPGP signatures | ML-DSA-65 (hedged) + Ed25519; by choice ML-DSA-87 (hedged) + Ed448, always with SHA3-512 (RFC 9980) | `ml-dsa` 0.1, `ed25519-dalek` 3, `ed448-goldilocks` 0.14 (pre-release, the version rPGP pins); packets: rPGP (`pgp`) 0.23 |
 | Protecting private keys | AES-256-GCM | `aes-gcm` 0.11 |
 | Key derivation | Argon2id (RFC 9106), version 0x13, one thread | `argon2` 0.6 |
 | Key ID | SHA3-256 of the public key | `sha3` 0.12 |
@@ -145,7 +147,7 @@ decrypting make the same mistake.
 
 ## 4. Container format
 
-Exactly one format version, version 1. `algorithm` accepts only the two hybrid key kinds for age and OpenPGP. All header data stays bound as AAD. Any change to the format needs maintainer approval.
+Exactly one format version, version 1. `algorithm` accepts only the hybrid key kind of age and the two of OpenPGP. All header data stays bound as AAD. Any change to the format needs maintainer approval.
 
 - JSON with a **version field** (`format_version`) and a magic/type field. Binary data Base64 (standard alphabet, strictly validated).
 - Plaintext metadata (authenticated as AAD): name, organisation, company, department, account type, algorithm ID, creation time (UTC), key ID (fingerprint, e.g. SHA3-256 of the public key), KDF parameters, salt, nonce.

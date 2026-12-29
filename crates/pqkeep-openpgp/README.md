@@ -1,7 +1,8 @@
 # pqkeep-openpgp
 
 OpenPGP files and signatures with hybrid post-quantum keys (RFC 9980): ML-KEM-768+X25519 for encryption and
-ML-DSA-65+Ed25519 for signatures. The keys lie in a passphrase-protected
+ML-DSA-65+Ed25519 for signatures (`PGP_HYBRID`), or ML-KEM-1024+X448 and ML-DSA-87+Ed448 as an explicit choice
+(`PGP_HYBRID_LEVEL5`). The keys lie in a passphrase-protected
 [`pqkeep-container`](https://crates.io/crates/pqkeep-container) file. The OpenPGP implementation is the unmodified
 [`pgp`](https://crates.io/crates/pgp) crate (rPGP); operations with the private key run in locked memory with
 [`secretrun`](https://crates.io/crates/secretrun).

@@ -13,10 +13,10 @@ pub mod security;
 
 pub use pqkeep_age::{self as age, AGE_HYBRID};
 pub use pqkeep_container::{Error, Result, crypto, envelope, error, io, passphrase};
-pub use pqkeep_openpgp::{self as openpgp, PGP_HYBRID};
+pub use pqkeep_openpgp::{self as openpgp, PGP_HYBRID, PGP_HYBRID_LEVEL5};
 
 /// Key algorithms that PQKeep accepts in a key file, in fixed order.
-pub const KEY_ALGORITHMS: [crypto::KeyAlgorithm; 2] = [AGE_HYBRID, PGP_HYBRID];
+pub const KEY_ALGORITHMS: [crypto::KeyAlgorithm; 3] = [AGE_HYBRID, PGP_HYBRID, PGP_HYBRID_LEVEL5];
 
 // Programs install the allocator themselves (see `Error::AllocatorMissing`); this one serves the unit tests only.
 #[cfg(test)]

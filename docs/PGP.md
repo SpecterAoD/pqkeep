@@ -2,7 +2,8 @@
 
 `pqkeep pgp` creates OpenPGP v6 keys and reads and writes OpenPGP files with the
 post-quantum hybrid algorithms of [RFC 9980](https://www.rfc-editor.org/rfc/rfc9980.html):
-ML-DSA-65+Ed25519 for signatures and ML-KEM-768+X25519 for encryption (#479).
+ML-DSA-65+Ed25519 for signatures and ML-KEM-768+X25519 for encryption (#479), or, as an explicit
+choice, ML-DSA-87+Ed448 and ML-KEM-1024+X448 (#501).
 The OpenPGP implementation is [rPGP](https://github.com/rpgp/rpgp)
 0.23 (MIT/Apache-2.0) on unmodified cryptographic crates.
 
@@ -10,6 +11,7 @@ The OpenPGP implementation is [rPGP](https://github.com/rpgp/rpgp)
 
 ```sh
 pqkeep pgp keygen -n "Backup server <backup@example.org>" -o pgp.key.json
+pqkeep pgp keygen -n "Archive <archive@example.org>" -o archive.key.json --level 5   # ML-DSA-87+Ed448, ML-KEM-1024+X448
 pqkeep pgp export -k pgp.key.json -o backup.asc           # public certificate (ASCII armor)
 pqkeep pgp encrypt backup.tar -r backup.asc -o backup.tar.pgp
 pqkeep pgp encrypt mail.txt -r anna.asc -o mail.pgp --sign-with pgp.key.json   # signed inside the message
@@ -24,13 +26,22 @@ pqkeep pgp verify report.pdf -s report.pdf.asc -c backup.asc --strict   # key mu
 `--passphrase-file`. Up to 64 recipients per file (`-r` repeatable). `keygen` and `export` print the
 OpenPGP v6 fingerprint; `verify` and `decrypt --verify-with` print the fingerprint of the signer's certificate.
 
+### Level 3 or level 5
+
+`keygen` creates a key of NIST level 3 unless `--level 5` is given. The level belongs to the key: every other command
+takes it from the key file or certificate, needs no option and accepts both. A message may have recipients of both
+levels; it is then only as strong as the weaker one. RFC 9980 requires every implementation to support level 3 and
+only recommends level 5, so check that your recipients can read it. A level 5 signature is about 1.4 times as large (4741
+instead of 3373 bytes), a certificate about 1.4 times.
+
 ## Protection
 
 ### Keys only in the PQKeep container
 
-The secret key material (Ed25519 and ML-DSA-65 seeds, X25519 and the ML-KEM-768 seed, 160 bytes)
+The secret key material (Ed25519 and ML-DSA-65 seeds, X25519 and the ML-KEM-768 seed, 160 bytes; level 5: Ed448 and
+ML-DSA-87 seeds, X448 and the ML-KEM-1024 seed, 209 bytes)
 lives only in a PQKeep key container: passphrase with Argon2id, AES-256-GCM,
-algorithm ID `PGP-MLDSA65ED25519-MLKEM768X25519`. The container's creation time is the OpenPGP key
+algorithm ID `PGP-MLDSA65ED25519-MLKEM768X25519` or `PGP-MLDSA87ED448-MLKEM1024X448`. The container's creation time is the OpenPGP key
 creation time, so the fingerprint is stable. `export` rebuilds the certificate with fresh
 self-signatures; only public data leaves the container. There is no import of existing OpenPGP
 secret keys.
@@ -115,8 +126,7 @@ other processes of the user; see [INSTALL.md](INSTALL.md#locked-memory-memlock).
 
 ## Limits
 
-- Only ML-DSA-65+Ed25519 and ML-KEM-768+X25519. ML-DSA-87+Ed448 / ML-KEM-1024+X448 may
-  follow as an explicit choice (#501). Classic OpenPGP keys and messages (RSA, ECC) are refused.
+- Own keys only with ML-DSA-65+Ed25519 and ML-KEM-768+X25519 or ML-DSA-87+Ed448 and ML-KEM-1024+X448. Classic OpenPGP keys and messages (RSA, ECC) are refused.
 - rPGP still compiles its classic algorithms; PQKeep never uses them and refuses such data before
   rPGP parses it. Whether they can be compiled out is being discussed with rPGP
   ([discussion #981](https://github.com/rpgp/rpgp/discussions/981)).

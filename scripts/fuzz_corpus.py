@@ -118,6 +118,9 @@ def new_seeds(pqkeep: str, sq: str):
         interop.run([t.pqkeep, 'age', 'keygen', '--name', 'Fuzz seed', '--organization', 'Example Org', '--company',
                      'Example Ltd', '--department', 'IT', '--account-type', 'service', '--out', age_key,
                      '--passphrase-stdin'], passphrase + b'\n' + passphrase + b'\n')
+        level5_key = t.work / 'level5.key.json'
+        interop.run([t.pqkeep, 'pgp', 'keygen', '--level', '5', '--name', 'PQ <pq@example.org>', '--out', level5_key,
+                     '--passphrase-stdin'], passphrase + b'\n' + passphrase + b'\n')
         out = {name: t.work / name for name in ('message-pqkeep', 'message-sq', 'signature-pqkeep', 'signature-sq')}
         interop.run([t.pqkeep, 'pgp', 'encrypt', plain, '-r', pq_cert, '-r', sq_cert, '-o', out['message-pqkeep']])
         interop.run([*t.sq, 'encrypt', '--without-signature', '--for-file', pq_cert,
@@ -131,7 +134,7 @@ def new_seeds(pqkeep: str, sq: str):
             data = path.read_bytes()
             data = data if data[0] & 0x80 else dearmored(data.decode())
             (SEEDS / 'pgp_filter' / f'{name}.asc').write_text(armored(name.split('-')[0], data))
-        for name, path in (('age', age_key), ('pgp', pq_key)):
+        for name, path in (('age', age_key), ('pgp', pq_key), ('pgp-level5', level5_key)):
             (SEEDS / 'keyfile_parse' / f'{name}.json').write_bytes(path.read_bytes())
 
 

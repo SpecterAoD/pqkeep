@@ -1654,6 +1654,7 @@ dependencies = [
  "base64ct",
  "bytes",
  "ed25519-dalek",
+ "ed448-goldilocks",
  "hkdf",
  "hmac",
  "ml-dsa",

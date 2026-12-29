@@ -44,7 +44,7 @@ This document describes the **key file** (`*.key.json`, version 1), the only fil
 |---|---|---|
 | `magic` | `PQKEEP-KEY` | exact |
 | `format_version` | `1` | only `1` (downgrade protection); other versions are refused, as is any file with fields unknown to version 1 |
-| `algorithm` | `AGE-MLKEM768X25519` (32-byte X-Wing seed for `pqkeep age`, #478), `PGP-MLDSA65ED25519-MLKEM768X25519` (160 bytes of RFC 9980 key material for `pqkeep pgp`, #479) | known ID |
+| `algorithm` | `AGE-MLKEM768X25519` (32-byte X-Wing seed for `pqkeep age`, #478), `PGP-MLDSA65ED25519-MLKEM768X25519` (160 bytes of RFC 9980 key material for `pqkeep pgp`, #479), `PGP-MLDSA87ED448-MLKEM1024X448` (209 bytes, the same with level 5, #501) | known ID |
 | `key_id` | SHA3-256 of the public key | 64 hex characters, lowercase only; must match the public key |
 | `created_utc` | RFC 3339, UTC only: `YYYY-MM-DDThh:mm:ssZ` | strict (no offset, no fractions, valid date, 1970–9999) |
 | `metadata.name` | required | 1–128 characters, NFC, no control characters, not only spaces |
@@ -60,7 +60,7 @@ never leads to a crash (property tests).
 
 ## What is encrypted, what is protected?
 
-- **Encrypted:** only the private part: age seed (32 bytes) or OpenPGP key material (160 bytes).
+- **Encrypted:** only the private part: age seed (32 bytes) or OpenPGP key material (160 or 209 bytes).
 - **Authenticated (AAD):** all other fields. They are encoded in a fixed order with length prefixes
   (not as JSON text, because JSON can be formatted ambiguously). Any change to metadata, time, key
   ID, public key, KDF parameters or salt makes unlocking fail.
