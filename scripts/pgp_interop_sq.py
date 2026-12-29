@@ -251,7 +251,7 @@ def check_own_expiry(t: Tools, pq_key, passphrase):
         result = run([*t.sq, *at, "encrypt", "--binary", "--without-signature", "--for-file", certs[days],
                       "--output", out, data], check=False)
         assert (result.returncode == 0) == valid, f"{days} days, encrypted after {later}: {result.stderr}"
-        # Signatures from before the end stay valid.
+        # Signatures from before the end stay valid, although both exports are newer than the signature.
         run([*t.sq, *at, "verify", "--signer-file", certs[days], "--signature-file", sig, data])
 
 

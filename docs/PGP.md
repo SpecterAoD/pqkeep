@@ -125,7 +125,8 @@ certificate to stop using it.
 A certificate from `pgp export` expires after two years (#649); NIST SP 800-57 recommends one to two years for
 encryption keys. `--valid-days DAYS` (1 to 730) sets an earlier end. It applies to the signing and the encryption key, counts from
 today and is printed. To extend it, export again before the end and send out the new file: the fingerprint stays the
-same and the newest export counts, also with an earlier end.
+same and the newest export counts, also with an earlier end. Signatures made before the new export stay valid: the
+certificate also contains a self-signature dated to the creation of the key, with the same end.
 
 The end is only in the certificate, not in the key file. Afterwards you can still decrypt everything, and signatures
 made before stay valid. PQKeep does not stop you from signing after the end, but others will refuse

@@ -170,7 +170,7 @@ fn measured_demand_of_both_levels_fits_the_sizes() {
         let secret = material(kind);
         let (Public(done), usage) = measure(FORMAT, &secret, |secret| {
             let mut out = std::io::sink();
-            let key = signed_key(secret.expose(), CREATED, "x", None);
+            let key = signed_key(secret.expose(), CREATED, "x", std::num::NonZero::new(1));
             Public(key.is_ok_and(|key| {
                 key.verify_bindings().is_ok()
                     && crate::pgp_cert::sign_into(&key, &b"text"[..], &mut out).is_ok()

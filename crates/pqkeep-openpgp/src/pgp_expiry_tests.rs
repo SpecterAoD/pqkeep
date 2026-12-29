@@ -55,8 +55,13 @@ fn both_keys_end_at_the_chosen_time_and_a_new_export_moves_it() {
         assert!((before..=now()).contains(&(end - days * DAY)), "{name}");
         let certificate = load_certificate(&path(name)).unwrap();
         let expected = [end - created];
-        let direct = &certificate.details.direct_signatures[0];
-        assert_eq!(lifetimes(direct), expected, "{name}");
+        // The second one covers signatures made before this export.
+        let direct = &certificate.details.direct_signatures;
+        assert_eq!(direct.len(), 2, "{name}");
+        let (new, old) = (&direct[0], &direct[1]);
+        assert_eq!([lifetimes(new), lifetimes(old)], [&expected; 2], "{name}");
+        assert!(new.created().unwrap().as_secs() >= before, "{name}");
+        assert_eq!(old.created().unwrap().as_secs(), created, "{name}");
         let binding = &certificate.public_subkeys[0].signatures[0];
         assert_eq!(lifetimes(binding), expected, "{name}");
         fingerprints.push(pgp::types::KeyDetails::fingerprint(&certificate));

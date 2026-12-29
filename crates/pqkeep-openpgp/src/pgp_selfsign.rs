@@ -29,13 +29,23 @@ pub(super) fn signed(
     let public = primary.public_key();
     let signer = HedgedSigner(&primary);
 
-    let mut properties = primary_properties()?;
-    properties.extend(expiry(lifetime)?);
-    let direct = signature_config(rng, &primary, SignatureType::Key, properties)?
-        .sign_key(&signer, &pw, public)?;
+    let now = Timestamp::now();
+    let mut times = vec![now];
+    // Others judge a signature by the self-signature of its time: without this one, a new export would invalidate
+    // every signature made before it. The newer one still wins, and both have the same end.
+    if lifetime.is_some() && public.created_at() < now {
+        times.push(public.created_at());
+    }
+    let mut direct = Vec::new();
+    for time in times {
+        let mut properties = primary_properties()?;
+        properties.extend(expiry(lifetime)?);
+        let config = signature_config(rng, &primary, SignatureType::Key, time, properties)?;
+        direct.push(config.sign_key(&signer, &pw, public)?);
+    }
 
     let main_id = vec![Subpacket::regular(SubpacketData::IsPrimary(true))?];
-    let certification = signature_config(rng, &primary, SignatureType::CertPositive, main_id)?
+    let certification = signature_config(rng, &primary, SignatureType::CertPositive, now, main_id)?
         .sign_certification(&signer, public, &pw, id.tag(), &id)?;
 
     let mut flags = KeyFlags::default();
@@ -43,11 +53,11 @@ pub(super) fn signed(
     flags.set_encrypt_storage(true);
     let mut properties = vec![Subpacket::critical(SubpacketData::KeyFlags(flags))?];
     properties.extend(expiry(lifetime)?);
-    let binding = signature_config(rng, &primary, SignatureType::SubkeyBinding, properties)?
+    let binding = signature_config(rng, &primary, SignatureType::SubkeyBinding, now, properties)?
         .sign_subkey_binding(&signer, public, &pw, sub.public_key())?;
 
     let user = id.into_signed(certification);
-    let details = SignedKeyDetails::new(vec![], vec![direct], vec![user], vec![]);
+    let details = SignedKeyDetails::new(vec![], direct, vec![user], vec![]);
     let sub = SignedSecretSubKey::new(sub, vec![binding]);
     Ok(SignedSecretKey::new(primary, details, vec![], vec![sub]))
 }
@@ -62,16 +72,17 @@ fn expiry(lifetime: Option<NonZero<u32>>) -> Result<Option<Subpacket>> {
         .transpose()
 }
 
-/// Signature by the primary key: creation time, issuer and `properties` in the hashed area.
+/// Signature by the primary key: creation time `made`, issuer and `properties` in the hashed area.
 fn signature_config(
     rng: &mut (impl CryptoRng + ?Sized),
     primary: &SecretKey,
     typ: SignatureType,
+    made: Timestamp,
     properties: Vec<Subpacket>,
 ) -> Result<SignatureConfig> {
     let mut config = SignatureConfig::from_key(rng, primary, typ)?;
     config.hashed_subpackets = vec![
-        Subpacket::critical(SubpacketData::SignatureCreationTime(Timestamp::now()))?,
+        Subpacket::critical(SubpacketData::SignatureCreationTime(made))?,
         Subpacket::regular(SubpacketData::IssuerFingerprint(primary.fingerprint()))?,
     ];
     config.hashed_subpackets.extend(properties);
