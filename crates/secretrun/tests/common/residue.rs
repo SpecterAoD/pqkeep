@@ -52,6 +52,15 @@ fn matches(window: &[u8], inverted: &[u8]) -> bool {
     window.iter().zip(inverted).all(|(a, b)| !a == *b)
 }
 
+/// First bytes of the patterns as they are in memory. Almost every position is skipped by it, also with many patterns.
+fn first_bytes(needles: &[impl AsRef<[u8]>]) -> [bool; 256] {
+    let mut first = [false; 256];
+    for needle in needles {
+        first[usize::from(!needle.as_ref()[0])] = true;
+    }
+    first
+}
+
 pub(crate) struct Region {
     name: String,
     start: u64,
@@ -121,9 +130,12 @@ fn classify_matches(
     count_until: usize,
     window: &Window<'_>,
 ) {
-    for (hits, needle) in all.iter_mut().zip(needles) {
-        for at in 0..count_until.min(buf.len().saturating_sub(needle.len() - 1)) {
-            if !matches(&buf[at..at + needle.len()], needle) {
+    let first_bytes = first_bytes(needles);
+    let starts = 0..count_until.min(buf.len());
+    for at in starts.filter(|at| first_bytes[usize::from(buf[*at])]) {
+        for (hits, needle) in all.iter_mut().zip(needles) {
+            let candidate = buf.get(at..at + needle.len());
+            if !candidate.is_some_and(|found| matches(found, needle)) {
                 continue;
             }
             let start = window.start + at as u64;
@@ -284,9 +296,16 @@ impl StackProbe {
     }
 
     pub fn count(&mut self, inverted: &[u8]) -> usize {
+        self.count_each(&[inverted.to_vec()])[0]
+    }
+
+    /// Hits per pattern. All are counted in one pass, because every pass can overwrite what a call left behind.
+    pub fn count_each(&mut self, needles: &[Vec<u8>]) -> Vec<usize> {
         use std::os::unix::fs::FileExt;
-        assert!(!inverted.is_empty() && inverted.len() <= self.buf.len());
-        let mut found = 0;
+        let width = needles.iter().map(Vec::len).max().expect("a pattern");
+        assert!(needles.iter().all(|n| !n.is_empty()) && width <= self.buf.len());
+        let first_bytes = first_bytes(needles);
+        let mut found = vec![0; needles.len()];
         let mapped = stack_mappings(self.start, self.end);
         assert!(!mapped.is_empty(), "no readable own stack mapping");
         for (start, end) in mapped {
@@ -297,15 +316,20 @@ impl StackProbe {
                 self.mem
                     .read_exact_at(&mut self.buf[..n], at)
                     .expect("read actual own stack mapping");
-                found += self.buf[..n]
-                    .windows(inverted.len())
-                    .filter(|w| matches(w, inverted))
-                    .count();
+                let last = at + n as u64 >= end;
+                // The next chunk repeats the last bytes; matches starting there are counted then.
+                let starts = if last { n } else { n - (width - 1) };
+                for at in (0..starts).filter(|at| first_bytes[usize::from(self.buf[*at])]) {
+                    for (count, needle) in found.iter_mut().zip(needles) {
+                        let window = self.buf[..n].get(at..at + needle.len());
+                        *count += usize::from(window.is_some_and(|w| matches(w, needle)));
+                    }
+                }
                 zeroize::Zeroize::zeroize(&mut self.buf[..n]);
-                if at + n as u64 >= end {
+                if last {
                     break;
                 }
-                at += (n - (inverted.len() - 1)) as u64;
+                at += starts as u64;
             }
         }
         found

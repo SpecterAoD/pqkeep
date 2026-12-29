@@ -1,5 +1,6 @@
 //! Secret stack (#383): after a call through the secret stack, no copy of the key stays on the calling thread's
-//! stack (control: a key kept live during measurement), and an undersized stack ends abruptly instead of silently.
+//! stack (controls: a key kept live during measurement, and the same call without the secret stack), and an undersized
+//! stack ends abruptly instead of silently.
 
 // Tests may use unwrap/expect.
 #![allow(
@@ -10,6 +11,7 @@
 
 mod common;
 
+use common::key_search::{KeyHits, deep, key_hits, key_needles, on_cleared_stack};
 use common::residue::{StackProbe, inverted};
 use secretrun::{Limits, Public, SecretBytes, run};
 use std::cell::RefCell;
@@ -29,10 +31,14 @@ fn plant_key(key: &[u8; 32]) {
     black_box(&mut slot);
 }
 
+fn key_byte(i: usize) -> u8 {
+    0xC0 ^ (i as u8).wrapping_mul(7)
+}
+
 /// The key is created inside the call so it never lives on the caller's stack.
 #[inline(never)]
 fn with_fresh_key<R>(f: impl FnOnce(&[u8; 32]) -> R) -> R {
-    let mut key: [u8; 32] = std::array::from_fn(|i| 0xC0 ^ (i as u8).wrapping_mul(7));
+    let mut key: [u8; 32] = std::array::from_fn(key_byte);
     plant_key(&key);
     let result = f(black_box(&key));
     // The control measures a live frame, not accidentally surviving residue.
@@ -57,77 +63,62 @@ fn seal_with_fresh_key() -> usize {
     with_fresh_key(seal_with_key)
 }
 
-fn key_prefix() -> Vec<u8> {
-    let key: [u8; 32] = std::array::from_fn(|i| 0xC0 ^ (i as u8).wrapping_mul(7));
-    inverted(&key[..PATTERN])
-}
-
-/// Call several frames deeper so that the search does not overwrite the call's frames.
-fn deep<R>(levels: usize, f: impl FnOnce() -> R) -> R {
-    if levels == 0 {
-        return f();
-    }
-    let mut pad = [0u8; 2048];
-    black_box(&mut pad);
-    let result = deep(levels - 1, f);
-    black_box(&pad);
-    result
+/// What stays of the key on the stack of a fresh thread after `work` has returned.
+fn left_after(work: fn() -> usize) -> KeyHits {
+    // The patterns are created on this thread, not on the one that is searched.
+    let needles = key_needles(key_byte);
+    on_cleared_stack(move || {
+        let mut probe = StackProbe::new();
+        assert!(deep(6, work) > 0);
+        key_hits(&probe.count_each(&needles))
+    })
 }
 
 #[test]
 fn no_key_copy_stays_on_the_callers_stack() {
-    // The pattern is created on this thread, the checks run on fresh threads. Order: the real check first, then
-    // the control – released thread stacks are reused, and leftovers of the control must not skew the check.
-    let needle = key_prefix();
-    let direct = needle.clone();
-    std::thread::spawn(move || {
-        let mut probe = StackProbe::new();
-        let len = deep(6, || {
-            run(Limits::kib(64, 64), (), |()| {
-                Public(black_box(seal_with_fresh_key()))
-            })
-            .expect("secret stack")
-        });
-        assert!(len.0 > 0);
-        assert_eq!(
-            probe.count(&needle),
-            0,
-            "a key copy stayed on the caller's stack"
-        );
-    })
-    .join()
-    .unwrap();
-    std::thread::spawn(move || {
+    let left = left_after(|| {
+        run(Limits::kib(64, 64), (), |()| {
+            Public(black_box(seal_with_fresh_key()))
+        })
+        .expect("secret stack")
+        .0
+    });
+    assert_eq!(
+        left,
+        KeyHits::default(),
+        "a key copy stayed on the caller's stack"
+    );
+    // The same work without `run`: its frames are released when the search starts, as above.
+    let left = left_after(seal_with_fresh_key);
+    assert_eq!(left.seen(), [true; 3], "released control: {left:?}");
+
+    let needles = key_needles(key_byte);
+    on_cleared_stack(move || {
         let mut probe = StackProbe::new();
         // Measure after AEAD inside the live key frame; scanning cannot overwrite it.
-        let hits = deep(6, || {
+        let live = deep(6, || {
             with_fresh_key(|key| {
                 black_box(seal_with_key(key));
                 assert!(
                     key[..PATTERN]
                         .iter()
-                        .zip(&direct)
+                        .zip(&needles[0])
                         .all(|(byte, expected)| !byte == *expected),
                     "live control or inverted needle changed"
                 );
                 probe.assert_covers(key);
-                probe.count(&direct)
+                key_hits(&probe.count_each(&needles))
             })
         });
-        assert!(
-            hits >= 1,
-            "the probe does not see the live direct-call control ({hits})"
-        );
-    })
-    .join()
-    .unwrap();
+        assert_eq!(live.seen(), [true; 3], "live control: {live:?}");
+    });
 }
 
 #[test]
 fn a_result_written_into_a_buffer_leaves_no_copy_on_the_callers_stack() {
-    let needle = key_prefix();
-    let returned = needle.clone();
-    std::thread::spawn(move || {
+    let needles = key_needles(key_byte);
+    let returned = needles.clone();
+    on_cleared_stack(move || {
         let mut out = SecretBytes::zeroed(32).unwrap();
         let mut probe = StackProbe::new();
         deep(6, || {
@@ -136,26 +127,23 @@ fn a_result_written_into_a_buffer_leaves_no_copy_on_the_callers_stack() {
             })
             .expect("secret stack");
         });
-        assert_eq!(inverted(&out.expose()[..PATTERN]), needle, "result");
-        assert_eq!(probe.count(&needle), 0, "copy on the caller's stack");
-    })
-    .join()
-    .unwrap();
+        assert_eq!(inverted(&out.expose()[..PATTERN]), needles[0], "result");
+        let left = key_hits(&probe.count_each(&needles));
+        assert_eq!(left, KeyHits::default(), "copy on the caller's stack");
+    });
     // The same result, wrongly marked as public, lies on the caller's stack.
-    std::thread::spawn(move || {
+    on_cleared_stack(move || {
         let mut probe = StackProbe::new();
-        let hits = deep(6, || {
+        let left = deep(6, || {
             let Public(key) = run(Limits::kib(64, 64), (), |()| {
                 with_fresh_key(|key| Public(*key))
             })
             .unwrap();
             black_box(&key);
-            probe.count(&returned)
+            key_hits(&probe.count_each(&returned))
         });
-        assert!(hits >= 1, "the returned key was not found");
-    })
-    .join()
-    .unwrap();
+        assert_eq!(left.seen(), [true; 3], "the returned key was not found");
+    });
 }
 
 #[allow(clippy::unnecessary_wraps)]

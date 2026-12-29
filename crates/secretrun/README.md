@@ -101,6 +101,7 @@ on `x86_64` (glibc 2.35 and a newer one) and aarch64 unless noted.
 | No copy of key or plaintext found after AES-256-GCM from crates.io | `examples/aes-gcm/tests/residue.rs` | not found; the same call without `run` leaves both | one cipher, one message size |
 | No key copy found on the caller's stack | `tests/secret_stack.rs` | not found | |
 | A secret result written into a `SecretBytes` leaves no copy on the caller's stack | `tests/secret_stack.rs` | not found; returned as a `Public` array it is | |
+| No copy of one key half or of 8 key bytes found in released stack frames | `tests/partial_copies.rs` | not found, with `memfd_secret` and with permitted `mlock` memory; found without `run` | |
 | Heap copies are only in the region and gone afterwards | `tests/secret_heap.rs` | not found | |
 | No copy found after a panic inside the cipher | `tests/panic_residue.rs` | not found; without `run` both are | unwinding only |
 | Vector registers are zero after the call | `src/clear_regs_tests.rs`, `src/secret_stack_tests.rs` | passed | AVX-512 and SVE (also predicates) only where the CPU has it, else `NOT TESTED` |
