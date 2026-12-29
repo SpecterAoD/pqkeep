@@ -23,7 +23,9 @@ RELEASE_EVIDENCE = (
                                 'used_depth_is_measured_and_the_whole_stack_is_wiped',
                                 'a_partial_key_copy_is_found_without_run_and_not_after_it',
                                 'requests_above_one_mib_are_not_rounded_up_and_wiped_at_the_end',
-                                'a_reused_block_is_wiped_before_it_is_handed_out')),
+                                'a_reused_block_is_wiped_before_it_is_handed_out',
+                                'a_block_left_behind_by_growing_is_wiped_and_reused',
+                                'blocks_returned_to_the_inner_allocator_hold_no_key_or_plaintext')),
     ('test-example-aes-gcm-release', ('the_search_finds_key_and_plaintext_only_without_run',)),
 )
 # Run process-wide scanners one at a time; other tests may cause mmap/munmap during a measurement.
