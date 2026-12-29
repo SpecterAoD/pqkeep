@@ -1,4 +1,4 @@
-//! Framing of an encrypted message: recipients, encrypted data, and nothing but marker and padding packets around.
+//! Framing of an encrypted message: recipients, encrypted data, and only skipped packets around.
 
 use std::io::{BufReader, Read, Result as IoResult, Seek, SeekFrom};
 
@@ -105,7 +105,7 @@ fn read(source: &mut (impl Read + Seek), from: u64, limit: usize) -> IoResult<Ve
 }
 
 /// Checks an encrypted file of size `total`: recipient packets and header of the encrypted data against the allow-list,
-/// around them only marker and padding packets. The encrypted data itself is not checked.
+/// around them only marker, padding and unknown non-critical packets. The encrypted data itself is not checked.
 ///
 /// # Errors
 /// Reading; inside [`Refusal`] as [`check`](super::check).

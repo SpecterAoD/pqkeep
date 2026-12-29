@@ -55,9 +55,10 @@ in OCB/GCM mode. Legacy packet format, v4, RSA, DSA, NIST curves, password-encry
 compression and trailing data are refused (exit code 1); in a signature file only the signatures concerned are skipped,
 see below. Decryption keeps reading the very file handle the pre-filter checked. The pre-filter is fuzzed.
 
-Marker and padding packets are ignored wherever they are, as RFC 9580 (5.8, 5.14) requires, and never reach rPGP
-outside the encrypted part (#648). They need a fixed length and count towards the limits: 4096 packets, 1 MiB for a
-certificate or signature file and, around the encrypted data of a message, 1 MiB in front of it and 1 MiB behind it.
+Marker, padding and unknown non-critical packets (types 40 to 63) are ignored wherever they are, as RFC 9580 (4.3,
+5.8, 5.14) requires, and never reach rPGP outside the encrypted part (#648). They need a fixed length and count
+towards the limits: 4096 packets, 1 MiB for a certificate or signature file and, around the encrypted data of a
+message, 1 MiB in front of it and 1 MiB behind it.
 
 ### Authenticated output only
 

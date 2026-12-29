@@ -35,8 +35,8 @@ Published versions are summarised; the full text of each one is in its release a
 - **`pgp verify` evaluates every signature in the file**, not only a single one: one valid signature of the certificate is
   enough, others (also classic ones) are ignored (#648). A file signed with a classic and a post-quantum key can now be
   verified. More than 16 signatures that name the certificate are refused.
-- Marker and padding packets around other OpenPGP packets are ignored, as RFC 9580 requires, instead of refusing the file
-  (#648). Library `pqkeep-openpgp` (**incompatible**): `pgp_filter::check_message_prefix` is replaced by
+- Marker, padding and unknown non-critical packets around other OpenPGP packets are ignored, as RFC 9580 requires, instead
+  of refusing the file (#648). Library `pqkeep-openpgp` (**incompatible**): `pgp_filter::check_message_prefix` is replaced by
   `pgp_filter::message`.
 - Data behind an encrypted message is always refused with exit code 1; for messages with partial lengths it was 3 (#648).
 

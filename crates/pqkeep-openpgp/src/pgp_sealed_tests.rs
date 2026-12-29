@@ -56,3 +56,18 @@ fn encrypted_data_longer_than_the_file_is_refused() {
         Err(Refusal::Malformed("truncated"))
     );
 }
+
+/// Unknown packet types below 40 are critical, the others are ignored (RFC 9580, 4.3).
+#[test]
+fn unknown_packets_are_refused_only_if_critical() {
+    for (tag, refusal) in [
+        (22, Some("message packet")),
+        (39, Some("message packet")),
+        (40, None),
+        (63, None),
+    ] {
+        let data = [pkt(tag, &[0; 4]), message(35, 1)].concat();
+        let expected = refusal.map_or(Ok(()), |reason| Err(Refusal::Unsupported(reason)));
+        assert_eq!(check(&data, Kind::Message), expected, "{tag}");
+    }
+}

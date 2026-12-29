@@ -169,8 +169,8 @@ fn sealed(data: &[u8]) -> Result<Sealed, Refusal> {
     message_parts(Cursor::new(data), data.len() as u64).unwrap()
 }
 
-/// Marker and padding packets are skipped before, between and after (#648); rPGP gets none of them, but recipient
-/// packets and the encrypted data. A message still needs a recipient. Fuzz finding from PR #498.
+/// Marker, padding and unknown non-critical packets are skipped before, between and after (#648); rPGP gets none of
+/// them, but recipient packets and the encrypted data. A message still needs a recipient. Fuzz finding from PR #498.
 #[test]
 fn outer_padding_is_skipped_and_never_handed_on() {
     let body = message(35, 1);
@@ -178,7 +178,14 @@ fn outer_padding_is_skipped_and_never_handed_on() {
     let found = [
         0xd5, 0x04, 0xff, 0xdf, 0x00, 0xfa, 0xc1, 0x06, 0x06, 0x00, 0x23,
     ];
-    for skipped in [pkt(21, &[0; 4]), pkt(21, &[]), pkt(10, b"PGP")] {
+    let skipped = [
+        pkt(21, &[0; 4]),
+        pkt(21, &[]),
+        pkt(10, b"PGP"),
+        pkt(40, &[1]),
+        pkt(63, &[]),
+    ];
+    for skipped in skipped {
         for data in [
             [&skipped, first, rest].concat(),
             [first, &skipped, rest].concat(),

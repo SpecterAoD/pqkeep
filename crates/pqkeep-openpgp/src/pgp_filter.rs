@@ -1,10 +1,11 @@
 //! Pre-filter for `OpenPGP` data before rPGP (#479, option B). Only packet headers and their
 //! first fields are read; only RFC 9980 algorithms in v6 packets are allowed (allow-list).
 //! Everything else – old packet format, v4, RSA/DSA/NIST curves, password packets,
-//! compression – is refused before rPGP parses it. Marker and padding packets are skipped (#648): rPGP never sees
-//! them outside the encrypted part.
+//! compression – is refused before rPGP parses it. Marker, padding and unknown non-critical packets are skipped
+//! (#648): rPGP never sees them outside the encrypted part.
 
 use std::io::Cursor;
+use std::ops::RangeInclusive;
 
 #[path = "pgp_sealed.rs"]
 mod sealed;
@@ -42,7 +43,9 @@ const AES_256: u8 = 9;
 const AEAD: [u8; 2] = [2, 3];
 const MARKER: u8 = 10;
 const PADDING: u8 = 21;
-/// Marker and padding packets included.
+/// Types an implementation must ignore if it does not know them (RFC 9580, 4.3).
+const NON_CRITICAL: RangeInclusive<u8> = 40..=63;
+/// Skipped packets included.
 const MAX_PACKETS: usize = 4096;
 const MAX_RECIPIENTS: usize = 64;
 
@@ -101,7 +104,7 @@ fn legacy_header(data: &[u8]) -> Result<(u8, usize, usize), Refusal> {
 /// One packet: tag, body, and the packet with its header.
 type Packet<'a> = (u8, &'a [u8], &'a [u8]);
 
-/// Steps through complete packets, over marker and padding packets. Both count towards the limit.
+/// Steps through complete packets, over marker, padding and unknown non-critical ones. All count towards the limit.
 struct Packets<'a> {
     data: &'a [u8],
     count: usize,
@@ -145,6 +148,7 @@ impl<'a> Packets<'a> {
         let body = &packet[head..];
         match tag {
             PADDING => Ok(None),
+            tag if NON_CRITICAL.contains(&tag) => Ok(None),
             MARKER if body == b"PGP" => Ok(None),
             MARKER => Err(Refusal::Malformed("marker")),
             _ => Ok(Some((tag, body, packet))),

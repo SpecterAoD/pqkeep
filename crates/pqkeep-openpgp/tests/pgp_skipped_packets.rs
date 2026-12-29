@@ -1,4 +1,4 @@
-//! Padding and marker packets around an encrypted message are skipped (RFC 9580, 5.8 and 5.14), in every position and
+//! Padding, marker and unknown non-critical packets around a message are skipped (RFC 9580, 4.3, 5.8, 5.14), in every position and
 //! with every kind of length; anything else is refused (#648).
 #![allow(clippy::unwrap_used, missing_docs)]
 
@@ -76,7 +76,8 @@ fn padding_and_marker_are_skipped_in_every_position_of_a_message() {
     let padding = packet(21, &[7; 300]);
     let both = [&padding[..], MARKER, &padding].concat();
     assert_eq!(decrypt(&[], &[], &[]), FINE, "control");
-    for skipped in [&padding[..], MARKER, &both, &packet(21, &[])] {
+    let unknown = [packet(40, &[7; 300]), packet(63, &[])].concat();
+    for skipped in [&padding[..], MARKER, &both, &packet(21, &[]), &unknown] {
         assert_eq!(decrypt(skipped, &[], &[]), FINE);
         assert_eq!(decrypt(&[], skipped, &[]), FINE);
         assert_eq!(decrypt(&[], &[], skipped), FINE);
@@ -95,6 +96,8 @@ fn anything_else_after_the_message_is_refused() {
         // Another message, a signature, a marker that is none, wrong lengths, no packet.
         packet(18, &second),
         packet(2, &[6; 40]),
+        // Unknown and critical.
+        packet(39, &[0; 4]),
         packet(10, b"PGPX"),
         packet(10, b"pgp"),
         packet(21, &[0; 9])[..14].to_vec(),
