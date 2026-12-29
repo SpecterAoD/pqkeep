@@ -27,8 +27,8 @@ const MAX_CANDIDATES: usize = 16;
 const MAX_SIGNATURE: usize = 8191;
 /// Subpackets of a signature that is checked, enough to name 64 recipients. Parsed, each takes far more memory.
 const MAX_SUBPACKETS: usize = 128;
-/// One-pass signature v6: head, 32-byte salt, fingerprint, last byte.
-const MAX_ONE_PASS: usize = 5 + 32 + 32 + 1;
+/// One-pass signature v6: head (5 bytes), salt (32), fingerprint (32), last byte.
+const MAX_ONE_PASS: usize = 70;
 
 /// A signature whose hash runs along with the literal data.
 struct Candidate {
