@@ -61,7 +61,7 @@ fn derive() {
     let mut passphrase = secret_copy(&random::<20>());
     secret(passphrase.expose_mut());
     tracked(
-        kdf::derive(&passphrase, &[1; 32], &PARAMS)
+        kdf::derive(&passphrase, &random::<32>(), &PARAMS)
             .expect("argon2")
             .expose(),
     );
