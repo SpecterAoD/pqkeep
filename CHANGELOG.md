@@ -46,6 +46,7 @@ Published versions are summarised; the full text of each one is in its release a
 - Data behind an encrypted message is always refused with exit code 1; for messages with partial lengths it was 3 (#648).
 - New passphrases no longer need upper and lower case letters, digits and special characters, as NIST SP 800-63B demands.
   At least 16 characters and an estimated 128 bits stay mandatory (#638).
+- rPGP 0.23.1: overwrites more copies of secret key data and skips padding packets without buffering them (#500).
 
 ### Security
 - `secretrun::run` also clears the general registers, x87/MMX and the SVE predicates. Before, a value of the call could stay

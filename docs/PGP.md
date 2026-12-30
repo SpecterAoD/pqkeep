@@ -199,5 +199,6 @@ other processes of the user; see [INSTALL.md](INSTALL.md#locked-memory-memlock).
 - Revocations of single user IDs are not evaluated; PQKeep identifies keys by fingerprint only.
 - Encrypted messages are read and written in binary only; ASCII-armored ones are refused. Certificates
   and signatures are ASCII armor.
-- Interoperability with Sequoia (`sq`) is checked in CI (`scripts/pgp_interop_sq.py`).
+- Interoperability with Sequoia (`sq`) is checked in CI (`scripts/pgp_interop_sq.py`): both levels, from empty files to
+  64 MiB in both directions, with and without a signature.
 - No independent audit.

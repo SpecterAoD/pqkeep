@@ -29,7 +29,7 @@ hkdf = "0.13.0"
 hmac = { version = "0.13.0", features = ["zeroize"] }
 ml-dsa = { version = "0.1.3", default-features = false, features = ["alloc", "rand_core", "zeroize"] }
 # RFC 9980; only used behind our pre-filter `pgp_filter`.
-pgp = { version = "=0.23.0", default-features = false, features = ["pqc"] }
+pgp = { version = "=0.23.1", default-features = false, features = ["pqc"] }
 pqkeep-container = { version = "0.1.0", path = "../pqkeep-container" }
 # System randomness (`SysRng`) for signatures.
 rand = { version = "0.10.3", default-features = false, features = ["sys_rng"] }
