@@ -124,7 +124,9 @@ locking fails too, it still stops (tests `crates/pqkeep-cli/tests/cli_secretmem_
 
 All registers that a call may change are set to zero on every exit of `run`, also after a panic, and before `run` leaves
 the secret stack: vector and mask registers, general registers, x87/MMX and the SVE predicates. A signal during the wipe
-finds none of their content (tests `crates/secretrun/tests/signal_during_wipe.rs` and `registers.rs`). AMX, SME and APX are
+finds none of their content (tests `crates/secretrun/tests/signal_during_wipe.rs` and `registers.rs`). During the call the thread has a
+locked alternate signal stack, so that handlers with `SA_ONSTACK` find their saved registers there and not in normal
+memory (#634, test `crates/secretrun/tests/signal_stack.rs`). AMX, SME and APX are
 not cleared, because no hardware was available to test it. Other
 architectures refuse to build (`compile_error!`, test `tests/test_unsupported_arch.py`; **unverified**: no mutation result, see QA1-CLAIM-001 in the
 [evidence matrix](EVIDENCE.md)).

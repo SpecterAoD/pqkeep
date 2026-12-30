@@ -1,9 +1,11 @@
 //! Deterministic advice denial and resource release.
 #![allow(clippy::unwrap_used, clippy::panic)]
 
+use super::{SIGNAL_POOL, signals};
 use crate::Error;
 use crate::secret_stack::tests::{run, run_probed};
 use crate::secretmem_linux::{ADVICE_ADDRESS, DENY_ADVICE};
+use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
 use std::process::Command;
 
 /// Runs alone in a child process: a parallel test thread may map the address again right after its release.
@@ -210,4 +212,36 @@ fn the_secret_stack_cannot_be_read_through_proc_self_mem() {
         inside.is_err(),
         "secret stack readable through /proc/self/mem: {inside:?}"
     );
+}
+
+/// What a signal handler leaves on its stack, for example saved registers (#634).
+#[test]
+fn the_signal_stack_is_wiped_after_the_call_and_after_a_panic() {
+    extern "C" fn nothing(_: libc::c_int) {}
+    // SAFETY: The zeroed `sigaction` is valid; the handler does nothing. By default the signal is ignored.
+    unsafe {
+        let mut action: libc::sigaction = std::mem::zeroed();
+        action.sa_sigaction = nothing as *const () as usize;
+        action.sa_flags = libc::SA_ONSTACK;
+        let result = libc::sigaction(libc::SIGWINCH, &raw const action, std::ptr::null_mut());
+        assert_eq!(result, 0);
+    }
+    for panics in [false, true] {
+        let call = || {
+            let own = signals::current().unwrap().unwrap();
+            // SAFETY: Has no failure mode; the handler is installed.
+            unsafe { libc::raise(libc::SIGWINCH) };
+            if panics {
+                resume_unwind(Box::new(()));
+            }
+            own.ss_sp.addr()
+        };
+        let result = catch_unwind(AssertUnwindSafe(|| run(64, call).unwrap()));
+        assert_eq!(result.is_err(), panics);
+        SIGNAL_POOL.with_borrow(|pool| {
+            let own = pool.as_ref().unwrap();
+            assert!(result.is_err() || result.is_ok_and(|start| start == own.base().addr()));
+            assert!(own.is_clean(), "panics: {panics}");
+        });
+    }
 }

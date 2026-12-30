@@ -22,8 +22,8 @@ PLATFORM_SHARED = (P + 'secret_stack.rs', P + 'secret_heap.rs', P + 'secret_heap
 # Area: (platform, package, feature arguments, files, additional Cargo arguments).
 AREAS = {
     'platform-linux': ('linux', 'secretrun', ('--all-features',),
-                       PLATFORM_SHARED + (P + 'secret_stack_linux.rs', P + 'secret_heap_linux.rs',
-                                          P + 'secretmem_linux.rs',
+                       PLATFORM_SHARED + (P + 'secret_stack_linux.rs', P + 'signal_stack_linux.rs',
+                                          P + 'secret_heap_linux.rs', P + 'secretmem_linux.rs',
                                           P + 'secret_buffer.rs'), ()),
     'main-crypto': ('linux', 'pqkeep-container', (),
                     (C + 'crypto/aead.rs',),

@@ -5201,8 +5201,8 @@
         "en": "The registers of the call are already cleared; the kernel saves no value of the call on the normal stack. They are also empty after `run` and after a panic."
       },
       "boundary": {
-        "de": "Vektor- und Maskenregister, allgemeine Register, x87/MMX und SVE-Prädikate; nicht AMX, SME und APX. Mit `SA_ONSTACK` sichert der Kernel die Register während des Aufrufs auf den alternativen Signalstack, der nicht überschrieben wird.",
-        "en": "Vector and mask registers, general registers, x87/MMX and SVE predicates; not AMX, SME and APX. With `SA_ONSTACK` the kernel saves the registers during the call on the alternate signal stack, which is not wiped."
+        "de": "Vektor- und Maskenregister, allgemeine Register, x87/MMX und SVE-Prädikate; nicht AMX, SME und APX.",
+        "en": "Vector and mask registers, general registers, x87/MMX and SVE predicates; not AMX, SME and APX."
       },
       "implementation_state": "implemented",
       "coverage_status": "partial",
@@ -5693,6 +5693,111 @@
         {
           "type": "doc",
           "ref": "docs/SECRET_TIMING.md#result"
+        }
+      ]
+    },
+    {
+      "id": "QA1-CLAIM-017",
+      "kind": "claim",
+      "category": "Memory",
+      "component_paths": [
+        "crates/secretrun/src/secret_stack_linux.rs",
+        "crates/secretrun/src/signal_stack_linux.rs"
+      ],
+      "scenario": {
+        "de": "Ein Signal, dessen Handler `SA_ONSTACK` nutzt, trifft während `run` ein; auch wenn `run` selbst aus einem solchen Handler aufgerufen wurde.",
+        "en": "A signal whose handler uses `SA_ONSTACK` arrives during `run`, also when `run` itself was called from such a handler."
+      },
+      "expected_behavior": {
+        "de": "Der Kernel sichert die Register auf einen gesperrten Signalstack von `run`, nicht auf den des Programms; der erste Handler behält seinen Stack, danach gelten Signalstack und Signalmaske des Programms wieder. Der Signalstack von `run` wird danach überschrieben, auch nach einer Panik.",
+        "en": "The kernel saves the registers on a locked signal stack of `run`, not on the program's; the first handler keeps its stack, and afterwards the program's signal stack and signal mask apply again. The signal stack of `run` is wiped afterwards, also after a panic."
+      },
+      "boundary": {
+        "de": "Was ein Handler selbst woanders hin kopiert, wird nicht überschrieben; `longjmp` aus dem Aufruf ist nicht unterstützt. AVX-, AVX-512- und SVE-Zustand ungeprüft.",
+        "en": "What a handler itself copies elsewhere is not wiped; `longjmp` out of the call is not supported. AVX, AVX-512 and SVE state untested."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64",
+        "linux-arm64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Linux mit `memfd_secret`.",
+        "en": "Linux with `memfd_secret`."
+      },
+      "test_refs": [
+        {
+          "kind": "rust-integration",
+          "path": "crates/secretrun/tests/signal_stack.rs",
+          "symbol": "registers_and_nested_handlers_stay_apart_from_the_programs_signal_stack",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/secretrun/src/signal_stack_linux_tests.rs",
+          "symbol": "no_handler_starts_while_the_stacks_change",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/secretrun/src/secret_stack_linux_tests.rs",
+          "symbol": "the_signal_stack_is_wiped_after_the_call_and_after_a_panic",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest",
+            "ubuntu-22.04",
+            "ubuntu-22.04-arm"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P1",
+      "issues": [
+        634
+      ],
+      "gap": {
+        "de": "AVX, AVX-512 und SVE nicht geprüft (Testrechner ohne diese Register).",
+        "en": "AVX, AVX-512 and SVE not tested (test machines without these registers)."
+      },
+      "next_evidence": {
+        "de": "Keine geplant.",
+        "en": "None planned."
+      },
+      "retired": false,
+      "replacement": null,
+      "can_fail_evidence": [
+        {
+          "type": "negative-control",
+          "ref": "crates/secretrun/tests/signal_stack.rs against 6702c69, without a signal stack of its own",
+          "run": "fails, x86_64 debug (Linux 7.0), 2026-12-30: the handler runs on the program's alternate stack; with that check removed, the stack of the first handler is overwritten (stack smashing detected)"
+        },
+        {
+          "type": "mutation",
+          "ref": "crates/secretrun/src/signal_stack_linux.rs: signals not blocked in block()",
+          "run": "no_handler_starts_while_the_stacks_change fails, 2026-12-30"
+        },
+        {
+          "type": "mutation",
+          "ref": "crates/secretrun/src/secret_stack_linux.rs: signal stack not wiped in run()",
+          "run": "the_signal_stack_is_wiped_after_the_call_and_after_a_panic fails, 2026-12-30"
+        }
+      ],
+      "claim_sources": [
+        {
+          "type": "doc",
+          "ref": "docs/MEMORY_HARDENING.md#registers-384-599"
         }
       ]
     }
