@@ -5599,6 +5599,102 @@
           "ref": "docs/SECRETRUN.md#limits"
         }
       ]
+    },
+    {
+      "id": "QA1-CLAIM-016",
+      "kind": "claim",
+      "category": "Crypto",
+      "component_paths": [
+        "crates/pqkeep-container/src/crypto/aead.rs",
+        "crates/pqkeep-openpgp/src/pgp_seipd.rs",
+        "crates/pqkeep-openpgp/src/pgp_signer.rs",
+        "timing/src/checks.rs",
+        "timing/src/paths.rs",
+        "timing/src/timed.rs"
+      ],
+      "scenario": {
+        "de": "Jemand schickt manipulierte Container oder OpenPGP-Nachrichten und misst die Laufzeit, oder ein anderer Prozess beobachtet Verzweigungen und Speicheradressen über gemeinsame Caches.",
+        "en": "Somebody sends manipulated containers or OpenPGP messages and measures the run time, or another process observes branches and memory addresses through shared caches."
+      },
+      "expected_behavior": {
+        "de": "Memcheck meldet nur die in `scripts/secret_timing.py` begründeten Stellen: Annahme oder Ablehnung, Rejection Sampling von ML-KEM und ML-DSA, Argon2id, Passphrasenregeln, die fertige Signatur und das Paketformat nach der Authentisierung. Für abgelehnte Eingaben wird kein Laufzeitunterschied gemeldet.",
+        "en": "Memcheck reports only the places explained in `scripts/secret_timing.py`: accepting or refusing, rejection sampling of ML-KEM and ML-DSA, Argon2id, passphrase rules, the finished signature and the packet format after authentication. No difference in run time is reported for refused input."
+      },
+      "boundary": {
+        "de": "Gilt nur für ausgeführten Code und den geprüften Build. Befehle mit datenabhängiger Dauer sieht Memcheck nicht. Spekulative Ausführung, Stromverbrauch und Abstrahlung gehören nicht dazu.",
+        "en": "Only for code that ran and the build that was checked. Memcheck does not see instructions whose duration depends on their data. Speculative execution, power consumption and radiation are not included."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "manual",
+      "automation": "manual",
+      "platforms": [
+        "linux-x86_64",
+        "linux-arm64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Valgrind; Release-Build von `timing/`; gesperrter Speicher von mindestens 1 GiB.",
+        "en": "Valgrind; release build of `timing/`; at least 1 GiB of locked memory."
+      },
+      "test_refs": [
+        {
+          "kind": "manual",
+          "path": "scripts/secret_timing.py",
+          "symbol": "judge",
+          "stage": "existing"
+        },
+        {
+          "kind": "manual",
+          "path": "timing/src/timed.rs",
+          "symbol": "message",
+          "stage": "existing"
+        },
+        {
+          "kind": "python",
+          "path": "tests/test_secret_timing.py",
+          "symbol": "test_a_branch_or_an_address_is_reported",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [],
+      "priority": "P2",
+      "issues": [
+        640
+      ],
+      "gap": {
+        "de": "NOT TESTED: Hardware-AES auf aarch64, VAES und AVX-512, das age-Format. Ganze OpenPGP-Nachrichten zeigen Unterschiede erst ab einer bis mehreren Millisekunden.",
+        "en": "NOT TESTED: hardware AES on aarch64, VAES and AVX-512, the age format. Whole OpenPGP messages show differences only from one to several milliseconds."
+      },
+      "next_evidence": {
+        "de": "Lauf auf einem aarch64-Rechner mit AES-Befehlen und nach dem Wechsel einer Kryptobibliothek.",
+        "en": "A run on an aarch64 machine with AES instructions, and after a change of a cryptographic library."
+      },
+      "retired": false,
+      "replacement": null,
+      "can_fail_evidence": [
+        {
+          "type": "negative-control",
+          "ref": "timing/src/controls.rs::first_difference",
+          "run": "an early-exit comparison and a secret table index are reported, also inside `secretrun::run`; a clean comparison is not; commit 9eaa160, Valgrind 3.22.0 on x86_64, 3.27.1 on aarch64, 2026-12-30"
+        },
+        {
+          "type": "negative-control",
+          "ref": "timing/src/timed.rs::tag",
+          "run": "an early-exit comparison of 16 bytes added to a refused AES-GCM decryption is reported on x86_64 and aarch64, 2026-12-30; two earlier runs on x86_64 were discarded because this control was inconclusive"
+        }
+      ],
+      "claim_sources": [
+        {
+          "type": "issue",
+          "ref": "#640"
+        },
+        {
+          "type": "doc",
+          "ref": "docs/SECRET_TIMING.md#result"
+        }
+      ]
     }
   ]
 }

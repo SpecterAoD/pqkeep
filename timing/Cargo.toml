@@ -1,0 +1,39 @@
+# Probe for run time, branches and addresses that depend on secrets (docs/SECRET_TIMING.md). Separate Cargo
+# project outside the main build; nothing of it ends up in the shipped program.
+[package]
+name = "pqkeep-timing"
+version = "0.0.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+
+[dependencies]
+argon2 = { version = "0.6.0", default-features = false, features = ["alloc", "zeroize"] }
+bytes = "1.12.1"
+ed25519-dalek = { version = "3.0.0", default-features = false, features = ["alloc", "fast", "zeroize"] }
+ed448-goldilocks = { version = "=0.14.0-pre.15", default-features = false, features = ["signing"] }
+getrandom = { version = "0.4.3", features = ["sys_rng"] }
+hkdf = "0.13.0"
+ml-dsa = { version = "0.1.3", default-features = false, features = ["alloc", "rand_core", "zeroize"] }
+ml-kem = { version = "0.3.7", default-features = false }
+pgp = { version = "=0.23.1", default-features = false, features = ["pqc"] }
+pqkeep-container = { path = "../crates/pqkeep-container" }
+pqkeep-openpgp = { path = "../crates/pqkeep-openpgp" }
+secretrun = { path = "../crates/secretrun" }
+sha2 = { version = "0.11.3", default-features = false, features = ["zeroize"] }
+tempfile = "3.27.0"
+x25519-dalek = { version = "3.0.0", default-features = false, features = ["static_secrets", "zeroize"] }
+x448 = { version = "0.14.0-pre.12", default-features = false, features = ["static_secrets"] }
+
+# Standalone workspace.
+[workspace]
+members = ["."]
+
+# As the shipped program, but with symbols for the reports.
+[profile.release]
+overflow-checks = true
+lto = true
+codegen-units = 1
+strip = false
+debug = 1
+panic = "abort"
