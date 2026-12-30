@@ -109,6 +109,11 @@ Without it a short run reaches much less code. The seeds are test data, see `fuz
 
 An input that crashes a target becomes a regression test together with the fix, if it contains no real secret.
 
+## Secret-dependent run time
+
+`timing/` and `scripts/secret_timing.py` check whether branches, addresses or run time depend on secrets. Run them by hand
+after a change of a cryptographic library or the compiler, see [SECRET_TIMING.md](SECRET_TIMING.md).
+
 ## Mutation tests
 
 Mutation tests (`cargo-mutants`, #413) check that the tests of the protection code notice deliberate code

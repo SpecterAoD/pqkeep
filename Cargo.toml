@@ -4,7 +4,7 @@ members = ["crates/pqkeep", "crates/pqkeep-age", "crates/pqkeep-cli", "crates/pq
 default-members = ["crates/pqkeep-cli"]
 exclude = [
     "examples/aes-gcm",
-    "vendor/age-0.13.0", "vendor/age-core-0.13.0", "fuzz",
+    "vendor/age-0.13.0", "vendor/age-core-0.13.0", "fuzz", "timing",
 ]
 resolver = "3"
 
