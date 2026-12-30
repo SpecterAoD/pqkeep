@@ -87,8 +87,8 @@ Paths: `container/` = `crates/pqkeep-container/src/`, `openpgp/` = `crates/pqkee
 | SP 800-57, 5.3.6 | Signature key about 1–3 years, encryption key 1–2 years | yes | OpenPGP certificates end after at most 730 days (`openpgp/pgp_io.rs:validity`); age keys have no expiry in the format, [KEYS.md](KEYS.md#looking-after-keys) recommends rotation | `export_sets_an_expiry_only_within_its_range_and_shows_it` | met for OpenPGP |
 | SP 800-57, 5.5 | Compromised key "shall be revoked" | yes | no revocation can be created | none | **gap** (#650) |
 | SP 800-63B, 3.1.1.2 | At least 15 characters; at least 64 allowed | written for online login, used as orientation | `cli/security/policy.rs` (16 to 1024) | `too_short_reports_length` | stricter |
-| SP 800-63B, 3.1.1.2 | "SHALL NOT impose other composition rules" | as above; PQKeep demands four character classes | `cli/security/policy.rs:evaluate` | `each_missing_class_reported` | differs |
-| SP 800-63B, 3.1.1.2 | SHOULD normalize with NFC | as above; PQKeep uses NFKC | `container/passphrase/normalize.rs` | `official_unicode18_nfkc_conformance_covers_all_five_columns` | differs |
+| SP 800-63B, 3.1.1.2 | "SHALL NOT impose other composition rules" | yes: no mixture of character types; guessable patterns such as `aaaa` are refused, and an unbroken run of letters is rated like words | `cli/security/policy.rs:evaluate` | `no_mixture_of_character_types_is_demanded` | met |
+| SP 800-63B, 3.1.1.2 | SHOULD normalize with NFC | orientation only; PQKeep uses NFKC | `container/passphrase/normalize.rs` | `official_unicode18_nfkc_conformance_covers_all_five_columns` | differs |
 | SP 800-63B, 3.1.1.2 | Compare with a blocklist; give the reason for rejection | as above; short list plus word-based estimate | `cli/security/blocklist.rs`, `cli/security/dictionary.rs` | `all_reasons_reported_at_once` | differs (list size); reason met |
 | SP 800-132, 5 | Salt of at least 128 bits; derived key used with authenticated encryption | yes | `container/crypto/protect.rs` | `weak_parameters_rejected_on_protect` | stricter / met |
 | SP 800-132, 5.3 | PBKDF2 | different KDF | `container/crypto/kdf.rs` | – | differs |
@@ -134,4 +134,4 @@ here. For the same reason it makes no claim of BSI conformity.
 - **Passphrases:** SP 800-63B is written for logins that a server can slow down; a key file can be attacked offline.
   PQKeep therefore asks for more length and an estimate of 128 bits. It normalizes with NFKC instead of NFC, so that
   compatibility forms (such as full-width letters) give the same passphrase; SP 800-63B-4 names NFC. It has only a
-  short blocklist. It still demands four character classes, which SP 800-63B forbids; this rule will be removed (#638).
+  short blocklist.

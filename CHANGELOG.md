@@ -39,6 +39,8 @@ Published versions are summarised; the full text of each one is in its release a
   of refusing the file (#648). Library `pqkeep-openpgp` (**incompatible**): `pgp_filter::check_message_prefix` is replaced by
   `pgp_filter::message`.
 - Data behind an encrypted message is always refused with exit code 1; for messages with partial lengths it was 3 (#648).
+- New passphrases no longer need upper and lower case letters, digits and special characters, as NIST SP 800-63B demands.
+  At least 16 characters and an estimated 128 bits stay mandatory (#638).
 
 ### Security
 - `secretrun::run` also clears the general registers, x87/MMX and the SVE predicates. Before, a value of the call could stay

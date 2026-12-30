@@ -36,7 +36,7 @@ fn validate_reports_reasons_and_exit_codes() {
     // test-secret: check-input: weak on purpose, the reasons are compared
     let (code, _, err) = common::pqkeep(&["validate", "--passphrase-stdin"], "aaaa\n", &tmp());
     assert_eq!(code, 4);
-    for reason in ["too short", "no uppercase letter", "repetitions"] {
+    for reason in ["too short", "estimated strength", "repetitions"] {
         assert!(err.contains(reason), "{reason}: {err}");
     }
     let strong = common::random_passphrase().as_ref().expose_str().to_owned();

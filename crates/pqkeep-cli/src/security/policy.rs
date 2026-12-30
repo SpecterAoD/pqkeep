@@ -1,4 +1,5 @@
-//! Rules for strong passphrases and rejection reasons.
+//! Rules for strong passphrases and rejection reasons. No mixture of character types is demanded
+//! (NIST SP 800-63B, 3.1.1.2); length and estimated entropy decide.
 
 use std::fmt;
 
@@ -32,14 +33,6 @@ pub enum Reason {
         /// Actual number of characters.
         chars: usize,
     },
-    /// No lowercase letter.
-    MissingLowercase,
-    /// No uppercase letter.
-    MissingUppercase,
-    /// No digit.
-    MissingDigit,
-    /// No special character.
-    MissingSpecial,
     /// Contains control characters.
     ControlCharacter,
     /// Repetition (e.g. "aaaa").
@@ -69,10 +62,6 @@ impl fmt::Display for Reason {
             Self::TooLong { chars } => {
                 write!(f, "too long: {chars} characters, at most {MAX_CHARS}")
             }
-            Self::MissingLowercase => f.write_str("no lowercase letter"),
-            Self::MissingUppercase => f.write_str("no uppercase letter"),
-            Self::MissingDigit => f.write_str("no digit"),
-            Self::MissingSpecial => f.write_str("no special character (e.g. space or punctuation)"),
             Self::ControlCharacter => f.write_str("contains control characters"),
             Self::Repetition => f.write_str("contains repetitions (e.g. \"aaaa\")"),
             Self::Sequence => f.write_str("contains sequences (e.g. \"1234\", \"abcd\")"),
@@ -176,19 +165,7 @@ pub(super) fn evaluate(text: &str) -> Result<Evaluation> {
     if chars.len() > MAX_CHARS {
         reasons.push(Reason::TooLong { chars: chars.len() });
     }
-    let has = |pred: CharPred| chars.iter().any(|&c| pred(c));
-    let checks: [(CharPred, Reason); 4] = [
-        (|c| c.is_lowercase(), Reason::MissingLowercase),
-        (|c| c.is_uppercase(), Reason::MissingUppercase),
-        (|c| c.is_numeric(), Reason::MissingDigit),
-        (is_special, Reason::MissingSpecial),
-    ];
-    for (pred, reason) in checks {
-        if !has(pred) {
-            reasons.push(reason);
-        }
-    }
-    if has(char::is_control) {
+    if chars.iter().any(|c| c.is_control()) {
         reasons.push(Reason::ControlCharacter);
     }
     let found = patterns::find(chars)?;
