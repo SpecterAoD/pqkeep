@@ -81,7 +81,11 @@ pub(super) fn small_file(path: &Path) -> Result<Vec<u8>> {
 pub fn load_certificate(path: &Path) -> Result<SignedPublicKey> {
     let data = small_file(path)?;
     let data = pgp_filter::certificate(&data).map_err(refused)?;
-    let key = SignedPublicKey::from_bytes(&data[..]).map_err(rpgp)?;
+    let mut key = SignedPublicKey::from_bytes(&data[..]).map_err(rpgp)?;
+    // Only the key itself can revoke it (RFC 9580, 5.2.4); a revocation made by someone else is ignored (5.2.5).
+    let primary = &key.primary_key;
+    let revocations = &mut key.details.revocation_signatures;
+    revocations.retain(|revocation| revocation.verify_key(primary).is_ok());
     key.verify_bindings().map_err(rpgp)?;
     Ok(key)
 }
@@ -103,7 +107,13 @@ fn unusable(problem: Problem) -> Error {
 /// [`Error::Unsupported`].
 pub fn encryption_subkey(key: &SignedPublicKey) -> Result<&SignedPublicSubKey> {
     let now = Timestamp::now().as_secs().into();
-    let primary = validity::primary(key, now).ok_or(Error::Unsupported)?;
+    let primary = validity::primary(key, now).ok_or_else(|| {
+        if validity::only_revoked(key) {
+            unusable(Problem::Revoked)
+        } else {
+            Error::Unsupported
+        }
+    })?;
     primary.now(now).map_err(unusable)?;
     let mut failure = Error::Unsupported;
     for sub in &key.public_subkeys {

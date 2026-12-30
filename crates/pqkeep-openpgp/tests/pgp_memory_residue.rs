@@ -54,6 +54,43 @@ fn reject_tampered_tail(root: &Path, encrypted: &Path) {
     );
 }
 
+/// `prlimit` for the soft memlock limit of this process.
+fn memlock(option: &str) -> String {
+    let pid = std::process::id().to_string();
+    let output = Command::new("prlimit")
+        .args(["--pid", &pid, option, "--output=SOFT", "--noheadings"])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "prlimit: {output:?}");
+    String::from_utf8(output.stdout).unwrap().trim().to_owned()
+}
+
+/// rPGP clears the key itself, so a scan afterwards does not show where it was. Without locked memory `pgp_revoke` must
+/// therefore fail (#650).
+fn revoke_only_in_locked_memory(root: &Path, key: &pqkeep_container::envelope::UnlockedKey) {
+    let target = root.join("revocation");
+    let created = created(root);
+    let revoke = || {
+        let reason = pqkeep_openpgp::RevocationReason::Compromised;
+        pqkeep_openpgp::pgp_revoke(key, created, reason, &target)
+    };
+    let status = fs::read_to_string("/proc/self/status").unwrap();
+    let capabilities = status.lines().find_map(|l| l.strip_prefix("CapEff:"));
+    let capabilities = u64::from_str_radix(capabilities.unwrap().trim(), 16).unwrap();
+    // CAP_IPC_LOCK: the limit does not apply.
+    if capabilities & (1 << 14) == 0 {
+        let soft = memlock("--memlock");
+        memlock("--memlock=0:");
+        let refused = revoke();
+        memlock(&format!("--memlock={soft}:"));
+        assert_eq!(refused, Err(pqkeep_container::Error::MemoryLock));
+        assert!(!target.exists());
+    } else {
+        println!("NOT TESTED: revoke without locked memory (CAP_IPC_LOCK)");
+    }
+    revoke().unwrap();
+}
+
 fn child(root: &Path) {
     let needle = inverted_pattern();
     let boundary = inverted_boundary_pattern();
@@ -84,6 +121,10 @@ fn child(root: &Path) {
         &[&needle, &boundary, &identity_needle],
         &mut stack,
     );
+    let key = unlocked_key(root);
+    revoke_only_in_locked_memory(root, &key);
+    drop(key);
+    assert_no_residue("revoke", &[&identity_needle], &mut stack);
     reject_tampered_tail(root, &encrypted);
     assert_no_residue(
         "failed decrypt",

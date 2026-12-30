@@ -4,8 +4,8 @@
 For each level (3: ML-DSA-65+Ed25519/ML-KEM-768+X25519, 5: ML-DSA-87+Ed448/ML-KEM-1024+X448, #501)
     `sq` creates its own key (RFC 9580 profile), PQKeep one in its key container.
     Checked: PQKeep -> sq and sq -> PQKeep for encryption (several sizes) and
-    detached signatures (also several in one file, with classic ones) and signatures inside messages, plus tampering (exit 3) and expiry and revocation made by `sq` (#499), expiry
-    made by PQKeep (#649).
+    detached signatures (also several in one file, with classic ones) and signatures inside messages, plus tampering (exit 3) and expiry and revocation made by `sq` (#499),
+    expiry made by PQKeep (#649) and revocation made by PQKeep (`pgp_interop_revocation.py`, #650).
     `sq` is an external test tool only (not linked).
 
 Usage: python3 scripts/pgp_interop_sq.py PQKEEP_BINARY SQ_BINARY
@@ -17,6 +17,8 @@ import subprocess
 import sys
 import tempfile
 import time
+
+import pgp_interop_revocation
 
 SQ_VERSION = "1.5.1"
 # NIST security level -> cipher suite of `sq` and the names it shows for the keys.
@@ -329,6 +331,7 @@ def check_level(t: Tools):
     check_signatures(t, sq_key, sq_cert, pq_key, pq_cert, passphrase)
     check_validity(t, sq_key, sq_cert)
     check_own_expiry(t, pq_key, passphrase)
+    pgp_interop_revocation.check(sys.modules[__name__], t, pq_key, pq_cert, passphrase)
     check_large(t, pq_cert, pq_key, passphrase)
 
 

@@ -24,7 +24,9 @@ const NESTED: &[(&str, &[&str])] = &[
     ),
     (
         "pgp",
-        &["keygen", "export", "encrypt", "decrypt", "sign", "verify"],
+        &[
+            "keygen", "export", "encrypt", "decrypt", "sign", "verify", "revoke",
+        ],
     ),
 ];
 const TOPICS: [&str; 6] = [

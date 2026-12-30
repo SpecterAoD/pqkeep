@@ -28,6 +28,9 @@ pub mod pgp_key;
 #[cfg(test)]
 mod pgp_key_tests;
 mod pgp_literal;
+mod pgp_revoke;
+#[cfg(test)]
+mod pgp_revoke_tests;
 #[cfg(test)]
 mod pgp_sealed_tests;
 mod pgp_seipd;
@@ -45,6 +48,7 @@ pub use pgp_io::{
     pgp_sign_file,
 };
 pub use pgp_key::{PGP_HYBRID, PGP_HYBRID_LEVEL5};
+pub use pgp_revoke::{RevocationReason, pgp_revoke};
 pub use pgp_verify::{pgp_verify_file, pgp_verify_file_strict};
 
 // Programs install the allocator themselves (see `Error::AllocatorMissing`); this one serves the unit tests only.

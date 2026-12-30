@@ -133,7 +133,13 @@ impl<'a> Signer<'a> {
     /// Does not verify the signature.
     pub(super) fn find(key: &'a SignedPublicKey, signature: &Signature) -> Result<Self> {
         let now = Timestamp::now().as_secs().into();
-        let primary = validity::primary(key, now).ok_or(Error::InvalidSignature)?;
+        let primary = validity::primary(key, now).ok_or_else(|| {
+            if validity::only_revoked(key) {
+                problem(Problem::Revoked)
+            } else {
+                Error::InvalidSignature
+            }
+        })?;
         let by_primary = names(signature, &key.primary_key.fingerprint()) && primary.flags.sign();
         let subkey = if by_primary {
             None

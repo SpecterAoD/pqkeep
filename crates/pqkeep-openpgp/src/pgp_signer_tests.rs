@@ -113,6 +113,21 @@ fn self_signatures_are_hedged() {
 }
 
 #[test]
+fn revocations_are_hedged() {
+    use crate::pgp_revoke::{RevocationReason, revocation_certificate};
+    for (key, eddsa) in keys() {
+        let (primary, now) = (&key.primary_key, pgp::types::Timestamp::now());
+        let certificate = revocation_certificate(primary, RevocationReason::Retired, now).unwrap();
+        let revocation = &certificate.details.revocation_signatures[0];
+        let again = revocation.config().unwrap().clone();
+        let again = again
+            .sign_key(primary, &Password::empty(), primary.public_key())
+            .unwrap();
+        assert_hedged(revocation, &again, eddsa);
+    }
+}
+
+#[test]
 fn detached_signatures_are_hedged() {
     for (key, eddsa) in keys() {
         let mut armored = Vec::new();

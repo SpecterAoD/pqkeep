@@ -26,6 +26,11 @@ fn unlock_args(cmd: Command) -> Command {
         .arg(flag("passphrase-stdin", text::ARG_PASSPHRASE_STDIN))
 }
 
+/// A command with `--key`.
+pub(super) fn keyed_command(name: &'static str, about: &'static str, line: &str) -> Command {
+    unlock_args(base(name, about, &with_note(line)))
+}
+
 fn with_note(line: &str) -> String {
     format!("{}\n\n{}", ABOUT, example(line))
 }
@@ -50,7 +55,7 @@ fn keygen_command() -> Command {
         .arg(min_bits())
 }
 
-fn out() -> clap::Arg {
+pub(super) fn out() -> clap::Arg {
     file_arg("out", "Output file").short('o')
 }
 
@@ -64,11 +69,7 @@ fn keyed_commands() -> [Command; 3] {
     let decrypt = "Decrypt file";
     let sign = "Create a detached signature";
     [
-        unlock_args(base(
-            "export",
-            export,
-            &with_note("pgp export -k pgp.key.json -o server.asc"),
-        ))
+        keyed_command("export", export, "pgp export -k pgp.key.json -o server.asc")
         .arg(out())
         .arg(
             opt(
@@ -78,11 +79,7 @@ fn keyed_commands() -> [Command; 3] {
             .value_name("DAYS")
             .value_parser(value_parser!(u32).range(1..=i64::from(MAX_VALID_DAYS))),
         ),
-        unlock_args(base(
-            "decrypt",
-            decrypt,
-            &with_note("pgp decrypt report.pgp -k pgp.key.json -o report.pdf"),
-        ))
+        keyed_command("decrypt", decrypt, "pgp decrypt report.pgp -k pgp.key.json -o report.pdf")
         .arg(source())
         .arg(out())
         .arg(
@@ -93,11 +90,7 @@ fn keyed_commands() -> [Command; 3] {
             .value_name("CERT")
             .value_parser(value_parser!(PathBuf)),
         ),
-        unlock_args(base(
-            "sign",
-            sign,
-            &with_note("pgp sign report.pdf -k pgp.key.json -o report.sig"),
-        ))
+        keyed_command("sign", sign, "pgp sign report.pdf -k pgp.key.json -o report.sig")
         .arg(source())
         .arg(out()),
     ]
@@ -152,15 +145,16 @@ pub(super) fn command() -> Command {
     .subcommand(keygen_command())
     .subcommands(keyed_commands())
     .subcommands(certificate_commands())
+    .subcommand(super::pgp_revoke::command())
 }
 
-fn path_of<'a>(m: &'a ArgMatches, id: &str) -> CliResult<&'a PathBuf> {
+pub(super) fn path_of<'a>(m: &'a ArgMatches, id: &str) -> CliResult<&'a PathBuf> {
     m.get_one::<PathBuf>(id)
         .ok_or_else(|| Failure::new(code::USAGE, ""))
 }
 
 /// Load the key named by the option `id`, check its type, unlock; returns creation time and name.
-fn unlocked(
+pub(super) fn unlocked(
     m: &ArgMatches,
     id: &str,
 ) -> CliResult<(pqkeep_cli::envelope::UnlockedKey, u32, String)> {
@@ -233,7 +227,7 @@ fn run_encrypt(args: &ArgMatches) -> CliResult {
 }
 
 /// Print the `OpenPGP` v6 fingerprint (without unlocking).
-fn print_fingerprint(public: &[u8], created: u32) -> CliResult {
+pub(super) fn print_fingerprint(public: &[u8], created: u32) -> CliResult {
     let fingerprint = pqkeep_cli::openpgp::pgp_key::fingerprint(public, created)
         .map_err(|e| Failure::from_error(&e))?;
     out!("OpenPGP fingerprint: {fingerprint}")
@@ -256,6 +250,7 @@ pub(super) fn run(m: &ArgMatches) -> CliResult {
             print_fingerprint(key.public_key(), created)
         }
         Some((name @ ("export" | "decrypt" | "sign"), args)) => run_keyed(name, args),
+        Some(("revoke", args)) => super::pgp_revoke::run(args),
         Some(("encrypt", args)) => run_encrypt(args),
         Some(("verify", args)) => {
             let verify = if args.get_flag("strict") {
