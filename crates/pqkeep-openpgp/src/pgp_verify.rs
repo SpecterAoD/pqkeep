@@ -74,6 +74,8 @@ fn verify(source: &Path, signature: &Path, certificate: &Path, strict: bool) -> 
         return Err(failure);
     }
     let (source, _) = pqkeep_container::io::regular_file(source)?;
+    // `candidate` drops the reason if the certificate cannot verify anything.
+    primary(&key, Timestamp::now().as_secs().into())?;
     if !candidates.is_empty() {
         hash(source, &mut candidates).map_err(|_| Error::InvalidSignature)?;
     }
@@ -121,6 +123,16 @@ fn hash(source: impl Read, candidates: &mut [(Candidate, Signature)]) -> std::io
     }
 }
 
+fn primary(key: &SignedPublicKey, now: u64) -> Result<Validity> {
+    validity::primary(key, now).ok_or_else(|| {
+        if validity::only_revoked(key) {
+            problem(Problem::Revoked)
+        } else {
+            Error::InvalidSignature
+        }
+    })
+}
+
 /// The key of a certificate that a signature names as issuer, with its validity.
 pub(super) struct Signer<'a> {
     now: u64,
@@ -133,13 +145,7 @@ impl<'a> Signer<'a> {
     /// Does not verify the signature.
     pub(super) fn find(key: &'a SignedPublicKey, signature: &Signature) -> Result<Self> {
         let now = Timestamp::now().as_secs().into();
-        let primary = validity::primary(key, now).ok_or_else(|| {
-            if validity::only_revoked(key) {
-                problem(Problem::Revoked)
-            } else {
-                Error::InvalidSignature
-            }
-        })?;
+        let primary = primary(key, now)?;
         let by_primary = names(signature, &key.primary_key.fingerprint()) && primary.flags.sign();
         let subkey = if by_primary {
             None

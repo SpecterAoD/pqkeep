@@ -59,6 +59,16 @@ fn the_result_is_refused_as_revoked_and_never_overwritten() {
         &once,
     );
     assert_eq!(code, 0, "{err}");
+    for args in [
+        "export -k key.json --passphrase-stdin -o cert.asc",
+        "encrypt data -r cert.asc --sign-with key.json --passphrase-stdin -o sealed.pgp",
+    ] {
+        let (code, _, err) = run(args, &once);
+        assert_eq!(code, 0, "{args}: {err}");
+    }
+    let decrypt = "decrypt sealed.pgp -k key.json --passphrase-stdin --verify-with";
+    let (code, _, err) = run(&format!("{decrypt} cert.asc -o control"), &once);
+    assert_eq!(code, 0, "control: {err}");
     for reason in ["compromised", "superseded", "retired"] {
         let (code, out, err) = run(&format!("{REVOKE} {reason}.asc --reason {reason}"), &once);
         assert_eq!(code, 0, "{reason}: {err}");
@@ -76,6 +86,10 @@ fn the_result_is_refused_as_revoked_and_never_overwritten() {
         let (code, _, err) = run(&format!("verify data -s data.sig -c {reason}.asc"), "");
         assert_eq!(code, 7, "{reason}: {err}");
         assert!(err.contains("key is revoked"), "{reason}: {err}");
+        let (code, _, err) = run(&format!("{decrypt} {reason}.asc -o plain"), &once);
+        assert_eq!(code, 7, "{reason}: {err}");
+        assert!(err.contains("key is revoked"), "{reason}: {err}");
+        assert!(!dir.path().join("plain").exists(), "{reason}");
     }
 
     let target = dir.path().join("retired.asc");
