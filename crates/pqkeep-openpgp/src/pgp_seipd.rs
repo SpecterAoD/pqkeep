@@ -13,6 +13,7 @@ use pgp::crypto::sym::SymmetricKeyAlgorithm;
 use pgp::packet::{ProtectedDataConfig, SymEncryptedProtectedDataConfig};
 use pgp::types::{DecryptionKey, EskType, Password};
 use sha2::Sha256;
+use subtle::ConstantTimeEq;
 use zeroize::Zeroizing;
 
 const TAG: usize = 16;
@@ -74,7 +75,8 @@ fn session_key(esk: &[Esk], key: &SignedSecretKey) -> Option<Zeroizing<[u8; 32]>
                 continue;
             };
             let key = Zeroizing::new(<[u8; 32]>::try_from(key.as_ref()).ok()?);
-            if found.as_ref().is_some_and(|other| **other != *key) {
+            let same = |other: &Zeroizing<[u8; 32]>| bool::from(other[..].ct_eq(&key[..]));
+            if found.as_ref().is_some_and(|other| !same(other)) {
                 return None;
             }
             found = Some(key);
