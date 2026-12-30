@@ -19,7 +19,11 @@ does both, so the shorter time applies:
 
 1. Create a new key and share the new recipient or certificate; hand it over as under "Checking identity".
 2. Decrypt existing data with the old key and encrypt it for the new one.
-3. Retire the old key last.
+3. Retire the old key last. Revoke an OpenPGP key and send out the revocation
+   ([PGP.md](PGP.md#revoking-your-own-key)); age has no revocation, so tell the senders.
+
+Do not wait with the revocation if the key is compromised: revoke it first, as `compromised`. Create that revocation in
+advance and keep it apart from the key file; if the key or its passphrase is lost, it can no longer be made.
 
 Rotation only protects future data: a compromised key affects every file encrypted for it, including old copies.
 
@@ -37,7 +41,7 @@ invisible or change the writing direction as `\u{…}`; it does not detect look-
 
 `pqkeep rekey` changes the passphrase of a private key file. Key material, key ID, public key, creation time,
 metadata and format stay the same, so files encrypted for the key and its signatures stay valid. It does not
-rotate or revoke the key.
+rotate or revoke the key; for OpenPGP keys see [PGP.md](PGP.md#revoking-your-own-key).
 
 **New file, original unchanged:**
 
@@ -166,7 +170,7 @@ characters): the check cannot know that the characters are random.
 | Path | Argon2id costs | Passphrase rules |
 |---|---|---|
 | `age keygen`, `age import`, `pgp keygen` | fixed profiles: 256 MiB, 3 passes, or 1 GiB, 4 passes | always |
-| `age recipient`, `age decrypt`, `pgp decrypt`, `pgp sign`, `pgp export` | from the file, refused outside the [bounds](KEY_CONTAINER.md#fields) before anything is derived | – (opens an existing file) |
+| `age recipient`, `age decrypt`, `pgp decrypt`, `pgp sign`, `pgp export`, `pgp revoke` | from the file, refused outside the [bounds](KEY_CONTAINER.md#fields) before anything is derived | – (opens an existing file) |
 | `rekey` | keeps those of the file | always for the new passphrase |
 | Library: `KeyFile::generate`, `create`, `rekey` | chosen by the caller within the same bounds; `rekey` refuses to lower any of them | only with `StrongPassphrase` |
 | Library: `KeyFile::unlock` | from the file, same bounds | – |

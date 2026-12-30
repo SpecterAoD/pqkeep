@@ -106,6 +106,7 @@ pqkeep pgp export -k max.key.json -o max.asc        # öffentliches Zertifikat
 pqkeep pgp encrypt bericht.pdf -r anna.asc -o bericht.pdf.pgp
 pqkeep pgp sign bericht.pdf -k max.key.json -o bericht.pdf.asc
 pqkeep pgp verify bericht.pdf -s bericht.pdf.asc -c max.asc
+pqkeep pgp revoke -k max.key.json --reason compromised -o max.rev.asc  # Schlüssel widerrufen
 pqkeep rekey max.key.json --out max.neu.key.json    # neue Passphrase für eine Schlüsseldatei
 pqkeep inspect max.key.json                         # Metadaten ohne Entsperren anzeigen
 pqkeep help security                                # Hilfethemen: passphrase, algorithms, container, files, security, verify

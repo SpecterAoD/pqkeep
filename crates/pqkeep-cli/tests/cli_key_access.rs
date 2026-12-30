@@ -16,7 +16,7 @@ use pqkeep_cli::envelope::{self, Overwrite};
 const STDIN: &str = "--passphrase-stdin";
 
 /// Commands that open a key file, with the kind of key they need.
-const OPENING: [(KeyAlgorithm, &[&str]); 7] = [
+const OPENING: [(KeyAlgorithm, &[&str]); 8] = [
     (
         pqkeep_cli::AGE_HYBRID,
         &[
@@ -38,6 +38,12 @@ const OPENING: [(KeyAlgorithm, &[&str]); 7] = [
     (
         pqkeep_cli::PGP_HYBRID,
         &["pgp", "export", "-k", "key.json", "-o", "out", STDIN],
+    ),
+    (
+        pqkeep_cli::PGP_HYBRID,
+        &[
+            "pgp", "revoke", "-k", "key.json", "-o", "out", "--reason", "retired", STDIN,
+        ],
     ),
     (
         pqkeep_cli::AGE_HYBRID,

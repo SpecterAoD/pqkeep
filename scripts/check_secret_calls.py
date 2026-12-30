@@ -44,6 +44,7 @@ INSIDE = {
     ("pqkeep-openpgp", "sign_into"),
     ("pqkeep-openpgp", "signed"),
     ("pqkeep-openpgp", "signed_key"),
+    ("pqkeep-openpgp", "revocation_certificate"),
     ("pqkeep-openpgp", "signature_config"),
     ("pqkeep-openpgp", "primary_properties"),
     ("pqkeep-openpgp", "expiry"),
@@ -63,6 +64,7 @@ OUTSIDE = {
     ("pqkeep-openpgp/pgp_inner.rs", "*"): "methods of `Signatures`, which only `decrypt_inner` (INSIDE) creates",
     ("pqkeep-openpgp/pgp_key.rs", "fingerprint"): "public key",
     ("pqkeep-openpgp/pgp_io.rs", "validity"): "system time",
+    ("pqkeep-openpgp/pgp_revoke.rs", "now_after"): "system time",
     ("pqkeep-openpgp/pgp_seipd.rs", "next_chunk"): "method of `Decryptor`, which only `decryptor` (INSIDE) creates",
     ("pqkeep-openpgp/pgp_seipd.rs", "open"): "method of `Decryptor`, which only `decryptor` (INSIDE) creates",
     ("pqkeep-openpgp/pgp_signer.rs", "*"): "methods of `HedgedSigner`, which only `signed`, `sign_into` and "

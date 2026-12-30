@@ -120,6 +120,12 @@ pub(super) fn primary(key: &SignedPublicKey, now: u64) -> Option<Validity> {
     )
 }
 
+/// No usable self-signature, but revoked: a revocation certificate (RFC 9580, 10.1.2) has only the primary key and the
+/// revocation. Expects a certificate from `load_certificate`, which keeps only revocations made by the key.
+pub(super) fn only_revoked(key: &SignedPublicKey) -> bool {
+    !key.details.revocation_signatures.is_empty()
+}
+
 pub(super) fn subkey(sub: &SignedPublicSubKey, now: u64) -> Option<Validity> {
     of(
         sub.key.created_at().as_secs().into(),

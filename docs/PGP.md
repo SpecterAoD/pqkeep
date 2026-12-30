@@ -21,10 +21,11 @@ pqkeep pgp decrypt mail.pgp -k pgp.key.json -o mail.txt --verify-with anna.asc  
 pqkeep pgp sign report.pdf -k pgp.key.json -o report.pdf.asc
 pqkeep pgp verify report.pdf -s report.pdf.asc -c backup.asc   # [VERIFIED] <fingerprint>
 pqkeep pgp verify report.pdf -s report.pdf.asc -c backup.asc --strict   # key must still be valid now
+pqkeep pgp revoke -k pgp.key.json --reason compromised -o revocation.asc   # makes the key unusable for whoever gets it
 ```
 
-`keygen`, `export`, `decrypt`, `sign` and `encrypt --sign-with` accept `--passphrase-stdin` and the global
-`--passphrase-file`. Up to 64 recipients per file (`-r` repeatable). `keygen` and `export` print the
+`keygen`, `export`, `decrypt`, `sign`, `revoke` and `encrypt --sign-with` accept `--passphrase-stdin` and the global
+`--passphrase-file`. Up to 64 recipients per file (`-r` repeatable). `keygen`, `export` and `revoke` print the
 OpenPGP v6 fingerprint; `verify` and `decrypt --verify-with` print the fingerprint of the signer's certificate.
 
 ### Level 3 or level 5
@@ -132,8 +133,38 @@ signatures; the default check cannot detect that. Revoke a stolen key as *compro
 `--strict`. PQKeep only knows revocations contained in the certificate file: it never contacts a key
 server, so obtain current certificates.
 
-PQKeep cannot yet create a revocation (#650) for its own keys. If your key is stolen, tell everyone who has your
-certificate to stop using it.
+Only the key itself can revoke a certificate. PQKeep ignores a revocation in the file that the key did not make, and
+also a damaged one (#650).
+
+#### Revoking your own key
+
+`pgp revoke` writes a revocation certificate (RFC 9580, 10.1.2): the public primary key and a signed statement with the
+reason and the time. `--reason` is required:
+
+| Reason | Use it if | Older signatures |
+|---|---|---|
+| `compromised` | someone else has or may have the key | all become invalid |
+| `superseded` | a new key replaces this one | stay valid |
+| `retired` | the key is no longer used | stay valid |
+
+**A revocation cannot be undone.** Creating the file changes nothing yet, not even your key file. It takes effect for
+everyone who receives it and adds it to your certificate.
+
+- **Prepare one in advance:** create one as `compromised` right after `keygen` and keep it apart from the key file, for
+  example on a USB stick in a safe place. Without the key file or the passphrase you can no longer create one.
+  Whoever finds the file can make your key unusable, but cannot sign or decrypt with it.
+- **Create `superseded` and `retired` only when you need them:** the time of the revocation is when the file was made.
+  Signatures made after that are invalid, also those from before you sent it out.
+- **Distribute it** to everyone who has your certificate, by the same ways. PQKeep does not contact a key server. The file
+  contains no name; the recipient recognises the key by the fingerprint that `revoke` prints.
+- **What recipients do:** with `sq`, `sq cert import revocation.asc` adds it to the certificate in the store. PQKeep has no
+  store and cannot merge files: use the revocation file in place of the certificate, or a certificate exported by `sq`
+  after the import. PQKeep refuses to encrypt to both.
+- **Older signatures:** the revocation file alone does not contain the settings of the key, so PQKeep then refuses every
+  signature, whatever the reason. The table applies to a certificate that contains the revocation.
+- **Afterwards** you can still decrypt your old files. PQKeep does not remember the revocation: it does not stop you from
+  signing or exporting with the key file, and a new export does not contain the revocation. `rekey` does not replace a
+  revocation: a stolen copy keeps its old passphrase.
 
 #### Expiry of your own certificate
 
@@ -152,7 +183,7 @@ extend it too.
 
 Key derivation, signing, session keys and decryption run on a locked stack and in a locked heap
 scope; if locking fails, nothing runs. A test scans a fresh process for plaintext and seed bytes
-outside locked memory after encryption with and without a signature, decryption and a late authentication failure.
+outside locked memory after encryption with and without a signature, revocation, decryption and a late authentication failure.
 One operation needs about 4.5 MiB of `memfd_secret`, decrypting about 5.5 MiB, counted against the memlock limit together with all
 other processes of the user; see [INSTALL.md](INSTALL.md#locked-memory-memlock).
 

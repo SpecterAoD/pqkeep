@@ -30,7 +30,7 @@ been done so far is in the [changelog](../CHANGELOG.md).
 | **M1 – Hardening library** (P0/P1) | `secretrun` as its own crate with a small API | usable without PQKeep, works with the caller's allocator, every promise has a test | #98, #147, #150, #163, #425 |
 | **M2 – Fewer patches** (P1) | use unmodified crates wherever `run` protects them | every remaining patch has a stated reason and passes the upstream tests | #437 |
 | **M3 – Key container** (P1) | `pqkeep-container` with one format version | parser is fuzzed, all header data is bound, format documented | #153, #336 |
-| **M4 – age and OpenPGP** (P2) | hybrid encryption in two crates | interoperability with other implementations is tested in CI | #650 |
+| **M4 – age and OpenPGP** (P2) | hybrid encryption in two crates | interoperability with other implementations is tested in CI | #500, #650 |
 | **M5 – Publication and external review** (P2) | `secretrun`, `pqkeep-container` and `pqkeep-openpgp` on crates.io, later 1.0 | 0.1.0 published; independent review done before 1.0 (material: [overview](SECRETRUN.md), [upstream](UPSTREAM.md)) | #71, #154, #226, #274 |
 | **Later** (P3) | key shielding for long-lived keys | not scheduled | #481 |
 
