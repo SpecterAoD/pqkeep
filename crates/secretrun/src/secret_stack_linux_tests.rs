@@ -217,11 +217,20 @@ fn the_secret_stack_cannot_be_read_through_proc_self_mem() {
 /// What a signal handler leaves on its stack, for example saved registers (#634).
 #[test]
 fn the_signal_stack_is_wiped_after_the_call_and_after_a_panic() {
+    extern "C" fn nothing(_: libc::c_int) {}
+    // SAFETY: The zeroed `sigaction` is valid; the handler does nothing. By default the signal is ignored.
+    unsafe {
+        let mut action: libc::sigaction = std::mem::zeroed();
+        action.sa_sigaction = nothing as *const () as usize;
+        action.sa_flags = libc::SA_ONSTACK;
+        let result = libc::sigaction(libc::SIGWINCH, &raw const action, std::ptr::null_mut());
+        assert_eq!(result, 0);
+    }
     for panics in [false, true] {
         let call = || {
             let own = signals::current().unwrap().unwrap();
-            // SAFETY: The signal stack of this call; no handler is running.
-            unsafe { std::ptr::write_bytes(own.ss_sp.cast::<u8>(), 0xa5, own.ss_size) };
+            // SAFETY: Has no failure mode; the handler is installed.
+            unsafe { libc::raise(libc::SIGWINCH) };
             if panics {
                 resume_unwind(Box::new(()));
             }
