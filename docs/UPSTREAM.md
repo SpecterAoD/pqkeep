@@ -60,7 +60,8 @@ fields are not. All other MACs of that repository wipe their state.
 
 `Argon2::hash_password_into` allocates the blocks itself; `Blocks::drop` frees them unwiped even with `zeroize`.
 
-- **Already reported** on 2026-11-25 as password-hashes#957 by somebody else, who offers a pull request. No pull request yet. The rules allow a contribution to that issue, not a second one.
+- **Already reported** on 2026-11-25 as password-hashes#957 by somebody else. Another contributor opened the pull
+  request password-hashes#964 on 2026-12-29 (open, no review as of 2026-12-30), so PQKeep submits none of its own.
 - **Change:** 6 lines in `Blocks::drop` plus one test, no dependency change.
 - **Tested** on `x86_64` Linux: the test inspects the memory right before it is freed. Before: 1,044,503 of 1,048,576
   bytes are not zero; after: 0. All `argon2` tests pass with Rust 1.87 and 1.100.1.
