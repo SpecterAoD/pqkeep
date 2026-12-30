@@ -116,6 +116,9 @@ pub struct Usage {
 /// ([`SecretBytes`](crate::SecretBytes), [`SecretWorkspace`](crate::SecretWorkspace)) have their own secret memory outside
 /// the region and may outlive the call.
 ///
+/// If the thread has an alternate signal stack, it has another one during the call, which is locked and wiped too. The
+/// previous one is put back afterwards. Do not leave the call with `longjmp`: nothing would be wiped.
+///
 /// # Errors
 /// [`Error`], without running `f`.
 ///

@@ -52,8 +52,8 @@ Complete program with test: [`examples/aes-gcm`](../examples/aes-gcm).
   `Public` lies in ordinary memory and is not wiped.
 - Only the calling thread. Argon2 with its `parallel` feature leaves copies in the `rayon` threads.
 - Registers of AMX, SME and APX are not cleared; there was no hardware to test it.
-- **Signals.** A handler installed with `SA_ONSTACK` makes the kernel save the registers of the interrupted code on the
-  alternate signal stack, which is not wiped. Tested on `x86_64`: a value in `xmm15` was found there after `run`.
+- **Signals.** During the call the registers of the interrupted code are saved on a locked stack, also for handlers with
+  `SA_ONSTACK`. What a handler copies elsewhere is not wiped, and it must not leave the call with `longjmp`.
 - Untested: valgrind, sanitizers, and hardware shadow stacks (CET, GCS). The stack switch comes from `psm`.
 - No protection against root with code execution, the kernel, code in the same process, or side channels.
 - Killing the process wipes nothing.

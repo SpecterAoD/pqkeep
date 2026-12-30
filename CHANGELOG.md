@@ -51,6 +51,10 @@ Published versions are summarised; the full text of each one is in its release a
 ### Security
 - `secretrun::run` also clears the general registers, x87/MMX and the SVE predicates. Before, a value of the call could stay
   in them and reach normal memory later, for example when a signal arrived (#599).
+- `secretrun::run` gives the thread a locked alternate signal stack for the duration of the call (#634). Before, a signal whose
+  handler uses `SA_ONSTACK` left registers of the call on the program's alternate stack, where they were not wiped.
+- `secretrun::run` called from a signal handler on the alternate stack: another signal with `SA_ONSTACK` during the call
+  overwrote the stack of the first handler. PQKeep itself installs no signal handler (#634).
 
 ## [0.3.0-beta.2] – 2026-12-28
 

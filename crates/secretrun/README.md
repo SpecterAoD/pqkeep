@@ -27,8 +27,9 @@ one is planned before 1.0. What is tested, and what is not, is listed [below](#e
   ([#600](https://github.com/SpecterAoD/pqkeep/issues/600)). Core dumps leave out stack, heap region and buffers, but not
   registers and all other memory.
 - **Registers of AMX, SME and APX** are not cleared; there was no hardware to test it. All others that a call may change are.
-- **Signal handlers with `SA_ONSTACK`.** If a signal interrupts the call, the kernel saves the registers on the alternate
-  signal stack, which is not wiped.
+- **Signal handlers.** What a handler itself copies elsewhere is not wiped. It must return: leaving the call with `longjmp` is
+  not supported, nothing would be wiped. During the call the thread has another alternate signal stack, see below; one
+  that the function sets with `sigaltstack` is replaced by the previous one at the end.
 - **Settings of the process.** `secretrun` changes none. The program should turn off core dumps (`RLIMIT_CORE`), deny
   other processes access (`PR_SET_DUMPABLE`), and start child processes before it loads secrets.
 - **Memory permitted with `allow_mlock`:** root can read it, hibernation writes it to disk, and the kernel does not overwrite
@@ -85,6 +86,8 @@ message. With `RUST_BACKTRACE` set, the default panic hook keeps memory of the c
 
 Stack, heap region and every `SecretBytes` or `SecretWorkspace` are `memfd_secret` memory. The kernel counts it per user
 against `RLIMIT_MEMLOCK` (`ulimit -l`, often 8 MiB). Each thread keeps its last stack for reuse.
+If the thread has an alternate signal stack (Rust sets one up for every thread), `run` replaces it for the duration of the
+call by a locked one of the same size, which counts against the limit and is kept for reuse too.
 
 A buffer takes at least one page and one mapping, so use few large ones instead of many small ones. A child process created
 with `fork` has no buffers: reading one there ends the child. While a buffer or stack exists, the kernel switches hibernation
@@ -109,6 +112,8 @@ on `x86_64` (glibc 2.35 and a newer one) and aarch64 unless noted.
 | No general or x87/MMX register that a call may change holds a value of the call afterwards, also after a panic | `tests/registers.rs` | not found; without `run` it is in all of them | |
 | Clearing keeps the rounding modes and a pending x87 exception | `src/clear_regs_tests.rs` | passed | `x86_64` only |
 | A signal while the stack is wiped saves none of the call's registers on the normal stack | `tests/signal_during_wipe.rs` | not found; the same signal outside `run` saves them | handler without `SA_ONSTACK` |
+| A signal during the call saves none of its registers on the program's alternate signal stack | `tests/signal_stack.rs` | not found; the same signal outside `run` saves them | handler with `SA_ONSTACK`; `x86_64` without AVX state |
+| A handler on the alternate signal stack that calls `run` keeps its local variables when more signals arrive | `tests/signal_stack.rs` | passed | |
 | Stack and region cannot be read through `/proc/self/mem` | `src/secret_stack_linux_tests.rs`, `src/secret_heap_linux_tests.rs` | read fails with `EIO` | `memfd_secret` only |
 | Another process with the right to attach cannot read stack, region and buffers (`/proc/<pid>/mem`, `process_vm_readv`, `ptrace`) | `tests/process_boundaries.rs` | read fails | `memfd_secret` only: permitted `mlock` memory is readable; registers are readable, and an attached process can make the program copy the values |
 | No descriptor of the secret memory stays open | `tests/process_boundaries.rs` | passed | |
