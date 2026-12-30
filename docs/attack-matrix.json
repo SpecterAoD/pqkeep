@@ -5800,6 +5800,152 @@
           "ref": "docs/MEMORY_HARDENING.md#registers-384-599"
         }
       ]
+    },
+    {
+      "id": "QA1-CLAIM-018",
+      "kind": "claim",
+      "category": "Memory",
+      "component_paths": [
+        "crates/secretrun/src/hardened.rs",
+        "crates/secretrun/src/secret_heap/alloc.rs",
+        "crates/secretrun/src/secret_heap/reuse.rs"
+      ],
+      "scenario": {
+        "de": "`run` mit zufälligen Grenzen und zufälligen Folgen von Speicheranforderungen, auch verschachtelt, mit Panik, Überlauf oder voller Region.",
+        "en": "`run` with random limits and random sequences of allocator calls, also nested, with a panic, an overflow or a full region."
+      },
+      "expected_behavior": {
+        "de": "Ein dokumentierter Fehler, oder getrennte, ausgerichtete Blöcke mit unverändertem Inhalt, oder das dokumentierte Prozessende; der nächste Aufruf beginnt leer.",
+        "en": "A documented error, or separate, aligned blocks that keep their content, or the documented end of the process; the next call starts empty."
+      },
+      "boundary": {
+        "de": "Zufällige Eingaben, kein Beweis. Regionen bis etwa 4 MiB; Fuzzing nur Linux x86_64.",
+        "en": "Random inputs, no proof. Regions up to about 4 MiB; fuzzing on Linux x86_64 only."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64",
+        "linux-arm64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Linux mit `memfd_secret`.",
+        "en": "Linux with `memfd_secret`."
+      },
+      "test_refs": [
+        {
+          "kind": "fuzz",
+          "path": "fuzz/fuzz_targets/hardened_run.rs",
+          "symbol": "fuzz_target!",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/secretrun/src/secret_heap_random_tests.rs",
+          "symbol": "random_sequences_keep_their_blocks_and_leave_a_wiped_region",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/secretrun/src/secret_heap_random_tests.rs",
+          "symbol": "a_panic_after_random_steps_leaves_the_thread_usable",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/secretrun/src/secret_heap_random_tests.rs",
+          "symbol": "every_broken_allocator_is_found_and_the_right_one_is_not",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/secretrun/src/secret_heap_random_tests.rs",
+          "symbol": "the_reported_demand_covers_the_blocks",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/secretrun/tests/random_ends.rs",
+          "symbol": "a_stack_overflow_ends_at_the_guard_zone",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/secretrun/tests/random_ends.rs",
+          "symbol": "an_allocation_that_does_not_fit_ends_the_process",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/secretrun/tests/random_ends.rs",
+          "symbol": "a_leftover_allocation_ends_the_process",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/secretrun/tests/random_ends.rs",
+          "symbol": "other_ends_are_told_apart",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest",
+            "ubuntu-22.04",
+            "ubuntu-22.04-arm"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        },
+        {
+          "workflow": ".github/workflows/fuzz.yml",
+          "job": "fuzz",
+          "matrix_filter": [
+            "ubuntu-latest"
+          ],
+          "gate": "optional",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P1",
+      "issues": [
+        633
+      ],
+      "gap": {
+        "de": "Die größte Region (1025 MiB) und mehrere Threads zugleich werden nicht zufällig geprüft.",
+        "en": "The largest region (1025 MiB) and several threads at once are not tested at random."
+      },
+      "next_evidence": {
+        "de": "Keine geplant.",
+        "en": "None planned."
+      },
+      "retired": false,
+      "replacement": null,
+      "can_fail_evidence": [
+        {
+          "type": "negative-control",
+          "ref": "crates/secretrun/src/secret_heap_random_tests.rs::every_broken_allocator_is_found_and_the_right_one_is_not",
+          "run": "part of every test run: seven faulty allocators are detected, the correct one is not"
+        },
+        {
+          "type": "negative-control",
+          "ref": "crates/secretrun/tests/random_ends.rs::other_ends_are_told_apart",
+          "run": "part of every test run"
+        }
+      ],
+      "claim_sources": [
+        {
+          "type": "issue",
+          "ref": "#633"
+        }
+      ]
     }
   ]
 }

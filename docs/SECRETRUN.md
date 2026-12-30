@@ -54,7 +54,8 @@ Complete program with test: [`examples/aes-gcm`](../examples/aes-gcm).
 - Registers of AMX, SME and APX are not cleared; there was no hardware to test it.
 - **Signals.** During the call the registers of the interrupted code are saved on a locked stack, also for handlers with
   `SA_ONSTACK`. What a handler copies elsewhere is not wiped, and it must not leave the call with `longjmp`.
-- Untested: valgrind, sanitizers, and hardware shadow stacks (CET, GCS). The stack switch comes from `psm`.
+- Untested: valgrind, sanitizers other than AddressSanitizer (it runs with the fuzz target `hardened_run`), and hardware
+  shadow stacks (CET, GCS). The stack switch comes from `psm`.
 - No protection against root with code execution, the kernel, code in the same process, or side channels.
 - Killing the process wipes nothing.
 

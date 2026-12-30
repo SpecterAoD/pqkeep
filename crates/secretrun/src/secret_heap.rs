@@ -159,3 +159,7 @@ pub(crate) fn scope<R: Returned>(
 #[cfg(test)]
 #[path = "secret_heap_tests.rs"]
 pub(crate) mod tests;
+
+#[cfg(test)]
+#[path = "secret_heap_random_tests.rs"]
+mod random_tests;

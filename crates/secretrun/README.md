@@ -126,7 +126,8 @@ on `x86_64` (glibc 2.35 and a newer one) and aarch64 unless noted.
 | Captured variables, and slices and `Vec`s not marked `Public`, cannot enter the call | `tests/compile_fail_tests.rs` | rejected by the compiler | Ubuntu `x86_64` only; a wrong `Public` passes |
 | A nested call, a size out of range and the 65th concurrent call are refused without running | `src/hardened_tests.rs`, `tests/too_many_calls.rs` | passed | |
 | Without `SecretAlloc` the call is refused without running | `crates/pqkeep-cli/tests/secret_heap_missing.rs` in the repository | passed | |
-| Leftover allocation, full region or stack overflow end the process | `tests/secret_heap.rs`, `tests/secret_stack.rs` | passed | |
+| Leftover allocation, full region or stack overflow end the process, each in its documented way | `tests/secret_heap.rs`, `tests/secret_stack.rs`, `tests/random_ends.rs` (random sizes) | passed | |
+| Under random allocator calls, blocks in the region are aligned, separate, zeroed when requested and keep their content | `src/secret_heap_random_tests.rs`; fuzz target `hardened_run` in the repository | passed; seven faulty allocators are detected | regions up to about 4 MiB; fuzzing on `x86_64` only |
 | A core dump does not contain stack, region and buffers | `tests/core_dump.rs` | key and plaintext absent with `memfd_secret` and with permitted `mlock` memory; present without `run` | memory only, one cipher; without access to the dump `NOT TESTED` |
 
 Every `unsafe` block is listed with its reason and test in [UNSAFE.md](https://github.com/SpecterAoD/pqkeep/blob/main/crates/secretrun/UNSAFE.md).
@@ -142,7 +143,7 @@ Median of 501 calls. Intel Celeron N3350 (no AVX), Linux 7.0.0, rustc 1.100.1, 2
 | AES-256-GCM, 4 KiB | 37 µs | 217 µs |
 | AES-256-GCM, 1 MiB | 9.7 ms | 10.4 ms |
 
-This call needs 2.7 KiB of stack and no heap; the limits are 64 KiB each, plus at least one page for each
+This call needs 5.6 KiB of stack and no heap; the limits are 64 KiB each, plus at least one page for each
 `SecretBytes`. Creating and dropping a buffer takes 44 µs (54 µs on a Raspberry Pi 3). An empty call takes 0.2 ms with
 64 KiB of heap, 2.7 ms with 1 MiB and 35 to 42 ms with 16 MiB. Put many small operations into one call.
 
