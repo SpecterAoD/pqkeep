@@ -17,7 +17,7 @@ an issue. When a source gets a new version, its rows are checked again.
 800-131A Rev. 2 (March 2019), 800-132 (Dec. 2010), 800-227 (Sept. 2025); BSI TR-02102-1 (2026-01); BSI AIS 20/31.
 
 Paths: `container/` = `crates/pqkeep-container/src/`, `openpgp/` = `crates/pqkeep-openpgp/src/`,
-`age/` = `crates/pqkeep-age/src/`, `cli/` = `crates/pqkeep-cli/src/`, `rPGP/` = `pgp-0.23.0/src/`,
+`age/` = `crates/pqkeep-age/src/`, `cli/` = `crates/pqkeep-cli/src/`, `rPGP/` = `pgp-0.23.1/src/`,
 `vendor/` = `vendor/` in the repository.
 
 ## OpenPGP (RFC 9580)

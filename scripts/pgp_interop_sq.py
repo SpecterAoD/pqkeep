@@ -260,12 +260,20 @@ def check_own_expiry(t: Tools, pq_key, passphrase):
         run([*t.sq, *at, "verify", "--signer-file", certs[days], "--signature-file", sig, data])
 
 
-def check_large(t: Tools, pq_cert, pq_key, passphrase):
+def check_large(t: Tools, sq_key, sq_cert, pq_key, pq_cert, passphrase):
+    """Messages far larger than the locked memory, both ways (#500)."""
     plain, message, out = t.work / "plain-large", t.work / "from-sq-large.pgp", t.work / "pq-out-large"
     plain.write_bytes(os.urandom(LARGE))
     run([*t.sq, "encrypt", "--binary", "--without-signature", "--for-file", pq_cert, "--output", message, plain])
     run([t.pqkeep, "pgp", "decrypt", message, "-k", pq_key, "-o", out, "--passphrase-stdin"], passphrase + b"\n")
     assert out.read_bytes() == plain.read_bytes(), "sq -> PQKeep large"
+    signing = ["--sign-with", pq_key, "--passphrase-stdin"]
+    for name, sign, secret, signer in (("plain", [], None, []),
+                                       ("signed", signing, passphrase + b"\n", ["--signer-file", pq_cert])):
+        message, out = t.work / f"to-sq-large-{name}.pgp", t.work / f"sq-out-large-{name}"
+        run([t.pqkeep, "pgp", "encrypt", plain, "-r", sq_cert, "-o", message, *sign], secret)
+        run([*t.sq, "decrypt", "--recipient-file", sq_key, *signer, "--output", out, message])
+        assert out.read_bytes() == plain.read_bytes(), f"PQKeep -> sq large {name}"
 
 
 def check_signatures(t: Tools, sq_key, sq_cert, pq_key, pq_cert, passphrase):
@@ -329,7 +337,7 @@ def check_level(t: Tools):
     check_signatures(t, sq_key, sq_cert, pq_key, pq_cert, passphrase)
     check_validity(t, sq_key, sq_cert)
     check_own_expiry(t, pq_key, passphrase)
-    check_large(t, pq_cert, pq_key, passphrase)
+    check_large(t, sq_key, sq_cert, pq_key, pq_cert, passphrase)
 
 
 def main(argv: list) -> int:
