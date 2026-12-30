@@ -144,7 +144,8 @@ verwenden; `--passphrase-file` wird nicht unterstützt. Siehe [`docs/KEYS.md`](d
   FIPS-140-validierten** Module. PQKeep eignet sich nicht, wo FIPS-140-validierte Kryptografie
   vorgeschrieben ist.
 - **Plattformen:** nur Linux x86_64 und ARM64; andere Systeme verweigern den Bau
-  ([ADR Linux server first](docs/ADR_LINUX_SERVER_FIRST.md)).
+  ([ADR Linux server first](docs/ADR_LINUX_SERVER_FIRST.md)). Windows ist vor 1.0
+  geplant ([Roadmap](docs/ROADMAP.md#platforms)).
 
 ### Wie das Projekt entwickelt wird
 
