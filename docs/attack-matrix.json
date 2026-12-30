@@ -5946,6 +5946,135 @@
           "ref": "#633"
         }
       ]
+    },
+    {
+      "id": "QA1-CLAIM-019",
+      "kind": "claim",
+      "category": "Memory",
+      "component_paths": [
+        "crates/secretrun/src/secret_stack.rs",
+        "crates/secretrun/src/secret_heap/plain.rs",
+        "crates/pqkeep-container/src/crypto/aead.rs",
+        "crates/pqkeep-container/src/crypto/kdf.rs"
+      ],
+      "scenario": {
+        "de": "Nach der Arbeit liegt ein abgeleitetes Geheimnis oder eine andere Darstellung noch im Prozessspeicher: AES-Rundenschlüssel, GHASH-Schlüssel, Ausgabe von HKDF oder Argon2id, ML-KEM-Geheimnis, Passphrase als UTF-32.",
+        "en": "After the work a derived secret or another encoding is still in process memory: AES round keys, GHASH keys, the output of HKDF or Argon2id, an ML-KEM shared secret, a passphrase as UTF-32."
+      },
+      "expected_behavior": {
+        "de": "Eine Suche im gesamten lesbaren Prozessspeicher, auch im gesperrten, findet nach `run`, Entsperren, Schützen, Entschlüsseln (age, OpenPGP) und der Passphrasenprüfung keines der gesuchten Stücke von 8 oder 16 Byte.",
+        "en": "A search of all readable process memory, locked memory too, finds none of the searched pieces of 8 or 16 bytes after `run`, unlocking, protecting, decrypting (age, OpenPGP) and the passphrase check."
+      },
+      "boundary": {
+        "de": "Nur die genannten Darstellungen. Nicht: Werte während des Aufrufs, Register, Kernelspeicher, Stücke unter 8 Byte, andere Zwischenwerte.",
+        "en": "Only the representations named. Not: values during the call, registers, kernel memory, pieces below 8 bytes, other intermediate values."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64",
+        "linux-arm64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Linux mit `memfd_secret`.",
+        "en": "Linux with `memfd_secret`."
+      },
+      "test_refs": [
+        {
+          "kind": "rust-integration",
+          "path": "crates/secretrun/tests/derived_keys.rs",
+          "symbol": "derived_aes_keys_are_not_found_after_run",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-container/tests/memory_residue_derived.rs",
+          "symbol": "argon2id_output_and_derived_aes_keys_are_not_found_afterwards",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-openpgp/tests/pgp_derived_residue.rs",
+          "symbol": "hkdf_output_and_derived_aes_keys_are_not_found_after_decryption",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-cli/tests/shared_secret_residue.rs",
+          "symbol": "ml_kem_secrets_are_not_found_after_decryption",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-cli/tests/passphrase_residue.rs",
+          "symbol": "no_form_of_a_passphrase_is_found_after_the_check",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest",
+            "ubuntu-22.04",
+            "ubuntu-22.04-arm"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P1",
+      "issues": [
+        636
+      ],
+      "gap": {
+        "de": "Welche AES- und GHASH-Darstellung ein Aufruf nutzt, hängt von der CPU ab; die übrigen meldet der Test als `NOT TESTED`. Nicht gesucht: HKDF-Ausgaben von age, ML-KEM-Geheimnis beim Verschlüsseln.",
+        "en": "Which AES and GHASH representation a call uses depends on the CPU; the test reports the others as `NOT TESTED`. Not searched: the HKDF outputs of age, the ML-KEM shared secret while encrypting."
+      },
+      "next_evidence": {
+        "de": "Keine geplant.",
+        "en": "None planned."
+      },
+      "retired": false,
+      "replacement": null,
+      "can_fail_evidence": [
+        {
+          "type": "negative-control",
+          "ref": "crates/secretrun/tests/derived_keys.rs::derived_aes_keys_are_not_found_after_run",
+          "run": "release: without `run` it finds all round keys, with the stack wipe removed the test fails on all 26 pieces, x86_64; bitsliced forms on aarch64 (Cortex-A53) and in a software build on x86_64; GHASH powers emulated with qemu-user 8.2.2 (x86_64 with AVX, aarch64), there without the `memfd_secret` case, 2026-12-30"
+        },
+        {
+          "type": "negative-control",
+          "ref": "crates/pqkeep-container/tests/memory_residue_derived.rs::argon2id_output_and_derived_aes_keys_are_not_found_afterwards",
+          "run": "fails without `run`: Argon2id output, with opt-level 3 decryption round keys and GHASH key too, x86_64, 2026-12-30"
+        },
+        {
+          "type": "negative-control",
+          "ref": "crates/pqkeep-openpgp/tests/pgp_derived_residue.rs::hkdf_output_and_derived_aes_keys_are_not_found_after_decryption",
+          "run": "fails without `run`: session key, with opt-level 3 HKDF output, all round keys and GHASH key, x86_64, 2026-12-30"
+        },
+        {
+          "type": "negative-control",
+          "ref": "crates/pqkeep-cli/tests/shared_secret_residue.rs::ml_kem_secrets_are_not_found_after_decryption",
+          "run": "fails without `run`: ML-KEM seed (OpenPGP, debug) and shared secret (age, opt-level 3), x86_64, 2026-12-30"
+        },
+        {
+          "type": "negative-control",
+          "ref": "crates/pqkeep-cli/tests/passphrase_residue.rs::no_form_of_a_passphrase_is_found_after_the_check",
+          "run": "fails if the normalisation leaks its `char` buffer, x86_64, 2026-12-30"
+        }
+      ],
+      "claim_sources": [
+        {
+          "type": "doc",
+          "ref": "docs/MEMORY_HARDENING.md#tests"
+        }
+      ]
     }
   ]
 }

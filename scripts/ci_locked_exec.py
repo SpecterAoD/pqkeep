@@ -19,6 +19,7 @@ EVIDENCE = (
 RELEASE_EVIDENCE = (
     ('test-secretrun-release', (EVIDENCE[0][1], EVIDENCE[1][1],
                                 'a_core_dump_contains_neither_stack_region_nor_buffer',
+                                'derived_aes_keys_are_not_found_after_run',
                                 'a_panic_inside_the_cipher_leaves_no_copy_that_the_search_finds',
                                 'used_depth_is_measured_and_the_whole_stack_is_wiped',
                                 'a_partial_key_copy_is_found_without_run_and_not_after_it',

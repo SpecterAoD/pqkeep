@@ -96,12 +96,14 @@ off.
 ## Evidence
 
 "Not found" means: a search of the readable process memory for at least 16 consecutive bytes of the value, plain, did
-not find it. It says nothing about registers, kernel memory, values during the call or other encodings. All rows run in CI
+not find it. It says nothing about registers, kernel memory, values during the call or other encodings, except in the row
+about derived AES keys, which searches for 8 or 16 bytes of the representations it names. All rows run in CI
 on `x86_64` (glibc 2.35 and a newer one) and aarch64 unless noted.
 
 | Promise | Test | Result | Known gap |
 |---|---|---|---|
 | No copy of key or plaintext found after AES-256-GCM from crates.io | `examples/aes-gcm/tests/residue.rs` | not found; the same call without `run` leaves both | one cipher, one message size |
+| No derived AES-256-GCM key found: round keys 2 to 14, also for decryption and bitsliced, the GHASH key and its powers | `tests/derived_keys.rs` | not found, with `memfd_secret` and with permitted `mlock` memory; the optimised version without `run` leaves round keys, and a cipher left behind on purpose is found | only the representations that the crates use on the CPU; the test names the others as `NOT TESTED` |
 | No key copy found on the caller's stack | `tests/secret_stack.rs` | not found | |
 | A secret result written into a `SecretBytes` leaves no copy on the caller's stack | `tests/secret_stack.rs` | not found; returned as a `Public` array it is | |
 | No copy of one key half or of 8 key bytes found in released stack frames | `tests/partial_copies.rs` | not found, with `memfd_secret` and with permitted `mlock` memory; found without `run` | |
