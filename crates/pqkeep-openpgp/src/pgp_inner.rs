@@ -5,14 +5,11 @@
 use std::io::{BufRead, Read};
 
 use pgp::composed::SignedPublicKey;
-use pgp::crypto::hash::HashAlgorithm;
-use pgp::packet::{PacketHeader, Signature, SignatureType};
-use pgp::types::{Fingerprint, KeyDetails, Tag, VerifyingKey};
-use sha2::digest::DynDigest;
+use pgp::types::{Fingerprint, KeyDetails};
 
-use super::pgp_filter::{HASHES, SIGNING};
+use super::pgp_candidate::{Candidate, MAX_CANDIDATES, one_valid, parse};
 use super::pgp_io::read_failure;
-use super::pgp_verify::{Signer, intended_for};
+use super::pgp_verify::intended_for;
 use pqkeep_container::crypto::guarded::Outcome;
 use pqkeep_container::{Error, Result};
 
@@ -20,8 +17,6 @@ use pqkeep_container::{Error, Result};
 #[path = "pgp_inner_tests.rs"]
 mod tests;
 
-/// Signatures that may be from the given certificate; more are an error.
-const MAX_CANDIDATES: usize = 16;
 /// Largest signature packet that is checked (ML-DSA-87+Ed448 needs 4.7 KiB plus subpackets); with the byte that
 /// shows a longer one it fits a block of 8 KiB.
 const MAX_SIGNATURE: usize = 8191;
@@ -30,97 +25,15 @@ const MAX_SUBPACKETS: usize = 128;
 /// One-pass signature v6: head (5 bytes), salt (32), fingerprint (32), last byte.
 const MAX_ONE_PASS: usize = 70;
 
-/// A signature whose hash runs along with the literal data.
-struct Candidate {
-    /// Number of open one-pass signatures including this one; `None`: the signature came before the data.
-    depth: Option<u64>,
-    typ: SignatureType,
-    hash: HashAlgorithm,
-    salt: Vec<u8>,
-    hasher: Box<dyn DynDigest + Send>,
-    /// The last byte was CR (text signatures).
-    cr: bool,
-    /// Packet body; empty until it was read.
-    signature: Vec<u8>,
-}
-
-impl Candidate {
-    /// `None`: nothing [`Signer`] or rPGP would accept.
-    fn new(depth: Option<u64>, [typ, algorithm, hash]: [u8; 3], salt: &[u8]) -> Option<Self> {
-        let typ = SignatureType::from(typ);
-        if !matches!(typ, SignatureType::Binary | SignatureType::Text)
-            || !SIGNING.contains(&algorithm)
-            || !HASHES.contains(&hash)
-        {
-            return None;
-        }
-        let hash = HashAlgorithm::from(hash);
-        let mut hasher = hash.new_hasher().ok()?;
-        hasher.update(salt);
-        (hash.salt_len() == Some(salt.len())).then_some(Self {
-            depth,
-            typ,
-            hash,
-            salt: salt.to_vec(),
-            hasher,
-            cr: false,
-            signature: Vec::new(),
-        })
+/// A signature of a message, once the data was read. `own`: see [`intended_for`].
+fn verify(candidate: Candidate, key: &SignedPublicKey, own: &Fingerprint) -> Result<()> {
+    // Before parsing, because of the memory.
+    if salt(&candidate.signature) != Some(&candidate.salt[..]) {
+        return Err(Error::InvalidSignature);
     }
-
-    /// Text signatures cover line ends as CR LF; a lone CR stays (as in rPGP).
-    fn update(&mut self, data: &[u8]) {
-        if self.typ == SignatureType::Binary {
-            self.hasher.update(data);
-            return;
-        }
-        for line in data.split_inclusive(|byte| *byte == b'\n') {
-            let text = line.strip_suffix(b"\n").unwrap_or(line);
-            self.hasher.update(text);
-            self.cr = text.last().map_or(self.cr, |byte| *byte == b'\r');
-            if text.len() < line.len() {
-                self.hasher.update(if self.cr { b"\n" } else { b"\r\n" });
-                self.cr = false;
-            }
-        }
-    }
-
-    /// The checks of rPGP's `Signature::verify`, with the hash from the stream.
-    fn verify(mut self, key: &SignedPublicKey, own: &Fingerprint) -> Result<()> {
-        let invalid = Error::InvalidSignature;
-        // Before parsing, because of the memory.
-        if salt(&self.signature) != Some(&self.salt[..]) {
-            return Err(invalid);
-        }
-        let mut body = &self.signature[..];
-        let length = u32::try_from(body.len()).map_err(|_| invalid.clone())?;
-        let header = PacketHeader::new_fixed(Tag::Signature, length);
-        let signature =
-            Signature::try_from_reader(header, &mut body).map_err(|_| invalid.clone())?;
-        let (Some(config), Some(value)) = (signature.config(), signature.signature()) else {
-            return Err(invalid);
-        };
-        if !body.is_empty() || config.typ != self.typ || config.hash_alg != self.hash {
-            return Err(invalid);
-        }
-        let signer = Signer::find(key, &signature)?;
-        let trailer = config
-            .hash_signature_data(&mut self.hasher)
-            .and_then(|length| config.trailer(length))
-            .map_err(|_| invalid.clone())?;
-        self.hasher.update(&trailer);
-        let hash = self.hasher.finalize();
-        if signature.signed_hash_value().as_ref().map(|v| &v[..]) != hash.get(..2) {
-            return Err(invalid);
-        }
-        match &signer.subkey {
-            None => key.primary_key.verify(self.hash, &hash, value),
-            Some((subkey, _)) => subkey.key.verify(self.hash, &hash, value),
-        }
-        .map_err(|_| invalid)?;
-        signer.in_time(&signature, false)?;
-        intended_for(&signature, own)
-    }
+    let signature = parse(&candidate.signature).map_err(|_| Error::InvalidSignature)?;
+    candidate.verify(key, &signature, false)?;
+    intended_for(&signature, own)
 }
 
 /// What the packets around the literal data say about signatures.
@@ -188,9 +101,9 @@ impl<'a> Signatures<'a> {
             }
             _ => None,
         };
-        self.add(candidate.map(|candidate| Candidate {
-            signature: body,
-            ..candidate
+        self.add(candidate.map(|mut candidate| {
+            candidate.signature = body;
+            candidate
         }));
         Ok(())
     }
@@ -231,16 +144,8 @@ impl<'a> Signatures<'a> {
                 field: "signature_missing",
             });
         }
-        let mut failure = Error::InvalidSignature;
-        for candidate in self.candidates {
-            match candidate.verify(key, &own) {
-                Ok(()) => return Ok(()),
-                // Report the first reason that says more than "invalid".
-                Err(error) if failure == Error::InvalidSignature => failure = error,
-                Err(_) => {}
-            }
-        }
-        Err(failure)
+        let candidates = self.candidates.into_iter();
+        one_valid(candidates.map(|candidate| verify(candidate, key, &own)))
     }
 }
 

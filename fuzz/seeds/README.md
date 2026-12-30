@@ -7,6 +7,7 @@ thrown away: there is no secret `OpenPGP` key here, and the passphrases of the k
 |---|---|
 | `keyfile_parse/*.json` | `pqkeep` |
 | `pgp_filter/*-pqkeep.asc` | `pqkeep` |
+| `pgp_filter/signature-classic-pqkeep.asc` | a classic signature of `sq` in front of the one of `pqkeep` |
 | `pgp_filter/*-sq*.asc` | Sequoia `sq` 1.5.1 |
 
 New files: `python3 scripts/fuzz_corpus.py new PQKEEP_BINARY SQ_BINARY`. `crates/pqkeep-cli/tests/fuzz_seeds.rs` checks

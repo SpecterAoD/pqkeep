@@ -6,6 +6,7 @@
 #[cfg(not(target_os = "linux"))]
 compile_error!("pqkeep-openpgp: unsupported target OS (supported: Linux)");
 
+mod pgp_candidate;
 mod pgp_cert;
 #[cfg(test)]
 mod pgp_cert_tests;
@@ -27,6 +28,8 @@ pub mod pgp_key;
 #[cfg(test)]
 mod pgp_key_tests;
 mod pgp_literal;
+#[cfg(test)]
+mod pgp_sealed_tests;
 mod pgp_seipd;
 mod pgp_selfsign;
 mod pgp_signer;

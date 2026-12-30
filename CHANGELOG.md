@@ -32,6 +32,13 @@ Published versions are summarised; the full text of each one is in its release a
   randomness. Before, they were deterministic, which FIPS 204 permits but does not prefer. Existing signatures stay valid.
 - OpenPGP certificates and signatures are written without the CRC24 line, which RFC 9580 (6.1) forbids for version 6.
   Files that contain it are still read (#638).
+- **`pgp verify` evaluates every signature in the file**, not only a single one: one valid signature of the certificate is
+  enough, others (also classic ones) are ignored (#648). A file signed with a classic and a post-quantum key can now be
+  verified. More than 16 signatures that name the certificate are refused.
+- Marker, padding and unknown non-critical packets around other OpenPGP packets are ignored, as RFC 9580 requires, instead
+  of refusing the file (#648). Library `pqkeep-openpgp` (**incompatible**): `pgp_filter::check_message_prefix` is replaced by
+  `pgp_filter::message`.
+- Data behind an encrypted message is always refused with exit code 1; for messages with partial lengths it was 3 (#648).
 
 ### Security
 - `secretrun::run` also clears the general registers, x87/MMX and the SVE predicates. Before, a value of the call could stay

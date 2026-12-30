@@ -10,7 +10,7 @@ use std::path::Path;
 use pqkeep_cli::crypto::KeyAlgorithm;
 use pqkeep_cli::envelope::KeyFile;
 use pqkeep_cli::openpgp::dearmor;
-use pqkeep_cli::openpgp::pgp_filter::{Kind, check, check_message_prefix};
+use pqkeep_cli::openpgp::pgp_filter::{Kind, check};
 
 /// Name and content of all seeds of a target.
 fn seeds(target: &str) -> Vec<(String, String)> {
@@ -46,6 +46,8 @@ fn key_file_seeds_are_valid_for_every_algorithm() {
 #[test]
 fn openpgp_seeds_pass_the_filter_only_as_their_own_kind() {
     let seeds = seeds("pgp_filter");
+    let several = "signature-classic-pqkeep.asc";
+    assert!(seeds.iter().any(|s| s.0 == several), "{several} is missing");
     for (prefix, kind) in [
         ("cert-", Kind::Certificate),
         ("message-", Kind::Message),
@@ -59,10 +61,6 @@ fn openpgp_seeds_pass_the_filter_only_as_their_own_kind() {
             let data = dearmor(text.as_bytes()).unwrap();
             let own = name.starts_with(prefix);
             assert_eq!(check(&data, kind).is_ok(), own, "{name} as {kind:?}");
-            if kind == Kind::Message {
-                let start = check_message_prefix(&data, data.len() as u64);
-                assert_eq!(start.is_ok(), own, "{name} as start of a message");
-            }
         }
     }
 }

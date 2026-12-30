@@ -52,8 +52,13 @@ secret keys.
 Before rPGP parses foreign data, PQKeep's own pre-filter reads only the packet headers and admits
 nothing but v6 packets with RFC 9980 algorithms, SHA-2/SHA-3 (256/512) and SEIPD v2 with AES-256
 in OCB/GCM mode. Legacy packet format, v4, RSA, DSA, NIST curves, password-encrypted data,
-compression, padding outside the encrypted part and trailing data are refused (exit code 1).
-Decryption keeps reading the very file handle the pre-filter checked. The pre-filter is fuzzed.
+compression and trailing data are refused (exit code 1); in a signature file only the signatures concerned are skipped,
+see below. Decryption keeps reading the very file handle the pre-filter checked. The pre-filter is fuzzed.
+
+Marker, padding and unknown non-critical packets (types 40 to 63) are ignored wherever they are, as RFC 9580 (4.3,
+5.8, 5.14) requires, and never reach rPGP outside the encrypted part (#648). They need a fixed length and count
+towards the limits: 4096 packets, 1 MiB for a certificate or signature file and, around the encrypted data of a
+message, 1 MiB in front of it and 1 MiB behind it.
 
 ### Authenticated output only
 
@@ -67,6 +72,16 @@ encrypted data was authenticated to its end. A wrong key, tampering or truncatio
 primary key if a self-signature gives it the sign flag, or a signing subkey with RFC 9980 algorithm,
 sign flag and valid back signature. Certification-only and authentication keys are refused
 (exit code 7).
+
+A signature file may contain several signatures (#648). One valid signature of the given certificate is enough, in any
+order (RFC 9580, 5.2.5; RFC 9980, 3.3); every rule here applies to that signature. Signatures PQKeep does not allow
+(classic, other version, unknown algorithm, damaged) are skipped and never reach rPGP; a post-quantum
+signature next to a classic one can thus be verified, a classic one alone is refused as before. A file whose packets
+cannot be separated is refused as a whole (exit code 1). More than 16 signatures that name a signing key of the
+certificate: exit code 7, even if one of them is valid.
+
+If none is valid, the error is the first in the file that says more than "signature invalid", such as an expired or
+revoked key; if every signature was skipped, it is the reason for the first one.
 
 ### Signatures inside encrypted messages
 

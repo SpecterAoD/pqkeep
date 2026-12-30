@@ -18,6 +18,8 @@ import textwrap
 
 ROOT = Path(__file__).resolve().parent.parent
 SEEDS, CORPUS = ROOT / 'fuzz/seeds', ROOT / 'fuzz/corpus'
+# Marker and padding packet (RFC 9580, 5.8 and 5.14): ignored around other packets.
+MARKER, PADDING = b'\xca\x03PGP', b'\xd5\x04pad!'
 ARMOR = {'cert': 'PUBLIC KEY BLOCK', 'message': 'MESSAGE', 'signature': 'SIGNATURE'}
 U32 = 2**32 - 1
 # Path in the JSON file, value; the limits are those of `crypto/kdf.rs`.
@@ -79,7 +81,7 @@ def last_packet(data: bytes) -> tuple:
 
 
 def openpgp_variants(data: bytes):
-    """Valid file, with armor, truncated, without and with a repeated last packet, partial length."""
+    """Valid file, with armor, truncated, without and with a repeated last packet, partial length, ignored packets."""
     yield 'valid', data
     yield 'armor', armored('message', data).encode()
     yield from truncated(data)
@@ -87,6 +89,9 @@ def openpgp_variants(data: bytes):
     yield 'without-last', data[:last]
     yield 'repeated-last', data + data[last:]
     yield 'partial', data[:last] + data[last:last + 1] + b'\xe9' + data[last + head:]
+    yield 'ignored-around', MARKER + PADDING + data + PADDING + MARKER
+    yield 'ignored-before-last', data[:last] + PADDING + MARKER + data[last:]
+    yield 'ignored-cut', data + PADDING[:-1]
 
 
 def write_corpus(corpus: Path = CORPUS) -> int:
@@ -128,7 +133,12 @@ def new_seeds(pqkeep: str, sq: str):
         interop.run([t.pqkeep, 'pgp', 'sign', plain, '-k', pq_key, '-o', out['signature-pqkeep'],
                      '--passphrase-stdin'], passphrase + b'\n')
         interop.run([*t.sq, 'sign', '--signer-file', sq_key, '--signature-file', out['signature-sq'], plain])
-        out |= {'cert-pqkeep': pq_cert, 'cert-sq': sq_cert,
+        # A signature of another algorithm in front of the own one (#648).
+        classic_key, _ = t.sq_key('classic', suite='cv25519', profile='rfc4880')
+        classic, both = t.work / 'classic', t.work / 'both'
+        interop.run([*t.sq, 'sign', '--signer-file', classic_key, '--signature-file', classic, plain])
+        both.write_bytes(t.binary_signature(classic) + t.binary_signature(out['signature-pqkeep']))
+        out |= {'signature-classic-pqkeep': both, 'cert-pqkeep': pq_cert, 'cert-sq': sq_cert,
                 'cert-sq-revoked': t.revoked_primary(sq_key, sq_cert, 'retired')}
         for name, path in out.items():
             data = path.read_bytes()

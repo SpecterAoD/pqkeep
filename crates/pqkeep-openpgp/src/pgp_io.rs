@@ -3,7 +3,7 @@
 //! after the pre-filter.
 
 use std::fs::File;
-use std::io::{BufReader, ErrorKind, Read, Seek, Write};
+use std::io::{BufReader, ErrorKind, Read, Seek, SeekFrom, Write};
 use std::num::NonZero;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -13,7 +13,7 @@ use pgp::types::{KeyDetails, Timestamp};
 use secretrun::{Limits, Public};
 
 use super::pgp_cert::{ARMOR, hex, load_certificate, refused, sign_into};
-use super::pgp_filter;
+use super::pgp_filter::{self, Sealed};
 use super::pgp_inner::Signatures;
 use super::pgp_key::{PGP_HYBRID, PGP_HYBRID_LEVEL5};
 use super::pgp_literal::copy_literal;
@@ -26,8 +26,6 @@ use pqkeep_container::io::TempOutput;
 use pqkeep_container::io::{regular_file, stamped_file};
 use pqkeep_container::{Error, Result};
 
-/// Pre-filter reads at most this prefix.
-const PREFIX: usize = 1024 * 1024;
 /// Decryption holds one AEAD chunk of up to 4 MiB (measured with it: about 210 KiB stack, 4.4 MiB heap).
 const DECRYPT: Limits = Limits::kib(512, 5120);
 
@@ -116,8 +114,7 @@ pub struct Decrypted {
 }
 
 fn decrypt_inner(
-    source: File,
-    size: u64,
+    (source, sealed): (File, &Sealed),
     target: &mut OutputFile,
     secret: &[u8],
     created: u32,
@@ -126,7 +123,10 @@ fn decrypt_inner(
     let Ok(key) = crate::pgp_key::signed_key(secret, created, "pqkeep", None) else {
         return CRYPTO;
     };
-    let Ok(message) = Message::from_bytes(BufReader::new(source)) else {
+    // Neither skipped packets nor anything behind the encrypted data reaches rPGP.
+    let size = sealed.end - sealed.start;
+    let source = (&sealed.recipients[..]).chain(BufReader::new(source).take(size));
+    let Ok(message) = Message::from_bytes(source) else {
         return CRYPTO;
     };
     let verified = AtomicBool::new(false);
@@ -209,21 +209,19 @@ fn decrypt(
     let certificate = certificate.map(load_certificate).transpose()?;
     let secret = pgp_key(key)?;
     let (mut file, size) = regular_file(source)?;
-    let mut prefix = Vec::new();
-    (&mut file).take(PREFIX as u64).read_to_end(&mut prefix)?;
-    pgp_filter::check_message_prefix(&prefix, size).map_err(refused)?;
+    let sealed = pgp_filter::message(&mut file, size)?.map_err(refused)?;
     // Same handle, no second open by name (otherwise an unchecked replacement would reach rPGP).
-    file.rewind()?;
+    file.seek(SeekFrom::Start(sealed.start))?;
     let (output, mut target_file) = TempOutput::secret_file(target)?;
     // Fails closed: nothing is published unless the signatures were looked at.
     let mut report = Err(Error::InvalidSignature);
     let check = (certificate.as_ref(), &mut report);
-    let shared = (file, size, &mut target_file, created, check);
+    let shared = ((file, &sealed), &mut target_file, created, check);
     let code = guarded::run(
         DECRYPT,
         (secret, Public(shared)),
-        |(secret, Public((source, size, target, created, check)))| {
-            decrypt_inner(source, size, target, secret.expose(), created, check)
+        |(secret, Public((source, target, created, check)))| {
+            decrypt_inner(source, target, secret.expose(), created, check)
         },
     )?;
     outcome(code, Error::Decrypt)?;
