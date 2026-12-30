@@ -1,9 +1,11 @@
 //! Deterministic advice denial and resource release.
 #![allow(clippy::unwrap_used, clippy::panic)]
 
+use super::{SIGNAL_POOL, signals};
 use crate::Error;
 use crate::secret_stack::tests::{run, run_probed};
 use crate::secretmem_linux::{ADVICE_ADDRESS, DENY_ADVICE};
+use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
 use std::process::Command;
 
 /// Runs alone in a child process: a parallel test thread may map the address again right after its release.
@@ -210,4 +212,27 @@ fn the_secret_stack_cannot_be_read_through_proc_self_mem() {
         inside.is_err(),
         "secret stack readable through /proc/self/mem: {inside:?}"
     );
+}
+
+/// What a signal handler leaves on its stack, for example saved registers (#634).
+#[test]
+fn the_signal_stack_is_wiped_after_the_call_and_after_a_panic() {
+    for panics in [false, true] {
+        let call = || {
+            let own = signals::current().unwrap().unwrap();
+            // SAFETY: The signal stack of this call; no handler is running.
+            unsafe { std::ptr::write_bytes(own.ss_sp.cast::<u8>(), 0xa5, own.ss_size) };
+            if panics {
+                resume_unwind(Box::new(()));
+            }
+            own.ss_sp.addr()
+        };
+        let result = catch_unwind(AssertUnwindSafe(|| run(64, call).unwrap()));
+        assert_eq!(result.is_err(), panics);
+        SIGNAL_POOL.with_borrow(|pool| {
+            let own = pool.as_ref().unwrap();
+            assert!(result.is_err() || result.is_ok_and(|start| start == own.base().addr()));
+            assert!(own.is_clean(), "panics: {panics}");
+        });
+    }
 }

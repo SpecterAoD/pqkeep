@@ -5709,8 +5709,8 @@
         "en": "A signal whose handler uses `SA_ONSTACK` arrives during `run`, also when `run` itself was called from such a handler."
       },
       "expected_behavior": {
-        "de": "Der Kernel sichert die Register auf einen gesperrten Signalstack von `run`, nicht auf den des Programms; der erste Handler behält seinen Stack, danach gelten Signalstack und Signalmaske des Programms wieder.",
-        "en": "The kernel saves the registers on a locked signal stack of `run`, not on the program's; the first handler keeps its stack, and afterwards the program's signal stack and signal mask apply again."
+        "de": "Der Kernel sichert die Register auf einen gesperrten Signalstack von `run`, nicht auf den des Programms; der erste Handler behält seinen Stack, danach gelten Signalstack und Signalmaske des Programms wieder. Der Signalstack von `run` wird danach überschrieben, auch nach einer Panik.",
+        "en": "The kernel saves the registers on a locked signal stack of `run`, not on the program's; the first handler keeps its stack, and afterwards the program's signal stack and signal mask apply again. The signal stack of `run` is wiped afterwards, also after a panic."
       },
       "boundary": {
         "de": "Was ein Handler selbst woanders hin kopiert, wird nicht überschrieben; `longjmp` aus dem Aufruf ist nicht unterstützt. AVX-, AVX-512- und SVE-Zustand ungeprüft.",
@@ -5741,6 +5741,12 @@
           "kind": "rust-unit",
           "path": "crates/secretrun/src/signal_stack_linux_tests.rs",
           "symbol": "no_handler_starts_while_the_stacks_change",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/secretrun/src/secret_stack_linux_tests.rs",
+          "symbol": "the_signal_stack_is_wiped_after_the_call_and_after_a_panic",
           "stage": "existing"
         }
       ],
@@ -5781,6 +5787,11 @@
           "type": "mutation",
           "ref": "crates/secretrun/src/signal_stack_linux.rs: signals not blocked in block()",
           "run": "no_handler_starts_while_the_stacks_change fails, 2026-12-30"
+        },
+        {
+          "type": "mutation",
+          "ref": "crates/secretrun/src/secret_stack_linux.rs: signal stack not wiped in run()",
+          "run": "the_signal_stack_is_wiped_after_the_call_and_after_a_panic fails, 2026-12-30"
         }
       ],
       "claim_sources": [
