@@ -12,6 +12,9 @@ Published versions are summarised; the full text of each one is in its release a
   versions refuse (#501). Library `pqkeep-openpgp`: `PGP_HYBRID_LEVEL5`.
 - **OpenPGP certificates expire:** `pgp export` sets an end two years from now, or earlier with `--valid-days DAYS`
   (1–730). A new export extends it, the fingerprint stays the same (#649).
+- **`pgp revoke --reason compromised|superseded|retired`** writes a revocation certificate (RFC 9580, 10.1.2) for your own
+  OpenPGP key (#650). Create one in advance and keep it safe: [PGP.md](docs/PGP.md#revoking-your-own-key).
+  Library `pqkeep-openpgp`: `pgp_revoke`, `RevocationReason`.
 - **Library `pqkeep` for crates.io:** `secretrun`, `pqkeep-container` and `pqkeep-openpgp` under one name.
 - **`pgp decrypt --verify-with CERT`** checks the signature inside the message and writes the output only if it is a valid
   one of that certificate; otherwise exit code 7 (#619). A signature made for other recipients is refused.
@@ -20,6 +23,8 @@ Published versions are summarised; the full text of each one is in its release a
   Library `pqkeep-openpgp`: `pgp_encrypt_sign_file`.
 
 ### Changed
+- A revocation certificate used in place of a certificate is refused as revoked, no longer as unsupported or as an invalid
+  signature. A revocation that the key did not make is ignored; it made the whole certificate unusable before (#650).
 - `pgp decrypt` warns if the message contains a signature, because it is not verified (#619). Library `pqkeep-openpgp`
   (**incompatible**): `pgp_decrypt_file` returns `Decrypted`.
 - Library `pqkeep-openpgp` (**incompatible**): `pgp_export` takes the validity in days and returns the end (#649).

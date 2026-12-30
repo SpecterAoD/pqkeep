@@ -102,6 +102,7 @@ pqkeep pgp export -k jane.key.json -o jane.asc      # public certificate
 pqkeep pgp encrypt report.pdf -r anna.asc -o report.pdf.pgp
 pqkeep pgp sign report.pdf -k jane.key.json -o report.pdf.asc
 pqkeep pgp verify report.pdf -s report.pdf.asc -c jane.asc
+pqkeep pgp revoke -k jane.key.json --reason compromised -o jane.rev.asc  # revoke the key
 pqkeep rekey jane.key.json --out jane.new.key.json  # new passphrase for a key file
 pqkeep inspect jane.key.json                        # show metadata without unlocking
 pqkeep help security                                # topics: passphrase, algorithms, container, files, security, verify

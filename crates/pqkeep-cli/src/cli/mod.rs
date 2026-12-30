@@ -19,6 +19,7 @@ mod memlock_hint;
 mod paths;
 mod pgp_cmd;
 mod pgp_messages;
+mod pgp_revoke;
 mod rekey_cmd;
 mod rekey_input;
 mod rekey_text;

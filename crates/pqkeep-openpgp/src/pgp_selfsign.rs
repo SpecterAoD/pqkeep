@@ -73,7 +73,7 @@ fn expiry(lifetime: Option<NonZero<u32>>) -> Result<Option<Subpacket>> {
 }
 
 /// Signature by the primary key: creation time `made`, issuer and `properties` in the hashed area.
-fn signature_config(
+pub(super) fn signature_config(
     rng: &mut (impl CryptoRng + ?Sized),
     primary: &SecretKey,
     typ: SignatureType,
