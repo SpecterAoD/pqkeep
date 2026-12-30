@@ -96,6 +96,26 @@ fn a_change_in_the_largest_chunk_is_refused() {
     }
 }
 
+/// Recipient packets for the same key with different session keys: no choice between them.
+#[test]
+fn different_session_keys_are_refused() {
+    let own = Own::new();
+    let mode = (AeadAlgorithm::Ocb, ChunkSize::C64KiB);
+    let ((other, _), (head, body)) = (
+        own.encrypt(&literal(9), mode),
+        own.encrypt(&literal(9), mode),
+    );
+    let decrypt = |heads: &[&[u8]]| {
+        let length = u32::try_from(body.len()).unwrap().to_be_bytes();
+        let message = [&heads.concat()[..], &[0xD2, 0xFF], &length, &body].concat();
+        own.decrypt_message(&message, pqkeep_openpgp::pgp_decrypt_file)
+    };
+    assert_eq!(decrypt(&[&head, &head]).unwrap().0, [b'a'; 9]);
+    for heads in [[&head[..], &other], [&other, &head]] {
+        assert!(matches!(decrypt(&heads), Err(Error::Decrypt)));
+    }
+}
+
 /// The largest header together with the largest chunk is the most memory a message can need.
 #[test]
 fn sixty_four_recipients_and_the_largest_chunk_fit() {
