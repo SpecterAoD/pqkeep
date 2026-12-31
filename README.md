@@ -139,7 +139,8 @@ arguments – only a hidden prompt, `--passphrase-stdin` or `--passphrase-file` 
 - **Validation status:** the libraries implement FIPS 203 and FIPS 204 but are **not FIPS 140
   validated** modules. PQKeep is not suitable where FIPS 140 validated cryptography is required.
 - **Platforms:** Linux x86_64 and ARM64 only; other systems refuse to build
-  ([ADR Linux server first](docs/ADR_LINUX_SERVER_FIRST.md)).
+  ([ADR Linux server first](docs/ADR_LINUX_SERVER_FIRST.md)). Windows is planned
+  before 1.0 ([roadmap](docs/ROADMAP.md#platforms)).
 
 ### How this project is developed
 

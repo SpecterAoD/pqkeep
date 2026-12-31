@@ -3,6 +3,9 @@
 Status: **accepted** (maintainer decision, 2026-12-17) · Issues: #474, #475, #476, #477 · Replaces the
 Windows parity goal of #404 and SPEC §8a rule "Windows equal protection".
 
+**Amended on 2026-12-30** (maintainer decision): Windows may return before 1.0, see [Amendment](#amendment-2026-12-30).
+Decision 1 stays in force: Linux first, and only Linux is supported today.
+
 ## Context
 
 Up to `v0.1.0-beta.9` PQKeep targeted Linux and Windows with equal protection, plus desktop use
@@ -22,7 +25,7 @@ OpenSSL, rustls, restic/Borg) showed:
 
 1. **Linux server first.** Supported platforms: Linux x86_64 and aarch64 only. Every other target,
    **including Windows**, refuses to build with a clear message (`compile_error!`, tested).
-2. **Windows and desktop are frozen until after 1.0.0** and removed from `main`: Windows support,
+2. **Windows and desktop are frozen until after 1.0.0** (for Windows replaced by the amendment) and removed from `main`: Windows support,
    file-manager integration, graphical dialogs, `pqkeepw`, the setup wizard and the interactive
    terminal menu. Commands, `--batch`, passphrase files and JSON remain the interface.
 3. **Nothing is lost.** The complete state before removal stays in branch `archive/windows-desktop`
@@ -35,6 +38,18 @@ OpenSSL, rustls, restic/Borg) showed:
    build on proven implementations (age, OpenSSL, OpenPGP, rustls) instead of inventing; PQKeep is a
    complement, not a competitor.
 5. **CI:** no Windows jobs. Frozen code is neither built nor tested on `main`.
+
+## Amendment (2026-12-30)
+
+The reduction to five small crates is finished, so another platform no longer means a second desktop product.
+
+- **Windows** support may return before 1.0, step by step and after the open Linux work: `secretrun` first, then the
+  key container, age, OpenPGP and the program (#579). One audit can then cover both platforms.
+- **Containers** (Docker, Podman): measured and documented (#635); no official image.
+- **macOS** only later or with a contributor. **Android and iOS** are a distant future.
+- **Desktop parts stay removed:** file-manager integration, dialogs, `pqkeepw`, setup wizard, terminal menu.
+- The rules for every new platform are in the [roadmap](ROADMAP.md#platforms). Until a platform is supported, it
+  refuses to build. SPEC section 8a rule 1 changes only together with the code and tests of that platform.
 
 ## What the archive contains
 
@@ -50,8 +65,8 @@ OpenSSL, rustls, restic/Borg) showed:
 ## Restoring
 
 `git checkout archive-windows-desktop-2026-12` gives the last complete state (it builds and tests as
-of that day). Revisiting after 1.0 should start from the stable core crate (#99) and treat Windows and
-desktop as separate front ends rather than re-merging the old code wholesale.
+of that day). The old code is reference material: every part that is taken over needs its own technical reason,
+and it is not merged back as a whole.
 
 ## Consequences
 
