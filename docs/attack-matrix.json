@@ -5955,15 +5955,17 @@
         "crates/secretrun/src/secret_stack.rs",
         "crates/secretrun/src/secret_heap/plain.rs",
         "crates/pqkeep-container/src/crypto/aead.rs",
-        "crates/pqkeep-container/src/crypto/kdf.rs"
+        "crates/pqkeep-container/src/crypto/kdf.rs",
+        "crates/pqkeep-age/src/age_io.rs",
+        "crates/pqkeep-openpgp/src/pgp_encrypt.rs"
       ],
       "scenario": {
-        "de": "Nach der Arbeit liegt ein abgeleitetes Geheimnis oder eine andere Darstellung noch im Prozessspeicher: AES-Rundenschlüssel, GHASH-Schlüssel, Ausgabe von HKDF oder Argon2id, ML-KEM-Geheimnis, Passphrase als UTF-32.",
-        "en": "After the work a derived secret or another encoding is still in process memory: AES round keys, GHASH keys, the output of HKDF or Argon2id, an ML-KEM shared secret, a passphrase as UTF-32."
+        "de": "Nach der Arbeit liegt ein abgeleitetes Geheimnis oder eine andere Darstellung noch im Prozessspeicher: AES-Rundenschlüssel, GHASH-Schlüssel, Ausgabe von HKDF oder Argon2id, ML-KEM- oder X-Wing-Geheimnis, Passphrase als UTF-32.",
+        "en": "After the work a derived secret or another encoding is still in process memory: AES round keys, GHASH keys, the output of HKDF or Argon2id, an ML-KEM or X-Wing shared secret, a passphrase as UTF-32."
       },
       "expected_behavior": {
-        "de": "Eine Suche im gesamten lesbaren Prozessspeicher, auch im gesperrten, findet nach `run`, Entsperren, Schützen, Entschlüsseln (age, OpenPGP) und der Passphrasenprüfung keines der gesuchten Stücke von 8 oder 16 Byte.",
-        "en": "A search of all readable process memory, locked memory too, finds none of the searched pieces of 8 or 16 bytes after `run`, unlocking, protecting, decrypting (age, OpenPGP) and the passphrase check."
+        "de": "Eine Suche im gesamten lesbaren Prozessspeicher, auch im gesperrten, findet nach `run`, Entsperren, Schützen, Ver- und Entschlüsseln (age, OpenPGP) und der Passphrasenprüfung keines der gesuchten Stücke von 8 oder 16 Byte.",
+        "en": "A search of all readable process memory, locked memory too, finds none of the searched pieces of 8 or 16 bytes after `run`, unlocking, protecting, encrypting and decrypting (age, OpenPGP) and the passphrase check."
       },
       "boundary": {
         "de": "Nur die genannten Darstellungen. Nicht: Werte während des Aufrufs, Register, Kernelspeicher, Stücke unter 8 Byte, andere Zwischenwerte.",
@@ -6013,6 +6015,18 @@
           "path": "crates/pqkeep-cli/tests/passphrase_residue.rs",
           "symbol": "no_form_of_a_passphrase_is_found_after_the_check",
           "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-cli/tests/shared_secret_residue.rs",
+          "symbol": "ml_kem_shared_secret_is_not_found_after_encryption",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-age/tests/age_derived_residue.rs",
+          "symbol": "keys_derived_for_a_file_are_not_found_afterwards",
+          "stage": "existing"
         }
       ],
       "ci_refs": [
@@ -6030,11 +6044,12 @@
       ],
       "priority": "P1",
       "issues": [
-        636
+        636,
+        663
       ],
       "gap": {
-        "de": "Welche AES- und GHASH-Darstellung ein Aufruf nutzt, hängt von der CPU ab; die übrigen meldet der Test als `NOT TESTED`. Nicht gesucht: HKDF-Ausgaben von age, ML-KEM-Geheimnis beim Verschlüsseln.",
-        "en": "Which AES and GHASH representation a call uses depends on the CPU; the test reports the others as `NOT TESTED`. Not searched: the HKDF outputs of age, the ML-KEM shared secret while encrypting."
+        "de": "Welche AES- und GHASH-Darstellung ein Aufruf nutzt, hängt von der CPU ab; die übrigen meldet der Test als `NOT TESTED`. Nicht gesucht: die Zufallswerte, die eine Verschlüsselung in ML-KEM und X25519 steckt; nur dieser Prozess kennt sie. Bei OpenPGP werden HKDF-Ausgabe und AES-Werte nur nach dem Entschlüsseln gesucht.",
+        "en": "Which AES and GHASH representation a call uses depends on the CPU; the test reports the others as `NOT TESTED`. Not searched: the random values that an encryption puts into ML-KEM and X25519; only that process knows them. For OpenPGP the HKDF output and the AES values are searched only after decrypting."
       },
       "next_evidence": {
         "de": "Keine geplant.",
@@ -6067,6 +6082,16 @@
           "type": "negative-control",
           "ref": "crates/pqkeep-cli/tests/passphrase_residue.rs::no_form_of_a_passphrase_is_found_after_the_check",
           "run": "fails if the normalisation leaks its `char` buffer, x86_64, 2026-12-30"
+        },
+        {
+          "type": "negative-control",
+          "ref": "crates/pqkeep-cli/tests/shared_secret_residue.rs::ml_kem_shared_secret_is_not_found_after_encryption",
+          "run": "fails without `run`: shared secret of age (all pieces) and of OpenPGP (one piece), with opt-level 3 all pieces of both, x86_64, 2026-12-31"
+        },
+        {
+          "type": "negative-control",
+          "ref": "crates/pqkeep-age/tests/age_derived_residue.rs::keys_derived_for_a_file_are_not_found_afterwards",
+          "run": "fails without `run`: X-Wing shared secret after encrypting, payload key after decrypting, with opt-level 3 HPKE secret and wrap key too, x86_64; the file key and the key of the header MAC were not found even then, for them only the copy shows that the search works, 2026-12-31"
         }
       ],
       "claim_sources": [
