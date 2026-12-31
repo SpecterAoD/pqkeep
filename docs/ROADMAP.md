@@ -52,7 +52,7 @@ Rules for every new platform:
 
 | Milestone | Goal | Done when | Open issues |
 |---|---|---|---|
-| **M1 – Hardening library** (P0/P1) | `secretrun` as its own crate with a small API | usable without PQKeep, works with the caller's allocator, every promise has a test | #163, #425, #600, #633, #635, #636, #641, #663 |
+| **M1 – Hardening library** (P0/P1) | `secretrun` as its own crate with a small API | usable without PQKeep, works with the caller's allocator, every promise has a test | #163, #425, #600, #635, #636, #641, #663 |
 | **M2 – Fewer patches** (P1) | use unmodified crates wherever `run` protects them | every remaining patch has a stated reason and passes the upstream tests | done, except `age` and `age-core` |
 | **M3 – Key container** (P1) | `pqkeep-container` with one format version | parser is fuzzed, all header data is bound, format documented | done |
 | **M4 – age and OpenPGP** (P2) | hybrid encryption in two crates | interoperability with other implementations is tested in CI | #659 |
