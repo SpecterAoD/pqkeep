@@ -1,7 +1,9 @@
-# MASTER PROJECT SPECIFICATION v3.8: PQKeep
+# MASTER PROJECT SPECIFICATION v3.9: PQKeep
 
 > Working instruction for Claude Code. This specification is binding. In case of contradictions or gaps: do not guess, ask briefly.
 
+> Change v3.9 (2026-12-30, decision SpecterAoD): Windows may return before 1.0, after the open Linux work ([ADR amendment](ADR_LINUX_SERVER_FIRST.md#amendment-2026-12-30), [roadmap](ROADMAP.md#platforms)). No rule is changed; Linux stays the only supported platform.
+>
 > Change v3.8 (2026-12-29, #501): OpenPGP keys of NIST level 5 (ML-DSA-87+Ed448, ML-KEM-1024+X448) as an explicit choice; level 3 stays the default (section 3.4). The key container gets one more algorithm ID (section 4); its format is unchanged.
 >
 > Change v3.7 (2026-12-28, decision SpecterAoD): new library crate `pqkeep` for crates.io, which only re-exports the three published crates; the program package is called `pqkeep-cli` (section 6).
