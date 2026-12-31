@@ -1645,6 +1645,7 @@ version = "0.0.0"
 dependencies = [
  "libfuzzer-sys",
  "pqkeep-cli",
+ "secretrun",
 ]
 
 [[package]]

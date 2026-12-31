@@ -1,4 +1,4 @@
-# Fuzzing (SPEC 5b) with cargo-fuzz/libFuzzer: key file parser, OpenPGP filter, passphrase check.
+# Fuzzing (SPEC 5b) with cargo-fuzz/libFuzzer: key file parser, OpenPGP filter, passphrase check, `secretrun::run`.
 # Weekly and manually 10 minutes per target; 60 s per target in pull requests changing
 # production/provider/dependency or fuzz paths. Findings are kept as artifacts.
 name: Fuzzing
@@ -40,6 +40,7 @@ jobs:
       fail-fast: false
       matrix:
         target:
+          - hardened_run
           - keyfile_parse
           - passphrase
           - pgp_filter

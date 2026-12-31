@@ -62,7 +62,7 @@ PROFILES = (
 )
 FUZZ_PROFILES = (
     ('fuzz-keyfile_parse', 'keyfile_parse'), ('fuzz-passphrase', 'passphrase'),
-    ('fuzz-pgp_filter', 'pgp_filter'),
+    ('fuzz-pgp_filter', 'pgp_filter'), ('fuzz-hardened_run', 'hardened_run'),
 )
 
 

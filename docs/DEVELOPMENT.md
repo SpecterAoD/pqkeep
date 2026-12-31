@@ -101,8 +101,8 @@ python3 scripts/fuzz_corpus.py
 cd fuzz && cargo +nightly fuzz run keyfile_parse -- -max_total_time=60
 ```
 
-Targets in `fuzz/fuzz_targets/`: `keyfile_parse`, `passphrase`, `pgp_filter`. The weekly workflow `fuzz.yml` runs all of them
-with AddressSanitizer.
+Targets in `fuzz/fuzz_targets/`: `hardened_run` (`secretrun::run`, needs no start corpus), `keyfile_parse`,
+`passphrase`, `pgp_filter`. The weekly workflow `fuzz.yml` runs all of them with AddressSanitizer.
 
 `fuzz_corpus.py` writes the start corpus from the valid files in `fuzz/seeds/` and from damaged variants of them.
 Without it a short run reaches much less code. The seeds are test data, see `fuzz/seeds/README.md`.
