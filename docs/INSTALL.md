@@ -158,7 +158,8 @@ at the same time. Templates ship in the archive and under `/usr/share/doc/pqkeep
 - **systemd services:** [`memlock-systemd.conf`](../packaging/linux/memlock-systemd.conf) →
   `/etc/systemd/system/SERVICE.service.d/pqkeep-memlock.conf` (`LimitMEMLOCK=1200M`), then
   `systemctl daemon-reload`. `limits.d` does not apply to system services.
-- **Containers:** `docker run --ulimit memlock=1258291200 …` (bytes; Compose: `ulimits: memlock: 1258291200`).
+- **Containers:** `docker run --ulimit memlock=1258291200 …` (bytes; Compose: `ulimits: memlock: 1258291200`); more under
+  [Docker and Podman](#docker-and-podman).
 
 Trade-off: whoever has the limit can lock up to 1200 MiB of RAM that cannot be swapped out.
 
@@ -176,6 +177,31 @@ With the kernel parameter `init_on_free=1` the kernel overwrites memory when it 
 `GRUB_CMDLINE_LINUX` in `/etc/default/grub`, run `sudo update-grub` and restart. Check: `sudo dmesg | grep 'mem auto-init'` shows
 `heap free:on`. The kernel documentation gives a cost of 3–5 % in most cases, up to 8 %. It does not remove what is still
 in use, and in 3 of 28 measured runs with OpenPGP a few bytes stayed all the same.
+
+### Docker and Podman
+
+There is no official image, but PQKeep runs in your own. Measured on x86_64 (#635):
+
+| | Debian 13, kernel 6.12 | Ubuntu 24.04, kernel 6.8 |
+|---|---|---|
+| Docker | 26.1.5 (runc 1.1.15) | 29.1.3 (runc 1.3.4) |
+| Podman, rootless and as root | 5.4.2 (crun 1.21) | 4.9.3 (crun 1.14.1) |
+
+- **Secret memory:** the default seccomp profiles of all of them allow `memfd_secret`. Neither `--privileged` nor an added
+  capability is needed, and PQKeep also runs with
+  `--user 1000 --cap-drop ALL --security-opt no-new-privileges --read-only --tmpfs /tmp --network none`.
+- **memlock:** only this limit has to be raised. Docker starts containers with 8 MiB, Podman passes on the limit of the
+  host. The smallest value that worked for `standard` was 260 MiB (`--ulimit memlock=272629760`), 256 MiB was too small;
+  1200 MiB is enough for `hardened`.
+- **Rootless Podman** cannot go above the limit of the user who starts it: with a higher `--ulimit` the container does not start
+  (`setrlimit RLIMIT_MEMLOCK: Operation not permitted`). Raise the limit of that user first, as above; no option is needed
+  then.
+- **Memory limit of the container:** locked memory counts. With Docker, `--memory 128m` made the kernel kill PQKeep
+  (exit code 137); 384 MiB was enough for `standard`.
+- **A stricter profile** that refuses `memfd_secret`: PQKeep stops and names the reason.
+
+Not tested: aarch64, rootless Docker, SELinux systems, Kubernetes. The protection ends at the kernel of the host, which all
+its containers share.
 
 ### Servers
 

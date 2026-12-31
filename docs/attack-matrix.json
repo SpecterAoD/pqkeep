@@ -4724,6 +4724,12 @@
           "symbol": "weaker_memory_needs_permission",
           "kind": "rust-unit",
           "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/pqkeep-cli/tests/cli_secretmem_refused.rs",
+          "symbol": "a_refused_call_is_named_instead_of_the_memlock_limit",
+          "stage": "existing"
         }
       ],
       "ci_refs": [
@@ -4739,7 +4745,8 @@
       ],
       "priority": "P1",
       "issues": [
-        480
+        480,
+        635
       ],
       "gap": {
         "de": "Mutationslauf für die Änderungen aus #480 steht aus; Debian 13 und Ubuntu 24.04 nicht eigens geprüft; kein unabhängiges Review.",
@@ -4761,6 +4768,11 @@
           "type": "negative-control",
           "ref": "crates/pqkeep-cli/tests/cli_secretmem_fallback.rs::the_fallback_is_refused_by_default_and_warns_when_allowed",
           "run": "#480: before the option existed the test failed on the missing hint and option (exit 1)"
+        },
+        {
+          "type": "negative-control",
+          "ref": "crates/pqkeep-cli/tests/cli_secretmem_refused.rs::a_refused_call_is_named_instead_of_the_memlock_limit",
+          "run": "#635: before the change the message advised raising the memlock limit although memfd_secret was refused (test failed)"
         }
       ],
       "claim_sources": [

@@ -15,8 +15,13 @@ Published versions are summarised; the full text of each one is in its release a
 - **`pgp add-revocation -c CERT --revocation FILE -o NEW`** adds a revocation made by the key itself to its certificate and
   writes the result as a new file (#659). Library `pqkeep-openpgp`: `pgp_add_revocation`.
 
+### Changed
+- If the kernel or a container profile refuses `memfd_secret`, the error message says so. Before, it only advised raising the
+  memlock limit, which does not help there (#635).
+
 ### Documentation
 - What a forced end leaves in the kernel, and the kernel parameter `init_on_free=1` against it (#600).
+- Docker and Podman: measured settings in [`docs/INSTALL.md`](docs/INSTALL.md#docker-and-podman) (#635).
 - What makes attacks by root on a running program harder, and where that ends: [`docs/SYSTEM_HARDENING.md`](docs/SYSTEM_HARDENING.md) (#641).
 
 ## [0.3.0-beta.3] – 2026-12-31
