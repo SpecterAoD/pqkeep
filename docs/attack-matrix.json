@@ -6100,6 +6100,97 @@
           "ref": "docs/MEMORY_HARDENING.md#tests"
         }
       ]
+    },
+    {
+      "id": "QA1-CLAIM-020",
+      "kind": "claim",
+      "category": "Memory",
+      "component_paths": [
+        "crates/pqkeep-cli/src/cli/terminal_mode.rs",
+        "crates/pqkeep-cli/src/cli/terminal_input_linux.rs"
+      ],
+      "scenario": {
+        "de": "PQKeep wird mit SIGKILL beendet; die eingetippte Passphrase liegt noch im Eingabepuffer des Terminals im Kernel.",
+        "en": "PQKeep is ended by SIGKILL; the typed passphrase is still in the input buffer of the terminal in the kernel."
+      },
+      "expected_behavior": {
+        "de": "Während der Eingabe ist das Terminal in dem Modus, in dem der Kernel Gelesenes in diesem Puffer überschreibt (ICANON ohne ECHO, mit EXTPROC). Eine Eingabe, die der Kernel abgeschnitten hat, wird abgelehnt.",
+        "en": "During the input the terminal is in the mode in which the kernel overwrites what was read from this buffer (ICANON without ECHO, with EXTPROC). An input that the kernel has cut off is refused."
+      },
+      "boundary": {
+        "de": "Nur der Eingabepuffer des Terminals. Nicht: Terminalprogramm, SSH, tmux und deren Puffer; gesicherte Register im Kernel.",
+        "en": "Only the input buffer of the terminal. Not: the terminal program, SSH, tmux and their buffers; registers saved in the kernel."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "linux-x86_64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Eingabe an einem Terminal.",
+        "en": "Input at a terminal."
+      },
+      "test_refs": [
+        {
+          "kind": "python",
+          "path": "tests/test_terminal_secret.py",
+          "symbol": "TerminalSecretTests::test_confirmation_retry_backspace_and_no_echo",
+          "stage": "existing"
+        },
+        {
+          "kind": "python",
+          "path": "tests/test_terminal_secret.py",
+          "symbol": "TerminalSecretTests::test_input_the_kernel_cuts_off_is_refused",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "test",
+          "matrix_filter": [
+            "ubuntu-latest"
+          ],
+          "gate": "required-except-arm64",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P2",
+      "issues": [
+        600
+      ],
+      "gap": {
+        "de": "CI prüft den Terminalmodus, nicht den Speicher des Kernels. Dieser wurde von Hand gemessen.",
+        "en": "CI checks the terminal mode, not the memory of the kernel. That was measured by hand."
+      },
+      "next_evidence": {
+        "de": "Keine geplant.",
+        "en": "None planned."
+      },
+      "retired": false,
+      "replacement": null,
+      "can_fail_evidence": [
+        {
+          "type": "negative-control",
+          "ref": "tests/test_terminal_secret.py::test_confirmation_retry_backspace_and_no_echo",
+          "run": "fails with the program of 188e0f8 (raw mode), x86_64, 2026-12-31"
+        },
+        {
+          "type": "negative-control",
+          "ref": "tests/test_terminal_secret.py::test_input_the_kernel_cuts_off_is_refused",
+          "run": "fails without the check of the queue: the program waits on, x86_64, 2026-12-31"
+        }
+      ],
+      "claim_sources": [
+        {
+          "type": "doc",
+          "ref": "docs/MEMORY_HARDENING.md#after-a-forced-end"
+        }
+      ]
     }
   ]
 }

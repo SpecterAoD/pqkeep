@@ -50,8 +50,8 @@ use full-disk encryption or avoid it.
 The budget must cover all secrets alive at the same time and the entire Argon2id working memory. The program raises neither
 limits nor privileges and never reduces the Argon2id parameters.
 
-Terminal input is read with `rustix` directly into locked memory, without a buffered reader. Raw
-mode without echo is held from before the prompt until the input is complete; restoring it is checked. Ctrl-C is handled
+Terminal input is read with `rustix` directly into locked memory, without a buffered reader. A
+mode without echo and editing is held from before the prompt until the input is complete; restoring it is checked. Ctrl-C is handled
 as a key so that the guards run. PQKeep installs no signal handler: if another process ends it by a signal during the
 input, the terminal stays without echo ([KEYS.md](KEYS.md#passphrase-rules)).
 
@@ -90,10 +90,37 @@ the kernel sets the dumpable flag again, so a child program has to set it itself
   compiler may still copy values into registers or onto the stack; safe Rust cannot fully prevent this. The
   secret stack below limits it.
 - **Panic = abort (release):** destructors do not run, so PQKeep wipes nothing. The kernel overwrites
-  `memfd_secret` pages when it frees them, and core dumps are off. `SIGKILL` behaves the same. The kernel's own copies, such as
-  registers saved on entry, can stay in RAM (#600). Temporary plaintext may remain, see
+  `memfd_secret` pages when it frees them, and core dumps are off. `SIGKILL` behaves the same. What
+  the kernel keeps is described [below](#after-a-forced-end). Temporary plaintext may remain, see
   [fault tests](DEVELOPMENT.md#faults-and-crash-recovery).
 - **Binary:** CI checks the release binary for PIE, full RELRO and a non-executable stack.
+
+## After a forced end
+
+`SIGKILL` or an abort in the middle of the work leaves copies that only the kernel can remove (#600). Measured on 2026-12-31 by
+stopping a virtual machine right after the kill and searching all of its RAM; Ubuntu 24.04 (Linux 6.8) and Debian 13
+(Linux 6.12), x86_64, at least four runs per case. The table names only values that the same search found while the process lived.
+
+| Copy | Found after the kill | With `init_on_free=1` |
+|---|---|---|
+| Passphrase in the terminal buffer, up to 0.3.0-beta.3 | always, while the terminal stayed open | always |
+| The same, current version | never | never |
+| age: key of the file content | in about half of the runs or more | never |
+| OpenPGP: parts of the AES and GHASH keys of the message | in about half of the runs or more | never |
+| age: private key and shared secret (X-Wing) | never | never |
+
+The remaining parts can be enough to compute the AES key of that message or to read that file; other messages and files are not
+affected. Some were still there after 60 seconds without load, none after a further 60 seconds of work. Not measured: private OpenPGP
+keys, the key derived from the passphrase, aarch64, a machine with little free memory.
+
+The kernel overwrites what was read from a terminal only in line mode without echo. PQKeep therefore reads with `ICANON` and
+`EXTPROC`: each byte still arrives at once and unedited. In this mode the kernel drops input above 4095 bytes, so PQKeep
+refuses a full buffer instead of using a passphrase that was cut off (tests `tests/test_terminal_secret.py`). The program on the other
+side of the terminal, such as SSH, tmux or the terminal window, has buffers of its own that PQKeep cannot reach.
+
+The keys were most likely in registers that the kernel saved when it interrupted the process. It frees that memory without overwriting
+it, unless it was started with [`init_on_free=1`](INSTALL.md#freed-kernel-memory-init_on_free). PQKeep does not warn if that is missing: the
+setting can come from the command line or from the build of the kernel, and a normal account cannot read it reliably.
 
 ## Entry point `secretrun::run` (#386)
 

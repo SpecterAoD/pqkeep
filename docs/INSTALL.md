@@ -169,6 +169,13 @@ process, but root and kernel read bugs can reach it. If it cannot be locked eith
 
 `mlock` obeys the same limit, so raise it for this option too.
 
+### Freed kernel memory (init_on_free)
+
+After a forced end of PQKeep, parts of a key can stay in memory that the kernel has freed ([measurement](MEMORY_HARDENING.md#after-a-forced-end)).
+With the kernel parameter `init_on_free=1` the kernel overwrites memory when it frees it. On Debian and Ubuntu add it to
+`GRUB_CMDLINE_LINUX` in `/etc/default/grub`, run `sudo update-grub` and restart. Check: `sudo dmesg | grep 'mem auto-init'` shows
+`heap free:on`. The kernel documentation gives a cost of 3–5 % in most cases, up to 8 %. It does not remove what is still in use.
+
 ### Servers
 
 PQKeep runs without a GUI, over SSH, in cron and in systemd. It contains no network code and no daemon.
