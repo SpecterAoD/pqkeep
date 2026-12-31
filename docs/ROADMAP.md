@@ -15,7 +15,7 @@ been done so far is in the [changelog](../CHANGELOG.md).
 
 ## Next
 
-Done: `v0.3.0-beta.1` to `v0.3.0-beta.3`, and the libraries `secretrun`, `pqkeep-container`, `pqkeep-openpgp` and
+Done: `v0.3.0-beta.1` to `v0.3.0-beta.4`, and the libraries `secretrun`, `pqkeep-container`, `pqkeep-openpgp` and
 `pqkeep` on crates.io. `pqkeep-age` stays here, because it needs the patched `age`; the program depends on it.
 
 The order, without dates:

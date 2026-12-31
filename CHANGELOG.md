@@ -6,6 +6,10 @@ Published versions are summarised; the full text of each one is in its release a
 
 ## [Unreleased]
 
+## [0.3.0-beta.4] – 2026-12-31
+
+Libraries: `pqkeep-openpgp` 0.2.1; the others are unchanged.
+
 ### Security
 - **Passphrase in the terminal buffer:** a typed passphrase stayed in the input buffer of the kernel while the terminal was open, and
   could be found in RAM after PQKeep was killed. The kernel now overwrites it when PQKeep reads it (#600). Reading that memory
@@ -245,6 +249,7 @@ Second public beta.
 
 First public beta.
 
+[0.3.0-beta.4]: https://github.com/SpecterAoD/pqkeep/releases/tag/v0.3.0-beta.4
 [0.3.0-beta.3]: https://github.com/SpecterAoD/pqkeep/releases/tag/v0.3.0-beta.3
 [0.3.0-beta.2]: https://github.com/SpecterAoD/pqkeep/releases/tag/v0.3.0-beta.2
 [0.3.0-beta.1]: https://github.com/SpecterAoD/pqkeep/releases/tag/v0.3.0-beta.1
