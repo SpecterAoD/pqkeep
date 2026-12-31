@@ -1,5 +1,5 @@
 //! The ML-KEM-768 shared secret of a file, and the seed that age expands for ML-KEM, are not found after decrypting with
-//! age and `OpenPGP` (#636). Control: a copy of each. The secret of an encryption is not known to the test.
+//! age and `OpenPGP` (#636), nor the shared secret after encrypting (#663). Control: a copy of each.
 
 // Tests may use unwrap/expect.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
@@ -21,7 +21,8 @@ use pqkeep_cli::passphrase::{NewPassphrase, Passphrase};
 use pqkeep_cli::{AGE_HYBRID, PGP_HYBRID, age, openpgp};
 use pqkeep_container::test_support::fixture::{key_file, new_passphrase};
 
-const TEST: &str = "ml_kem_secrets_are_not_found_after_decryption";
+const DECRYPTION: &str = "ml_kem_secrets_are_not_found_after_decryption";
+const ENCRYPTION: &str = "ml_kem_shared_secret_is_not_found_after_encryption";
 const CIPHERTEXT: usize = 1088;
 const SEED: usize = 64;
 
@@ -33,7 +34,7 @@ fn unlock(dir: &Path, algorithm: KeyAlgorithm) -> (UnlockedKey, u32) {
     (key, openpgp::created_secs(file.created_utc()).unwrap())
 }
 
-fn child(case: &str) {
+fn decryption(case: &str) {
     let (kind, dir) = child::kind_and_dir(case);
     let (source, target) = (dir.join("encrypted"), dir.join("restored"));
     deep(16, || match kind {
@@ -44,6 +45,20 @@ fn child(case: &str) {
         }
         _ => child::leave_copies(),
     });
+    child::report();
+}
+
+/// The patterns come afterwards: only the encrypted file tells the parent the shared secret.
+fn encryption(case: &str) {
+    let (kind, dir) = child::kind_and_dir(case);
+    deep(16, || match kind.trim_end_matches("-control") {
+        "age" => age_encrypt(dir),
+        _ => pgp_encrypt(dir),
+    });
+    child::receive_patterns();
+    if kind.ends_with("-control") {
+        child::leave_copies();
+    }
     child::report();
 }
 
@@ -123,55 +138,107 @@ fn new_key(dir: &Path, algorithm: KeyAlgorithm) -> (UnlockedKey, u32) {
     unlock(dir, algorithm)
 }
 
-/// ML-KEM seed and ciphertext of a file encrypted with age.
-fn age_file(dir: &Path) -> (Vec<u8>, Vec<u8>) {
-    let (key, _) = new_key(dir, AGE_HYBRID);
+fn age_encrypt(dir: &Path) {
     let (file, _) = envelope::load(&dir.join("key"), &[AGE_HYBRID]).unwrap();
     let recipient = age::age_key::recipient(file.public_key()).unwrap();
-    let encrypted = dir.join("encrypted");
-    age::age_encrypt_file(&dir.join("source"), &encrypted, &[&recipient]).unwrap();
-    let message = fs::read(encrypted).unwrap();
+    age::age_encrypt_file(&dir.join("source"), &dir.join("encrypted"), &[&recipient]).unwrap();
+}
+
+fn pgp_encrypt(dir: &Path) {
+    let certificate = dir.join("certificate");
+    openpgp::pgp_encrypt_file(&dir.join("source"), &dir.join("encrypted"), &[&certificate])
+        .unwrap();
+}
+
+/// ML-KEM ciphertext of a file encrypted with age.
+fn age_ciphertext(dir: &Path) -> Vec<u8> {
+    let message = fs::read(dir.join("encrypted")).unwrap();
     let header = String::from_utf8_lossy(&message);
     let argument = header.split_once("-> mlkem768x25519 ").unwrap().1;
     let sent = Base64Unpadded::decode_vec(argument.lines().next().unwrap()).unwrap();
-    let seed = ml_kem_seed(key.secret().expose());
-    (seed, sent[..CIPHERTEXT].to_vec())
+    sent[..CIPHERTEXT].to_vec()
 }
 
 /// The same for `OpenPGP`: the recipient packet comes first (RFC 9580, 5.1.2; RFC 9980, 4.3).
-fn pgp_file(dir: &Path) -> (Vec<u8>, Vec<u8>) {
-    let (key, created) = new_key(dir, PGP_HYBRID);
-    let (certificate, encrypted) = (dir.join("certificate"), dir.join("encrypted"));
-    openpgp::pgp_export(&key, created, "residue", 730, &certificate).unwrap();
-    openpgp::pgp_encrypt_file(&dir.join("source"), &encrypted, &[&certificate]).unwrap();
-    let message = fs::read(encrypted).unwrap();
+fn pgp_ciphertext(dir: &Path) -> Vec<u8> {
+    let message = fs::read(dir.join("encrypted")).unwrap();
     // Tag and length, then version, key version and fingerprint, algorithm, X25519.
     let packet = &message[3..];
     assert!(message[0] == 0xC1 && packet[..2] == [6, 33] && packet[35] == 35);
-    let secret = key.secret().expose();
-    let seed = secret[secret.len() - SEED..].to_vec();
-    (seed, packet[36 + 32..][..CIPHERTEXT].to_vec())
+    packet[36 + 32..][..CIPHERTEXT].to_vec()
 }
+
+/// A new age key; returns its ML-KEM seed.
+fn age_key(dir: &Path) -> Vec<u8> {
+    ml_kem_seed(new_key(dir, AGE_HYBRID).0.secret().expose())
+}
+
+/// A new `OpenPGP` key with certificate; returns its ML-KEM seed.
+fn pgp_key(dir: &Path) -> Vec<u8> {
+    let (key, created) = new_key(dir, PGP_HYBRID);
+    openpgp::pgp_export(&key, created, "residue", 730, &dir.join("certificate")).unwrap();
+    let secret = key.secret().expose();
+    secret[secret.len() - SEED..].to_vec()
+}
+
+struct Format {
+    kind: &'static str,
+    key: fn(&Path) -> Vec<u8>,
+    encrypt: fn(&Path),
+    ciphertext: fn(&Path) -> Vec<u8>,
+}
+
+const FORMATS: [Format; 2] = [
+    Format {
+        kind: "age",
+        key: age_key,
+        encrypt: age_encrypt,
+        ciphertext: age_ciphertext,
+    },
+    Format {
+        kind: "openpgp",
+        key: pgp_key,
+        encrypt: pgp_encrypt,
+        ciphertext: pgp_ciphertext,
+    },
+];
 
 #[test]
 fn ml_kem_secrets_are_not_found_after_decryption() {
     if let Some(case) = child::case() {
-        return child(&case);
+        return decryption(&case);
     }
-    for (kind, file) in [
-        ("age", age_file as fn(&Path) -> (Vec<u8>, Vec<u8>)),
-        ("openpgp", pgp_file),
-    ] {
+    for format in FORMATS {
         let dir = tempfile::tempdir().unwrap();
-        let (seed, ciphertext) = file(dir.path());
-        let secret = shared_secret(&seed, &ciphertext);
+        let seed = (format.key)(dir.path());
+        (format.encrypt)(dir.path());
+        let secret = shared_secret(&seed, &(format.ciphertext)(dir.path()));
         let forms = [
             Form::new("ML-KEM shared secret", false, &[secret], 8),
             Form::new("ML-KEM seed", false, &[seed], 8),
         ];
         let case = |kind| format!("{kind} {}", dir.path().display());
-        child::assert_all_found(TEST, &case("control"), &forms);
-        child::assert_nothing_left(TEST, &case(kind), &forms);
+        child::assert_all_found(DECRYPTION, &case("control"), &forms);
+        child::assert_nothing_left(DECRYPTION, &case(format.kind), &forms);
         assert_eq!(fs::read(dir.path().join("restored")).unwrap(), b"message");
+    }
+}
+
+#[test]
+fn ml_kem_shared_secret_is_not_found_after_encryption() {
+    if let Some(case) = child::case() {
+        return encryption(&case);
+    }
+    for format in FORMATS {
+        let dir = tempfile::tempdir().unwrap();
+        let seed = (format.key)(dir.path());
+        let forms = || {
+            let secret = shared_secret(&seed, &(format.ciphertext)(dir.path()));
+            vec![Form::new("ML-KEM shared secret", false, &[secret], 8)]
+        };
+        let case = |suffix| format!("{}{suffix} {}", format.kind, dir.path().display());
+        child::assert_all_found_later(ENCRYPTION, &case("-control"), forms);
+        fs::remove_file(dir.path().join("encrypted")).unwrap();
+        child::assert_nothing_left_later(ENCRYPTION, &case(""), forms);
     }
 }

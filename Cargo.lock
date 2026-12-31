@@ -1564,11 +1564,17 @@ name = "pqkeep-age"
 version = "0.1.0"
 dependencies = [
  "age",
+ "base64ct",
+ "chacha20poly1305",
+ "hkdf",
+ "hmac",
  "libc",
  "pqkeep-container",
  "rustix",
  "secretrun",
+ "sha2",
  "tempfile",
+ "x-wing",
  "zeroize",
 ]
 

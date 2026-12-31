@@ -144,7 +144,7 @@ the measurement. The stack of the test thread is judged separately by `crates/pq
 `crates/pqkeep-age/tests/age_memory_residue.rs` and `crates/pqkeep-openpgp/tests/pgp_memory_residue.rs` scan a fresh process after encrypting, decrypting
 and a late authentication failure.
 
-Secrets that a calculation makes from others, and other encodings, have tests of their own (#636). A fresh process does
+Secrets that a calculation makes from others, and other encodings, have tests of their own (#636, #663). A fresh process does
 the work and then searches all its readable memory, locked pages too, for pieces of 8 or 16 bytes:
 
 | Test | Searched, and not found afterwards |
@@ -152,12 +152,14 @@ the work and then searches all its readable memory, locked pages too, for pieces
 | `crates/secretrun/tests/derived_keys.rs` | round keys 2 to 14 of AES-256, also for decryption and bitsliced; GHASH key and its powers |
 | `crates/pqkeep-container/tests/memory_residue_derived.rs` | Argon2id output and the AES and GHASH values made from it, after unlocking and protecting |
 | `crates/pqkeep-openpgp/tests/pgp_derived_residue.rs` | session key, HKDF output and the AES and GHASH values made from it, after decrypting |
-| `crates/pqkeep-cli/tests/shared_secret_residue.rs` | ML-KEM shared secret and seed, after decrypting age and OpenPGP files |
+| `crates/pqkeep-cli/tests/shared_secret_residue.rs` | ML-KEM shared secret, after encrypting and decrypting age and OpenPGP files; ML-KEM seed, after decrypting |
+| `crates/pqkeep-age/tests/age_derived_residue.rs` | X-Wing shared secret, HPKE secret, wrap key, file key, payload key and key of the header MAC, after encrypting and decrypting |
 | `crates/pqkeep-cli/tests/passphrase_residue.rs` | passphrase as typed, decomposed, normalised, in lower case and with letters for digits, as UTF-8 or UTF-32 |
 
 A copy left on purpose is the control for every piece. Which AES and GHASH representation a cipher really keeps depends on
 the CPU; `derived_keys.rs` checks it with a cipher that is not dropped and prints `NOT TESTED` for the others. Not
-searched: the HKDF outputs of age, the shared secret while encrypting, and every other intermediate value.
+searched: the random values that an encryption puts into ML-KEM and X25519, which only that process knows, and every other
+intermediate value.
 
 The tests of `secretrun` and of `examples/aes-gcm` run twice in CI, once unoptimised and once with the release
 profile (LTO), because the optimiser decides which copies and which wipes exist (#611). The tests of the other
