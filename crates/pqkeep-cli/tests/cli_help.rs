@@ -25,7 +25,14 @@ const NESTED: &[(&str, &[&str])] = &[
     (
         "pgp",
         &[
-            "keygen", "export", "encrypt", "decrypt", "sign", "verify", "revoke",
+            "keygen",
+            "export",
+            "encrypt",
+            "decrypt",
+            "sign",
+            "verify",
+            "revoke",
+            "add-revocation",
         ],
     ),
 ];

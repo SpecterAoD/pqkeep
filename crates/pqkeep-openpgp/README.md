@@ -71,8 +71,8 @@ fn main() -> pqkeep_container::Result<()> {
 - **Only signatures of the given certificate count.** `pgp_verify_file` needs one valid signature of it in the file and
   ignores others, classic ones included. It does not report who else signed.
 - **It does not ask a key server.** It only knows revocations that are in the certificate file.
-- **`pgp_revoke` only writes the revocation certificate.** It takes effect once others have it; distributing it, and adding
-  it to a certificate, is up to other programs.
+- **`pgp_revoke` only writes the revocation certificate.** It takes effect once others have it; distributing it is up to you.
+  `pgp_add_revocation` adds it to a certificate and writes the result as a new file.
 - **A signature time is set by the signer.** Whoever has a stolen key can backdate signatures; `pgp_verify_file_strict`
   also requires that the key is valid now.
 - The limits of [`secretrun`](https://crates.io/crates/secretrun) apply here too.

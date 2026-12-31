@@ -99,15 +99,17 @@ the kernel sets the dumpable flag again, so a child program has to set it itself
 
 `SIGKILL` or an abort in the middle of the work leaves copies that only the kernel can remove (#600). Measured on 2026-12-31 by
 stopping a virtual machine right after the kill and searching all of its RAM; Ubuntu 24.04 (Linux 6.8) and Debian 13
-(Linux 6.12), x86_64, at least four runs per case. The table names only values that the same search found while the process lived.
+(Linux 6.12), x86_64. The table gives the runs with a finding out of all runs, and only for values that the same search found
+while the process lived. Zero findings are no proof that a copy is impossible.
 
 | Copy | Found after the kill | With `init_on_free=1` |
 |---|---|---|
-| Passphrase in the terminal buffer, up to 0.3.0-beta.3 | always, while the terminal stayed open | always |
-| The same, current version | never | never |
-| age: key of the file content | in about half of the runs or more | never |
-| OpenPGP: parts of the AES and GHASH keys of the message | in about half of the runs or more | never |
-| age: private key and shared secret (X-Wing) | never | never |
+| Passphrase in the terminal buffer, up to 0.3.0-beta.3 | 24 of 24, while the terminal stayed open | 24 of 24 |
+| The same, current version | 0 of 48 | 0 of 36 |
+| age: key of the file content | 15 of 20 | 0 of 16 |
+| OpenPGP: parts of the AES key of the message | 24 of 32 | 0 of 28 |
+| OpenPGP: parts of its GHASH key (detects changes) | 13 of 32 | 3 of 28 (8 or 16 bytes) |
+| age: private key and shared secret (X-Wing) | 0 of 20 | 0 of 16 |
 
 The remaining parts can be enough to compute the AES key of that message or to read that file; other messages and files are not
 affected. Some were still there after 60 seconds without load, none after a further 60 seconds of work. Not measured: private OpenPGP
@@ -119,8 +121,10 @@ refuses a full buffer instead of using a passphrase that was cut off (tests `tes
 side of the terminal, such as SSH, tmux or the terminal window, has buffers of its own that PQKeep cannot reach.
 
 The keys were most likely in registers that the kernel saved when it interrupted the process. It frees that memory without overwriting
-it, unless it was started with [`init_on_free=1`](INSTALL.md#freed-kernel-memory-init_on_free). PQKeep does not warn if that is missing: the
-setting can come from the command line or from the build of the kernel, and a normal account cannot read it reliably.
+it, unless it was started with [`init_on_free=1`](INSTALL.md#freed-kernel-memory-init_on_free). That option helps a lot, but not completely:
+the three remaining findings were at the place of a saved general register at the end of a memory page, most likely on a kernel stack that Linux
+keeps for the next process instead of freeing it (not proven). PQKeep does not warn if the option is missing: it can come from the
+command line or from the build of the kernel, and a normal account cannot read it reliably.
 
 ## Entry point `secretrun::run` (#386)
 

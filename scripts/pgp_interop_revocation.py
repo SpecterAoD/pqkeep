@@ -1,4 +1,4 @@
-"""Revocations made by `pqkeep pgp revoke`, judged by `sq` and PQKeep (#650). Part of `pgp_interop_sq.py`."""
+"""Revocations made by `pqkeep pgp revoke`, added by `sq` and by `pqkeep pgp add-revocation` (#659), judged by both (#650). Part of `pgp_interop_sq.py`."""
 import time
 
 # Reason -> what `sq inspect` says about it, and whether a signature made before the revocation stays valid.
@@ -42,15 +42,19 @@ def check(interop, t, pq_key, pq_cert, passphrase):
         run([t.pqkeep, "pgp", "revoke", "-k", pq_key, "--reason", reason, "-o", alone, "--passphrase-stdin"],
             passphrase + b"\n")
         sign(new)
-        merged = t.merged(pq_cert, [pq_cert, alone], t.work / f"pq-{reason}.cert")
-        info = run([*t.sq, "inspect", "--cert-file", merged]).stdout.decode()
-        assert "Revoked:" in info and shown in info, f"{reason}: {info}"
-        assert not sq_encrypts(merged, reason), f"sq encrypts to a key revoked as {reason}"
-        assert sq_accepts(old, merged) == older_valid, f"sq, older signature, {reason}"
-        assert not sq_accepts(new, merged), f"sq, later signature, {reason}"
-        interop.check_verdict(t, data, old, merged, (0 if older_valid else 7, 7), b"revoked")
-        interop.check_verdict(t, data, new, merged, (7, 7), b"revoked")
-        interop.check_recipient(t, merged, b"revoked")
+        by_sq = t.merged(pq_cert, [pq_cert, alone], t.work / f"pq-{reason}.cert")
+        added = t.work / f"pq-{reason}-added.cert"
+        run([t.pqkeep, "pgp", "add-revocation", "-c", pq_cert, "--revocation", alone, "-o", added])
+        for source, merged in (("sq", by_sq), ("pqkeep", added)):
+            name = f"{reason}, added by {source}"
+            info = run([*t.sq, "inspect", "--cert-file", merged]).stdout.decode()
+            assert "Revoked:" in info and shown in info, f"{name}: {info}"
+            assert not sq_encrypts(merged, f"{reason}-{source}"), f"sq encrypts to a revoked key: {name}"
+            assert sq_accepts(old, merged) == older_valid, f"sq, older signature, {name}"
+            assert not sq_accepts(new, merged), f"sq, later signature, {name}"
+            interop.check_verdict(t, data, old, merged, (0 if older_valid else 7, 7), b"revoked")
+            interop.check_verdict(t, data, new, merged, (7, 7), b"revoked")
+            interop.check_recipient(t, merged, b"revoked")
         # The file from PQKeep alone.
         interop.check_verdict(t, data, old, alone, (7, 7), b"revoked")
         interop.check_recipient(t, alone, b"revoked")

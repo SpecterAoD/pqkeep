@@ -3841,15 +3841,16 @@
         "crates/pqkeep-openpgp/src/pgp_validity.rs",
         "crates/pqkeep-openpgp/src/pgp_encrypt.rs",
         "crates/pqkeep-openpgp/src/pgp_revoke.rs",
-        "crates/pqkeep-cli/src/cli/pgp_revoke.rs"
+        "crates/pqkeep-cli/src/cli/pgp_revoke.rs",
+        "crates/pqkeep-openpgp/src/pgp_merge.rs"
       ],
       "scenario": {
         "de": "OpenPGP-Dateien, Zertifikate und Signaturen nach RFC 9980 mit `pqkeep pgp`; Angreifer liefern klassische oder manipulierte Pakete, falsche Schlüssel, manipulierte Daten oder suchen Rückstände im Prozessspeicher.",
         "en": "RFC 9980 OpenPGP files, certificates and signatures with `pqkeep pgp`; attackers supply classic or malformed packets, wrong keys, tampered data or look for residue in process memory."
       },
       "expected_behavior": {
-        "de": "Nur v6-Pakete mit RFC-9980-Verfahren erreichen rPGP; Schlüssel nur im PQKeep-Container; Ausgabe erst nach authentifiziertem Ende ohne Überschreiben; falscher Schlüssel/Manipulation = Exit 3; Signaturen nur mit dem passenden Zertifikat und einem zum Signieren zugelassenen Schlüssel gültig (Signier-Flag), der bei der Signatur gültig war (`--strict`: auch jetzt), als kompromittiert widerrufene nie; Verschlüsseln nur an jetzt gültige Zertifikate und Verschlüsselungs-Unterschlüssel; entschlüsselt wird das vorgeprüfte Handle; voller gesperrter Bereich = Abbruch „out of memory“ ohne Ausgabe; kein Klartext- oder Seed-Byte außerhalb gesperrten Speichers; eine Signatur in der Nachricht wird als ungeprüft gemeldet; Signieren beim Verschlüsseln nennt alle Empfänger im signierten Teil und schreibt bei einem Fehler nichts, auch nicht unsigniert. Nennt eine Signatur in einer Nachricht Empfänger, gilt sie mit `--verify-with` nur, wenn das eigene Zertifikat darunter ist (sonst Exit 7, keine Ausgabe). Jedes mit `pgp export` erzeugte Zertifikat endet nach höchstens 730 Tagen; das Ende gilt für Signier- und Verschlüsselungsschlüssel und steht kritisch im signierten Teil. Signiert wird mit der „hedged“-Variante von ML-DSA (RFC 9980, 5.1.2), mit Stufe 5 nur über einen Hash von 512 Bit. Von mehreren Signaturen in einer Datei genügt eine gültige des Zertifikats; nicht zugelassene werden übersprungen und erreichen rPGP nicht, ebenso Marker-, Padding- und unbekannte unkritische Pakete außerhalb des verschlüsselten Teils (#648). `pgp revoke` schreibt nur mit angegebenem Grund ein Widerrufszertifikat, signiert mit dem eigenen Schlüssel; allein oder im Zertifikat führt es zu „widerrufen“. Einen Widerruf, den der Schlüssel nicht selbst signiert hat, ignoriert PQKeep.",
-        "en": "Only v6 packets with RFC 9980 algorithms reach rPGP; keys only in the PQKeep container; output only after authenticated end without overwriting; wrong key/tampering = exit 3; signatures valid only with the matching certificate and a key allowed to sign (sign flag) that was valid when signing (`--strict`: also now), never one revoked as compromised; encryption only to certificates and encryption subkeys valid now; the pre-filtered handle is the one decrypted; a full locked region stops with out of memory and no output; no plaintext or seed byte outside locked memory; a signature inside the message is reported as not verified; signing while encrypting names all recipients in the signed part and writes nothing if it fails, not even unsigned. If a signature inside a message names recipients, `--verify-with` accepts it only if the own certificate is one of them (otherwise exit 7, no output). Every certificate made by `pgp export` ends after at most 730 days; the end applies to the signing and the encryption key and is critical in the signed part. Signing uses the hedged variant of ML-DSA (RFC 9980, 5.1.2), with level 5 only over a hash of 512 bits. Of several signatures in a file one valid signature of the certificate is enough; those not allowed are skipped and do not reach rPGP, nor do marker, padding and unknown non-critical packets outside the encrypted part (#648). `pgp revoke` writes a revocation certificate, signed by the own key, only with a stated reason; alone or inside the certificate it leads to \"revoked\". PQKeep ignores a revocation that the key did not sign itself."
+        "de": "Nur v6-Pakete mit RFC-9980-Verfahren erreichen rPGP; Schlüssel nur im PQKeep-Container; Ausgabe erst nach authentifiziertem Ende ohne Überschreiben; falscher Schlüssel/Manipulation = Exit 3; Signaturen nur mit dem passenden Zertifikat und einem zum Signieren zugelassenen Schlüssel gültig (Signier-Flag), der bei der Signatur gültig war (`--strict`: auch jetzt), als kompromittiert widerrufene nie; Verschlüsseln nur an jetzt gültige Zertifikate und Verschlüsselungs-Unterschlüssel; entschlüsselt wird das vorgeprüfte Handle; voller gesperrter Bereich = Abbruch „out of memory“ ohne Ausgabe; kein Klartext- oder Seed-Byte außerhalb gesperrten Speichers; eine Signatur in der Nachricht wird als ungeprüft gemeldet; Signieren beim Verschlüsseln nennt alle Empfänger im signierten Teil und schreibt bei einem Fehler nichts, auch nicht unsigniert. Nennt eine Signatur in einer Nachricht Empfänger, gilt sie mit `--verify-with` nur, wenn das eigene Zertifikat darunter ist (sonst Exit 7, keine Ausgabe). Jedes mit `pgp export` erzeugte Zertifikat endet nach höchstens 730 Tagen; das Ende gilt für Signier- und Verschlüsselungsschlüssel und steht kritisch im signierten Teil. Signiert wird mit der „hedged“-Variante von ML-DSA (RFC 9980, 5.1.2), mit Stufe 5 nur über einen Hash von 512 Bit. Von mehreren Signaturen in einer Datei genügt eine gültige des Zertifikats; nicht zugelassene werden übersprungen und erreichen rPGP nicht, ebenso Marker-, Padding- und unbekannte unkritische Pakete außerhalb des verschlüsselten Teils (#648). `pgp revoke` schreibt nur mit angegebenem Grund ein Widerrufszertifikat, signiert mit dem eigenen Schlüssel; allein oder im Zertifikat führt es zu „widerrufen“. Einen Widerruf, den der Schlüssel nicht selbst signiert hat, ignoriert PQKeep. `pgp add-revocation` fügt nur vom Schlüssel selbst signierte Widerrufe des ganzen Schlüssels in dessen Zertifikat ein; bei fremdem, gefälschtem oder beschädigtem Widerruf wird nichts geschrieben (#659).",
+        "en": "Only v6 packets with RFC 9980 algorithms reach rPGP; keys only in the PQKeep container; output only after authenticated end without overwriting; wrong key/tampering = exit 3; signatures valid only with the matching certificate and a key allowed to sign (sign flag) that was valid when signing (`--strict`: also now), never one revoked as compromised; encryption only to certificates and encryption subkeys valid now; the pre-filtered handle is the one decrypted; a full locked region stops with out of memory and no output; no plaintext or seed byte outside locked memory; a signature inside the message is reported as not verified; signing while encrypting names all recipients in the signed part and writes nothing if it fails, not even unsigned. If a signature inside a message names recipients, `--verify-with` accepts it only if the own certificate is one of them (otherwise exit 7, no output). Every certificate made by `pgp export` ends after at most 730 days; the end applies to the signing and the encryption key and is critical in the signed part. Signing uses the hedged variant of ML-DSA (RFC 9980, 5.1.2), with level 5 only over a hash of 512 bits. Of several signatures in a file one valid signature of the certificate is enough; those not allowed are skipped and do not reach rPGP, nor do marker, padding and unknown non-critical packets outside the encrypted part (#648). `pgp revoke` writes a revocation certificate, signed by the own key, only with a stated reason; alone or inside the certificate it leads to \"revoked\". PQKeep ignores a revocation that the key did not sign itself. `pgp add-revocation` adds only revocations of the whole key signed by the key itself to its certificate; if the revocation belongs to another key, is forged or damaged, nothing is written (#659)."
       },
       "boundary": {
         "de": "rPGP kompiliert klassische Verfahren weiterhin (Weg B, Anfrage rPGP #981); eigene Schlüssel nur ML-DSA-65+Ed25519/ML-KEM-768+X25519 oder ausdrücklich gewählt ML-DSA-87+Ed448/ML-KEM-1024+X448 (`ed448-goldilocks` ist eine Vorabversion); Sequoia-Interop für beide Stufen in der CI (Verschlüsseln bis 8 MiB beide Richtungen, Signaturen, Ablauf und Widerruf, große Nachricht); Rückdatieren mit gestohlenem abgelaufenem Schlüssel erkennt nur `--strict` oder ein Widerruf als kompromittiert; Widerruf von Benutzerkennungen nicht ausgewertet. Ein Widerruf wirkt erst, wenn andere ihn haben; einen aus der Datei entfernten oder beschädigten erkennt PQKeep nicht.",
@@ -4426,6 +4427,30 @@
           "symbol": "the_result_is_refused_as_revoked_and_never_overwritten",
           "kind": "rust-integration",
           "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-openpgp/src/pgp_revoke_tests.rs",
+          "symbol": "adding_a_revocation_keeps_the_certificate_and_the_input_files",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-openpgp/src/pgp_revoke_tests.rs",
+          "symbol": "nothing_is_written_without_a_revocation_of_this_key",
+          "kind": "rust-unit",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-openpgp/tests/pgp_revocation_certificate.rs",
+          "symbol": "a_revocation_the_key_did_not_make_is_never_added",
+          "kind": "rust-integration",
+          "stage": "existing"
+        },
+        {
+          "path": "crates/pqkeep-cli/tests/cli_pgp_revoke.rs",
+          "symbol": "add_revocation_writes_a_revoked_certificate_and_needs_no_passphrase",
+          "kind": "rust-integration",
+          "stage": "existing"
         }
       ],
       "ci_refs": [
@@ -4445,7 +4470,8 @@
         499,
         501,
         619,
-        650
+        650,
+        659
       ],
       "gap": {
         "de": "Mutationsbereich enthält die OpenPGP-Dateien, Ergebnis erst nach dem nächsten Wochenlauf (#425); kein unabhängiges Review.",
@@ -4547,6 +4573,16 @@
           "type": "negative-control",
           "ref": "crates/pqkeep-openpgp/tests/pgp_memory_residue.rs::product_pgp_file_path_leaves_no_plaintext_in_unlocked_memory",
           "run": "#650: revocation succeeded without lockable memory when run outside locked memory (red), refused with MemoryLock inside (green)"
+        },
+        {
+          "type": "negative-control",
+          "ref": "crates/pqkeep-openpgp/src/pgp_revoke_tests.rs::nothing_is_written_without_a_revocation_of_this_key",
+          "run": "#659: fails with the comparison of the keys or the check for a missing revocation skipped (red), green with both"
+        },
+        {
+          "type": "negative-control",
+          "ref": "crates/pqkeep-openpgp/tests/pgp_revocation_certificate.rs::a_revocation_the_key_did_not_make_is_never_added",
+          "run": "#659: fails with the check for a missing revocation skipped (red), green with it"
         }
       ],
       "claim_sources": [
@@ -4593,6 +4629,10 @@
         {
           "type": "issue",
           "ref": "#650"
+        },
+        {
+          "type": "issue",
+          "ref": "#659"
         }
       ]
     },
