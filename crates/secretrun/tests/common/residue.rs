@@ -52,11 +52,11 @@ fn matches(window: &[u8], inverted: &[u8]) -> bool {
     window.iter().zip(inverted).all(|(a, b)| !a == *b)
 }
 
-/// First bytes of the patterns as they are in memory. Almost every position is skipped by it, also with many patterns.
-fn first_bytes(needles: &[impl AsRef<[u8]>]) -> [bool; 256] {
-    let mut first = [false; 256];
-    for needle in needles {
-        first[usize::from(!needle.as_ref()[0])] = true;
+/// The patterns that start with each byte as it is in memory. So each position is compared with few of many patterns.
+fn by_first_byte(needles: &[impl AsRef<[u8]>]) -> Vec<Vec<usize>> {
+    let mut first = vec![Vec::new(); 256];
+    for (index, needle) in needles.iter().enumerate() {
+        first[usize::from(!needle.as_ref()[0])].push(index);
     }
     first
 }
@@ -130,10 +130,10 @@ fn classify_matches(
     count_until: usize,
     window: &Window<'_>,
 ) {
-    let first_bytes = first_bytes(needles);
-    let starts = 0..count_until.min(buf.len());
-    for at in starts.filter(|at| first_bytes[usize::from(buf[*at])]) {
-        for (hits, needle) in all.iter_mut().zip(needles) {
+    let by_first_byte = by_first_byte(needles);
+    for at in 0..count_until.min(buf.len()) {
+        for &index in &by_first_byte[usize::from(buf[at])] {
+            let (hits, needle) = (&mut all[index], needles[index]);
             let candidate = buf.get(at..at + needle.len());
             if !candidate.is_some_and(|found| matches(found, needle)) {
                 continue;
@@ -304,7 +304,7 @@ impl StackProbe {
         use std::os::unix::fs::FileExt;
         let width = needles.iter().map(Vec::len).max().expect("a pattern");
         assert!(needles.iter().all(|n| !n.is_empty()) && width <= self.buf.len());
-        let first_bytes = first_bytes(needles);
+        let by_first_byte = by_first_byte(needles);
         let mut found = vec![0; needles.len()];
         let mapped = stack_mappings(self.start, self.end);
         assert!(!mapped.is_empty(), "no readable own stack mapping");
@@ -319,10 +319,11 @@ impl StackProbe {
                 let last = at + n as u64 >= end;
                 // The next chunk repeats the last bytes; matches starting there are counted then.
                 let starts = if last { n } else { n - (width - 1) };
-                for at in (0..starts).filter(|at| first_bytes[usize::from(self.buf[*at])]) {
-                    for (count, needle) in found.iter_mut().zip(needles) {
-                        let window = self.buf[..n].get(at..at + needle.len());
-                        *count += usize::from(window.is_some_and(|w| matches(w, needle)));
+                for at in 0..starts {
+                    for &index in &by_first_byte[usize::from(self.buf[at])] {
+                        let window = self.buf[..n].get(at..at + needles[index].len());
+                        found[index] +=
+                            usize::from(window.is_some_and(|w| matches(w, &needles[index])));
                     }
                 }
                 zeroize::Zeroize::zeroize(&mut self.buf[..n]);

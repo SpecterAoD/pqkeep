@@ -58,8 +58,9 @@ pub fn literal(size: usize) -> Vec<u8> {
 }
 
 /// Recipient packet and SEIPD body with `packets` for the certificate file.
-fn encrypted(
+pub fn encrypted(
     certificate: &Path,
+    session: &[u8; 32],
     packets: &[u8],
     aead: AeadAlgorithm,
     chunk: ChunkSize,
@@ -70,7 +71,7 @@ fn encrypted(
         .iter()
         .find(|sub| sub.key.algorithm().can_encrypt())
         .unwrap();
-    let session: RawSessionKey = pqkeep_container::crypto::rng::array::<32>().unwrap()[..].into();
+    let session: RawSessionKey = session[..].into();
     let head = bytes(
         &PublicKeyEncryptedSessionKey::from_session_key_v6(&mut rng(), &session, recipient, false)
             .unwrap(),
@@ -163,7 +164,8 @@ impl Own {
         packets: &[u8],
         (aead, chunk): (AeadAlgorithm, ChunkSize),
     ) -> (Vec<u8>, Vec<u8>) {
-        encrypted(&self.certificate, packets, aead, chunk)
+        let session = pqkeep_container::crypto::rng::array().unwrap();
+        encrypted(&self.certificate, &session, packets, aead, chunk)
     }
 
     /// Like [`Own::decrypt_by`] with the complete message.
