@@ -15,7 +15,7 @@ use super::text;
 
 const ABOUT: &str = "OpenPGP per RFC 9980 (ML-DSA-65+Ed25519, ML-KEM-768+X25519; keys with --level 5: ML-DSA-87+Ed448, ML-KEM-1024+X448); other algorithms are refused.";
 
-fn file_arg(id: &'static str, help: &'static str) -> clap::Arg {
+pub(super) fn file_arg(id: &'static str, help: &'static str) -> clap::Arg {
     opt(id, help)
         .required(true)
         .value_parser(value_parser!(PathBuf))
@@ -31,7 +31,7 @@ pub(super) fn keyed_command(name: &'static str, about: &'static str, line: &str)
     unlock_args(base(name, about, &with_note(line)))
 }
 
-fn with_note(line: &str) -> String {
+pub(super) fn with_note(line: &str) -> String {
     format!("{}\n\n{}", ABOUT, example(line))
 }
 
@@ -146,6 +146,7 @@ pub(super) fn command() -> Command {
     .subcommands(keyed_commands())
     .subcommands(certificate_commands())
     .subcommand(super::pgp_revoke::command())
+    .subcommand(super::pgp_revoke::add_command())
 }
 
 pub(super) fn path_of<'a>(m: &'a ArgMatches, id: &str) -> CliResult<&'a PathBuf> {
@@ -251,6 +252,7 @@ pub(super) fn run(m: &ArgMatches) -> CliResult {
         }
         Some((name @ ("export" | "decrypt" | "sign"), args)) => run_keyed(name, args),
         Some(("revoke", args)) => super::pgp_revoke::run(args),
+        Some(("add-revocation", args)) => super::pgp_revoke::run_add(args),
         Some(("encrypt", args)) => run_encrypt(args),
         Some(("verify", args)) => {
             let verify = if args.get_flag("strict") {

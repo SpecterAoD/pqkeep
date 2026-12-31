@@ -6,6 +6,10 @@ Published versions are summarised; the full text of each one is in its release a
 
 ## [Unreleased]
 
+### Added
+- **`pgp add-revocation -c CERT --revocation FILE -o NEW`** adds a revocation made by the key itself to its certificate and
+  writes the result as a new file (#659). Library `pqkeep-openpgp`: `pgp_add_revocation`.
+
 ### Documentation
 - What makes attacks by root on a running program harder, and where that ends: [`docs/SYSTEM_HARDENING.md`](docs/SYSTEM_HARDENING.md) (#641).
 

@@ -8,7 +8,8 @@ mod allocator;
 use std::fs;
 
 use pgp::composed::{
-    ArmorOptions, DetachedSignature, SignedKeyDetails, SignedPublicKey, SignedSecretKey,
+    ArmorOptions, Deserializable, DetachedSignature, SignedKeyDetails, SignedPublicKey,
+    SignedSecretKey,
 };
 use pgp::packet::{RevocationCode, Signature, SignatureType, Subpacket, SubpacketData};
 use pgp::types::{KeyDetails, Password};
@@ -141,5 +142,41 @@ fn a_revocation_the_key_did_not_make_has_no_effect() {
         public.details.revocation_signatures.insert(0, forged);
         assert_eq!(verdicts(&key, &public), revoked_verdicts, "{name}");
         assert_eq!(verdicts(&key, &alone(&public)), revoked_verdicts, "{name}");
+    }
+}
+
+/// Also not if the file contains a genuine one too: only that one is added.
+#[test]
+fn a_revocation_the_key_did_not_make_is_never_added() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = |name: &str| dir.path().join(name);
+    let write = |name: &str, public: &SignedPublicKey| {
+        let armored = public.to_armored_string(ArmorOptions::default()).unwrap();
+        fs::write(path(name), armored).unwrap();
+    };
+    let add = |target: &str| {
+        pqkeep_openpgp::pgp_add_revocation(&path("cert"), &path("source"), &path(target))
+    };
+    let key = key();
+    let genuine = revoked(&key, ago(60), Some(RevocationCode::KeyRetired));
+    let mut certificate = genuine.clone();
+    certificate.details.revocation_signatures.clear();
+    write("cert", &certificate);
+    for (index, (name, forged)) in forgeries(&key).into_iter().enumerate() {
+        let mut source = certificate.clone();
+        source.details.revocation_signatures = vec![forged.clone()];
+        write("source", &source);
+        assert_eq!(add("out"), Err(refused("revocation_missing")), "{name}");
+        write("source", &alone(&source));
+        assert_eq!(add("out"), Err(refused("openpgp")), "{name}");
+        assert!(!path("out").exists(), "{name}");
+
+        source = genuine.clone();
+        source.details.revocation_signatures.insert(0, forged);
+        write("source", &source);
+        let target = index.to_string();
+        add(&target).unwrap();
+        let (result, _) = SignedPublicKey::from_armor_file(path(&target)).unwrap();
+        assert_eq!(result, genuine, "{name}");
     }
 }

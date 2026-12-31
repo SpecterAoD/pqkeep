@@ -101,3 +101,51 @@ fn the_result_is_refused_as_revoked_and_never_overwritten() {
         (None, before)
     );
 }
+
+#[test]
+fn add_revocation_writes_a_revoked_certificate_and_needs_no_passphrase() {
+    let (dir, once, expected) = new_key();
+    let (other, other_once, _) = new_key();
+    let run = |args: &str, input: &str| pgp(dir.path(), args, input);
+    std::fs::write(dir.path().join("data"), b"text").unwrap();
+    for args in [
+        "export -k key.json --passphrase-stdin -o cert.asc".to_owned(),
+        "sign data -k key.json --passphrase-stdin -o data.sig".to_owned(),
+        format!("{REVOKE} good.asc --reason retired"),
+    ] {
+        let (code, _, err) = run(&args, &once);
+        assert_eq!(code, 0, "{args}: {err}");
+    }
+    let foreign = format!("{REVOKE} other.asc --reason retired");
+    assert_eq!(pgp(other.path(), &foreign, &other_once).0, 0);
+    let name = "other.asc";
+    std::fs::copy(other.path().join(name), dir.path().join(name)).unwrap();
+
+    let add = "add-revocation -c cert.asc -o revoked.asc --revocation";
+    for (source, message) in [
+        ("other.asc", "belongs to a different key"),
+        ("cert.asc", "contains no revocation"),
+    ] {
+        let (code, out, err) = run(&format!("{add} {source}"), "");
+        assert_eq!(code, 1, "{source}: {err}");
+        assert!(err.contains(message), "{source}: {err}");
+        assert_eq!(fingerprint(&out), None, "{source}");
+        assert!(!dir.path().join("revoked.asc").exists(), "{source}");
+    }
+    let (code, out, err) = run(&format!("{add} good.asc"), "");
+    assert_eq!(code, 0, "{err}");
+    assert_eq!(fingerprint(&out), Some(expected));
+
+    let (code, _, err) = run("encrypt data -r revoked.asc -o data.pgp", "");
+    assert_eq!(code, 1, "{err}");
+    assert!(err.contains("certificate is revoked"), "{err}");
+    let (code, _, err) = run("verify data -s data.sig -c revoked.asc --strict", "");
+    assert_eq!(code, 7, "{err}");
+    assert!(err.contains("key is revoked"), "{err}");
+
+    let target = dir.path().join("revoked.asc");
+    let before = std::fs::read(&target).unwrap();
+    let (code, _, err) = run(&format!("{add} good.asc"), "");
+    assert_eq!(code, 5, "{err}");
+    assert_eq!(std::fs::read(&target).unwrap(), before);
+}
