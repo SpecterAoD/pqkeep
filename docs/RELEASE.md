@@ -52,6 +52,7 @@ symbols capped at 2.35; tested distributions and limits: [package tests](DEVELOP
 
 - [ ] CI on `main` green (Linux x86_64 and ARM64), `cargo audit`/`deny` without open findings
 - [ ] Version in `crates/pqkeep-cli/Cargo.toml` and `CHANGELOG` updated
+- [ ] Every lock file follows the new versions, those of `fuzz/`, `timing/` and `examples/aes-gcm/` too
 - [ ] **Signed** Git tag `vX.Y.Z` or `vX.Y.Z-beta.N` created
 - [ ] Release workflow ran in the `release` environment (reviewer approved)
 - [ ] Four artifacts (Linux AMD64/ARM64, Debian amd64/arm64): each with build provenance and
