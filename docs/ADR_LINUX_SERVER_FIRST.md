@@ -4,6 +4,7 @@ Status: **accepted** (maintainer decision, 2026-12-17) · Issues: #474, #475, #4
 Windows parity goal of #404 and SPEC §8a rule "Windows equal protection".
 
 **Amended on 2026-12-30** (maintainer decision): Windows may return before 1.0, see [Amendment](#amendment-2026-12-30).
+**Amended on 2026-12-31** (maintainer decision): terms for Windows, see [Amendment](#amendment-2026-12-31).
 Decision 1 stays in force: Linux first, and only Linux is supported today.
 
 ## Context
@@ -50,6 +51,19 @@ The reduction to five small crates is finished, so another platform no longer me
 - **Desktop parts stay removed:** file-manager integration, dialogs, `pqkeepw`, setup wizard, terminal menu.
 - The rules for every new platform are in the [roadmap](ROADMAP.md#platforms). Until a platform is supported, it
   refuses to build. SPEC section 8a rule 1 changes only together with the code and tests of that platform.
+
+## Amendment (2026-12-31)
+
+A test program measured on Windows 11 what the system can protect ([table](INSTALL_WINDOWS.md)). Two gaps have no known
+solution there: an administrator can read the memory of the process, and a program cannot forbid hibernation. Decided:
+
+- **Windows is supported in spite of these gaps, but only by explicit choice.** Without that choice PQKeep stops before it
+  handles a secret. This follows the pattern of `--allow-without-secretmem` on Linux. Linux keeps its protection.
+- **AppContainer sandbox:** on Windows PQKeep starts itself again in an AppContainer without capabilities and hands over
+  only files that are already open. This is not the broker for a network service that #130 needed. On Linux nothing
+  changes: the removed Landlock and seccomp code stays removed.
+- **Versions:** Windows 11 from 24H2 on x86_64. Windows Server 2025 only when it can be tested.
+- **VBS enclaves**, which could keep an administrator out, are postponed (#675).
 
 ## What the archive contains
 
