@@ -76,7 +76,11 @@ PQKeep's locked memory is not swapped, its core dumps are off, and hibernation i
 swap or in a dump.
 
 - **Swap:** encrypt it or use none. Check: `swapon --show`.
-- **Core dumps of other programs:** `* hard core 0` in `/etc/security/limits.d/` for users, `LimitCORE=0` for services (read, not tried).
+- **Core dumps of other programs:** a limit of 0 (`ulimit -c 0`, `LimitCORE=0`) is not enough. The kernel ignores it when
+  `kernel.core_pattern` starts with `|` and hands the memory to a program; Apport on Ubuntu saved it in `/var/crash` despite the
+  limit (tried). To save no dump at all, put `kernel.core_pattern = |/bin/false` into `/etc/sysctl.d/90-core.conf`, on Ubuntu also run
+  `sudo systemctl disable --now apport.service`, because Apport sets its own pattern at the start, and restart (tried).
+  Check: `sysctl kernel.core_pattern`. Side effect: no crash reports, also none for finding bugs.
 
 ### A separate account
 
