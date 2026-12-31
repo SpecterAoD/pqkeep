@@ -5,9 +5,16 @@ use rustix::event::{PollFd, PollFlags, Timespec, poll};
 use std::io;
 use zeroize::Zeroize;
 
+/// The kernel queues 4095 bytes for a terminal and drops what comes on top before the first read.
+const FULL_QUEUE: u64 = 4095;
+
 fn byte(scratch: &mut [u8]) -> io::Result<()> {
     if rustix::io::read(std::io::stdin(), scratch)? != 1 {
         return Err(io::ErrorKind::UnexpectedEof.into());
+    }
+    // Refuse a full queue: the passphrase could be cut off without notice.
+    if rustix::io::ioctl_fionread(std::io::stdin())? + 1 >= FULL_QUEUE {
+        return Err(io::ErrorKind::InvalidData.into());
     }
     Ok(())
 }

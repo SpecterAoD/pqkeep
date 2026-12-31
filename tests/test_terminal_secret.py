@@ -3,6 +3,7 @@ import script_path  # noqa: F401  (makes scripts/ importable)
 import os
 from pathlib import Path
 import select
+import signal
 import subprocess
 import sys
 import tempfile
@@ -43,7 +44,12 @@ class TerminalSecretTests(unittest.TestCase):
                         transcript.extend(data)
 
             expect(b'New passphrase: ')
-            os.write(master, secret + b'\r')
+            # The kernel wipes its terminal buffer only in this mode (#600).
+            local = termios.tcgetattr(slave)[3]
+            self.assertTrue(local & termios.ICANON, 'the kernel keeps the typed bytes')
+            self.assertFalse(local & (termios.ECHO | termios.ECHONL | termios.ISIG), 'echo or signals are on')
+            # Ctrl-D and NUL are ignored, not read as the end of the input.
+            os.write(master, b'\x04\x00' + secret + b'\x04\r')
             expect(b'Repeat passphrase: ')
             os.write(master, secret + b'x\r')
             expect(b'New passphrase: ')
@@ -120,7 +126,7 @@ class TerminalSecretTests(unittest.TestCase):
                 except BlockingIOError:
                     pass
 
-    def _reject(self, payload):
+    def _reject(self, payload, stopped=False):
         import pty
         import termios
         binary = str(Path(os.environ.get('PQKEEP_BINARY', 'target/debug/pqkeep')).resolve())
@@ -140,7 +146,21 @@ class TerminalSecretTests(unittest.TestCase):
                 self.assertIsNone(child.poll(), 'child exited before protected input')
                 if select.select([master], [], [], 0.1)[0]:
                     transcript.extend(os.read(master, 4096))
-            self._write_bounded(master, child, marker + payload)
+            if stopped:
+                # The whole input arrives before the program reads the first byte.
+                child.send_signal(signal.SIGSTOP)
+                os.waitid(os.P_PID, child.pid, os.WSTOPPED)
+                os.write(master, marker + payload)
+                time.sleep(0.5)
+                child.send_signal(signal.SIGCONT)
+            else:
+                self._write_bounded(master, child, marker + payload)
+            # Read like a terminal does: what arrives after the refusal is echoed and would block the error message.
+            end = time.monotonic() + 15
+            while child.poll() is None:
+                self.assertLess(time.monotonic(), end, 'refused input did not end the program')
+                if select.select([master], [], [], 0.1)[0]:
+                    transcript.extend(os.read(master, 4096))
             child.communicate(timeout=15)
             while select.select([master], [], [], 0)[0]:
                 transcript.extend(os.read(master, 4096))
@@ -163,6 +183,10 @@ class TerminalSecretTests(unittest.TestCase):
         for payload in [b'x' * 32768, b'\x1b[' + b'0' * 33]:
             with self.subTest(length=len(payload)):
                 self._reject(payload)
+
+    def test_input_the_kernel_cuts_off_is_refused(self):
+        # The queue holds 4095 bytes; the rest and Enter are lost (#600).
+        self._reject(b'x' * 5000 + b'\r', stopped=True)
 
     def test_rejected_input_discards_already_queued_suffix(self):
         import tty

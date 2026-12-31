@@ -6,11 +6,17 @@ Published versions are summarised; the full text of each one is in its release a
 
 ## [Unreleased]
 
+### Security
+- **Passphrase in the terminal buffer:** a typed passphrase stayed in the input buffer of the kernel while the terminal was open, and
+  could be found in RAM after PQKeep was killed. The kernel now overwrites it when PQKeep reads it (#600). Reading that memory
+  needs root or a memory dump. A typed input that fills the buffer of 4095 bytes is refused.
+
 ### Added
 - **`pgp add-revocation -c CERT --revocation FILE -o NEW`** adds a revocation made by the key itself to its certificate and
   writes the result as a new file (#659). Library `pqkeep-openpgp`: `pgp_add_revocation`.
 
 ### Documentation
+- What a forced end leaves in the kernel, and the kernel parameter `init_on_free=1` against it (#600).
 - What makes attacks by root on a running program harder, and where that ends: [`docs/SYSTEM_HARDENING.md`](docs/SYSTEM_HARDENING.md) (#641).
 
 ## [0.3.0-beta.3] – 2026-12-31

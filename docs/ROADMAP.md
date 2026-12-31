@@ -20,10 +20,9 @@ Done: `v0.3.0-beta.1` to `v0.3.0-beta.3`, and the libraries `secretrun`, `pqkeep
 
 The order, without dates:
 
-1. **Open hardening work on Linux:** #600.
-2. **Containers:** measure what Docker and Podman need, and document it (#635). An official image is not planned.
-3. **Windows** (#579): `secretrun` first, then the key container, age, OpenPGP and the program.
-4. **Independent audit** (#154), required for 1.0.
+1. **Containers:** measure what Docker and Podman need, and document it (#635). An official image is not planned.
+2. **Windows** (#579): `secretrun` first, then the key container, age, OpenPGP and the program.
+3. **Independent audit** (#154), required for 1.0.
 
 Beta versions appear regularly, after a finished block of work, and at once for security fixes. PQKeep stays in beta
 while features are being added. `secretrun` stays in this repository for now.
@@ -51,7 +50,7 @@ Rules for every new platform:
 
 | Milestone | Goal | Done when | Open issues |
 |---|---|---|---|
-| **M1 – Hardening library** (P0/P1) | `secretrun` as its own crate with a small API | usable without PQKeep, works with the caller's allocator, every promise has a test | #163, #425, #600, #635, #641 |
+| **M1 – Hardening library** (P0/P1) | `secretrun` as its own crate with a small API | usable without PQKeep, works with the caller's allocator, every promise has a test | #163, #425, #635 |
 | **M2 – Fewer patches** (P1) | use unmodified crates wherever `run` protects them | every remaining patch has a stated reason and passes the upstream tests | done, except `age` and `age-core` |
 | **M3 – Key container** (P1) | `pqkeep-container` with one format version | parser is fuzzed, all header data is bound, format documented | done |
 | **M4 – age and OpenPGP** (P2) | hybrid encryption in two crates | interoperability with other implementations is tested in CI | done |
