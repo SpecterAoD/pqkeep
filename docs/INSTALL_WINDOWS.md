@@ -17,4 +17,10 @@ none of this is in PQKeep.
 | No crash dump | one test crash left a text report and no dump file; a dump made by an administrator contains the secrets | weaker |
 | Restricting a service with systemd | an AppContainer without capabilities refused files, network and child processes, for a standard user too; files opened before still worked | possible |
 
+Decided for the first supported version ([reasons](ADR_LINUX_SERVER_FIRST.md#amendment-2026-12-31)):
+
+- Windows 11 from 24H2 on x86_64. Windows Server 2025 only when it can be tested.
+- Because of the two rows marked "not possible", PQKeep will stop unless you explicitly accept the weaker protection.
+- PQKeep will run in an AppContainer.
+
 Not measured: Windows Server, ARM64, other Windows versions.

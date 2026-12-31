@@ -1,7 +1,9 @@
-# MASTER PROJECT SPECIFICATION v3.9: PQKeep
+# MASTER PROJECT SPECIFICATION v3.10: PQKeep
 
 > Working instruction for Claude Code. This specification is binding. In case of contradictions or gaps: do not guess, ask briefly.
 
+> Change v3.10 (2026-12-31, decision SpecterAoD, #579): section 8a rule 3 names the explicit choice of weaker protection, which exists on Linux since v2.28 and is decided for Windows ([ADR amendment](ADR_LINUX_SERVER_FIRST.md#amendment-2026-12-31)). An AppContainer is planned there. Nothing changes on Linux, which stays the only supported platform.
+>
 > Change v3.9 (2026-12-30, decision SpecterAoD): Windows may return before 1.0, after the open Linux work ([ADR amendment](ADR_LINUX_SERVER_FIRST.md#amendment-2026-12-30), [roadmap](ROADMAP.md#platforms)). No rule is changed; Linux stays the only supported platform.
 >
 > Change v3.8 (2026-12-29, #501): OpenPGP keys of NIST level 5 (ML-DSA-87+Ed448, ML-KEM-1024+X448) as an explicit choice; level 3 stays the default (section 3.4). The key container gets one more algorithm ID (section 4); its format is unchanged.
@@ -201,7 +203,7 @@ All published artefacts (release, beta, release candidate) must be signed and ve
 - **Supply chain:** `cargo deny` with allowlists for licences and sources, plus a weekly scheduled advisory run (`.github/workflows/audit.yml`), as few dependencies as possible, optionally `cargo vet`, OpenSSF Scorecard workflow, Dependabot, 2FA for all maintainers.
 - **Fuzzing:** `cargo-fuzz` for the key file parser, the OpenPGP filter, the passphrase check and `secretrun::run`, regularly via a scheduled workflow.
 - **Backup and rotation:** Docs on backing up containers, key rotation and expiry. Note: secure deletion on SSDs is unreliable, therefore encryption instead of deletion as the protection principle.
-- **No own sandbox:** PQKeep does not restrict its own file, network or system call access. For servers the documentation ships a tested systemd unit with such limits ([INSTALL.md](INSTALL.md#servers)); a direct call in a terminal has none.
+- **No own sandbox:** PQKeep does not restrict its own file, network or system call access. For servers the documentation ships a tested systemd unit with such limits ([INSTALL.md](INSTALL.md#servers)); a direct call in a terminal has none. For Windows an AppContainer is decided but not built ([ADR](ADR_LINUX_SERVER_FIRST.md#amendment-2026-12-31)).
 - **Least privilege:** the CLI needs no root rights and warns when started with them. Process hardening is the first call at startup.
 
 ## 5c. Licence & open-source purity
@@ -246,7 +248,7 @@ Background: the full review #405 (2026-12) found protection gaps in paths consid
 
 1. **Supported platforms.** Linux x86_64 and aarch64 only (needs `memfd_secret`, enabled by default since kernel 6.5 – without it private work is refused – and glibc ≥ 2.35; e.g. Debian 13+, Ubuntu 24.04 or Linux Mint 22). Every other target – Windows, macOS, BSD, 32-bit, Android, iOS, … – is not supported and refuses to build (`compile_error!` in the library, the binary and the platform crate). Enforced and tested by `tests/test_unsupported_os.py` and `tests/test_unsupported_arch.py` in CI. See the [ADR](ADR_LINUX_SERVER_FIRST.md).
 2. **Proven building blocks, maximum hardening.** New cryptography and transport use proven implementations (age, OpenSSL, OpenPGP, rustls) instead of own constructions; hybrid schemes (classical + ML-KEM) are mandatory, and so is TLS 1.3 with hybrid key exchange should transport ever be resumed. Hardening aims for the maximum Linux offers with proven mechanisms; a change that weakens existing protection is not merged.
-3. **Fail-closed.** The protection path has no "best effort". Every result of a protection call (memory locking, dump/fork advice, ACLs, process hardening) is checked; if it fails, the sensitive operation does not run. A weaker fallback is not allowed.
+3. **Fail-closed.** The protection path has no "best effort". Every result of a protection call (memory locking, dump/fork advice, ACLs, process hardening) is checked; if it fails, the sensitive operation does not run. A weaker fallback is not allowed. Weaker protection exists only as an explicit choice of the user with a warning every time: `--allow-without-secretmem` on Linux and, once Windows is supported, the choice described in the [ADR](ADR_LINUX_SERVER_FIRST.md#amendment-2026-12-31).
 4. **Handles instead of paths.** After a check (identity, owner, type), reading, writing, publishing and deleting go through the checked handle or descriptor. Cleanup never removes an object it has not proven to be its own.
 5. **Findings are confirmed by tests, not by reading.** A review finding counts as *confirmed* only when a test reproduces it and fails on Linux (x86_64, and aarch64 where relevant); otherwise it is *unconfirmed*, never "real" or "false" by assertion. *False* needs evidence as well (a test or a precise code proof). Where no test is possible (pure documentation), this is stated with reason.
 6. **Code fixes are proven red → green.** A code fix is accepted only if the reproducing test fails before the change and passes after it. A documentation-only fix is settled with the commit and the reason why no test is possible (rules 5 and 8).

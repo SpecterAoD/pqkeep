@@ -20,7 +20,9 @@ Done: `v0.3.0-beta.1` to `v0.3.0-beta.4`, and the libraries `secretrun`, `pqkeep
 
 The order, without dates:
 
-1. **Windows** (#579): `secretrun` first, then the key container, age, OpenPGP and the program.
+1. **Windows** (#579): `secretrun` first, then the key container, age, OpenPGP and the program. Windows 11 from 24H2 on
+   x86_64, with an AppContainer sandbox; the weaker protection must be chosen explicitly
+   ([decision](ADR_LINUX_SERVER_FIRST.md#amendment-2026-12-31)).
 2. **Independent audit** (#154), required for 1.0.
 
 Beta versions appear regularly, after a finished block of work, and at once for security fixes. PQKeep stays in beta
