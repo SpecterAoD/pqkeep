@@ -35,6 +35,12 @@ pub(super) fn message(field: &str) -> Option<&'static str> {
         "revocation_time" => {
             "the system time is before the creation of the key – nothing written; please check the system time"
         }
+        "revocation_key" => {
+            "the revocation belongs to a different key than the certificate – nothing written"
+        }
+        "revocation_missing" => {
+            "the file contains no revocation of the whole key made by the key itself – nothing written"
+        }
         "signer_expired" => "the signer's key has expired – signature invalid",
         "signer_revoked" => "the signer's key is revoked – signature invalid",
         "signature_expired" => "the signature has expired",

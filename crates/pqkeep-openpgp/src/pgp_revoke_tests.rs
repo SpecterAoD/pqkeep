@@ -3,7 +3,6 @@
 
 use std::fs;
 
-use pgp::composed::SignedPublicKey;
 use pgp::packet::{RevocationCode, SignatureType, SubpacketType};
 use pgp::types::{KeyDetails, Timestamp};
 use pqkeep_container::crypto::KeyAlgorithm;
@@ -14,8 +13,8 @@ use super::pgp_io_tests::pgp_key;
 use super::pgp_key::{PGP_HYBRID, PGP_HYBRID_LEVEL5, signed_key};
 use super::pgp_revoke::{RevocationReason, pgp_revoke, revocation_certificate};
 use super::{
-    pgp_decrypt_verify_file, pgp_encrypt_file, pgp_encrypt_sign_file, pgp_export, pgp_sign_file,
-    pgp_verify_file, pgp_verify_file_strict,
+    pgp_add_revocation, pgp_decrypt_verify_file, pgp_encrypt_file, pgp_encrypt_sign_file,
+    pgp_export, pgp_sign_file, pgp_verify_file, pgp_verify_file_strict,
 };
 
 const REASONS: [(RevocationReason, RevocationCode); 3] = [
@@ -117,14 +116,6 @@ fn wrong_times_and_existing_targets_are_refused() {
     assert_eq!(fs::read(&path).unwrap(), b"existing");
 }
 
-/// Certificate with the revocation added, as other programs merge them.
-fn merged(certificate: &std::path::Path, revocation: &std::path::Path) -> SignedPublicKey {
-    let mut full = load_certificate(certificate).unwrap();
-    let revocation = load_certificate(revocation).unwrap();
-    full.details.revocation_signatures = revocation.details.revocation_signatures;
-    full
-}
-
 #[test]
 fn the_reason_decides_about_older_signatures_once_the_certificate_contains_the_revocation() {
     let dir = tempfile::tempdir().unwrap();
@@ -135,6 +126,7 @@ fn the_reason_decides_about_older_signatures_once_the_certificate_contains_the_r
     fs::write(path("data"), b"text").unwrap();
     pgp_export(&key, created, "x", 1, &path("cert")).unwrap();
     pgp_sign_file(&path("data"), &path("old"), &key, created).unwrap();
+    let own = pgp_verify_file(&path("data"), &path("old"), &path("cert")).unwrap();
     pgp_encrypt_sign_file(
         &path("data"),
         &path("message"),
@@ -147,11 +139,9 @@ fn the_reason_decides_about_older_signatures_once_the_certificate_contains_the_r
     for (reason, code) in REASONS {
         let name = format!("{code:?}");
         pgp_revoke(&key, created, reason, &path(&name)).unwrap();
-        let armored = merged(&path("cert"), &path(&name))
-            .to_armored_string(super::pgp_cert::ARMOR)
-            .unwrap();
         let full = format!("{name}-full");
-        fs::write(path(&full), armored).unwrap();
+        let added = pgp_add_revocation(&path("cert"), &path(&name), &path(&full)).unwrap();
+        assert_eq!(added, own, "{name}");
         let new = format!("{name}-new");
         pgp_sign_file(&path("data"), &path(&new), &key, created).unwrap();
         let verify = |signature: &str, certificate: &str| -> [Result<String>; 2] {
@@ -178,4 +168,77 @@ fn the_reason_decides_about_older_signatures_once_the_certificate_contains_the_r
         }
         assert!(!out.exists(), "{name}");
     }
+}
+
+/// Everything else of the certificate stays; adding the same revocation again changes nothing.
+#[test]
+fn adding_a_revocation_keeps_the_certificate_and_the_input_files() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = |name: &str| dir.path().join(name);
+    let (key, created) = pgp_key(dir.path());
+    pgp_export(&key, created, "x", 1, &path("cert")).unwrap();
+    for (name, reason) in [
+        ("one", RevocationReason::Retired),
+        ("two", RevocationReason::Compromised),
+    ] {
+        pgp_revoke(&key, created, reason, &path(name)).unwrap();
+    }
+    let inputs = || ["cert", "one", "two"].map(|name| fs::read(path(name)).unwrap());
+    let before = inputs();
+    let add = |cert: &str, revocation: &str, out: &str| {
+        pgp_add_revocation(&path(cert), &path(revocation), &path(out)).unwrap();
+        load_certificate(&path(out)).unwrap()
+    };
+    let mut expected = load_certificate(&path("cert")).unwrap();
+    let revocation = |name: &str| {
+        let revocations = load_certificate(&path(name)).unwrap().details;
+        revocations.revocation_signatures[0].clone()
+    };
+    expected.details.revocation_signatures = vec![revocation("one")];
+    assert_eq!(add("cert", "one", "first"), expected);
+    assert_eq!(add("first", "one", "again"), expected);
+    // The source may also be a complete certificate; the first revocation stays.
+    add("cert", "two", "other");
+    expected
+        .details
+        .revocation_signatures
+        .push(revocation("two"));
+    assert_eq!(add("first", "other", "both"), expected);
+    assert_eq!(inputs(), before);
+}
+
+#[test]
+fn nothing_is_written_without_a_revocation_of_this_key() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = |name: &str| dir.path().join(name);
+    let (key, created) = pgp_key(dir.path());
+    let second = tempfile::tempdir().unwrap();
+    let (other, other_created) = pgp_key(second.path());
+    let reason = RevocationReason::Compromised;
+    pgp_export(&key, created, "x", 1, &path("cert")).unwrap();
+    pgp_revoke(&key, created, reason, &path("good")).unwrap();
+    pgp_revoke(&other, other_created, reason, &path("other")).unwrap();
+    let good = super::dearmor(&fs::read(path("good")).unwrap()).unwrap();
+    let mut damaged = good.clone();
+    *damaged.last_mut().unwrap() ^= 1;
+    fs::write(path("damaged"), damaged).unwrap();
+    fs::write(path("short"), &good[..good.len() - 1]).unwrap();
+    fs::write(path("text"), b"no certificate").unwrap();
+    for (certificate, revocation, field) in [
+        ("cert", "other", "revocation_key"),
+        ("other", "good", "revocation_key"),
+        ("cert", "cert", "revocation_missing"),
+        ("good", "cert", "revocation_missing"),
+        ("cert", "damaged", "openpgp"),
+        ("cert", "short", "openpgp"),
+        ("cert", "text", "armor"),
+        ("text", "good", "armor"),
+    ] {
+        let result = pgp_add_revocation(&path(certificate), &path(revocation), &path("out"));
+        assert_eq!(result, Err(refused(field)), "{certificate} {revocation}");
+        assert!(!path("out").exists(), "{certificate} {revocation}");
+    }
+    fs::write(path("out"), b"existing").unwrap();
+    assert!(pgp_add_revocation(&path("cert"), &path("good"), &path("out")).is_err());
+    assert_eq!(fs::read(path("out")).unwrap(), b"existing");
 }

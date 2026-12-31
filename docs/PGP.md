@@ -22,10 +22,11 @@ pqkeep pgp sign report.pdf -k pgp.key.json -o report.pdf.asc
 pqkeep pgp verify report.pdf -s report.pdf.asc -c backup.asc   # [VERIFIED] <fingerprint>
 pqkeep pgp verify report.pdf -s report.pdf.asc -c backup.asc --strict   # key must still be valid now
 pqkeep pgp revoke -k pgp.key.json --reason compromised -o revocation.asc   # makes the key unusable for whoever gets it
+pqkeep pgp add-revocation -c anna.asc --revocation revocation.asc -o anna-revoked.asc   # certificate with the revocation
 ```
 
 `keygen`, `export`, `decrypt`, `sign`, `revoke` and `encrypt --sign-with` accept `--passphrase-stdin` and the global
-`--passphrase-file`. Up to 64 recipients per file (`-r` repeatable). `keygen`, `export` and `revoke` print the
+`--passphrase-file`. Up to 64 recipients per file (`-r` repeatable). `keygen`, `export`, `revoke` and `add-revocation` print the
 OpenPGP v6 fingerprint; `verify` and `decrypt --verify-with` print the fingerprint of the signer's certificate.
 
 ### Level 3 or level 5
@@ -157,14 +158,22 @@ everyone who receives it and adds it to your certificate.
   Signatures made after that are invalid, also those from before you sent it out.
 - **Distribute it** to everyone who has your certificate, by the same ways. PQKeep does not contact a key server. The file
   contains no name; the recipient recognises the key by the fingerprint that `revoke` prints.
-- **What recipients do:** with `sq`, `sq cert import revocation.asc` adds it to the certificate in the store. PQKeep has no
-  store and cannot merge files: use the revocation file in place of the certificate, or a certificate exported by `sq`
-  after the import. PQKeep refuses to encrypt to both.
+- **What recipients do:** `pgp add-revocation -c CERT --revocation FILE -o NEW` writes a new certificate that contains the
+  revocation (#659); use it instead of the old one. With `sq`, `sq cert import revocation.asc` adds it to the certificate
+  in the store. PQKeep refuses to encrypt to a revoked certificate and to the revocation file itself.
 - **Older signatures:** the revocation file alone does not contain the settings of the key, so PQKeep then refuses every
-  signature, whatever the reason. The table applies to a certificate that contains the revocation.
+  signature, whatever the reason. The table applies to a certificate that contains the revocation, so do not
+  just replace the certificate with the file.
 - **Afterwards** you can still decrypt your old files. PQKeep does not remember the revocation: it does not stop you from
-  signing or exporting with the key file, and a new export does not contain the revocation. `rekey` does not replace a
+  signing or exporting with the key file, and a new export does not contain the revocation; add it with
+  `pgp add-revocation`. `rekey` does not replace a
   revocation: a stolen copy keeps its old passphrase.
+
+`pgp add-revocation` needs no passphrase and changes neither input file. It accepts only a revocation of the whole key that
+the key itself made. If the file belongs to another key, contains no such revocation or is damaged, nothing is written (exit
+code 1); an existing target is not overwritten (exit code 5). The source may also be a revoked certificate of the same key;
+only its revocations are added, revocations already in the certificate stay. Marker, padding and unknown packets and
+invalid revocations are left out of the new file.
 
 #### Expiry of your own certificate
 

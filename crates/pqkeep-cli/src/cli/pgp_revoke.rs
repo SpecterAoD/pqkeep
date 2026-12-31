@@ -1,11 +1,14 @@
-//! `pgp revoke` (#650): revocation certificate for the own `OpenPGP` key.
+//! `pgp revoke` (#650): revocation certificate for the own `OpenPGP` key; `pgp add-revocation` (#659): add it to
+//! the certificate.
 
 use clap::{ArgMatches, Command, builder::PossibleValue};
 use pqkeep_cli::openpgp::RevocationReason;
 
-use super::args::opt;
+use super::args::{base, opt};
 use super::io::{CliResult, Failure, code};
-use super::pgp_cmd::{keyed_command, out, path_of, print_fingerprint, unlocked};
+use super::pgp_cmd::{
+    file_arg, keyed_command, out, path_of, print_fingerprint, unlocked, with_note,
+};
 use super::text;
 
 const NOTE: &str = "this file makes the key unusable for everyone who receives it, and that cannot be undone; it has no effect until others have it – keep it safe until then";
@@ -46,4 +49,28 @@ pub(super) fn run(args: &ArgMatches) -> CliResult {
     print_fingerprint(&key.public_key, created)?;
     note!("{}: {NOTE}", text::MSG_WARNING);
     Ok(())
+}
+
+pub(super) fn add_command() -> Command {
+    base(
+        "add-revocation",
+        "Add a revocation to a certificate and write the result as a new file",
+        &with_note("pgp add-revocation -c server.asc --revocation revocation.asc -o revoked.asc"),
+    )
+    .arg(file_arg("cert", "Certificate of the revoked key").short('c'))
+    .arg(file_arg(
+        "revocation",
+        "File from `pgp revoke` or a revoked certificate of the same key",
+    ))
+    .arg(out())
+}
+
+pub(super) fn run_add(args: &ArgMatches) -> CliResult {
+    let fingerprint = pqkeep_cli::openpgp::pgp_add_revocation(
+        path_of(args, "cert")?,
+        path_of(args, "revocation")?,
+        path_of(args, "out")?,
+    )
+    .map_err(|e| Failure::from_error(&e))?;
+    out!("OpenPGP fingerprint: {fingerprint}")
 }
