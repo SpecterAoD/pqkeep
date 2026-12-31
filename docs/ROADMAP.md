@@ -1,6 +1,6 @@
 # Roadmap
 
-As of 2026-12-30. Direction and reasons: [ADR: Focused core](ADR_FOCUSED_CORE.md). Platform:
+As of 2026-12-31. Direction and reasons: [ADR: Focused core](ADR_FOCUSED_CORE.md). Platform:
 [ADR: Linux server first](ADR_LINUX_SERVER_FIRST.md). Binding rules: [SPEC](SPEC.md). What has
 been done so far is in the [changelog](../CHANGELOG.md).
 
@@ -15,12 +15,12 @@ been done so far is in the [changelog](../CHANGELOG.md).
 
 ## Next
 
-Done: `v0.3.0-beta.1` and `v0.3.0-beta.2`, and the libraries `secretrun`, `pqkeep-container`, `pqkeep-openpgp` and
+Done: `v0.3.0-beta.1` to `v0.3.0-beta.3`, and the libraries `secretrun`, `pqkeep-container`, `pqkeep-openpgp` and
 `pqkeep` on crates.io. `pqkeep-age` stays here, because it needs the patched `age`; the program depends on it.
 
 The order, without dates:
 
-1. **`v0.3.0-beta.3`**, then new versions of the published crates (#71).
+1. **New versions of the published crates** (#71): `secretrun`, `pqkeep-openpgp` and `pqkeep`.
 2. **Open hardening work on Linux:** #663, #600, #641; then #659 (add a revocation to an OpenPGP certificate).
 3. **Containers:** measure what Docker and Podman need, and document it (#635). An official image is not planned.
 4. **Windows** (#579): `secretrun` first, then the key container, age, OpenPGP and the program.
@@ -52,7 +52,7 @@ Rules for every new platform:
 
 | Milestone | Goal | Done when | Open issues |
 |---|---|---|---|
-| **M1 – Hardening library** (P0/P1) | `secretrun` as its own crate with a small API | usable without PQKeep, works with the caller's allocator, every promise has a test | #163, #425, #600, #635, #636, #641, #663 |
+| **M1 – Hardening library** (P0/P1) | `secretrun` as its own crate with a small API | usable without PQKeep, works with the caller's allocator, every promise has a test | #163, #425, #600, #635, #641, #663 |
 | **M2 – Fewer patches** (P1) | use unmodified crates wherever `run` protects them | every remaining patch has a stated reason and passes the upstream tests | done, except `age` and `age-core` |
 | **M3 – Key container** (P1) | `pqkeep-container` with one format version | parser is fuzzed, all header data is bound, format documented | done |
 | **M4 – age and OpenPGP** (P2) | hybrid encryption in two crates | interoperability with other implementations is tested in CI | #659 |

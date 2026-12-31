@@ -6,6 +6,10 @@ Published versions are summarised; the full text of each one is in its release a
 
 ## [Unreleased]
 
+## [0.3.0-beta.3] – 2026-12-31
+
+Libraries: `secretrun` 0.1.1, `pqkeep-openpgp` 0.2.0 and `pqkeep` 0.2.0; `pqkeep-container` is unchanged.
+
 ### Added
 - **OpenPGP keys of NIST level 5** (ML-DSA-87+Ed448, ML-KEM-1024+X448, RFC 9980): `pgp keygen --level 5`. Level 3 stays the
   default; all other commands accept both. New algorithm ID `PGP-MLDSA87ED448-MLKEM1024X448` in the key file, which older
@@ -223,6 +227,7 @@ Second public beta.
 
 First public beta.
 
+[0.3.0-beta.3]: https://github.com/SpecterAoD/pqkeep/releases/tag/v0.3.0-beta.3
 [0.3.0-beta.2]: https://github.com/SpecterAoD/pqkeep/releases/tag/v0.3.0-beta.2
 [0.3.0-beta.1]: https://github.com/SpecterAoD/pqkeep/releases/tag/v0.3.0-beta.1
 [0.2.0-beta.1]: https://github.com/SpecterAoD/pqkeep/releases/tag/v0.2.0-beta.1

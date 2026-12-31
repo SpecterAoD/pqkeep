@@ -1,6 +1,6 @@
 [package]
 name = "pqkeep"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.89"
 license = "Apache-2.0"
@@ -18,8 +18,8 @@ targets = ["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu"]
 # Linux only, so that other targets reach our `compile_error!`.
 [target.'cfg(target_os = "linux")'.dependencies]
 pqkeep-container = { version = "0.1.0", path = "../pqkeep-container" }
-pqkeep-openpgp = { version = "0.1.1", path = "../pqkeep-openpgp" }
-secretrun = { version = "0.1.0", path = "../secretrun" }
+pqkeep-openpgp = { version = "0.2.0", path = "../pqkeep-openpgp" }
+secretrun = { version = "0.1.1", path = "../secretrun" }
 
 [lints.rust]
 unsafe_code = "forbid"
