@@ -8,7 +8,7 @@ use std::panic::{catch_unwind, resume_unwind};
 
 #[path = "../../crates/secretrun/tests/common/random_blocks.rs"]
 mod random_blocks;
-use random_blocks::{Random, STEP, sequence};
+use random_blocks::{Random, Region, STEP, sequence};
 
 #[global_allocator]
 static ALLOCATOR: SecretAlloc = SecretAlloc::system();
@@ -42,9 +42,12 @@ fn kib(choice: u8) -> usize {
     }
 }
 
-/// The region is rounded up to whole pages.
-fn region(heap_kib: usize) -> usize {
-    (heap_kib * 1024).next_multiple_of(4096)
+/// The region is rounded up to whole pages. Its address is not public, so the measured use shows that blocks lie in it.
+fn region(heap_kib: usize) -> Region {
+    Region {
+        start: None,
+        size: (heap_kib * 1024).next_multiple_of(4096),
+    }
 }
 
 /// Runs the steps; false if the allocator did something wrong. Prints it outside the region.
@@ -105,12 +108,13 @@ fuzz_target!(|data: &[u8]| {
             "no panic"
         );
     } else if action % 4 == 1 {
-        let Public((ok, _)) = run(limits, input, nested).expect("run");
+        let (Public((ok, peak)), usage) = measure(limits, input, nested).expect("measure");
         assert!(ok, "allocator or nested call");
+        assert!(peak <= usage.heap_bytes);
     } else {
         let (Public((ok, peak)), usage) = measure(limits, input, blocks).expect("measure");
         assert!(ok, "allocator");
-        assert!(peak <= usage.heap_bytes && usage.heap_bytes <= region(heap));
+        assert!(peak <= usage.heap_bytes && usage.heap_bytes <= region(heap).size);
         assert!(usage.stack_bytes <= stack.next_multiple_of(64) * 1024);
     }
     // The thread stays usable, and its next region is empty.

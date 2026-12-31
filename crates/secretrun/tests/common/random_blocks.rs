@@ -12,6 +12,15 @@ const SLOTS: usize = 24;
 /// Bytes of input for one step.
 pub const STEP: usize = 4;
 
+/// The region that all blocks must lie in.
+#[derive(Debug, Clone, Copy)]
+pub struct Region {
+    /// Its address. `None` if the caller cannot know it: then only the distance between the blocks is checked, and the
+    /// caller must compare [`Done::peak`] with the measured use of the region.
+    pub start: Option<usize>,
+    pub size: usize,
+}
+
 /// What a sequence did; shows that the interesting cases were reached.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Done {
@@ -83,8 +92,7 @@ fn cost(layout: Layout) -> usize {
 
 struct Sequence<'a, A> {
     allocator: &'a A,
-    /// Size of the region.
-    region: usize,
+    region: Region,
     blocks: [Option<Block>; SLOTS],
     /// Upper bound of what the sequence has taken from the region.
     taken: usize,
@@ -106,7 +114,11 @@ impl<A: GlobalAlloc> Sequence<'_, A> {
             }
             (low, high) = (low.min(other.start), high.max(other.end));
         }
-        if high - low > self.region {
+        let inside = match self.region.start {
+            Some(start) => start <= low && high <= start + self.region.size,
+            None => high - low <= self.region.size,
+        };
+        if !inside {
             return Err("outside the region");
         }
         if !new.holds(len) {
@@ -122,7 +134,7 @@ impl<A: GlobalAlloc> Sequence<'_, A> {
     /// A refused request is right only if the region can be full.
     fn refused(&mut self, layout: Layout) -> Result<(), &'static str> {
         self.done.refused += 1;
-        if self.taken + cost(layout) <= self.region {
+        if self.taken + cost(layout) <= self.region.size {
             return Err("refused although there is room");
         }
         Ok(())
@@ -206,14 +218,14 @@ impl<A: GlobalAlloc> Sequence<'_, A> {
     }
 }
 
-/// Carries out the steps in `input` in a region of `region` bytes, of which the caller has already taken at most `used`,
+/// Carries out the steps in `input` in `region`, of which the caller has already taken at most `used`,
 /// and frees everything, also after an error.
 ///
 /// # Errors
 /// What the allocator did wrong.
 pub fn sequence<A: GlobalAlloc>(
     allocator: &A,
-    region: usize,
+    region: Region,
     used: usize,
     input: &[u8],
 ) -> Result<Done, &'static str> {

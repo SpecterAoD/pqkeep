@@ -127,7 +127,7 @@ on `x86_64` (glibc 2.35 and a newer one) and aarch64 unless noted.
 | A nested call, a size out of range and the 65th concurrent call are refused without running | `src/hardened_tests.rs`, `tests/too_many_calls.rs` | passed | |
 | Without `SecretAlloc` the call is refused without running | `crates/pqkeep-cli/tests/secret_heap_missing.rs` in the repository | passed | |
 | Leftover allocation, full region or stack overflow end the process, each in its documented way | `tests/secret_heap.rs`, `tests/secret_stack.rs`, `tests/random_ends.rs` (random sizes) | passed | |
-| Under random allocator calls, blocks in the region are aligned, separate, zeroed when requested and keep their content | `src/secret_heap_random_tests.rs`; fuzz target `hardened_run` in the repository | passed; seven faulty allocators are detected | regions up to about 4 MiB; fuzzing on `x86_64` only |
+| Under random allocator calls, blocks in the region are aligned, separate, zeroed when requested and keep their content | `src/secret_heap_random_tests.rs`; fuzz target `hardened_run` in the repository | passed; eight faulty allocators are detected | regions up to about 4 MiB; fuzzing on `x86_64` only |
 | A core dump does not contain stack, region and buffers | `tests/core_dump.rs` | key and plaintext absent with `memfd_secret` and with permitted `mlock` memory; present without `run` | memory only, one cipher; without access to the dump `NOT TESTED` |
 
 Every `unsafe` block is listed with its reason and test in [UNSAFE.md](https://github.com/SpecterAoD/pqkeep/blob/main/crates/secretrun/UNSAFE.md).

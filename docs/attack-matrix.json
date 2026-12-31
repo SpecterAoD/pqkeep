@@ -5932,7 +5932,7 @@
         {
           "type": "negative-control",
           "ref": "crates/secretrun/src/secret_heap_random_tests.rs::every_broken_allocator_is_found_and_the_right_one_is_not",
-          "run": "part of every test run: seven faulty allocators are detected, the correct one is not"
+          "run": "part of every test run: eight faulty allocators are detected, the correct one is not"
         },
         {
           "type": "negative-control",

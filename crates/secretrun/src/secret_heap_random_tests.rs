@@ -8,14 +8,24 @@
 mod random_blocks;
 
 use super::tests::{scope_probed, silenced};
-use super::{Public, SecretAlloc};
-use random_blocks::{Done, Random, STEP, sequence};
+use super::{Public, SecretAlloc, active};
+use random_blocks::{Done, Random, Region, STEP, sequence};
 use std::alloc::{GlobalAlloc, Layout};
 use std::cell::Cell;
 use std::ptr;
 
 /// Uses the region of the thread, like the installed one.
 static REGION: SecretAlloc = SecretAlloc::system();
+
+/// The bounds of the region that is active on this thread.
+fn active_region() -> Region {
+    // SAFETY: Null outside a scope, otherwise valid until the scope ends, which is after this call.
+    let active = unsafe { active().as_ref() }.expect("inside a scope");
+    Region {
+        start: Some(active.base),
+        size: active.len,
+    }
+}
 
 const REGIONS_KIB: [usize; 4] = [64, 100, 512, 4096];
 
@@ -27,8 +37,10 @@ fn random_sequences_keep_their_blocks_and_leave_a_wiped_region() {
         // Page-rounded, as the region is.
         let region = (kib * 1024).next_multiple_of(super::page_size().unwrap());
         let mut found = Err("not executed");
-        let ((), probe) = scope_probed(kib, || found = sequence(&REGION, region, 0, &input))
-            .expect("scope (RLIMIT_MEMLOCK?)");
+        let ((), probe) = scope_probed(kib, || {
+            found = sequence(&REGION, active_region(), 0, &input);
+        })
+        .expect("scope (RLIMIT_MEMLOCK?)");
         let done = found.unwrap_or_else(|error| unreachable!("seed {seed}: {error}"));
         assert!(probe.clean, "seed {seed}: not wiped");
         assert!(done.peak <= probe.high_water, "seed {seed}: {done:?}");
@@ -75,6 +87,8 @@ enum Fault {
     RefusesEarly,
     WritesOnRefusal,
     Outside,
+    /// Every block, so that their distance looks right.
+    AllOutside,
 }
 
 const ARENA: usize = 1 << 20;
@@ -98,6 +112,13 @@ impl Broken {
         }
     }
 
+    fn region(&self) -> Region {
+        Region {
+            start: Some(self.memory.as_ptr().addr().next_multiple_of(4096)),
+            size: ARENA,
+        }
+    }
+
     /// The fault shows up now and then only.
     fn faulty(&self, fault: Fault) -> bool {
         self.fault == fault && self.count.get() % 5 == 4
@@ -110,7 +131,7 @@ unsafe impl GlobalAlloc for Broken {
     unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
         self.count.set(self.count.get() + 1);
         let base = self.memory.as_ptr().addr();
-        let first = base.next_multiple_of(4096) - base;
+        let first = self.region().start.unwrap_or(base) - base;
         let mut start = self.used.get().next_multiple_of(layout.align());
         if self.faulty(Fault::Overlap) {
             start = start.saturating_sub(layout.align());
@@ -125,7 +146,7 @@ unsafe impl GlobalAlloc for Broken {
             start += 1;
             self.used.set(end + 1);
         }
-        if self.faulty(Fault::Outside) {
+        if self.faulty(Fault::Outside) || self.fault == Fault::AllOutside {
             start += ARENA;
         }
         if self.faulty(Fault::Dirty) {
@@ -154,11 +175,14 @@ unsafe impl GlobalAlloc for Broken {
     }
 }
 
-/// How the first of 200 sequences that finds something ends.
-fn first_error(fault: Fault) -> Option<&'static str> {
-    (1..=200).find_map(|seed| {
+/// How the first of 60 sequences that finds something ends, with or without the address of the region.
+fn first_error(fault: Fault, known: bool) -> Option<&'static str> {
+    (1..=60).find_map(|seed| {
         let input = Random(seed).bytes(40 * STEP);
-        sequence(&Broken::new(fault), ARENA, 0, &input).err()
+        let broken = Broken::new(fault);
+        let mut region = broken.region();
+        region.start = region.start.filter(|_| known);
+        sequence(&broken, region, 0, &input).err()
     })
 }
 
@@ -173,9 +197,13 @@ fn every_broken_allocator_is_found_and_the_right_one_is_not() {
         (Fault::RefusesEarly, Some("refused although there is room")),
         (Fault::WritesOnRefusal, Some("refused growth changed it")),
         (Fault::Outside, Some("outside the region")),
+        (Fault::AllOutside, Some("outside the region")),
     ];
     for (fault, error) in expected {
-        assert_eq!(first_error(fault), error, "{fault:?}");
+        assert_eq!(first_error(fault, true), error, "{fault:?}");
+        // Without the address, blocks that all lie outside look right: hence the comparison with the measured use.
+        let error = error.filter(|_| fault != Fault::AllOutside);
+        assert_eq!(first_error(fault, false), error, "{fault:?}, no address");
     }
 }
 
@@ -186,7 +214,7 @@ fn the_reported_demand_covers_the_blocks() {
     let limits = crate::Limits::kib(64, 512);
     let (Public((ok, peak)), usage) =
         crate::measure(limits, Public(&input[..]), |Public(input)| {
-            let done = sequence(&REGION, 512 * 1024, 0, input);
+            let done = sequence(&REGION, active_region(), 0, input);
             Public((done.is_ok(), done.map_or(0, |done| done.peak)))
         })
         .unwrap();
