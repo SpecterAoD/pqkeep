@@ -6,6 +6,9 @@ Published versions are summarised; the full text of each one is in its release a
 
 ## [Unreleased]
 
+### Documentation
+- What makes attacks by root on a running program harder, and where that ends: [`docs/SYSTEM_HARDENING.md`](docs/SYSTEM_HARDENING.md) (#641).
+
 ## [0.3.0-beta.3] – 2026-12-31
 
 Libraries: `secretrun` 0.1.1, `pqkeep-openpgp` 0.2.0 and `pqkeep` 0.2.0; `pqkeep-container` is unchanged.

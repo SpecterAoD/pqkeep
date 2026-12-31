@@ -248,6 +248,8 @@ If a service really must decrypt or sign, give it the passphrase as a systemd cr
 PQKeep never reads passphrases from environment variables: they would be visible in `/proc`, crash reports and
 child processes. Options for unattended use and exit codes: [KEYS.md](KEYS.md#unattended-options).
 
+Settings of the system that make attacks by root harder: [SYSTEM_HARDENING.md](SYSTEM_HARDENING.md).
+
 #### If you do not trust the hoster
 
 Whoever runs the host of a virtual machine can read its memory, including what PQKeep locks. PQKeep cannot prevent

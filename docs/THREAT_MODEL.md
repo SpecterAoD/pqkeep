@@ -41,7 +41,7 @@ passphrases, private keys, keys derived from them and the content of the files.
 
 ## Out of scope
 
-- A compromised computer: malware, keyloggers, root.
+- A compromised computer: malware, keyloggers, root. What the system can make harder: [SYSTEM_HARDENING.md](SYSTEM_HARDENING.md).
 - Hardware side channels.
 - Secure deletion of originals and old copies.
 - FIPS 140 validation. There has been no external audit yet.
