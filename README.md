@@ -180,7 +180,7 @@ cosign verify-blob --bundle pqkeep-<version>-<target>.tar.gz.sigstore.json \
 
 | Topic | Documents |
 |---|---|
-| Using | [Installation and servers](docs/INSTALL.md) · [keys, passphrases, exit codes, JSON](docs/KEYS.md) · [age](docs/AGE.md) · [OpenPGP](docs/PGP.md) |
+| Using | [Installation and servers (Linux)](docs/INSTALL.md) · [Docker and Podman](docs/INSTALL_DOCKER.md) · [Windows](docs/INSTALL_WINDOWS.md) · [keys, passphrases, exit codes, JSON](docs/KEYS.md) · [age](docs/AGE.md) · [OpenPGP](docs/PGP.md) |
 | Security | [Threat model](docs/THREAT_MODEL.md) · [memory hardening](docs/MEMORY_HARDENING.md) · [system hardening](docs/SYSTEM_HARDENING.md) · [evidence](docs/EVIDENCE.md) · [comparison with standards](docs/STANDARDS.md) · [key file format](docs/KEY_CONTAINER.md) |
 | Development | [Architecture](ARCHITECTURE.md) · [development guide](docs/DEVELOPMENT.md) · [specification](docs/SPEC.md) · [releases](docs/RELEASE.md) · [version rules](docs/VERSIONS.md) |
 | Direction | [Roadmap](docs/ROADMAP.md) · [focused core](docs/ADR_FOCUSED_CORE.md) · [Linux server first](docs/ADR_LINUX_SERVER_FIRST.md) |

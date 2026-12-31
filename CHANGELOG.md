@@ -6,6 +6,10 @@ Published versions are summarised; the full text of each one is in its release a
 
 ## [Unreleased]
 
+### Documentation
+- Installation has one page per platform: [Linux](docs/INSTALL.md), [Docker and Podman](docs/INSTALL_DOCKER.md) and
+  [Windows](docs/INSTALL_WINDOWS.md), which is not supported yet (#579).
+
 ## [0.3.0-beta.4] – 2026-12-31
 
 Libraries: `pqkeep-openpgp` 0.2.1; the others are unchanged.
