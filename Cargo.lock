@@ -1580,7 +1580,7 @@ dependencies = [
 
 [[package]]
 name = "pqkeep-cli"
-version = "0.3.0-beta.3"
+version = "0.3.0-beta.4"
 dependencies = [
  "age",
  "base64ct",
@@ -1634,7 +1634,7 @@ dependencies = [
 
 [[package]]
 name = "pqkeep-openpgp"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "base64ct",
  "bytes",
