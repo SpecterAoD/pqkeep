@@ -4,7 +4,7 @@
 
 use crate::mem::{self, Owner};
 use crate::secret_heap::{abort_with, page_size};
-use crate::secret_stack::wipe;
+use crate::wipe::wipe;
 use core::marker::PhantomData;
 use core::mem::MaybeUninit;
 use core::ptr::NonNull;
@@ -119,7 +119,7 @@ impl<T: Copy + Default> SecretWorkspace<T> {
             .and_then(|bytes| bytes.checked_next_multiple_of(page))
             .filter(|size| isize::try_from(*size).is_ok())
             .ok_or(LockError)?;
-        let (base, _) = mem::map(size, None, allow).map_err(|_| LockError)?;
+        let base = mem::allocate(size, allow).map_err(|_| LockError)?;
         let buffer = Self {
             map: NonNull::new(base).ok_or(LockError)?,
             size,

@@ -11,7 +11,7 @@ pub(super) struct Arena {
 impl Arena {
     /// `len` is a multiple of the page size.
     pub(super) fn new(len: usize, mlock: bool) -> Result<Self, Error> {
-        let (base, _) = mem::map(len, None, mlock).map_err(Error::mapping)?;
+        let base = mem::allocate(len, mlock).map_err(Error::mapping)?;
         Ok(Self { base, len })
     }
 

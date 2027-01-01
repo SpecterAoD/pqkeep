@@ -16,7 +16,7 @@
 //! total size can fail at the lock limit (an error, never a run without lock).
 
 use crate::Error;
-use crate::secret_stack::wipe;
+use crate::wipe::wipe;
 use std::cell::Cell;
 use std::hint::black_box;
 use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};

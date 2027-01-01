@@ -46,6 +46,14 @@ pub(crate) fn map(len: usize, at: Option<*mut u8>, mlock: bool) -> io::Result<(*
     }
 }
 
+/// A new mapping as from [`map`].
+///
+/// # Errors
+/// As [`map`].
+pub(crate) fn allocate(len: usize, mlock: bool) -> io::Result<*mut u8> {
+    map(len, None, mlock).map(|(base, _)| base)
+}
+
 /// Weaker replacement: anonymous memory locked with `mlock`; if locking fails there is no memory.
 fn map_locked(len: usize, at: Option<*mut u8>) -> io::Result<*mut u8> {
     // SAFETY: New anonymous mapping or exactly our own region `at`; checked for MAP_FAILED.

@@ -9,11 +9,11 @@ behaviour. Miri cannot run these calls (own stack, `memfd_secret`, inline assemb
 | File | Count | What and why | Test |
 |---|---|---|---|
 | `src/clear_regs.rs` | 10 | Inline assembly that zeroes the registers (AVX, AVX-512, SSE, x87/MMX, aarch64, SVE predicates, general registers). No memory access except the saved x87 environment; all registers are declared as clobbered; the SVE part is a naked function and changes only registers the procedure call standard leaves to the called function. | `clear_regs_tests.rs`, `tests/registers.rs` |
-| `src/secret_buffer.rs` | 8 | The buffers: length and elements in an own mapping, `Send`/`Sync` as for `Vec`, wiping before the release. | `secret_buffer_tests.rs`, `tests/process_boundaries.rs` |
-| `src/secretmem_linux.rs` | 12 | Creates, checks and releases the mappings: `memfd_secret`, `mmap`, `mlock`, `madvise`, `getrlimit`, `close`, `munmap`. A system call touches each page first, so that a missing quota is an error and not `SIGBUS`. `getpid` to detect a fork. One block only simulates a refusal in tests. | `secretmem_linux_tests.rs`, `secret_buffer_tests.rs` |
+| `src/secret_buffer.rs` | 8 | The buffers: length and elements in an own mapping, `Send`/`Sync` as for `Vec`, wiping before the release. | `secret_buffer_tests.rs`, `secret_buffer_linux_tests.rs`, `tests/process_boundaries.rs` |
+| `src/secretmem_linux.rs` | 12 | Creates, checks and releases the mappings: `memfd_secret`, `mmap`, `mlock`, `madvise`, `getrlimit`, `close`, `munmap`. A system call touches each page first, so that a missing quota is an error and not `SIGBUS`. `getpid` to detect a fork. One block only simulates a refusal in tests. | `secretmem_linux_tests.rs`, `secret_buffer_linux_tests.rs` |
 | `src/secret_stack_linux.rs` | 11 | Guard zone and stack address, the switch to the own stack (`psm::on_stack`), wiping, the fill pattern that `measure` counts, `getpid` to detect a fork. | `secret_stack_linux_tests.rs`, `secret_stack_tests.rs`, `tests/secret_stack.rs` |
 | `src/signal_stack_linux.rs` | 5 | Another alternate signal stack during a call: `sigaltstack` and `pthread_sigmask`. Signals are blocked while the thread changes its stacks. | `signal_stack_linux_tests.rs`, `tests/signal_stack.rs` |
-| `src/secret_stack.rs` | 2 | `wipe`: volatile writes the compiler must not remove. | `used_depth_is_measured_and_the_whole_stack_is_wiped` |
+| `src/wipe.rs` | 2 | `wipe`: volatile writes the compiler must not remove. | `used_depth_is_measured_and_the_whole_stack_is_wiped` |
 | `src/secret_heap.rs` | 1 | Wiping the region when nothing in it is alive. | `secret_heap_tests.rs`, `tests/secret_heap.rs` |
 | `src/secret_heap_linux.rs` | 3 | Page size, `write` to `stderr` before an abort. One block only exists in tests. | `secret_heap_linux_tests.rs`, `tests/secret_heap.rs` |
 | `src/secret_heap/arena.rs` | 1 | Checks in tests that the region is zero after wiping. | `secret_heap_tests.rs` |
