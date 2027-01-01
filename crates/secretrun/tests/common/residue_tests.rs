@@ -192,7 +192,7 @@ fn open_hits_record_one_location_per_region_and_keep_the_count() {
 fn sealed_regions_must_fail_with_eio() {
     use super::linux_read::verify_sealed;
     let region = super::Region {
-        name: super::SECRETMEM.to_string(),
+        name: super::linux_read::SECRETMEM.to_string(),
         start: 0x1000,
         end: 0x2000,
         locked_kb: 0,
@@ -215,12 +215,12 @@ fn sealed_regions_must_fail_with_eio() {
 fn stack_bounds_cover_live_locals_and_exclude_the_parent_stack() {
     let parent = 0u8;
     let address = std::ptr::from_ref(&parent).addr() as u64;
-    let (start, end) = super::own_stack();
+    let (start, end) = super::linux_stack::own_stack();
     assert!(start <= address && address < end);
     std::thread::spawn(move || {
         let own = 0u8;
         let own_address = std::ptr::from_ref(&own).addr() as u64;
-        let (start, end) = super::own_stack();
+        let (start, end) = super::linux_stack::own_stack();
         assert!(start <= own_address && own_address < end);
         assert!(address < start || address >= end);
     })
@@ -232,14 +232,14 @@ fn stack_bounds_cover_live_locals_and_exclude_the_parent_stack() {
 /// A kernel can merge the stack with a mapping right above it. That mapping may vanish during the search.
 #[test]
 fn stack_bounds_exclude_a_merged_neighbour() {
-    let size = usize::try_from(super::THREAD_STACK).unwrap();
+    let size = usize::try_from(super::linux_stack::THREAD_STACK).unwrap();
     let above: Vec<Vec<u8>> = (0..8).map(|_| vec![1u8; size]).collect();
     let threads: Vec<_> = (0..8)
         .map(|_| {
             std::thread::Builder::new()
                 .stack_size(size)
                 .spawn(|| {
-                    let (start, end) = super::own_stack();
+                    let (start, end) = super::linux_stack::own_stack();
                     std::thread::sleep(std::time::Duration::from_millis(100));
                     end - start
                 })
@@ -248,7 +248,7 @@ fn stack_bounds_exclude_a_merged_neighbour() {
         .collect();
     for thread in threads {
         let found = thread.join().unwrap();
-        assert!(found <= super::THREAD_STACK, "{found} bytes");
+        assert!(found <= super::linux_stack::THREAD_STACK, "{found} bytes");
     }
     std::hint::black_box(&above);
 }
