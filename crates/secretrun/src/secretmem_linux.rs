@@ -46,6 +46,14 @@ pub(crate) fn map(len: usize, at: Option<*mut u8>, mlock: bool) -> io::Result<(*
     }
 }
 
+/// A new mapping as from [`map`].
+///
+/// # Errors
+/// As [`map`].
+pub(crate) fn allocate(len: usize, mlock: bool) -> io::Result<*mut u8> {
+    map(len, None, mlock).map(|(base, _)| base)
+}
+
 /// Weaker replacement: anonymous memory locked with `mlock`; if locking fails there is no memory.
 fn map_locked(len: usize, at: Option<*mut u8>) -> io::Result<*mut u8> {
     // SAFETY: New anonymous mapping or exactly our own region `at`; checked for MAP_FAILED.
@@ -184,6 +192,17 @@ pub(crate) fn unmap(base: *mut u8, len: usize) {
     // SAFETY: The caller owns the mapping, and nothing uses it any more.
     if unsafe { libc::munmap(base.cast(), len) } != 0 {
         std::process::abort();
+    }
+}
+
+/// Process that created a mapping. A forked child does not have the mapping; something else may lie at the address.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Owner(libc::pid_t);
+
+impl Owner {
+    pub(crate) fn current() -> Self {
+        // SAFETY: System call without preconditions.
+        Self(unsafe { libc::getpid() })
     }
 }
 

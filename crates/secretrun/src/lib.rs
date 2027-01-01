@@ -31,6 +31,11 @@ mod secret_stack;
 #[cfg(target_os = "linux")]
 mod secretmem_linux;
 #[cfg(target_os = "linux")]
+mod wipe;
+/// Secret memory of the platform: `allocate`, `unmap` and `Owner`.
+#[cfg(target_os = "linux")]
+use secretmem_linux as mem;
+#[cfg(target_os = "linux")]
 pub use {
     hardened::{Error, Limits, Usage, measure, run},
     secret_heap::{Input, Plain, Public, Returned, SecretAlloc},

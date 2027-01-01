@@ -123,7 +123,7 @@ on `x86_64` (glibc 2.35 and a newer one) and aarch64 unless noted.
 | Weaker memory only with permission, never unlocked | `src/secretmem_linux_tests.rs` | passed | |
 | A buffer is overwritten before its memory is released | `src/secret_buffer_tests.rs` | passed | |
 | Hibernation is off while a buffer exists | `tests/hibernation.rs` | reported by the kernel | no attempt to hibernate; without `/sys/power/disk` `NOT TESTED` |
-| A forked child has neither stack, region nor buffers and does not reuse them | `tests/process_boundaries.rs`, `src/secret_stack_linux_tests.rs`, `src/secret_buffer_tests.rs` | passed | |
+| A forked child has neither stack, region nor buffers and does not reuse them | `tests/process_boundaries.rs`, `src/secret_stack_linux_tests.rs`, `src/secret_buffer_linux_tests.rs` | passed | |
 | Values with pointers, and numbers and arrays not marked `Public`, cannot leave the call | `tests/compile_fail_tests.rs` | rejected by the compiler | Ubuntu `x86_64` only; a wrong `Public` passes, also an address cast to an integer |
 | Captured variables, and slices and `Vec`s not marked `Public`, cannot enter the call | `tests/compile_fail_tests.rs` | rejected by the compiler | Ubuntu `x86_64` only; a wrong `Public` passes |
 | A nested call, a size out of range and the 65th concurrent call are refused without running | `src/hardened_tests.rs`, `tests/too_many_calls.rs` | passed | |

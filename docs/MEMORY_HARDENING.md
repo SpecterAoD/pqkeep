@@ -164,7 +164,7 @@ architectures refuse to build (`compile_error!`, test `tests/test_unsupported_ar
 
 ## Tests
 
-`crates/pqkeep-cli/tests/hardening_*.rs` and `crates/secretrun/src/secret_buffer_tests.rs`: kind of memory (`/proc/self/smaps`),
+`crates/pqkeep-cli/tests/hardening_*.rs` and `crates/secretrun/src/secret_buffer_linux_tests.rs`: kind of memory (`/proc/self/smaps`),
 wiping before release, `fork`, refusal without a lock limit, core dump limit and "not dumpable".
 
 `crates/pqkeep-cli/tests/memory_residue.rs` (#385) derives age and OpenPGP public keys and runs AES-256-GCM and Argon2id through the

@@ -18,7 +18,7 @@ C = 'crates/pqkeep-container/src/'
 G = 'crates/pqkeep-age/src/'
 O = 'crates/pqkeep-openpgp/src/'
 PLATFORM_SHARED = (P + 'secret_stack.rs', P + 'secret_heap.rs', P + 'secret_heap/*.rs',
-                   P + 'hardened.rs', P + 'clear_regs.rs')
+                   P + 'hardened.rs', P + 'clear_regs.rs', P + 'wipe.rs')
 # Area: (platform, package, feature arguments, files, additional Cargo arguments).
 AREAS = {
     'platform-linux': ('linux', 'secretrun', ('--all-features',),

@@ -16,13 +16,14 @@
 //! total size can fail at the lock limit (an error, never a run without lock).
 
 use crate::Error;
-use crate::secret_stack::wipe;
+use crate::wipe::wipe;
 use std::cell::Cell;
 use std::hint::black_box;
 use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
 use std::ptr;
 
 mod alloc;
+mod arena;
 #[path = "secret_heap_linux.rs"]
 mod imp;
 mod plain;
@@ -31,6 +32,7 @@ mod reuse;
 
 pub use alloc::SecretAlloc;
 use alloc::{Active, active, set_active};
+use arena::Arena;
 pub(crate) use imp::page_size;
 pub use plain::{Input, Plain, Public, Returned};
 
@@ -94,7 +96,7 @@ fn call<R>(f: impl FnOnce() -> R) -> Option<R> {
 }
 
 /// Ends the region: if anything is alive, abort without access; otherwise wipe and unregister.
-fn release(region: &Active, arena: &imp::Arena) -> Probe {
+fn release(region: &Active, arena: &Arena) -> Probe {
     if registry::live(region.slot) != 0 {
         abort_with(b"secretrun heap: allocation still alive after the scope, aborting\n");
     }
@@ -128,7 +130,7 @@ pub(crate) fn scope<R: Returned>(
         return Err(Error::Nested);
     }
     let len = size_bytes(size_kib, page_size()?)?;
-    let arena = imp::Arena::new(len, mlock)?;
+    let arena = Arena::new(len, mlock)?;
     let base = arena.base() as usize;
     let slot = registry::register(base, len).ok_or(Error::Busy)?;
     let region = Active {
