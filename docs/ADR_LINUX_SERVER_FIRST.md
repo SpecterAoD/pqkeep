@@ -65,6 +65,12 @@ solution there: an administrator can read the memory of the process, and a progr
 - **Versions:** Windows 11 from 24H2 on x86_64. Windows Server 2025 only when it can be tested.
 - **VBS enclaves**, which could keep an administrator out, are postponed (#675).
 
+## Amendment (2027-01-01)
+
+`secretrun` is the first part that supports Windows, on x86_64 with MSVC (#579). It works there only if the calling program permits
+the weaker memory ([comparison](../crates/secretrun/README.md#windows)). All other parts still refuse to build. CI therefore has
+one Windows job again, for this crate (decision 5).
+
 ## What the archive contains
 
 | Area | Content at the time of archiving |

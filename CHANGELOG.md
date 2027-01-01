@@ -6,6 +6,11 @@ Published versions are summarised; the full text of each one is in its release a
 
 ## [Unreleased]
 
+### Added
+- **The hardening library `secretrun` runs on Windows** (x86_64, MSVC). Memory is locked there, but other programs of the same user
+  and an administrator can read it, so the calling program must permit it explicitly
+  ([comparison](crates/secretrun/README.md#windows)). PQKeep itself still refuses to build on Windows (#579).
+
 ### Documentation
 - Installation has one page per platform: [Linux](docs/INSTALL.md), [Docker and Podman](docs/INSTALL_DOCKER.md) and
   [Windows](docs/INSTALL_WINDOWS.md), which is not supported yet (#579).

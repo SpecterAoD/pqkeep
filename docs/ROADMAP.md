@@ -30,13 +30,14 @@ while features are being added. `secretrun` stays in this repository for now.
 
 ## Platforms
 
-Supported today: **Linux x86_64 and aarch64 only**. Every other target refuses to build.
+Supported today: **Linux x86_64 and aarch64 only**. Every other target refuses to build, except that the library
+`secretrun` also runs on Windows x86_64.
 
 | Platform | State |
 |---|---|
 | Linux servers | supported, always first |
 | Docker, Podman | tested on x86_64, no official image ([how](INSTALL_DOCKER.md)) |
-| Windows | planned before 1.0, step by step (#579) |
+| Windows | planned before 1.0, step by step (#579); done: `secretrun` |
 | macOS | only later or with a contributor, because the maintainer has no Mac |
 | Android, iOS | distant future, no plan |
 

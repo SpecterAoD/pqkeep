@@ -6277,8 +6277,8 @@
         "default"
       ],
       "preconditions": {
-        "de": "Nur mit `--cfg secretrun_windows` gebaut; ohne diesen Schalter verweigert `secretrun` Windows.",
-        "en": "Built with `--cfg secretrun_windows` only; without this switch `secretrun` refuses Windows."
+        "de": "Nur die Bibliothek `secretrun`; PQKeep selbst verweigert den Bau unter Windows.",
+        "en": "The library `secretrun` only; PQKeep itself refuses to build on Windows."
       },
       "test_refs": [
         {
@@ -6404,8 +6404,8 @@
         "default"
       ],
       "preconditions": {
-        "de": "Nur mit `--cfg secretrun_windows` gebaut; ohne diesen Schalter verweigert `secretrun` Windows.",
-        "en": "Built with `--cfg secretrun_windows` only; without this switch `secretrun` refuses Windows."
+        "de": "Nur die Bibliothek `secretrun`; PQKeep selbst verweigert den Bau unter Windows.",
+        "en": "The library `secretrun` only; PQKeep itself refuses to build on Windows."
       },
       "test_refs": [
         {

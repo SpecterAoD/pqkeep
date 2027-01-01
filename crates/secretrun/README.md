@@ -3,8 +3,8 @@
 Runs a function so that the copies of keys and plaintext it makes on stack and heap stay in locked memory. Afterwards
 stack, heap and registers are overwritten. The code inside, for example a cipher from crates.io, needs no change.
 
-Linux on `x86_64` and aarch64 only; other targets refuse to build. Early release. No external review yet;
-one is planned before 1.0. What is tested, and what is not, is listed [below](#evidence).
+Linux on `x86_64` and aarch64, and Windows on `x86_64` with [weaker protection](#windows); other targets refuse to build.
+Early release. No external review yet; one is planned before 1.0. What is tested, and what is not, is listed [below](#evidence).
 
 ## What it does not protect
 
@@ -31,18 +31,16 @@ one is planned before 1.0. What is tested, and what is not, is listed [below](#e
   not supported, nothing would be wiped. During the call the thread has another alternate signal stack, see below; one
   that the function sets with `sigaltstack` is replaced by the previous one at the end.
 - **Settings of the process.** `secretrun` changes none. The program should turn off core dumps (`RLIMIT_CORE`), deny
-  other processes access (`PR_SET_DUMPABLE`), and start child processes before it loads secrets.
+  other processes access (`PR_SET_DUMPABLE`; on Windows the access list of the process), and start child processes before it loads secrets.
 - **Memory permitted with `allow_mlock`:** root can read it, hibernation writes it to disk, and the kernel does not overwrite
   it after a forced end.
 
 ## Windows
 
-Windows is being added ([#579](https://github.com/SpecterAoD/pqkeep/issues/579)). Until that is finished, the crate refuses to
-build there. This section states what its tests have shown so far.
-
-Windows has no memory like `memfd_secret`. Everything there is `VirtualLock`ed memory, which is weaker, so it has to be permitted
+Windows 11 from 24H2 on `x86_64`, built with MSVC. Windows has no memory like `memfd_secret`. Everything there is `VirtualLock`ed memory, which is weaker, so it has to be permitted
 explicitly: `SecretBytes::zeroed_allow_mlock(32, true)` and `Limits::kib(64, 64).allow_mlock(true)`. Without permission both
-return an error.
+return an error. The same program runs on both systems, but this permission also allows the weaker memory on Linux where
+`memfd_secret` is missing. Use `cfg!(windows)` instead of `true` to keep Linux strict.
 
 | | Linux with `memfd_secret` | Windows |
 |---|---|---|
@@ -58,7 +56,7 @@ return an error.
 | Signals, `fork` | see below | do not exist |
 | Panic with `RUST_BACKTRACE` | the process ends | the panic is raised again; no copy found |
 
-Tested on Windows 11 26H2 and, in CI, on Windows Server 2025, both `x86_64`. Not tested: ARM64, structured exceptions and
+Tested on Windows 11 26H2 and, in CI, on Windows Server 2025, both `x86_64`. Not tested: 24H2 and 25H2, structured exceptions and
 asynchronous procedure calls during a call, `panic = "abort"`, hardware shadow stacks.
 
 ## Use

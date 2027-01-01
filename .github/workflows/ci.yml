@@ -144,11 +144,13 @@ jobs:
         if: env.RUST != 'false' && matrix.os == 'ubuntu-latest'
         run: cargo package --locked -p secretrun -p pqkeep-container -p pqkeep-openpgp -p pqkeep
       # Unsupported targets must refuse to build (SPEC 8a rule 1, #404); probes: riscv64, FreeBSD, Windows.
+      # `secretrun` alone builds for Windows, with MSVC on x86_64.
       - name: unsupported targets refuse to build
         if: env.RUST != 'false' && matrix.os == 'ubuntu-latest'
         shell: bash
         run: |
-          rustup target add riscv64gc-unknown-linux-gnu x86_64-unknown-freebsd x86_64-pc-windows-msvc
+          rustup target add riscv64gc-unknown-linux-gnu x86_64-unknown-freebsd \
+            x86_64-pc-windows-msvc x86_64-pc-windows-gnu aarch64-pc-windows-msvc
           python3 -m unittest discover -s tests -p 'test_unsupported_arch.py' -v
           python3 -m unittest discover -s tests -p 'test_unsupported_os.py' -v
       - name: pinned providers
@@ -176,7 +178,7 @@ jobs:
         if: env.RUST != 'false' && matrix.os == 'ubuntu-latest'
         run: python3 scripts/ci_locked_exec.py terminal
 
-  # Windows is being built up and still refuses to build without `secretrun_windows` (#579). Not a required check yet.
+  # Only `secretrun` supports Windows; the other crates refuse to build there (#579). Not a required check yet.
   windows:
     name: secretrun memory (windows-2025)
     needs: changes
@@ -184,7 +186,6 @@ jobs:
     runs-on: windows-2025
     env:
       RUST: ${{ needs.changes.outputs.rust }}
-      RUSTFLAGS: --cfg secretrun_windows
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -269,6 +270,8 @@ jobs:
       - run: rustup toolchain install "$MSRV" --profile minimal
       - run: cargo "+$MSRV" check --all-targets --locked
       - run: cargo "+$MSRV" check --locked -p secretrun --all-targets --all-features
+      - run: rustup target add --toolchain "$MSRV" x86_64-pc-windows-msvc
+      - run: cargo "+$MSRV" check --locked -p secretrun --all-targets --all-features --target x86_64-pc-windows-msvc
       - run: cargo "+$MSRV" check --locked -p pqkeep-container --all-targets
       - run: cargo "+$MSRV" check --locked -p pqkeep-age --all-targets
       - run: cargo "+$MSRV" check --locked -p pqkeep-openpgp --all-targets

@@ -25,8 +25,8 @@ Decided for the first supported version ([reasons](ADR_LINUX_SERVER_FIRST.md#ame
 
 Not measured: Windows Server, ARM64, other Windows versions.
 
-The hardening library is the first part that is being ported. What its tests show on Windows is in
-[its README](../crates/secretrun/README.md#windows).
+The hardening library is the first part that runs on Windows. What it protects there, and what not, is in
+[its README](../crates/secretrun/README.md#windows). All other parts still refuse to build.
 
 ## If you still use an old Windows beta
 
