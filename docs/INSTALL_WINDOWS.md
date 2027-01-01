@@ -14,7 +14,7 @@ none of this is in PQKeep.
 | Other programs of the same user cannot read the memory | refused once the process restricts its own access list; readable without that | possible, not against an administrator |
 | Not even root can read the memory through `/proc` (`memfd_secret`) | an administrator with the debug privilege read everything | **not possible** with ordinary processes |
 | Hibernation is blocked while secrets exist | not measured; according to [Microsoft](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-setthreadexecutionstate) a program cannot stop a user from putting the computer to sleep, and we know of no way to forbid hibernation | **not possible** as far as known |
-| No crash dump | one test crash left a text report and no dump file; a dump made by an administrator contains the secrets | weaker |
+| No crash dump | one test crash left a text report and no dump file; a full dump contains the secrets, a small one the stacks with what is on them | weaker |
 | Restricting a service with systemd | an AppContainer without capabilities refused files, network and child processes, for a standard user too; files opened before still worked | possible |
 
 Decided for the first supported version ([reasons](ADR_LINUX_SERVER_FIRST.md#amendment-2026-12-31)):
@@ -24,6 +24,9 @@ Decided for the first supported version ([reasons](ADR_LINUX_SERVER_FIRST.md#ame
 - PQKeep will run in an AppContainer.
 
 Not measured: Windows Server, ARM64, other Windows versions.
+
+The hardening library is the first part that is being ported. What its tests show on Windows is in
+[its README](../crates/secretrun/README.md#windows).
 
 ## If you still use an old Windows beta
 

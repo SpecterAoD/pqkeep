@@ -9,7 +9,7 @@ use secretrun::{Error, Limits, Public, run};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::SeqCst};
 use std::thread::ScopedJoinHandle;
 
-const LIMITS: Limits = Limits::kib(64, 64);
+const LIMITS: Limits = Limits::kib(64, 64).allow_mlock(cfg!(windows));
 /// Documented in the README.
 const CALLS: usize = 64;
 

@@ -35,6 +35,32 @@ one is planned before 1.0. What is tested, and what is not, is listed [below](#e
 - **Memory permitted with `allow_mlock`:** root can read it, hibernation writes it to disk, and the kernel does not overwrite
   it after a forced end.
 
+## Windows
+
+Windows is being added ([#579](https://github.com/SpecterAoD/pqkeep/issues/579)). Until that is finished, the crate refuses to
+build there. This section states what its tests have shown so far.
+
+Windows has no memory like `memfd_secret`. Everything there is `VirtualLock`ed memory, which is weaker, so it has to be permitted
+explicitly: `SecretBytes::zeroed_allow_mlock(32, true)` and `Limits::kib(64, 64).allow_mlock(true)`. Without permission both
+return an error.
+
+| | Linux with `memfd_secret` | Windows |
+|---|---|---|
+| Copies on stack and heap of the call | overwritten | overwritten |
+| Registers that a call may change | cleared | cleared |
+| Memory locked, or an error | yes | yes |
+| Another process that may open this one | cannot read stack, heap region and buffers | **reads everything.** These are all programs of the same user, unless the program restricts its own access list, and always an administrator with the debug privilege |
+| Crash dump | leaves them out | **a small dump contains the stack of the call** like every other stack, but not heap region and buffers; a full dump contains everything |
+| Hibernation | switched off while they exist | **not prevented;** it writes them to disk |
+| Forced end of the process | the kernel overwrites them | not overwritten by `secretrun`; what Windows does is not tested |
+| Limit | `RLIMIT_MEMLOCK` | the minimum working set of the process, which `secretrun` raises by what is locked and lowers again afterwards |
+| Stack | kept per thread for reuse | a new fiber for each call |
+| Signals, `fork` | see below | do not exist |
+| Panic with `RUST_BACKTRACE` | the process ends | the panic is raised again; no copy found |
+
+Tested on Windows 11 26H2 and, in CI, on Windows Server 2025, both `x86_64`. Not tested: ARM64, structured exceptions and
+asynchronous procedure calls during a call, `panic = "abort"`, hardware shadow stacks.
+
 ## Use
 
 ```rust
@@ -131,6 +157,22 @@ on `x86_64` (glibc 2.35 and a newer one) and aarch64 unless noted.
 | Leftover allocation, full region or stack overflow end the process, each in its documented way | `tests/secret_heap.rs`, `tests/secret_stack.rs`, `tests/random_ends.rs` (random sizes) | passed | |
 | Under random allocator calls, blocks in the region are aligned, separate, zeroed when requested and keep their content | `src/secret_heap_random_tests.rs`; fuzz target `hardened_run` in the repository | passed; eight faulty allocators are detected | regions up to about 4 MiB; fuzzing on `x86_64` only |
 | A core dump does not contain stack, region and buffers | `tests/core_dump.rs` | key and plaintext absent with `memfd_secret` and with permitted `mlock` memory; present without `run` | memory only, one cipher; without access to the dump `NOT TESTED` |
+
+### On Windows
+
+The same search, in all readable memory of the process. All rows run in CI on Windows Server 2025 and ran on Windows 11, `x86_64`.
+
+| Promise | Test | Result | Known gap |
+|---|---|---|---|
+| No derived AES-256-GCM key found | `tests/derived_keys.rs` | not found; a cipher left behind on purpose is found | only the representations that the crates use on the CPU; the test names the others as `NOT TESTED` |
+| No partial key copy found in released stack frames | `tests/partial_copies.rs` | not found; found without `run` | |
+| Heap copies are only in the region and gone afterwards | `tests/secret_heap.rs` | not found | |
+| Blocks that go back to the ordinary allocator hold no key or plaintext, also after a panic | `tests/inner_allocator.rs` | not found; without `run` both are | one cipher |
+| No copy found after a panic inside the cipher, also with a backtrace | `tests/panic_residue.rs` | not found; without `run` both are | unwinding only |
+| No register that a call may change holds a value of the call afterwards | `tests/registers.rs` | not found; without `run` it is in all of them | |
+| Every page is locked, or the request is an error and leaves nothing behind | `src/secretmem_windows_tests.rs`, `src/working_set_windows_tests.rs` | passed | |
+| Leftover allocation, full region or stack overflow end the process | `tests/secret_heap.rs`, `tests/random_ends.rs`, `src/secret_stack_windows_tests.rs` | passed | |
+| Gap: another process and a full dump see everything, a small dump sees stacks | `tests/windows_boundaries.rs` | as described above | |
 
 Every `unsafe` block is listed with its reason and test in [UNSAFE.md](https://github.com/SpecterAoD/pqkeep/blob/main/crates/secretrun/UNSAFE.md).
 

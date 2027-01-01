@@ -1,6 +1,6 @@
 //! Handlers with `SA_ONSTACK` during `run` (#634): the kernel saves the registers of the call on a locked stack of `run`
 //! and not on the program's alternate stack, and a handler that calls `run` keeps its own stack.
-
+#![cfg(target_os = "linux")]
 // Tests may use unwrap/expect.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 

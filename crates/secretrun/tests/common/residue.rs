@@ -52,22 +52,28 @@ pub(crate) struct Region {
     locked_kb: u64,
 }
 
+#[cfg(target_os = "linux")]
 #[path = "residue_guard.rs"]
 mod guard;
 
+#[cfg(target_os = "linux")]
 #[path = "residue_linux_read.rs"]
 mod linux_read;
 
+#[cfg(target_os = "linux")]
 #[path = "residue_linux_stack.rs"]
 mod linux_stack;
 
-pub use linux_read::sealed_contains;
-pub use linux_stack::StackProbe;
+#[cfg(windows)]
+#[path = "residue_windows_read.rs"]
+mod windows_read;
 
-/// Scans the process in one pass for all inverted patterns.
-pub fn scan(needles: &[&[u8]]) -> Vec<Hits> {
-    linux_read::scan(needles)
-}
+#[cfg(target_os = "linux")]
+pub use linux_read::{scan, sealed_contains};
+#[cfg(target_os = "linux")]
+pub use linux_stack::StackProbe;
+#[cfg(windows)]
+pub use windows_read::scan;
 
 /// Injectable read seam; any missing byte invalidates the entire measurement.
 struct Window<'a> {
@@ -219,6 +225,10 @@ pub(crate) fn scan_regions(
     Ok(all)
 }
 
-#[cfg(test)]
+#[cfg(all(test, target_os = "linux"))]
 #[path = "residue_tests.rs"]
 mod tests;
+
+#[cfg(all(test, windows))]
+#[path = "residue_windows_tests.rs"]
+mod windows_tests;

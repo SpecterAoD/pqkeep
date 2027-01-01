@@ -5,7 +5,7 @@ from pathlib import PurePosixPath
 import re
 
 STATUSES = {'covered', 'partial', 'missing', 'manual', 'not-applicable'}
-PLATFORMS = {'linux-x86_64', 'linux-arm64'}
+PLATFORMS = {'linux-x86_64', 'linux-arm64', 'windows-x86_64'}
 CASE_KEYS = set('id category component_paths scenario expected_behavior boundary implementation_state '
                 'coverage_status automation platforms features preconditions test_refs ci_refs priority '
                 'issues gap next_evidence retired replacement kind can_fail_evidence'.split())

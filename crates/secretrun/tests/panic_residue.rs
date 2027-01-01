@@ -10,18 +10,21 @@
 )]
 
 mod common;
+#[path = "common/ends.rs"]
+mod ends;
 
 use aes_gcm::aead::{self, AeadInOut, Buffer, KeyInit};
 use common::key_search::{KeyHits, deep, key_hits, key_needles};
 use common::residue::scan;
+use ends::{Crash, crash, finish};
 use secretrun::{Limits, run};
 use std::hint::black_box;
-use std::os::unix::process::ExitStatusExt;
+use std::io::Write;
 use std::panic::{AssertUnwindSafe, catch_unwind};
-use std::process::Output;
+use std::process::{Output, Stdio};
 
 const CHILD: &str = "SECRETRUN_PANIC_CHILD";
-const LIMITS: Limits = Limits::kib(512, 4096);
+const LIMITS: Limits = Limits::kib(512, 4096).allow_mlock(cfg!(windows));
 
 fn key_byte(i: usize) -> u8 {
     0xC3 ^ (i as u8).wrapping_mul(13)
@@ -81,15 +84,15 @@ fn hits() -> (KeyHits, usize) {
 }
 
 fn child(test: &str, mode: &str, backtrace: &str) -> Output {
-    // `timeout` turns a hang into a failure.
-    std::process::Command::new("timeout")
-        .args(["-s", "KILL", "120"])
-        .arg(std::env::current_exe().unwrap())
+    let child = std::process::Command::new(std::env::current_exe().unwrap())
         .args(["--exact", test, "--nocapture", "--test-threads=1"])
         .env(CHILD, mode)
         .env("RUST_BACKTRACE", backtrace)
-        .output()
-        .unwrap()
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    finish(child)
 }
 
 fn mode() -> Option<String> {
@@ -136,12 +139,49 @@ fn a_panic_inside_the_cipher_leaves_no_copy_that_the_search_finds() {
     );
 }
 
+/// A long backtrace exceeds what a pipe holds. Waiting for the end must read it, or the child counts as hanging.
+#[test]
+fn long_output_does_not_keep_a_child_from_ending() {
+    const LEN: usize = 1 << 20;
+    if mode().is_some() {
+        std::io::stderr().write_all(&vec![b'e'; LEN]).unwrap();
+        std::io::stdout().write_all(&vec![b'o'; LEN]).unwrap();
+        return;
+    }
+    let out = child("long_output_does_not_keep_a_child_from_ending", "long", "0");
+    assert!(out.status.success(), "{:?}", out.status);
+    assert!(out.stderr.len() >= LEN && out.stdout.len() >= LEN);
+}
+
+/// On Windows a library of the system builds the backtrace with memory of its own, so the region does not fill up. The
+/// backtrace has to end and must not take a copy along.
+#[cfg(windows)]
+#[test]
+fn a_backtrace_ends_and_takes_no_copy_along() {
+    if mode().is_some() {
+        let caught = catch_unwind(|| run(LIMITS, (), |()| seal_and_panic())).is_err();
+        let left = hits();
+        let clean = left == (KeyHits::default(), 0);
+        println!("caught={caught} clean={clean} {left:?}");
+        return;
+    }
+    let test = "a_backtrace_ends_and_takes_no_copy_along";
+    for backtrace in ["1", "full"] {
+        let out = child(test, "backtrace", backtrace);
+        let (printed, errors) = (stdout(&out), String::from_utf8_lossy(&out.stderr));
+        assert!(errors.contains("stack backtrace:"), "control: {errors}");
+        assert!(errors.contains("seal_and_panic"), "control: {errors}");
+        assert!(printed.contains("caught=true clean=true"), "{printed}");
+    }
+}
+
 /// The default hook builds the backtrace on the panicking thread, so it allocates in the region. It must not hang on the
 /// lock the hook holds when the region is full, nor leave its cache behind in the region.
+#[cfg(unix)]
 #[test]
 fn a_backtrace_ends_the_process_instead_of_hanging() {
     if let Some(mode) = mode() {
-        let limits = Limits::kib(512, mode.parse().unwrap());
+        let limits = Limits::kib(512, mode.parse().unwrap()).allow_mlock(cfg!(windows));
         let _ = catch_unwind(|| run(limits, (), |()| seal_and_panic()));
         println!("still alive");
         return;
@@ -152,7 +192,11 @@ fn a_backtrace_ends_the_process_instead_of_hanging() {
         for backtrace in ["1", "full"] {
             let out = child(test, heap_kib, backtrace);
             let errors = String::from_utf8_lossy(&out.stderr);
-            assert_eq!(out.status.signal(), Some(6), "{heap_kib}: {errors}");
+            assert_eq!(
+                crash(out.status),
+                Some(Crash::Abort),
+                "{heap_kib}: {errors}"
+            );
             assert!(errors.contains(message), "{heap_kib}: {errors}");
             assert!(!stdout(&out).contains("still alive"));
         }
@@ -202,6 +246,6 @@ fn a_destructor_panic_while_unwinding_ends_the_process() {
     }
     let test = "a_destructor_panic_while_unwinding_ends_the_process";
     let out = child(test, "bomb", "0");
-    assert_eq!(out.status.signal(), Some(6), "{:?}", out.status);
+    assert_eq!(crash(out.status), Some(Crash::Abort), "{:?}", out.status);
     assert!(!stdout(&out).contains("still alive"));
 }

@@ -1,4 +1,5 @@
 //! Compile-fail checks for the public API.
+#![cfg(target_os = "linux")]
 
 #[test]
 #[ignore = "diagnostic snapshots run in the dedicated stable CI step (Ubuntu x86_64)"]

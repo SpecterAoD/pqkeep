@@ -28,7 +28,7 @@ fn count(dir: &Path, root: &Path, found: &mut BTreeMap<String, usize>) {
                 .sum();
             if places > 0 {
                 let name = path.strip_prefix(root).unwrap().to_string_lossy();
-                found.insert(name.into_owned(), places);
+                found.insert(name.replace('\\', "/"), places);
             }
         }
     }

@@ -1,7 +1,7 @@
 //! Secret stack (#383): after a call through the secret stack, no copy of the key stays on the calling thread's
 //! stack (controls: a key kept live during measurement, and the same call without the secret stack), and an undersized
 //! stack ends abruptly instead of silently.
-
+#![cfg(target_os = "linux")]
 // Tests may use unwrap/expect.
 #![allow(
     clippy::unwrap_used,

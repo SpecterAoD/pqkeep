@@ -1,6 +1,6 @@
 //! A signal that arrives while the secret stack is wiped runs on the normal stack, unless its handler uses `SA_ONSTACK`.
 //! The kernel saves the registers there, so `run` must have cleared them before it leaves the secret stack.
-
+#![cfg(target_os = "linux")]
 // Tests may use unwrap/expect.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 

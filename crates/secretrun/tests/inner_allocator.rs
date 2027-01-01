@@ -50,6 +50,7 @@ static UNREAD: AtomicUsize = AtomicUsize::new(0);
 
 /// Lets the kernel copy the bytes at `from` into `chunk`: a block may hold bytes without a value (padding), which Rust
 /// code must not read.
+#[cfg(unix)]
 fn copy_out(from: *const u8, chunk: &mut [u8]) -> bool {
     let len = chunk.len();
     let to = libc::iovec {
@@ -64,6 +65,18 @@ fn copy_out(from: *const u8, chunk: &mut [u8]) -> bool {
     let copied =
         unsafe { libc::process_vm_readv(libc::getpid(), &raw const to, 1, &raw const from, 1, 0) };
     usize::try_from(copied) == Ok(len)
+}
+
+#[cfg(windows)]
+fn copy_out(from: *const u8, chunk: &mut [u8]) -> bool {
+    use windows_sys::Win32::System::{
+        Diagnostics::Debug::ReadProcessMemory, Threading::GetCurrentProcess,
+    };
+    let (to, len, mut copied) = (chunk.as_mut_ptr().cast(), chunk.len(), 0);
+    // SAFETY: The system checks the source and writes at most `len` bytes to `chunk`.
+    let done =
+        unsafe { ReadProcessMemory(GetCurrentProcess(), from.cast(), to, len, &raw mut copied) };
+    done != 0 && copied == len
 }
 
 /// Which needles the block holds, `None` if it could not be read. Allocates nothing and does not panic.
@@ -147,6 +160,10 @@ unsafe impl GlobalAlloc for Shifted {
 #[global_allocator]
 static ALLOCATOR: SecretAlloc<Shifted> = SecretAlloc::new(Shifted);
 
+const fn limits(stack_kib: usize) -> Limits {
+    Limits::kib(stack_kib, 64).allow_mlock(cfg!(windows))
+}
+
 fn counters() -> (usize, usize) {
     (ALLOCATED.get(), FREED.get())
 }
@@ -160,7 +177,7 @@ fn outside_a_scope_the_inner_allocator_serves() {
 
 #[test]
 fn inside_a_scope_the_inner_allocator_is_not_used() {
-    let used = run(Limits::kib(64, 64), (), |()| {
+    let used = run(limits(64), (), |()| {
         let before = counters();
         let mut data = black_box(vec![1u8; 100]);
         data.extend_from_slice(&[2; 1000]);
@@ -178,7 +195,7 @@ fn blocks_from_before_the_scope_return_to_the_inner_allocator() {
     let mut grown = black_box(vec![2u8; 100]);
     let before = counters();
     let input = Public((freed, &mut grown));
-    let used = run(Limits::kib(64, 64), input, |Public((freed, grown))| {
+    let used = run(limits(64), input, |Public((freed, grown))| {
         let start = counters();
         drop(freed);
         // Grows into the region; the old block goes back.
@@ -196,9 +213,13 @@ fn blocks_from_before_the_scope_return_to_the_inner_allocator() {
 #[test]
 fn a_buffer_uses_no_allocator_and_may_outlive_the_scope() {
     let mut kept = None;
-    let used = run(Limits::kib(64, 64), Public(&mut kept), |Public(kept)| {
+    let used = run(limits(64), Public(&mut kept), |Public(kept)| {
         let start = counters();
-        *kept = SecretBytes::from_slice(&black_box([7u8; 100])).ok();
+        let mut buffer = SecretBytes::zeroed_allow_mlock(100, cfg!(windows)).ok();
+        if let Some(buffer) = &mut buffer {
+            buffer.expose_mut().fill(black_box(7));
+        }
+        *kept = buffer;
         Public(counters().0 - start.0)
     })
     .unwrap();
@@ -220,7 +241,7 @@ fn open(key: &SecretBytes, sealed: &[u8], fail: bool) -> bool {
 /// The same inside `run`; `leak` also copies the key into a block of the inner allocator.
 fn protected(key: &SecretBytes, sealed: &[u8], fail: bool, leak: bool) -> bool {
     run(
-        Limits::kib(512, 64),
+        limits(512),
         (key, Public((sealed, fail, leak))),
         |(key, Public((sealed, fail, leak)))| {
             if leak {
@@ -268,7 +289,7 @@ fn the_search_covers_chunk_boundaries_and_reports_unreadable_memory() {
 
 #[test]
 fn blocks_returned_to_the_inner_allocator_hold_no_key_or_plaintext() {
-    let mut key = SecretBytes::zeroed(32).unwrap();
+    let mut key = SecretBytes::zeroed_allow_mlock(32, cfg!(windows)).unwrap();
     for (i, byte) in key.expose_mut().iter_mut().enumerate() {
         *byte = key_byte(i);
     }
