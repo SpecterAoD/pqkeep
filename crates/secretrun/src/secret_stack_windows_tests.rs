@@ -55,7 +55,8 @@ fn every_page_is_locked_above_an_inaccessible_zone() {
         run(kib, || {
             let (low, high) = stack_limits();
             let start = high - kib * 1024;
-            assert!(start - low >= GUARD);
+            // The system may round up the reservation.
+            assert!((GUARD..2 * GUARD).contains(&(start - low)));
             let guard = region(low);
             assert_eq!(guard.State, MEM_RESERVE);
             assert_eq!(guard.RegionSize, start - low);

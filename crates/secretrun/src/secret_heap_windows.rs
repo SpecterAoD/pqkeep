@@ -14,7 +14,11 @@ pub(crate) fn page_size() -> Result<usize, Error> {
     let mut system = SYSTEM_INFO::default();
     // SAFETY: Valid pointer to our own structure.
     unsafe { GetNativeSystemInfo(&raw mut system) };
-    usize::try_from(system.dwPageSize)
+    checked(system.dwPageSize)
+}
+
+fn checked(page_size: u32) -> Result<usize, Error> {
+    usize::try_from(page_size)
         .ok()
         .filter(|s| *s >= MIN_PAGE && s.is_power_of_two())
         .ok_or_else(|| Error::Map(io::Error::other("invalid page size")))

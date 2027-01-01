@@ -1,6 +1,7 @@
 //! The message before an abort, and regions only with permission.
 #![allow(clippy::unwrap_used)]
 
+use super::checked;
 use crate::Error;
 use crate::secret_heap::{abort_with, page_size, scope};
 use std::process::Command;
@@ -17,6 +18,12 @@ fn a_region_needs_permission() {
 #[test]
 fn the_page_size_is_known() {
     assert_eq!(page_size().unwrap(), 4096);
+    for size in [4096, 1 << 16] {
+        assert_eq!(checked(size).unwrap(), size as usize);
+    }
+    for invalid in [0, 2048, 3 * 2048, u32::MAX] {
+        assert!(matches!(checked(invalid), Err(Error::Map(_))), "{invalid}");
+    }
 }
 
 #[test]
