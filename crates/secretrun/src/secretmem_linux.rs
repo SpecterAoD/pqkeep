@@ -187,6 +187,17 @@ pub(crate) fn unmap(base: *mut u8, len: usize) {
     }
 }
 
+/// Process that created a mapping. A forked child does not have the mapping; something else may lie at the address.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Owner(libc::pid_t);
+
+impl Owner {
+    pub(crate) fn current() -> Self {
+        // SAFETY: System call without preconditions.
+        Self(unsafe { libc::getpid() })
+    }
+}
+
 #[cfg(test)]
 #[path = "secretmem_linux_tests.rs"]
 mod tests;

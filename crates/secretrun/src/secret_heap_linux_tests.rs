@@ -1,8 +1,9 @@
 //! Failed heap release must never silently report success.
 #![allow(clippy::unwrap_used, clippy::panic)]
 
-use super::{Arena, FAKE_PAGE_SIZE};
+use super::FAKE_PAGE_SIZE;
 use crate::Error;
+use crate::secret_heap::arena::Arena;
 use crate::secret_heap::tests::scope;
 use std::process::Command;
 

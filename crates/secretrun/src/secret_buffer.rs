@@ -2,8 +2,9 @@
 //! direct map, never swapped, excluded from dumps and absent in a forked child; overwritten before it is unmapped.
 //! Deliberately no `Debug`, `Display`, `Clone` or `Serialize`.
 
+use crate::mem::{self, Owner};
 use crate::secret_heap::{abort_with, page_size};
-use crate::{secret_stack::wipe, secretmem_linux};
+use crate::secret_stack::wipe;
 use core::marker::PhantomData;
 use core::mem::MaybeUninit;
 use core::ptr::NonNull;
@@ -30,7 +31,7 @@ pub struct SecretWorkspace<T> {
     /// Size of the mapping, a multiple of the page size.
     size: usize,
     /// Process that created the mapping; in a forked child something else may lie at the address.
-    owner: libc::pid_t,
+    owner: Owner,
     elements: PhantomData<T>,
 }
 
@@ -42,11 +43,6 @@ unsafe impl<T: Send> Send for SecretWorkspace<T> {}
 // SAFETY: As above; `&SecretWorkspace<T>` only gives out `&[T]`.
 unsafe impl<T: Sync> Sync for SecretWorkspace<T> {}
 
-fn process() -> libc::pid_t {
-    // SAFETY: System call without preconditions.
-    unsafe { libc::getpid() }
-}
-
 impl<T> SecretWorkspace<T> {
     /// Distance of the elements from the start of the mapping.
     const OFFSET: usize = {
@@ -56,7 +52,7 @@ impl<T> SecretWorkspace<T> {
 
     /// The mapping; ends a forked child, where it does not exist.
     fn base(&self) -> *mut u8 {
-        if process() != self.owner {
+        if Owner::current() != self.owner {
             abort_with(b"secretrun: secret buffer used after fork, aborting\n");
         }
         self.map.as_ptr()
@@ -123,11 +119,11 @@ impl<T: Copy + Default> SecretWorkspace<T> {
             .and_then(|bytes| bytes.checked_next_multiple_of(page))
             .filter(|size| isize::try_from(*size).is_ok())
             .ok_or(LockError)?;
-        let (base, _) = secretmem_linux::map(size, None, allow).map_err(|_| LockError)?;
+        let (base, _) = mem::map(size, None, allow).map_err(|_| LockError)?;
         let buffer = Self {
             map: NonNull::new(base).ok_or(LockError)?,
             size,
-            owner: process(),
+            owner: Owner::current(),
             elements: PhantomData,
         };
         // SAFETY: The new mapping has room for the length and `len` aligned elements. `T: Copy` has no destructor.
@@ -181,13 +177,13 @@ impl<T> ZeroizeOnDrop for SecretWorkspace<T> {}
 impl<T> Drop for SecretWorkspace<T> {
     fn drop(&mut self) {
         // A forked child has no mapping to release.
-        if process() != self.owner {
+        if Owner::current() != self.owner {
             return;
         }
         self.zeroize();
         #[cfg(test)]
         tests::before_unmap(self);
-        secretmem_linux::unmap(self.map.as_ptr(), self.size);
+        mem::unmap(self.map.as_ptr(), self.size);
     }
 }
 

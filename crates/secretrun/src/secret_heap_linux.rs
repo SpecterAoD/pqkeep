@@ -1,4 +1,4 @@
-//! Linux: region from `memfd_secret` (#480, see `secretmem_linux`).
+//! Linux: page size and the message before an abort.
 
 use crate::Error;
 use std::io;
@@ -30,39 +30,6 @@ pub(crate) fn page_size() -> Result<usize, Error> {
         .ok()
         .filter(|s| *s >= MIN_PAGE && s.is_power_of_two())
         .ok_or_else(|| Error::Map(error.unwrap_or_else(|| io::Error::other("invalid page size"))))
-}
-
-/// The secret region; unmapped (`munmap`) on drop.
-pub(super) struct Arena {
-    base: *mut u8,
-    len: usize,
-}
-
-impl Arena {
-    /// `len` is a multiple of the page size.
-    pub(super) fn new(len: usize, mlock: bool) -> Result<Self, Error> {
-        let (base, _) = crate::secretmem_linux::map(len, None, mlock).map_err(Error::mapping)?;
-        Ok(Self { base, len })
-    }
-
-    pub(super) fn base(&self) -> *mut u8 {
-        self.base
-    }
-
-    /// Are the first `used` bytes all zero?
-    #[cfg(test)]
-    pub(super) fn is_zero(&self, used: usize) -> bool {
-        (0..used.min(self.len)).all(|at| {
-            // SAFETY: Our own, fully zeroed region; no other thread writes to it.
-            unsafe { core::ptr::read_volatile(self.base.add(at)) == 0 }
-        })
-    }
-}
-
-impl Drop for Arena {
-    fn drop(&mut self) {
-        crate::secretmem_linux::unmap(self.base, self.len);
-    }
 }
 
 /// Writes to `stderr` without lock
