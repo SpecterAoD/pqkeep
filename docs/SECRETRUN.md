@@ -46,7 +46,9 @@ Complete program with test: [`examples/aes-gcm`](../examples/aes-gcm).
 
 ## Limits
 
-- Linux with `std` on `x86_64` and aarch64 only. The program must install the allocator.
+- Linux with `std` on `x86_64` and aarch64. Windows on `x86_64` only with
+  [weaker protection](../crates/secretrun/README.md#windows), which the caller must permit. The program must install the
+  allocator.
 - Secrets go in and out through `SecretBytes`. The function captures nothing, and the compiler rejects every other input,
   and returned numbers and arrays, unless they are marked `Public`. It cannot see whether the mark is true: a secret in
   `Public` lies in ordinary memory and is not wiped.

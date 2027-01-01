@@ -9,7 +9,7 @@ working are in [`CONTRIBUTING.md`](../CONTRIBUTING.md), the code map in
 - Rust stable (the repository pins `stable` with `rustfmt` and `clippy` in `rust-toolchain.toml`);
   minimum supported version 1.89.
 - Python 3 (standard library only) for the script tests.
-- Linux (x86_64, aarch64) is the only supported platform
+- Linux (x86_64, aarch64) is the only supported platform; only `secretrun` also runs on Windows (x86_64)
   ([ADR Linux server first](ADR_LINUX_SERVER_FIRST.md)).
 
 ## Run the checks the CI runs

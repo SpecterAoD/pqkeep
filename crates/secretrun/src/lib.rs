@@ -2,15 +2,14 @@
 #![deny(unsafe_op_in_unsafe_fn)]
 
 // Other targets refuse to build instead of running with less protection.
-// Windows is being built up (#579); `secretrun_windows` is only for its tests.
-#[cfg(not(any(target_os = "linux", all(windows, secretrun_windows))))]
-compile_error!("secretrun: unsupported target OS (supported: Linux)");
-#[cfg(any(
-    all(
-        target_os = "linux",
-        not(any(target_arch = "x86_64", target_arch = "aarch64"))
-    ),
-    all(windows, not(target_arch = "x86_64"))
+#[cfg(not(any(
+    target_os = "linux",
+    all(windows, target_arch = "x86_64", target_env = "msvc")
+)))]
+compile_error!("secretrun: unsupported target OS (supported: Linux; Windows on x86_64 with MSVC)");
+#[cfg(all(
+    target_os = "linux",
+    not(any(target_arch = "x86_64", target_arch = "aarch64"))
 ))]
 compile_error!("secretrun: unsupported target architecture (supported: Linux x86_64/aarch64)");
 

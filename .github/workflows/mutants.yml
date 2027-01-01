@@ -69,9 +69,7 @@ jobs:
         env:
           AREA: ${{ matrix.area }}
           SHARD: ${{ matrix.k }}/${{ matrix.n }}
-        run: |
-          if [ "$AREA" = platform-windows ]; then export RUSTFLAGS='--cfg secretrun_windows'; fi
-          python3 scripts/mutants_run.py "$AREA" "$SHARD" mutants-result
+        run: python3 scripts/mutants_run.py "$AREA" "$SHARD" mutants-result
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

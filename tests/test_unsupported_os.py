@@ -10,6 +10,8 @@ ROOT = Path(__file__).resolve().parent.parent
 FOREIGN_OS = 'x86_64-unknown-freebsd'
 FOREIGN_ARCH = 'riscv64gc-unknown-linux-gnu'
 WINDOWS = 'x86_64-pc-windows-msvc'
+# Nothing was tested there, so `secretrun` refuses them too.
+OTHER_WINDOWS = ('x86_64-pc-windows-gnu', 'aarch64-pc-windows-msvc')
 OS_MESSAGE = 'unsupported target OS'
 ARCH_MESSAGE = 'unsupported target architecture'
 
@@ -25,7 +27,7 @@ class UnsupportedTargetTests(unittest.TestCase):
     def setUpClass(cls):
         installed = subprocess.run(['rustup', 'target', 'list', '--installed'],
                                    capture_output=True, text=True, check=True).stdout.split()
-        for target in (FOREIGN_OS, WINDOWS, FOREIGN_ARCH):
+        for target in (FOREIGN_OS, WINDOWS, *OTHER_WINDOWS, FOREIGN_ARCH):
             if target not in installed:
                 raise AssertionError(f'rustup target add {target}')
 
@@ -41,11 +43,19 @@ class UnsupportedTargetTests(unittest.TestCase):
 
     def test_library_crates_refuse_a_foreign_os(self):
         for target in (FOREIGN_OS, WINDOWS):
-            for args in (['-p', 'secretrun'], ['-p', 'secretrun', '--all-features'],
-                         ['-p', 'pqkeep-container'], ['-p', 'pqkeep-age'],
+            for args in (['-p', 'pqkeep-container'], ['-p', 'pqkeep-age'],
                          ['-p', 'pqkeep-openpgp'], ['-p', 'pqkeep']):
                 with self.subTest(target=target, args=args):
                     self.assert_refused(check(target, *args), OS_MESSAGE, f'{target} {" ".join(args)}')
+
+    def test_platform_crate_builds_only_on_tested_systems(self):
+        for args in (['-p', 'secretrun'], ['-p', 'secretrun', '--all-features']):
+            for target in (FOREIGN_OS, *OTHER_WINDOWS):
+                with self.subTest(target=target, args=args):
+                    self.assert_refused(check(target, *args), OS_MESSAGE, f'{target} {" ".join(args)}')
+            with self.subTest(target=WINDOWS, args=args):
+                result = check(WINDOWS, *args)
+                self.assertEqual(result.returncode, 0, result.stderr[-2000:])
 
     def test_platform_crate_refuses_a_foreign_architecture(self):
         # The C part (psm) is a dependency of the supported targets only, so it cannot fail before the refusal.
