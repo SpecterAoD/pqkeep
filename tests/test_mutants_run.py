@@ -3,6 +3,7 @@ import script_path  # noqa: F401  (makes scripts/ importable)
 import json
 import os
 import pathlib
+import re
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -26,6 +27,15 @@ class MutantsRunTests(unittest.TestCase):
                    if path.name != 'lib.rs' and not path.name.endswith(('_tests.rs', '_checks.rs'))}
         self.assertTrue(sources)
         self.assertEqual(sorted(str(x.relative_to(root)) for x in sources - covered), [])
+
+    def test_the_tool_finds_every_module(self):
+        # cargo-mutants does not evaluate `cfg_attr(..., path = ...)` and only warns, so the file would drop out silently.
+        root = pathlib.Path(__file__).resolve().parent.parent
+        sources = list(root.glob('crates/*/src/**/*.rs'))
+        self.assertTrue(any('#[path = ' in path.read_text(encoding='utf-8') for path in sources))
+        hidden = [str(path.relative_to(root)) for path in sources
+                  if re.search(r'#\[cfg_attr\([^\]]*\bpath\s*=', path.read_text(encoding='utf-8'))]
+        self.assertEqual(hidden, [])
 
     def test_only_the_windows_area_runs_elsewhere(self):
         self.assertEqual({name for name, area in runner.AREAS.items() if area[0] != 'linux'}, {'platform-windows'})
