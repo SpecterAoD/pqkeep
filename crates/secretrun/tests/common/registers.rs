@@ -9,8 +9,11 @@ use std::arch::{asm, naked_asm};
 pub const INVERTED: u64 = 0x0123_4567_89ab_cdef;
 
 /// The general registers a call may change.
-#[cfg(target_arch = "x86_64")]
-pub const GENERAL: [&str; 9] = ["rax", "rcx", "rdx", "rsi", "rdi", "r8", "r9", "r10", "r11"];
+#[cfg(all(target_arch = "x86_64", not(windows)))]
+pub const GENERAL: [&str; 9] = ["rax", "rcx", "rdx", "r8", "r9", "r10", "r11", "rsi", "rdi"];
+/// On Windows a call gives rsi and rdi back.
+#[cfg(windows)]
+pub const GENERAL: [&str; 7] = ["rax", "rcx", "rdx", "r8", "r9", "r10", "r11"];
 /// The general registers a call may change. x30 is missing: every call writes its return address there.
 #[cfg(target_arch = "aarch64")]
 pub const GENERAL: [&str; 19] = [
@@ -18,14 +21,22 @@ pub const GENERAL: [&str; 19] = [
     "x15", "x16", "x17", "x18",
 ];
 
+#[cfg(not(windows))]
+#[rustfmt::skip]
+macro_rules! fill_rsi_rdi { () => { "mov rsi, rax; mov rdi, rax" }; }
+#[cfg(windows)]
+#[rustfmt::skip]
+macro_rules! fill_rsi_rdi { () => { "" }; }
+
 /// Puts the value into all of them and into the x87/MMX registers, without writing it to memory. Naked, so that no
 /// compiler code before the return overwrites one.
 #[cfg(target_arch = "x86_64")]
 #[unsafe(naked)]
 pub extern "C" fn fill() {
     naked_asm!(
-        "mov rax, {0}", "not rax", "mov rcx, rax", "mov rdx, rax", "mov rsi, rax", "mov rdi, rax", "mov r8, rax",
-        "mov r9, rax", "mov r10, rax", "mov r11, rax",
+        "mov rax, {0}", "not rax", "mov rcx, rax", "mov rdx, rax",
+        fill_rsi_rdi!(),
+        "mov r8, rax", "mov r9, rax", "mov r10, rax", "mov r11, rax",
         "movq mm0, rax", "movq mm1, rax", "movq mm2, rax", "movq mm3, rax", "movq mm4, rax",
         "movq mm5, rax", "movq mm6, rax", "movq mm7, rax", "emms", "ret",
         const INVERTED
@@ -61,12 +72,13 @@ pub fn after(call: extern "C" fn()) -> Vec<&'static str> {
     };
     #[cfg(target_arch = "x86_64")]
     // SAFETY: Writes only `dump` (9 × 8 bytes, 512 bytes from the 16-byte aligned offset 256) through rbx, which `call`
-    // preserves and the block restores; everything else is declared as clobbered. The stack is realigned for the call.
+    // preserves and the block restores; everything else is declared as clobbered. The stack is realigned for the call, with the 32 bytes
+    // that Windows lets it use above the return address.
     unsafe {
         asm!(
-            "push rbx", "push rbp", "mov rbx, rdi", "mov rbp, rsp", "and rsp, -16", "call rsi",
-            "mov [rbx], rax", "mov [rbx+8], rcx", "mov [rbx+16], rdx", "mov [rbx+24], rsi", "mov [rbx+32], rdi",
-            "mov [rbx+40], r8", "mov [rbx+48], r9", "mov [rbx+56], r10", "mov [rbx+64], r11", "fxsave64 [rbx+256]",
+            "push rbx", "push rbp", "mov rbx, rdi", "mov rbp, rsp", "and rsp, -16", "sub rsp, 32", "call rsi",
+            "mov [rbx], rax", "mov [rbx+8], rcx", "mov [rbx+16], rdx", "mov [rbx+24], r8", "mov [rbx+32], r9",
+            "mov [rbx+40], r10", "mov [rbx+48], r11", "mov [rbx+56], rsi", "mov [rbx+64], rdi", "fxsave64 [rbx+256]",
             "mov rsp, rbp", "pop rbp", "pop rbx",
             in("rdi") &raw mut dump, in("rsi") call, clobber_abi("sysv64")
         );

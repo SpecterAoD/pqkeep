@@ -7,11 +7,11 @@ use std::hint::black_box;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
 pub(crate) fn run<R>(kib: usize, f: impl FnOnce() -> R) -> Result<R, Error> {
-    super::run(kib, false, f)
+    super::run(kib, cfg!(windows), f)
 }
 
 pub(crate) fn run_probed<R>(kib: usize, f: impl FnOnce() -> R) -> Result<(R, Probe), Error> {
-    super::run_probed(kib, false, f)
+    super::run_probed(kib, cfg!(windows), f)
 }
 
 #[test]
@@ -38,6 +38,8 @@ fn used_depth_is_measured_and_the_whole_stack_is_wiped() {
     assert!(probe.clean, "stack not clean after the run");
 }
 
+// Windows creates each stack anew.
+#[cfg(target_os = "linux")]
 #[test]
 fn second_run_on_the_same_thread_reuses_the_stack() {
     run_probed(64, || 1).unwrap();

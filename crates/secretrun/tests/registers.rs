@@ -12,7 +12,7 @@ mod common {
 use common::registers::{GENERAL, after, fill};
 use secretrun::{Limits, run};
 
-const LIMITS: Limits = Limits::kib(64, 64);
+const LIMITS: Limits = Limits::kib(64, 64).allow_mlock(cfg!(windows));
 
 extern "C" fn in_run() {
     if run(LIMITS, (), |()| fill()).is_err() {

@@ -22,17 +22,15 @@ mod secret_buffer;
 #[cfg(any(target_os = "linux", windows))]
 pub use secret_buffer::{LockError, SecretBytes, SecretWorkspace};
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", windows))]
 mod clear_regs;
 #[cfg(any(target_os = "linux", windows))]
 mod hardened;
 #[cfg(all(test, any(target_os = "linux", windows)))]
 mod overlap_tests;
 #[cfg(any(target_os = "linux", windows))]
-// Used by `run`, which does not exist on Windows yet.
-#[cfg_attr(windows, allow(dead_code))]
 mod secret_heap;
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", windows))]
 mod secret_stack;
 #[cfg(target_os = "linux")]
 mod secretmem_linux;
@@ -40,8 +38,6 @@ mod secretmem_linux;
 mod secretmem_windows;
 #[cfg(any(target_os = "linux", windows))]
 mod wipe;
-#[cfg(target_os = "linux")]
-pub use hardened::{Usage, measure, run};
 /// Secret memory of the platform: `allocate`, `unmap` and `Owner`.
 #[cfg(target_os = "linux")]
 use secretmem_linux as mem;
@@ -49,6 +45,6 @@ use secretmem_linux as mem;
 use secretmem_windows as mem;
 #[cfg(any(target_os = "linux", windows))]
 pub use {
-    hardened::{Error, Limits},
+    hardened::{Error, Limits, Usage, measure, run},
     secret_heap::{Input, Plain, Public, Returned, SecretAlloc},
 };

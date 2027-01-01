@@ -78,10 +78,14 @@ pub(crate) fn dump(out: &mut Dump) {
 }
 
 /// Which bytes of register `r` are observable after `fill` returns: the ABI makes the callee restore
-/// aarch64 d8–15. On aarch64 the restore loads a D register, which also zeroes the upper half, so nothing is
+/// aarch64 d8–15 and, on Windows, xmm6–15. On aarch64 the restore loads a D register, which also zeroes the upper half, so nothing is
 /// checkable there. For a caller nothing changes, as the ABI restores exactly these parts after the sensitive call too.
 fn observable(r: usize) -> core::ops::Range<usize> {
-    let callee_saved = cfg!(target_arch = "aarch64") && (8..16).contains(&r);
+    let callee_saved = if cfg!(target_arch = "aarch64") {
+        (8..16).contains(&r)
+    } else {
+        cfg!(windows) && r >= 6
+    };
     if callee_saved { 0..0 } else { 0..16 }
 }
 

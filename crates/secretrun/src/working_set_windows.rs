@@ -70,7 +70,7 @@ pub(super) fn reserve(len: usize) -> io::Result<()> {
 }
 
 /// Gives back the room for `len` bytes that are no longer locked. Limits that the program has changed meanwhile stay.
-pub(super) fn release(len: usize) {
+pub(crate) fn release(len: usize) {
     let mut record = record();
     record.reserved = record.reserved.saturating_sub(len);
     if current().is_ok_and(|now| now == record.set)
