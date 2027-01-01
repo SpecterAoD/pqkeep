@@ -1,9 +1,64 @@
 //! Linux process reader and full byte accounting.
 
-use super::{Hits, guard, regions, scan_regions};
+use super::{Hits, Region, guard, scan_regions};
 use std::fs::File;
 use std::io;
 use std::os::unix::fs::FileExt;
+
+/// Is `address` in a `memfd_secret` region?
+pub fn sealed_contains(address: usize) -> bool {
+    let maps = std::fs::read_to_string("/proc/self/maps").expect("read own maps");
+    let address = address as u64;
+    maps.lines()
+        .filter(|l| l.split_whitespace().nth(5) == Some(SECRETMEM))
+        .any(|l| {
+            let range = l.split_whitespace().next().unwrap();
+            let (s, e) = range.split_once('-').unwrap();
+            (u64::from_str_radix(s, 16).unwrap()..u64::from_str_radix(e, 16).unwrap())
+                .contains(&address)
+        })
+}
+
+/// Name of `memfd_secret` mappings.
+pub(super) const SECRETMEM: &str = "/secretmem";
+
+/// Writable memory regions with their locked size from /proc/self/smaps.
+fn regions() -> (Vec<Region>, String) {
+    let text = stable_smaps();
+    let mut regions: Vec<Region> = Vec::new();
+    let mut readable = false;
+    for line in text.lines() {
+        let mut parts = line.split_whitespace();
+        let first = parts.next().unwrap_or("");
+        let perms = parts.next().unwrap_or("");
+        if first.contains('-')
+            && perms.len() == 4
+            && first.chars().all(|c| c.is_ascii_hexdigit() || c == '-')
+        {
+            let name = line
+                .split_whitespace()
+                .nth(5)
+                .unwrap_or("[anon]")
+                .to_string();
+            let (s, e) = first.split_once('-').unwrap();
+            readable =
+                perms.starts_with("rw") && !name.starts_with("[vvar") && !name.starts_with("[vsys");
+            if readable {
+                regions.push(Region {
+                    name,
+                    start: u64::from_str_radix(s, 16).unwrap(),
+                    end: u64::from_str_radix(e, 16).unwrap(),
+                    locked_kb: 0,
+                });
+            }
+        } else if readable && line.starts_with("Locked:") {
+            regions.last_mut().unwrap().locked_kb =
+                line.split_whitespace().nth(1).unwrap().parse().unwrap();
+        }
+    }
+    // The smaps string is itself part of the snapshot and must live until after the scan.
+    (regions, text)
+}
 
 const MAX_STALE_RETRIES: usize = 2;
 
@@ -27,7 +82,7 @@ pub(super) fn retry_vanished<T>(
 }
 
 /// Writable regions without guard pages: newer glibc marks a guard page inside the stack mapping instead of splitting it.
-pub(super) fn readable_regions() -> (Vec<super::Region>, String) {
+pub(super) fn readable_regions() -> (Vec<Region>, String) {
     let (regions, snapshot) = regions();
     let pagemap = File::open("/proc/self/pagemap").expect("open own pagemap");
     let read = |at, buf: &mut [u8]| pagemap.read_exact_at(buf, at);
@@ -40,9 +95,8 @@ fn scan_once(needles: &[&[u8]]) -> (io::Result<Vec<Hits>>, bool) {
     let mem = File::open("/proc/self/mem").unwrap();
     let (regions, snapshot) = readable_regions();
     // `memfd_secret` regions: reading must fail with EIO (proof of the protection), then skip them.
-    let (sealed, regions): (Vec<_>, Vec<_>) = regions
-        .into_iter()
-        .partition(|r| r.name == super::SECRETMEM);
+    let (sealed, regions): (Vec<_>, Vec<_>) =
+        regions.into_iter().partition(|r| r.name == SECRETMEM);
     // Raw `read_at` keeps the errno.
     if let Err(error) = verify_sealed(&sealed, |at, buf| mem.read_at(buf, at).map(drop)) {
         return (Err(error), false);
@@ -78,7 +132,7 @@ fn scan_once(needles: &[&[u8]]) -> (io::Result<Vec<Hits>>, bool) {
 /// Every `memfd_secret` region must fail to read with EIO; a successful read
 /// or another error invalidates the measurement.
 pub(super) fn verify_sealed(
-    sealed: &[super::Region],
+    sealed: &[Region],
     mut read: impl FnMut(u64, &mut [u8]) -> io::Result<()>,
 ) -> io::Result<()> {
     for region in sealed {
