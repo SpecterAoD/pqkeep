@@ -193,9 +193,9 @@ jobs:
         if: env.RUST != 'false'
       - run: cargo clippy --locked -p secretrun --lib -- -D warnings
         if: env.RUST != 'false'
-      - run: cargo clippy --locked -p secretrun --lib --profile test -- -D warnings
+      - run: cargo clippy --locked -p secretrun --lib --test registers --profile test -- -D warnings
         if: env.RUST != 'false'
-      - run: cargo test --locked -p secretrun --lib
+      - run: cargo test --locked -p secretrun --lib --test registers
         if: env.RUST != 'false'
 
   interop:

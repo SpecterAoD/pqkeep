@@ -9,15 +9,13 @@ use crate::secret_heap::{Public, tests::silenced};
 use crate::{secret_heap, secret_stack};
 use std::hint::black_box;
 
-const SMALL: Limits = Limits::kib(64, 64);
+const SMALL: Limits = Limits::kib(64, 64).allow_mlock(cfg!(windows));
 
 #[test]
 fn different_sizes_return_the_value() {
     for (stack_kib, heap_kib) in [(64, 64), (128, 512), (512, 4096)] {
-        assert_eq!(
-            run(Limits::kib(stack_kib, heap_kib), (), |()| Public(7u32)).unwrap(),
-            Public(7)
-        );
+        let limits = Limits::kib(stack_kib, heap_kib).allow_mlock(cfg!(windows));
+        assert_eq!(run(limits, (), |()| Public(7u32)).unwrap(), Public(7));
     }
 }
 
@@ -66,7 +64,10 @@ fn a_locked_buffer_created_inside_survives_the_call() {
     run(SMALL, Public(&mut kept), |Public(kept)| {
         // test-secret: pattern: content of a buffer, compared after the call
         let secret = black_box([9u8; 64]);
-        *kept = SecretBytes::from_slice(&secret).ok();
+        *kept = SecretBytes::zeroed_allow_mlock(secret.len(), cfg!(windows)).ok();
+        if let Some(buffer) = kept {
+            buffer.expose_mut().copy_from_slice(&secret);
+        }
     })
     .unwrap();
     assert_eq!(kept.unwrap().expose(), [9; 64]);
@@ -97,22 +98,14 @@ fn a_panic_is_re_raised_with_the_fixed_message() {
 #[test]
 fn errors_name_the_reason_and_the_cause() {
     use std::error::Error as _;
-    let denied = || std::io::Error::from_raw_os_error(libc::EPERM);
+    let denied = || std::io::Error::from(std::io::ErrorKind::PermissionDenied);
     for (error, text, cause) in [
         (Error::AllocatorMissing, "global allocator", false),
         (Error::Nested, "already active", false),
         (Error::Size, "out of range", false),
         (Error::Busy, "too many", false),
-        (
-            Error::Map(denied()),
-            "unavailable: Operation not permitted",
-            true,
-        ),
-        (
-            Error::Lock(denied()),
-            "locked: Operation not permitted",
-            true,
-        ),
+        (Error::Map(denied()), "unavailable: permission denied", true),
+        (Error::Lock(denied()), "locked: permission denied", true),
     ] {
         assert!(error.to_string().contains(text), "{error}");
         assert_eq!(error.source().is_some(), cause, "{error}");

@@ -28,7 +28,8 @@ AREAS = {
     # Needs `RUSTFLAGS=--cfg secretrun_windows` until Windows is supported (#579).
     'platform-windows': ('win32', 'secretrun', (),
                          (P + 'secret_heap_windows.rs', P + 'secretmem_windows.rs',
-                          P + 'working_set_windows.rs'), ('--lib',)),
+                          P + 'working_set_windows.rs', P + 'secret_stack_windows.rs'),
+                         ('--lib', '--test=registers')),
     'main-crypto': ('linux', 'pqkeep-container', (),
                     (C + 'crypto/aead.rs',),
                     ('--lib', '--test=crypto_aead', '--test=crypto_zeroize', '--test=crypto_tamper',

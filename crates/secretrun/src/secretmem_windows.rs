@@ -9,19 +9,14 @@ use windows_sys::Win32::System::Memory::{
 
 #[path = "working_set_windows.rs"]
 mod working_set;
+pub(crate) use working_set::release;
 
 /// New zeroed and locked memory of `len` bytes (multiple of the page size).
 ///
 /// # Errors
 /// Without the permission `mlock`, or if a step fails; nothing is left behind.
 pub(crate) fn allocate(len: usize, mlock: bool) -> io::Result<*mut u8> {
-    if !mlock {
-        return Err(io::Error::new(
-            io::ErrorKind::Unsupported,
-            "Windows only has weaker memory, which needs permission (allow_mlock)",
-        ));
-    }
-    working_set::reserve(len).map_err(|error| not_locked(&error))?;
+    reserve(len, mlock)?;
     // SAFETY: New private memory without a fixed address; the result is checked for null.
     let base = unsafe {
         VirtualAlloc(
@@ -33,17 +28,31 @@ pub(crate) fn allocate(len: usize, mlock: bool) -> io::Result<*mut u8> {
     };
     if base.is_null() {
         let error = io::Error::last_os_error();
-        working_set::release(len);
+        release(len);
         return Err(error);
     }
     // SAFETY: The memory just allocated is ours and `len` bytes long.
     if unsafe { VirtualLock(base, len) } == 0 {
         let error = io::Error::last_os_error();
         free(base.cast());
-        working_set::release(len);
+        release(len);
         return Err(not_locked(&error));
     }
     Ok(base.cast())
+}
+
+/// Makes room for `len` more locked bytes; `release` gives it back.
+///
+/// # Errors
+/// Without the permission `mlock`, or if the system refuses the size.
+pub(crate) fn reserve(len: usize, mlock: bool) -> io::Result<()> {
+    if !mlock {
+        return Err(io::Error::new(
+            io::ErrorKind::Unsupported,
+            "Windows only has weaker memory, which needs permission (allow_mlock)",
+        ));
+    }
+    working_set::reserve(len).map_err(|error| not_locked(&error))
 }
 
 /// `OutOfMemory` becomes `Error::Lock`.
@@ -56,12 +65,17 @@ fn not_locked(cause: &io::Error) -> io::Error {
 
 /// Releases the memory; aborts if that fails or if it was no longer locked.
 pub(crate) fn unmap(base: *mut u8, len: usize) {
+    unlock(base, len);
+    free(base);
+    release(len);
+}
+
+/// Ends the lock; aborts if there was none.
+pub(crate) fn unlock(base: *mut u8, len: usize) {
     // SAFETY: The caller owns the memory, and nothing uses it any more.
     if unsafe { VirtualUnlock(base.cast(), len) } == 0 {
         std::process::abort();
     }
-    free(base);
-    working_set::release(len);
 }
 
 fn free(base: *mut u8) {
@@ -83,4 +97,4 @@ impl Owner {
 
 #[cfg(test)]
 #[path = "secretmem_windows_tests.rs"]
-mod tests;
+pub(crate) mod tests;

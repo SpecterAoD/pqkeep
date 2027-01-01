@@ -107,8 +107,13 @@ fn released_memory_child() {
     assert!(is_free(base));
 }
 
+/// Smallest working set of this process in bytes.
+pub(crate) fn minimum() -> usize {
+    working_set::tests::minimum()
+}
+
 /// Puts this process into a job with limits it cannot raise itself.
-fn limit_process(flag: JOB_OBJECT_LIMIT) {
+pub(crate) fn limit_process(flag: JOB_OBJECT_LIMIT) {
     let mut limits = JOBOBJECT_EXTENDED_LIMIT_INFORMATION::default();
     limits.BasicLimitInformation.LimitFlags = flag;
     limits.BasicLimitInformation.MinimumWorkingSetSize = MIB;
@@ -136,12 +141,12 @@ fn refused_memory_leaves_nothing_behind() {
 fn refused_memory_child() {
     assert_eq!(std::env::var(CHILD).unwrap(), "1");
     unmap(allocate(64 * MIB, true).unwrap(), 64 * MIB);
-    let before = working_set::tests::minimum();
+    let before = minimum();
     limit_process(JOB_OBJECT_LIMIT_PROCESS_MEMORY);
     let error = allocate(64 * MIB, true).unwrap_err();
     // ERROR_COMMITMENT_LIMIT: `VirtualAlloc` has refused, not the working set.
     assert_eq!(error.raw_os_error(), Some(1455));
-    assert_eq!(working_set::tests::minimum(), before);
+    assert_eq!(minimum(), before);
 }
 
 #[test]
@@ -154,8 +159,8 @@ fn memory_that_cannot_be_locked_is_refused() {
 fn unlockable_memory_child() {
     assert_eq!(std::env::var(CHILD).unwrap(), "1");
     limit_process(JOB_OBJECT_LIMIT_WORKINGSET);
-    let before = working_set::tests::minimum();
+    let before = minimum();
     let error = allocate(16 * MIB, true).unwrap_err();
     assert_eq!(error.kind(), ErrorKind::OutOfMemory);
-    assert_eq!(working_set::tests::minimum(), before);
+    assert_eq!(minimum(), before);
 }

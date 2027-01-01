@@ -1,13 +1,17 @@
 //! Run sensitive calls on their own locked stack and overwrite it completely afterwards (#383). The stack has a
 //! guard zone (an overflow ends the process abruptly, not silently), is locked against swapping and excluded from dumps
-//! (`mmap` with `psm::on_stack`). A panic in the call is caught on the
+//! (Linux: `mmap` with `psm::on_stack`, Windows: a fiber). A panic in the call is caught on the
 //! foreign stack and re-raised after switching back. Afterwards the registers are cleared (#384, #599); heap memory used by the
 //! call is the job of `secret_heap`.
 
 use crate::Error;
 use crate::wipe::wipe;
 
+#[cfg(target_os = "linux")]
 #[path = "secret_stack_linux.rs"]
+mod imp;
+#[cfg(windows)]
+#[path = "secret_stack_windows.rs"]
 mod imp;
 
 /// Smallest and largest permitted stack size in KiB.
