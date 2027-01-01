@@ -13,6 +13,7 @@ use std::hint::black_box;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
 use std::process::{Child, Command, Stdio};
+use std::sync::mpsc::channel;
 use windows_sys::Win32::System::Diagnostics::Debug::{
     MINIDUMP_TYPE, MiniDumpNormal, MiniDumpWithFullMemory, MiniDumpWriteDump, ReadProcessMemory,
 };
@@ -52,13 +53,16 @@ fn hold() {
     fill(0, &mut heap);
     let mut buffer = SecretBytes::zeroed_allow_mlock(32, true).unwrap();
     fill(4, buffer.expose_mut());
-    let holder = std::thread::spawn(|| {
+    let (filled, stack_filled) = channel();
+    let holder = std::thread::spawn(move || {
         let mut stack = [0; 32];
         fill(1, &mut stack);
         black_box(&mut stack);
+        filled.send(()).unwrap();
         std::thread::park();
         black_box(&mut stack);
     });
+    stack_filled.recv().unwrap();
     run(LIMITS, Public(()), |Public(())| {
         let mut stack = [0; 32];
         fill(2, &mut stack);

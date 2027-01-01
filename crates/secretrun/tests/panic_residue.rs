@@ -19,6 +19,7 @@ use common::residue::scan;
 use ends::{Crash, crash, finish};
 use secretrun::{Limits, run};
 use std::hint::black_box;
+use std::io::Write;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::process::{Output, Stdio};
 
@@ -136,6 +137,20 @@ fn a_panic_inside_the_cipher_leaves_no_copy_that_the_search_finds() {
         "{:?} {printed} {errors}",
         out.status
     );
+}
+
+/// A long backtrace exceeds what a pipe holds. Waiting for the end must read it, or the child counts as hanging.
+#[test]
+fn long_output_does_not_keep_a_child_from_ending() {
+    const LEN: usize = 1 << 20;
+    if mode().is_some() {
+        std::io::stderr().write_all(&vec![b'e'; LEN]).unwrap();
+        std::io::stdout().write_all(&vec![b'o'; LEN]).unwrap();
+        return;
+    }
+    let out = child("long_output_does_not_keep_a_child_from_ending", "long", "0");
+    assert!(out.status.success(), "{:?}", out.status);
+    assert!(out.stderr.len() >= LEN && out.stdout.len() >= LEN);
 }
 
 /// On Windows a library of the system builds the backtrace with memory of its own, so the region does not fill up. The
