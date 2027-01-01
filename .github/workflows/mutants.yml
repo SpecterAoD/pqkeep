@@ -1,7 +1,8 @@
 # Weekly mutation tests of the protection code (#413, SPEC 8a rule 7). Fixed areas from
-# `scripts/mutants_run.py`, sharded across parallel jobs; platform-specific code runs on x86_64 and
-# aarch64. `scripts/mutants_report.py` merges the runs (missed only if missed everywhere the code was
-# compiled; missing or incomplete shards fail) and comments the result on tracking issue #425.
+# `scripts/mutants_run.py`, sharded across parallel jobs; Linux code runs on x86_64 and
+# aarch64, Windows code on x86_64. `scripts/mutants_report.py` merges the runs (missed only if missed
+# everywhere the code was compiled; missing or incomplete shards fail) and comments the result on
+# tracking issue #425.
 # No pull-request runs.
 name: Mutation tests
 
@@ -32,6 +33,7 @@ jobs:
         include:
           - { area: platform-linux, os: ubuntu-latest, k: 0, n: 1 }
           - { area: platform-linux, os: ubuntu-22.04-arm, k: 0, n: 1 }
+          - { area: platform-windows, os: windows-2025, k: 0, n: 1 }
           - { area: platform-linux-root, os: ubuntu-latest, k: 0, n: 4 }
           - { area: platform-linux-root, os: ubuntu-latest, k: 1, n: 4 }
           - { area: platform-linux-root, os: ubuntu-latest, k: 2, n: 4 }
@@ -68,6 +70,7 @@ jobs:
           AREA: ${{ matrix.area }}
           SHARD: ${{ matrix.k }}/${{ matrix.n }}
         run: |
+          if [ "$AREA" = platform-windows ]; then export RUSTFLAGS='--cfg secretrun_windows'; fi
           python3 scripts/mutants_run.py "$AREA" "$SHARD" mutants-result
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
@@ -101,6 +104,7 @@ jobs:
           set +e
           python3 scripts/mutants_report.py \
             --expect platform-linux:linux-x86_64:1 --expect platform-linux:linux-aarch64:1 \
+            --expect platform-windows:win32-amd64:1 \
             --expect platform-linux-root:linux-x86_64:4 --expect platform-linux-root:linux-aarch64:4 \
             --expect main-crypto:linux-x86_64:4 --expect main-hardening:linux-x86_64:4 \
             --expect main-files:linux-x86_64:6 \

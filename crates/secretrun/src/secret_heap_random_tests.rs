@@ -7,8 +7,10 @@
 #[path = "../tests/common/random_blocks.rs"]
 mod random_blocks;
 
+#[cfg(target_os = "linux")]
+use super::Public;
 use super::tests::{scope_probed, silenced};
-use super::{Public, SecretAlloc, active};
+use super::{SecretAlloc, active};
 use random_blocks::{Done, Random, Region, STEP, sequence};
 use std::alloc::{GlobalAlloc, Layout};
 use std::cell::Cell;
@@ -208,6 +210,7 @@ fn every_broken_allocator_is_found_and_the_right_one_is_not() {
 }
 
 /// `Public` keeps a result from inside `run` usable: the same sequences through the public interface.
+#[cfg(target_os = "linux")]
 #[test]
 fn the_reported_demand_covers_the_blocks() {
     let input = Random(7).bytes(100 * STEP);

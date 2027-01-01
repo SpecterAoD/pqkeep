@@ -176,6 +176,28 @@ jobs:
         if: env.RUST != 'false' && matrix.os == 'ubuntu-latest'
         run: python3 scripts/ci_locked_exec.py terminal
 
+  # Windows is being built up and still refuses to build without `secretrun_windows` (#579). Not a required check yet.
+  windows:
+    name: secretrun memory (windows-2025)
+    needs: changes
+    timeout-minutes: 30
+    runs-on: windows-2025
+    env:
+      RUST: ${{ needs.changes.outputs.rust }}
+      RUSTFLAGS: --cfg secretrun_windows
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup show active-toolchain || rustup toolchain install
+        if: env.RUST != 'false'
+      - run: cargo clippy --locked -p secretrun --lib -- -D warnings
+        if: env.RUST != 'false'
+      - run: cargo clippy --locked -p secretrun --lib --profile test -- -D warnings
+        if: env.RUST != 'false'
+      - run: cargo test --locked -p secretrun --lib
+        if: env.RUST != 'false'
+
   interop:
     name: interop with other programs
     needs: changes

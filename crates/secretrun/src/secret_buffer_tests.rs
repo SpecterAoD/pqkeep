@@ -37,9 +37,23 @@ fn nonzero<T>(buffer: &SecretWorkspace<T>) -> usize {
     LEFT.take().unwrap()
 }
 
+/// Windows only has the weaker memory.
+fn zeroed<T: Copy + Default>(len: usize) -> Result<SecretWorkspace<T>, LockError> {
+    SecretWorkspace::zeroed_allow_mlock(len, cfg!(windows))
+}
+
+fn copy<T: Copy + Default>(source: &[T]) -> SecretWorkspace<T> {
+    if cfg!(windows) {
+        let mut buffer = zeroed(source.len()).unwrap();
+        buffer.expose_mut().copy_from_slice(source);
+        return buffer;
+    }
+    SecretWorkspace::from_slice(source).unwrap()
+}
+
 #[test]
 fn elements_are_set_to_the_default_aligned_and_stay_in_place() {
-    let mut blocks = SecretWorkspace::<Block>::zeroed(9).unwrap();
+    let mut blocks = zeroed::<Block>(9).unwrap();
     assert_eq!(blocks.len(), 9);
     assert!(blocks.expose().iter().all(|b| b.0 == [3; 128]));
     locked(blocks.expose());
@@ -55,7 +69,7 @@ fn elements_are_set_to_the_default_aligned_and_stay_in_place() {
 #[test]
 fn a_copy_has_the_bytes_of_its_source() {
     let source: Vec<u8> = (0..=255).cycle().take(3 * 4096 + 5).collect();
-    let bytes = SecretBytes::from_slice(&source).unwrap();
+    let bytes = copy::<u8>(&source);
     assert!(!bytes.is_empty());
     assert_eq!(bytes.expose(), source);
     locked(bytes.expose());
@@ -63,7 +77,7 @@ fn a_copy_has_the_bytes_of_its_source() {
 
 #[test]
 fn an_empty_buffer_is_valid() {
-    let mut bytes = SecretBytes::from_slice(&[]).unwrap();
+    let mut bytes = copy::<u8>(&[]);
     assert!(bytes.is_empty());
     assert_eq!(bytes.expose_mut(), b"");
     bytes.truncate(3);
@@ -73,7 +87,7 @@ fn an_empty_buffer_is_valid() {
 
 #[test]
 fn shortening_overwrites_the_rest_and_keeps_the_beginning() {
-    let mut bytes = SecretBytes::from_slice(&[0xFF; 100]).unwrap();
+    let mut bytes = copy::<u8>(&[0xFF; 100]);
     bytes.truncate(100);
     bytes.truncate(101);
     // The length itself is one more byte that is not zero.
@@ -82,7 +96,7 @@ fn shortening_overwrites_the_rest_and_keeps_the_beginning() {
     assert_eq!(bytes.expose(), &[0xFF; 40]);
     assert_eq!(nonzero(&bytes), 41);
 
-    let mut numbers = SecretWorkspace::<u64>::from_slice(&[u64::MAX; 10]).unwrap();
+    let mut numbers = copy(&[u64::MAX; 10]);
     numbers.truncate(2);
     assert_eq!(numbers.expose(), &[u64::MAX; 2]);
     assert_eq!(nonzero(&numbers), 17);
@@ -90,7 +104,7 @@ fn shortening_overwrites_the_rest_and_keeps_the_beginning() {
 
 #[test]
 fn shortening_writes_nothing_behind_the_old_end() {
-    let mut bytes = SecretBytes::from_slice(&[0xFF; 100]).unwrap();
+    let mut bytes = copy::<u8>(&[0xFF; 100]);
     // SAFETY: The first byte behind the elements still lies in the mapping, which only this test uses.
     let behind = unsafe { bytes.expose_mut().as_mut_ptr().add(100) };
     // SAFETY: As above.
@@ -103,12 +117,12 @@ fn shortening_writes_nothing_behind_the_old_end() {
 
 #[test]
 fn wiping_empties_the_buffer_and_dropping_wipes_before_the_release() {
-    let mut bytes = SecretBytes::from_slice(&[7; 5000]).unwrap();
+    let mut bytes = copy::<u8>(&[7; 5000]);
     assert_eq!(nonzero(&bytes), 5002, "positive control");
     bytes.zeroize();
     assert_eq!((bytes.len(), nonzero(&bytes)), (0, 0));
 
-    let bytes = SecretBytes::from_slice(&[7; 5000]).unwrap();
+    let bytes = copy::<u8>(&[7; 5000]);
     drop(bytes);
     assert_eq!(LEFT.take(), Some(0));
 }
@@ -116,8 +130,8 @@ fn wiping_empties_the_buffer_and_dropping_wipes_before_the_release() {
 #[test]
 fn sizes_that_overflow_are_refused() {
     for len in [usize::MAX, usize::MAX - 8, isize::MAX as usize] {
-        assert_eq!(SecretBytes::zeroed(len).err(), Some(LockError));
+        assert_eq!(zeroed::<u8>(len).err(), Some(LockError));
     }
-    let blocks = SecretWorkspace::<Block>::zeroed(usize::MAX / 1024 + 1);
+    let blocks = zeroed::<Block>(usize::MAX / 1024 + 1);
     assert_eq!(blocks.err(), Some(LockError));
 }

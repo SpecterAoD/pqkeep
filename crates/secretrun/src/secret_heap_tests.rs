@@ -15,7 +15,8 @@ pub(crate) fn scope_probed<R: Returned>(
     kib: usize,
     f: impl FnOnce() -> R,
 ) -> Result<(R, Probe), Error> {
-    super::scope(kib, false, f)
+    // Windows only has the weaker memory.
+    super::scope(kib, cfg!(windows), f)
 }
 
 pub(crate) fn scope<R: Returned>(kib: usize, f: impl FnOnce() -> R) -> Result<R, Error> {

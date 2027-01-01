@@ -16,6 +16,9 @@ behaviour. Miri cannot run these calls (own stack, `memfd_secret`, inline assemb
 | `src/wipe.rs` | 2 | `wipe`: volatile writes the compiler must not remove. | `used_depth_is_measured_and_the_whole_stack_is_wiped` |
 | `src/secret_heap.rs` | 1 | Wiping the region when nothing in it is alive. | `secret_heap_tests.rs`, `tests/secret_heap.rs` |
 | `src/secret_heap_linux.rs` | 3 | Page size, `write` to `stderr` before an abort. One block only exists in tests. | `secret_heap_linux_tests.rs`, `tests/secret_heap.rs` |
+| `src/secretmem_windows.rs` | 4 | `VirtualAlloc`, `VirtualLock`, `VirtualUnlock` and `VirtualFree` of own memory; only built for tests so far (#579). | `secretmem_windows_tests.rs` |
+| `src/working_set_windows.rs` | 2 | Reads and sets the working set limits of this process, without which Windows locks only about 200 KiB. | `working_set_windows_tests.rs` |
+| `src/secret_heap_windows.rs` | 2 | Page size, `WriteFile` to `stderr` before an abort. | `secret_heap_windows_tests.rs` |
 | `src/secret_heap/arena.rs` | 1 | Checks in tests that the region is zero after wiping. | `secret_heap_tests.rs` |
 | `src/secret_heap/alloc.rs` | 17 | `GlobalAlloc`: hands out blocks of the region inside a call and passes everything else on to the inner allocator. | `secret_heap_tests.rs`, `tests/inner_allocator.rs`, `tests/secret_heap.rs` |
 | `src/secret_heap/reuse.rs` | 3 | The list of freed blocks, stored in the wiped blocks themselves. | `a_reused_block_is_wiped_before_it_is_handed_out`, `a_block_at_a_later_offset_is_reused_at_its_address`, `a_block_of_another_region_is_never_reused_by_the_freeing_thread` |

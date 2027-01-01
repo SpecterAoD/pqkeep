@@ -1910,6 +1910,7 @@ dependencies = [
  "psm",
  "rustix",
  "trybuild",
+ "windows-sys",
  "zeroize",
 ]
 

@@ -1,8 +1,11 @@
 //! The entry point [`run`]: secret stack, locked heap region and register clearing in one call (#386). The heap
 //! region is the inner layer: the stack pool allocates its own blocks, which would outlive the region.
 
-use crate::secret_heap::{self, Input, Returned};
-use crate::secret_stack;
+#[cfg(target_os = "linux")]
+use crate::{
+    secret_heap::{self, Input, Returned},
+    secret_stack,
+};
 use std::{fmt, io};
 
 /// Sizes of the secret stack and the heap region for one [`run`], chosen by the caller from the measured demand
@@ -91,6 +94,7 @@ impl std::error::Error for Error {
 }
 
 /// Demand of a call, from [`measure`].
+#[cfg(target_os = "linux")]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct Usage {
@@ -132,6 +136,7 @@ pub struct Usage {
 /// the hook keeps memory: the default hook does with `RUST_BACKTRACE` set, and under `cargo test` without `--nocapture`.
 ///
 /// This crate wipes nothing when the process ends this way, or by a panic with `panic = "abort"`.
+#[cfg(target_os = "linux")]
 pub fn run<I: Input, R: Returned>(limits: Limits, input: I, f: fn(I) -> R) -> Result<R, Error> {
     let mlock = limits.mlock_allowed;
     secret_stack::run(limits.stack_kib, mlock, || {
@@ -143,6 +148,7 @@ pub fn run<I: Input, R: Returned>(limits: Limits, input: I, f: fn(I) -> R) -> Re
 ///
 /// # Errors
 /// As [`run`].
+#[cfg(target_os = "linux")]
 pub fn measure<I: Input, R: Returned>(
     limits: Limits,
     input: I,
@@ -160,6 +166,6 @@ pub fn measure<I: Input, R: Returned>(
     Ok((value, usage))
 }
 
-#[cfg(test)]
+#[cfg(all(test, target_os = "linux"))]
 #[path = "hardened_tests.rs"]
 mod tests;
