@@ -24,7 +24,8 @@ use std::ptr;
 
 mod alloc;
 mod arena;
-#[path = "secret_heap_linux.rs"]
+#[cfg_attr(target_os = "linux", path = "secret_heap_linux.rs")]
+#[cfg_attr(windows, path = "secret_heap_windows.rs")]
 mod imp;
 mod plain;
 mod registry;

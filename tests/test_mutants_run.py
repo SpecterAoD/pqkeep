@@ -20,14 +20,16 @@ class MutantsRunTests(unittest.TestCase):
 
     def test_every_source_file_of_the_hardening_library_is_mutated(self):
         root = pathlib.Path(__file__).resolve().parent.parent
-        covered = {path for pattern in runner.AREAS['platform-linux'][3] for path in root.glob(pattern)}
+        covered = {path for area in ('platform-linux', 'platform-windows')
+                   for pattern in runner.AREAS[area][3] for path in root.glob(pattern)}
         sources = {path for path in root.glob('crates/secretrun/src/**/*.rs')
                    if path.name != 'lib.rs' and not path.name.endswith(('_tests.rs', '_checks.rs'))}
         self.assertTrue(sources)
         self.assertEqual(sorted(str(x.relative_to(root)) for x in sources - covered), [])
 
-    def test_only_linux_areas_remain(self):
-        self.assertEqual({area[0] for area in runner.AREAS.values()}, {'linux'})
+    def test_only_the_windows_area_runs_elsewhere(self):
+        self.assertEqual({name for name, area in runner.AREAS.items() if area[0] != 'linux'}, {'platform-windows'})
+        self.assertEqual(runner.AREAS['platform-windows'][0], 'win32')
 
     def test_command_is_fixed_per_area_and_shard(self):
         command = runner.command_for('main-crypto', '3/8', 'out')

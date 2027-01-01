@@ -3,6 +3,7 @@
 
 /// Does `address` lie in `memfd_secret` memory (never swapped, unreadable from outside)? Permitted `mlock` memory does not
 /// count. Reads line by line: the caller may run in a small heap region.
+#[cfg(target_os = "linux")]
 pub fn is_locked(address: usize) -> bool {
     use std::io::BufRead;
     let mut maps = std::io::BufReader::new(std::fs::File::open("/proc/self/maps").unwrap());
@@ -26,7 +27,29 @@ pub fn is_locked(address: usize) -> bool {
     false
 }
 
-/// Asserts that the first and last byte of `value` lie in `memfd_secret` memory; an empty value has none.
+/// Is the page of `address` locked (`VirtualLock`)? The answer comes from the system.
+#[cfg(windows)]
+pub fn is_locked(address: usize) -> bool {
+    use windows_sys::Win32::System::ProcessStatus::{
+        PSAPI_WORKING_SET_EX_INFORMATION, QueryWorkingSetEx,
+    };
+    use windows_sys::Win32::System::Threading::GetCurrentProcess;
+    const VALID: usize = 1;
+    const LOCKED: usize = 1 << 22;
+    let mut page = PSAPI_WORKING_SET_EX_INFORMATION {
+        VirtualAddress: std::ptr::without_provenance_mut(address),
+        ..Default::default()
+    };
+    let size = u32::try_from(size_of_val(&page)).unwrap();
+    // SAFETY: Handle of this process, valid pointer to our own structure and its size.
+    let done = unsafe { QueryWorkingSetEx(GetCurrentProcess(), (&raw mut page).cast(), size) };
+    assert_ne!(done, 0);
+    // SAFETY: Every bit pattern of the union is a valid number.
+    let flags = unsafe { page.VirtualAttributes.Flags };
+    flags & (VALID | LOCKED) == VALID | LOCKED
+}
+
+/// Asserts that the first and last byte of `value` lie in secret memory (Linux: `memfd_secret`, Windows: locked); an empty value has none.
 pub fn locked<T: ?Sized>(value: &T) {
     let len = size_of_val(value);
     if len == 0 {
@@ -37,6 +60,7 @@ pub fn locked<T: ?Sized>(value: &T) {
 }
 
 /// Memory of the process locked with `mlock` in KiB (`VmLck`); `memfd_secret` does not count here.
+#[cfg(target_os = "linux")]
 pub fn locked_kib() -> u64 {
     let status = std::fs::read_to_string("/proc/self/status").unwrap();
     status
