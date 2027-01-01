@@ -21,7 +21,7 @@ pub const GENERAL: [&str; 19] = [
     "x15", "x16", "x17", "x18",
 ];
 
-#[cfg(not(windows))]
+#[cfg(all(target_arch = "x86_64", not(windows)))]
 #[rustfmt::skip]
 macro_rules! fill_rsi_rdi { () => { "mov rsi, rax; mov rdi, rax" }; }
 #[cfg(windows)]
