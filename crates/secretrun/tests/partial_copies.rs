@@ -9,10 +9,12 @@
 )]
 
 mod common;
+#[path = "common/mlock.rs"]
+mod mlock;
 
 use common::key_search::{deep, key_hits, key_needles};
 use common::residue::scan;
-use rustix::process::{Resource, Rlimit, getrlimit, setrlimit};
+use mlock::{KINDS, run_in_mlock_memory};
 use secretrun::{Limits, Public, run};
 use std::hint::black_box;
 
@@ -36,32 +38,13 @@ fn copy_part((from, len): (usize, usize)) {
     black_box(&mut frame);
 }
 
-/// `run` with permitted `mlock` memory. The thread keeps that stack, and unlike `memfd_secret` the search can read it:
-/// this case also fails if the stack is not wiped.
-fn run_in_mlock_memory(part: (usize, usize)) {
-    let files = getrlimit(Resource::Nofile);
-    // Without a free descriptor there is no `memfd_secret`.
-    let none = Rlimit {
-        current: Some(0),
-        maximum: files.maximum,
-    };
-    setrlimit(Resource::Nofile, none).unwrap();
-    let outcome = run(LIMITS.allow_mlock(true), Public(part), |Public(part)| {
-        copy_part(part);
-    });
-    setrlimit(Resource::Nofile, files).unwrap();
-    outcome.unwrap();
-    let maps = std::fs::read_to_string("/proc/self/maps").unwrap();
-    assert!(!maps.contains("secretmem"), "control: readable memory");
-}
-
 fn search_after(mode: &str, part: (usize, usize)) {
     let needles = key_needles(key_byte);
     let needles: Vec<&[u8]> = needles.iter().map(Vec::as_slice).collect();
     deep(16, || match mode {
         "direct" => copy_part(part),
         "secretmem" => run(LIMITS, Public(part), |Public(part)| copy_part(part)).unwrap(),
-        _ => run_in_mlock_memory(part),
+        _ => run_in_mlock_memory(LIMITS, Public(part), |Public(part)| copy_part(part)),
     });
     let counts: Vec<usize> = scan(&needles)
         .iter()
@@ -81,11 +64,8 @@ fn a_partial_key_copy_is_found_without_run_and_not_after_it() {
         return;
     }
     for (index, (from, len, found)) in PARTS.into_iter().enumerate() {
-        for (mode, expected) in [
-            ("direct", found),
-            ("secretmem", [false; 3]),
-            ("mlock", [false; 3]),
-        ] {
+        let protected = KINDS.iter().map(|kind| (*kind, [false; 3]));
+        for (mode, expected) in [("direct", found)].into_iter().chain(protected) {
             let out = std::process::Command::new(std::env::current_exe().unwrap())
                 .args(["--exact", "--nocapture", "--test-threads=1"])
                 .arg("a_partial_key_copy_is_found_without_run_and_not_after_it")

@@ -1,7 +1,7 @@
 //! A crash in the middle of [`run`]: the core dump written by the kernel must not contain the stack, the heap
 //! region and a buffer.
 //! Every case crashes its own process. Only memory is searched; registers are not covered by the promise.
-
+#![cfg(target_os = "linux")]
 // Tests may use unwrap/expect.
 #![allow(
     clippy::unwrap_used,

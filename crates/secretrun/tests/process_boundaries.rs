@@ -1,6 +1,6 @@
 //! What other processes see of a running [`run`] and of a buffer (#150): reading from outside, `fork` and open descriptors.
 //! The probing process is the parent, so the kernel lets it attach: what stops it is the memory itself.
-
+#![cfg(target_os = "linux")]
 // Tests may use unwrap/expect.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 

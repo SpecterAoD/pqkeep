@@ -1,5 +1,6 @@
 //! The kernel must not write `memfd_secret` memory to disk: while a buffer exists, hibernation is switched off. One test per
 //! file because other buffers of the process would count as well.
+#![cfg(target_os = "linux")]
 #![allow(clippy::unwrap_used)]
 
 use secretrun::SecretBytes;

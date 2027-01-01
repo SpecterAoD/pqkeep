@@ -7,7 +7,6 @@
 
 use std::fs::File;
 use std::io::{BufRead, BufReader, Read, Write, pipe};
-use std::os::fd::AsFd;
 use std::path::Path;
 use std::process::{Command, Stdio};
 use std::sync::OnceLock;
@@ -38,15 +37,24 @@ pub fn kind_and_dir(case: &str) -> (&str, &Path) {
 pub fn read_secret(path: &Path) -> secretrun::SecretBytes {
     let mut file = File::open(path).unwrap();
     let len = usize::try_from(file.metadata().unwrap().len()).unwrap();
-    let mut secret = secretrun::SecretBytes::zeroed(len).unwrap();
+    let mut secret = secretrun::SecretBytes::zeroed_allow_mlock(len, cfg!(windows)).unwrap();
     file.read_exact(secret.expose_mut()).unwrap();
     secret
+}
+
+/// Without the buffer of the standard library, which lies on the heap.
+fn unbuffered_stdin() -> File {
+    #[cfg(unix)]
+    let handle = std::os::fd::AsFd::as_fd(&std::io::stdin()).try_clone_to_owned();
+    #[cfg(windows)]
+    let handle = std::os::windows::io::AsHandle::as_handle(&std::io::stdin()).try_clone_to_owned();
+    File::from(handle.unwrap())
 }
 
 /// Tells the parent of a `*_later` case that the work is done and waits for the patterns.
 pub fn receive_patterns() {
     println!("{DONE}");
-    let mut stdin = File::from(std::io::stdin().as_fd().try_clone_to_owned().unwrap());
+    let mut stdin = unbuffered_stdin();
     let (mut text, mut len) = ([0; 4096], 0);
     loop {
         assert!(len < text.len(), "too many patterns");

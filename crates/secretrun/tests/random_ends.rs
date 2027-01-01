@@ -4,13 +4,15 @@
 // Tests may use unwrap/expect.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
+#[path = "common/ends.rs"]
+mod ends;
 #[path = "common/random_blocks.rs"]
 mod random_blocks;
 
+use ends::{Crash, crash};
 use random_blocks::Random;
 use secretrun::{Limits, Public, SecretAlloc, run};
 use std::hint::black_box;
-use std::os::unix::process::ExitStatusExt;
 use std::process::{Command, Output};
 
 #[global_allocator]
@@ -33,10 +35,10 @@ enum End {
 
 fn end(out: &Output) -> End {
     let error = String::from_utf8_lossy(&out.stderr);
-    match out.status.signal() {
-        Some(libc::SIGSEGV) => End::Overflow,
-        Some(libc::SIGABRT) if error.contains("memory allocation of ") => End::Full,
-        Some(libc::SIGABRT) if error.contains("allocation still alive after the scope") => {
+    match crash(out.status) {
+        Some(Crash::Access) => End::Overflow,
+        Some(Crash::Abort) if error.contains("memory allocation of ") => End::Full,
+        Some(Crash::Abort) if error.contains("allocation still alive after the scope") => {
             End::Leftover
         }
         _ => End::Other,
@@ -60,16 +62,25 @@ fn expect_end(test: &str, expected: &End) {
 /// The random numbers of the child, or `None` in the parent.
 fn child() -> Option<Random> {
     let seed = std::env::var(CHILD).ok()?.parse().unwrap();
-    // SAFETY: Only lowers a limit of this process, so that an intended crash leaves no core dump.
-    let result = unsafe {
-        let none = libc::rlimit {
-            rlim_cur: 0,
-            rlim_max: 0,
-        };
-        libc::setrlimit(libc::RLIMIT_CORE, &raw const none)
-    };
-    assert_eq!(result, 0);
+    #[cfg(unix)]
+    no_core_dump();
     Some(Random(seed))
+}
+
+/// An intended crash leaves no core dump.
+#[cfg(unix)]
+fn no_core_dump() {
+    let none = libc::rlimit {
+        rlim_cur: 0,
+        rlim_max: 0,
+    };
+    // SAFETY: Only lowers a limit of this process.
+    let result = unsafe { libc::setrlimit(libc::RLIMIT_CORE, &raw const none) };
+    assert_eq!(result, 0);
+}
+
+const fn limits(stack_kib: usize, heap_kib: usize) -> Limits {
+    Limits::kib(stack_kib, heap_kib).allow_mlock(cfg!(windows))
 }
 
 fn below(random: &mut Random, limit: usize) -> usize {
@@ -95,7 +106,7 @@ fn a_stack_overflow_ends_at_the_guard_zone() {
     };
     let kib = 32 + below(&mut random, 1000);
     let call = |depth| {
-        run(Limits::kib(kib, 64), Public(depth), |Public(n)| {
+        run(limits(kib, 64), Public(depth), |Public(n)| {
             Public(recurse(n))
         })
     };
@@ -115,7 +126,7 @@ fn an_allocation_that_does_not_fit_ends_the_process() {
     };
     let kib = 64 + below(&mut random, 1000);
     let call = |size| {
-        run(Limits::kib(64, kib), Public(size), |Public(size)| {
+        run(limits(64, kib), Public(size), |Public(size)| {
             Public(black_box(vec![1u8; size]).len())
         })
     };
@@ -135,7 +146,7 @@ fn a_leftover_allocation_ends_the_process() {
     let count = 1 + below(&mut random, 50);
     let call = |kept: usize| {
         run(
-            Limits::kib(64, 256),
+            limits(64, 256),
             Public((count, kept)),
             |Public((count, kept))| {
                 for i in 0..count {
@@ -156,12 +167,30 @@ fn a_leftover_allocation_ends_the_process() {
 /// Control: other crashes are not taken for one of the three.
 #[test]
 fn other_ends_are_told_apart() {
-    for (script, name) in [
-        ("exit 101", "panic"),
-        ("kill -ABRT $$", "abort"),
-        ("kill -KILL $$", "kill"),
-    ] {
-        let out = Command::new("sh").args(["-c", script]).output().unwrap();
+    #[cfg(unix)]
+    let (shell, scripts) = (
+        ["sh", "-c"],
+        [
+            ("exit 101", "panic"),
+            ("kill -ABRT $$", "abort"),
+            ("kill -KILL $$", "kill"),
+        ],
+    );
+    // The codes of `abort` and of a division by zero.
+    #[cfg(windows)]
+    let (shell, scripts) = (
+        ["cmd", "/c"],
+        [
+            ("exit 101", "panic"),
+            ("exit -1073740791", "abort"),
+            ("exit -1073741676", "division"),
+        ],
+    );
+    for (script, name) in scripts {
+        let out = Command::new(shell[0])
+            .args([shell[1], script])
+            .output()
+            .unwrap();
         assert_eq!(end(&out), End::Other, "{name}");
     }
 }

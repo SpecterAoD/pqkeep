@@ -9,13 +9,15 @@
 )]
 
 mod common;
+#[path = "common/mlock.rs"]
+mod mlock;
 
 use aes_gcm::aead::{AeadInOut, KeyInit};
 use aes_gcm::{Aes256Gcm, Nonce};
 use common::child;
 use common::derived::{aes256_gcm, hardware};
 use common::key_search::deep;
-use rustix::process::{Resource, Rlimit, getrlimit, setrlimit};
+use mlock::{KINDS, run_in_mlock_memory};
 use secretrun::{Limits, Public, run};
 use std::hint::black_box;
 
@@ -46,30 +48,12 @@ fn encrypt_and_decrypt() {
     black_box((&mut data, &cipher));
 }
 
-/// `run` with permitted `mlock` memory. The thread keeps that stack, and unlike `memfd_secret` the search can read it.
-fn run_in_mlock_memory() {
-    let files = getrlimit(Resource::Nofile);
-    // Without a free descriptor there is no `memfd_secret`.
-    let none = Rlimit {
-        current: Some(0),
-        maximum: files.maximum,
-    };
-    setrlimit(Resource::Nofile, none).unwrap();
-    let outcome = run(LIMITS.allow_mlock(true), Public(()), |Public(())| {
-        encrypt_and_decrypt();
-    });
-    setrlimit(Resource::Nofile, files).unwrap();
-    outcome.unwrap();
-    let maps = std::fs::read_to_string("/proc/self/maps").unwrap();
-    assert!(!maps.contains("secretmem"), "control: readable memory");
-}
-
 fn child(case: &str) {
     deep(16, || match case {
         "kept" => std::mem::forget(black_box(Box::new(cipher()))),
         "direct" => encrypt_and_decrypt(),
         "secretmem" => run(LIMITS, Public(()), |Public(())| encrypt_and_decrypt()).unwrap(),
-        _ => run_in_mlock_memory(),
+        _ => run_in_mlock_memory(LIMITS, Public(()), |Public(())| encrypt_and_decrypt()),
     });
     child::report();
 }
@@ -99,7 +83,7 @@ fn derived_aes_keys_are_not_found_after_run() {
             println!("NOT TESTED on this CPU: {}", form.name);
         }
     }
-    for case in ["secretmem", "mlock"] {
+    for case in KINDS {
         child::assert_nothing_left(TEST, case, &forms);
     }
 }

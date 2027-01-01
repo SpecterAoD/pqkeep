@@ -6245,6 +6245,244 @@
           "ref": "docs/MEMORY_HARDENING.md#after-a-forced-end"
         }
       ]
+    },
+    {
+      "id": "QA1-CLAIM-021",
+      "kind": "claim",
+      "category": "Memory",
+      "component_paths": [
+        "crates/secretrun/src/secret_stack_windows.rs",
+        "crates/secretrun/src/secret_heap_windows.rs",
+        "crates/secretrun/src/secretmem_windows.rs"
+      ],
+      "scenario": {
+        "de": "AES-256-GCM läuft unter Windows in `run`, auch mit einer Panic; danach wird der Speicher des Prozesses durchsucht.",
+        "en": "AES-256-GCM runs inside `run` on Windows, also with a panic; afterwards the memory of the process is searched."
+      },
+      "expected_behavior": {
+        "de": "Die Suche findet weder Kopien von Schlüssel und Klartext noch abgeleitete Schlüssel; kein Register, das ein Aufruf ändern darf, hält einen Wert des Aufrufs.",
+        "en": "The search finds neither copies of key and plaintext nor derived keys; no register that a call may change holds a value of the call."
+      },
+      "boundary": {
+        "de": "Nach dem Aufruf. Während des Aufrufs lesen andere Programme desselben Benutzers alles, und ein kleiner Absturzbericht enthält den Stack (`tests/windows_boundaries.rs`).",
+        "en": "After the call. During the call other programs of the same user read everything, and a small dump contains the stack (`tests/windows_boundaries.rs`)."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "windows-x86_64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Nur mit `--cfg secretrun_windows` gebaut; ohne diesen Schalter verweigert `secretrun` Windows.",
+        "en": "Built with `--cfg secretrun_windows` only; without this switch `secretrun` refuses Windows."
+      },
+      "test_refs": [
+        {
+          "kind": "rust-integration",
+          "path": "crates/secretrun/tests/derived_keys.rs",
+          "symbol": "derived_aes_keys_are_not_found_after_run",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/secretrun/tests/partial_copies.rs",
+          "symbol": "a_partial_key_copy_is_found_without_run_and_not_after_it",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/secretrun/tests/panic_residue.rs",
+          "symbol": "a_panic_inside_the_cipher_leaves_no_copy_that_the_search_finds",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/secretrun/tests/panic_residue.rs",
+          "symbol": "a_backtrace_ends_and_takes_no_copy_along",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/secretrun/tests/secret_heap.rs",
+          "symbol": "copies_stay_in_the_locked_region_and_are_gone_afterwards",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/secretrun/tests/inner_allocator.rs",
+          "symbol": "blocks_returned_to_the_inner_allocator_hold_no_key_or_plaintext",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/secretrun/tests/registers.rs",
+          "symbol": "no_general_or_x87_register_holds_the_value_after_run",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-integration",
+          "path": "crates/secretrun/tests/windows_boundaries.rs",
+          "symbol": "another_process_and_a_full_dump_see_everything_a_small_dump_only_stacks",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "windows",
+          "matrix_filter": [
+            "windows-2025"
+          ],
+          "gate": "optional",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P2",
+      "issues": [
+        579
+      ],
+      "gap": {
+        "de": "Ein Verfahren; nur die Darstellungen, die die Crates auf der CPU nutzen. Ungeprüft: ARM64, strukturierte Ausnahmen und APC während des Aufrufs, `panic = \"abort\"`, Schattenstacks.",
+        "en": "One cipher; only the representations that the crates use on the CPU. Untested: ARM64, structured exceptions and APCs during the call, `panic = \"abort\"`, shadow stacks."
+      },
+      "next_evidence": {
+        "de": "Schutz des ganzen Programms unter Windows (#579).",
+        "en": "Protection of the whole program on Windows (#579)."
+      },
+      "retired": false,
+      "replacement": null,
+      "can_fail_evidence": [
+        {
+          "type": "negative-control",
+          "ref": "crates/secretrun/tests/partial_copies.rs::a_partial_key_copy_is_found_without_run_and_not_after_it",
+          "run": "without `run` the copy is found (Windows 11 x86_64, 2027-01-01)"
+        },
+        {
+          "type": "negative-control",
+          "ref": "crates/secretrun/tests/registers.rs::without_run_the_value_is_found_in_every_register",
+          "run": "without `run` the value is in every register (Windows 11 x86_64, 2027-01-01)"
+        }
+      ],
+      "claim_sources": [
+        {
+          "type": "issue",
+          "ref": "#579"
+        }
+      ]
+    },
+    {
+      "id": "QA1-CLAIM-022",
+      "kind": "claim",
+      "category": "Memory",
+      "component_paths": [
+        "crates/secretrun/src/secretmem_windows.rs",
+        "crates/secretrun/src/working_set_windows.rs"
+      ],
+      "scenario": {
+        "de": "Ein Programm fordert unter Windows Speicher für `run` oder einen Puffer an, ohne Erlaubnis für den schwächeren Speicher oder mehr, als das System sperrt.",
+        "en": "A program on Windows requests memory for `run` or a buffer, without permission for the weaker memory or more than the system locks."
+      },
+      "expected_behavior": {
+        "de": "Ohne Erlaubnis oder ohne Sperre gibt es einen Fehler und nichts bleibt zurück; sonst ist jede Seite gesperrt. Der Mindest-Arbeitssatz kehrt danach auf seinen früheren Wert zurück.",
+        "en": "Without permission or without the lock there is an error and nothing stays behind; otherwise every page is locked. The minimum working set returns to its former value afterwards."
+      },
+      "boundary": {
+        "de": "Gesperrter Speicher ist für Administratoren lesbar und wird beim Ruhezustand geschrieben.",
+        "en": "Locked memory is readable for administrators and is written by hibernation."
+      },
+      "implementation_state": "implemented",
+      "coverage_status": "partial",
+      "automation": "automated",
+      "platforms": [
+        "windows-x86_64"
+      ],
+      "features": [
+        "default"
+      ],
+      "preconditions": {
+        "de": "Nur mit `--cfg secretrun_windows` gebaut; ohne diesen Schalter verweigert `secretrun` Windows.",
+        "en": "Built with `--cfg secretrun_windows` only; without this switch `secretrun` refuses Windows."
+      },
+      "test_refs": [
+        {
+          "kind": "rust-unit",
+          "path": "crates/secretrun/src/secretmem_windows_tests.rs",
+          "symbol": "memory_needs_permission",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/secretrun/src/secretmem_windows_tests.rs",
+          "symbol": "every_page_is_zeroed_and_locked",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/secretrun/src/secretmem_windows_tests.rs",
+          "symbol": "memory_that_cannot_be_locked_is_refused",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/secretrun/src/secretmem_windows_tests.rs",
+          "symbol": "refused_memory_leaves_nothing_behind",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/secretrun/src/working_set_windows_tests.rs",
+          "symbol": "limits_rise_and_return",
+          "stage": "existing"
+        },
+        {
+          "kind": "rust-unit",
+          "path": "crates/secretrun/src/secret_stack_windows_tests.rs",
+          "symbol": "without_permission_nothing_runs",
+          "stage": "existing"
+        }
+      ],
+      "ci_refs": [
+        {
+          "workflow": ".github/workflows/ci.yml",
+          "job": "windows",
+          "matrix_filter": [
+            "windows-2025"
+          ],
+          "gate": "optional",
+          "stage": "existing"
+        }
+      ],
+      "priority": "P2",
+      "issues": [
+        579
+      ],
+      "gap": {
+        "de": "ARM64 ungeprüft. Ein Programm, das seine Arbeitssatz-Grenzen gleichzeitig ändert, ist nur nacheinander geprüft.",
+        "en": "ARM64 untested. A program that changes its working set limits at the same time is tested only one after the other."
+      },
+      "next_evidence": {
+        "de": "Schutz des ganzen Programms unter Windows (#579).",
+        "en": "Protection of the whole program on Windows (#579)."
+      },
+      "retired": false,
+      "replacement": null,
+      "can_fail_evidence": [
+        {
+          "type": "negative-control",
+          "ref": "crates/secretrun/src/secretmem_windows_tests.rs::every_page_is_zeroed_and_locked",
+          "run": "memory that is not locked is reported as such (Windows 11 x86_64, 2027-01-01)"
+        }
+      ],
+      "claim_sources": [
+        {
+          "type": "issue",
+          "ref": "#579"
+        }
+      ]
     }
   ]
 }
