@@ -24,3 +24,19 @@ Decided for the first supported version ([reasons](ADR_LINUX_SERVER_FIRST.md#ame
 - PQKeep will run in an AppContainer.
 
 Not measured: Windows Server, ARM64, other Windows versions.
+
+## If you still use an old Windows beta
+
+The betas up to `v0.1.0-beta.9` had a Windows program. They are no longer supported and get no fixes.
+
+**A pasted passphrase stays in the memory of the console.** After `v0.1.0-beta.9` had encrypted a file and ended, the console
+process `conhost.exe` still held 39 or 40 of the 40 characters of a pasted passphrase, in each of twelve runs. Of a typed one it
+held at most one character (four runs). Programs of the same user can read that memory without special rights. Encrypted files
+are not affected.
+
+- **Close the console window after every use.** In eight of eight runs the console process then ended, and a search of every
+  process we could open no longer found the passphrase. Protected system processes could not be searched.
+- The clipboard is separate: it keeps what you copied until you copy something else, and the clipboard history may keep it longer.
+
+Measured with a pseudoconsole on Windows 11 Pro 26H2. Not measured: the other betas, and Windows Terminal, which may hold a copy
+of its own. Close Windows Terminal completely, not only the tab.
