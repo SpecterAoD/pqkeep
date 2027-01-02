@@ -58,6 +58,16 @@ Commit 9eaa160 (rPGP 0.23.1), 2026-12-30.
 | aarch64 | hardware | NOT TESTED | NOT TESTED |
 | x86_64 | VAES, AVX-512 | NOT TESTED | NOT TESTED |
 
+After the update to `ml-kem` 0.3.8 and `keccak` 0.2.4, which bring AVX2, AVX-512 and NEON code, the ML-KEM cases and the
+OpenPGP cases were run again on 2027-01-02, run time only for refused ML-KEM ciphertexts:
+
+| Platform | ML-KEM and Keccak | Branches and addresses | Run time |
+|---|---|---|---|
+| x86_64 (no AVX), Valgrind 3.22.0 | portable | only expected reports | not reported under these conditions |
+| aarch64 (Cortex-A53), Valgrind 3.27.1 | NEON (ML-KEM) | only expected reports | not reported under these conditions |
+| aarch64 | SHA-3 instructions (Keccak) | NOT TESTED | NOT TESTED |
+| x86_64 | AVX2, AVX-512 | NOT TESTED | NOT TESTED |
+
 A tag that is wrong only in its last byte and a random one differ by less than about 1 ns (GCM, x86_64). The container shows
 differences only from about 1 µs, whole OpenPGP messages only from one to several milliseconds.
 
